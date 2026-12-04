@@ -1005,6 +1005,13 @@ it("skips diff, patch, status, checkpoint, and ref queries while hidden and load
   await act(() => {
     useDiffPanelStore.getState().selectTurn(context.threadRef, RunId.make("run-1"));
   });
+  await act(() => {
+    useDiffPanelStore.getState().selectToolCall(context.threadRef, {
+      threadId: context.threadRef.threadId,
+      itemId: TurnItemId.make("edit"),
+      revision: "1",
+    });
+  });
   expect({
     previewReads,
     patchReads,
@@ -1025,9 +1032,6 @@ it("skips diff, patch, status, checkpoint, and ref queries while hidden and load
     turnItemDetailReads: 0,
   });
 
-  await act(() => {
-    useDiffPanelStore.getState().selectBranchBaseRef(context.threadRef, "main");
-  });
   await screen.rerender(
     <RegistryContext.Provider value={context.registry}>
       <div style={{ height: 600, display: "flex", flexDirection: "column" }}>
@@ -1035,6 +1039,11 @@ it("skips diff, patch, status, checkpoint, and ref queries while hidden and load
       </div>
     </RegistryContext.Provider>,
   );
+  expect(state.turnItemDetailReads).toBeGreaterThan(0);
+
+  await act(() => {
+    useDiffPanelStore.getState().selectBranchBaseRef(context.threadRef, "main");
+  });
 
   await expect.element(screen.getByText(path, { exact: true })).toBeVisible();
   expect(previewReads).toBeGreaterThan(0);
