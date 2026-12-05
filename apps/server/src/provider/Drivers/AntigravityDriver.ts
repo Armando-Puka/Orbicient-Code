@@ -377,7 +377,6 @@ export const AntigravityDriver: ProviderDriver<
         profileDirectory,
         baseEnv: processEnvironment,
         auth,
-        userHome,
       }).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),

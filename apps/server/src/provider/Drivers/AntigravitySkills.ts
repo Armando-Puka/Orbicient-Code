@@ -24,7 +24,7 @@ export function resolveAntigravityUserHome(
 }
 
 /** Link private GEMINI_HOME skills to ~/.gemini; ~/.agents/skills is ignored because .agents/skills is project-only. */
-export function antigravityUserSkillDirectories(
+function antigravityUserSkillDirectories(
   path: Path.Path,
   geminiHome: string,
 ): readonly [configSkills: string, cliSkills: string] {

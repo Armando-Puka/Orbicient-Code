@@ -167,6 +167,30 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /./,
     reason: "Cursor's own SDK talking to Cursor's servers, quoted inside this patch to it",
   },
+  {
+    path: "apps/server/src/provider/antigravityUsageLimits.ts",
+    category: "other-app-folders",
+    pattern: /^\s*"\.gemini",$/,
+    reason: "a .gemini folder inside Orbicient's own private Antigravity profile, not the user's",
+  },
+  {
+    path: "apps/server/src/textGeneration/AntigravityTextGeneration.ts",
+    category: "other-app-folders",
+    pattern: /path\.join\(root, "\.gemini"/,
+    reason: "folders Antigravity creates inside a throwaway workspace, not the user's ~/.gemini",
+  },
+  {
+    path: "apps/server/src/provider/Drivers/AntigravitySkills.ts",
+    category: "other-app-folders",
+    pattern: /path\.resolve\(input\.cwd, "\.gemini"/,
+    reason: "a project's own .gemini/skills folder inside the user's repository",
+  },
+  {
+    path: "apps/server/src/provider/antigravityAuthSupport.ts",
+    category: "other-app-folders",
+    pattern: /so it runs with a private home/,
+    reason: "a comment explaining why Antigravity runs with a private home",
+  },
 ];
 
 // Prose (docs, README, the evals' example prompts) joins the scan once it is rewritten.
