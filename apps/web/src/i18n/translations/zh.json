@@ -29,7 +29,6 @@
   "38a44e5419e8155a": [["organization"], " 的策略不允许其他设备连接。"],
   "9f63780fba436eaf": [["organization"], " 的策略不允许使用 T3 Connect。"],
   "ce3cd163937e0408": [["organization"], " 的策略不允许使用 webhook 任务。"],
-  "dd55ffa14363ed2b": [["organization"], " 的策略不允许导入浏览器 Cookie。"],
   "dd955cc248d3f3c2": [["organization"], " 的策略不允许在其他设备上打开此机器的本地服务器。"],
   "dd51c3de69b95eeb": [["organization"], " 的策略不允许使用项目的工作树布局命令。"],
   "5d32a2f2dc3fa825": "使用默认值",

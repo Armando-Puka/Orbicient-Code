@@ -32,7 +32,6 @@
   "38a44e5419e8155a": [["organization"], "'s policy does not allow connecting from other devices."],
   "9f63780fba436eaf": [["organization"], "'s policy does not allow T3 Connect."],
   "ce3cd163937e0408": [["organization"], "'s policy does not allow webhook tasks."],
-  "dd55ffa14363ed2b": [["organization"], "'s policy does not allow importing browser cookies."],
   "dd955cc248d3f3c2": [
     ["organization"],
     "'s policy does not allow opening this machine's local servers on other devices."

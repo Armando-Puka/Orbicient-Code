@@ -149,7 +149,6 @@ export type ManagedCapability =
   | "remoteClients"
   | "connect"
   | "webhookTasks"
-  | "browserCookieImport"
   | "previewTunnel"
   | "worktreeLayoutCommands";
 
@@ -167,8 +166,6 @@ function managedCapabilityDeniedMessage(
       return resolve(msg`${{ organization }}'s policy does not allow T3 Connect.`);
     case "webhookTasks":
       return resolve(msg`${{ organization }}'s policy does not allow webhook tasks.`);
-    case "browserCookieImport":
-      return resolve(msg`${{ organization }}'s policy does not allow importing browser cookies.`);
     case "previewTunnel":
       return resolve(
         msg`${{ organization }}'s policy does not allow opening this machine's local servers on other devices.`,

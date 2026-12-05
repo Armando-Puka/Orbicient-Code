@@ -76,7 +76,6 @@ Key constraints:
     "clients": ["desktop"],
     "connect": false,
     "webhookTasks": false,
-    "browserCookieImport": false,
     "previewTunnel": false,
     "worktreeLayoutCommands": false,
     "telemetry": false,
@@ -110,7 +109,6 @@ When `maxRuntimeMode` is set, users cannot modify provider launch settings (`bin
 ### Other capabilities
 
 - `webhookTasks: false`: Disables scheduled-task and workflow webhooks.
-- `browserCookieImport: false`: Disables importing cookies from other browsers.
 - `previewTunnel: false`: Disables remote `localhost` tunneling and port forwarding (streams tabs instead).
 - `worktreeLayoutCommands: false`: Disables `t3.json` `worktreeLayout` `create`/`remove` commands.
 - `telemetry: false`: Disables product usage data and relay tracing for the server, desktop app, and server-opened browsers (does not control `app.t3.codes` or mobile).

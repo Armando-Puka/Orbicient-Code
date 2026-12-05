@@ -39,11 +39,6 @@
   ],
   "9f63780fba436eaf": ["La politique de ", ["organization"], " n’autorise pas T3 Connect."],
   "ce3cd163937e0408": ["La politique de ", ["organization"], " n’autorise pas les tâches webhook."],
-  "dd55ffa14363ed2b": [
-    "La politique de ",
-    ["organization"],
-    " n’autorise pas l’import des cookies du navigateur."
-  ],
   "dd955cc248d3f3c2": [
     "La stratégie de ",
     ["organization"],

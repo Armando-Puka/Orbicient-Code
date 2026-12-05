@@ -134,7 +134,6 @@ function summarizeLimits(
     clients,
     webhookTasks,
     telemetry,
-    browserCookieImport,
     previewTunnel,
     worktreeLayoutCommands,
     providers,
@@ -147,7 +146,6 @@ function summarizeLimits(
     ...(connect ? {} : { connect: false }),
     ...(webhookTasks === undefined ? {} : { webhookTasks }),
     ...(telemetry === undefined ? {} : { telemetry }),
-    ...(browserCookieImport === undefined ? {} : { browserCookieImport }),
     ...(previewTunnel === undefined ? {} : { previewTunnel }),
     ...(worktreeLayoutCommands === undefined ? {} : { worktreeLayoutCommands }),
     ...(providers?.allowedDrivers === undefined && Object.keys(lockedInstanceFields).length === 0

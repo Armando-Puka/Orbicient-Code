@@ -82,7 +82,7 @@ Run `vp run dist:desktop:artifact --help` for `--arch`, `--signed`, and `--keep-
 
 ### Linux AppImage prerequisites
 
-Build on Linux (the browser-secret helper links against `libsecret`). Install Rust stable (`rustup`), C/C++ build tools, `libsecret` dev headers, `pkg-config`, ImageMagick, and Electron runtime libs (`gtk3`, `nss`, `alsa`, `gbm`):
+Build on Linux. Install Rust stable (`rustup`), C/C++ build tools, `pkg-config`, ImageMagick, and Electron runtime libs (`gtk3`, `nss`, `alsa`, `gbm`):
 
 ```sh
 # Ubuntu 24.04 / Debian 13 (on 22.04/Debian 12 use libgtk-3-0 and libasound2)

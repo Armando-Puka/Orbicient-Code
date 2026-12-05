@@ -36,11 +36,6 @@
   ],
   "9f63780fba436eaf": ["Policyn för ", ["organization"], " tillåter inte T3 Connect."],
   "ce3cd163937e0408": ["Policyn för ", ["organization"], " tillåter inte webhook-uppgifter."],
-  "dd55ffa14363ed2b": [
-    "Policyn för ",
-    ["organization"],
-    " tillåter inte import av cookies från webbläsare."
-  ],
   "dd955cc248d3f3c2": [
     ["organization"],
     "s policy tillåter inte att den här datorns lokala servrar öppnas på andra enheter."
