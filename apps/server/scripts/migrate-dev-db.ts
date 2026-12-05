@@ -20,7 +20,7 @@ import { Command, Flag } from "effect/cli";
 import * as ProjectionStore from "../src/orchestration-v2/ProjectionStore.ts";
 import { rebuildMessageSearch } from "../src/orchestration-v2/messageSearchIndex.ts";
 import { runMigrations } from "../src/persistence/Migrations.ts";
-import { DEFAULT_BASE_DIR_NAME } from "@t3tools/shared/dataFolder";
+import { DEFAULT_BASE_DIR_NAME, T3_CODE_DATA_FOLDER_NAME } from "@t3tools/shared/dataFolder";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 
@@ -38,7 +38,7 @@ export class MigrateDevDbSharedHomeError extends Schema.TaggedError<MigrateDevDb
   {},
 ) {
   override get message(): string {
-    return "Refusing to rebuild the shared ~/.orbicient database. Use an isolated --base-dir.";
+    return "Refusing to rebuild a live database (~/.orbicient, or T3 Code's ~/.t3). Use an isolated --base-dir.";
   }
 }
 
@@ -131,6 +131,8 @@ export interface RunMigrateDevDbInput {
 export interface RunMigrateDevDbOptions {
   /** Test override for the directory writes must never target. */
   readonly sharedHome?: string | undefined;
+  /** Test override for T3 Code's data folder, which writes must never target either. */
+  readonly t3CodeHome?: string | undefined;
 }
 
 interface KeptProject {
@@ -397,24 +399,28 @@ export const dropResumableFamilies = Effect.fn("dropResumableDevDbFamilies")(fun
       Effect.map((info) => Option.map(info.ino, (ino) => `${info.dev}:${ino}`)),
       Effect.orElseSucceed(() => Option.none<string>()),
     );
-  const sharedHome = path.resolve(
-    options.sharedHome ?? path.join(NodeOS.homedir(), DEFAULT_BASE_DIR_NAME),
-  );
-  const liveDatabase = path.join(sharedHome, "userdata", "statev2.sqlite");
-  const [target, live] = yield* Effect.all([resolve(databasePath), resolve(liveDatabase)]);
+  const protectedHomes = [
+    path.resolve(options.sharedHome ?? path.join(NodeOS.homedir(), DEFAULT_BASE_DIR_NAME)),
+    path.resolve(options.t3CodeHome ?? path.join(NodeOS.homedir(), T3_CODE_DATA_FOLDER_NAME)),
+  ];
+  const target = yield* resolve(databasePath);
   const targetIdentity = yield* identity(target);
-  const liveIdentities = yield* Effect.forEach(
-    [liveDatabase, `${liveDatabase}-wal`, `${liveDatabase}-shm`],
-    identity,
-  );
-  if (
-    comparable(target) === comparable(live) ||
-    (Option.isSome(targetIdentity) &&
-      liveIdentities.some(
-        (candidate) => Option.isSome(candidate) && candidate.value === targetIdentity.value,
-      ))
-  ) {
-    return yield* new MigrateDevDbSharedHomeError();
+  for (const home of protectedHomes) {
+    const liveDatabase = path.join(home, "userdata", "statev2.sqlite");
+    const live = yield* resolve(liveDatabase);
+    const liveIdentities = yield* Effect.forEach(
+      [liveDatabase, `${liveDatabase}-wal`, `${liveDatabase}-shm`],
+      identity,
+    );
+    if (
+      comparable(target) === comparable(live) ||
+      (Option.isSome(targetIdentity) &&
+        liveIdentities.some(
+          (candidate) => Option.isSome(candidate) && candidate.value === targetIdentity.value,
+        ))
+    ) {
+      return yield* new MigrateDevDbSharedHomeError();
+    }
   }
   // Beside the real file, where a running server keeps its runtime state.
   yield* ensureNotInUse(target);
