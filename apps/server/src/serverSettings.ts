@@ -528,6 +528,19 @@ function readMcpServerSnippet(entry: unknown): unknown {
 const withoutUndefined = (value: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined));
 
+// Drop usage sources of a retired kind on load so one old entry cannot reset all settings.
+function dropRetiredUsageLimitSources(file: unknown): unknown {
+  if (!Predicate.isObject(file) || !Predicate.isObject(file.usageLimitSources)) return file;
+  return {
+    ...file,
+    usageLimitSources: Object.fromEntries(
+      Object.entries(file.usageLimitSources).filter(
+        ([, source]) => !Predicate.isObject(source) || source.kind === "http",
+      ),
+    ),
+  };
+}
+
 function readMcpServerSnippets(file: unknown): unknown {
   if (!Predicate.isObject(file)) return file;
   const servers = (value: unknown) =>
@@ -584,7 +597,11 @@ function decodeSettingsFile(
   const decoded = Exit.isFailure(parsed)
     ? parsed
     : decodePersistedServerSettingsExit(
-        managed.withDefaults(readInstanceBinaryPaths(readMcpServerSnippets(parsed.value))),
+        managed.withDefaults(
+          readInstanceBinaryPaths(
+            readMcpServerSnippets(dropRetiredUsageLimitSources(parsed.value)),
+          ),
+        ),
       );
   const legacy = decodeLegacyProviderSettingsJsonExit(raw);
   const failure = Exit.isFailure(decoded)
