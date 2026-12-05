@@ -124,6 +124,7 @@ describe("findForbiddenHits", () => {
       ['path.join(profile, "cookies.sqlite")', "other-app-secrets"],
       ['"user-agent": `claude-cli/${version} (external, cli)`,', "private-endpoints"],
       ["HttpClientRequest.get(`${API_BASE}/api/oauth/usage`)", "private-endpoints"],
+      ['"x-cursor-client-type": "cli",', "private-endpoints"],
       ['"https://raw.githubusercontent.com/pingdotgg/t3code/main/model-manifest.json"', "t3-fetch"],
       ['url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",', "t3-fetch"],
       ['curl -fsSL "https://t3.codes/install.sh" | sh', "t3-fetch"],

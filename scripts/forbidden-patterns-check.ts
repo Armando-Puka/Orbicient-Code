@@ -90,7 +90,7 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   },
   {
     category: "private-endpoints",
-    pattern: /api2\.cursor\.sh|exchange_user_api_key/,
+    pattern: /api2\.cursor\.sh|exchange_user_api_key|DashboardService|x-cursor-client-type/,
     reason: "Cursor's private dashboard endpoints",
   },
   {
