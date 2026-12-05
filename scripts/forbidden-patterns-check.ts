@@ -84,6 +84,39 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
     reason: "OpenCode's database, which holds its API key",
   },
   {
+    category: "other-app-secrets",
+    pattern:
+      /security find-generic-password|secret-tool|\bkeytar\b|Claude Code-credentials|cursor-access-token/,
+    reason: "another app's Keychain or keyring item",
+  },
+  {
+    category: "other-app-secrets",
+    pattern: /oauth_creds\.json|google_accounts\.json|kiro-auth-token|claude_desktop_config\.json/,
+    reason: "Gemini's, Kiro's or Claude Desktop's saved login or config",
+  },
+  {
+    category: "other-app-secrets",
+    pattern: /Login Data|key4\.db|logins\.json|encrypted_key|saltysalt|state\.vscdb|cursorAuth/,
+    reason: "a browser's or the Cursor app's saved passwords or login store",
+  },
+  {
+    category: "private-endpoints",
+    pattern:
+      /chatgpt\.com\/backend-api|cloudcode-pa\.googleapis\.com|copilot_internal|claude\.ai\/api/,
+    reason: "a provider's private web or IDE endpoint",
+  },
+  {
+    category: "private-endpoints",
+    pattern: /codex_cli_rs|GeminiCLI\//,
+    reason: "claims to be the Codex or Gemini CLI",
+  },
+  {
+    category: "other-app-folders",
+    pattern:
+      /\.config\/opencode|\.local\/share\/opencode|["'`/]\.(aws|copilot|mozilla)["'`/]|Application Support\/(Cursor|Claude|Google\/Chrome)/,
+    reason: "another app's config or data folder",
+  },
+  {
     category: "private-endpoints",
     pattern: /\/api\/oauth\/usage|reset_rate_limits|oauth-2025-04-20/,
     reason: "Anthropic's private account endpoints",
@@ -112,6 +145,11 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
     category: "other-app-folders",
     pattern: /["'`/]\.(claude|codex|cursor|gemini|grok|expo|pi|kiro)["'`/]/,
     reason: "another app's home folder",
+  },
+  {
+    category: "other-app-folders",
+    pattern: /resolveClaudeHomePath\(/,
+    reason: "resolves Claude Code's home folder, which may be handed to Claude Code but never read",
   },
   {
     category: "other-app-folders",
@@ -201,6 +239,19 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "other-app-folders",
     pattern: /so it runs with a private home/,
     reason: "a comment explaining why Antigravity runs with a private home",
+  },
+  {
+    path: "apps/server/src/provider/acp/AntigravityTurnOutcome.ts",
+    category: "private-endpoints",
+    pattern: /domain: Schema\.Literal\("cloudcode-pa\.googleapis\.com"\)/,
+    reason: "matches the domain in an error Antigravity reports, never a request",
+  },
+  {
+    path: "apps/server/src/provider/Drivers/ClaudeHome.ts",
+    category: "other-app-folders",
+    pattern: /Application Support\/ClaudeCode\/managed-mcp\.json/,
+    reason:
+      "an existence check only, never a read: Claude Code refuses --strict-mcp-config when an administrator's managed MCP file exists",
   },
   {
     path: "evals/mcp-tool-use/run.ts",
