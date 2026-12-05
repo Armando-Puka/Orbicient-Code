@@ -1,3 +1,4 @@
+import { DEFAULT_BASE_DIR_NAME } from "@t3tools/shared/dataFolder";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
   buildEnvironmentCaptureCommand,
@@ -298,9 +299,6 @@ export const expandHomePath = Effect.fn(function* (input: string) {
   }
   return input;
 });
-
-/** The data folder's name in the home folder; distinct from T3 Code's ~/.t3 so the two never share a database. */
-export const DEFAULT_BASE_DIR_NAME = ".orbicient";
 
 export const resolveBaseDir = Effect.fn(function* (raw: string | undefined) {
   const { join, resolve } = yield* Path.Path;

@@ -439,6 +439,10 @@
       "types": "./src/devHome.ts",
       "import": "./src/devHome.ts"
     },
+    "./dataFolder": {
+      "types": "./src/dataFolder.ts",
+      "import": "./src/dataFolder.ts"
+    },
     "./devProxy": {
       "types": "./src/devProxy.ts",
       "import": "./src/devProxy.ts"
