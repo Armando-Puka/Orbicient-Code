@@ -391,6 +391,7 @@ it("reads no agent history until Find my projects is pressed, which can also all
   expect(pageText()).toContain("Bring in your projects");
   expect(state.scan).not.toHaveBeenCalled();
 
+  document.getElementById(`welcome-usage-access-${primaryId}`)!.click();
   await click("Find my projects");
   expect(state.scan).toHaveBeenCalledWith({ environmentId: primaryId });
   expect(state.mutateProviderInstance).toHaveBeenCalledWith({
