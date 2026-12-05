@@ -15,7 +15,6 @@ import {
   SecretProviderId,
   ServerSettings,
   ServerSettingsPatch,
-  UsageLimitSourceConfig,
   UsageLimitSourceId,
   type SettingsSecretValue,
   type SimlockDeviceHostConfig,
@@ -44,15 +43,6 @@ import * as ServerSettingsModule from "./serverSettings.ts";
 import { SECRET_REDACTED } from "./settingsSecrets.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 import { resolveProviderInstanceTerminalEnvironment } from "./terminal/Manager.ts";
-
-const encodeServerSettings = Schema.encodeSync(ServerSettings);
-// Clients from before HTTP sources decode only "cliproxy" and reject the whole settings payload.
-const decodePreHttpUsageLimitSources = Schema.decodeUnknownSync(
-  Schema.Record(
-    UsageLimitSourceId,
-    Schema.Struct({ ...UsageLimitSourceConfig.fields, kind: Schema.Literal("cliproxy") }),
-  ),
-);
 
 const decodeServerSettings = Schema.decodeUnknownEffect(ServerSettings);
 const decodeServerSettingsJson = Schema.decodeUnknownEffect(Schema.fromJsonString(ServerSettings));
@@ -685,7 +675,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         const sourceId = UsageLimitSourceId.make("hub");
         const usageLimitSources = {
           [sourceId]: {
-            kind: "cliproxy" as const,
+            kind: "http" as const,
             url: "https://hub.example.test",
             managementKey: "",
             enabled: true,
@@ -1642,7 +1632,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
           },
           usageLimitSources: {
             [UsageLimitSourceId.make("hub")]: {
-              kind: "cliproxy",
+              kind: "http",
               url: "https://hub.example.test",
               managementKey: "quota-secret",
               enabled: true,
@@ -1960,7 +1950,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
           },
           usageLimitSources: {
             [hub]: {
-              kind: "cliproxy",
+              kind: "http",
               url: "https://hub.test",
               managementKey: usageReference,
               enabled: true,
@@ -2015,13 +2005,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
           openrouter: "",
         });
         assert.equal(legacy.sourceControlHosts.bitbucket?.accessToken, SECRET_REDACTED);
-        assert.equal(legacy.usageLimitSources[hub]?.managementKey, SECRET_REDACTED);
-        assert.deepEqual(
-          Object.keys(
-            decodePreHttpUsageLimitSources(encodeServerSettings(legacy).usageLimitSources),
-          ),
-          [hub],
-        );
+        // A client from before HTTP sources cannot decode one, so it is sent none.
+        assert.deepEqual(legacy.usageLimitSources, {});
         assert.equal(
           ServerSettingsModule.redactServerSettingsForClient(withUsage, {
             secretReferences: false,
@@ -2108,7 +2093,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         },
         usageLimitSources: {
           [hub]: {
-            kind: "cliproxy" as const,
+            kind: "http" as const,
             url: input.hubUrl,
             managementKey: input.secret,
             enabled: true,
@@ -2250,7 +2235,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         cloudSpeechCredentials: { openai: personal("Voice/key"), xai: work },
         usageLimitSources: {
           [hub]: {
-            kind: "cliproxy",
+            kind: "http",
             url: "https://hub.test",
             managementKey: personal("Hub/key"),
             enabled: true,
@@ -2274,7 +2259,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         secretProviders: { [SecretProviderId.make("personal")]: null },
         usageLimitSources: {
           [hub]: {
-            kind: "cliproxy",
+            kind: "http",
             url: "https://hub.test",
             managementKey: SECRET_REDACTED,
             enabled: true,

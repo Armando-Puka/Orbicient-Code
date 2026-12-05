@@ -129,13 +129,13 @@ it.effect("reads a collected reference again once it is invalidated", () =>
     const read = () => resolveSourceControlHostSecrets(resolver, hosts, "bitbucket");
     const usageLimitSources = {
       [UsageLimitSourceId.make("referenced")]: {
-        kind: "cliproxy",
+        kind: "http",
         url: "https://hub.test",
         managementKey: source("cliproxy#key"),
         enabled: true,
       },
       [UsageLimitSourceId.make("literal")]: {
-        kind: "cliproxy",
+        kind: "http",
         url: "https://hub.test",
         managementKey: "plain-key",
         enabled: true,

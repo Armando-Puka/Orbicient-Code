@@ -15411,10 +15411,7 @@
   "251dfec07b7c3612": "Este driver não exige configuração. Você pode adicionar a instância agora.",
   "08fe32f007e788f1": "Configurar manualmente",
   "bc6f486ec0d07be1": "Token Bearer (opcional)",
-  "31effb8eda96d61c": "Chave de gerenciamento",
-  "3c5d56cf95f2d856": "Usa o nome do host do hub por padrão",
   "0c026221dcd2820b": "Adicionar uma fonte de cotas HTTP",
-  "e3548407052e9e12": "Adicionar um hub CLIProxyAPI",
   "cedbce06121a1d2f": [
     "Consulte as cotas em um endpoint em ",
     {
@@ -15423,22 +15420,10 @@
     },
     "."
   ],
-  "f371e2fcc7fad6bc": [
-    "Mostra a cota de cada conta do Codex, Claude e Grok agrupada pelo hub, ao lado dos provedores em",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". A chave fica nesse servidor."
-  ],
   "2324770ba91371ac": "URL do endpoint",
-  "556a695b117565ac": "URL do hub",
   "e4e5b75bba51396c": "Token Bearer (opcional)",
-  "e62cedcbcdbafc75": "Chave de gerenciamento",
   "f1b3d0634ec035cb": "Rótulo (opcional)",
   "b35256ca61016104": "Adicionar fonte",
-  "52814dd6f7d0a15c": "Adicionar hub",
   "27b770d3402abfa2": "Avançado",
   "2f0c483a5aea8b35": "Arte",
   "e1ade8e1d15f6e0d": "Arte do Nightly",
@@ -22269,5 +22254,6 @@
       }
     ]
   ],
-  "2eea9ac2860d9290": "O servidor do ambiente entra no Expo e inicia as sessões. Sem um token aqui, ele usa o EXPO_TOKEN."
+  "2eea9ac2860d9290": "O servidor do ambiente entra no Expo e inicia as sessões. Sem um token aqui, ele usa o EXPO_TOKEN.",
+  "a62319797181aae4": "Usa o nome do host do endpoint por padrão"
 }

@@ -15301,10 +15301,7 @@
   "251dfec07b7c3612": "Den här drivrutinen har ingen obligatorisk konfiguration. Du kan lägga till instansen nu.",
   "08fe32f007e788f1": "Konfigurera manuellt",
   "bc6f486ec0d07be1": "Bearer-token (valfritt)",
-  "31effb8eda96d61c": "Hanteringsnyckel",
-  "3c5d56cf95f2d856": "Standard är hubbens värdnamn",
   "0c026221dcd2820b": "Lägg till en HTTP-källa för kvoter",
-  "e3548407052e9e12": "Lägg till en CLIProxyAPI-hubb",
   "cedbce06121a1d2f": [
     "Hämta kvoter från en slutpunkt på ",
     {
@@ -15313,22 +15310,10 @@
     },
     "."
   ],
-  "f371e2fcc7fad6bc": [
-    "Visa kvoten för alla Codex-, Claude- och Grok-konton som hubben samlar, bredvid leverantörerna på",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Nyckeln stannar på den servern."
-  ],
   "2324770ba91371ac": "Slutpunktens URL",
-  "556a695b117565ac": "Hubb-URL",
   "e4e5b75bba51396c": "Bearer-token (valfritt)",
-  "e62cedcbcdbafc75": "Hanteringsnyckel",
   "f1b3d0634ec035cb": "Etikett (valfritt)",
   "b35256ca61016104": "Lägg till källa",
-  "52814dd6f7d0a15c": "Lägg till hubb",
   "27b770d3402abfa2": "Avancerat",
   "2f0c483a5aea8b35": "Grafik",
   "e1ade8e1d15f6e0d": "Nightly-grafik",
@@ -22106,5 +22091,6 @@
       }
     ]
   ],
-  "2eea9ac2860d9290": "Miljöns server loggar in på Expo och startar sessionerna. Utan token här använder den EXPO_TOKEN."
+  "2eea9ac2860d9290": "Miljöns server loggar in på Expo och startar sessionerna. Utan token här använder den EXPO_TOKEN.",
+  "a62319797181aae4": "Standard är slutpunktens värdnamn"
 }

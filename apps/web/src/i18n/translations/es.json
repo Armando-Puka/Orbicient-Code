@@ -15372,10 +15372,7 @@
   "251dfec07b7c3612": "Este driver no tiene configuración obligatoria. Puedes añadir la instancia ahora.",
   "08fe32f007e788f1": "Configurar manualmente",
   "bc6f486ec0d07be1": "Token de portador (opcional)",
-  "31effb8eda96d61c": "Clave de gestión",
-  "3c5d56cf95f2d856": "Por defecto, el nombre de host del hub",
   "0c026221dcd2820b": "Añadir una fuente de cuotas HTTP",
-  "e3548407052e9e12": "Añadir un hub de CLIProxyAPI",
   "cedbce06121a1d2f": [
     "Consulta las cuotas desde un punto de conexión en ",
     {
@@ -15384,22 +15381,10 @@
     },
     "."
   ],
-  "f371e2fcc7fad6bc": [
-    "Muestra la cuota de cada cuenta de Codex, Claude y Grok que agrupa el hub, junto a los proveedores en",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". La clave se queda en ese servidor."
-  ],
   "2324770ba91371ac": "URL del punto de conexión",
-  "556a695b117565ac": "URL del hub",
   "e4e5b75bba51396c": "Token de portador (opcional)",
-  "e62cedcbcdbafc75": "Clave de gestión",
   "f1b3d0634ec035cb": "Etiqueta (opcional)",
   "b35256ca61016104": "Añadir origen",
-  "52814dd6f7d0a15c": "Añadir hub",
   "27b770d3402abfa2": "Avanzado",
   "2f0c483a5aea8b35": "Ilustración",
   "e1ade8e1d15f6e0d": "Ilustración de Nightly",
@@ -22253,5 +22238,6 @@
       }
     ]
   ],
-  "2eea9ac2860d9290": "El servidor del entorno inicia sesión en Expo y arranca las sesiones. Sin un token aquí, usa EXPO_TOKEN."
+  "2eea9ac2860d9290": "El servidor del entorno inicia sesión en Expo y arranca las sesiones. Sin un token aquí, usa EXPO_TOKEN.",
+  "a62319797181aae4": "Por defecto, el nombre de host del endpoint"
 }

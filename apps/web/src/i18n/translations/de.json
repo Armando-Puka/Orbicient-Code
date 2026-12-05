@@ -15430,10 +15430,7 @@
   "251dfec07b7c3612": "Dieser Treiber erfordert keine Konfiguration. Du kannst die Instanz jetzt hinzufügen.",
   "08fe32f007e788f1": "Manuell konfigurieren",
   "bc6f486ec0d07be1": "Bearer-Token (optional)",
-  "31effb8eda96d61c": "Verwaltungsschlüssel",
-  "3c5d56cf95f2d856": "Standardmäßig der Hostname des Hubs",
   "0c026221dcd2820b": "HTTP-Kontingentquelle hinzufügen",
-  "e3548407052e9e12": "CLIProxyAPI-Hub hinzufügen",
   "cedbce06121a1d2f": [
     "Kontingente von einem Endpunkt auf ",
     {
@@ -15442,22 +15439,10 @@
     },
     " abrufen."
   ],
-  "f371e2fcc7fad6bc": [
-    "Zeige das Kontingent jedes Codex-, Claude- und Grok-Kontos, das der Hub bündelt, neben den Anbietern auf",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Der Schlüssel bleibt auf diesem Server."
-  ],
   "2324770ba91371ac": "Endpunkt-URL",
-  "556a695b117565ac": "Hub-URL",
   "e4e5b75bba51396c": "Bearer-Token (optional)",
-  "e62cedcbcdbafc75": "Verwaltungsschlüssel",
   "f1b3d0634ec035cb": "Bezeichnung (optional)",
   "b35256ca61016104": "Quelle hinzufügen",
-  "52814dd6f7d0a15c": "Hub hinzufügen",
   "27b770d3402abfa2": "Erweitert",
   "2f0c483a5aea8b35": "Artwork",
   "e1ade8e1d15f6e0d": "Nightly-Artwork",
@@ -22318,5 +22303,6 @@
       }
     ]
   ],
-  "2eea9ac2860d9290": "Der Server der Umgebung meldet sich bei Expo an und startet die Sitzungen. Ohne Token hier verwendet er EXPO_TOKEN."
+  "2eea9ac2860d9290": "Der Server der Umgebung meldet sich bei Expo an und startet die Sitzungen. Ohne Token hier verwendet er EXPO_TOKEN.",
+  "a62319797181aae4": "Standardmäßig der Hostname des Endpunkts"
 }

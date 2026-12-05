@@ -661,7 +661,7 @@ describe("serverSettings helpers", () => {
     const hubA = UsageLimitSourceId.make("cliproxy-a");
     const hubB = UsageLimitSourceId.make("cliproxy-b");
     const source = (url: string) => ({
-      kind: "cliproxy" as const,
+      kind: "http" as const,
       url,
       managementKey: "secret",
       enabled: true,
