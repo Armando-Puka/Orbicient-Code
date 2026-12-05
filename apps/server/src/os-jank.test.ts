@@ -23,6 +23,18 @@ import {
 
 vi.mock("node:child_process", { spy: true });
 
+effectIt.effect.each(["~/.t3", "/home/someone/.t3/"])(
+  "refuses T3 Code's own data folder %s",
+  (configured) =>
+    Effect.gen(function* () {
+      const error = yield* resolveBaseDir(configured).pipe(Effect.flip);
+      assert.equal(error._tag, "T3CodeDataFolderError");
+    }).pipe(
+      Effect.provideService(HostProcess.HomeDirectory, "/home/someone"),
+      Effect.provide(NodeServices.layer),
+    ),
+);
+
 effectIt.effect("defaults the data folder to ~/.orbicient, never T3 Code's ~/.t3", () =>
   Effect.gen(function* () {
     const baseDir = yield* resolveBaseDir(undefined);

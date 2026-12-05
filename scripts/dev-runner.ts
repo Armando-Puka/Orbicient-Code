@@ -5,7 +5,7 @@ import * as NodeOS from "node:os";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NetService from "@t3tools/shared/Net";
-import { DEFAULT_BASE_DIR_NAME } from "@t3tools/shared/dataFolder";
+import { DEFAULT_BASE_DIR_NAME, T3_CODE_DATA_FOLDER_NAME } from "@t3tools/shared/dataFolder";
 import { resolveGitWorktreePath, resolveWorktreeT3Home } from "@t3tools/shared/devHome";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
@@ -333,9 +333,12 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
 
   const path = yield* Path.Path;
   // The server stores an explicit home's state in userdata, which for the default data
-  // folder is the live install. Left implicit, dev state goes to its dev folder.
+  // folder is the live install. Left implicit, dev state goes to its dev folder. T3 Code's
+  // own folder is never handed to the server.
+  const homeDirectory = yield* HostProcess.HomeDirectory;
   const isLiveHome =
-    resolvedBaseDir === path.join(yield* HostProcess.HomeDirectory, DEFAULT_BASE_DIR_NAME);
+    resolvedBaseDir === path.join(homeDirectory, DEFAULT_BASE_DIR_NAME) ||
+    resolvedBaseDir === path.join(homeDirectory, T3_CODE_DATA_FOLDER_NAME);
   if (configuredBaseDir !== undefined && !isLiveHome) {
     output.T3CODE_HOME = resolvedBaseDir;
   } else {

@@ -622,6 +622,9 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         // An explicit ~/.orbicient would put state in the live userdata; leaving it implicit selects ~/.orbicient/dev.
         assert.equal(yield* homeFor("~/.orbicient"), undefined);
         assert.equal(yield* homeFor("/home/dev/.orbicient/"), undefined);
+        // T3 Code's own folder is never handed to the server either.
+        assert.equal(yield* homeFor("~/.t3"), undefined);
+        assert.equal(yield* homeFor("/home/dev/.t3/"), undefined);
       }),
     );
 

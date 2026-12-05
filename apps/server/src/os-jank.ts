@@ -1,4 +1,4 @@
-import { DEFAULT_BASE_DIR_NAME } from "@t3tools/shared/dataFolder";
+import { DEFAULT_BASE_DIR_NAME, T3_CODE_DATA_FOLDER_NAME } from "@t3tools/shared/dataFolder";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
   buildEnvironmentCaptureCommand,
@@ -18,6 +18,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -300,10 +301,25 @@ export const expandHomePath = Effect.fn(function* (input: string) {
   return input;
 });
 
+/** The configured data folder is T3 Code's own, which this app never opens. */
+export class T3CodeDataFolderError extends Schema.TaggedError<T3CodeDataFolderError>()(
+  "T3CodeDataFolderError",
+  { baseDir: Schema.String },
+) {
+  override get message(): string {
+    return `${this.baseDir} is T3 Code's data folder. Orbicient Code never opens it; choose another --base-dir or T3CODE_HOME.`;
+  }
+}
+
 export const resolveBaseDir = Effect.fn(function* (raw: string | undefined) {
   const { join, resolve } = yield* Path.Path;
+  const home = yield* HostProcess.HomeDirectory;
   if (!raw || raw.trim().length === 0) {
-    return join(yield* HostProcess.HomeDirectory, DEFAULT_BASE_DIR_NAME);
+    return join(home, DEFAULT_BASE_DIR_NAME);
   }
-  return resolve(yield* expandHomePath(raw.trim()));
+  const baseDir = resolve(yield* expandHomePath(raw.trim()));
+  if (baseDir === join(home, T3_CODE_DATA_FOLDER_NAME)) {
+    return yield* new T3CodeDataFolderError({ baseDir });
+  }
+  return baseDir;
 });
