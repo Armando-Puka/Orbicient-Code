@@ -12,7 +12,6 @@ import { parse as parseYamlDocument } from "yaml";
 
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 
-import { claudeAccountConfigPath, readClaudeOauthAccount } from "../claudeResetCredits.ts";
 import { parseGitfileTarget } from "../../project/worktreeContainer.ts";
 
 type ClaudeSkillScope = "user" | "project";
@@ -480,6 +479,35 @@ const pluginSkillRoots = Effect.fn("pluginSkillRoots")(function* (
   for (const directory of declaredDirectories) roots.push({ directory, scope, prefix });
   return roots;
 });
+
+const ClaudeAccountConfig = Schema.Struct({
+  oauthAccount: Schema.optional(
+    Schema.Struct({
+      organizationUuid: Schema.optional(Schema.String),
+      accountUuid: Schema.optional(Schema.Unknown),
+    }),
+  ),
+});
+const decodeClaudeAccountConfig = Schema.decodeEffect(Schema.fromJsonString(ClaudeAccountConfig));
+
+const claudeAccountConfigPath = Effect.fn("claudeAccountConfigPath")(function* (
+  configDir: string | undefined,
+) {
+  const path = yield* Path.Path;
+  return configDir
+    ? path.join(configDir, ".claude.json")
+    : path.join(yield* HostProcess.HomeDirectory, ".claude.json");
+});
+
+const readClaudeOauthAccount = Effect.fn("readClaudeOauthAccount")(
+  function* (accountConfigPath: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const text = yield* fileSystem.readFileString(accountConfigPath);
+    const config = yield* decodeClaudeAccountConfig(text);
+    return config.oauthAccount;
+  },
+  Effect.orElseSucceed(() => undefined),
+);
 
 /** The `<org>_<account>` folder Claude syncs the signed-in account's claude.ai plugins into. */
 const resolveSyncedPluginBucket = Effect.fn("resolveSyncedPluginBucket")(function* (
