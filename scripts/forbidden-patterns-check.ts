@@ -75,6 +75,11 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   { category: "other-app-secrets", pattern: /sessionSecret/, reason: "Expo's saved login" },
   {
     category: "other-app-secrets",
+    pattern: /["'`/]auth\.json["'`]/,
+    reason: "Codex's saved login, even when its path is built in pieces",
+  },
+  {
+    category: "other-app-secrets",
     pattern: /opencode\.db/,
     reason: "OpenCode's database, which holds its API key",
   },
@@ -168,6 +173,12 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "Cursor's own SDK talking to Cursor's servers, quoted inside this patch to it",
   },
   {
+    path: "patches/@cursor__sdk@1.5.4.patch",
+    category: "other-app-secrets",
+    pattern: /./,
+    reason: "Cursor's own SDK reading its own saved login, quoted inside this patch to it",
+  },
+  {
     path: "apps/server/src/provider/antigravityUsageLimits.ts",
     category: "other-app-folders",
     pattern: /^\s*"\.gemini",$/,
@@ -191,18 +202,17 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /so it runs with a private home/,
     reason: "a comment explaining why Antigravity runs with a private home",
   },
+  {
+    path: "evals/mcp-tool-use/run.ts",
+    category: "other-app-folders",
+    pattern: /Base directory for this skill: ~\/\.claude\/skills\//,
+    reason: "simulated tool output shown to the model under test, never a read",
+  },
 ];
 
-// Prose (docs, README, the evals' example prompts) joins the scan once it is rewritten.
+// Prose (docs, README) joins the scan once it is rewritten.
 // The marketing and docs sites and T3's relay server are not part of the app.
-const SKIPPED_FOLDERS = [
-  ".repos/",
-  "docs/",
-  "evals/",
-  "apps/marketing/",
-  "apps/docs/",
-  "infra/relay/",
-];
+const SKIPPED_FOLDERS = [".repos/", "docs/", "apps/marketing/", "apps/docs/", "infra/relay/"];
 
 const CHECK_FILE = "scripts/forbidden-patterns-check.ts";
 
@@ -213,6 +223,10 @@ export function isScannedPath(path: string): boolean {
     if (path.startsWith(folder)) return false;
   }
   if (path.includes("node_modules/")) return false;
+  // The evals' cases are example prompts; their code is scanned.
+  if (path.startsWith("evals/") && (path.includes("/cases/") || path.endsWith("/cases.ts"))) {
+    return false;
+  }
   if (path.includes("/__fixtures__/") || path.includes("/fixtures/")) return false;
   if (path.includes("/__snapshots__/") || path.endsWith(".snap")) return false;
   if (path.includes("/testkit/") || path.includes("/testing/")) return false;
