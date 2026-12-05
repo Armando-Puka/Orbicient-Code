@@ -3657,18 +3657,7 @@
   "da591440b6b0d949": "Kunde inte läsa in tidigare aktivitet.",
   "716d2957c562c136": "Arbetshistoriken ändrades. Försök läsa in den igen.",
   "97041f24cb34b781": "Kunde inte använda återställningskrediten.",
-  "581c0a331106a4b4": "Kunde inte kontrollera den här anslutningens åtkomst till diagnostik och användning.",
-  "89e943b7b71b1bef": "Den här anslutningen har inte åtkomst till diagnostik och användning.",
-  "9f57a1daf0a75a15": "Sessionshistorik och inloggning",
-  "a8c1a1e41c6653b5": "Användningsdatabas och Go-nyckel",
-  "a3bf51268bc1a6eb": "Konversationshistorik",
-  "38d3b175ee996092": "Kontots användning från Cursor",
-  "991b6ef93df44316": "Sessionshistorik",
-  "ffe2543835965fb9": ["Uppdaterar ", ["provider"], "…"],
-  "5bf4e4a7d3901fc7": ["Uppdaterar ", ["count"], " leverantörer…"],
   "c0c720add533e30c": "Uppdaterar…",
-  "8f1d27e2eb919df2": ["Uppdaterar ", ["environment"], "…"],
-  "08450a53b35a1bec": ["Uppdaterar ", ["count"], " miljöer…"],
   "e47bff1f4fec4e62": ["Versionshanteringsåtgärden ”", ["operation"], "” är inte tillgänglig."],
   "a901983e4e48c1a4": [
     "Versionshanteringsåtgärden ”",
@@ -5605,35 +5594,7 @@
   "547f96861c267f10": "Läste fil",
   "27b24e3e8eaada60": ["Läste ", ["path"], " +", ["count"], " till"],
   "1eda8f0046341481": ["Läste ", ["path"]],
-  "730cbd27813906fc": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          ["count"],
-          " felaktig eller inkonsekvent användningspost hoppades över; användningen kan vara ofullständig."
-        ],
-        "other": [
-          ["count"],
-          " felaktiga eller inkonsekventa användningsposter hoppades över; användningen kan vara ofullständig."
-        ]
-      }
-    ]
-  ],
-  "67bad58a4e1ae0f0": [
-    ["environment"],
-    " kör en äldre serverversion och räknas inte med i totalerna."
-  ],
-  "7d822069545a9d88": [
-    "Den här klienten är äldre än servern på ",
-    ["environment"],
-    "; dess användning räknas inte med i totalerna."
-  ],
-  "c0866aaf188ceac1": [["hour"], " i dag"],
-  "0104ebdbc1ec7df1": [["hour"], " i går"],
   "0f3a7823d6ec8641": [["provider"], " på ", ["environment"]],
-  "bab82f0afb2e27af": "Tillåt användningsåtkomst för att visa den här agentens gränser.",
   "8d4299c18369f2e4": "Det här kontot har inga prenumerationsgränser.",
   "b44af9ec1c794684": "Kunde inte läsa gränser.",
   "7f885e0e9626b3d2": "Inga gränser rapporterades.",
@@ -8837,7 +8798,6 @@
   "19002185afc9bed1": "Publicerar repo",
   "a77f3a8c8a54e566": "Förbereder pull request-tråd",
   "516ba3b741c07f77": "Ogiltig indata för terminalstart",
-  "49413c094f376c9d": "Den här miljön kunde inte rapportera användning.",
   "78a3c5c5e2ef4710": "Den här anslutningen kan inte ändra trådar eller projekt.",
   "6299380f954608f7": "Kunde inte nå den här miljön. Försök igen.",
   "697606d455431465": "Den här inloggningslänken är ofullständig",
@@ -10342,7 +10302,6 @@
   "552e139c0166cffe": "I takt",
   "e9a32d3bc6c4b17d": "Under takten",
   "0424f7ef1bbd30f8": "Gränser",
-  "4dd4656ecbf1e048": "Konfigurera",
   "f70dcd91536eb023": "Kontextfönster",
   "000eb0d8ff801e9b": "Kontext",
   "0f31682a17c49180": [["used"], " % använt"],
@@ -12653,7 +12612,6 @@
   "ee4d104c54e60bd3": "Agenter",
   "179565d65b7426ab": "Lägg till fler agenter",
   "df94c015517e1027": "Konfigurera en agent",
-  "1f8486f9b5a75976": "Det gick inte att spara användningsåtkomsten",
   "acb2dde56f6e0bf1": "Dölj",
   "37594e7aadec2c39": "Telefon",
   "a561dea696a57dbd": "T3 Code-appen för iPhone och Android",
@@ -16645,13 +16603,6 @@
   "81af34b9e2bb4ed7": "Tråd: fäst",
   "8298dd9ebe225f36": "Tråd: generera om titel",
   "e1fd2948276c18e3": "Tråd: ångra",
-  "a3bcedcc70a86ee9": "Användning: kostnad",
-  "b8816b28178657f0": "Användning: token",
-  "933f40af3b5876b3": "Användning: gränser",
-  "2d83bb4eaf928741": "Användning: period: senaste 24 h",
-  "186789c94ac9930b": "Användning: period: 7 dagar",
-  "c84b603e23d52495": "Användning: period: 30 dagar",
-  "503511783615a85c": "Användning: period: 90 dagar",
   "b9dfc7a0e0eda610": "Öppna stängd flik igen",
   "e18fd44f484b3828": "Förhandsvisning: fokusera URL",
   "12d674360d35e41c": "Förhandsvisning: sök på sidan",
@@ -17297,8 +17248,6 @@
   "2ae162803828606a": "Status",
   "c2beebce85252a36": "Visningsnamn",
   "502e1de56ce98af5": "Instansetikett",
-  "9cd256a649ccf009": "Användningsåtkomst",
-  "8b47a54db7cec7b7": ["Användningsåtkomst för ", ["provider"]],
   "35ec87449559ba42": "Konfiguration",
   "7785b9c923092c58": "Körmiljö",
   "245c4473a9c5c88f": "Modeller",
@@ -21020,15 +20969,6 @@
   "4e3651869ea68676": "Konfigurationsförlopp",
   "e7bc1ae8c3cc7ad1": [["step"], ", steg ", ["number"], ", ", ["summary"]],
   "714f828e9d55616b": [["step"], ", steg ", ["number"]],
-  "8d802467f2a7f93b": "Visa agenternas användning?",
-  "7722abfa18e471c0": "T3 Code läser det här från varje agent, i hela systemet. Välj vilka agenter du tillåter.",
-  "d0eb90f0a42166b7": "Tillåt inte",
-  "c23c1f8ee3808edb": "Tillåt",
-  "bdce0ad68690fdc1": "Läser sessionshistoriken och inloggningen för att koppla gränserna till ditt konto och fråga Anthropic om dina återställningskrediter.",
-  "693a46777fff9c2c": "Läser användningsdatabasen och Go-nyckeln för att fråga OpenCode om dina Go-gränser.",
-  "53e3445f40979e50": "Läser konversationshistoriken.",
-  "c28218a21b0c1bc4": "Frågar Grok Build om kontots användning med API-nyckeln du gav T3 Code.",
-  "dd05e52097323d6a": "Läser sessionshistoriken.",
   "7c9ec5cf59c9dbda": "Före takten: förbrukar snabbare än fönstret löper",
   "5c8b7faca2aff2b3": "I takt med fönstret",
   "3ea87db0d6b77043": "Under takten: utrymme kvar för resten av fönstret",
@@ -21100,69 +21040,10 @@
   ],
   "8bd6f07136317c8f": "Ingen leverantör i de valda miljöerna rapporterar abonnemangsgränser.",
   "87f5d0c61b335f38": "Visa användning i ChatGPT med ditt anslutna konto.",
-  "d57eef71f53204b9": "Kostnad",
-  "794c799ae95f95cd": "Utan pris",
-  "f22f04439026c7a9": "Token",
-  "ccc3d1ee721610e0": "Per 1 M token",
-  "d2ab31a194e6bdba": "Cacheträff",
-  "b8edb943bfbbf168": [["share"], " av kostnaden"],
-  "3a736de489f995bd": "Kostnad per typ",
-  "9be2f7b6831b596e": "Token per typ",
-  "c29302a15d3678f6": "Kostnad per hastighet",
-  "aba7794d3615402e": [["tokens"], " token har inget känt pris"],
-  "bdd13272e8285146": "Ange pris",
-  "0d636809b805bdd5": [
-    "Premium",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
-  "8b0f4fd2fc72dc41": [["start"], " till ", ["end"]],
   "40093c0b46900f0d": "Sökväg i användning",
-  "5adbe01453656c71": "Användningsperiod",
-  "8751a5e7387b6e20": "Användningsmått",
   "5261e23d30fab800": "Uppdatera gränser",
-  "956bbf714c7aa12a": "Uppdatera användning",
   "d2da9b34a4ad54f6": "Anslut en miljö för att se gränser.",
-  "7c77c69eb7aa0d05": "Anslut en miljö för att se användning.",
   "748868c96e771b99": "Välj en miljö för att se gränser.",
-  "9f69134e21a5865e": "Välj en miljö för att se användning.",
-  "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
-  "fb8d1b27c581abb5": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " session"],
-        "other": [["formatted"], " sessioner"]
-      }
-    ]
-  ],
-  "d818fe0e2e529c56": "API-uppskattning",
-  "5966626a3cd05f14": "Detaljer om användning utan pris",
-  "a9f93d88f46da966": [["share"], " av kostnaden · ", ["tokens"], " token"],
-  "537e46319d96bb6d": [["share"], " av token · ", ["cost"]],
-  "68fe54fc4a6d82fb": "Bearbetade token per timme",
-  "f1c45cccbcfd7a51": "Kostnad per timme",
-  "0c581a229e4b9f18": "Bearbetade token per dag",
-  "49d64133cd934a93": "Kostnad per dag",
-  "1970dd579f8318a4": "Bearbetade token",
-  "30337227be32fc13": "Cachad indata",
-  "75c9bfc379dc7215": "Ej cachad indata",
-  "4d2f2a8680252882": "Utdata",
-  "3871b65032981a52": "Cachebesparingar",
-  "d31a081b889a9bd7": "Användningsfördelning",
-  "867635f7b1a0258b": "Timme",
-  "1a0bf0162853daed": "Dag",
-  "0aa37dcd9bafb7d8": "Användningsfördelning över tid",
-  "59e2cb8caa77614c": ["Räknas en gång för miljöer som delar en transkriptkatalog: ", ["sources"]],
   "5758f87ffa26c1a3": [
     [
       "count",
@@ -21173,116 +21054,9 @@
       }
     ]
   ],
-  "05df841368f3c7ec": "Vissa miljöer kunde inte rapportera användning",
-  "d66fb5526257009b": "Genomsöker…",
-  "9e0cde6ba449c59f": "Klar",
-  "cd31d4062208981f": "Alla leverantörer",
-  "8a34e6f68c332c58": "Inga leverantörer",
-  "ad11c55af6f82c01": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " leverantör"],
-        "other": [["count"], " leverantörer"]
-      }
-    ]
-  ],
   "19ace67a44293eba": "Användning",
-  "5fce5b793c892c28": [
-    "API-uppskattningen utesluter",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " poster utan pris."
-  ],
-  "6753deea17e91bf5": "Delad användning i ChatGPT",
-  "b3481abb98960bd9": "Totalt",
-  "8a86175b5560c0b4": "Fördelning",
-  "f144193ca84271f5": "Kostnad",
-  "fc41173bcd7495a4": "Andel",
-  "b4ae29a86f8a6ade": "Token",
-  "49c4cd88ca4d260a": "Ingen aktivitet i det här fönstret.",
-  "0a492183a4c7bb3d": "Utan pris",
-  "7853bd9e23f25bb6": "Totalt",
   "873ae13250e5bc5c": "Alla miljöer",
   "e051bdc6c63a0b4b": "Inga miljöer anslutna.",
-  "b11af3f3da3d494e": "Summorna är ofullständiga medan valda miljöer genomsöks.",
-  "8062808b87ce6032": "Modellpriser",
-  "cf5409d12fc3f53b": "Alla leverantörer",
-  "624edfb10567d447": "Priserna har inte lästs in",
-  "2614b8d802282577": "Skrivskyddad åtkomst",
-  "2ffd304d8c1d42b1": "Ange ett modell-id.",
-  "851047236f2ca6d3": "Modellen har redan en rad. Redigera dess priser där.",
-  "7473d7e64ef5e2f7": "Miljön har tagits bort",
-  "8a0556dd1ca859bf": "Anslut en miljö för att ange modellpriser.",
-  "23bfb0517f7561f2": "Välj en miljö för att se och ändra dess modellpriser.",
-  "e860119a20aefc33": "Anpassade modellpriser",
-  "88097ee30c3ceb3b": "Lägg till modellpris",
-  "74860643820a198d": "Vissa miljöpriser är inte tillgängliga.",
-  "15ff0de995d2f414": "Inga anpassade priser eller mappningar. Lägg till en rad för att ange en.",
-  "abad34cbe8236a3d": "Nytt modell-id",
-  "54d2358efdae8e57": "Modell-id",
-  "edbb6302eec8dfd6": ["Mappa ", ["model"], " till modell"],
-  "c36548f319d7bfff": "ny modell",
-  "734122215c56149a": ["Pris för ", ["field"], " för ", ["model"]],
-  "e69c3aa0be928f38": "Pris för indata",
-  "b2cfab07692c7974": ["Ångra återställning för ", ["model"]],
-  "86390b0ef3b87161": "Ta bort ny modell",
-  "5d9415f814e7cbc1": ["Återställ priset för ", ["model"], " till automatiskt"],
-  "eaec676ec53e0213": "Ångra återställning",
-  "b7aabade6ad73139": "Ta bort rad",
-  "c5eeb70175e6c20a": "Återställ till automatiskt",
-  "8f20500901849848": "Tomma cachepriser använder indatapriset. Ange 0 för gratis token. En mappad modells användning räknas som den modell den mappas till.",
-  "e3b21669ee91d865": "Blandade celler behåller varje miljös pris tills du redigerar dem.",
-  "c85fc464592e4a64": ["Inte sparat · ", ["error"]],
-  "a88a5f313dac798f": "Sparat",
-  "842d1da3568f931c": ["Ändringarna gäller ", ["destination"]],
-  "e9c2ea712df2dc1c": "Kasta väntande ändringar",
-  "a96c8598ac960564": "Kasta ändringar",
-  "94bad292dda970dc": "Försök spara misslyckade igen",
-  "444207c5e39fb191": "Anpassade modellpriser",
-  "551ebfb727b3c9a4": "Priser och mappningar gäller all tidigare och framtida användning i de miljöer du väljer.",
-  "61387b1a11ef4210": "Tillämpa på",
-  "04dbd50dba035a4c": "USD / miljon token",
-  "d35fe55664fb3c2c": "Modell-id",
-  "3ace8fd09305b601": "Mappa till",
-  "cb4c62402fe1409a": "Automatisk prissättning efter att du har sparat",
-  "30a1e6aebc984cc5": [
-    "Räknas som ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "5ea59c69eab27009": "Bearbetade token per timme per leverantör",
-  "c11edf3b18611877": "Kostnad per timme per leverantör",
-  "b29c533ced7a7884": "Bearbetade token per dag per leverantör",
-  "5785fd3d7b2b3e8d": "Kostnad per dag per leverantör",
-  "5012753505e77a68": "Indata",
-  "28b61d66af6934a2": "Cacheläsning",
-  "8a51da6d48b38844": "Cacheskrivning",
-  "0d0ebe731397aaf5": "Utdata",
-  "d1d1a52cef61e4ec": "Standard",
-  "713e62905a105d79": "Snabb",
-  "b451c62a2d45932a": "Ultrasnabb",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " mappar den här modellen. Ta bort den från ”Tillämpa på” eller rensa dess mappning först."
-  ],
-  "bb2db27d3ed868e3": "Mappa till en annan modell.",
-  "71d97f138542bbf4": [["field"], " krävs på ", ["target"], "."],
-  "e54f751c41b4342b": "Använd icke-negativa tal för priser.",
-  "ffcc98184d347eb2": ["Modellmappningar får inte bilda en cykel på ", ["target"], "."],
-  "bb73dd0d9c91a45a": "Uppdatera servern för att mappa modeller",
-  "00933e00ea3ba26b": "Kunde inte spara. Försök igen.",
-  "99a4c3e88fad5453": "Gränser",
-  "d62deebbf56a21aa": "Senaste 24 h",
-  "31d67745f32ff01e": "7 dagar",
-  "034099202926ab1d": "30 dagar",
-  "c641e18bae73f231": "90 dagar",
   "ce090394867122c2": "Lämna utan att spara? Dina ändringar i filen går förlorade.",
   "b2b0196ed100a298": "Osparade ändringar",
   "e2c568e32501dd8e": "Sparad och körs",
@@ -21947,5 +21721,7 @@
     ]
   ],
   "2eea9ac2860d9290": "Miljöns server loggar in på Expo och startar sessionerna. Utan token här använder den EXPO_TOKEN.",
-  "a62319797181aae4": "Standard är slutpunktens värdnamn"
+  "a62319797181aae4": "Standard är slutpunktens värdnamn",
+  "db11f961d6b04628": "Kunde inte kontrollera den här anslutningens åtkomst till diagnostik.",
+  "3bd03a26daa6efd5": "Den här anslutningen har inte åtkomst till diagnostik."
 }

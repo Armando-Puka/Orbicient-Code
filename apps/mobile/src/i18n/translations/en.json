@@ -3605,18 +3605,7 @@
   "da591440b6b0d949": "Could not load earlier activity.",
   "716d2957c562c136": "Work history changed. Retry loading it.",
   "97041f24cb34b781": "Could not use the reset credit.",
-  "581c0a331106a4b4": "Could not check this connection's access to diagnostics and usage.",
-  "89e943b7b71b1bef": "This connection does not have access to diagnostics and usage.",
-  "9f57a1daf0a75a15": "Session history and sign-in",
-  "a8c1a1e41c6653b5": "Usage database and Go key",
-  "a3bf51268bc1a6eb": "Conversation history",
-  "38d3b175ee996092": "Account usage from Cursor",
-  "991b6ef93df44316": "Session history",
-  "ffe2543835965fb9": ["Updating ", ["provider"], "…"],
-  "5bf4e4a7d3901fc7": ["Updating ", ["count"], " providers…"],
   "c0c720add533e30c": "Updating…",
-  "8f1d27e2eb919df2": ["Updating ", ["environment"], "…"],
-  "08450a53b35a1bec": ["Updating ", ["count"], " environments…"],
   "e47bff1f4fec4e62": ["Source control operation '", ["operation"], "' is unavailable."],
   "a901983e4e48c1a4": ["Source control action '", ["action"], "' failed during execution."],
   "bbf692be592c65d3": ["Source control action '", ["action"], "' failed during ", ["phase"], "."],
@@ -5536,35 +5525,7 @@
   "547f96861c267f10": "Read file",
   "27b24e3e8eaada60": ["Read ", ["path"], " +", ["count"], " more"],
   "1eda8f0046341481": ["Read ", ["path"]],
-  "730cbd27813906fc": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          ["count"],
-          " malformed or inconsistent usage record was skipped; usage may be incomplete."
-        ],
-        "other": [
-          ["count"],
-          " malformed or inconsistent usage records were skipped; usage may be incomplete."
-        ]
-      }
-    ]
-  ],
-  "67bad58a4e1ae0f0": [
-    ["environment"],
-    " runs an older server version and is excluded from totals."
-  ],
-  "7d822069545a9d88": [
-    "This client is older than the server on ",
-    ["environment"],
-    "; its usage is excluded from totals."
-  ],
-  "c0866aaf188ceac1": [["hour"], " today"],
-  "0104ebdbc1ec7df1": [["hour"], " yesterday"],
   "0f3a7823d6ec8641": [["provider"], " on ", ["environment"]],
-  "bab82f0afb2e27af": "Allow usage access to show this agent's limits.",
   "8d4299c18369f2e4": "This account has no subscription limits.",
   "b44af9ec1c794684": "Could not read limits.",
   "7f885e0e9626b3d2": "No limits reported.",
@@ -6335,7 +6296,6 @@
   "464f5bbba5191b93": "Some queued messages could not be loaded",
   "b46a3ef705cfc770": "Unreadable records and attachment files are still saved. Other messages can still be sent.",
   "a9c009ddc444e832": "Dismiss",
-  "49413c094f376c9d": "This environment could not report usage.",
   "6c268814a463830b": "Could not attach photo or video",
   "150c59747cd2f473": "Could not attach file",
   "646d46d0975c2a7b": "Could not paste images",
@@ -11644,21 +11604,6 @@
   "33ceaf55cd028504": "A new version has been downloaded and installs automatically the next time you leave the app. Install it now instead?",
   "e821adbeb7085e2f": "Later",
   "f6b7dae49b652100": "Install Now",
-  "6753deea17e91bf5": "ChatGPT shared usage",
-  "6548d89073d94bb4": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Open ChatGPT with the account you connected."
-  ],
-  "1f8486f9b5a75976": "Could not save usage access",
-  "411d9136c9e0dae3": "Show agent usage?",
-  "b8621dc367f22530": "T3 Code reads these from each agent, system-wide. Pick which agents to allow.",
-  "16d1331d666983ae": "You can change this for each agent in web or desktop Settings → Providers.",
-  "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
-  "a4620bf76d66be52": "Allow",
-  "25c7d7571a5d3ccf": "Don't allow",
   "b00acc791a8e0a29": "Ahead of pace",
   "552e139c0166cffe": "On pace",
   "e9a32d3bc6c4b17d": "Under pace",
@@ -11800,119 +11745,8 @@
   "405bf172f0f71621": "Reveal account label",
   "5994784ab1680709": "Using…",
   "fd121a8a212b5242": "This connection cannot manage provider accounts.",
-  "b8e877bba55ea3a9": "Cost",
-  "dab15818ceaf3daa": "Tokens",
-  "61d53d6d3bf8a11b": "Limits",
-  "b5d9ada59fb5a6a6": "24h",
-  "808c9b0a602e6e89": "Past 24 hours",
-  "38a1344129f36659": "7d",
-  "dffc5fdf9ef947ab": "Past 7 days",
-  "ae0871f26313fba4": "30d",
-  "64b1023f84cd0e93": "Past 30 days",
-  "39c50a06a75ce971": "90d",
-  "1517292c613e1db1": "Past 90 days",
-  "987fe73f83ddde4a": [["error"], " Showing saved totals."],
-  "8307e928c5f662f2": "Disconnected · showing saved usage",
-  "9fbfd08266c021d7": "Waiting for connection…",
-  "ee01a488c3181a26": "Loading usage…",
-  "76e9afff0ee7238b": "Updating usage…",
-  "ce252445ae0cc578": "Usage up to date",
   "a271445be61b4592": "Filter usage environments",
   "85cec19205032d9a": "Usage",
-  "7c77c69eb7aa0d05": "Connect an environment to see usage.",
-  "9f69134e21a5865e": "Select an environment to see usage.",
-  "f1c45cccbcfd7a51": "Hourly cost",
-  "68fe54fc4a6d82fb": "Hourly processed tokens",
-  "49d64133cd934a93": "Daily cost",
-  "0c581a229e4b9f18": "Daily processed tokens",
-  "7b93ae1a94cbf801": "Raw token cost",
-  "1970dd579f8318a4": "Processed tokens",
-  "5adf08393a398d50": "* if billed at full API rate",
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Across ", ["sessions"], " session"],
-        "other": ["Across ", ["sessions"], " sessions"]
-      }
-    ]
-  ],
-  "a9f93d88f46da966": [
-    ["share"],
-    " of cost · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
-  "537e46319d96bb6d": [["share"], " of tokens · ", ["cost"]],
-  "9a72bddd0bfab649": "Totals",
-  "09babaefe414c995": [["tokens"], " per active hour"],
-  "e21525aaf4d46f6c": [["tokens"], " per active day"],
-  "3871b65032981a52": "Cache savings",
-  "06cb7c90db590aa7": [["ratio"], "x the raw cost"],
-  "f26408ec993a0ee4": "vs full input rates",
-  "30337227be32fc13": "Cached input",
-  "5867d500a13a9f32": [["share"], " of observed input"],
-  "75c9bfc379dc7215": "Uncached input",
-  "0bc681fd24f62161": [
-    [
-      "n",
-      "plural",
-      {
-        "one": [["tokens"], " token written to cache"],
-        "other": [["tokens"], " tokens written to cache"]
-      }
-    ]
-  ],
-  "4d2f2a8680252882": "Output",
-  "d86785f65e61d31d": ["incl. ", ["tokens"], " reasoning"],
-  "1b5bc8f1067541c6": "Unpriced",
-  "ed0cb4855d8883bf": "of records, excluded from cost",
-  "5012753505e77a68": "Input",
-  "28b61d66af6934a2": "Cache read",
-  "8a51da6d48b38844": "Cache write",
-  "06a7fffc198abffc": "Other",
-  "1a0a8c057c09d43b": "Standard",
-  "ad023fae4ab1cca4": "Fast",
-  "7bb15878b4ca3ccb": "Ultrafast",
-  "e08a6f51e72ab50f": "Cost",
-  "79eeb28b12199fd3": "By type",
-  "3c3cbf29e6cffcaa": "By speed",
-  "482bf515e244b65c": [["cost"], " premium"],
-  "6c9aa89730dc32f3": "By model",
-  "fa9f7f538b97854d": [["share"], " of tokens · no known rates"],
-  "cf2ff8847f78cd79": [
-    "no known rates · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
-  "2f3938b87c64406c": "Unpriced",
-  "6ae2efb2b48d3ff6": [
-    "Counted once across environments sharing a transcript directory:",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "d1c32e217a2344a5": "Scanning provider transcripts…",
-  "49c4cd88ca4d260a": "No activity in this window.",
   "a3edb5a4f8bb2dce": "Dismiss voice input error",
   "e530f384a0d19632": "Cancel dictation",
   "f03e8cc5b9869a42": "Finish dictation",

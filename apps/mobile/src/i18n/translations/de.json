@@ -3723,18 +3723,7 @@
   "da591440b6b0d949": "Frühere Aktivitäten konnten nicht geladen werden.",
   "716d2957c562c136": "Der Arbeitsverlauf hat sich geändert. Lade ihn erneut.",
   "97041f24cb34b781": "Das Reset-Guthaben konnte nicht verwendet werden.",
-  "581c0a331106a4b4": "Der Zugriff dieser Verbindung auf Diagnose und Nutzung konnte nicht geprüft werden.",
-  "89e943b7b71b1bef": "Diese Verbindung hat keinen Zugriff auf Diagnose und Nutzung.",
-  "9f57a1daf0a75a15": "Sitzungsverlauf und Anmeldung",
-  "a8c1a1e41c6653b5": "Nutzungsdatenbank und Go-Schlüssel",
-  "a3bf51268bc1a6eb": "Gesprächsverlauf",
-  "38d3b175ee996092": "Kontonutzung von Cursor",
-  "991b6ef93df44316": "Sitzungsverlauf",
-  "ffe2543835965fb9": [["provider"], " wird aktualisiert…"],
-  "5bf4e4a7d3901fc7": [["count"], " Anbieter werden aktualisiert…"],
   "c0c720add533e30c": "Wird aktualisiert…",
-  "8f1d27e2eb919df2": [["environment"], " wird aktualisiert…"],
-  "08450a53b35a1bec": [["count"], " Umgebungen werden aktualisiert…"],
   "e47bff1f4fec4e62": ["Der Versionskontrollvorgang „", ["operation"], "“ ist nicht verfügbar."],
   "a901983e4e48c1a4": [
     "Die Versionskontrollaktion „",
@@ -5695,35 +5684,7 @@
   "547f96861c267f10": "Datei gelesen",
   "27b24e3e8eaada60": [["path"], " gelesen +", ["count"], " weitere"],
   "1eda8f0046341481": [["path"], " gelesen"],
-  "730cbd27813906fc": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          ["count"],
-          " fehlerhafter oder inkonsistenter Nutzungseintrag wurde übersprungen; die Nutzung ist möglicherweise unvollständig."
-        ],
-        "other": [
-          ["count"],
-          " fehlerhafte oder inkonsistente Nutzungseinträge wurden übersprungen; die Nutzung ist möglicherweise unvollständig."
-        ]
-      }
-    ]
-  ],
-  "67bad58a4e1ae0f0": [
-    ["environment"],
-    " verwendet eine ältere Serverversion und wird nicht in die Summen einbezogen."
-  ],
-  "7d822069545a9d88": [
-    "Dieser Client ist älter als der Server auf ",
-    ["environment"],
-    "; seine Nutzung wird nicht in die Summen einbezogen."
-  ],
-  "c0866aaf188ceac1": ["heute ", ["hour"]],
-  "0104ebdbc1ec7df1": ["gestern ", ["hour"]],
   "0f3a7823d6ec8641": [["provider"], " auf ", ["environment"]],
-  "bab82f0afb2e27af": "Erlaube den Nutzungszugriff, um die Limits dieses Agenten anzuzeigen.",
   "8d4299c18369f2e4": "Dieses Konto hat keine Abonnementlimits.",
   "b44af9ec1c794684": "Limits konnten nicht gelesen werden.",
   "7f885e0e9626b3d2": "Keine Limits gemeldet.",
@@ -6514,7 +6475,6 @@
   "464f5bbba5191b93": "Einige eingereihte Nachrichten konnten nicht geladen werden",
   "b46a3ef705cfc770": "Unlesbare Einträge und Anhangsdateien bleiben gespeichert. Andere Nachrichten können weiterhin gesendet werden.",
   "a9c009ddc444e832": "Verwerfen",
-  "49413c094f376c9d": "Diese Umgebung konnte keine Nutzung melden.",
   "6c268814a463830b": "Foto oder Video konnte nicht angehängt werden",
   "150c59747cd2f473": "Datei konnte nicht angehängt werden",
   "646d46d0975c2a7b": "Bilder konnten nicht eingefügt werden",
@@ -11878,21 +11838,6 @@
   "33ceaf55cd028504": "Eine neue Version wurde heruntergeladen und wird automatisch installiert, wenn du die App das nächste Mal verlässt. Stattdessen jetzt installieren?",
   "e821adbeb7085e2f": "Später",
   "f6b7dae49b652100": "Jetzt installieren",
-  "6753deea17e91bf5": "Geteilte ChatGPT-Nutzung",
-  "6548d89073d94bb4": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Öffne ChatGPT mit dem verbundenen Konto."
-  ],
-  "1f8486f9b5a75976": "Nutzungszugriff konnte nicht gespeichert werden",
-  "411d9136c9e0dae3": "Agenten-Nutzung anzeigen?",
-  "b8621dc367f22530": "T3 Code liest das systemweit von jedem Agenten. Wähle, welche Agenten du erlaubst.",
-  "16d1331d666983ae": "Du kannst das für jeden Agenten in den Web- oder Desktop-Einstellungen unter Anbieter ändern.",
-  "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
-  "a4620bf76d66be52": "Erlauben",
-  "25c7d7571a5d3ccf": "Nicht erlauben",
   "b00acc791a8e0a29": "Über dem Tempo",
   "552e139c0166cffe": "Im Tempo",
   "e9a32d3bc6c4b17d": "Unter dem Tempo",
@@ -12034,119 +11979,8 @@
   "405bf172f0f71621": "Kontobezeichnung anzeigen",
   "5994784ab1680709": "Wird verwendet…",
   "fd121a8a212b5242": "Diese Verbindung kann keine Anbieterkonten verwalten.",
-  "b8e877bba55ea3a9": "Kosten",
-  "dab15818ceaf3daa": "Tokens",
-  "61d53d6d3bf8a11b": "Limits",
-  "b5d9ada59fb5a6a6": "24 Std.",
-  "808c9b0a602e6e89": "Letzte 24 Stunden",
-  "38a1344129f36659": "7 T.",
-  "dffc5fdf9ef947ab": "Letzte 7 Tage",
-  "ae0871f26313fba4": "30 T.",
-  "64b1023f84cd0e93": "Letzte 30 Tage",
-  "39c50a06a75ce971": "90 T.",
-  "1517292c613e1db1": "Letzte 90 Tage",
-  "987fe73f83ddde4a": [["error"], " Gespeicherte Summen werden angezeigt."],
-  "8307e928c5f662f2": "Getrennt · gespeicherte Nutzung wird angezeigt",
-  "9fbfd08266c021d7": "Warte auf Verbindung…",
-  "ee01a488c3181a26": "Nutzung wird geladen…",
-  "76e9afff0ee7238b": "Nutzung wird aktualisiert…",
-  "ce252445ae0cc578": "Nutzung ist aktuell",
   "a271445be61b4592": "Nutzungsumgebungen filtern",
   "85cec19205032d9a": "Nutzung",
-  "7c77c69eb7aa0d05": "Verbinde eine Umgebung, um die Nutzung zu sehen.",
-  "9f69134e21a5865e": "Wähle eine Umgebung, um die Nutzung zu sehen.",
-  "f1c45cccbcfd7a51": "Kosten pro Stunde",
-  "68fe54fc4a6d82fb": "Verarbeitete Tokens pro Stunde",
-  "49d64133cd934a93": "Kosten pro Tag",
-  "0c581a229e4b9f18": "Verarbeitete Tokens pro Tag",
-  "7b93ae1a94cbf801": "Rohe Token-Kosten",
-  "1970dd579f8318a4": "Verarbeitete Tokens",
-  "5adf08393a398d50": "* bei Abrechnung zum vollen API-Preis",
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Über ", ["sessions"], " Sitzung"],
-        "other": ["Über ", ["sessions"], " Sitzungen"]
-      }
-    ]
-  ],
-  "a9f93d88f46da966": [
-    ["share"],
-    " der Kosten · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "Token",
-        "other": "Tokens"
-      }
-    ]
-  ],
-  "537e46319d96bb6d": [["share"], " der Tokens · ", ["cost"]],
-  "9a72bddd0bfab649": "Summen",
-  "09babaefe414c995": [["tokens"], " pro aktiver Stunde"],
-  "e21525aaf4d46f6c": [["tokens"], " pro aktivem Tag"],
-  "3871b65032981a52": "Cache-Ersparnis",
-  "06cb7c90db590aa7": [["ratio"], "x die Rohkosten"],
-  "f26408ec993a0ee4": "gegenüber vollen Eingabepreisen",
-  "30337227be32fc13": "Gecachte Eingabe",
-  "5867d500a13a9f32": [["share"], " der beobachteten Eingabe"],
-  "75c9bfc379dc7215": "Nicht gecachte Eingabe",
-  "0bc681fd24f62161": [
-    [
-      "n",
-      "plural",
-      {
-        "one": [["tokens"], " Token in den Cache geschrieben"],
-        "other": [["tokens"], " Tokens in den Cache geschrieben"]
-      }
-    ]
-  ],
-  "4d2f2a8680252882": "Ausgabe",
-  "d86785f65e61d31d": ["inkl. ", ["tokens"], " Reasoning"],
-  "1b5bc8f1067541c6": "Ohne Preis",
-  "ed0cb4855d8883bf": "der Einträge, nicht in den Kosten enthalten",
-  "5012753505e77a68": "Eingabe",
-  "28b61d66af6934a2": "Cache-Lesen",
-  "8a51da6d48b38844": "Cache-Schreiben",
-  "06a7fffc198abffc": "Sonstiges",
-  "1a0a8c057c09d43b": "Standard",
-  "ad023fae4ab1cca4": "Schnell",
-  "7bb15878b4ca3ccb": "Ultraschnell",
-  "e08a6f51e72ab50f": "Kosten",
-  "79eeb28b12199fd3": "Nach Typ",
-  "3c3cbf29e6cffcaa": "Nach Geschwindigkeit",
-  "482bf515e244b65c": [["cost"], " Aufpreis"],
-  "6c9aa89730dc32f3": "Nach Modell",
-  "fa9f7f538b97854d": [["share"], " der Tokens · keine bekannten Preise"],
-  "cf2ff8847f78cd79": [
-    "keine bekannten Preise · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "Token",
-        "other": "Tokens"
-      }
-    ]
-  ],
-  "2f3938b87c64406c": "Ohne Preis",
-  "6ae2efb2b48d3ff6": [
-    "Einmal gezählt über Umgebungen mit gemeinsamem Transkriptverzeichnis:",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "d1c32e217a2344a5": "Anbieter-Transkripte werden gescannt…",
-  "49c4cd88ca4d260a": "Keine Aktivität in diesem Zeitraum.",
   "a3edb5a4f8bb2dce": "Fehler der Spracheingabe schließen",
   "e530f384a0d19632": "Diktieren abbrechen",
   "f03e8cc5b9869a42": "Diktieren beenden",

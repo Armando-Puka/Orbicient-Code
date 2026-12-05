@@ -3682,18 +3682,7 @@
   "da591440b6b0d949": "No se pudo cargar la actividad anterior.",
   "716d2957c562c136": "El historial de trabajo cambió. Vuelve a cargarlo.",
   "97041f24cb34b781": "No se pudo usar el crédito de restablecimiento.",
-  "581c0a331106a4b4": "No se pudo comprobar el acceso de esta conexión al diagnóstico y al uso.",
-  "89e943b7b71b1bef": "Esta conexión no tiene acceso al diagnóstico ni al uso.",
-  "9f57a1daf0a75a15": "Historial de sesiones e inicio de sesión",
-  "a8c1a1e41c6653b5": "Base de datos de uso y clave de Go",
-  "a3bf51268bc1a6eb": "Historial de conversaciones",
-  "38d3b175ee996092": "Uso de la cuenta desde Cursor",
-  "991b6ef93df44316": "Historial de sesiones",
-  "ffe2543835965fb9": ["Actualizando ", ["provider"], "…"],
-  "5bf4e4a7d3901fc7": ["Actualizando ", ["count"], " proveedores…"],
   "c0c720add533e30c": "Actualizando…",
-  "8f1d27e2eb919df2": ["Actualizando ", ["environment"], "…"],
-  "08450a53b35a1bec": ["Actualizando ", ["count"], " entornos…"],
   "e47bff1f4fec4e62": [
     "La operación de control de versiones '",
     ["operation"],
@@ -5634,37 +5623,7 @@
   "547f96861c267f10": "Archivo leído",
   "27b24e3e8eaada60": ["Leyó ", ["path"], " y ", ["count"], " más"],
   "1eda8f0046341481": ["Leyó ", ["path"]],
-  "730cbd27813906fc": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "Se omitió ",
-          ["count"],
-          " registro de uso mal formado o incoherente; el uso puede estar incompleto."
-        ],
-        "other": [
-          "Se omitieron ",
-          ["count"],
-          " registros de uso mal formados o incoherentes; el uso puede estar incompleto."
-        ]
-      }
-    ]
-  ],
-  "67bad58a4e1ae0f0": [
-    ["environment"],
-    " ejecuta una versión anterior del servidor y se excluye de los totales."
-  ],
-  "7d822069545a9d88": [
-    "Este cliente es más antiguo que el servidor de ",
-    ["environment"],
-    "; su uso se excluye de los totales."
-  ],
-  "c0866aaf188ceac1": ["Hoy a las ", ["hour"]],
-  "0104ebdbc1ec7df1": ["Ayer a las ", ["hour"]],
   "0f3a7823d6ec8641": [["provider"], " en ", ["environment"]],
-  "bab82f0afb2e27af": "Permite el acceso al uso para mostrar los límites de este agente.",
   "8d4299c18369f2e4": "Esta cuenta no tiene límites de suscripción.",
   "b44af9ec1c794684": "No se pudieron leer los límites.",
   "7f885e0e9626b3d2": "No se informaron límites.",
@@ -6457,7 +6416,6 @@
   "464f5bbba5191b93": "No se pudieron cargar algunos mensajes en cola",
   "b46a3ef705cfc770": "Los registros ilegibles y los archivos adjuntos siguen guardados. Los demás mensajes se pueden seguir enviando.",
   "a9c009ddc444e832": "Descartar",
-  "49413c094f376c9d": "Este entorno no pudo informar del uso.",
   "6c268814a463830b": "No se pudo adjuntar la foto o el vídeo",
   "150c59747cd2f473": "No se pudo adjuntar el archivo",
   "646d46d0975c2a7b": "No se pudieron pegar las imágenes",
@@ -11835,21 +11793,6 @@
   "33ceaf55cd028504": "Se ha descargado una versión nueva que se instala automáticamente la próxima vez que salgas de la app. ¿Instalarla ahora?",
   "e821adbeb7085e2f": "Más tarde",
   "f6b7dae49b652100": "Instalar ahora",
-  "6753deea17e91bf5": "Uso compartido de ChatGPT",
-  "6548d89073d94bb4": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Abre ChatGPT con la cuenta que conectaste."
-  ],
-  "1f8486f9b5a75976": "No se pudo guardar el acceso al uso",
-  "411d9136c9e0dae3": "¿Mostrar el uso de los agentes?",
-  "b8621dc367f22530": "T3 Code lee esto de cada agente en todo el sistema. Elige qué agentes permitir.",
-  "16d1331d666983ae": "Puedes cambiarlo para cada agente en Configuración → Proveedores en la web o el escritorio.",
-  "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
-  "a4620bf76d66be52": "Permitir",
-  "25c7d7571a5d3ccf": "No permitir",
   "b00acc791a8e0a29": "Por encima del ritmo",
   "552e139c0166cffe": "Al ritmo",
   "e9a32d3bc6c4b17d": "Por debajo del ritmo",
@@ -12000,119 +11943,8 @@
   "405bf172f0f71621": "Mostrar la etiqueta de la cuenta",
   "5994784ab1680709": "Usando…",
   "fd121a8a212b5242": "Esta conexión no puede gestionar las cuentas de proveedores.",
-  "b8e877bba55ea3a9": "Coste",
-  "dab15818ceaf3daa": "Tokens",
-  "61d53d6d3bf8a11b": "Límites",
-  "b5d9ada59fb5a6a6": "24 h",
-  "808c9b0a602e6e89": "Últimas 24 horas",
-  "38a1344129f36659": "7 d",
-  "dffc5fdf9ef947ab": "Últimos 7 días",
-  "ae0871f26313fba4": "30 d",
-  "64b1023f84cd0e93": "Últimos 30 días",
-  "39c50a06a75ce971": "90 d",
-  "1517292c613e1db1": "Últimos 90 días",
-  "987fe73f83ddde4a": [["error"], " Se muestran los totales guardados."],
-  "8307e928c5f662f2": "Desconectado · se muestra el uso guardado",
-  "9fbfd08266c021d7": "Esperando la conexión…",
-  "ee01a488c3181a26": "Cargando el uso…",
-  "76e9afff0ee7238b": "Actualizando el uso…",
-  "ce252445ae0cc578": "Uso actualizado",
   "a271445be61b4592": "Filtrar entornos de uso",
   "85cec19205032d9a": "Uso",
-  "7c77c69eb7aa0d05": "Conecta un entorno para ver el uso.",
-  "9f69134e21a5865e": "Selecciona un entorno para ver el uso.",
-  "f1c45cccbcfd7a51": "Coste por hora",
-  "68fe54fc4a6d82fb": "Tokens procesados por hora",
-  "49d64133cd934a93": "Coste por día",
-  "0c581a229e4b9f18": "Tokens procesados por día",
-  "7b93ae1a94cbf801": "Coste bruto de tokens",
-  "1970dd579f8318a4": "Tokens procesados",
-  "5adf08393a398d50": "* si se facturara a la tarifa completa de la API",
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["En ", ["sessions"], " sesión"],
-        "other": ["En ", ["sessions"], " sesiones"]
-      }
-    ]
-  ],
-  "a9f93d88f46da966": [
-    ["share"],
-    " del coste · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
-  "537e46319d96bb6d": [["share"], " de los tokens · ", ["cost"]],
-  "9a72bddd0bfab649": "Totales",
-  "09babaefe414c995": [["tokens"], " por hora activa"],
-  "e21525aaf4d46f6c": [["tokens"], " por día activo"],
-  "3871b65032981a52": "Ahorro por caché",
-  "06cb7c90db590aa7": [["ratio"], "x el coste bruto"],
-  "f26408ec993a0ee4": "frente a precios de entrada completos",
-  "30337227be32fc13": "Entrada en caché",
-  "5867d500a13a9f32": [["share"], " de la entrada observada"],
-  "75c9bfc379dc7215": "Entrada sin caché",
-  "0bc681fd24f62161": [
-    [
-      "n",
-      "plural",
-      {
-        "one": [["tokens"], " token escrito en caché"],
-        "other": [["tokens"], " tokens escritos en caché"]
-      }
-    ]
-  ],
-  "4d2f2a8680252882": "Salida",
-  "d86785f65e61d31d": ["incl. ", ["tokens"], " de razonamiento"],
-  "1b5bc8f1067541c6": "Sin precio",
-  "ed0cb4855d8883bf": "de los registros, excluidos del coste",
-  "5012753505e77a68": "Entrada",
-  "28b61d66af6934a2": "Lectura de caché",
-  "8a51da6d48b38844": "Escritura de caché",
-  "06a7fffc198abffc": "Otros",
-  "1a0a8c057c09d43b": "Estándar",
-  "ad023fae4ab1cca4": "Rápida",
-  "7bb15878b4ca3ccb": "Ultrarrápida",
-  "e08a6f51e72ab50f": "Coste",
-  "79eeb28b12199fd3": "Por tipo",
-  "3c3cbf29e6cffcaa": "Por velocidad",
-  "482bf515e244b65c": [["cost"], " de recargo"],
-  "6c9aa89730dc32f3": "Por modelo",
-  "fa9f7f538b97854d": [["share"], " de los tokens · sin tarifas conocidas"],
-  "cf2ff8847f78cd79": [
-    "sin tarifas conocidas · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
-  "2f3938b87c64406c": "Sin precio",
-  "6ae2efb2b48d3ff6": [
-    "Contado una sola vez entre los entornos que comparten un directorio de transcripciones:",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "d1c32e217a2344a5": "Escaneando las transcripciones de los proveedores…",
-  "49c4cd88ca4d260a": "No hay actividad en esta ventana.",
   "a3edb5a4f8bb2dce": "Descartar el error de entrada de voz",
   "e530f384a0d19632": "Cancelar dictado",
   "f03e8cc5b9869a42": "Terminar dictado",

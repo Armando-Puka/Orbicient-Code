@@ -3657,18 +3657,7 @@
   "da591440b6b0d949": "Kunde inte läsa in tidigare aktivitet.",
   "716d2957c562c136": "Arbetshistoriken ändrades. Försök läsa in den igen.",
   "97041f24cb34b781": "Kunde inte använda återställningskrediten.",
-  "581c0a331106a4b4": "Kunde inte kontrollera den här anslutningens åtkomst till diagnostik och användning.",
-  "89e943b7b71b1bef": "Den här anslutningen har inte åtkomst till diagnostik och användning.",
-  "9f57a1daf0a75a15": "Sessionshistorik och inloggning",
-  "a8c1a1e41c6653b5": "Användningsdatabas och Go-nyckel",
-  "a3bf51268bc1a6eb": "Konversationshistorik",
-  "38d3b175ee996092": "Kontots användning från Cursor",
-  "991b6ef93df44316": "Sessionshistorik",
-  "ffe2543835965fb9": ["Uppdaterar ", ["provider"], "…"],
-  "5bf4e4a7d3901fc7": ["Uppdaterar ", ["count"], " leverantörer…"],
   "c0c720add533e30c": "Uppdaterar…",
-  "8f1d27e2eb919df2": ["Uppdaterar ", ["environment"], "…"],
-  "08450a53b35a1bec": ["Uppdaterar ", ["count"], " miljöer…"],
   "e47bff1f4fec4e62": ["Versionshanteringsåtgärden ”", ["operation"], "” är inte tillgänglig."],
   "a901983e4e48c1a4": [
     "Versionshanteringsåtgärden ”",
@@ -5605,35 +5594,7 @@
   "547f96861c267f10": "Läste fil",
   "27b24e3e8eaada60": ["Läste ", ["path"], " +", ["count"], " till"],
   "1eda8f0046341481": ["Läste ", ["path"]],
-  "730cbd27813906fc": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          ["count"],
-          " felaktig eller inkonsekvent användningspost hoppades över; användningen kan vara ofullständig."
-        ],
-        "other": [
-          ["count"],
-          " felaktiga eller inkonsekventa användningsposter hoppades över; användningen kan vara ofullständig."
-        ]
-      }
-    ]
-  ],
-  "67bad58a4e1ae0f0": [
-    ["environment"],
-    " kör en äldre serverversion och räknas inte med i totalerna."
-  ],
-  "7d822069545a9d88": [
-    "Den här klienten är äldre än servern på ",
-    ["environment"],
-    "; dess användning räknas inte med i totalerna."
-  ],
-  "c0866aaf188ceac1": [["hour"], " i dag"],
-  "0104ebdbc1ec7df1": [["hour"], " i går"],
   "0f3a7823d6ec8641": [["provider"], " på ", ["environment"]],
-  "bab82f0afb2e27af": "Tillåt användningsåtkomst för att visa agentens gränser.",
   "8d4299c18369f2e4": "Det här kontot har inga prenumerationsgränser.",
   "b44af9ec1c794684": "Kunde inte läsa gränser.",
   "7f885e0e9626b3d2": "Inga gränser rapporterades.",
@@ -6414,7 +6375,6 @@
   "464f5bbba5191b93": "Vissa köade meddelanden kunde inte läsas in",
   "b46a3ef705cfc770": "Oläsbara poster och bilagefiler är fortfarande sparade. Andra meddelanden kan fortfarande skickas.",
   "a9c009ddc444e832": "Stäng",
-  "49413c094f376c9d": "Den här miljön kunde inte rapportera användning.",
   "6c268814a463830b": "Kunde inte bifoga foto eller video",
   "150c59747cd2f473": "Kunde inte bifoga filen",
   "646d46d0975c2a7b": "Kunde inte klistra in bilder",
@@ -11738,21 +11698,6 @@
   "33ceaf55cd028504": "En ny version har laddats ned och installeras automatiskt nästa gång du lämnar appen. Vill du installera den nu i stället?",
   "e821adbeb7085e2f": "Senare",
   "f6b7dae49b652100": "Installera nu",
-  "6753deea17e91bf5": "Delad användning i ChatGPT",
-  "6548d89073d94bb4": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Öppna ChatGPT med kontot du anslöt."
-  ],
-  "1f8486f9b5a75976": "Kunde inte spara användningsåtkomst",
-  "411d9136c9e0dae3": "Visa agenternas användning?",
-  "b8621dc367f22530": "T3 Code läser det här från varje agent, i hela systemet. Välj vilka agenter du tillåter.",
-  "16d1331d666983ae": "Du kan ändra detta för varje agent under Inställningar → Leverantörer på webben eller i skrivbordsappen.",
-  "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
-  "a4620bf76d66be52": "Tillåt",
-  "25c7d7571a5d3ccf": "Tillåt inte",
   "b00acc791a8e0a29": "Före takten",
   "552e139c0166cffe": "I takt",
   "e9a32d3bc6c4b17d": "Under takten",
@@ -11894,94 +11839,8 @@
   "405bf172f0f71621": "Visa kontoetikett",
   "5994784ab1680709": "Använder…",
   "fd121a8a212b5242": "Den här anslutningen kan inte hantera leverantörskonton.",
-  "b8e877bba55ea3a9": "Kostnad",
-  "dab15818ceaf3daa": "Token",
-  "61d53d6d3bf8a11b": "Gränser",
-  "b5d9ada59fb5a6a6": "24 h",
-  "808c9b0a602e6e89": "Senaste 24 timmarna",
-  "38a1344129f36659": "7 d",
-  "dffc5fdf9ef947ab": "Senaste 7 dagarna",
-  "ae0871f26313fba4": "30 d",
-  "64b1023f84cd0e93": "Senaste 30 dagarna",
-  "39c50a06a75ce971": "90 d",
-  "1517292c613e1db1": "Senaste 90 dagarna",
-  "987fe73f83ddde4a": [["error"], " Visar sparade summor."],
-  "8307e928c5f662f2": "Frånkopplad · visar sparad användning",
-  "9fbfd08266c021d7": "Väntar på anslutning…",
-  "ee01a488c3181a26": "Läser in användning…",
-  "76e9afff0ee7238b": "Uppdaterar användning…",
-  "ce252445ae0cc578": "Användningen är aktuell",
   "a271445be61b4592": "Filtrera användningsmiljöer",
   "85cec19205032d9a": "Användning",
-  "7c77c69eb7aa0d05": "Anslut en miljö för att se användning.",
-  "9f69134e21a5865e": "Välj en miljö för att se användning.",
-  "f1c45cccbcfd7a51": "Kostnad per timme",
-  "68fe54fc4a6d82fb": "Bearbetade token per timme",
-  "49d64133cd934a93": "Kostnad per dag",
-  "0c581a229e4b9f18": "Bearbetade token per dag",
-  "7b93ae1a94cbf801": "Rå tokenkostnad",
-  "1970dd579f8318a4": "Bearbetade token",
-  "5adf08393a398d50": "* om det debiterades till fullt API-pris",
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Över ", ["sessions"], " session"],
-        "other": ["Över ", ["sessions"], " sessioner"]
-      }
-    ]
-  ],
-  "a9f93d88f46da966": [["share"], " av kostnaden · ", ["tokens"], " token"],
-  "537e46319d96bb6d": [["share"], " av token · ", ["cost"]],
-  "9a72bddd0bfab649": "Totalt",
-  "09babaefe414c995": [["tokens"], " per aktiv timme"],
-  "e21525aaf4d46f6c": [["tokens"], " per aktiv dag"],
-  "3871b65032981a52": "Cachebesparingar",
-  "06cb7c90db590aa7": [["ratio"], "x den råa kostnaden"],
-  "f26408ec993a0ee4": "jämfört med fullt inmatningspris",
-  "30337227be32fc13": "Cachad indata",
-  "5867d500a13a9f32": [["share"], " av observerad indata"],
-  "75c9bfc379dc7215": "Ej cachad indata",
-  "0bc681fd24f62161": [
-    [
-      "n",
-      "plural",
-      {
-        "one": [["tokens"], " token skriven till cachen"],
-        "other": [["tokens"], " token skrivna till cachen"]
-      }
-    ]
-  ],
-  "4d2f2a8680252882": "Utdata",
-  "d86785f65e61d31d": ["inkl. ", ["tokens"], " resonerande"],
-  "1b5bc8f1067541c6": "Utan pris",
-  "ed0cb4855d8883bf": "av posterna, inte med i kostnaden",
-  "5012753505e77a68": "Indata",
-  "28b61d66af6934a2": "Cacheläsning",
-  "8a51da6d48b38844": "Cacheskrivning",
-  "06a7fffc198abffc": "Övrigt",
-  "1a0a8c057c09d43b": "Standard",
-  "ad023fae4ab1cca4": "Snabb",
-  "7bb15878b4ca3ccb": "Ultrasnabb",
-  "e08a6f51e72ab50f": "Kostnad",
-  "79eeb28b12199fd3": "Per typ",
-  "3c3cbf29e6cffcaa": "Per hastighet",
-  "482bf515e244b65c": [["cost"], " premium"],
-  "6c9aa89730dc32f3": "Per modell",
-  "fa9f7f538b97854d": [["share"], " av token · inga kända priser"],
-  "cf2ff8847f78cd79": ["inga kända priser · ", ["tokens"], " token"],
-  "2f3938b87c64406c": "Utan pris",
-  "6ae2efb2b48d3ff6": [
-    "Räknas en gång för miljöer som delar en transkriptkatalog:",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "d1c32e217a2344a5": "Genomsöker leverantörstranskript…",
-  "49c4cd88ca4d260a": "Ingen aktivitet i det här fönstret.",
   "a3edb5a4f8bb2dce": "Stäng felet för röstinmatning",
   "e530f384a0d19632": "Avbryt diktering",
   "f03e8cc5b9869a42": "Avsluta diktering",

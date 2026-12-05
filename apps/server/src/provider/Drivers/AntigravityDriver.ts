@@ -45,7 +45,6 @@ import {
 import { makeAntigravityAuth, type AntigravityAuth } from "../AntigravityAuth.ts";
 import * as AntigravityInstallation from "../AntigravityInstallation.ts";
 import { brokenRuntimeError } from "../providerCompatibility.ts";
-import * as AntigravityUsage from "./AntigravityUsage.ts";
 import {
   antigravityAuthConfigIssue,
   antigravityAuthLabel,
@@ -180,16 +179,11 @@ export type AntigravityDriverEnv =
   | Path.Path
   | ProviderEventLoggers.ProviderEventLoggers;
 
-export const AntigravityDriver: ProviderDriver<
-  AntigravitySettings,
-  AntigravityDriverEnv,
-  AntigravityUsage.AntigravityUsage
-> = {
+export const AntigravityDriver: ProviderDriver<AntigravitySettings, AntigravityDriverEnv> = {
   driverKind: DRIVER,
   metadata: { displayName: "Antigravity", supportsMultipleInstances: true },
   configSchema: AntigravitySettings,
   defaultConfig: () => decodeSettings({}),
-  usage: AntigravityUsage.antigravityUsageReader,
   create: Effect.fn("AntigravityDriver.create")(function* ({
     instanceId,
     displayName,

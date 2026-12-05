@@ -447,10 +447,6 @@
       "types": "./src/devProxy.ts",
       "import": "./src/devProxy.ts"
     },
-    "./usageMerge": {
-      "types": "./src/usageMerge.ts",
-      "import": "./src/usageMerge.ts"
-    },
     "./usageFormat": {
       "types": "./src/usageFormat.ts",
       "import": "./src/usageFormat.ts"
@@ -658,10 +654,6 @@
     "./usageLimitsCopy": {
       "types": "./src/usageLimitsCopy.ts",
       "import": "./src/usageLimitsCopy.ts"
-    },
-    "./usageFormatCopy": {
-      "types": "./src/usageFormatCopy.ts",
-      "import": "./src/usageFormatCopy.ts"
     },
     "./speechCopy": {
       "types": "./src/speechCopy.ts",

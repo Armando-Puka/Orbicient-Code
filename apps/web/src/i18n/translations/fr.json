@@ -3711,18 +3711,7 @@
   "da591440b6b0d949": "Impossible de charger l’activité antérieure.",
   "716d2957c562c136": "L’historique de travail a changé. Réessayez de le charger.",
   "97041f24cb34b781": "Impossible d’utiliser le crédit de réinitialisation.",
-  "581c0a331106a4b4": "Impossible de vérifier l’accès de cette connexion aux diagnostics et à l’utilisation.",
-  "89e943b7b71b1bef": "Cette connexion n’a pas accès aux diagnostics et à l’utilisation.",
-  "9f57a1daf0a75a15": "Historique de sessions et connexion",
-  "a8c1a1e41c6653b5": "Base de données d’utilisation et clé Go",
-  "a3bf51268bc1a6eb": "Historique de conversations",
-  "38d3b175ee996092": "Utilisation du compte depuis Cursor",
-  "991b6ef93df44316": "Historique de sessions",
-  "ffe2543835965fb9": ["Mise à jour de ", ["provider"], "…"],
-  "5bf4e4a7d3901fc7": ["Mise à jour de ", ["count"], " fournisseurs…"],
   "c0c720add533e30c": "Mise à jour…",
-  "8f1d27e2eb919df2": ["Mise à jour de ", ["environment"], "…"],
-  "08450a53b35a1bec": ["Mise à jour de ", ["count"], " environnements…"],
   "e47bff1f4fec4e62": [
     "L’opération de gestion de versions « ",
     ["operation"],
@@ -5663,35 +5652,7 @@
   "547f96861c267f10": "Fichier lu",
   "27b24e3e8eaada60": ["Lecture de ", ["path"], " +", ["count"], " autres"],
   "1eda8f0046341481": ["Lecture de ", ["path"]],
-  "730cbd27813906fc": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          ["count"],
-          " enregistrement d’utilisation mal formé ou incohérent a été ignoré ; l’utilisation peut être incomplète."
-        ],
-        "other": [
-          ["count"],
-          " enregistrements d’utilisation mal formés ou incohérents ont été ignorés ; l’utilisation peut être incomplète."
-        ]
-      }
-    ]
-  ],
-  "67bad58a4e1ae0f0": [
-    ["environment"],
-    " utilise une ancienne version du serveur et est exclu des totaux."
-  ],
-  "7d822069545a9d88": [
-    "Ce client est plus ancien que le serveur de ",
-    ["environment"],
-    " ; son utilisation est exclue des totaux."
-  ],
-  "c0866aaf188ceac1": [["hour"], " aujourd’hui"],
-  "0104ebdbc1ec7df1": [["hour"], " hier"],
   "0f3a7823d6ec8641": [["provider"], " sur ", ["environment"]],
-  "bab82f0afb2e27af": "Autorisez l'accès à l'utilisation pour afficher les limites de cet agent.",
   "8d4299c18369f2e4": "Ce compte n’a pas de limites d’abonnement.",
   "b44af9ec1c794684": "Impossible de lire les limites.",
   "7f885e0e9626b3d2": "Aucune limite signalée.",
@@ -8943,7 +8904,6 @@
   "19002185afc9bed1": "Publication du dépôt",
   "a77f3a8c8a54e566": "Préparation du fil de pull request",
   "516ba3b741c07f77": "Paramètres de lancement du terminal non valides",
-  "49413c094f376c9d": "Cet environnement n’a pas pu signaler son utilisation.",
   "78a3c5c5e2ef4710": "Cette connexion ne peut pas modifier les fils ni les projets.",
   "6299380f954608f7": "Impossible de joindre cet environnement. Réessayez.",
   "697606d455431465": "Ce lien de connexion est incomplet",
@@ -10454,7 +10414,6 @@
   "552e139c0166cffe": "Dans le rythme",
   "e9a32d3bc6c4b17d": "En dessous du rythme",
   "0424f7ef1bbd30f8": "Limites",
-  "4dd4656ecbf1e048": "Configurer",
   "f70dcd91536eb023": "Fenêtre de contexte",
   "000eb0d8ff801e9b": "Contexte",
   "0f31682a17c49180": [["used"], " % utilisé"],
@@ -12786,7 +12745,6 @@
   "ee4d104c54e60bd3": "Agents",
   "179565d65b7426ab": "Ajouter d’autres agents",
   "df94c015517e1027": "Configurer un agent",
-  "1f8486f9b5a75976": "Impossible d'enregistrer l'accès à l'utilisation",
   "acb2dde56f6e0bf1": "Masquer",
   "37594e7aadec2c39": "Téléphone",
   "a561dea696a57dbd": "App T3 Code pour iPhone et Android",
@@ -16818,13 +16776,6 @@
   "81af34b9e2bb4ed7": "Fil : épingler",
   "8298dd9ebe225f36": "Fil : régénérer le titre",
   "e1fd2948276c18e3": "Fil : annuler",
-  "a3bcedcc70a86ee9": "Utilisation : coût",
-  "b8816b28178657f0": "Utilisation : jetons",
-  "933f40af3b5876b3": "Utilisation : limites",
-  "2d83bb4eaf928741": "Utilisation : période : dernières 24 h",
-  "186789c94ac9930b": "Utilisation : période : 7 jours",
-  "c84b603e23d52495": "Utilisation : période : 30 jours",
-  "503511783615a85c": "Utilisation : période : 90 jours",
   "b9dfc7a0e0eda610": "Rouvrir l’onglet fermé",
   "e18fd44f484b3828": "Aperçu : focus sur l’URL",
   "12d674360d35e41c": "Aperçu : rechercher dans la page",
@@ -17480,8 +17431,6 @@
   "2ae162803828606a": "Statut",
   "c2beebce85252a36": "Nom affiché",
   "502e1de56ce98af5": "Libellé de l’instance",
-  "9cd256a649ccf009": "Accès à l'utilisation",
-  "8b47a54db7cec7b7": ["Accès à l'utilisation pour ", ["provider"]],
   "35ec87449559ba42": "Configuration",
   "7785b9c923092c58": "Environnement d’exécution",
   "245c4473a9c5c88f": "Modèles",
@@ -21247,15 +21196,6 @@
   "4e3651869ea68676": "Progression de la configuration",
   "e7bc1ae8c3cc7ad1": [["step"], ", étape ", ["number"], ", ", ["summary"]],
   "714f828e9d55616b": [["step"], ", étape ", ["number"]],
-  "8d802467f2a7f93b": "Afficher l’utilisation des agents ?",
-  "7722abfa18e471c0": "T3 Code lit ces données pour chaque agent, sur tout le système. Choisissez les agents à autoriser.",
-  "d0eb90f0a42166b7": "Ne pas autoriser",
-  "c23c1f8ee3808edb": "Autoriser",
-  "bdce0ad68690fdc1": "Lit son historique de sessions, ainsi que sa connexion pour rattacher les limites à votre compte et demander à Anthropic vos crédits de réinitialisation.",
-  "693a46777fff9c2c": "Lit sa base de données d’utilisation, ainsi que sa clé Go pour demander à OpenCode vos limites Go.",
-  "53e3445f40979e50": "Lit son historique de conversations.",
-  "c28218a21b0c1bc4": "Demande à Grok Build l’utilisation de votre compte, avec la clé d’API fournie à T3 Code.",
-  "dd05e52097323d6a": "Lit son historique de sessions.",
   "7c9ec5cf59c9dbda": "En avance : consommation plus rapide que l’écoulement de la fenêtre",
   "5c8b7faca2aff2b3": "Au rythme de la fenêtre",
   "3ea87db0d6b77043": "En dessous du rythme : de la marge pour le reste de la fenêtre",
@@ -21327,94 +21267,10 @@
   ],
   "8bd6f07136317c8f": "Aucun fournisseur des environnements sélectionnés ne signale de limites d’abonnement.",
   "87f5d0c61b335f38": "Consultez l’utilisation dans ChatGPT avec votre compte connecté.",
-  "d57eef71f53204b9": "Coût",
-  "794c799ae95f95cd": "Sans prix",
-  "f22f04439026c7a9": "Tokens",
-  "ccc3d1ee721610e0": "Pour 1 M de tokens",
-  "d2ab31a194e6bdba": "Succès de cache",
-  "b8edb943bfbbf168": [["share"], " du coût"],
-  "3a736de489f995bd": "Coût par type",
-  "9be2f7b6831b596e": "Tokens par type",
-  "c29302a15d3678f6": "Coût par vitesse",
-  "aba7794d3615402e": [
-    [
-      "n",
-      "plural",
-      {
-        "one": [["tokens"], " token n’a pas de prix connu"],
-        "other": [["tokens"], " tokens n’ont pas de prix connu"]
-      }
-    ]
-  ],
-  "bdd13272e8285146": "Définir le prix",
-  "0d636809b805bdd5": [
-    "Premium",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
-  "8b0f4fd2fc72dc41": ["Du ", ["start"], " au ", ["end"]],
   "40093c0b46900f0d": "Fil d’Ariane de l’utilisation",
-  "5adbe01453656c71": "Période d’utilisation",
-  "8751a5e7387b6e20": "Métrique d’utilisation",
   "5261e23d30fab800": "Actualiser les limites",
-  "956bbf714c7aa12a": "Actualiser l’utilisation",
   "d2da9b34a4ad54f6": "Connectez un environnement pour voir les limites.",
-  "7c77c69eb7aa0d05": "Connectez un environnement pour voir l’utilisation.",
   "748868c96e771b99": "Sélectionnez un environnement pour voir les limites.",
-  "9f69134e21a5865e": "Sélectionnez un environnement pour voir l’utilisation.",
-  "451292eabe8e5d5a": [["environment"], " : ", ["error"]],
-  "fb8d1b27c581abb5": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " session"],
-        "other": [["formatted"], " sessions"]
-      }
-    ]
-  ],
-  "d818fe0e2e529c56": "Estimation API",
-  "5966626a3cd05f14": "Détails de l’utilisation sans prix",
-  "a9f93d88f46da966": [
-    ["share"],
-    " du coût · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
-  "537e46319d96bb6d": [["share"], " des tokens · ", ["cost"]],
-  "68fe54fc4a6d82fb": "Tokens traités par heure",
-  "f1c45cccbcfd7a51": "Coût par heure",
-  "0c581a229e4b9f18": "Tokens traités par jour",
-  "49d64133cd934a93": "Coût par jour",
-  "1970dd579f8318a4": "Tokens traités",
-  "30337227be32fc13": "Entrée en cache",
-  "75c9bfc379dc7215": "Entrée hors cache",
-  "4d2f2a8680252882": "Sortie",
-  "3871b65032981a52": "Économies de cache",
-  "d31a081b889a9bd7": "Répartition de l’utilisation",
-  "867635f7b1a0258b": "Heure",
-  "1a0bf0162853daed": "Jour",
-  "0aa37dcd9bafb7d8": "Répartition de l’utilisation dans le temps",
-  "59e2cb8caa77614c": [
-    "Compté une seule fois pour les environnements qui partagent un répertoire de transcriptions : ",
-    ["sources"]
-  ],
   "5758f87ffa26c1a3": [
     [
       "count",
@@ -21425,120 +21281,9 @@
       }
     ]
   ],
-  "05df841368f3c7ec": "Certains environnements n’ont pas pu signaler leur utilisation",
-  "d66fb5526257009b": "Analyse…",
-  "9e0cde6ba449c59f": "Prêt",
-  "cd31d4062208981f": "Tous les fournisseurs",
-  "8a34e6f68c332c58": "Aucun fournisseur",
-  "ad11c55af6f82c01": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " fournisseur"],
-        "other": [["count"], " fournisseurs"]
-      }
-    ]
-  ],
   "19ace67a44293eba": "Utilisation",
-  "5fce5b793c892c28": [
-    "L’estimation API exclut",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " enregistrements sans prix."
-  ],
-  "6753deea17e91bf5": "Utilisation partagée ChatGPT",
-  "b3481abb98960bd9": "Totaux",
-  "8a86175b5560c0b4": "Répartition",
-  "f144193ca84271f5": "Coût",
-  "fc41173bcd7495a4": "Part",
-  "b4ae29a86f8a6ade": "Tokens",
-  "49c4cd88ca4d260a": "Aucune activité dans cette fenêtre.",
-  "0a492183a4c7bb3d": "Sans prix",
-  "7853bd9e23f25bb6": "Total",
   "873ae13250e5bc5c": "Tous les environnements",
   "e051bdc6c63a0b4b": "Aucun environnement connecté.",
-  "b11af3f3da3d494e": "Les totaux sont partiels pendant l’analyse des environnements sélectionnés.",
-  "8062808b87ce6032": "Prix des modèles",
-  "cf5409d12fc3f53b": "Tous les fournisseurs",
-  "624edfb10567d447": "Prix non chargés",
-  "2614b8d802282577": "Accès en lecture seule",
-  "2ffd304d8c1d42b1": "Saisissez un ID de modèle.",
-  "851047236f2ca6d3": "Ce modèle a déjà une ligne. Modifiez ses prix à cet endroit.",
-  "7473d7e64ef5e2f7": "Environnement supprimé",
-  "8a0556dd1ca859bf": "Connectez un environnement pour définir les prix des modèles.",
-  "23bfb0517f7561f2": "Sélectionnez un environnement pour voir et modifier les prix de ses modèles.",
-  "e860119a20aefc33": "Prix de modèles personnalisés",
-  "88097ee30c3ceb3b": "Ajouter un prix de modèle",
-  "74860643820a198d": "Certains prix d’environnement ne sont pas disponibles.",
-  "15ff0de995d2f414": "Aucun prix ni correspondance personnalisés. Ajoutez une ligne pour en définir un.",
-  "abad34cbe8236a3d": "ID du nouveau modèle",
-  "54d2358efdae8e57": "ID du modèle",
-  "edbb6302eec8dfd6": ["Faire correspondre ", ["model"], " à un modèle"],
-  "c36548f319d7bfff": "nouveau modèle",
-  "734122215c56149a": ["Prix ", ["field"], " pour ", ["model"]],
-  "e69c3aa0be928f38": "Tarif d’entrée",
-  "b2cfab07692c7974": ["Annuler la réinitialisation pour ", ["model"]],
-  "86390b0ef3b87161": "Supprimer le nouveau modèle",
-  "5d9415f814e7cbc1": ["Remettre le prix de ", ["model"], " en automatique"],
-  "eaec676ec53e0213": "Annuler la réinitialisation",
-  "b7aabade6ad73139": "Supprimer la ligne",
-  "c5eeb70175e6c20a": "Remettre en automatique",
-  "8f20500901849848": "Les tarifs de cache vides utilisent le prix d’entrée. Saisissez 0 pour des tokens gratuits. L’utilisation d’un modèle mis en correspondance est comptée comme celle du modèle cible.",
-  "e3b21669ee91d865": "Les cellules mixtes gardent le tarif de chaque environnement jusqu’à ce que vous les modifiiez.",
-  "c85fc464592e4a64": ["Non enregistré · ", ["error"]],
-  "a88a5f313dac798f": "Enregistré",
-  "842d1da3568f931c": ["Les modifications s’appliquent à ", ["destination"]],
-  "e9c2ea712df2dc1c": "Abandonner les modifications en attente",
-  "a96c8598ac960564": "Abandonner les modifications",
-  "94bad292dda970dc": "Relancer les enregistrements échoués",
-  "444207c5e39fb191": "Prix de modèles personnalisés",
-  "551ebfb727b3c9a4": "Les prix et correspondances s’appliquent à toute l’utilisation passée et future des environnements sélectionnés.",
-  "61387b1a11ef4210": "Appliquer à",
-  "04dbd50dba035a4c": "USD / million de tokens",
-  "d35fe55664fb3c2c": "ID du modèle",
-  "3ace8fd09305b601": "Faire correspondre à",
-  "cb4c62402fe1409a": "Tarification automatique après l’enregistrement",
-  "30a1e6aebc984cc5": [
-    "Compté comme ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "5ea59c69eab27009": "Tokens traités par heure et par fournisseur",
-  "c11edf3b18611877": "Coût par heure et par fournisseur",
-  "b29c533ced7a7884": "Tokens traités par jour et par fournisseur",
-  "5785fd3d7b2b3e8d": "Coût par jour et par fournisseur",
-  "5012753505e77a68": "Entrée",
-  "28b61d66af6934a2": "Lecture du cache",
-  "8a51da6d48b38844": "Écriture du cache",
-  "0d0ebe731397aaf5": "Sortie",
-  "d1d1a52cef61e4ec": "Standard",
-  "713e62905a105d79": "Rapide",
-  "b451c62a2d45932a": "Ultrarapide",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " fait correspondre ce modèle. Retirez-le de « Appliquer à » ou effacez d’abord sa correspondance."
-  ],
-  "bb2db27d3ed868e3": "Faites correspondre à un autre modèle.",
-  "71d97f138542bbf4": [["field"], " est requis sur ", ["target"], "."],
-  "e54f751c41b4342b": "Utilisez des nombres positifs ou nuls pour les prix.",
-  "ffcc98184d347eb2": [
-    "Les correspondances de modèles ne peuvent pas former de cycle sur ",
-    ["target"],
-    "."
-  ],
-  "bb73dd0d9c91a45a": "Mettez à jour le serveur pour faire correspondre des modèles",
-  "00933e00ea3ba26b": "Impossible d’enregistrer. Réessayez.",
-  "99a4c3e88fad5453": "Limites",
-  "d62deebbf56a21aa": "Dernières 24 h",
-  "31d67745f32ff01e": "7 jours",
-  "034099202926ab1d": "30 jours",
-  "c641e18bae73f231": "90 jours",
   "ce090394867122c2": "Quitter sans enregistrer ? Vos modifications de ce fichier seront perdues.",
   "b2b0196ed100a298": "Modifications non enregistrées",
   "e2c568e32501dd8e": "Enregistré et en service",
@@ -22206,5 +21951,7 @@
     ]
   ],
   "2eea9ac2860d9290": "Le serveur de l’environnement se connecte à Expo et démarre les sessions. Sans jeton ici, il utilise EXPO_TOKEN.",
-  "a62319797181aae4": "Par défaut, le nom d’hôte du point de terminaison"
+  "a62319797181aae4": "Par défaut, le nom d’hôte du point de terminaison",
+  "db11f961d6b04628": "Impossible de vérifier l’accès de cette connexion aux diagnostics.",
+  "3bd03a26daa6efd5": "Cette connexion n’a pas accès aux diagnostics."
 }

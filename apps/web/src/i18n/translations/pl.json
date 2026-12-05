@@ -4360,18 +4360,7 @@
   "da591440b6b0d949": "Nie udało się wczytać wcześniejszej aktywności.",
   "716d2957c562c136": "Historia pracy się zmieniła. Spróbuj ją wczytać ponownie.",
   "97041f24cb34b781": "Nie udało się wykorzystać kredytu resetu.",
-  "581c0a331106a4b4": "Nie udało się sprawdzić dostępu tego połączenia do diagnostyki i statystyk użycia.",
-  "89e943b7b71b1bef": "To połączenie nie ma dostępu do diagnostyki i statystyk użycia.",
-  "9f57a1daf0a75a15": "Historia sesji i dane logowania",
-  "a8c1a1e41c6653b5": "Baza danych użycia i klucz Go",
-  "a3bf51268bc1a6eb": "Historia konwersacji",
-  "38d3b175ee996092": "Użycie konta z Cursor",
-  "991b6ef93df44316": "Historia sesji",
-  "ffe2543835965fb9": ["Aktualizowanie ", ["provider"], "…"],
-  "5bf4e4a7d3901fc7": ["Aktualizowanie ", ["count"], " dostawców…"],
   "c0c720add533e30c": "Aktualizowanie…",
-  "8f1d27e2eb919df2": ["Aktualizowanie ", ["environment"], "…"],
-  "08450a53b35a1bec": ["Aktualizowanie ", ["count"], " środowisk…"],
   "e47bff1f4fec4e62": ["Operacja kontroli wersji '", ["operation"], "' jest niedostępna."],
   "a901983e4e48c1a4": [
     "Akcja kontroli wersji '",
@@ -6326,47 +6315,7 @@
   "547f96861c267f10": "Odczytano plik",
   "27b24e3e8eaada60": ["Odczytano ", ["path"], " +", ["count"], " więcej"],
   "1eda8f0046341481": ["Odczytano ", ["path"]],
-  "730cbd27813906fc": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [
-          "Pominięto ",
-          ["count"],
-          " uszkodzone lub niespójne rekordy użycia; dane użycia mogą być niepełne."
-        ],
-        "many": [
-          "Pominięto ",
-          ["count"],
-          " uszkodzonych lub niespójnych rekordów użycia; dane użycia mogą być niepełne."
-        ],
-        "one": [
-          "Pominięto ",
-          ["count"],
-          " uszkodzony lub niespójny rekord użycia; dane użycia mogą być niepełne."
-        ],
-        "other": [
-          "Pominięto ",
-          ["count"],
-          " uszkodzonych lub niespójnych rekordów użycia; dane użycia mogą być niepełne."
-        ]
-      }
-    ]
-  ],
-  "67bad58a4e1ae0f0": [
-    ["environment"],
-    " uruchamia starszą wersję serwera i jest wyłączone z sum."
-  ],
-  "7d822069545a9d88": [
-    "Ten klient jest starszy niż serwer na ",
-    ["environment"],
-    "; jego użycie jest wyłączone z sum."
-  ],
-  "c0866aaf188ceac1": [["hour"], " dzisiaj"],
-  "0104ebdbc1ec7df1": [["hour"], " wczoraj"],
   "0f3a7823d6ec8641": [["provider"], " na ", ["environment"]],
-  "bab82f0afb2e27af": "Zezwól na dostęp do użycia, aby zobaczyć limity tego agenta.",
   "8d4299c18369f2e4": "To konto nie ma limitów subskrypcji.",
   "b44af9ec1c794684": "Nie udało się odczytać limitów.",
   "7f885e0e9626b3d2": "Nie zgłoszono żadnych limitów.",
@@ -9820,7 +9769,6 @@
   "19002185afc9bed1": "Publikowanie repozytorium",
   "a77f3a8c8a54e566": "Przygotowywanie wątku pull requesta",
   "516ba3b741c07f77": "Nieprawidłowe dane wejściowe uruchomienia terminala",
-  "49413c094f376c9d": "To środowisko nie mogło zgłosić użycia.",
   "78a3c5c5e2ef4710": "To połączenie nie może zmieniać wątków ani projektów.",
   "6299380f954608f7": "Nie udało się dotrzeć do tego środowiska. Spróbuj ponownie.",
   "697606d455431465": "Ten link logowania jest niekompletny",
@@ -11358,7 +11306,6 @@
   "552e139c0166cffe": "W tempie",
   "e9a32d3bc6c4b17d": "Poniżej tempa",
   "0424f7ef1bbd30f8": "Limity",
-  "4dd4656ecbf1e048": "Skonfiguruj",
   "f70dcd91536eb023": "Okno kontekstu",
   "000eb0d8ff801e9b": "Kontekst",
   "0f31682a17c49180": [["used"], "% w użyciu"],
@@ -13774,7 +13721,6 @@
   "ee4d104c54e60bd3": "Agenci",
   "179565d65b7426ab": "Dodaj więcej agentów",
   "df94c015517e1027": "Skonfiguruj agenta",
-  "1f8486f9b5a75976": "Nie udało się zapisać dostępu do użycia",
   "acb2dde56f6e0bf1": "Ukryj",
   "37594e7aadec2c39": "Telefon",
   "a561dea696a57dbd": "Aplikacja T3 Code na iPhone'a i Androida",
@@ -18070,13 +18016,6 @@
   "81af34b9e2bb4ed7": "Wątek: Przypnij",
   "8298dd9ebe225f36": "Wątek: Wygeneruj ponownie tytuł",
   "e1fd2948276c18e3": "Wątek: Cofnij",
-  "a3bcedcc70a86ee9": "Użycie: Koszt",
-  "b8816b28178657f0": "Użycie: Tokeny",
-  "933f40af3b5876b3": "Użycie: Limity",
-  "2d83bb4eaf928741": "Użycie: Okres: Ostatnie 24 h",
-  "186789c94ac9930b": "Użycie: Okres: 7 dni",
-  "c84b603e23d52495": "Użycie: Okres: 30 dni",
-  "503511783615a85c": "Użycie: Okres: 90 dni",
   "b9dfc7a0e0eda610": "Ponownie otwórz zamkniętą kartę",
   "e18fd44f484b3828": "Podgląd: Przejdź do adresu URL",
   "12d674360d35e41c": "Podgląd: Znajdź na stronie",
@@ -18735,8 +18674,6 @@
   "2ae162803828606a": "Status",
   "c2beebce85252a36": "Nazwa wyświetlana",
   "502e1de56ce98af5": "Etykieta instancji",
-  "9cd256a649ccf009": "Dostęp do użycia",
-  "8b47a54db7cec7b7": ["Dostęp do użycia dla ", ["provider"]],
   "35ec87449559ba42": "Konfiguracja",
   "7785b9c923092c58": "Runtime",
   "245c4473a9c5c88f": "Modele",
@@ -22682,15 +22619,6 @@
   "4e3651869ea68676": "Postęp konfiguracji",
   "e7bc1ae8c3cc7ad1": [["step"], ", krok ", ["number"], ", ", ["summary"]],
   "714f828e9d55616b": [["step"], ", krok ", ["number"]],
-  "8d802467f2a7f93b": "Pokazać użycie agentów?",
-  "7722abfa18e471c0": "T3 Code odczytuje te dane z każdego agenta w całym systemie. Wybierz, którym agentom na to pozwolić.",
-  "d0eb90f0a42166b7": "Nie zezwalaj",
-  "c23c1f8ee3808edb": "Zezwól",
-  "bdce0ad68690fdc1": "Odczytuje historię sesji oraz dane logowania, aby przypisać limity do Twojego konta i zapytać Anthropic o Twoje kredyty resetu.",
-  "693a46777fff9c2c": "Odczytuje bazę danych użycia oraz klucz Go, aby zapytać OpenCode o Twoje limity Go.",
-  "53e3445f40979e50": "Odczytuje historię konwersacji.",
-  "c28218a21b0c1bc4": "Pyta Grok Build o użycie Twojego konta przy użyciu klucza API podanego w T3 Code.",
-  "dd05e52097323d6a": "Odczytuje historię sesji.",
   "7c9ec5cf59c9dbda": "Przed tempem: zużywanie szybciej niż mija okno",
   "5c8b7faca2aff2b3": "W tempie okna",
   "3ea87db0d6b77043": "Pod tempem: zapas na resztę okna",
@@ -22762,89 +22690,10 @@
   ],
   "8bd6f07136317c8f": "Żaden dostawca w wybranych środowiskach nie raportuje limitów subskrypcji.",
   "87f5d0c61b335f38": "Zobacz użycie w ChatGPT na swoim połączonym koncie.",
-  "d57eef71f53204b9": "Koszt",
-  "794c799ae95f95cd": "Bez ceny",
-  "f22f04439026c7a9": "Tokeny",
-  "ccc3d1ee721610e0": "Za 1M tokenów",
-  "d2ab31a194e6bdba": "Trafienie w cache",
-  "b8edb943bfbbf168": [["share"], " kosztu"],
-  "3a736de489f995bd": "Koszt według typu",
-  "9be2f7b6831b596e": "Tokeny według typu",
-  "c29302a15d3678f6": "Koszt według szybkości",
-  "aba7794d3615402e": ["Tokeny: ", ["tokens"], " bez znanej ceny"],
-  "bdd13272e8285146": "Ustaw cenę",
-  "0d636809b805bdd5": [
-    "Premium",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
-  "8b0f4fd2fc72dc41": [["start"], " do ", ["end"]],
   "40093c0b46900f0d": "Okruszek użycia",
-  "5adbe01453656c71": "Okres użycia",
-  "8751a5e7387b6e20": "Metryka użycia",
   "5261e23d30fab800": "Odśwież limity",
-  "956bbf714c7aa12a": "Odśwież użycie",
   "d2da9b34a4ad54f6": "Połącz środowisko, aby zobaczyć limity.",
-  "7c77c69eb7aa0d05": "Połącz środowisko, aby zobaczyć użycie.",
   "748868c96e771b99": "Wybierz środowisko, aby zobaczyć limity.",
-  "9f69134e21a5865e": "Wybierz środowisko, aby zobaczyć użycie.",
-  "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
-  "fb8d1b27c581abb5": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["formatted"], " sesje"],
-        "many": [["formatted"], " sesji"],
-        "one": [["formatted"], " sesja"],
-        "other": [["formatted"], " sesji"]
-      }
-    ]
-  ],
-  "d818fe0e2e529c56": "Szacunkowe API",
-  "5966626a3cd05f14": "Szczegóły użycia bez ceny",
-  "a9f93d88f46da966": [
-    ["share"],
-    " kosztu · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "few": "tokeny",
-        "many": "tokenów",
-        "one": "token",
-        "other": "tokena"
-      }
-    ]
-  ],
-  "537e46319d96bb6d": [["share"], " tokenów · ", ["cost"]],
-  "68fe54fc4a6d82fb": "Godzinowo przetworzone tokeny",
-  "f1c45cccbcfd7a51": "Koszt godzinowy",
-  "0c581a229e4b9f18": "Dziennie przetworzone tokeny",
-  "49d64133cd934a93": "Koszt dzienny",
-  "1970dd579f8318a4": "Przetworzone tokeny",
-  "30337227be32fc13": "Wejście z cache",
-  "75c9bfc379dc7215": "Wejście bez cache",
-  "4d2f2a8680252882": "Wyjście",
-  "3871b65032981a52": "Oszczędności cache",
-  "d31a081b889a9bd7": "Podział użycia",
-  "867635f7b1a0258b": "Godzina",
-  "1a0bf0162853daed": "Dzień",
-  "0aa37dcd9bafb7d8": "Podział użycia w czasie",
-  "59e2cb8caa77614c": [
-    "Liczone raz w środowiskach współdzielących katalog transkrypcji: ",
-    ["sources"]
-  ],
   "5758f87ffa26c1a3": [
     [
       "count",
@@ -22857,118 +22706,9 @@
       }
     ]
   ],
-  "05df841368f3c7ec": "Niektóre środowiska nie mogły raportować użycia",
-  "d66fb5526257009b": "Skanowanie…",
-  "9e0cde6ba449c59f": "Gotowe",
-  "cd31d4062208981f": "Wszyscy dostawcy",
-  "8a34e6f68c332c58": "Brak dostawców",
-  "ad11c55af6f82c01": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " dostawców"],
-        "many": [["count"], " dostawców"],
-        "one": [["count"], " dostawca"],
-        "other": [["count"], " dostawców"]
-      }
-    ]
-  ],
   "19ace67a44293eba": "Użycie",
-  "5fce5b793c892c28": [
-    "Szacunek API wyklucza",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " rekordy bez ceny."
-  ],
-  "6753deea17e91bf5": "Współdzielone użycie ChatGPT",
-  "b3481abb98960bd9": "Sumy",
-  "8a86175b5560c0b4": "Podział",
-  "f144193ca84271f5": "Koszt",
-  "fc41173bcd7495a4": "Udział",
-  "b4ae29a86f8a6ade": "Tokeny",
-  "49c4cd88ca4d260a": "Brak aktywności w tym oknie.",
-  "0a492183a4c7bb3d": "Bez ceny",
-  "7853bd9e23f25bb6": "Razem",
   "873ae13250e5bc5c": "Wszystkie środowiska",
   "e051bdc6c63a0b4b": "Brak połączonych środowisk.",
-  "b11af3f3da3d494e": "Sumy są częściowe, dopóki wybrane środowiska się skanują.",
-  "8062808b87ce6032": "Ceny modeli",
-  "cf5409d12fc3f53b": "Wszyscy dostawcy",
-  "624edfb10567d447": "Ceny nie zostały wczytane",
-  "2614b8d802282577": "Dostęp tylko do odczytu",
-  "2ffd304d8c1d42b1": "Podaj identyfikator modelu.",
-  "851047236f2ca6d3": "Ten model ma już wiersz. Edytuj jego ceny tam.",
-  "7473d7e64ef5e2f7": "Środowisko usunięte",
-  "8a0556dd1ca859bf": "Połącz środowisko, aby ustawić ceny modeli.",
-  "23bfb0517f7561f2": "Wybierz środowisko, aby zobaczyć i zmienić jego ceny modeli.",
-  "e860119a20aefc33": "Własne ceny modeli",
-  "88097ee30c3ceb3b": "Dodaj cenę modelu",
-  "74860643820a198d": "Niektóre ceny środowisk są niedostępne.",
-  "15ff0de995d2f414": "Brak własnych cen lub mapowań. Dodaj wiersz, aby je ustawić.",
-  "abad34cbe8236a3d": "Nowy identyfikator modelu",
-  "54d2358efdae8e57": "Identyfikator modelu",
-  "edbb6302eec8dfd6": ["Mapuj ", ["model"], " na model"],
-  "c36548f319d7bfff": "nowy model",
-  "734122215c56149a": ["Cena ", ["field"], " dla ", ["model"]],
-  "e69c3aa0be928f38": "Stawka wejścia",
-  "b2cfab07692c7974": ["Cofnij reset dla ", ["model"]],
-  "86390b0ef3b87161": "Usuń nowy model",
-  "5d9415f814e7cbc1": ["Zresetuj cenę ", ["model"], " na automatyczną"],
-  "eaec676ec53e0213": "Cofnij reset",
-  "b7aabade6ad73139": "Usuń wiersz",
-  "c5eeb70175e6c20a": "Zresetuj na automatyczne",
-  "8f20500901849848": "Puste stawki cache używają ceny wejścia. Wpisz 0, aby tokeny były darmowe. Użycie mapowanego modelu liczy się jako model, na który jest mapowany.",
-  "e3b21669ee91d865": "Mieszane komórki zachowują stawkę każdego środowiska, dopóki ich nie edytujesz.",
-  "c85fc464592e4a64": ["Niezapisane · ", ["error"]],
-  "a88a5f313dac798f": "Zapisane",
-  "842d1da3568f931c": ["Zmiany mają zastosowanie do ", ["destination"]],
-  "e9c2ea712df2dc1c": "Odrzuć oczekujące zmiany",
-  "a96c8598ac960564": "Odrzuć zmiany",
-  "94bad292dda970dc": "Ponów nieudane zapisy",
-  "444207c5e39fb191": "Własne ceny modeli",
-  "551ebfb727b3c9a4": "Ceny i mapowania mają zastosowanie do całego użycia przeszłego i przyszłego w wybranych środowiskach.",
-  "61387b1a11ef4210": "Zastosuj do",
-  "04dbd50dba035a4c": "USD / milion tokenów",
-  "d35fe55664fb3c2c": "Identyfikator modelu",
-  "3ace8fd09305b601": "Mapuj na",
-  "cb4c62402fe1409a": "Automatyczne ceny po zapisaniu",
-  "30a1e6aebc984cc5": [
-    "Liczone jako ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "5ea59c69eab27009": "Godzinowo przetworzone tokeny według dostawcy",
-  "c11edf3b18611877": "Koszt godzinowy według dostawcy",
-  "b29c533ced7a7884": "Dziennie przetworzone tokeny według dostawcy",
-  "5785fd3d7b2b3e8d": "Koszt dzienny według dostawcy",
-  "5012753505e77a68": "Wejście",
-  "28b61d66af6934a2": "Odczyt cache",
-  "8a51da6d48b38844": "Zapis cache",
-  "0d0ebe731397aaf5": "Wyjście",
-  "d1d1a52cef61e4ec": "Standard",
-  "713e62905a105d79": "Szybki",
-  "b451c62a2d45932a": "Ultra szybki",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " mapuje ten model. Najpierw usuń go z „Zastosuj do” lub wyczyść jego mapowanie."
-  ],
-  "bb2db27d3ed868e3": "Mapuj na inny model.",
-  "71d97f138542bbf4": [["field"], " jest wymagane na ", ["target"], "."],
-  "e54f751c41b4342b": "Używaj liczb nieujemnych dla cen.",
-  "ffcc98184d347eb2": ["Mapowania modeli nie mogą tworzyć cyklu na ", ["target"], "."],
-  "bb73dd0d9c91a45a": "Zaktualizuj serwer, aby mapować modele",
-  "00933e00ea3ba26b": "Nie udało się zapisać. Spróbuj ponownie.",
-  "99a4c3e88fad5453": "Limity",
-  "d62deebbf56a21aa": "Ostatnie 24 godziny",
-  "31d67745f32ff01e": "7 dni",
-  "034099202926ab1d": "30 dni",
-  "c641e18bae73f231": "90 dni",
   "ce090394867122c2": "Wyjść bez zapisywania? Twoje zmiany w tym pliku zostaną utracone.",
   "b2b0196ed100a298": "Niezapisane zmiany",
   "e2c568e32501dd8e": "Zapisane i uruchomione",
@@ -23647,5 +23387,7 @@
     ]
   ],
   "2eea9ac2860d9290": "Serwer środowiska loguje się do Expo i uruchamia sesje. Bez tokena tutaj używa EXPO_TOKEN.",
-  "a62319797181aae4": "Domyślnie nazwa hosta punktu końcowego"
+  "a62319797181aae4": "Domyślnie nazwa hosta punktu końcowego",
+  "db11f961d6b04628": "Nie udało się sprawdzić dostępu tego połączenia do diagnostyki.",
+  "3bd03a26daa6efd5": "To połączenie nie ma dostępu do diagnostyki."
 }

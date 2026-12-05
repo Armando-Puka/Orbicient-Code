@@ -4308,18 +4308,7 @@
   "da591440b6b0d949": "Nie udało się wczytać wcześniejszej aktywności.",
   "716d2957c562c136": "Historia pracy uległa zmianie. Spróbuj wczytać ją ponownie.",
   "97041f24cb34b781": "Nie udało się użyć kredytu resetu.",
-  "581c0a331106a4b4": "Nie udało się sprawdzić dostępu tego połączenia do diagnostyki i użycia.",
-  "89e943b7b71b1bef": "To połączenie nie ma dostępu do diagnostyki i użycia.",
-  "9f57a1daf0a75a15": "Historia sesji i dane logowania",
-  "a8c1a1e41c6653b5": "Baza danych użycia i klucz Go",
-  "a3bf51268bc1a6eb": "Historia konwersacji",
-  "38d3b175ee996092": "Użycie konta z Cursor",
-  "991b6ef93df44316": "Historia sesji",
-  "ffe2543835965fb9": ["Aktualizowanie ", ["provider"], "…"],
-  "5bf4e4a7d3901fc7": ["Aktualizowanie ", ["count"], " dostawców…"],
   "c0c720add533e30c": "Aktualizowanie…",
-  "8f1d27e2eb919df2": ["Aktualizowanie ", ["environment"], "…"],
-  "08450a53b35a1bec": ["Aktualizowanie ", ["count"], " środowisk…"],
   "e47bff1f4fec4e62": ["Operacja kontroli wersji '", ["operation"], "' jest niedostępna."],
   "a901983e4e48c1a4": [
     "Akcja kontroli wersji '",
@@ -6269,47 +6258,7 @@
   "547f96861c267f10": "Przeczytano plik",
   "27b24e3e8eaada60": ["Przeczytano ", ["path"], " +", ["count"], " więcej"],
   "1eda8f0046341481": ["Przeczytano ", ["path"]],
-  "730cbd27813906fc": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [
-          "Pominięto ",
-          ["count"],
-          " uszkodzone lub niespójne rekordy użycia; dane użycia mogą być niepełne."
-        ],
-        "many": [
-          "Pominięto ",
-          ["count"],
-          " uszkodzonych lub niespójnych rekordów użycia; dane użycia mogą być niepełne."
-        ],
-        "one": [
-          "Pominięto ",
-          ["count"],
-          " uszkodzony lub niespójny rekord użycia; dane użycia mogą być niepełne."
-        ],
-        "other": [
-          "Pominięto ",
-          ["count"],
-          " uszkodzonych lub niespójnych rekordów użycia; dane użycia mogą być niepełne."
-        ]
-      }
-    ]
-  ],
-  "67bad58a4e1ae0f0": [
-    ["environment"],
-    " uruchamia starszą wersję serwera i jest wykluczone z sum."
-  ],
-  "7d822069545a9d88": [
-    "Ten klient jest starszy niż serwer na ",
-    ["environment"],
-    "; jego użycie jest wykluczone z sum."
-  ],
-  "c0866aaf188ceac1": [["hour"], " dziś"],
-  "0104ebdbc1ec7df1": [["hour"], " wczoraj"],
   "0f3a7823d6ec8641": [["provider"], " na ", ["environment"]],
-  "bab82f0afb2e27af": "Zezwól na dostęp do użycia, aby zobaczyć limity tego agenta.",
   "8d4299c18369f2e4": "To konto nie ma limitów subskrypcji.",
   "b44af9ec1c794684": "Nie udało się odczytać limitów.",
   "7f885e0e9626b3d2": "Brak zgłoszonych limitów.",
@@ -7283,7 +7232,6 @@
   "464f5bbba5191b93": "Niektórych wiadomości w kolejce nie udało się wczytać",
   "b46a3ef705cfc770": "Nieczytelne rekordy i pliki załączników są nadal zapisane. Inne wiadomości nadal można wysyłać.",
   "a9c009ddc444e832": "Zamknij",
-  "49413c094f376c9d": "To środowisko nie mogło zgłosić użycia.",
   "6c268814a463830b": "Nie udało się załączyć zdjęcia lub wideo",
   "150c59747cd2f473": "Nie udało się załączyć pliku",
   "646d46d0975c2a7b": "Nie udało się wkleić obrazów",
@@ -12861,21 +12809,6 @@
   "33ceaf55cd028504": "Nowa wersja została pobrana i zainstaluje się automatycznie przy następnym wyjściu z aplikacji. Zainstalować ją teraz?",
   "e821adbeb7085e2f": "Później",
   "f6b7dae49b652100": "Zainstaluj teraz",
-  "6753deea17e91bf5": "Udostępnione użycie ChatGPT",
-  "6548d89073d94bb4": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Otwórz ChatGPT na połączonym koncie."
-  ],
-  "1f8486f9b5a75976": "Nie udało się zapisać dostępu do użycia",
-  "411d9136c9e0dae3": "Pokazać użycie agentów?",
-  "b8621dc367f22530": "T3 Code odczytuje te dane z każdego agenta w całym systemie. Wybierz, którym agentom na to pozwolić.",
-  "16d1331d666983ae": "Możesz to zmienić dla każdego agenta w wersji webowej lub desktopowej: Ustawienia → Dostawcy.",
-  "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
-  "a4620bf76d66be52": "Zezwól",
-  "25c7d7571a5d3ccf": "Nie zezwalaj",
   "b00acc791a8e0a29": "Powyżej tempa",
   "552e139c0166cffe": "W tempie",
   "e9a32d3bc6c4b17d": "Poniżej tempa",
@@ -13029,116 +12962,8 @@
   "405bf172f0f71621": "Odkryj etykietę konta",
   "5994784ab1680709": "Korzystanie…",
   "fd121a8a212b5242": "To połączenie nie może zarządzać kontami dostawców.",
-  "b8e877bba55ea3a9": "Koszt",
-  "dab15818ceaf3daa": "Tokeny",
-  "61d53d6d3bf8a11b": "Limity",
-  "b5d9ada59fb5a6a6": "24h",
-  "808c9b0a602e6e89": "Ostatnie 24 godziny",
-  "38a1344129f36659": "7d",
-  "dffc5fdf9ef947ab": "Ostatnie 7 dni",
-  "ae0871f26313fba4": "30d",
-  "64b1023f84cd0e93": "Ostatnie 30 dni",
-  "39c50a06a75ce971": "90d",
-  "1517292c613e1db1": "Ostatnie 90 dni",
-  "987fe73f83ddde4a": [["error"], " Wyświetlam zapisane sumy."],
-  "8307e928c5f662f2": "Rozłączono · wyświetlanie zapisanego użycia",
-  "9fbfd08266c021d7": "Oczekiwanie na połączenie…",
-  "ee01a488c3181a26": "Ładowanie użycia…",
-  "76e9afff0ee7238b": "Aktualizowanie użycia…",
-  "ce252445ae0cc578": "Użycie aktualne",
   "a271445be61b4592": "Filtruj środowiska użycia",
   "85cec19205032d9a": "Użycie",
-  "7c77c69eb7aa0d05": "Połącz środowisko, aby zobaczyć użycie.",
-  "9f69134e21a5865e": "Wybierz środowisko, aby zobaczyć użycie.",
-  "f1c45cccbcfd7a51": "Koszt godzinny",
-  "68fe54fc4a6d82fb": "Przetworzone tokeny godzinne",
-  "49d64133cd934a93": "Koszt dzienny",
-  "0c581a229e4b9f18": "Przetworzone tokeny dzienne",
-  "7b93ae1a94cbf801": "Koszt surowych tokenów",
-  "1970dd579f8318a4": "Przetworzone tokeny",
-  "5adf08393a398d50": "* przy rozliczaniu w pełnej stawce API",
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["W ", ["sessions"], " sesjach"],
-        "many": ["W ", ["sessions"], " sesjach"],
-        "one": ["W ", ["sessions"], " sesji"],
-        "other": ["W ", ["sessions"], " sesjach"]
-      }
-    ]
-  ],
-  "a9f93d88f46da966": [
-    ["share"],
-    " kosztu · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "few": "tokeny",
-        "many": "tokenów",
-        "one": "token",
-        "other": "tokena"
-      }
-    ]
-  ],
-  "537e46319d96bb6d": [["share"], " tokenów · ", ["cost"]],
-  "9a72bddd0bfab649": "Sumy",
-  "09babaefe414c995": [["tokens"], " na aktywną godzinę"],
-  "e21525aaf4d46f6c": [["tokens"], " na aktywny dzień"],
-  "3871b65032981a52": "Oszczędności cache",
-  "06cb7c90db590aa7": [["ratio"], "x surowego kosztu"],
-  "f26408ec993a0ee4": "wobec pełnych stawek za wejście",
-  "30337227be32fc13": "Wejście z cache",
-  "5867d500a13a9f32": [["share"], " zaobserwowanego wejścia"],
-  "75c9bfc379dc7215": "Wejście bez cache",
-  "0bc681fd24f62161": ["Tokeny zapisane w cache: ", ["tokens"]],
-  "4d2f2a8680252882": "Wyjście",
-  "d86785f65e61d31d": ["w tym ", ["tokens"], " rozumowania"],
-  "1b5bc8f1067541c6": "Niewycenione",
-  "ed0cb4855d8883bf": "rekordów, wyłączone z kosztu",
-  "5012753505e77a68": "Wejście",
-  "28b61d66af6934a2": "Odczyt cache",
-  "8a51da6d48b38844": "Zapis cache",
-  "06a7fffc198abffc": "Inne",
-  "1a0a8c057c09d43b": "Standard",
-  "ad023fae4ab1cca4": "Fast",
-  "7bb15878b4ca3ccb": "Ultrafast",
-  "e08a6f51e72ab50f": "Koszt",
-  "79eeb28b12199fd3": "Wg typu",
-  "3c3cbf29e6cffcaa": "Wg prędkości",
-  "482bf515e244b65c": [["cost"], " dopłaty"],
-  "6c9aa89730dc32f3": "Wg modelu",
-  "fa9f7f538b97854d": [["share"], " tokenów · brak znanych stawek"],
-  "cf2ff8847f78cd79": [
-    "brak znanych stawek · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "few": "tokeny",
-        "many": "tokenów",
-        "one": "token",
-        "other": "tokena"
-      }
-    ]
-  ],
-  "2f3938b87c64406c": "Niewycenione",
-  "6ae2efb2b48d3ff6": [
-    "Liczone raz w środowiskach współdzielących katalog transkrypcji:",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "d1c32e217a2344a5": "Skanowanie transkrypcji dostawców…",
-  "49c4cd88ca4d260a": "Brak aktywności w tym oknie.",
   "a3edb5a4f8bb2dce": "Odrzuć błąd wejścia głosowego",
   "e530f384a0d19632": "Anuluj dyktowanie",
   "f03e8cc5b9869a42": "Zakończ dyktowanie",
