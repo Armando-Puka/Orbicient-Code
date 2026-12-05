@@ -21,7 +21,7 @@ const runNode = <A, E>(
 ) => effect.pipe(Effect.scoped, Effect.provide(NodeServices.layer), Effect.runPromise);
 
 describe("Cursor skills", () => {
-  it("discovers project, user, then built-in skills by precedence", async () =>
+  it("discovers project, then shared user skills, never an app's home folder", async () =>
     await runNode(
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -72,9 +72,14 @@ describe("Cursor skills", () => {
         yield* writeSkill(builtinRoot, "loop", "---\ndescription: builtin loop\n---\n");
         yield* writeSkill(builtinRoot, "review", "---\ndescription: builtin review\n---\n");
         yield* writeSkill(builtinRoot, "ide-only", "---\nmetadata:\n  surfaces:\n    - ide\n---\n");
-        yield* fileSystem.makeDirectory(path.join(userHome, ".codex"), { recursive: true });
+        yield* writeSkill(
+          path.join(userHome, ".claude", "skills"),
+          "claude-only",
+          "---\ndescription: Claude's own skill\n---\n",
+        );
+        yield* fileSystem.makeDirectory(path.join(userHome, ".agents"), { recursive: true });
         yield* fileSystem.writeFileString(
-          path.join(userHome, ".codex", "skills"),
+          path.join(userHome, ".agents", "skills"),
           "not a directory",
         );
 
@@ -86,13 +91,6 @@ describe("Cursor skills", () => {
             scope: "project",
             enabled: true,
             userInvocable: false,
-          },
-          {
-            name: "loop",
-            description: "builtin loop",
-            path: path.join(builtinRoot, "loop", "SKILL.md"),
-            scope: "system",
-            enabled: true,
           },
           {
             name: "oversized",
@@ -130,7 +128,7 @@ describe("Cursor skills", () => {
           yield* fileSystem.makeDirectory(directory, { recursive: true });
           yield* fileSystem.writeFileString(path.join(directory, "SKILL.md"), "---\n---\n");
         });
-        const userRoot = path.join(userHome, ".claude", "skills");
+        const userRoot = path.join(userHome, ".agents", "skills");
         const atLimit = path.join(
           userRoot,
           "deep",

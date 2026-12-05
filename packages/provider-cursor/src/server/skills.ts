@@ -242,17 +242,16 @@ const inspectCursorSkills = Effect.fn("inspectCursorSkills")(function* (
     environment.HOME?.trim() ||
     environment.USERPROFILE?.trim() ||
     (yield* HostProcess.HomeDirectory);
-  const rootsBelow = (base: string, scope: "user" | "project") => [
-    { directory: path.join(base, ".cursor", "skills"), scope },
-    { directory: path.join(base, ".agents", "skills"), scope },
-    { directory: path.join(base, ".codex", "skills"), scope },
-    { directory: path.join(base, ".claude", "skills"), scope },
+  const projectRoots = (base: string) => [
+    { directory: path.join(base, ".cursor", "skills"), scope: "project" as const },
+    { directory: path.join(base, ".agents", "skills"), scope: "project" as const },
+    { directory: path.join(base, ".codex", "skills"), scope: "project" as const },
+    { directory: path.join(base, ".claude", "skills"), scope: "project" as const },
   ];
   const roots = [
-    ...(cwd ? rootsBelow(cwd, "project") : []),
-    ...rootsBelow(userHome, "user"),
-    // Cursor syncs its built-in skills here; same-named user and project skills win.
-    { directory: path.join(userHome, ".cursor", "skills-cursor"), scope: "system" as const },
+    ...(cwd ? projectRoots(cwd) : []),
+    // Apps' own home folders are never read; only the shared ~/.agents/skills is.
+    { directory: path.join(userHome, ".agents", "skills"), scope: "user" as const },
   ];
 
   const skillsByName = new Map<string, ServerProviderSkill>();

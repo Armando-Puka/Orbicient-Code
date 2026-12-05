@@ -30,18 +30,23 @@ const makeWorkspace = Effect.fn("makeWorkspace")(function* () {
 });
 
 it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
-  it.effect("does not read user skills from a nested project or from ~/.agents", () =>
+  it.effect("does not read user skills from a nested project, ~/.agents or ~/.gemini", () =>
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const input = yield* makeWorkspace();
       const nested = { ...input, cwd: path.join(input.userHome, "AI", "Projects", "Something") };
       const skillPath = yield* writeSkill(
-        path.join(input.userHome, ".gemini", "config", "skills", "review"),
+        path.join(input.profileDirectory, "config", "skills", "review"),
         "---\nname: review\ndescription: Review changes.\n---\n",
       );
       yield* writeSkill(
         path.join(input.userHome, ".agents", "skills", "ignored"),
         "---\nname: ignored\n---\n",
+      );
+      // agy runs with the instance's own GEMINI_HOME, so ~/.gemini is never read.
+      yield* writeSkill(
+        path.join(input.userHome, ".gemini", "config", "skills", "gemini-cli"),
+        "---\nname: gemini-cli\n---\n",
       );
 
       assert.deepEqual(yield* discoverAntigravitySkills(nested), [
@@ -71,10 +76,10 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
       const path = yield* Path.Path;
       const input = yield* makeWorkspace();
       const roots = [
-        { directory: path.join(input.userHome, ".gemini", "config", "skills"), scope: "user" },
+        { directory: path.join(input.profileDirectory, "config", "skills"), scope: "user" },
         { directory: path.join(input.cwd, ".gemini", "skills"), scope: "project" },
         {
-          directory: path.join(input.userHome, ".gemini", "antigravity-cli", "skills"),
+          directory: path.join(input.profileDirectory, "antigravity-cli", "skills"),
           scope: "user",
         },
         { directory: path.join(input.cwd, ".agents", "skills"), scope: "project" },
@@ -204,9 +209,9 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
       const path = yield* Path.Path;
       const input = yield* makeWorkspace();
       const roots = [
-        path.join(input.userHome, ".gemini", "config", "skills"),
+        path.join(input.profileDirectory, "config", "skills"),
         path.join(input.cwd, ".gemini", "skills"),
-        path.join(input.userHome, ".gemini", "antigravity-cli", "skills"),
+        path.join(input.profileDirectory, "antigravity-cli", "skills"),
         path.join(input.cwd, ".agents", "skills"),
         path.join(input.cwd, ".agent", "skills"),
       ];
@@ -338,7 +343,7 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
       const input = yield* makeWorkspace();
       const root = path.join(input.cwd, ".agents", "skills");
       yield* writeSkill(
-        path.join(input.userHome, ".gemini", "config", "skills", "review"),
+        path.join(input.profileDirectory, "config", "skills", "review"),
         "---\nname: [invalid\n---\n",
       );
       const nativeOrder = [" space-copy", "!-copy", "ø-copy", "a-copy"];
@@ -405,7 +410,7 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const input = yield* makeWorkspace();
-      const root = path.join(input.userHome, ".gemini", "config", "skills");
+      const root = path.join(input.profileDirectory, "config", "skills");
       const expected = [];
       for (let index = 0; index < 9; index += 1) {
         const name = `large-${index}`;
@@ -515,7 +520,7 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
           "---\nname: tilde\n---\n",
         );
 
-        const globalConfigDir = path.join(input.userHome, ".gemini", "config");
+        const globalConfigDir = path.join(input.profileDirectory, "config");
         const inheritedConfigPath = path.join(input.userHome, "shared-skills.json");
         yield* fileSystem.makeDirectory(globalConfigDir, { recursive: true });
         yield* fileSystem.makeDirectory(path.join(input.cwd, ".agents"), { recursive: true });

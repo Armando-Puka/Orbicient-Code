@@ -235,6 +235,19 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "a project's own .gemini/skills folder inside the user's repository",
   },
   {
+    path: "packages/provider-cursor/src/server/skills.ts",
+    category: "other-app-folders",
+    pattern: /path\.join\(base, "\.(cursor|codex|claude)", "skills"\), scope: "project"/,
+    reason: "a project's own skill folders inside the user's repository; home folders are not read",
+  },
+  {
+    path: "packages/provider-fx/src/server/skills.ts",
+    category: "other-app-folders",
+    pattern: /\{ relative: "\.(codex|claude)\/skills", rank: 2 \}/,
+    reason:
+      "workspace skill folders, scanned from the workspace up to but not including HOME; home folders are not read",
+  },
+  {
     path: "apps/server/src/provider/antigravityAuthSupport.ts",
     category: "other-app-folders",
     pattern: /so it runs with a private home/,
