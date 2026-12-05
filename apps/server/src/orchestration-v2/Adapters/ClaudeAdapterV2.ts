@@ -106,7 +106,6 @@ import {
   TrimmedNonEmptyString,
   defaultInstanceIdForDriver,
   isCompactionCommandMessage,
-  parseGoalCommand,
   type MessageId,
   mcpServerVariableRecord,
   type ModelSelection,
@@ -185,15 +184,10 @@ import {
 } from "../../provider/Drivers/ClaudeExecutable.ts";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import {
-  planClaudeSkillDispatch,
-  type ClaudeSkillTarget,
-} from "../../provider/Drivers/ClaudeSkillDispatch.ts";
-import {
   claudeLaunchArgDirectories,
   claudeLaunchArgParseOptions,
   claudeLaunchArgPluginDirectories,
   customClaudeApiEndpointHost,
-  discoverClaudeSkills,
   readClaudeSettingsEnv,
 } from "../../provider/Drivers/ClaudeSkills.ts";
 import {
@@ -3411,32 +3405,13 @@ function isSupportedClaudeImageMimeType(
 export function makeClaudeUserMessage(input: {
   readonly text: string;
   readonly priority?: SDKUserMessage["priority"];
-  readonly skills?: ReadonlyMap<string, ClaudeSkillTarget>;
-  readonly skillMentionsFrom?: number;
   readonly uuid?: SDKUserMessage["uuid"];
 }): SDKUserMessage {
-  // Claude expands a skill only when `/name` starts the last text block.
-  // Keep the whole request before that block; see ClaudeSkillDispatch.
-  const dispatch =
-    input.skills === undefined
-      ? undefined
-      : planClaudeSkillDispatch(input.text, input.skills, input.skillMentionsFrom);
-  // Claude runs `/goal` only when it opens the prompt, so a goal stays one block.
-  const isGoalCommand = parseGoalCommand({ text: input.text }) !== null;
   return {
     type: "user",
     message: {
       role: "user",
-      content: isGoalCommand
-        ? (dispatch?.leadingText ?? input.text)
-        : dispatch
-          ? [
-              ...(dispatch.leadingText === undefined
-                ? []
-                : [{ type: "text" as const, text: dispatch.leadingText }]),
-              { type: "text" as const, text: dispatch.commandText },
-            ]
-          : input.text,
+      content: input.text,
     },
     parent_tool_use_id: null,
     ...(input.priority === undefined ? {} : { priority: input.priority }),
@@ -3648,16 +3623,10 @@ const makeClaudeUserMessageWithAttachments = Effect.fnUntraced(function* (input:
   readonly attachmentsDir: string;
   readonly fileSystem: FileSystem.FileSystem;
   readonly pdfReservation: Effect.Success<ReturnType<typeof reserveClaudePdfBudget>>;
-  readonly skills?: ReadonlyMap<string, ClaudeSkillTarget>;
-  readonly skillMentionsFrom?: number;
 }) {
   if (input.attachments.length === 0) {
     const message = makeClaudeUserMessage({
       text: input.text,
-      ...(input.skills === undefined ? {} : { skills: input.skills }),
-      ...(input.skillMentionsFrom === undefined
-        ? {}
-        : { skillMentionsFrom: input.skillMentionsFrom }),
       ...(input.priority === undefined ? {} : { priority: input.priority }),
       ...(input.uuid === undefined ? {} : { uuid: input.uuid }),
     });
@@ -3678,33 +3647,17 @@ const makeClaudeUserMessageWithAttachments = Effect.fnUntraced(function* (input:
       resolveAttachmentPath({ attachmentsDir: input.attachmentsDir, attachment }),
   });
 
-  const dispatch =
-    input.skills === undefined
-      ? undefined
-      : planClaudeSkillDispatch(textWithAttachmentPaths, input.skills, input.skillMentionsFrom);
   const content: Array<ClaudeUserContentBlock> = [];
   // Base64 adds a third to the payload. Leave room below Anthropic's 32 MB
   // request limit for text, instructions, and SDK framing. The SDK does not
   // expose document/context-window capabilities, so use the 100-page limit
   // that also applies to models with less than a 1M-token context window.
-  if (dispatch?.leadingText !== undefined) {
-    content.push({ type: "text", text: dispatch.leadingText });
-  }
 
   // Reserve all text and actual image bytes before considering any document,
   // including images that follow it in attachment order.
   const images = new Map<number, ClaudeUserContentBlock>();
   const textBytes = Buffer.byteLength(
-    encodeClaudeJson(
-      dispatch
-        ? [
-            ...(dispatch.leadingText === undefined
-              ? []
-              : [{ type: "text", text: dispatch.leadingText }]),
-            { type: "text", text: dispatch.commandText },
-          ]
-        : [{ type: "text", text: textWithAttachmentPaths }],
-    ),
+    encodeClaudeJson([{ type: "text", text: textWithAttachmentPaths }]),
   );
   input.pdfReservation.budget.pending.bytes += textBytes;
   input.pdfReservation.bytes += textBytes;
@@ -3813,10 +3766,8 @@ const makeClaudeUserMessageWithAttachments = Effect.fnUntraced(function* (input:
     if (image !== undefined) content.push(image);
   }
 
-  // Images must precede the command block for skill expansion.
-  if (dispatch) {
-    content.push({ type: "text", text: dispatch.commandText });
-  } else if (textWithAttachmentPaths.length > 0) {
+  // Text goes last: Claude expands a typed `/name` only when it opens the last text block.
+  if (textWithAttachmentPaths.length > 0) {
     content.push({ type: "text", text: textWithAttachmentPaths });
   }
 
@@ -6569,24 +6520,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
     }
     return "";
   });
-
-  const userInvocableSkills = (cwd: string | null) =>
-    discoverClaudeSkills(
-      adapterOptions.settings,
-      cwd ?? undefined,
-      adapterOptions.environment,
-    ).pipe(
-      Effect.map(
-        (skills) =>
-          new Map(
-            skills
-              .filter((skill) => skill.enabled && skill.userInvocable !== false)
-              .map((skill) => [skill.name, skill]),
-          ),
-      ),
-      Effect.provideService(FileSystem.FileSystem, fileSystem),
-      Effect.provideService(Path.Path, path),
-    );
 
   // Outlives sessions: idle release reopens one every few minutes. A connected server is forgotten,
   // so losing its sign-in later is announced again.
@@ -14928,15 +14861,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 appliedSessionTitles.set(nativeThreadId, recordedTitle);
               }
             }
-            const [skills, queryPolicy] = yield* Effect.all(
-              [
-                promptUuid === null
-                  ? Effect.undefined
-                  : userInvocableSkills(turnInput.runtimePolicy.cwd),
-                queryPolicyForTurn(turnInput),
-              ],
-              { concurrency: "unbounded" },
-            );
+            const queryPolicy = yield* queryPolicyForTurn(turnInput);
             const pdfReservation = yield* reserveClaudePdfBudget(
               pdfBudgets.get(nativeThreadId)!,
               persistAttachmentBudget(nativeThreadId),
@@ -14960,20 +14885,10 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                     }
                   : yield* makeClaudeUserMessageWithAttachments({
                       text: promptText,
-                      // Mentions in inline handoff history are history, not this turn's skill.
-                      ...(turnInput.inlineContextLength === undefined
-                        ? {}
-                        : {
-                            skillMentionsFrom:
-                              promptText.length -
-                              turnInput.message.text.slice(turnInput.inlineContextLength).trimEnd()
-                                .length,
-                          }),
                       attachments: turnInput.message.attachments,
                       attachmentsDir,
                       fileSystem,
                       pdfReservation,
-                      ...(skills === undefined ? {} : { skills }),
                       uuid: promptUuid,
                     }).pipe(
                       Effect.map((message) => {
@@ -15493,16 +15408,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 detail: `Claude provider turn ${turnInput.providerTurnId} is not the active turn.`,
               });
             }
-            // A skill expands only from a `/name` block, which Claude Code holds for a turn of its own,
-            // so a steer naming one would sit unread until this turn ends. Declining runs it next.
-            const skills = yield* userInvocableSkills(currentTurn.input.runtimePolicy.cwd);
-            if (planClaudeSkillDispatch(turnInput.message.text, skills) !== undefined) {
-              return yield* new ProviderAdapter.ProviderAdapterSteerDeclinedError({
-                driver: CLAUDE_PROVIDER,
-                providerThreadId: turnInput.providerThread.id,
-                providerTurnId: turnInput.providerTurnId,
-              });
-            }
             // Claude echoes this uuid once it accepts the steer.
             const steerUuid = yield* random.uuidV4().pipe(
               Effect.filterOrFail(isClaudePromptUuid),
@@ -15631,15 +15536,14 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           (effect, turnInput) =>
             effect.pipe(
               Effect.scoped,
-              Effect.mapError((cause) =>
-                cause._tag === "ProviderAdapterSteerDeclinedError"
-                  ? cause
-                  : new ProviderAdapter.ProviderAdapterSteerRunError({
-                      driver: CLAUDE_PROVIDER,
-                      providerThreadId: turnInput.providerThread.id,
-                      providerTurnId: turnInput.providerTurnId,
-                      cause,
-                    }),
+              Effect.mapError(
+                (cause) =>
+                  new ProviderAdapter.ProviderAdapterSteerRunError({
+                    driver: CLAUDE_PROVIDER,
+                    providerThreadId: turnInput.providerThread.id,
+                    providerTurnId: turnInput.providerTurnId,
+                    cause,
+                  }),
               ),
             ),
         );
