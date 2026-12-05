@@ -50,14 +50,15 @@ function useUsageAccessChoices(prompts: readonly UsageAccessPrompt[], onAnswered
   const mutateProviderInstance = useAtomCommand(serverEnvironment.mutateProviderInstance, {
     reportFailure: false,
   });
-  const [declined, setDeclined] = useState<ReadonlySet<string>>(() => new Set());
+  // Opt-in: no agent's usage is read until its switch is turned on.
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
 
   const toggle = (prompt: UsageAccessPrompt, checked: boolean) =>
-    setDeclined((current) => {
+    setSelected((current) => {
       const next = new Set(current);
-      if (checked) next.delete(promptKey(prompt));
-      else next.add(promptKey(prompt));
+      if (checked) next.add(promptKey(prompt));
+      else next.delete(promptKey(prompt));
       return next;
     });
 
@@ -74,7 +75,7 @@ function useUsageAccessChoices(prompts: readonly UsageAccessPrompt[], onAnswered
     const results = await Promise.all(
       prompts.map((prompt, index) => {
         const access: ProviderUsageAccess =
-          allowSelected && !declined.has(promptKey(prompt)) ? "allowed" : "denied";
+          allowSelected && selected.has(promptKey(prompt)) ? "allowed" : "denied";
         const config = configs[index];
         return mutateProviderInstance({
           environmentId: prompt.environmentId,
@@ -110,11 +111,11 @@ function useUsageAccessChoices(prompts: readonly UsageAccessPrompt[], onAnswered
   };
 
   return {
-    declined,
+    selected,
     toggle,
     saving,
     answer,
-    noneSelected: prompts.every((prompt) => declined.has(promptKey(prompt))),
+    noneSelected: prompts.every((prompt) => !selected.has(promptKey(prompt))),
   };
 }
 
@@ -139,12 +140,12 @@ function usePromptLabels(prompts: readonly UsageAccessPrompt[]) {
 
 function UsageAccessRows({
   prompts,
-  declined,
+  selected,
   disabled,
   onToggle,
 }: {
   readonly prompts: readonly UsageAccessPrompt[];
-  readonly declined: ReadonlySet<string>;
+  readonly selected: ReadonlySet<string>;
   readonly disabled: boolean;
   readonly onToggle: (prompt: UsageAccessPrompt, checked: boolean) => void;
 }) {
@@ -178,7 +179,7 @@ function UsageAccessRows({
                   </div>
                   <Switch
                     aria-label={label}
-                    checked={!declined.has(key)}
+                    checked={selected.has(key)}
                     disabled={disabled}
                     onCheckedChange={(checked) => onToggle(prompt, Boolean(checked))}
                   />
@@ -242,7 +243,7 @@ export function UsageAccessQuestion({
       </div>
       <UsageAccessRows
         prompts={prompts}
-        declined={choices.declined}
+        selected={choices.selected}
         disabled={choices.saving}
         onToggle={choices.toggle}
       />
@@ -276,7 +277,7 @@ export function UsageAccessDialog({
         <DialogPanel>
           <UsageAccessRows
             prompts={prompts}
-            declined={choices.declined}
+            selected={choices.selected}
             disabled={choices.saving}
             onToggle={choices.toggle}
           />

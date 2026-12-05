@@ -38,7 +38,7 @@ const prompt = (driver: string): UsageAccessPrompt => ({
   driver: ProviderDriverKind.make(driver),
 });
 
-it("says what each agent's access reads and saves only the agents left on", async () => {
+it("says what each agent's access reads and saves only the agents turned on", async () => {
   state.config = Atom.make({ settings: { providerInstances: {} } });
   state.mutateProviderInstance.mockReset().mockResolvedValue(AsyncResult.success(undefined));
   await using screen = await render(
@@ -57,7 +57,7 @@ it("says what each agent's access reads and saves only the agents left on", asyn
     ([call]) => call.input.providerInstanceMutation.instance,
   );
   expect(saved).toEqual([
-    { driver: "claudeAgent", usageAccess: "allowed" },
-    { driver: "codex", usageAccess: "denied" },
+    { driver: "claudeAgent", usageAccess: "denied" },
+    { driver: "codex", usageAccess: "allowed" },
   ]);
 });

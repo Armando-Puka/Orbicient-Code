@@ -45,7 +45,8 @@ export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageA
     reportDefect: false,
   });
   const providersByEnvironment = useAtomValue(environmentPresentations.providersByEnvironmentAtom);
-  const [declined, setDeclined] = useState<ReadonlySet<string>>(() => new Set());
+  // Opt-in: no agent's usage is read until its switch is turned on.
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const showEnvironment = new Set(prompts.map((prompt) => prompt.environmentId)).size > 1;
@@ -64,7 +65,7 @@ export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageA
     const results = await Promise.all(
       prompts.map((prompt, index) => {
         const access: ProviderUsageAccess =
-          allowSelected && !declined.has(promptKey(prompt)) ? "allowed" : "denied";
+          allowSelected && selected.has(promptKey(prompt)) ? "allowed" : "denied";
         const config = configs[index];
         return mutateProviderInstance({
           environmentId: prompt.environmentId,
@@ -116,7 +117,7 @@ export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageA
             const label = resolveProviderInstanceDisplayName(
               snapshot ?? { instanceId: prompt.instanceId, driver: prompt.driver },
             );
-            const allowed = !declined.has(key);
+            const allowed = selected.has(key);
             return (
               <ListRowLayout
                 key={key}
@@ -137,10 +138,10 @@ export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageA
                     style={{ alignSelf: "center" }}
                     value={allowed}
                     onValueChange={(value) =>
-                      setDeclined((current) => {
+                      setSelected((current) => {
                         const next = new Set(current);
-                        if (value) next.delete(key);
-                        else next.add(key);
+                        if (value) next.add(key);
+                        else next.delete(key);
                         return next;
                       })
                     }
@@ -157,7 +158,7 @@ export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageA
             tone="primary"
             fullWidth
             loading={saving}
-            disabled={prompts.every((prompt) => declined.has(promptKey(prompt)))}
+            disabled={prompts.every((prompt) => !selected.has(promptKey(prompt)))}
             onPress={() => void answer(true)}
           />
           <Button
