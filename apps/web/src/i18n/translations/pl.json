@@ -16920,14 +16920,8 @@
   "5154ad8f04662671": "Ścieżka pliku binarnego Codex",
   "3dade534f028d632": "Nie udało się odczytać ścieżki środowiska uruchomieniowego",
   "9fe8ab688d5a67b8": "Ścieżka CODEX_HOME",
-  "4992466c2c61f2c6": "Współdzielona konfiguracja Codex, sesje i stan.",
   "cf362bc1264f9954": "Ścieżka katalogu domowego Codex",
   "8ab5d91052fe32ad": "Niedostępne",
-  "1f4893a50a931882": "Ścieżka shadow home",
-  "2974e73ecd67808c": "Katalog domowy dla tego konta, współdzielący powyższy stan Codex.",
-  "35bde43752e9bb65": "Ta instancja korzysta bezpośrednio ze współdzielonego katalogu domowego Codex.",
-  "d384ffb94a5cd878": "Ścieżka shadow home Codex",
-  "9f8126f4ba0d14c7": "Nieużywany",
   "cf752b8679a723c4": "Dokończ logowanie w swojej przeglądarce.",
   "2c2643bd8741ad26": [
     "Zalogowano jako",
@@ -18769,7 +18763,6 @@
   "1d089571ab447acf": "Token",
   "e38cfe6e90541f57": "Ścieżka do pliku binarnego Codex używanego przez tę instancję.",
   "54d4c057eb766ef7": "Niestandardowy katalog domowy i konfiguracyjny Codex.",
-  "2e4a6392eaf22792": "Katalog domowy Codex dla tego konta. Trzyma auth.json osobno, współdzieląc stan z CODEX_HOME.",
   "3942eafaea191250": "Dodatkowe argumenty CLI przekazywane do codex app-server przy starcie sesji.",
   "ceb988ed045d885d": "Ścieżka do pliku binarnego Claude używanego przez tę instancję.",
   "64c54bc5fecc68d1": "Niestandardowy katalog domowy i konfiguracyjny Claude. Trzyma .claude.json i .claude osobno.",
@@ -23389,5 +23382,6 @@
   "2eea9ac2860d9290": "Serwer środowiska loguje się do Expo i uruchamia sesje. Bez tokena tutaj używa EXPO_TOKEN.",
   "a62319797181aae4": "Domyślnie nazwa hosta punktu końcowego",
   "db11f961d6b04628": "Nie udało się sprawdzić dostępu tego połączenia do diagnostyki.",
-  "3bd03a26daa6efd5": "To połączenie nie ma dostępu do diagnostyki."
+  "3bd03a26daa6efd5": "To połączenie nie ma dostępu do diagnostyki.",
+  "7b8faeb31fe7924a": "Konfiguracja Codex, sesje i stan tej instancji."
 }

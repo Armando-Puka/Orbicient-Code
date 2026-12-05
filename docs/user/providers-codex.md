@@ -19,25 +19,19 @@ If provider status checks time out on a slower machine, set `T3CODE_CODEX_PROBE_
 
 ## Use multiple accounts
 
-Add another ChatGPT account in **Settings → Providers**, or configure multiple CLI logins with a **shadow home** so work and personal accounts can continue the same threads:
+Add another ChatGPT account in **Settings → Providers**; each extra instance runs in a private Codex home of its own. To use several Codex CLI logins, give each instance its own **CODEX_HOME path**:
 
 ```bash
 mkdir -p ~/.codex_personal
 CODEX_HOME=~/.codex_personal codex login
 ```
 
-| Instance       | CODEX_HOME path | Shadow home path    |
-| -------------- | --------------- | ------------------- |
-| Codex Work     | `~/.codex`      | _(leave empty)_     |
-| Codex Personal | `~/.codex`      | `~/.codex_personal` |
+| Instance       | CODEX_HOME path     |
+| -------------- | ------------------- |
+| Codex Work     | `~/.codex`          |
+| Codex Personal | `~/.codex_personal` |
 
-![Settings → Providers with a Codex instance selected; its CODEX_HOME path and Shadow home path fields are highlighted](./images/provider-instance-card.webp)
-
-- Both instances must share the same **CODEX_HOME path**. Keep the shadow directory fresh—don't copy your full Codex home into it.
-- The shadow account needs file-based credential storage (`auth.json`); see [OpenAI's credential storage guide](https://learn.chatgpt.com/docs/auth#credential-storage).
-- Use a separate **CODEX_HOME path** (no shadow home) if you want completely isolated sessions.
-
-To switch accounts mid-thread, pick another compatible Codex instance sharing the same **CODEX_HOME path** from the model picker.
+Instances with different homes keep separate sessions, so a thread continues only on an instance with the same **CODEX_HOME path**.
 
 ## Features and options
 

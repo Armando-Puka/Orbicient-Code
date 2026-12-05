@@ -336,7 +336,7 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
         });
         assert.includeMembers(
           [...(codexHome.summary?.limits?.providers?.lockedInstanceFields?.[codex] ?? [])],
-          ["config.homePath", "config.shadowHomePath"],
+          ["config.homePath"],
         );
         // A server URL makes OpenCode skip the local launch a pin sets, so the pin owns it too.
         const opencode = ProviderDriverKind.make("opencode");

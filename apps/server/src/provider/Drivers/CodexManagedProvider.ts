@@ -56,10 +56,7 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
     continuationGroupKey: continuationIdentity.continuationKey,
   });
   const setup = { canAuthenticate: true, canInstall: true };
-  const runtimePaths = {
-    homePath: runtime.homeLayout.sharedHomePath,
-    shadowHomePath: runtime.homeLayout.mode === "authOverlay" ? runtime.homePath : null,
-  };
+  const runtimePaths = { homePath: runtime.homeLayout.homePath };
   const pending = makePendingCodexProvider({ ...config, enabled, customModels: [] }).pipe(
     Effect.map((draft) =>
       stamp({

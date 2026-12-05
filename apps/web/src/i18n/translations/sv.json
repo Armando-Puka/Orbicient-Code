@@ -15557,14 +15557,8 @@
   "5154ad8f04662671": "Sökväg till Codex-binärfilen",
   "3dade534f028d632": "Kunde inte läsa sökvägen till körmiljön",
   "9fe8ab688d5a67b8": "CODEX_HOME-sökväg",
-  "4992466c2c61f2c6": "Delad Codex-konfiguration, sessioner och tillstånd.",
   "cf362bc1264f9954": "Sökväg till Codex hemkatalog",
   "8ab5d91052fe32ad": "Inte tillgänglig",
-  "1f4893a50a931882": "Sökväg till skuggkatalog",
-  "2974e73ecd67808c": "Kontospecifik hemkatalog som delar Codex-tillståndet ovan.",
-  "35bde43752e9bb65": "Den här instansen använder den delade Codex-hemkatalogen direkt.",
-  "d384ffb94a5cd878": "Sökväg till Codex skuggkatalog",
-  "9f8126f4ba0d14c7": "Används inte",
   "cf752b8679a723c4": "Slutför inloggningen i webbläsaren.",
   "2c2643bd8741ad26": [
     "Inloggad som",
@@ -17340,7 +17334,6 @@
   "1d089571ab447acf": "Token",
   "e38cfe6e90541f57": "Sökväg till Codex-binären som den här instansen använder.",
   "54d4c057eb766ef7": "Anpassad hem- och konfigurationskatalog för Codex.",
-  "2e4a6392eaf22792": "Kontospecifik Codex-hemkatalog. Håller auth.json separat men delar tillstånd från CODEX_HOME.",
   "3942eafaea191250": "Extra CLI-argument som skickas till codex app-server när sessionen startar.",
   "ceb988ed045d885d": "Sökväg till Claude-binären som den här instansen använder.",
   "64c54bc5fecc68d1": "Anpassad hem- och konfigurationskatalog för Claude. Håller .claude.json och .claude separata.",
@@ -21723,5 +21716,6 @@
   "2eea9ac2860d9290": "Miljöns server loggar in på Expo och startar sessionerna. Utan token här använder den EXPO_TOKEN.",
   "a62319797181aae4": "Standard är slutpunktens värdnamn",
   "db11f961d6b04628": "Kunde inte kontrollera den här anslutningens åtkomst till diagnostik.",
-  "3bd03a26daa6efd5": "Den här anslutningen har inte åtkomst till diagnostik."
+  "3bd03a26daa6efd5": "Den här anslutningen har inte åtkomst till diagnostik.",
+  "7b8faeb31fe7924a": "Codex-konfiguration, sessioner och tillstånd för den här instansen."
 }

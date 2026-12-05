@@ -15619,14 +15619,8 @@
   "5154ad8f04662671": "Ruta del binario de Codex",
   "3dade534f028d632": "No se pudo leer la ruta del runtime",
   "9fe8ab688d5a67b8": "Ruta de CODEX_HOME",
-  "4992466c2c61f2c6": "Configuración, sesiones y estado de Codex compartidos.",
   "cf362bc1264f9954": "Ruta del home de Codex",
   "8ab5d91052fe32ad": "No disponible",
-  "1f4893a50a931882": "Ruta del home sombra",
-  "2974e73ecd67808c": "Home específico de la cuenta que comparte el estado de Codex de arriba.",
-  "35bde43752e9bb65": "Esta instancia usa directamente el home compartido de Codex.",
-  "d384ffb94a5cd878": "Ruta del home sombra de Codex",
-  "9f8126f4ba0d14c7": "Sin usar",
   "cf752b8679a723c4": "Completa el inicio de sesión en tu navegador.",
   "2c2643bd8741ad26": [
     "Sesión iniciada como",
@@ -17423,7 +17417,6 @@
   "1d089571ab447acf": "Token",
   "e38cfe6e90541f57": "Ruta al binario de Codex que usa esta instancia.",
   "54d4c057eb766ef7": "Directorio personalizado de inicio y configuración de Codex.",
-  "2e4a6392eaf22792": "Directorio de inicio de Codex específico de la cuenta. Mantiene auth.json separado y comparte el estado de CODEX_HOME.",
   "3942eafaea191250": "Argumentos de CLI adicionales que se pasan a codex app-server al iniciar la sesión.",
   "ceb988ed045d885d": "Ruta al binario de Claude que usa esta instancia.",
   "64c54bc5fecc68d1": "Directorio personalizado de inicio y configuración de Claude. Mantiene .claude.json y .claude separados.",
@@ -21832,5 +21825,6 @@
   "2eea9ac2860d9290": "El servidor del entorno inicia sesión en Expo y arranca las sesiones. Sin un token aquí, usa EXPO_TOKEN.",
   "a62319797181aae4": "Por defecto, el nombre de host del endpoint",
   "db11f961d6b04628": "No se pudo comprobar el acceso de esta conexión al diagnóstico.",
-  "3bd03a26daa6efd5": "Esta conexión no tiene acceso al diagnóstico."
+  "3bd03a26daa6efd5": "Esta conexión no tiene acceso al diagnóstico.",
+  "7b8faeb31fe7924a": "Configuración, sesiones y estado de Codex de esta instancia."
 }

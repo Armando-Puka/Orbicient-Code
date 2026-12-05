@@ -1032,7 +1032,7 @@ export function CodexManagedRuntimeFields({
       />
       <SettingsRow
         title={gt`CODEX_HOME path`}
-        description={gt`Shared Codex config, sessions, and state.`}
+        description={gt`Codex config, sessions, and state for this instance.`}
         control={
           <div className="w-full sm:w-80">
             <Input
@@ -1040,29 +1040,6 @@ export function CodexManagedRuntimeFields({
               value={provider?.runtimePaths?.homePath ?? ""}
               title={provider?.runtimePaths?.homePath}
               placeholder={gt({ context: "path cannot be read" })`Unavailable`}
-              disabled
-            />
-          </div>
-        }
-      />
-      <SettingsRow
-        title={gt`Shadow home path`}
-        description={
-          provider?.runtimePaths?.shadowHomePath
-            ? gt`Account-specific home sharing the Codex state above.`
-            : gt`This instance uses the shared Codex home directly.`
-        }
-        control={
-          <div className="w-full sm:w-80">
-            <Input
-              aria-label={gt`Codex shadow home path`}
-              value={provider?.runtimePaths?.shadowHomePath ?? ""}
-              title={provider?.runtimePaths?.shadowHomePath ?? undefined}
-              placeholder={
-                provider?.runtimePaths
-                  ? gt`Not used`
-                  : gt({ context: "path cannot be read" })`Unavailable`
-              }
               disabled
             />
           </div>

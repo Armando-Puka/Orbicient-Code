@@ -15692,14 +15692,8 @@
   "5154ad8f04662671": "Codex-Programmpfad",
   "3dade534f028d632": "Laufzeitpfad konnte nicht gelesen werden",
   "9fe8ab688d5a67b8": "CODEX_HOME-Pfad",
-  "4992466c2c61f2c6": "Gemeinsame Codex-Konfiguration, Sitzungen und Zustand.",
   "cf362bc1264f9954": "Codex-Home-Pfad",
   "8ab5d91052fe32ad": "Nicht verfügbar",
-  "1f4893a50a931882": "Schatten-Home-Pfad",
-  "2974e73ecd67808c": "Kontospezifisches Home, das den Codex-Zustand oben teilt.",
-  "35bde43752e9bb65": "Diese Instanz verwendet das gemeinsame Codex-Home direkt.",
-  "d384ffb94a5cd878": "Codex-Schatten-Home-Pfad",
-  "9f8126f4ba0d14c7": "Nicht verwendet",
   "cf752b8679a723c4": "Schließe die Anmeldung in deinem Browser ab.",
   "2c2643bd8741ad26": [
     "Angemeldet als",
@@ -17504,7 +17498,6 @@
   "1d089571ab447acf": "Token",
   "e38cfe6e90541f57": "Pfad zur Codex-Binärdatei dieser Instanz.",
   "54d4c057eb766ef7": "Eigenes Codex-Home- und Konfigurationsverzeichnis.",
-  "2e4a6392eaf22792": "Kontospezifisches Codex-Home. Hält auth.json getrennt und teilt den Zustand aus CODEX_HOME.",
   "3942eafaea191250": "Zusätzliche CLI-Argumente, die beim Sitzungsstart an codex app-server übergeben werden.",
   "ceb988ed045d885d": "Pfad zur Claude-Binärdatei dieser Instanz.",
   "64c54bc5fecc68d1": "Eigenes Claude-Home- und Konfigurationsverzeichnis. Hält .claude.json und .claude getrennt.",
@@ -21904,5 +21897,6 @@
   "2eea9ac2860d9290": "Der Server der Umgebung meldet sich bei Expo an und startet die Sitzungen. Ohne Token hier verwendet er EXPO_TOKEN.",
   "a62319797181aae4": "Standardmäßig der Hostname des Endpunkts",
   "db11f961d6b04628": "Der Zugriff dieser Verbindung auf Diagnose konnte nicht geprüft werden.",
-  "3bd03a26daa6efd5": "Diese Verbindung hat keinen Zugriff auf Diagnose."
+  "3bd03a26daa6efd5": "Diese Verbindung hat keinen Zugriff auf Diagnose.",
+  "7b8faeb31fe7924a": "Codex-Konfiguration, Sitzungen und Zustand dieser Instanz."
 }

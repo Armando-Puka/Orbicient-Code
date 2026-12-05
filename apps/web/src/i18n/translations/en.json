@@ -15441,14 +15441,8 @@
   "5154ad8f04662671": "Codex binary path",
   "3dade534f028d632": "Could not read runtime path",
   "9fe8ab688d5a67b8": "CODEX_HOME path",
-  "4992466c2c61f2c6": "Shared Codex config, sessions, and state.",
   "cf362bc1264f9954": "Codex home path",
   "8ab5d91052fe32ad": "Unavailable",
-  "1f4893a50a931882": "Shadow home path",
-  "2974e73ecd67808c": "Account-specific home sharing the Codex state above.",
-  "35bde43752e9bb65": "This instance uses the shared Codex home directly.",
-  "d384ffb94a5cd878": "Codex shadow home path",
-  "9f8126f4ba0d14c7": "Not used",
   "cf752b8679a723c4": "Complete sign-in in your browser.",
   "2c2643bd8741ad26": [
     "Signed in as",
@@ -17222,7 +17216,6 @@
   "1d089571ab447acf": "Token",
   "e38cfe6e90541f57": "Path to the Codex binary used by this instance.",
   "54d4c057eb766ef7": "Custom Codex home and config directory.",
-  "2e4a6392eaf22792": "Account-specific Codex home. Keeps auth.json separate while sharing state from CODEX_HOME.",
   "3942eafaea191250": "Additional CLI arguments passed to codex app-server on session start.",
   "ceb988ed045d885d": "Path to the Claude binary used by this instance.",
   "64c54bc5fecc68d1": "Custom Claude home and config directory. Keeps .claude.json and .claude separate.",
@@ -21557,5 +21550,6 @@
   "2eea9ac2860d9290": "The environment's server signs in to Expo and starts the sessions. Without a token here it uses EXPO_TOKEN.",
   "a62319797181aae4": "Defaults to the endpoint's host name",
   "db11f961d6b04628": "Could not check this connection's access to diagnostics.",
-  "3bd03a26daa6efd5": "This connection does not have access to diagnostics."
+  "3bd03a26daa6efd5": "This connection does not have access to diagnostics.",
+  "7b8faeb31fe7924a": "Codex config, sessions, and state for this instance."
 }
