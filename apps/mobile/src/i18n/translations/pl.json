@@ -6308,12 +6308,6 @@
   ],
   "c0866aaf188ceac1": [["hour"], " dziś"],
   "0104ebdbc1ec7df1": [["hour"], " wczoraj"],
-  "d940d01c67aba38b": "Ogółem",
-  "94edf69eaf5edc87": "Całe użycie na Twoim planie w tym cyklu rozliczeniowym.",
-  "9de99270831274a7": "Modele Cursor",
-  "897828fd7229e34a": "Grok, Composer i Auto korzystają z tego limitu.",
-  "d434264a12bbb47c": "Inne modele",
-  "8fd193dc021bfb86": "Limit użycia dla modeli firm trzecich, takich jak Claude, GPT i Gemini.",
   "0f3a7823d6ec8641": [["provider"], " na ", ["environment"]],
   "bab82f0afb2e27af": "Zezwól na dostęp do użycia, aby zobaczyć limity tego agenta.",
   "8d4299c18369f2e4": "To konto nie ma limitów subskrypcji.",
@@ -12963,7 +12957,6 @@
   "d0fa717d49d42313": "Ukryj adres e-mail konta",
   "9028c87074e02483": "Odkryj adres e-mail konta",
   "fb2fe827fc0ce688": "Zalogowano",
-  "689e6589f69aad05": "Źródło",
   "15e5138588b1ae1d": [
     {
       "t": "Text",

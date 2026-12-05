@@ -5563,12 +5563,6 @@
   ],
   "c0866aaf188ceac1": [["hour"], " today"],
   "0104ebdbc1ec7df1": [["hour"], " yesterday"],
-  "d940d01c67aba38b": "Overall",
-  "94edf69eaf5edc87": "All usage on your plan this billing cycle.",
-  "9de99270831274a7": "Cursor Models",
-  "897828fd7229e34a": "Grok, Composer, and Auto use this allowance.",
-  "d434264a12bbb47c": "Other Models",
-  "8fd193dc021bfb86": "Usage allowance for third-party models such as Claude, GPT, and Gemini.",
   "0f3a7823d6ec8641": [["provider"], " on ", ["environment"]],
   "bab82f0afb2e27af": "Allow usage access to show this agent's limits.",
   "8d4299c18369f2e4": "This account has no subscription limits.",
@@ -11734,7 +11728,6 @@
   "d0fa717d49d42313": "Hide account email",
   "9028c87074e02483": "Reveal account email",
   "fb2fe827fc0ce688": "Signed in",
-  "689e6589f69aad05": "Source",
   "15e5138588b1ae1d": [
     {
       "t": "Text",
