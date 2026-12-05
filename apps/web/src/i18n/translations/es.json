@@ -12686,37 +12686,12 @@
   "a57764994115b134": "No se pudieron cargar tus ajustes guardados.",
   "ea18b97c64846a15": "T3 Code no pudo confirmar este espacio de trabajo.",
   "cc423ba542c74378": "Recargar",
-  "d3552539c76d387a": "Se alcanzó el límite de escaneo. Puede que falten algunos proyectos o conversaciones.",
-  "27e2c59b9e59f246": "Esta conexión no puede importar proyectos ni historial de hilos.",
   "5361d09fdf72c0cd": "este equipo",
   "6ac430698dc9d51d": "Terminando la configuración",
   "a8ee96b0bd7d584c": "Un momento.",
-  "b08f0a4eb88f4f02": "Parte del historial no se importó",
-  "eb0336dd4179c24c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Se importó ", ["count"], " hilo"],
-        "other": ["Se importaron ", ["count"], " hilos"]
-      }
-    ]
-  ],
   "b56e9401514cd4dd": "No se pudo terminar la configuración",
   "33d42c9d59f5feb3": "No se pudieron guardar tus ajustes. Vuelve a intentarlo.",
   "271368293f28803c": "Te damos la bienvenida",
-  "20ef7845b99603bb": "Importando…",
-  "e15b25bd53fb80a4": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Importar ", ["count"], " proyecto y empezar"],
-        "other": ["Importar ", ["count"], " proyectos y empezar"]
-      }
-    ]
-  ],
-  "642ecfa8af2c8496": "Importar hilos y empezar",
   "ac9167d5a510730a": "Empezar",
   "1c91c20dd24869e1": ["No se pudo activar ", ["agent"]],
   "3389f948f6b748a9": [["action"], ": ", ["agent"]],
@@ -12732,40 +12707,7 @@
   "179565d65b7426ab": "Añadir más agentes",
   "df94c015517e1027": "Configurar un agente",
   "1f8486f9b5a75976": "No se pudo guardar el acceso al uso",
-  "76b95046237ec3d3": ["No se pudieron comprobar los proyectos. ", ["error"]],
-  "86035892a3da1db2": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Importar ", ["count"], " proyecto y sus hilos"],
-        "other": ["Importar ", ["count"], " proyectos y sus hilos"]
-      }
-    ]
-  ],
-  "c58ba8b3cb30b7ea": "Importar proyectos y sus hilos",
   "acb2dde56f6e0bf1": "Ocultar",
-  "cd12ee95288b3b73": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Revisar ", ["count"]],
-        "other": ["Revisar los ", ["count"]]
-      }
-    ]
-  ],
-  "3954f6c19f96250e": [
-    [
-      "selected",
-      "plural",
-      {
-        "one": [["selected"], " de ", ["total"], " seleccionado"],
-        "other": [["selected"], " de ", ["total"], " seleccionados"]
-      }
-    ]
-  ],
-  "7f07dbeb56cf7789": ["No se pudieron volver a comprobar los proyectos. ", ["error"]],
   "37594e7aadec2c39": "Teléfono",
   "a561dea696a57dbd": "App de T3 Code para iPhone y Android",
   "d555ef79e7e50037": "Comprobar T3 Connect",
@@ -12776,55 +12718,6 @@
   "e0d076c5eb27f9e9": "No se pudo abrir la terminal de configuración.",
   "3bc215a0bf819a72": "Preparando el comando...",
   "f05e14274ba999ff": ["Instalar ", ["agent"]],
-  "b4279af606b15e73": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Se importó ", ["count"], " hilo."],
-        "other": ["Se importaron ", ["count"], " hilos."]
-      }
-    ]
-  ],
-  "4f68d674d19acce9": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["No se pudo importar ", ["count"], " hilo."],
-        "other": ["No se pudieron importar ", ["count"], " hilos."]
-      }
-    ]
-  ],
-  "3dee4a71a8960eab": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "Se importó ",
-          ["count"],
-          " hilo. Parte del historial de hilos no se pudo importar."
-        ],
-        "other": [
-          "Se importaron ",
-          ["count"],
-          " hilos. Parte del historial de hilos no se pudo importar."
-        ]
-      }
-    ]
-  ],
-  "8931b7c24573e388": "No se pudo importar el historial de hilos.",
-  "9d83a31eea8780ee": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " carpeta"],
-        "other": [["count"], " carpetas"]
-      }
-    ]
-  ],
   "e91952ce5869d80c": "ahora",
   "edf393ff951b533a": "Te damos la bienvenida a T3 Code",
   "85e54785ad23f0a9": [
@@ -12874,32 +12767,6 @@
   ],
   "41c978af6006ea19": "Más agentes en el ACP Registry",
   "2e2db5059c528f47": "Explorar",
-  "53d6f3510e1d2505": "Trae tus proyectos",
-  "01c6bbc1f4d6794d": [
-    "T3 Code puede leer tu historial de sesiones de ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " para encontrar las carpetas en las que trabajaste y sus remotos de git."
-  ],
-  "f38cfff76578bff1": "Buscar mis proyectos",
-  "1c90379ba4454864": "Mostrar también mis estadísticas de uso de estos agentes, lo que puede leer su inicio de sesión para consultar límites",
-  "2b05cda909713662": [
-    "Buscando proyectos en tu historial de ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "…"
-  ],
-  "987ff891b1715764": [
-    "De tu historial de ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "0070a15f6b693068": "Usa T3 Code en tu teléfono",
   "37c66042ce1906da": "Escanéalo con tu teléfono para obtener la app.",
   "1b4364ef89b07f35": "No se pudo comprobar T3 Connect.",
@@ -12922,7 +12789,6 @@
     " ",
     "en esta terminal."
   ],
-  "9d9b9624c7bd95df": "Otras carpetas",
   "cf0f6af764c149e2": [
     "Añadido a ",
     {
