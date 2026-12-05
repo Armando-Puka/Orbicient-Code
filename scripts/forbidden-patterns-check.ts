@@ -26,9 +26,10 @@ export interface ForbiddenRule {
   readonly reason: string;
 }
 
-/** A line in one file that may match a rule on purpose, and the decision that allows it. */
+/** A line in one file that may match one category on purpose, and the decision that allows it. */
 export interface AllowedHit {
   readonly path: string;
+  readonly category: ForbiddenCategory;
   readonly pattern: RegExp;
   readonly reason: string;
 }
@@ -64,6 +65,11 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
     category: "other-app-secrets",
     pattern: /Safe Storage/,
     reason: "a browser's cookie key in the Keychain",
+  },
+  {
+    category: "other-app-secrets",
+    pattern: /Cookies\.binarycookies|cookies\.sqlite/,
+    reason: "a browser's cookie database",
   },
   { category: "other-app-secrets", pattern: /@napi-rs\/keyring/, reason: "direct Keychain access" },
   { category: "other-app-secrets", pattern: /sessionSecret/, reason: "Expo's saved login" },
@@ -132,12 +138,20 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   { category: "t3-fetch", pattern: /registry\.npmjs\.org\/t3\b/, reason: "T3's npm package" },
   { category: "t3-fetch", pattern: /u\.expo\.dev/, reason: "T3's mobile update server" },
   { category: "t3-fetch", pattern: /pinglabs/, reason: "T3's remote build cache" },
+  { category: "t3-fetch", pattern: /t3\.codes\/install/, reason: "T3's install script" },
 ];
 
-export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [];
+export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
+  {
+    path: "scripts/mobile-native-static-check.ts",
+    category: "other-app-folders",
+    pattern: /^\s*"\.expo",$/,
+    reason: "the mobile app's own build folder in an exclusion list, not Expo's home folder",
+  },
+];
 
-// Prose (docs, README, the evals' example prompts) is rewritten in PR 3 and joins the
-// scan then; the marketing and docs sites and T3's relay are deleted outright.
+// Prose (docs, README, the evals' example prompts) joins the scan once it is rewritten.
+// The marketing and docs sites and T3's relay server are not part of the app.
 const SKIPPED_FOLDERS = [
   ".repos/",
   "docs/",
@@ -147,35 +161,39 @@ const SKIPPED_FOLDERS = [
   "infra/relay/",
 ];
 
-const THIS_CHECK = [
-  "scripts/forbidden-patterns-check.ts",
-  "scripts/forbidden-patterns-check.test.ts",
-];
+const CHECK_FILE = "scripts/forbidden-patterns-check.ts";
 
 /** Whether a repo-relative path is shipped code or config this check reads. */
 export function isScannedPath(path: string): boolean {
-  if (THIS_CHECK.includes(path)) return false;
+  if (path === CHECK_FILE) return false;
   for (const folder of SKIPPED_FOLDERS) {
     if (path.startsWith(folder)) return false;
   }
   if (path.includes("node_modules/")) return false;
   if (path.includes("/__fixtures__/") || path.includes("/fixtures/")) return false;
   if (path.includes("/__snapshots__/") || path.endsWith(".snap")) return false;
+  if (path.includes("/testkit/") || path.includes("/testing/")) return false;
 
   const fileName = path.slice(path.lastIndexOf("/") + 1);
-  if (fileName.includes(".test.")) return false;
+  if (fileName.includes(".test.") || fileName.includes(".e2e.") || fileName.includes(".spec.")) {
+    return false;
+  }
   if (fileName.endsWith(".md") || fileName.endsWith(".mdx")) return false;
   if (fileName === "pnpm-lock.yaml") return false;
   return true;
 }
 
-/** Finds every line that matches a forbidden rule and is not explicitly allowed. */
+// `search` keeps no state between calls, unlike `test` on a pattern with the g flag.
+const matches = (pattern: RegExp, text: string): boolean => text.search(pattern) !== -1;
+
+/** Finds every line that matches a forbidden rule and is not allowed, plus allowances nothing used. */
 export function findForbiddenHits(input: {
   readonly files: ReadonlyArray<{ readonly path: string; readonly text: string }>;
   readonly rules: ReadonlyArray<ForbiddenRule>;
   readonly allowed: ReadonlyArray<AllowedHit>;
-}): Array<ForbiddenHit> {
+}): { hits: Array<ForbiddenHit>; unusedAllowances: Array<AllowedHit> } {
   const hits: Array<ForbiddenHit> = [];
+  const usedAllowances = new Set<AllowedHit>();
 
   for (const file of input.files) {
     const lines = file.text.split("\n");
@@ -184,12 +202,18 @@ export function findForbiddenHits(input: {
       const lineText = lines[index] ?? "";
 
       for (const rule of input.rules) {
-        if (!rule.pattern.test(lineText)) continue;
+        if (!matches(rule.pattern, lineText)) continue;
 
-        const isAllowed = input.allowed.some(
-          (entry) => entry.path === file.path && entry.pattern.test(lineText),
+        const allowance = input.allowed.find(
+          (entry) =>
+            entry.path === file.path &&
+            entry.category === rule.category &&
+            matches(entry.pattern, lineText),
         );
-        if (isAllowed) continue;
+        if (allowance !== undefined) {
+          usedAllowances.add(allowance);
+          continue;
+        }
 
         hits.push({
           category: rule.category,
@@ -202,22 +226,28 @@ export function findForbiddenHits(input: {
     }
   }
 
-  return hits;
+  const unusedAllowances = input.allowed.filter((entry) => !usedAllowances.has(entry));
+  return { hits, unusedAllowances };
 }
 
 const listRepoFiles = Effect.fn("forbiddenPatterns.listRepoFiles")(function* (cwd: string) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const output = yield* Effect.scoped(
+  const [output, exitCode] = yield* Effect.scoped(
     Effect.gen(function* () {
       const handle = yield* spawner.spawn(
         ChildProcess.make("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
           cwd,
         }),
       );
-      return yield* Stream.mkString(Stream.decodeText(handle.stdout));
+      return yield* Effect.all(
+        [Stream.mkString(Stream.decodeText(handle.stdout)), handle.exitCode],
+        {
+          concurrency: 2,
+        },
+      );
     }),
   );
-  return output.split("\0").filter((path) => path !== "");
+  return { paths: output.split("\0").filter((path) => path !== ""), exitCode };
 });
 
 const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
@@ -225,18 +255,35 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
   const path = yield* Path.Path;
   const repoRoot = yield* path.fromFileUrl(new URL("..", import.meta.url));
 
-  const scannedPaths = (yield* listRepoFiles(repoRoot)).filter(isScannedPath);
-  const files: Array<{ path: string; text: string }> = [];
-  for (const relativePath of scannedPaths) {
-    const text = yield* fs
-      .readFileString(path.join(repoRoot, relativePath))
-      .pipe(Effect.orElseSucceed(() => ""));
-    // Binary files (images, fonts) hold NUL bytes; they cannot contain these patterns.
-    if (text.includes("\u0000")) continue;
-    files.push({ path: relativePath, text });
+  const listing = yield* listRepoFiles(repoRoot);
+  if (listing.exitCode !== 0) {
+    yield* Console.error(
+      `git could not list the files (exit ${listing.exitCode}); nothing was checked.`,
+    );
+    yield* Effect.sync(() => (process.exitCode = 1));
+    return;
   }
 
-  const hits = findForbiddenHits({ files, rules: FORBIDDEN_RULES, allowed: ALLOWED_HITS });
+  const files: Array<{ path: string; text: string }> = [];
+  for (const relativePath of listing.paths.filter(isScannedPath)) {
+    const read = yield* fs.readFileString(path.join(repoRoot, relativePath)).pipe(Effect.option);
+    // Deleted files and folders cannot be read; they hold nothing to check.
+    if (read._tag === "None") continue;
+    // Binary files (images, fonts) hold NUL bytes; they cannot contain these patterns.
+    if (read.value.includes("\u0000")) continue;
+    files.push({ path: relativePath, text: read.value });
+  }
+  if (files.length === 0) {
+    yield* Console.error("No files were scanned; nothing was checked.");
+    yield* Effect.sync(() => (process.exitCode = 1));
+    return;
+  }
+
+  const { hits, unusedAllowances } = findForbiddenHits({
+    files,
+    rules: FORBIDDEN_RULES,
+    allowed: ALLOWED_HITS,
+  });
 
   for (const category of Object.keys(CATEGORY_TITLES) as Array<ForbiddenCategory>) {
     const categoryHits = hits.filter((hit) => hit.category === category);
@@ -250,7 +297,12 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
   yield* Console.log(
     `\n${hits.length} forbidden hits in ${fileCount} files (${files.length} files scanned).`,
   );
-  if (hits.length > 0) {
+  for (const entry of unusedAllowances) {
+    yield* Console.log(
+      `Unused allowance (delete it): ${entry.path} ${entry.category} ${entry.pattern} — ${entry.reason}`,
+    );
+  }
+  if (hits.length > 0 || unusedAllowances.length > 0) {
     yield* Effect.sync(() => (process.exitCode = 1));
   }
 });
