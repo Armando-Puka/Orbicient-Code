@@ -6,10 +6,10 @@ import {
 } from "@t3tools/contracts";
 import { OpenCodeSettings } from "../settings.ts";
 import * as Cause from "effect/Cause";
-import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
@@ -38,8 +38,7 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
 import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
 import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import { openCodeUsageReader, type OpenCodeUsageReaderEnv } from "./usage.ts";
-import { withUsageAccess } from "@t3tools/provider-core/server/usageLimits";
-import { readOpenCodeGoUsageLimits } from "./usageLimits.ts";
+import { makeUnavailableUsageLimits } from "@t3tools/provider-core/server/usageLimits";
 import { loadOpenCode2Catalog, loadOpenCode2DirectoryCatalog } from "./openCode2Catalog.ts";
 import {
   checkOpenCodeProviderStatus,
@@ -248,10 +247,10 @@ export type OpenCodeDriverEnv =
   | OpenCodeAdapterV2.OpenCodeAdapterV2DriverEnv
   | ProviderHost.ProviderHost
   | ChildProcessSpawner.ChildProcessSpawner
-  | Digest.Digest
   | SecureRandom.SecureRandom
   | FileSystem.FileSystem
   | HttpClient.HttpClient
+  | Digest.Digest
   | ProviderLatestVersions.ProviderLatestVersions
   | OpenCodeRuntime.OpenCodeRuntime
   | Path.Path;
@@ -275,7 +274,6 @@ export const OpenCodeDriver: ProviderDriver<
     accentColor,
     environment,
     enabled,
-    usageAccess = Effect.succeed(false),
     config,
   }) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -285,7 +283,6 @@ export const OpenCodeDriver: ProviderDriver<
     const agentScope = yield* AgentScope;
     const httpClient = yield* HttpClient.HttpClient;
     const latestVersions = yield* ProviderLatestVersions.ProviderLatestVersions;
-    const digest = yield* Digest.Digest;
     const host = yield* ProviderHost.ProviderHost;
     const processEnv = yield* mergeProviderInstanceEnvironment(environment);
     const continuationIdentity = defaultProviderContinuationIdentity({
@@ -563,34 +560,21 @@ export const OpenCodeDriver: ProviderDriver<
       ),
     );
 
-    // Reads OpenCode's auth.json and credential table for the Go key.
-    const legacyUsageLimits = withUsageAccess(
-      usageAccess,
-      readOpenCodeGoUsageLimits({
-        enabled: effectiveConfig.enabled,
-        serverUrl: effectiveConfig.serverUrl,
-        environment: processEnv,
-      }),
-    ).pipe(
-      Effect.provideService(FileSystem.FileSystem, fileSystem),
-      Effect.provideService(Path.Path, pathService),
-      Effect.provideService(HttpClient.HttpClient, httpClient),
-      Effect.provideService(Digest.Digest, digest),
+    // Only OpenCode's own server reports usage; OpenCode's stored keys are never read here.
+    const usageUnsupported = Effect.map(DateTime.now, (now) =>
+      makeUnavailableUsageLimits({ checkedAt: DateTime.formatIso(now), reason: "unsupported" }),
     );
     let unsupportedUsageVersion: string | undefined;
     const checkUsageLimits = Effect.gen(function* () {
-      if (!effectiveConfig.enabled) return yield* legacyUsageLimits;
+      if (!effectiveConfig.enabled) return yield* usageUnsupported;
       const runtime = yield* runtimeProbe.get;
       if (runtime.generation === "v1" || runtime.version === unsupportedUsageVersion)
-        return yield* legacyUsageLimits;
+        return yield* usageUnsupported;
       const limits = yield* openCode2Server.withConnection((connection) =>
         connection.usageLimits(machineDirectory(connection)),
       );
       if (limits === undefined) unsupportedUsageVersion = runtime.version;
-      if (limits !== undefined && limits.unavailable?.reason !== "unsupported") return limits;
-      // Without a Console workspace the server reports nothing, but a local Go key still has usage.
-      const legacy = yield* legacyUsageLimits;
-      return limits !== undefined && legacy.unavailable?.reason === "unsupported" ? limits : legacy;
+      return limits ?? (yield* usageUnsupported);
     }).pipe(
       Effect.timeout("10 seconds"),
       Effect.catch(() =>
