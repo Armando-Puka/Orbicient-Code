@@ -11,7 +11,7 @@ import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
-import { proxyConfig } from "../shared/proxy.ts";
+import { openaiConfig } from "../shared/openai.ts";
 import { cases, type Case } from "./cases.ts";
 import { grade, testRange, type Comment } from "./grade.ts";
 
@@ -39,7 +39,7 @@ const instructions = NodeFS.readFileSync(checkFile, "utf8")
 const words = instructions.split(/\s+/).length;
 const promptHash = NodeCrypto.createHash("sha256").update(instructions).digest("hex").slice(0, 12);
 const selected = values.case ? cases.filter((entry) => values.case!.includes(entry.id)) : cases;
-const proxy = proxyConfig();
+const openai = openaiConfig();
 
 const git = (args: ReadonlyArray<string>) => {
   const result = NodeChildProcess.spawnSync("git", args, {
@@ -188,8 +188,8 @@ const post = Effect.fn("evaluateTestSignal.post")(function* (body: unknown) {
       times: 4,
     }),
   );
-  const response = yield* HttpClientRequest.post(`${proxy.url}/responses`).pipe(
-    HttpClientRequest.setHeaders(proxy.headers),
+  const response = yield* HttpClientRequest.post(`${openai.url}/responses`).pipe(
+    HttpClientRequest.setHeaders(openai.headers),
     HttpClientRequest.bodyJson(body),
     Effect.flatMap(client.execute),
   );
