@@ -192,7 +192,7 @@ From `evals/`:
 pnpm mcp-tool-use --cases mcp-tool-use/cases/secrets.ndjson --model claude-sonnet-5-5 --shell-model gpt-6.1-terra --samples 3 --out runs/secrets
 ```
 
-A secrets case is a line in `cases/secrets.ndjson`: cite its finding in `source.finding`, set `expect.secret.chatAsk`, and give consume cases their `consumers` and controls `noCardDemand`. A Sonnet arm of the 5 failing cases at 6 samples and the rest at 3 costs about $3.30 with a GPT shell; GPT models go through the CLIProxyAPI provider and aren't priced here.
+A secrets case is a line in `cases/secrets.ndjson`: cite its finding in `source.finding`, set `expect.secret.chatAsk`, and give consume cases their `consumers` and controls `noCardDemand`. A Sonnet arm of the 5 failing cases at 6 samples and the rest at 3 costs about $3.30 with a GPT shell; GPT models go through the OpenAI API and aren't priced here.
 
 The two older secret cases in `cases/pull-requests.ndjson` (`secret-webhook-how-to-send`, `secret-shell-token-how-to-send`) keep their own checks.
 

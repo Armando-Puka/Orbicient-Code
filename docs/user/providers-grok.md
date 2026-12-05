@@ -26,7 +26,7 @@ Threads from the retired Grok Build ACP integration remain readable in T3 Code. 
 
 ## MCP servers and plugins
 
-The SDK loads MCP servers and plugins from `~/.cursor/mcp.json`, `~/.cursor/plugins`, and (in **Full access** only) the project's `.cursor/mcp.json`.
+In **Full access** only, the SDK itself loads Cursor's user, project and plugin settings, including their MCP servers (`~/.cursor/mcp.json`, `~/.cursor/plugins`, the project's `.cursor/mcp.json`). Other modes load none of them.
 
 Grok Build sign-in in T3 Code does not need a CLI. Only an OAuth MCP server needs one extra step: install the [Cursor Agent CLI](https://cursor.com/install), add the server to an `mcp.json` above, then log in from the project root before starting a session. `<server>` is the server's name in `mcp.json`:
 

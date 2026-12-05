@@ -57,7 +57,7 @@ const prefersClientCallback = (local: boolean) => !local || window.desktopBridge
 /**
  * How a sign-in started now reaches the provider. Read at use time, because a
  * sign-in can start minutes after the click that asked for it (once an install
- * finishes), and the primary environment may have connected in between.
+ * finishes), and the environment's connection may have changed in between.
  */
 function readSignInRouting(environmentId: EnvironmentId) {
   const local = isLoopbackUrl(readPreparedConnection(environmentId)?.httpBaseUrl ?? null);
