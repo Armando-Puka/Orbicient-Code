@@ -18,9 +18,20 @@ import {
   hydratePosixHome,
   refreshPathFromLoginShell,
   refreshWindowsPath,
+  resolveBaseDir,
 } from "./os-jank.ts";
 
 vi.mock("node:child_process", { spy: true });
+
+effectIt.effect("defaults the data folder to ~/.orbicient, never T3 Code's ~/.t3", () =>
+  Effect.gen(function* () {
+    const baseDir = yield* resolveBaseDir(undefined);
+    assert.equal(baseDir, NodePath.join("/home/someone", ".orbicient"));
+  }).pipe(
+    Effect.provideService(HostProcess.HomeDirectory, "/home/someone"),
+    Effect.provide(NodeServices.layer),
+  ),
+);
 
 it("hydrates HOME independently of a blank process HOME", () => {
   const originalHome = process.env.HOME;

@@ -299,10 +299,13 @@ export const expandHomePath = Effect.fn(function* (input: string) {
   return input;
 });
 
+/** The data folder's name in the home folder; distinct from T3 Code's ~/.t3 so the two never share a database. */
+export const DEFAULT_BASE_DIR_NAME = ".orbicient";
+
 export const resolveBaseDir = Effect.fn(function* (raw: string | undefined) {
   const { join, resolve } = yield* Path.Path;
   if (!raw || raw.trim().length === 0) {
-    return join(yield* HostProcess.HomeDirectory, ".t3");
+    return join(yield* HostProcess.HomeDirectory, DEFAULT_BASE_DIR_NAME);
   }
   return resolve(yield* expandHomePath(raw.trim()));
 });
