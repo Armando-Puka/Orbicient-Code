@@ -42,8 +42,6 @@ const SIGNED_IN_MESSAGES: Record<
     msg`Signed in as ${{ account }} with the access token saved here.`,
   env: ({ account }: { account: string }) =>
     msg`Signed in as ${{ account }} with EXPO_TOKEN on the server.`,
-  "eas-login": ({ account }: { account: string }) =>
-    msg`Signed in as ${{ account }} with the server's eas login.`,
 };
 
 const failureMessage = (cause: Cause.Cause<unknown>) => {
@@ -191,7 +189,7 @@ export function EasDeviceHostEditor(props: {
             <DialogDescription>
               <T>
                 The environment's server signs in to Expo and starts the sessions. Without a token
-                here it uses EXPO_TOKEN, then its eas login.
+                here it uses EXPO_TOKEN.
               </T>
             </DialogDescription>
           </DialogHeader>

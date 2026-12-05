@@ -16426,7 +16426,6 @@
     " avec le jeton d’accès enregistré ici."
   ],
   "093313bf5d058a1a": ["Connecté en tant que ", ["account"], " avec EXPO_TOKEN sur le serveur."],
-  "3c13e8661fe5ee4c": ["Connecté en tant que ", ["account"], " avec le eas login du serveur."],
   "5f6aaaac8ca19fe2": "Saisissez une référence de secret valide.",
   "3b5d8e9f36218fc6": "Les minutes d’inactivité doivent être inférieures aux minutes de session.",
   "3ef6796d2484c64f": "Donnez à l’hôte un libellé et des limites dans les plages indiquées.",
@@ -16442,7 +16441,6 @@
   "7dbd8301a6cf363b": "Sessions simultanées",
   "77ec4337a4da955d": "Minutes de session",
   "e51c447fc7c634c6": "Minutes d’inactivité",
-  "b9ff041d93ad97fa": "Le serveur de l’environnement se connecte à Expo et démarre les sessions. Sans jeton ici, il utilise EXPO_TOKEN, puis son eas login.",
   "49c88c3463114ac9": "Jeton d’accès Expo",
   "4fa923fdbe2e528a": "Vérifier le compte",
   "8d048506cc1c0046": "Projet Expo",
@@ -22365,5 +22363,6 @@
         "other": [["count"], " autres attendent hors de ce filtre."]
       }
     ]
-  ]
+  ],
+  "2eea9ac2860d9290": "Le serveur de l’environnement se connecte à Expo et démarre les sessions. Sans jeton ici, il utilise EXPO_TOKEN."
 }

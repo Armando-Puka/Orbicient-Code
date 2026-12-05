@@ -4,10 +4,7 @@
  * client is generated from `schema/expo.graphql` (`vp run generate`).
  */
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Path from "effect/Path";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import {
@@ -26,12 +23,12 @@ import type { DeviceRunSessionStatus } from "../../schema/expo.graphql.ts";
 const EXPO_GRAPHQL_URL = "https://api.expo.dev/graphql";
 const REQUEST_TIMEOUT = "30 seconds";
 
-export type ExpoCredentialSource = "settings" | "env" | "eas-login";
+export type ExpoCredentialSource = "settings" | "env";
 
 export interface ExpoCredential {
   readonly source: ExpoCredentialSource;
   readonly header: {
-    readonly name: "authorization" | "expo-session";
+    readonly name: "authorization";
     readonly value: Redacted.Redacted<string>;
   };
 }
@@ -41,19 +38,18 @@ export class ExpoNotSignedInError extends Schema.TaggedError<ExpoNotSignedInErro
   {},
 ) {
   override get message(): string {
-    return "No Expo credential on the server: save an access token for this host, set EXPO_TOKEN, or run `eas login`.";
+    return "No Expo credential on the server: save an access token for this host, or set EXPO_TOKEN.";
   }
 }
 
 const CREDENTIAL_SOURCE_NAMES: Record<ExpoCredentialSource, string> = {
   settings: "The access token saved for this host",
   env: "EXPO_TOKEN",
-  "eas-login": "The eas login session",
 };
 
 export class ExpoInvalidCredentialError extends Schema.TaggedError<ExpoInvalidCredentialError>()(
   "ExpoInvalidCredentialError",
-  { source: Schema.Literals(["settings", "env", "eas-login"]) },
+  { source: Schema.Literals(["settings", "env"]) },
 ) {
   override get message(): string {
     return `${CREDENTIAL_SOURCE_NAMES[this.source]} is not a usable Expo credential. Replace it.`;
@@ -65,18 +61,11 @@ export class ExpoInvalidCredentialError extends Schema.TaggedError<ExpoInvalidCr
  * placeholder, a pasted newline) would fail inside fetch with the header
  * value in its message, so it is refused here.
  */
-const credential = (
-  source: ExpoCredentialSource,
-  header: ExpoCredential["header"]["name"],
-  value: string,
-) =>
+const credential = (source: ExpoCredentialSource, value: string) =>
   /^[\x21-\x7e]+$/.test(value)
     ? Effect.succeed({
         source,
-        header: {
-          name: header,
-          value: Redacted.make(header === "authorization" ? `Bearer ${value}` : value),
-        },
+        header: { name: "authorization", value: Redacted.make(`Bearer ${value}`) },
       } satisfies ExpoCredential)
     : Effect.fail(new ExpoInvalidCredentialError({ source }));
 
@@ -96,35 +85,15 @@ export class ExpoApiError extends Schema.TaggedError<ExpoApiError>()("ExpoApiErr
   }
 }
 
-/** `eas login` and `expo login` keep the session secret here. */
-const ExpoState = Schema.fromJsonString(
-  Schema.Struct({
-    auth: Schema.optional(
-      Schema.NullOr(
-        Schema.Struct({ sessionSecret: Schema.optional(Schema.NullOr(Schema.String)) }),
-      ),
-    ),
-  }),
-);
-const decodeExpoState = Schema.decodeUnknownOption(ExpoState);
-
-/** A token saved for the host, then EXPO_TOKEN, then the `eas login` session. */
+/** A token saved for the host, then EXPO_TOKEN. The Expo CLI's own login is never read. */
 export const resolveExpoCredential = Effect.fn("ExpoApi.resolveExpoCredential")(function* (
   savedToken: string,
 ) {
   const saved = savedToken.trim();
-  if (saved !== "") return yield* credential("settings", "authorization", saved);
+  if (saved !== "") return yield* credential("settings", saved);
   const fromEnv = (yield* HostProcess.Environment).EXPO_TOKEN?.trim();
-  if (fromEnv) return yield* credential("env", "authorization", fromEnv);
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const statePath = path.join(yield* HostProcess.HomeDirectory, ".expo", "state.json");
-  const state = yield* fs.readFileString(statePath).pipe(Effect.option);
-  const secret = Option.flatMap(state, decodeExpoState).pipe(
-    Option.flatMap((value) => Option.fromNullishOr(value.auth?.sessionSecret?.trim() || null)),
-  );
-  if (Option.isNone(secret)) return yield* new ExpoNotSignedInError();
-  return yield* credential("eas-login", "expo-session", secret.value);
+  if (fromEnv) return yield* credential("env", fromEnv);
+  return yield* new ExpoNotSignedInError();
 });
 
 export type EasSessionStatus = DeviceRunSessionStatus;
@@ -205,8 +174,7 @@ const toExpoApiError = (
       ...(status !== undefined ? { status } : {}),
     });
   if (status === 401 || status === 403) {
-    const what = credential.source === "eas-login" ? "eas login session" : "access token";
-    return failure(`the ${what} was rejected (HTTP ${status})`);
+    return failure(`the access token was rejected (HTTP ${status})`);
   }
   switch (reason._tag) {
     case "ResponseError":

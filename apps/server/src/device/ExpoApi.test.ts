@@ -17,15 +17,15 @@ const header = (credential: ExpoCredential) => ({
 });
 
 describe("Expo credentials", () => {
-  it.effect("prefer the saved token, then EXPO_TOKEN, then the eas login session", () =>
+  it.effect("prefer the saved token, then EXPO_TOKEN, and never read Expo's own login", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-expo-home-" });
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "expo-home-" });
       yield* fs.makeDirectory(path.join(home, ".expo"));
       yield* fs.writeFileString(
         path.join(home, ".expo", "state.json"),
-        JSON.stringify({ auth: { sessionSecret: "session-secret", username: "julius" } }),
+        JSON.stringify({ auth: { sessionSecret: "saved-token", username: "someone" } }),
       );
       const resolve = (saved: string, env: NodeJS.ProcessEnv) =>
         resolveExpoCredential(saved).pipe(
@@ -43,17 +43,9 @@ describe("Expo credentials", () => {
         name: "authorization",
         value: "Bearer env-token",
       });
-      expect(yield* resolve("", {})).toEqual({
-        source: "eas-login",
-        name: "expo-session",
-        value: "session-secret",
-      });
-      yield* fs.writeFileString(
-        path.join(home, ".expo", "state.json"),
-        JSON.stringify({ auth: null }),
-      );
       const missing = yield* resolve("", {}).pipe(Effect.exit);
-      expect(Exit.isFailure(missing) && missing.cause.toString()).toContain("eas login");
+      expect(Exit.isFailure(missing) && missing.cause.toString()).toContain("EXPO_TOKEN");
+      expect(Exit.isFailure(missing) && missing.cause.toString()).not.toContain("eas login");
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
@@ -75,8 +67,8 @@ describe("Expo credentials", () => {
 
 describe("Expo API", () => {
   const credential: ExpoCredential = {
-    source: "eas-login",
-    header: { name: "expo-session", value: Redacted.make("session-secret") },
+    source: "settings",
+    header: { name: "authorization", value: Redacted.make("Bearer saved-token") },
   };
 
   it.effect("sends the credential and reads session endpoints once the simulator is ready", () =>
@@ -112,7 +104,7 @@ describe("Expo API", () => {
         }),
       );
       const session = yield* makeExpoApi(http, credential).session("session-1");
-      expect(requests[0]?.headers["expo-session"]).toBe("session-secret");
+      expect(requests[0]?.headers["authorization"]).toBe("Bearer saved-token");
       expect(requests[0]?.body).toMatchObject({ variables: { id: "session-1" } });
       expect(session.status).toBe("IN_PROGRESS");
       expect(session.endpoints?.agentDevice.url).toBe("https://agent.test");
@@ -136,7 +128,7 @@ describe("Expo API", () => {
       );
       const error = yield* makeExpoApi(http, credential).viewer.pipe(Effect.flip);
       expect(error.message).toContain("Expo's API is unreachable");
-      expect(JSON.stringify(error)).not.toContain("session-secret");
+      expect(JSON.stringify(error)).not.toContain("saved-token");
       expect(error.cause).toBeUndefined();
       // No answer: a mutation may have run.
       expect(error.rejected).toBe(false);
@@ -158,7 +150,7 @@ describe("Expo API", () => {
         .stop("session-1")
         .pipe(Effect.flip);
       expect(rejected.message).toBe(
-        "Expo could not stop a simulator session: the eas login session was rejected (HTTP 401)",
+        "Expo could not stop a simulator session: the access token was rejected (HTTP 401)",
       );
       const serverError = yield* makeExpoApi(
         respond(Response.json({ errors: [{ message: "Internal server error" }] }, { status: 502 })),
@@ -248,7 +240,7 @@ describe("Expo API", () => {
       const echoed = yield* makeExpoApi(
         respond(
           Response.json({
-            errors: [{ message: `Session session-secret is not yours (${"x".repeat(400)})` }],
+            errors: [{ message: `Session saved-token is not yours (${"x".repeat(400)})` }],
           }),
         ),
         credential,
@@ -257,7 +249,7 @@ describe("Expo API", () => {
         .pipe(Effect.flip);
       // A message that echoes the credential loses it, and is bounded.
       expect(echoed.message).toContain("Session [redacted] is not yours");
-      expect(echoed.message).not.toContain("session-secret");
+      expect(echoed.message).not.toContain("saved-token");
       expect(echoed.message.length).toBeLessThan(400);
       const userError = yield* makeExpoApi(
         respond(

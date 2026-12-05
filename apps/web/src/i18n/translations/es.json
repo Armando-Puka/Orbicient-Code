@@ -16334,7 +16334,6 @@
     " con el token de acceso guardado aquí."
   ],
   "093313bf5d058a1a": ["Sesión iniciada como ", ["account"], " con EXPO_TOKEN en el servidor."],
-  "3c13e8661fe5ee4c": ["Sesión iniciada como ", ["account"], " con el eas login del servidor."],
   "5f6aaaac8ca19fe2": "Introduce una referencia de secreto válida.",
   "3b5d8e9f36218fc6": "Los minutos de inactividad deben ser menos que los minutos de sesión.",
   "3ef6796d2484c64f": "Ponle una etiqueta al host y límites dentro de los rangos indicados.",
@@ -16350,7 +16349,6 @@
   "7dbd8301a6cf363b": "Sesiones simultáneas",
   "77ec4337a4da955d": "Minutos de sesión",
   "e51c447fc7c634c6": "Minutos de inactividad",
-  "b9ff041d93ad97fa": "El servidor del entorno inicia sesión en Expo y arranca las sesiones. Sin un token aquí, usa EXPO_TOKEN y después su eas login.",
   "49c88c3463114ac9": "Token de acceso de Expo",
   "4fa923fdbe2e528a": "Comprobar cuenta",
   "8d048506cc1c0046": "Proyecto de Expo",
@@ -22254,5 +22252,6 @@
         "other": [["count"], " más esperan fuera de este filtro."]
       }
     ]
-  ]
+  ],
+  "2eea9ac2860d9290": "El servidor del entorno inicia sesión en Expo y arranca las sesiones. Sin un token aquí, usa EXPO_TOKEN."
 }

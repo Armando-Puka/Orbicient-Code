@@ -16261,7 +16261,6 @@
   "e638ba944fde98c2": "Spårning",
   "b7081d2139dc9690": ["Inloggad som ", ["account"], " med åtkomsttoken som sparats här."],
   "093313bf5d058a1a": ["Inloggad som ", ["account"], " med EXPO_TOKEN på servern."],
-  "3c13e8661fe5ee4c": ["Inloggad som ", ["account"], " med serverns eas login."],
   "5f6aaaac8ca19fe2": "Ange en giltig hemlighetsreferens.",
   "3b5d8e9f36218fc6": "Antalet inaktiva minuter måste vara mindre än sessionsminuterna.",
   "3ef6796d2484c64f": "Ge värden en etikett och gränser inom de visade intervallen.",
@@ -16277,7 +16276,6 @@
   "7dbd8301a6cf363b": "Samtidiga sessioner",
   "77ec4337a4da955d": "Sessionsminuter",
   "e51c447fc7c634c6": "Inaktiva minuter",
-  "b9ff041d93ad97fa": "Miljöns server loggar in på Expo och startar sessionerna. Utan token här använder den EXPO_TOKEN och sedan sin eas login.",
   "49c88c3463114ac9": "Expo-åtkomsttoken",
   "4fa923fdbe2e528a": "Kontrollera konto",
   "8d048506cc1c0046": "Expo-projekt",
@@ -22107,5 +22105,6 @@
         "other": [["count"], " till väntar utanför det här filtret."]
       }
     ]
-  ]
+  ],
+  "2eea9ac2860d9290": "Miljöns server loggar in på Expo och startar sessionerna. Utan token här använder den EXPO_TOKEN."
 }
