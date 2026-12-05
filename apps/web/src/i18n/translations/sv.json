@@ -15109,14 +15109,28 @@
     "+ resultat i ",
     ["files"],
     " ",
-    ["fileCount", "plural", { "one": "fil", "other": "filer" }]
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "fil",
+        "other": "filer"
+      }
+    ]
   ],
   "3a11ba8042e776cd": [
     ["results"],
     " resultat i ",
     ["files"],
     " ",
-    ["fileCount", "plural", { "one": "fil", "other": "filer" }]
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "fil",
+        "other": "filer"
+      }
+    ]
   ],
   "3f7cc599f76d9a2b": "Kontrollerar filåtkomst…",
   "1dba319be363366f": "Inga resultat hittades.",
@@ -15530,146 +15544,7 @@
   "70f2226cebb3a0b0": "Återställ instruktioner för namngivning av grenar till standard",
   "fbda18083a6279a9": "Blandat. Ange instruktioner som ska gälla för alla valda mål.",
   "dbbca9164c6ebe4b": "Använd julius/ följt av ärende-ID:t och en kort beskrivning.",
-  "39960648c227d717": "inga cookies",
-  "71d689a2e5a69553": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " cookie"],
-        "other": [["formatted"], " cookies"]
-      }
-    ]
-  ],
-  "13c5ed28dedd64dc": "Den profilen är inte längre tillgänglig. Välj var de här cookies ska importeras.",
-  "cd5e05a529847cb4": "Kunde inte öppna Systeminställningar. Försök med Tillåt igen.",
-  "47fc369e9a4a7dd4": "Full skivåtkomst",
-  "a7d90441942c4c42": ["Läs cookies från ", ["browser"], " för den här importen."],
-  "77251d338cdf52b3": "Åtkomst krävs fortfarande. Avsluta och öppna T3 Code igen om du precis tillät det, och försök sedan importera igen.",
-  "21e392c4f60f319d": "Om åtkomsten inte uppdateras efter att du har tillåtit den, avsluta och öppna T3 Code igen och försök sedan importera igen.",
-  "e4955b221bd7c8ed": "Du har nått gränsen för profiler. Välj en befintlig profil att importera till.",
-  "85ad4f28189b521f": "Från",
-  "d61bde17529b8cf1": "Till",
   "4a823c3b43732ace": "Ny profil",
-  "f74db2a7ffe4b455": "Skapad för de här cookies",
-  "ae0a862d2f967394": "Befintlig profil",
-  "1c1cbabb98e59c7d": "Kontrollerar Full skivåtkomst.",
-  "28632790712fbbcc": "Kontrollerar om webbläsaren har stängts.",
-  "125988c7cb4700a3": "Kontrollerar åtkomst…",
-  "e956fbc064b49c9b": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Importerade ", ["formatted"], " cookie"],
-        "other": ["Importerade ", ["formatted"], " cookies"]
-      }
-    ]
-  ],
-  "3d5a6604541ab778": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Hoppade över ", ["formatted"], " cookie"],
-        "other": ["Hoppade över ", ["formatted"], " cookies"]
-      }
-    ]
-  ],
-  "efe0ddbb5f1a3c1c": "Inga cookies hittades",
-  "5fd9f76e33025ce5": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "Tillagd i ",
-          ["target"],
-          " för ",
-          ["environment"],
-          ". ",
-          ["formatted"],
-          " cookie hoppades över."
-        ],
-        "other": [
-          "Tillagd i ",
-          ["target"],
-          " för ",
-          ["environment"],
-          ". ",
-          ["formatted"],
-          " cookies hoppades över."
-        ]
-      }
-    ]
-  ],
-  "6b411a91562115ed": ["Tillagd i ", ["target"], " för ", ["environment"], "."],
-  "a438696633d7b7de": ["Inga cookies importerades för ", ["environment"], "."],
-  "4050e5eae632fe5e": ["Det fanns inga cookies att importera för ", ["environment"], "."],
-  "6312d1646e5e3217": "Överhoppade",
-  "d6d2c6d7f90346d7": [
-    "Avsluta ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " för att importera"
-  ],
-  "9570ff190e6d1d9b": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " är öppen, så dess cookies kan inte läsas än. Avsluta den och fortsätt sedan."
-  ],
-  "33e46d95a6e43975": "Jag har avslutat den",
-  "9623c035979e93f8": [
-    "Låt T3 Code läsa cookies från ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "a3129436abe86cbd": [
-    "För att importera cookies från ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " behöver T3 Code Full skivåtkomst. Aktivera det i Systeminställningar och kom sedan tillbaka för att slutföra importen. Du kan återkalla det igen när importen är klar."
-  ],
-  "defcbc970d66a405": [
-    "Importera från ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "11b0461e33ff1463": [
-    "Välj vilka cookies som ska importeras för ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "."
-  ],
-  "2860d54cde04d33f": "Importerar cookies",
-  "81149d282e60295a": "Det här kan ta en stund.",
-  "f207560eef7a6e83": "Importerar…",
-  "cc8e87df9bd2d18f": [
-    "Kontrollerar ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "2ece3d2e0fae668d": [
-    "Kunde inte importera från ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "ed54c0ae91cde3e2": "Kunde inte förbereda ändringarna. Se Avancerat för hjälp.",
   "0a3b48e9d137869d": "Kortkommandot sparades",
   "427e93936e9b1b90": ["Använd ", ["shortcut"], " från en annan app."],
@@ -16814,8 +16689,6 @@
   "0a50dcfccedd6ac3": "Anslut till en miljö för att rensa profildata",
   "f0d321812ac7d718": "Tar bort…",
   "f49e36698fbde6b1": "Ta bort profil",
-  "f63f7adfba08c279": "Kunde inte öppna Systeminställningar",
-  "973682dea38b30bc": "Öppna Integritet och säkerhet → Full skivåtkomst manuellt.",
   "6ab3d09cfcebe160": "Surfning",
   "b67fe984ae0fbbf8": "Inspelningar",
   "fedb5397301d3392": "Fyll panelen",
@@ -16840,10 +16713,6 @@
   "093c68324c1b1280": "Lägg till profil",
   "1f404c456e5b2a0b": "Tom profil",
   "d7671e975097e9e4": "Du har nått gränsen för antal profiler",
-  "a56f001b70acbcf6": "Importera från",
-  "8911e269f60273b8": "Letar efter webbläsare…",
-  "31188371d185c25a": "Inga webbläsare som stöds hittades",
-  "c34451bfdacbb0a5": "Anslut till en miljö för att importera cookies",
   "c7bc4b65e857c63e": "Rensa cookies och cache",
   "78dd698804a59bd5": "Ta bort profil och data",
   "17167cfc58aefeb5": [
@@ -20324,17 +20193,6 @@
   "d013fecdabd3c75f": "Starta nya worktrees från fjärrgrenen som standard",
   "f679a90b37c71003": "Skapande",
   "c7dc5fc7033b8b8f": "Grenar",
-  "91cc78b8513ee55c": [["domains"], " och ", ["last"]],
-  "ef7f1a8e77e6e07d": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["domains"], " och ", ["count"], " till"],
-        "other": [["domains"], " och ", ["count"], " till"]
-      }
-    ]
-  ],
   "abf30d2b57772b3b": "Låg",
   "bba997742bff6876": "Medel",
   "822b2e379e3b5146": "Hög",

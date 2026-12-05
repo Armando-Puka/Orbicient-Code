@@ -15677,148 +15677,7 @@
   "70f2226cebb3a0b0": "Anweisungen zur Branch-Benennung auf Standard zurücksetzen",
   "fbda18083a6279a9": "Gemischt. Gib Anweisungen ein, die für alle ausgewählten Ziele gelten.",
   "dbbca9164c6ebe4b": "Verwende julius/ gefolgt von der Issue-ID und einer kurzen Beschreibung.",
-  "39960648c227d717": "keine Cookies",
-  "71d689a2e5a69553": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " Cookie"],
-        "other": [["formatted"], " Cookies"]
-      }
-    ]
-  ],
-  "13c5ed28dedd64dc": "Dieses Profil ist nicht mehr verfügbar. Wähle, wohin diese Cookies importiert werden sollen.",
-  "cd5e05a529847cb4": "Systemeinstellungen konnten nicht geöffnet werden. Versuche „Erlauben“ erneut.",
-  "47fc369e9a4a7dd4": "Festplattenvollzugriff",
-  "a7d90441942c4c42": ["Cookies von ", ["browser"], " für diesen Import lesen."],
-  "77251d338cdf52b3": "Der Zugriff ist weiterhin erforderlich. Beende T3 Code und öffne es erneut, falls du ihn gerade erlaubt hast, und wiederhole dann den Import.",
-  "21e392c4f60f319d": "Falls der Zugriff nach dem Erlauben nicht übernommen wird, beende T3 Code, öffne es erneut und wiederhole dann den Import.",
-  "e4955b221bd7c8ed": "Du hast das Profillimit erreicht. Wähle ein vorhandenes Profil für den Import.",
-  "85ad4f28189b521f": "Von",
-  "d61bde17529b8cf1": "Nach",
   "4a823c3b43732ace": "Neues Profil",
-  "f74db2a7ffe4b455": "Für diese Cookies erstellt",
-  "ae0a862d2f967394": "Vorhandenes Profil",
-  "1c1cbabb98e59c7d": "Festplattenvollzugriff wird geprüft.",
-  "28632790712fbbcc": "Es wird geprüft, ob der Browser geschlossen wurde.",
-  "125988c7cb4700a3": "Zugriff wird geprüft…",
-  "e956fbc064b49c9b": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " Cookie importiert"],
-        "other": [["formatted"], " Cookies importiert"]
-      }
-    ]
-  ],
-  "3d5a6604541ab778": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " Cookie übersprungen"],
-        "other": [["formatted"], " Cookies übersprungen"]
-      }
-    ]
-  ],
-  "efe0ddbb5f1a3c1c": "Keine Cookies gefunden",
-  "5fd9f76e33025ce5": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "Zu ",
-          ["target"],
-          " für ",
-          ["environment"],
-          " hinzugefügt. ",
-          ["formatted"],
-          " Cookie übersprungen."
-        ],
-        "other": [
-          "Zu ",
-          ["target"],
-          " für ",
-          ["environment"],
-          " hinzugefügt. ",
-          ["formatted"],
-          " Cookies übersprungen."
-        ]
-      }
-    ]
-  ],
-  "6b411a91562115ed": ["Zu ", ["target"], " für ", ["environment"], " hinzugefügt."],
-  "a438696633d7b7de": ["Für ", ["environment"], " wurden keine Cookies importiert."],
-  "4050e5eae632fe5e": ["Für ", ["environment"], " gab es keine Cookies zum Importieren."],
-  "6312d1646e5e3217": "Übersprungen",
-  "d6d2c6d7f90346d7": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " zum Importieren beenden"
-  ],
-  "9570ff190e6d1d9b": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ist geöffnet, daher können seine Cookies noch nicht gelesen werden. Beende es und fahre dann fort."
-  ],
-  "33e46d95a6e43975": "Ich habe es beendet",
-  "9623c035979e93f8": [
-    "T3 Code die Cookies von ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " lesen lassen"
-  ],
-  "a3129436abe86cbd": [
-    "Um Cookies aus ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " zu importieren, braucht T3 Code Festplattenvollzugriff. Aktiviere ihn in den Systemeinstellungen und kehre dann zurück, um den Import abzuschließen. Nach dem Import kannst du ihn wieder entziehen."
-  ],
-  "defcbc970d66a405": [
-    "Aus ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " importieren"
-  ],
-  "11b0461e33ff1463": [
-    "Wähle, welche Cookies für ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " importiert werden."
-  ],
-  "2860d54cde04d33f": "Cookies werden importiert",
-  "81149d282e60295a": "Das kann einen Moment dauern.",
-  "f207560eef7a6e83": "Wird importiert…",
-  "cc8e87df9bd2d18f": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " wird geprüft"
-  ],
-  "2ece3d2e0fae668d": [
-    "Import aus ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " fehlgeschlagen"
-  ],
   "ed54c0ae91cde3e2": "Die Änderungen konnten nicht vorbereitet werden. Hilfe findest du unter „Erweitert“.",
   "0a3b48e9d137869d": "Tastenkürzel gespeichert",
   "427e93936e9b1b90": ["Verwende ", ["shortcut"], " aus einer anderen App."],
@@ -16992,8 +16851,6 @@
   "0a50dcfccedd6ac3": "Verbinde dich mit einer Umgebung, um Profildaten zu löschen",
   "f0d321812ac7d718": "Wird entfernt…",
   "f49e36698fbde6b1": "Profil entfernen",
-  "f63f7adfba08c279": "Systemeinstellungen konnten nicht geöffnet werden",
-  "973682dea38b30bc": "Öffne „Datenschutz & Sicherheit → Festplattenvollzugriff“ manuell.",
   "6ab3d09cfcebe160": "Browsen",
   "b67fe984ae0fbbf8": "Aufnahmen",
   "fedb5397301d3392": "Bereich füllen",
@@ -17018,10 +16875,6 @@
   "093c68324c1b1280": "Profil hinzufügen",
   "1f404c456e5b2a0b": "Leeres Profil",
   "d7671e975097e9e4": "Du hast das Profillimit erreicht",
-  "a56f001b70acbcf6": "Importieren aus",
-  "8911e269f60273b8": "Browser werden gesucht…",
-  "31188371d185c25a": "Keine unterstützten Browser gefunden",
-  "c34451bfdacbb0a5": "Verbinde dich mit einer Umgebung, um Cookies zu importieren",
   "c7bc4b65e857c63e": "Cookies und Cache löschen",
   "78dd698804a59bd5": "Profil und Daten entfernen",
   "17167cfc58aefeb5": [
@@ -20510,17 +20363,6 @@
   "d013fecdabd3c75f": "Neue Worktrees standardmäßig vom Remote starten",
   "f679a90b37c71003": "Erstellung",
   "c7dc5fc7033b8b8f": "Branches",
-  "91cc78b8513ee55c": [["domains"], " und ", ["last"]],
-  "ef7f1a8e77e6e07d": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["domains"], " und ", ["count"], " weitere"],
-        "other": [["domains"], " und ", ["count"], " weitere"]
-      }
-    ]
-  ],
   "abf30d2b57772b3b": "Niedrig",
   "bba997742bff6876": "Mittel",
   "822b2e379e3b5146": "Hoch",

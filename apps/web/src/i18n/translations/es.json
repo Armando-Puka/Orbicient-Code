@@ -15615,146 +15615,7 @@
   "70f2226cebb3a0b0": "Restablecer las instrucciones de nomenclatura de ramas al valor predeterminado",
   "fbda18083a6279a9": "Mixto. Introduce instrucciones para aplicarlas a todos los destinos seleccionados.",
   "dbbca9164c6ebe4b": "Usa julius/ seguido del ID de la issue y una descripción breve.",
-  "39960648c227d717": "sin cookies",
-  "71d689a2e5a69553": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " cookie"],
-        "other": [["formatted"], " cookies"]
-      }
-    ]
-  ],
-  "13c5ed28dedd64dc": "Ese perfil ya no está disponible. Elige dónde importar estas cookies.",
-  "cd5e05a529847cb4": "No se pudo abrir Ajustes del Sistema. Vuelve a intentar Permitir.",
-  "47fc369e9a4a7dd4": "Acceso total al disco",
-  "a7d90441942c4c42": ["Leer las cookies de ", ["browser"], " para esta importación."],
-  "77251d338cdf52b3": "Sigue haciendo falta el acceso. Si acabas de permitirlo, cierra y vuelve a abrir T3 Code, y reintenta la importación.",
-  "21e392c4f60f319d": "Si el acceso no se actualiza después de permitirlo, cierra y vuelve a abrir T3 Code, y reintenta la importación.",
-  "e4955b221bd7c8ed": "Has alcanzado el límite de perfiles. Elige un perfil existente en el que importar.",
-  "85ad4f28189b521f": "De",
-  "d61bde17529b8cf1": "A",
   "4a823c3b43732ace": "Perfil nuevo",
-  "f74db2a7ffe4b455": "Creado para estas cookies",
-  "ae0a862d2f967394": "Perfil existente",
-  "1c1cbabb98e59c7d": "Comprobando el acceso total al disco.",
-  "28632790712fbbcc": "Comprobando si el navegador se ha cerrado.",
-  "125988c7cb4700a3": "Comprobando el acceso…",
-  "e956fbc064b49c9b": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Se importó ", ["formatted"], " cookie"],
-        "other": ["Se importaron ", ["formatted"], " cookies"]
-      }
-    ]
-  ],
-  "3d5a6604541ab778": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Se omitió ", ["formatted"], " cookie"],
-        "other": ["Se omitieron ", ["formatted"], " cookies"]
-      }
-    ]
-  ],
-  "efe0ddbb5f1a3c1c": "No se encontraron cookies",
-  "5fd9f76e33025ce5": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "Añadido a ",
-          ["target"],
-          " para ",
-          ["environment"],
-          ". Se omitió ",
-          ["formatted"],
-          " cookie."
-        ],
-        "other": [
-          "Añadido a ",
-          ["target"],
-          " para ",
-          ["environment"],
-          ". Se omitieron ",
-          ["formatted"],
-          " cookies."
-        ]
-      }
-    ]
-  ],
-  "6b411a91562115ed": ["Añadido a ", ["target"], " para ", ["environment"], "."],
-  "a438696633d7b7de": ["No se importaron cookies para ", ["environment"], "."],
-  "4050e5eae632fe5e": ["No había cookies que importar para ", ["environment"], "."],
-  "6312d1646e5e3217": "Omitidas",
-  "d6d2c6d7f90346d7": [
-    "Cierra ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " para importar"
-  ],
-  "9570ff190e6d1d9b": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " está abierto, así que aún no se pueden leer sus cookies. Ciérralo y continúa."
-  ],
-  "33e46d95a6e43975": "Ya lo he cerrado",
-  "9623c035979e93f8": [
-    "Permite que T3 Code lea las cookies de ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "a3129436abe86cbd": [
-    "Para importar cookies de ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ", T3 Code necesita acceso total al disco. Actívalo en Ajustes del Sistema y vuelve para terminar la importación. Puedes revocarlo de nuevo cuando termine la importación."
-  ],
-  "defcbc970d66a405": [
-    "Importar de ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "11b0461e33ff1463": [
-    "Elige qué cookies importar para ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "."
-  ],
-  "2860d54cde04d33f": "Importando cookies",
-  "81149d282e60295a": "Puede tardar un momento.",
-  "f207560eef7a6e83": "Importando…",
-  "cc8e87df9bd2d18f": [
-    "Comprobando ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "2ece3d2e0fae668d": [
-    "No se pudo importar de ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "ed54c0ae91cde3e2": "No se pudieron preparar los cambios. Consulta Avanzado para obtener ayuda.",
   "0a3b48e9d137869d": "Atajo guardado",
   "427e93936e9b1b90": ["Usa ", ["shortcut"], " desde otra app."],
@@ -16908,8 +16769,6 @@
   "0a50dcfccedd6ac3": "Conéctate a un entorno para borrar los datos del perfil",
   "f0d321812ac7d718": "Quitando…",
   "f49e36698fbde6b1": "Quitar perfil",
-  "f63f7adfba08c279": "No se pudo abrir Ajustes del Sistema",
-  "973682dea38b30bc": "Abre manualmente Privacidad y seguridad → Acceso total al disco.",
   "6ab3d09cfcebe160": "Navegación",
   "b67fe984ae0fbbf8": "Grabaciones",
   "fedb5397301d3392": "Llenar panel",
@@ -16934,10 +16793,6 @@
   "093c68324c1b1280": "Añadir perfil",
   "1f404c456e5b2a0b": "Perfil en blanco",
   "d7671e975097e9e4": "Has alcanzado el límite de perfiles",
-  "a56f001b70acbcf6": "Importar de",
-  "8911e269f60273b8": "Buscando navegadores…",
-  "31188371d185c25a": "No se encontraron navegadores compatibles",
-  "c34451bfdacbb0a5": "Conéctate a un entorno para importar cookies",
   "c7bc4b65e857c63e": "Borrar cookies y caché",
   "78dd698804a59bd5": "Quitar perfil y datos",
   "17167cfc58aefeb5": [
@@ -20429,17 +20284,6 @@
   "d013fecdabd3c75f": "Crear los worktrees nuevos desde el remoto por defecto",
   "f679a90b37c71003": "Creación",
   "c7dc5fc7033b8b8f": "Ramas",
-  "91cc78b8513ee55c": [["domains"], " y ", ["last"]],
-  "ef7f1a8e77e6e07d": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["domains"], " y ", ["count"], " más"],
-        "other": [["domains"], " y ", ["count"], " más"]
-      }
-    ]
-  ],
   "abf30d2b57772b3b": "Bajo",
   "bba997742bff6876": "Medio",
   "822b2e379e3b5146": "Alto",
