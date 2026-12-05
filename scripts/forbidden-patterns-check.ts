@@ -148,6 +148,25 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /^\s*"\.expo",$/,
     reason: "the mobile app's own build folder in an exclusion list, not Expo's home folder",
   },
+  {
+    path: "packages/provider-cursor/src/server/textGeneration.ts",
+    category: "other-app-folders",
+    pattern: /\.cursor\/sandbox\.json/,
+    reason:
+      "an existence check only, never a read: refuses text generation that a custom Cursor sandbox could widen beyond its workspace",
+  },
+  {
+    path: "patches/@cursor__sdk@1.5.4.patch",
+    category: "other-app-folders",
+    pattern: /./,
+    reason: "Cursor's own SDK code, quoted whole on each line of this patch to it",
+  },
+  {
+    path: "patches/@cursor__sdk@1.5.4.patch",
+    category: "private-endpoints",
+    pattern: /./,
+    reason: "Cursor's own SDK talking to Cursor's servers, quoted inside this patch to it",
+  },
 ];
 
 // Prose (docs, README, the evals' example prompts) joins the scan once it is rewritten.
