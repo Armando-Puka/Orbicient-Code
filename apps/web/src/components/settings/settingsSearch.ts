@@ -1126,11 +1126,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "usage-providers",
     title: msg("Usage providers"),
     to: "/settings/providers",
-    searchTerms: [
-      msg(
-        "usage sources CLIProxyAPI CLI proxy hub quota subscription limits management key add remove",
-      ),
-    ],
+    searchTerms: [msg("usage sources HTTP quota subscription limits management key add remove")],
     providerSettingsOnly: true,
   },
   {

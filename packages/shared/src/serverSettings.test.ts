@@ -658,8 +658,8 @@ describe("serverSettings helpers", () => {
   });
 
   it("upserts and removes usageLimitSources per entry so concurrent edits cannot clobber", () => {
-    const hubA = UsageLimitSourceId.make("cliproxy-a");
-    const hubB = UsageLimitSourceId.make("cliproxy-b");
+    const sourceA = UsageLimitSourceId.make("quota-a");
+    const sourceB = UsageLimitSourceId.make("quota-b");
     const source = (url: string) => ({
       kind: "http" as const,
       url,
@@ -668,16 +668,16 @@ describe("serverSettings helpers", () => {
     });
     const current = {
       ...DEFAULT_SERVER_SETTINGS,
-      usageLimitSources: { [hubA]: source("http://a:8318") },
+      usageLimitSources: { [sourceA]: source("http://a:8318") },
     };
 
     const added = applyServerSettingsPatch(current, {
-      usageLimitSources: { [hubB]: source("http://b:8318") },
+      usageLimitSources: { [sourceB]: source("http://b:8318") },
     });
-    expect(Object.keys(added.usageLimitSources)).toEqual([hubA, hubB]);
+    expect(Object.keys(added.usageLimitSources)).toEqual([sourceA, sourceB]);
 
-    const removed = applyServerSettingsPatch(added, { usageLimitSources: { [hubA]: null } });
-    expect(Object.keys(removed.usageLimitSources)).toEqual([hubB]);
+    const removed = applyServerSettingsPatch(added, { usageLimitSources: { [sourceA]: null } });
+    expect(Object.keys(removed.usageLimitSources)).toEqual([sourceB]);
   });
 
   it("upserts and removes secretProviders per entry so concurrent edits cannot clobber", () => {
