@@ -5574,12 +5574,6 @@
   "8d4299c18369f2e4": "This account has no subscription limits.",
   "b44af9ec1c794684": "Could not read limits.",
   "7f885e0e9626b3d2": "No limits reported.",
-  "0c6e1cc420310b66": [
-    ["source"],
-    ": No Codex, Claude, or Grok accounts. Skipped ",
-    ["providers"],
-    "."
-  ],
   "ae26cde57e70ff51": [["source"], ": No accounts reported."],
   "b8b564f4038a8c82": [["days"], "d ", ["hours"], "h"],
   "f721d8b0131c9d36": [["label"], " · ", ["count"], " left · expires in ", ["expires"]],
@@ -10248,10 +10242,6 @@
   "faee49a94a7f52f7": ["Resets in ", ["duration"], " · ", ["time"]],
   "97e259062514b692": [["left"], "% left"],
   "b2623d5adf5b4887": [["label"], ": ", ["left"], "% left"],
-  "8e3bdf76bd97ef90": "Signed-in accounts",
-  "f6729ad1815600e9": ["+", ["percent"], "% in ", ["duration"], " · ", ["time"]],
-  "cc79e9adf707d227": ["From ", ["sources"]],
-  "bdcef6cf8a531442": [["label"], ": ", ["left"], "% left across ", ["accounts"], " accounts"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "3484ce88f43275a5": "Clipboard API is unavailable while copying admin request.",
   "2009fe299751c846": "Failed to copy admin request to the clipboard.",

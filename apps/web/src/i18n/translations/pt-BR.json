@@ -5678,12 +5678,6 @@
   "8d4299c18369f2e4": "Esta conta não tem limites de assinatura.",
   "b44af9ec1c794684": "Não foi possível ler os limites.",
   "7f885e0e9626b3d2": "Nenhum limite informado.",
-  "0c6e1cc420310b66": [
-    ["source"],
-    ": nenhuma conta do Codex, Claude ou Grok. Ignorados: ",
-    ["providers"],
-    "."
-  ],
   "ae26cde57e70ff51": [["source"], ": nenhuma conta informada."],
   "b8b564f4038a8c82": [["days"], "d ", ["hours"], "h"],
   "f721d8b0131c9d36": [["label"], " · ", ["count"], " restantes · expira em ", ["expires"]],
@@ -10441,10 +10435,6 @@
   "faee49a94a7f52f7": ["Renova em ", ["duration"], " · ", ["time"]],
   "97e259062514b692": [["left"], "% restante"],
   "b2623d5adf5b4887": [["label"], ": ", ["left"], "% restante"],
-  "8e3bdf76bd97ef90": "Contas conectadas",
-  "f6729ad1815600e9": ["+", ["percent"], "% em ", ["duration"], " · ", ["time"]],
-  "cc79e9adf707d227": ["De ", ["sources"]],
-  "bdcef6cf8a531442": [["label"], ": ", ["left"], "% restante em ", ["accounts"], " contas"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "3484ce88f43275a5": "A API da área de transferência não está disponível ao copiar o pedido para o administrador.",
   "2009fe299751c846": "Falha ao copiar o pedido para o administrador para a área de transferência.",

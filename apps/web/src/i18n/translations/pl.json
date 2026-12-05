@@ -6376,12 +6376,6 @@
   "8d4299c18369f2e4": "To konto nie ma limitów subskrypcji.",
   "b44af9ec1c794684": "Nie udało się odczytać limitów.",
   "7f885e0e9626b3d2": "Nie zgłoszono żadnych limitów.",
-  "0c6e1cc420310b66": [
-    ["source"],
-    ": brak kont Codex, Claude lub Grok. Pominięto ",
-    ["providers"],
-    "."
-  ],
   "ae26cde57e70ff51": [["source"], ": Nie zgłoszono żadnych kont."],
   "b8b564f4038a8c82": [["days"], "d ", ["hours"], "h"],
   "f721d8b0131c9d36": [["label"], " · pozostało ", ["count"], " · wygasa za ", ["expires"]],
@@ -11382,10 +11376,6 @@
   "faee49a94a7f52f7": ["Reset za ", ["duration"], " · ", ["time"]],
   "97e259062514b692": ["pozostało ", ["left"], "%"],
   "b2623d5adf5b4887": [["label"], ": pozostało ", ["left"], "%"],
-  "8e3bdf76bd97ef90": "Zalogowane konta",
-  "f6729ad1815600e9": ["+", ["percent"], "% w ", ["duration"], " · ", ["time"]],
-  "cc79e9adf707d227": ["Źródła: ", ["sources"]],
-  "bdcef6cf8a531442": [["label"], ": pozostało ", ["left"], "% na ", ["accounts"], " kontach"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "3484ce88f43275a5": "Clipboard API jest niedostępne podczas kopiowania żądania do administratora.",
   "2009fe299751c846": "Nie udało się skopiować żądania dla administratora do schowka.",

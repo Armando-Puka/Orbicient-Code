@@ -5701,12 +5701,6 @@
   "8d4299c18369f2e4": "Ce compte n’a pas de limites d’abonnement.",
   "b44af9ec1c794684": "Impossible de lire les limites.",
   "7f885e0e9626b3d2": "Aucune limite signalée.",
-  "0c6e1cc420310b66": [
-    ["source"],
-    " : aucun compte Codex, Claude ou Grok. Ignorés : ",
-    ["providers"],
-    "."
-  ],
   "ae26cde57e70ff51": [["source"], " : aucun compte signalé."],
   "b8b564f4038a8c82": [["days"], " j ", ["hours"], " h"],
   "f721d8b0131c9d36": [["label"], " · ", ["count"], " restants · expire dans ", ["expires"]],
@@ -10478,10 +10472,6 @@
   "faee49a94a7f52f7": ["Réinitialisation dans ", ["duration"], " · ", ["time"]],
   "97e259062514b692": [["left"], " % restant"],
   "b2623d5adf5b4887": [["label"], " : ", ["left"], " % restant"],
-  "8e3bdf76bd97ef90": "Comptes connectés",
-  "f6729ad1815600e9": ["+", ["percent"], " % dans ", ["duration"], " · ", ["time"]],
-  "cc79e9adf707d227": ["Depuis ", ["sources"]],
-  "bdcef6cf8a531442": [["label"], " : ", ["left"], " % restants sur ", ["accounts"], " comptes"],
   "fb9a968239b0bfc2": [["label"], " : ", ["value"]],
   "3484ce88f43275a5": "L’API Presse-papiers n’est pas disponible pour copier la demande à l’administrateur.",
   "2009fe299751c846": "Impossible de copier la demande à l’administrateur dans le presse-papiers.",

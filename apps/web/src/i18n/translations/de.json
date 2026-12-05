@@ -5733,12 +5733,6 @@
   "8d4299c18369f2e4": "Dieses Konto hat keine Abonnementlimits.",
   "b44af9ec1c794684": "Limits konnten nicht gelesen werden.",
   "7f885e0e9626b3d2": "Keine Limits gemeldet.",
-  "0c6e1cc420310b66": [
-    ["source"],
-    ": Keine Codex-, Claude- oder Grok-Konten. Übersprungen: ",
-    ["providers"],
-    "."
-  ],
   "ae26cde57e70ff51": [["source"], ": Keine Konten gemeldet."],
   "b8b564f4038a8c82": [["days"], " T. ", ["hours"], " Std."],
   "f721d8b0131c9d36": [["label"], " · noch ", ["count"], " · läuft ab in ", ["expires"]],
@@ -10535,10 +10529,6 @@
   "faee49a94a7f52f7": ["Wird in ", ["duration"], " zurückgesetzt · ", ["time"]],
   "97e259062514b692": [["left"], " % übrig"],
   "b2623d5adf5b4887": [["label"], ": ", ["left"], " % übrig"],
-  "8e3bdf76bd97ef90": "Angemeldete Konten",
-  "f6729ad1815600e9": ["+", ["percent"], " % in ", ["duration"], " · ", ["time"]],
-  "cc79e9adf707d227": ["Von ", ["sources"]],
-  "bdcef6cf8a531442": [["label"], ": ", ["left"], " % übrig über ", ["accounts"], " Konten"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "3484ce88f43275a5": "Die Zwischenablage-API ist beim Kopieren der Admin-Anfrage nicht verfügbar.",
   "2009fe299751c846": "Die Admin-Anfrage konnte nicht in die Zwischenablage kopiert werden.",

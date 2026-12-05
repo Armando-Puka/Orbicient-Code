@@ -106,10 +106,10 @@ export const make = Effect.gen(function* () {
     } as const;
     const managementKey = yield* readManagementKey(config);
     if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password) {
-      return { ...base, accounts: [], error: "Invalid HTTP quota source URL." };
+      return { ...base, error: "Invalid HTTP quota source URL." };
     }
     if (typeof config.managementKey !== "string" && !managementKey) {
-      return { ...base, accounts: [], error: "Could not resolve the quota source token." };
+      return { ...base, error: "Could not resolve the quota source token." };
     }
     const request = HttpClientRequest.get(url).pipe(
       HttpClientRequest.setHeader("Accept", "application/json"),
@@ -128,8 +128,8 @@ export const make = Effect.gen(function* () {
         Effect.result,
       );
     return result._tag === "Success"
-      ? { ...base, accounts: [], quotaAccounts: result.success.accounts }
-      : { ...base, accounts: [], error: "Could not read the HTTP quota source." };
+      ? { ...base, quotaAccounts: result.success.accounts }
+      : { ...base, error: "Could not read the HTTP quota source." };
   });
 
   const publish = Effect.fn("UsageLimitSources.publish")(function* (

@@ -74,18 +74,6 @@ export const ProviderUsageLimitsUpdate = Schema.Struct({
 });
 export type ProviderUsageLimitsUpdate = typeof ProviderUsageLimitsUpdate.Type;
 
-export const UsageLimitSourceAccount = Schema.Struct({
-  id: TrimmedNonEmptyString,
-  driver: ProviderDriverKind,
-  email: Schema.optional(TrimmedNonEmptyString),
-  plan: Schema.optional(TrimmedNonEmptyString),
-  workspaceId: Schema.optional(TrimmedNonEmptyString),
-  /** The models the hub routes to this account. */
-  models: Schema.optional(Schema.Array(TrimmedNonEmptyString)),
-  usageLimits: ServerProviderUsageLimits,
-});
-export type UsageLimitSourceAccount = typeof UsageLimitSourceAccount.Type;
-
 export const HttpQuotaAccount = Schema.Struct({
   id: TrimmedNonEmptyString,
   label: TrimmedNonEmptyString,
@@ -108,17 +96,10 @@ export const HttpQuotaResponse = Schema.Struct({
 
 export const UsageLimitSourceSnapshot = Schema.Struct({
   id: UsageLimitSourceId,
-  kind: Schema.Literals(["cliproxy", "http"]),
+  kind: Schema.Literal("http"),
   label: TrimmedNonEmptyString,
-  /** Origin of the hub, which also serves the agents sent through it. */
-  origin: Schema.optional(TrimmedNonEmptyString),
-  /** Origin and base path of the hub, which tell apart hubs served from one origin. */
-  endpoint: Schema.optional(TrimmedNonEmptyString),
   checkedAt: IsoDateTime,
-  accounts: ForwardCompatibleArray(UsageLimitSourceAccount),
   quotaAccounts: Schema.optional(ForwardCompatibleArray(HttpQuotaAccount)),
-  /** Hub provider names of enabled accounts that T3 Code cannot read. */
-  unreadProviders: Schema.optional(Schema.Array(TrimmedNonEmptyString)),
   error: Schema.optional(TrimmedNonEmptyString),
 });
 export type UsageLimitSourceSnapshot = typeof UsageLimitSourceSnapshot.Type;
@@ -126,21 +107,10 @@ export type UsageLimitSourceSnapshot = typeof UsageLimitSourceSnapshot.Type;
 export const UsageLimitSourceSnapshots = ForwardCompatibleArray(UsageLimitSourceSnapshot);
 export type UsageLimitSourceSnapshots = typeof UsageLimitSourceSnapshots.Type;
 
-export const UsageLimitSourceConsumeResetCreditInput = Schema.Struct({
-  sourceId: UsageLimitSourceId,
-  accountId: TrimmedNonEmptyString,
-  creditId: TrimmedNonEmptyString,
+export const ProviderConsumeResetCreditInput = Schema.Struct({
+  instanceId: ProviderInstanceId,
+  creditId: Schema.optional(TrimmedNonEmptyString),
 });
-export type UsageLimitSourceConsumeResetCreditInput =
-  typeof UsageLimitSourceConsumeResetCreditInput.Type;
-
-export const ProviderConsumeResetCreditInput = Schema.Union([
-  Schema.Struct({
-    instanceId: ProviderInstanceId,
-    creditId: Schema.optional(TrimmedNonEmptyString),
-  }),
-  UsageLimitSourceConsumeResetCreditInput,
-]);
 export type ProviderConsumeResetCreditInput = typeof ProviderConsumeResetCreditInput.Type;
 
 export class UsageLimitSourceError extends Schema.TaggedError<UsageLimitSourceError>()(

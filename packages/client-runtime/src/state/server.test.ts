@@ -656,10 +656,9 @@ describe("server state projection", () => {
                 sources: [
                   {
                     id: UsageLimitSourceId.make("source-test"),
-                    kind: "cliproxy",
+                    kind: "http",
                     label: "Test source",
                     checkedAt: "2026-10-20T07:50:37.633Z",
-                    accounts: [],
                   },
                 ],
               },
