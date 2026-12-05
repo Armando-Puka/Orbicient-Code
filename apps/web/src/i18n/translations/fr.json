@@ -15854,8 +15854,6 @@
   "a875ca0320fde4a2": "Compte ChatGPT",
   "96e0b0d8c9ffbc58": "Préparation de la connexion.",
   "94906bc2c1703d86": "Échec de la configuration de Codex. Réessayez.",
-  "e063e74c0a8849b2": "La connexion à ChatGPT n’a pas pu aboutir. Réessayez.",
-  "8c93ad0dee246874": "La connexion à ChatGPT sur l’environnement principal a été interrompue. Réessayez.",
   "b249c84b9e937927": "Impossible de terminer la connexion sur cet ordinateur. Réessayez.",
   "f2acf239c3e064d4": ["Téléchargement : ", ["downloaded"], " Mo."],
   "370ab0d10ab2b0a8": ["Téléchargement : ", ["downloaded"], " Mo sur ", ["total"], "."],

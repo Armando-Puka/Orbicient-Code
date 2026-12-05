@@ -1,11 +1,7 @@
 import type { ProviderAuthState, ProviderInstallState } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  settleAuthorizationPage,
-  settleHandoffAuthorizationPage,
-  settleProviderInstall,
-} from "./CodexSetupSection.logic";
+import { settleAuthorizationPage, settleProviderInstall } from "./CodexSetupSection.logic";
 
 const install = (overrides: Partial<ProviderInstallState>) =>
   ({
@@ -107,15 +103,5 @@ describe("settleAuthorizationPage", () => {
     expect(settleAuthorizationPage(auth({ phase: "failed" }), "flow-1")).toBeNull();
     expect(settleAuthorizationPage(auth({ phase: "cancelled" }), "flow-1")).toBeNull();
     expect(settleAuthorizationPage(auth({ phase: "succeeded" }), "flow-1")).toBeNull();
-  });
-
-  it("follows a handoff until the primary environment finishes", () => {
-    expect(
-      settleHandoffAuthorizationPage({
-        phase: "auth",
-        state: auth({ flowId: "primary-flow", phase: "waiting", authorizationUrl: "https://a" }),
-      }),
-    ).toBe("https://a");
-    expect(settleHandoffAuthorizationPage({ phase: "finished", profile: {} as never })).toBeNull();
   });
 });

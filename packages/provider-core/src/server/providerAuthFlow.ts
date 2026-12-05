@@ -141,42 +141,6 @@ export const make = Effect.fn("ProviderAuthFlow.make")(function* (options: {
 
   const controller: ProviderAuth.ProviderAuthController = {
     credentialBinding: options.credentialBinding,
-    adoptCredentials: Effect.fn("providerAuthFlow.adoptCredentials")(function* (
-      update,
-      stopSessions,
-    ) {
-      yield* lock.withPermit(
-        Effect.gen(function* () {
-          if (operation !== "idle")
-            return yield* new ProviderSetupError({
-              instanceId: options.instanceId,
-              operation: "import",
-              detail: "Finish or cancel the existing sign-in first.",
-            });
-          operation = "stopping";
-        }),
-      );
-      const result = yield* Effect.gen(function* () {
-        yield* stopOwnedSessions;
-        yield* stopSessions;
-        yield* update;
-        yield* refreshMethods;
-      }).pipe(Effect.exit);
-      const state: ProviderAuthState = {
-        ...empty,
-        methods: snapshot.value.state.methods ?? [],
-        phase: Exit.isSuccess(result) ? "succeeded" : "failed",
-        message: Exit.isSuccess(result) ? null : failureMessage(result.cause),
-      };
-      yield* lock.withPermit(
-        Effect.gen(function* () {
-          yield* SubscriptionRef.set(snapshot, { owner: null, state });
-          operation = "idle";
-        }),
-      );
-      if (Exit.isFailure(result)) return yield* Effect.failCause(result.cause);
-      return state;
-    }, Effect.uninterruptible),
     refreshMethods,
     ...(options.removeMethod
       ? {
