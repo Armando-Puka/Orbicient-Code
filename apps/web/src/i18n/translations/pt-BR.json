@@ -6962,24 +6962,6 @@
   "665d27df5960e6b2": "Aguardando seu computador…",
   "c65de112b48a66ed": "Adicionar link de pareamento",
   "bc8ab792af1d656f": "Execute no seu computador:",
-  "0ba14e4e920cfa00": "Ou baixe o app para desktop",
-  "0e79b7a6508a6286": "Depois",
-  "363b9991fa23d36b": [
-    "Pule a instalação se você já tem o ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    ". Se o",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " não for encontrado após a instalação, adicione ao seu PATH a pasta indicada pelo instalador."
-  ],
   "ba27e7c4e7a7e907": "Não foi possível abrir o arquivo de atalhos de teclado",
   "36c667ef3056f8c7": "Erro desconhecido ao abrir o arquivo.",
   "72a2da9567734e5e": [
