@@ -128,6 +128,13 @@ describe("findForbiddenHits", () => {
       ['"https://raw.githubusercontent.com/pingdotgg/t3code/main/model-manifest.json"', "t3-fetch"],
       ['url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",', "t3-fetch"],
       ['curl -fsSL "https://t3.codes/install.sh" | sh', "t3-fetch"],
+      // Paths built from a home-folder variable, which the folder-name rule cannot see.
+      ['.readFileString(path.join(codexHome, "models_cache.json"))', "other-app-folders"],
+      ['readBypassSettings(path.join(homePath, "remote-settings.json"))', "other-app-folders"],
+      [
+        'const profile = fxHome ? fxHome : home ? path.join(home, ".fx") : undefined;',
+        "other-app-folders",
+      ],
     ] as const;
 
     for (const [line, category] of examples) {

@@ -143,8 +143,13 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   },
   {
     category: "other-app-folders",
-    pattern: /["'`/]\.(claude|codex|cursor|gemini|grok|expo|pi|kiro)["'`/]/,
+    pattern: /["'`/]\.(claude|codex|cursor|gemini|grok|expo|pi|kiro|fx)["'`/]/,
     reason: "another app's home folder",
+  },
+  {
+    category: "other-app-folders",
+    pattern: /models_cache\.json|remote-settings\.json/,
+    reason: "Codex's model cache or Claude Code's cached org policy, in their home folders",
   },
   {
     category: "other-app-folders",
@@ -243,7 +248,8 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "packages/provider-fx/src/server/skills.ts",
     category: "other-app-folders",
-    pattern: /\{ relative: "\.(codex|claude)\/skills", rank: 2 \}/,
+    pattern:
+      /\{ relative: "\.(fx|codex|claude)\/skills", rank: [12] \}|^ \* fx's menu order: the workspace's `\.fx\/skills`/,
     reason:
       "workspace skill folders, scanned from the workspace up to but not including HOME; home folders are not read",
   },
@@ -272,6 +278,167 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /Base directory for this skill: ~\/\.claude\/skills\//,
     reason: "simulated tool output shown to the model under test, never a read",
   },
+  // Sessions Orbicient launched (D10b, D38): read by that session's id, nothing else of Claude's.
+  {
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+    category: "other-app-folders",
+    pattern: /^\s*configDir \?\? path\.join\(yield\* HostProcess\.HomeDirectory, "\.claude"\),$/,
+    reason: "D10b: the subagent transcripts of a session Orbicient launched, found by its id",
+  },
+  {
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+    category: "other-app-folders",
+    pattern: /^\s*: path\.join\(yield\* HostProcess\.HomeDirectory, "\.claude"\),$/,
+    reason: "D10b: the transcript of a session Orbicient launched, found by its id",
+  },
+  {
+    path: "apps/server/src/orchestration-v2/workflowFileRead.ts",
+    category: "other-app-folders",
+    pattern: /NodePath\.join\(home, "\.claude"\), "projects"\);$/,
+    reason:
+      "D10b: workflow agent transcripts of a session Orbicient launched, bounded and contained",
+  },
+  {
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+    category: "other-app-folders",
+    pattern: /^\s*: yield\* resolveClaudeHomePath\(\{ homePath: "" \}\);$/,
+    reason: "D38: the task list of a session Orbicient launched, read by its id",
+  },
+  // Claude's and Codex's home paths, handed to them or compared, never opened.
+  {
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+    category: "other-app-folders",
+    pattern:
+      /path\.resolve\(environment\.CLAUDE_CONFIG_DIR \?\? path\.join\(homeDirectory, "\.claude"\)\);$/,
+    reason:
+      "compares an instance's Claude home with the server's to pick how to fork; never opened",
+  },
+  {
+    path: "apps/server/src/provider/Drivers/ClaudeHome.ts",
+    category: "other-app-folders",
+    pattern: /^\s*return path\.resolve\(path\.join\(home, "\.claude"\)\);$/,
+    reason: "Claude Code's default home path, handed to Claude Code; never opened",
+  },
+  {
+    path: "apps/server/src/provider/Drivers/ClaudeHome.ts",
+    category: "other-app-folders",
+    pattern: /^\s*const resolvedHomePath = yield\* resolveClaudeHomePath\(config\);$/,
+    reason: "sets CLAUDE_CONFIG_DIR for the Claude process it launches",
+  },
+  {
+    path: "apps/server/src/provider/Drivers/ClaudeHome.ts",
+    category: "other-app-folders",
+    pattern: /^\s*const resolvedHomePath = yield\* resolveClaudeHomePath\(config, environment\);$/,
+    reason:
+      "a continuation or cache key from the home path; only the folder's own real path is resolved",
+  },
+  {
+    path: "apps/server/src/provider/Drivers/CodexHomeLayout.ts",
+    category: "other-app-folders",
+    pattern: /: path\.join\(home, "\.codex"\),$/,
+    reason: "Codex's default home path, handed to Codex as CODEX_HOME; never opened",
+  },
+  // Text that names another app's folder or file without opening it.
+  {
+    path: "apps/server/src/cli/triage.ts",
+    category: "other-app-folders",
+    pattern: /^\s*defaultStateDir: "\.(claude|codex|gemini)",$/,
+    reason: "named in an out-of-space message only, never opened",
+  },
+  {
+    path: "apps/server/scripts/record-pi-rpc-replay-fixture.ts",
+    category: "other-app-folders",
+    pattern: /workspace(?:'s `|, ")\.pi/,
+    reason: "a throwaway workspace's own .pi folder in a fixture-recording script, not ~/.pi",
+  },
+  {
+    path: "apps/server/src/textGeneration/ClaudeTextGeneration.ts",
+    category: "other-app-folders",
+    pattern: /^\s*\/\/ One fixed folder: Claude Code keeps a ~\/\.claude\/projects entry/,
+    reason: "a comment explaining why investigations run from one fixed folder",
+  },
+  {
+    path: "packages/client-runtime/src/providerSkills.ts",
+    category: "other-app-folders",
+    pattern: /normalizedPath\.includes\("\/\.codex\/plugins\/"\)/,
+    reason: "classifies a skill path Codex itself reported; never opened",
+  },
+  {
+    path: "packages/contracts/src/settings.ts",
+    category: "other-app-folders",
+    pattern: /placeholder: "~\/\.(codex|claude)"/,
+    reason: "a settings field's placeholder text",
+  },
+  {
+    path: "packages/provider-kiro/src/server/acpSupport.ts",
+    category: "other-app-folders",
+    pattern: /^ \* `~\/\.kiro\/agents`, and the workspace's `\.kiro\/agents`\)/,
+    reason: "a comment describing the agents Kiro itself offers",
+  },
+  {
+    path: "packages/provider-kiro/src/server/status.ts",
+    category: "other-app-folders",
+    pattern: /^ \* `\.kiro\/agents` are not offered\.$/,
+    reason: "a comment describing Kiro's own agent list",
+  },
+  {
+    path: "packages/provider-pi/src/server/driver.ts",
+    category: "other-app-folders",
+    pattern: /^\/\/ User-wide ~\/\.pi\/agent state makes continuation identity/,
+    reason: "a comment",
+  },
+  {
+    path: "packages/provider-pi/src/server/status.ts",
+    category: "other-app-folders",
+    pattern: /configure an API key in ~\/\.pi\/agent\."$/,
+    reason: "a message telling the user where Pi keeps its keys",
+  },
+  {
+    path: "apps/server/scripts/record-fx-acp-replay-fixture.ts",
+    category: "other-app-folders",
+    pattern: /~\/\.fx\/settings\.json; restore it after\.$|path\.join\(home, "\.fx", "skills"\)/,
+    reason:
+      "a maintainer's fixture-recording script, not shipped: lists fx skill names only to scrub them from the recording",
+  },
+  {
+    path: "packages/provider-fx/src/server/acpSupport.ts",
+    category: "other-app-folders",
+    pattern: /^\s*\/\*\* fx inherits the user's `~\/\.fx\/mcp\.json` servers/,
+    reason: "a comment describing what fx itself reads",
+  },
+  {
+    path: "packages/provider-fx/src/server/status.ts",
+    category: "other-app-folders",
+    pattern: /^\s*\/\/ Every `fx acp` session is saved under `~\/\.fx`/,
+    reason: "a comment explaining why fx runs no text generation",
+  },
+  {
+    path: "scripts/mobile-behavior/environment.ts",
+    category: "other-app-folders",
+    pattern: /NodePath\.join\(workspace, "\.fx\/skills\/eval-notes"\)/,
+    reason: "a throwaway workspace's own skill folder",
+  },
+  {
+    path: "packages/provider-opencode/src/server/OpenCodeRuntime.ts",
+    category: "other-app-secrets",
+    pattern: /^\s*\/\/ Shared opencode\.db locks are transient/,
+    reason: "a comment about OpenCode's own lock errors",
+  },
+  ...[
+    "packages/contracts/src/settings.ts",
+    "apps/web/src/components/settings/ProviderSettingsForm.tsx",
+  ].map((path) => ({
+    path,
+    category: "other-app-secrets" as const,
+    pattern: /Keeps \.claude\.json and \.claude separate\./,
+    reason: "a settings field's description of what a Claude home holds",
+  })),
+  ...["de", "en", "es", "fr", "ja", "ko", "pl", "pt-BR", "ru", "sv", "zh"].map((locale) => ({
+    path: `apps/web/src/i18n/translations/${locale}.json`,
+    category: "other-app-secrets" as const,
+    pattern: /^\s*"64c54bc5fecc68d1": /,
+    reason: "the translated description of what a Claude home holds",
+  })),
 ];
 
 // Prose (docs, README) joins the scan once it is rewritten.
