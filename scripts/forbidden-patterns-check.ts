@@ -419,6 +419,12 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "a comment about OpenCode's own lock errors",
   },
   {
+    path: "packages/contracts/src/environmentHttp.ts",
+    category: "t3-fetch",
+    pattern: /t3-connect-troubleshooting\.md/,
+    reason: "a T3 Connect help link shown only by Connect, which PR 2 removes",
+  },
+  {
     path: "packages/contracts/src/relay.ts",
     category: "telemetry",
     pattern: /expo-observe/,
