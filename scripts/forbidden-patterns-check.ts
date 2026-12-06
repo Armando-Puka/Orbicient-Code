@@ -161,6 +161,27 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
     pattern: /session_index\.jsonl|installed_plugins\.json|mcp-disabled\.json|cli-config\.json/,
     reason: "a file inside another app's folder",
   },
+  { category: "other-app-folders", pattern: /\.kimi-code/, reason: "Kimi Code's home folder" },
+  {
+    category: "other-app-folders",
+    pattern: /forgejo-cli/,
+    reason: "the Forgejo CLI's folder, where it keeps its saved logins",
+  },
+  {
+    category: "other-app-folders",
+    pattern: /com\.pais\.handy/,
+    reason: "the Handy app's folder and its downloaded speech models",
+  },
+  {
+    category: "other-app-folders",
+    pattern: /\.cache\/huggingface/,
+    reason: "Hugging Face's shared download cache",
+  },
+  {
+    category: "other-app-folders",
+    pattern: /vite-plus\/config\.json/,
+    reason: "Vite+'s own config file",
+  },
   {
     category: "telemetry",
     pattern: /ingest\.t3\.codes|phc_[A-Za-z0-9]{20,}/,
@@ -182,11 +203,49 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
     pattern: /Otlp(Tracer|Metrics|Logger)|OTEL_EXPORTER_OTLP|T3CODE_OTLP_|OTLP_TRACES/,
     reason: "trace and metric exporters",
   },
+  {
+    category: "telemetry",
+    pattern: /OTLPTraceExporter|OTLPMetricExporter|@opentelemetry\/exporter-/,
+    reason: "OpenTelemetry's trace and metric exporters",
+  },
+  { category: "telemetry", pattern: /posthog/i, reason: "PostHog product analytics" },
+  { category: "telemetry", pattern: /@sentry\//, reason: "Sentry crash reporting" },
+  {
+    category: "telemetry",
+    pattern: /sendBeacon/,
+    reason: "a browser beacon, which analytics use to send data as a page closes",
+  },
+  { category: "telemetry", pattern: /api\.segment\.io/, reason: "Segment analytics" },
+  // Case-sensitive so it skips names like statSignature.
+  {
+    category: "telemetry",
+    pattern: /[Ss]tatsig|STATSIG/,
+    reason: "Statsig feature flags and analytics",
+  },
+  {
+    category: "telemetry",
+    pattern: /google\.com\/s2\/favicons/,
+    reason: "Google's favicon service, which learns each site whose icon is shown",
+  },
   { category: "t3-fetch", pattern: /pingdotgg/, reason: "T3's GitHub organisation" },
   { category: "t3-fetch", pattern: /registry\.npmjs\.org\/t3\b/, reason: "T3's npm package" },
+  {
+    category: "t3-fetch",
+    pattern: /npx t3\b/,
+    reason: "runs T3's npm package (`npx t3`, `npx t3@<version>`)",
+  },
   { category: "t3-fetch", pattern: /u\.expo\.dev/, reason: "T3's mobile update server" },
   { category: "t3-fetch", pattern: /pinglabs/, reason: "T3's remote build cache" },
   { category: "t3-fetch", pattern: /t3\.codes\/install/, reason: "T3's install script" },
+  {
+    category: "t3-fetch",
+    pattern: /t3\.codes\/schema/,
+    reason: "T3's t3.json schema, which editors fetch from T3",
+  },
+  { category: "t3-fetch", pattern: /t3\.codes\/download/, reason: "T3's download page" },
+  // The word boundary skips reversed IDs such as com.t3tools.composereditor.
+  { category: "t3-fetch", pattern: /t3tools\.com\b/, reason: "T3's company site" },
+  { category: "t3-fetch", pattern: /\.t3\.sh\b/, reason: "a host on T3's t3.sh domain" },
 ];
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
@@ -220,6 +279,20 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "other-app-secrets",
     pattern: /./,
     reason: "Cursor's own SDK reading its own saved login, quoted inside this patch to it",
+  },
+  {
+    path: "patches/@cursor__sdk@1.5.4.patch",
+    category: "telemetry",
+    pattern: /./,
+    reason:
+      "Cursor's own SDK and its PostHog and Statsig code, quoted whole on each line of this patch to it",
+  },
+  {
+    path: "scripts/lib/cli-external-packages.ts",
+    category: "telemetry",
+    pattern: /^\s*"@statsig\/(js-client|client-core)",$/,
+    reason:
+      "the Cursor SDK's own Statsig dependencies, kept outside the CLI bundle beside that SDK; Orbicient never calls them",
   },
   {
     path: "apps/server/src/provider/antigravityUsageLimits.ts",
@@ -303,6 +376,14 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "other-app-folders",
     pattern: /^\s*: yield\* resolveClaudeHomePath\(\{ homePath: "" \}\);$/,
     reason: "D38: the task list of a session Orbicient launched, read by its id",
+  },
+  {
+    path: "packages/provider-acp-registry/src/server/kimiAcp.ts",
+    category: "other-app-folders",
+    pattern:
+      /^\s*configuredHome \|\| path\.join\(yield\* HostProcess\.HomeDirectory, "\.kimi-code"\),$/,
+    reason:
+      "tails the wire.jsonl of a session Orbicient launched, but lists Kimi's sessions folder to find it; the owner chose to fix that listing in a follow-up",
   },
   // Claude's and Codex's home paths, handed to them or compared, never opened.
   {
@@ -424,6 +505,66 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /repositoryUrl: "https:\/\/github\.com\/pingdotgg\/t3code\.git"/,
     reason: "a sample git remote written into a staged showcase repository; nothing fetches it",
   },
+  {
+    path: "apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts",
+    category: "t3-fetch",
+    pattern:
+      /"https:\/\/suspense-vps\.hel1\.t3\.sh\/",$|^\s*(httpBaseUrl|wsBaseUrl): "(https|wss):\/\/pocket-pi\.t3\.sh",$|^\s*displayUrl: "https:\/\/aurora-gpu\.t3\.sh",$/,
+    reason:
+      "made-up environment URLs shown only in screenshot builds (EXPO_PUBLIC_SHOWCASE=1); the relay rows they fill go in PR 2",
+  },
+  {
+    path: "apps/server/src/cli/install.ts",
+    category: "t3-fetch",
+    pattern: /^ \* A background job \(`npx t3 serve &`\) that reads the terminal is stopped/,
+    reason: "a comment explaining why a background job may not prompt",
+  },
+  {
+    path: "apps/web/src/components/onboarding/FirstRunGate.tsx",
+    category: "t3-fetch",
+    pattern:
+      /^\s*\/\/ The server's sole cwd-bootstrap project\/thread still counts as fresh so npx t3 /,
+    reason: "a comment about first-run onboarding",
+  },
+  {
+    path: "packages/contracts/src/t3ProjectFile.ts",
+    category: "t3-fetch",
+    pattern: /^export const T3_PROJECT_FILE_SCHEMA_URL = "https:\/\/t3\.codes\/schema\/t3\.json";$/,
+    reason:
+      "the t3.json schema's own $id and the text of its $schema field's description; nothing fetches it or writes it into a file",
+  },
+  ...[
+    "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditor.podspec",
+    "apps/mobile/modules/t3-highlights/T3HighlightsNative.podspec",
+    "apps/mobile/modules/t3-native-controls/ios/T3NativeControls.podspec",
+    "apps/mobile/modules/t3-preview-tunnel/ios/T3PreviewTunnel.podspec",
+    "apps/mobile/modules/t3-review-diff/T3ReviewDiffNative.podspec",
+    "apps/mobile/modules/t3-source-text/T3SourceText.podspec",
+    "apps/mobile/modules/t3-terminal/T3TerminalNative.podspec",
+    "apps/mobile/modules/t3-voice-transcription/ios/T3VoiceTranscription.podspec",
+    "apps/mobile/modules/t3-web-socket/ios/T3WebSocket.podspec",
+  ].map((path) => ({
+    path,
+    category: "t3-fetch" as const,
+    pattern: /^\s*s\.(homepage|author)\s*= /,
+    reason: "the homepage and author fields of a local CocoaPods spec; nothing fetches them",
+  })),
+  {
+    path: "apps/mobile/src/features/pull-requests/botBadgeImages.ts",
+    category: "telemetry",
+    pattern: /^\s*"api\.segment\.io\/v1\/pixel\/",$/,
+    reason:
+      "a prefix in the list of bot badge images the pull request view hides; matching it loads nothing",
+  },
+  ...["apps/server/schema/expo.graphql", "packages/issue-tracker-linear/schema/linear.graphql"].map(
+    (path) => ({
+      path,
+      category: "telemetry" as const,
+      pattern: /posthog/i,
+      reason:
+        "Expo's or Linear's published GraphQL schema, read only to generate typed queries; no query reads or sets its PostHog fields",
+    }),
+  ),
   {
     path: "packages/contracts/src/environmentHttp.ts",
     category: "t3-fetch",

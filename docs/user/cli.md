@@ -22,7 +22,7 @@ See [Install T3 Code](./install.md#run-from-source) for running it from source.
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `t3 service`                  | Manage the background service (`install`, `status`, `restart`, `uninstall`, `protect [--undo]`). See [Background service](./background-service.md). |
 | `t3 update [version]`         | Update `t3` and the service from your [release source](./updating.md#release-source) (`--channel nightly`, `--allow-downgrade`, `--yes`).           |
-| `t3 install` / `t3 uninstall` | Install or remove the `t3` launcher and background service (keeps `~/.t3/userdata`).                                                                |
+| `t3 install` / `t3 uninstall` | Install or remove the `t3` launcher and background service (keeps `~/.orbicient/userdata`).                                                         |
 
 ## Threads, projects, and workflows
 

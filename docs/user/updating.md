@@ -4,7 +4,7 @@ T3 Code clients and servers can run on different machines and must share a compa
 
 ## Release source
 
-Server updates, the background service and SSH hosts download releases only from a source you set: an update mirror in the [managed policy](./managed-policy.md), or `T3CODE_RELEASE_BASE_URL` pointing at release downloads (then name the exact version, as in `t3 update <version>`). With neither set, nothing is downloaded and server update buttons stay hidden. **Update track** appears only when the desktop app has an update feed.
+Server updates, the background service and SSH hosts download releases only from a source you set: an update mirror in the [managed policy](./managed-policy.md), or `T3CODE_RELEASE_BASE_URL` pointing at release downloads (then name the exact version, as in `t3 update <version>`). With neither set, nothing is downloaded and server update buttons stay hidden.
 
 ## Update everything at once
 
@@ -35,8 +35,7 @@ In the desktop app, change **Settings → About → Update track** to switch con
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Background service / desktop server | Click **Update server** in **Settings → Environments** (desktop hosts relaunch automatically).        |
 | Installed `t3` CLI                  | Run `t3 update <version>` on the host (then `t3 service restart` if you declined the restart prompt). |
-| `npx` server                        | Stop the server and relaunch with `npx t3@<version>` and your usual flags.                            |
-| Package manager (Nix, AUR)          | Update via your package manager.                                                                      |
+| Package manager (Nix)               | Update via your package manager.                                                                      |
 
 Each server checks npm/Homebrew/pnpm using its own local registry and proxy settings.
 
@@ -47,7 +46,7 @@ Open **Settings → Providers** and click **Update now** on individual providers
 ## Mobile updates
 
 - Update connected environments and providers from **Settings → Environments** on mobile.
-- Update the mobile app via the App Store or Google Play (background over-the-air updates apply on next app switch and preserve drafts/queued messages).
+- There is no published phone app in the App Store or Google Play, and over-the-air updates are off: update the mobile app by installing a newer build.
 
 ## Troubleshooting
 

@@ -1,6 +1,6 @@
 # Observability
 
-Server observability has three outputs: pretty stdout logs (not persisted locally, except SSH-managed launches at `~/.t3/ssh-launch/<state>/server.log`), and a local NDJSON trace file (always on). Nothing is exported off the machine.
+Server observability has three outputs: pretty stdout logs (not persisted locally, except SSH-managed launches at `~/.orbicient/ssh-launch/<state>/server.log`), and a local NDJSON trace file (always on). Nothing is exported off the machine.
 
 ## Local traces and event-loop stalls
 
@@ -8,7 +8,7 @@ Default trace paths (`server.trace.ndjson`):
 
 - Production / explicit `--home-dir` / `T3CODE_HOME`: `<home>/userdata/logs/server.trace.ndjson`
 - Linked worktree dev run: `<worktree>/.t3/userdata/logs/server.trace.ndjson`
-- Non-worktree dev run: `~/.t3/dev/logs/server.trace.ndjson`
+- Non-worktree dev run: `~/.orbicient/dev/logs/server.trace.ndjson`
 
 Summarize counts, rates, and latency percentiles offline (even while a server is stalled or stopped):
 
@@ -33,7 +33,7 @@ At trace level Info or above (the default), with timing enabled, the local serve
 On macOS and Linux (not Windows), send `SIGUSR2` to the server PID from `server-runtime.json` (in the server's state dir beside `logs/`) to write `<logsDir>/server-<pid>-<timestamp>.heapsnapshot` for Chrome DevTools Memory tab:
 
 ```sh
-pid="$(jq .pid "${T3CODE_HOME:-$HOME/.t3}/userdata/server-runtime.json")"
+pid="$(jq .pid "${T3CODE_HOME:-$HOME/.orbicient}/userdata/server-runtime.json")"
 ps -p "$pid" -o command=   # verify it is the T3 server—never signal desktop or launcher
 kill -USR2 "$pid"
 ```

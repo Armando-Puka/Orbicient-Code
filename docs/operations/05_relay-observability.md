@@ -1,12 +1,17 @@
 # Relay observability
 
-The relay Alchemy stack (`infra/relay`) provisions stage-scoped Axiom datasets (`t3-code-relay-traces-<stage>`), scoped write-only ingest tokens, and the `t3-code-relay-health` dashboard.
+The relay Alchemy stack (`infra/relay`) provisions, per stage (each name ends in `-<stage>`):
+
+- Axiom datasets: `t3-code-relay-traces` for relay, relay-client and mobile spans, plus `t3-code-mobile-logs` and `t3-code-mobile-metrics`, which the relay fills by forwarding the mobile app's expo-observe telemetry ([`src/mobileTelemetry`](../../infra/relay/src/mobileTelemetry)).
+- Scoped write-only Axiom ingest tokens for the relay Worker, the relay client, mobile spans, and the forwarded mobile telemetry.
+- A Cloudflare R2 bucket for mobile source maps (`t3-code-mobile-sourcemaps`) and a write-only upload token for it.
+- The `t3-code-relay-health` and `t3-code-mobile-health` dashboards, and the relay and mobile threshold monitors (see [Alerts](#alerts)).
 
 Prefer Axiom dashboards and APL queries over tailing the Cloudflare Worker. Scripted queries use account-level `AXIOM_TOKEN` + `AXIOM_ORG_ID` (runtime ingest tokens are write-only). Effect HTTP attributes live under `attributes.http.*`, and relay custom annotations live under `attributes.custom`.
 
 ## Alerts
 
-Threshold monitors in [`infra/relay/src/monitoring.ts`](../../infra/relay/src/monitoring.ts) activate when `RELAY_ALERT_NOTIFIER_ID` is set (optional warnings go to `RELAY_WARNING_NOTIFIER_ID`). Monitors count HTTP status codes, not span errors—a 9 s relay timeout returns 504 even without a span error flag, and `/connect` 502s are normal for offline hosts.
+Threshold monitors in [`infra/relay/src/monitoring.ts`](../../infra/relay/src/monitoring.ts) and [`infra/relay/src/mobileTelemetry/monitoring.ts`](../../infra/relay/src/mobileTelemetry/monitoring.ts) activate when `RELAY_ALERT_NOTIFIER_ID` is set (optional warnings go to `RELAY_WARNING_NOTIFIER_ID`). Relay monitors count HTTP status codes, not span errors—a 9 s relay timeout returns 504 even without a span error flag, and `/connect` 502s are normal for offline hosts.
 
 - **Links / tunnel recovery failing / Cloudflare 429s:** Check "Link failures by reason" and Cloudflare API status on `t3-code-relay-health`. Sustained 429s indicate Cloudflare API rate limiting or a recovery loop; slow Postgres points at DB/Hyperdrive.
 - **Environments unreachable:** Check Cloudflare Tunnel status and recent relay deploys before blaming hosts.
