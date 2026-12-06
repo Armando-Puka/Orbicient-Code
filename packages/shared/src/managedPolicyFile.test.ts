@@ -330,6 +330,29 @@ describe("readManagedPolicy", () => {
     }),
   );
 
+  it.effect("ignores the values of Group Policy controls that were removed", () =>
+    Effect.gen(function* () {
+      const found = yield* readManagedPolicy("win32").pipe(
+        Effect.provide(
+          machine(
+            {},
+            {},
+            policyKey([
+              text("Organization", "Example Corp"),
+              dword("BrowserCookieImport", 0),
+              dword("WebhookTasks", 0),
+            ]),
+          ),
+        ),
+      );
+      assert.deepStrictEqual(found?.document, {
+        schemaVersion: 1,
+        organization: "Example Corp",
+        limits: { webhookTasks: false },
+      });
+    }),
+  );
+
   it.effect.runIf(HostProcess.Platform.defaultValue() === "win32")(
     "lists registry values and subkeys through the Win32 API",
     () =>

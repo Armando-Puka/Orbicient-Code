@@ -66,6 +66,12 @@ export type ManagedUpdatesPolicy = typeof ManagedUpdatesPolicy.Type;
 export const ManagedPolicyClient = Schema.Literals(["desktop", "local-browser", "remote"]);
 export type ManagedPolicyClient = typeof ManagedPolicyClient.Type;
 
+/** Removed with their features: accepted with no effect so existing policy files still load. */
+const RetiredLimits = {
+  telemetry: Schema.optionalKey(Schema.Boolean),
+  browserCookieImport: Schema.optionalKey(Schema.Boolean),
+};
+
 /**
  * Restrictions that are not settings: users cannot opt out of them anywhere. For the boolean
  * capabilities, omitted means allowed and only `false` restricts.
@@ -78,8 +84,7 @@ export const ManagedPolicyLimits = Schema.Struct({
   /** `false` turns T3 Connect off and unlinks this machine. */
   connect: Schema.optionalKey(Schema.Boolean),
   webhookTasks: Schema.optionalKey(Schema.Boolean),
-  /** Inert: there is no analytics to turn off. Accepted so existing policy files still load. */
-  telemetry: Schema.optionalKey(Schema.Boolean),
+  ...RetiredLimits,
   /** `false` turns the preview tunnel off: no client reaches this machine's loopback ports. */
   previewTunnel: Schema.optionalKey(Schema.Boolean),
   /** `false` turns a project's `worktreeLayout` commands off: none runs, approved or not. */

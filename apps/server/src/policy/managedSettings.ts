@@ -45,6 +45,17 @@ const OVERRIDDEN_BY: ReadonlyArray<readonly [overridden: string, by: string]> = 
 
 type Segments = ReadonlyArray<string>;
 
+/** Removed settings, `*` matching any record key: earlier policies naming them still load. */
+const RETIRED_PATHS: ReadonlyArray<Segments> = [
+  ["agentFeedback"],
+  ["githubStarPromptDismissed"],
+  ["usageHistoryRetentionDays"],
+  ["usagePriceOverrides"],
+  ["usageModelAliases"],
+  ["usageModelFilter"],
+  ["providerInstances", "*", "usageAccess"],
+];
+
 /**
  * The server derives the legacy switch from `idleCompaction` on every write, and shipped clients
  * still read it, so values the policy sets carry the matching switch.
@@ -75,6 +86,47 @@ const setPath = (tree: unknown, segments: Segments, value: unknown): unknown => 
     return remaining;
   }
   return { ...record, [head]: setPath(record[head], rest, value) };
+};
+
+const matchesPattern = (segments: Segments, pattern: Segments) =>
+  pattern.every((part, index) => part === "*" || part === segments[index]);
+
+const isRetired = (segments: Segments) =>
+  RETIRED_PATHS.some(
+    (retired) => retired.length <= segments.length && matchesPattern(segments, retired),
+  );
+
+const omitPattern = (tree: unknown, pattern: Segments): unknown => {
+  const [head, ...rest] = pattern;
+  if (head === undefined || !isRecord(tree)) return tree;
+  if (rest.length === 0) {
+    const { [head]: _retired, ...kept } = tree;
+    return kept;
+  }
+  return Object.fromEntries(
+    Object.entries(tree).map(([key, child]) => [
+      key,
+      head === "*" || head === key ? omitPattern(child, rest) : child,
+    ]),
+  );
+};
+
+/** Usage sources of a removed kind; the settings file drops them on load too. */
+const isRetiredUsageSource = (source: unknown) => isRecord(source) && source.kind !== "http";
+
+/** A policy value at `segments` without the retired settings it holds. */
+const withoutRetired = (segments: Segments, value: unknown): unknown => {
+  const kept = RETIRED_PATHS.reduce<unknown>(
+    (tree, retired) =>
+      retired.length > segments.length &&
+      matchesPattern(segments, retired.slice(0, segments.length))
+        ? omitPattern(tree, retired.slice(segments.length))
+        : tree,
+    value,
+  );
+  return segments.length === 1 && segments[0] === "usageLimitSources" && isRecord(kept)
+    ? Object.fromEntries(Object.entries(kept).filter(([, source]) => !isRetiredUsageSource(source)))
+    : kept;
 };
 
 /** Fills keys `target` lacks from `defaults`, recursing into objects both sides hold. */
@@ -259,7 +311,7 @@ export function listManageableSettings() {
       : [[path, value]];
   };
   return Object.entries(ServerSettings.fields)
-    .filter(([key]) => !UNMANAGEABLE_KEYS.has(key) && !DERIVED_FROM.has(key))
+    .filter(([key]) => !UNMANAGEABLE_KEYS.has(key) && !DERIVED_FROM.has(key) && !isRetired([key]))
     .flatMap(([key, field]) => leaves(key, getPath(builtIn, [key]), field.ast))
     .toSorted(([left], [right]) => left.localeCompare(right));
 }
@@ -279,6 +331,13 @@ export function makeManagedSettings(
     if (head === undefined || segments.some((segment) => segment.length === 0)) {
       return { _tag: "Invalid", reason: `"${path}" is not a settings path` };
     }
+    if (isRetired(segments)) continue;
+    if (
+      head === "usageLimitSources" &&
+      segments.length === 2 &&
+      isRetiredUsageSource(setting.value)
+    )
+      continue;
     if (!(head in ServerSettings.fields) || UNMANAGEABLE_KEYS.has(head)) {
       return { _tag: "Invalid", reason: `"${path}" is not a setting this version can manage` };
     }
@@ -289,7 +348,11 @@ export function makeManagedSettings(
         reason: `"${head}" follows "${source}"; manage "${source}" instead`,
       };
     }
-    (setting.locked ? locks : defaults).push({ path, segments, value: setting.value });
+    (setting.locked ? locks : defaults).push({
+      path,
+      segments,
+      value: withoutRetired(segments, setting.value),
+    });
   }
 
   for (const lock of locks) {
