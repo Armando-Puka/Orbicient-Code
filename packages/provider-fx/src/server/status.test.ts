@@ -178,10 +178,8 @@ describe("checkFxProviderStatus", () => {
           "codex status --json": status("chatgpt subscription"),
           "codex models --json": models(["gpt-5.5", "gpt-5.4-mini"]),
           "grok status --json": status("missing"),
-          "local status --json": status("missing", {
-            auth_help: "The configured provider credential is unavailable.",
-          }),
         },
+        // fx's profile is never read, so a custom backend it names is not probed.
         ["local"],
       );
       // Never `fx acp`, which saves a session; signed-out backends list nothing.
@@ -193,7 +191,6 @@ describe("checkFxProviderStatus", () => {
         "gateway models --json",
         "gateway status --json",
         "grok status --json",
-        "local status --json",
       ]);
       assert.equal(draft.status, "ready");
       assert.deepEqual(draft.auth, { status: "authenticated", label: "chatgpt subscription" });
@@ -218,32 +215,36 @@ describe("checkFxProviderStatus", () => {
           name: "Grok subscription",
           unavailableReason: "Signed out. Run `fx login grok` on this machine.",
         },
-        { name: "local", unavailableReason: "The configured provider credential is unavailable." },
       ]);
       assert.isDefined(draft.versionAdvisory);
     }),
   );
 
-  it.effect("reads configured backends from the profile `FX_HOME` names", () =>
+  it.effect("lists the custom backend `fx status` reports active, never fx's profile", () =>
     Effect.gen(function* () {
       const { draft } = yield* check(
         {
-          " status --json": status("fx login"),
+          " status --json": status("fx login", { model_source: "local" }),
           "gateway status --json": status("fx login"),
           "gateway models --json": GATEWAY_MODELS,
           "codex status --json": status("missing"),
           "grok status --json": status("missing"),
-          "local status --json": status("fx login"),
-          "local models --json": models([]),
+          "local status --json": status("missing", {
+            auth_help: "The configured provider credential is unavailable.",
+          }),
         },
-        ["local"],
+        ["local", "other"],
         0,
         undefined,
         true,
       );
-      assert.deepEqual(
-        draft.subProviders?.map((subProvider) => subProvider.name),
-        ["Vercel AI Gateway", "Codex subscription", "Grok subscription", "local"],
+      assert.deepEqual(draft.subProviders?.at(-1), {
+        name: "local",
+        unavailableReason: "The configured provider credential is unavailable.",
+      });
+      assert.notInclude(
+        (draft.subProviders ?? []).map((subProvider) => subProvider.name),
+        "other",
       );
     }),
   );

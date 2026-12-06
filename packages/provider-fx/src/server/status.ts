@@ -199,12 +199,6 @@ const FxStatus = Schema.fromJsonString(
 const decodeFxStatus = Schema.decodeUnknownOption(FxStatus);
 const FxModels = Schema.fromJsonString(Schema.Struct({ ids: Schema.Array(Schema.String) }));
 const decodeFxModels = Schema.decodeUnknownOption(FxModels);
-const FxProfileSettings = Schema.fromJsonString(
-  Schema.Struct({
-    providers: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
-  }),
-);
-const decodeFxProfileSettings = Schema.decodeUnknownOption(FxProfileSettings);
 
 const VERSION_PROBE_TIMEOUT_MS = 10_000;
 
@@ -222,28 +216,15 @@ const fxStatusBackend = (modelSource: string | undefined) => {
   return FX_BUILT_IN_BACKENDS.find((backend) => backend.name === source)?.id ?? source;
 };
 
-/** Configured endpoints are the `providers` keys of fx's profile settings. */
-const readFxConfiguredBackends = Effect.fn("readFxConfiguredBackends")(function* (
-  environment: NodeJS.ProcessEnv,
-) {
-  const path = yield* Path.Path;
-  // fx keeps its profile in `FX_HOME` when set, else `~/.fx`.
-  const fxHome = environment.FX_HOME?.trim();
-  const home = environment.HOME?.trim();
-  const profile = fxHome ? fxHome : home ? path.join(home, ".fx") : undefined;
-  if (profile === undefined) return [];
-  const fileSystem = yield* FileSystem.FileSystem;
-  const text = yield* fileSystem
-    .readFileString(path.join(profile, "settings.json"))
-    .pipe(Effect.orElseSucceed(() => ""));
-  const providers = Option.getOrUndefined(decodeFxProfileSettings(text))?.providers ?? {};
+/** The custom backend `fx status` reports active, if any; fx's profile is never read. */
+const fxActiveCustomBackends = (modelSource: string | undefined) => {
+  const id = fxStatusBackend(modelSource);
   // fx's own id rule; the built-in names are reserved.
-  return Object.keys(providers).filter(
-    (id) =>
-      /^[A-Za-z][\w-]*$/.test(id) &&
-      !FX_BUILT_IN_BACKENDS.some((backend) => backend.id === id.toLowerCase()),
-  );
-});
+  return /^[A-Za-z][\w-]*$/.test(id) &&
+    !FX_BUILT_IN_BACKENDS.some((backend) => backend.id === id.toLowerCase())
+    ? [id]
+    : [];
+};
 
 /**
  * `FX_PROVIDER` points `fx status` and `fx models` at one backend. fx
@@ -340,7 +321,7 @@ export const checkFxProviderStatus = Effect.fn("checkFxProviderStatus")(function
   const backends = yield* Effect.forEach(
     [
       ...FX_BUILT_IN_BACKENDS,
-      ...(yield* readFxConfiguredBackends(environment)).map((id) => ({ id, name: id })),
+      ...fxActiveCustomBackends(status?.model_source).map((id) => ({ id, name: id })),
     ],
     (backend) => probeFxBackend(settings, probeEnvironment, backend),
     { concurrency: "unbounded" },
