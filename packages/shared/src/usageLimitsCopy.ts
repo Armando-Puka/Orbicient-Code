@@ -4,52 +4,20 @@ import type {
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
 } from "@t3tools/contracts";
-import { mFallback, msg, plural, part, type Msg } from "gt-i18n";
+import { mFallback, msg, plural, part } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 import {
   collectExternalUsageLinks as collectExternalUsageLinksWith,
-  cursorUsageWindowDetails as cursorUsageWindowDetailsBase,
-  type LimitPool,
   type LimitPresentations,
   providersWithLimits,
   type ResetCreditChoice,
   resetCountdown,
-  unshownFailedHubAccounts,
 } from "./usageLimits.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-
-const CURSOR_USAGE_WINDOW_COPY: Readonly<
-  Record<string, { readonly label: string | Msg; readonly description: string }>
-> = {
-  totalPercentUsed: {
-    label: msg({ context: "usage limit covering the whole plan" })`Overall`,
-    description: msg("All usage on your plan this billing cycle."),
-  },
-  autoPercentUsed: {
-    label: msg("Cursor Models"),
-    description: msg("Grok, Composer, and Auto use this allowance."),
-  },
-  apiPercentUsed: {
-    label: msg("Other Models"),
-    description: msg("Usage allowance for third-party models such as Claude, GPT, and Gemini."),
-  },
-};
-
-/** @public */
-export function cursorUsageWindowDetails(id: string, pool: LimitPool, resolve: M = mFallback) {
-  const details = cursorUsageWindowDetailsBase(id, pool);
-  const copy = CURSOR_USAGE_WINDOW_COPY[id];
-  if (!details || !copy) return details;
-  return {
-    ...details,
-    label: details.label === null ? null : resolve(copy.label),
-    description: details.description === undefined ? undefined : resolve(copy.description),
-  };
-}
 
 /** @public */
 export function collectExternalUsageLinks(
@@ -66,9 +34,6 @@ export function limitsNotice(
   limits: ServerProviderUsageLimits,
   resolve: M = mFallback,
 ): string | null {
-  if (limits.needsUsageAccess) {
-    return resolve(msg("Allow usage access to show this agent's limits."));
-  }
   if (limits.unavailable?.reason === "unsupported") {
     return limits.unavailable.message ?? resolve(msg("This account has no subscription limits."));
   }
@@ -86,8 +51,6 @@ export function collectLimitNotices(
   const label = (environmentLabel: string, subject: string) =>
     presentations.size > 1 ? `${environmentLabel} · ${subject}` : subject;
   const notices = new Set<string>();
-  // A failed hub read needs no notice when another report already shows the account's row.
-  const failedAccounts = unshownFailedHubAccounts(presentations);
   for (const presentation of presentations.values()) {
     const environmentLabel = presentation.entry.target.label;
     for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
@@ -106,25 +69,10 @@ export function collectLimitNotices(
     for (const source of presentation.serverConfig?.usageLimitSources ?? []) {
       if (source.error) {
         notices.add(`${label(environmentLabel, source.label)}: ${source.error}`);
-      } else if (source.accounts.length === 0 && source.unreadProviders?.length) {
-        notices.add(
-          resolve(
-            msg`${{ source: label(environmentLabel, source.label) }}: No Codex, Claude, or Grok accounts. Skipped ${{ providers: source.unreadProviders.join(", ") }}.`,
-          ),
-        );
-      } else if (
-        (source.kind === "http" ? (source.quotaAccounts?.length ?? 0) : source.accounts.length) ===
-        0
-      ) {
+      } else if ((source.quotaAccounts?.length ?? 0) === 0) {
         notices.add(
           resolve(msg`${{ source: label(environmentLabel, source.label) }}: No accounts reported.`),
         );
-      }
-      for (const account of source.accounts) {
-        const name = failedAccounts.get(account);
-        if (name === undefined) continue;
-        const notice = limitsNotice(account.usageLimits, resolve);
-        notices.add(`${label(environmentLabel, source.label)} · ${name}: ${notice}`);
       }
     }
   }

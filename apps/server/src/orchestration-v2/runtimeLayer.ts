@@ -10,12 +10,10 @@ import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as McpAppRequests from "../mcpApps/McpAppRequests.ts";
 import * as McpSignIn from "../mcpApps/McpSignIn.ts";
-import * as ProviderSessionRuntime from "../persistence/ProviderSessionRuntime.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as ProviderAuthService from "../provider/ProviderAuthService.ts";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as AgentSessionImporter from "../project/AgentSessionImporter.ts";
-import * as AgentSessionScanner from "../project/AgentSessionScanner.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
@@ -66,7 +64,6 @@ import * as ThreadForkService from "./ThreadForkService.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
-import * as FeedbackStore from "../feedback/FeedbackStore.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
 
@@ -268,22 +265,14 @@ const layerOrchestratorProvided = Orchestrator.layer.pipe(
   ),
 );
 
-// One scanner serves the wizard's scan and imports, so imports can reuse its candidates.
-const layerAgentSessionScannerProvided = AgentSessionScanner.layer.pipe(
-  Layer.provide(ProviderSessionRuntime.layer),
-);
 const layerAgentSessionImporterProvided = AgentSessionImporter.layer.pipe(
   Layer.provide(
     Layer.mergeAll(
-      layerAgentSessionScannerProvided,
-      layerProjectService,
       layerOrchestratorProvided,
       layerEventSink,
       IdAllocator.layer,
-      ProviderSessionRuntime.layer,
       ProviderAdapterRegistry.layerFromProviderInstanceRegistry,
       ThreadCommandExecutor.layer,
-      layerProjectionMaintenanceProvided,
     ),
   ),
 );
@@ -335,10 +324,6 @@ const layerWorkflowsProvided = WorkflowRuntime.layer.pipe(
   Layer.provide(PeerMcpClient.layer.pipe(Layer.provideMerge(PeerLinks.layer))),
 );
 const layerSecretRequestsProvided = SecretRequests.layer.pipe(
-  Layer.provide(layerThreadManagementProvided),
-);
-// Cards are shown from /mcp and answered over WebSocket; one instance serializes both.
-const layerFeedbackStoreProvided = FeedbackStore.layer.pipe(
   Layer.provide(layerThreadManagementProvided),
 );
 const layerScheduledTaskProvided = ScheduledTaskService.layer.pipe(
@@ -450,7 +435,6 @@ export const layerProduction = Layer.mergeAll(
   layerWorkflowsProvided,
   layerThreadWorkspaceServiceProvided,
   layerSecretRequestsProvided,
-  layerFeedbackStoreProvided,
   GuestShareService.layer.pipe(
     Layer.provide(Layer.merge(layerOrchestratorProvided, layerCommandOutputHubProvided)),
   ),
@@ -464,7 +448,6 @@ export const layerProduction = Layer.mergeAll(
     ),
   ),
   layerProviderContinuationWorkerProvided,
-  layerAgentSessionScannerProvided,
   layerAgentSessionImporterProvided,
   // Terminal launch restores through it, so turn start still runs setup.
   layerThreadWorktreeRestore,

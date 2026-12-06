@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // @effect-diagnostics nodeBuiltinImport:off
 /**
- * Turns a raw CLIProxyAPI capture of one T3 Code turn into a template in `templates/`. Keeps only
- * what run.ts reads, and drops user data. Usage: `pnpm mcp-tool-use:trim-capture
- * <claude|codex> <capture.json> <out.json.gz>`. Read the output before you commit it.
+ * Turns a raw capture of one T3 Code turn's model request (`{ request: { provider_native } }`)
+ * into a template in `templates/`. Keeps only what run.ts reads, and drops user data. Usage:
+ * `pnpm mcp-tool-use:trim-capture <claude|codex> <capture.json> <out.json.gz>`. Read the output
+ * before you commit it.
  */
 import * as NodeFS from "node:fs";
 import * as NodeZlib from "node:zlib";

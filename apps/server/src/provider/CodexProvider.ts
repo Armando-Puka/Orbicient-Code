@@ -137,9 +137,7 @@ export const codexRoutesSpendNativeQuota = (
   account.requiresOpenaiAuth && account.account?.type !== "apiKey" && routesToNativeOpenai(config);
 
 const CODEX_APP_SERVER_PROBE_FORCE_KILL_AFTER = "2 seconds" as const;
-const CODEX_CATALOG_REFRESH_TIMEOUT_MS = 3_000;
 const CODEX_CONFIG_PROBE_TIMEOUT_MS = 3_000;
-const CODEX_CATALOG_REFRESH_POLL = "100 millis" as const;
 const CODEX_CLIENT_NAME = "T3 Code";
 // Handshake plus account/models/skills requests can exceed the shared 10s probe budget.
 const CODEX_AUTH_PROBE_TIMEOUT_MS = 20_000;
@@ -209,7 +207,7 @@ function codexAccountAuthLabel(
   return usageLabel ?? codexPlanLabel(account.planType);
 }
 
-export function codexPlanLabel(planType: string | null | undefined): string | undefined {
+function codexPlanLabel(planType: string | null | undefined): string | undefined {
   switch (planType) {
     case "free":
       return "ChatGPT Free Subscription";
@@ -534,24 +532,6 @@ const requestAllCodexModels = Effect.fn("requestAllCodexModels")(function* (
   return models;
 });
 
-const decodeCodexModelsCacheStamp = Schema.decodeUnknownOption(
-  Schema.fromJsonString(Schema.Struct({ fetched_at: Schema.String })),
-);
-
-const readCodexModelsCacheFetchedAt = Effect.fn("readCodexModelsCacheFetchedAt")(function* (
-  codexHome: string,
-) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* fileSystem
-    .readFileString(path.join(codexHome, "models_cache.json"))
-    .pipe(Effect.option);
-  return Option.flatMap(text, decodeCodexModelsCacheStamp).pipe(
-    Option.flatMap((stamp) => DateTime.make(stamp.fetched_at)),
-    Option.match({ onNone: () => Number.NaN, onSome: DateTime.toEpochMillis }),
-  );
-});
-
 const withCodexDiscoveryDeadline = Effect.fnUntraced(function* <A, E, R>(
   effect: Effect.Effect<A, E, R>,
   deadlineMs: number,
@@ -562,45 +542,6 @@ const withCodexDiscoveryDeadline = Effect.fnUntraced(function* <A, E, R>(
   return yield* effect.pipe(
     Effect.timeoutOption(Duration.millis(remainingMs)),
     Effect.map(Option.getOrUndefined),
-  );
-});
-
-/**
- * Every Codex client on the machine shares that file, and the backend tailors
- * the catalog to each client's originator: the plain CLI does not get Sol
- * Ultrafast. App-server refreshes the catalog online at startup, so wait until
- * a write newer than this process's spawn lands, then list again.
- */
-const requestCodexChatGptModels = Effect.fn("requestCodexChatGptModels")(function* (input: {
-  readonly client: CodexClient.CodexAppServerClient["Service"];
-  readonly codexHome: string;
-  readonly spawnedAtMs: number;
-  readonly deadlineMs: number;
-}) {
-  const models = yield* withCodexDiscoveryDeadline(
-    requestAllCodexModels(input.client),
-    input.deadlineMs,
-  );
-  if (models === undefined) return undefined;
-  const refreshed = yield* withCodexDiscoveryDeadline(
-    readCodexModelsCacheFetchedAt(input.codexHome).pipe(
-      Effect.repeat({
-        schedule: Schedule.spaced(CODEX_CATALOG_REFRESH_POLL),
-        until: (fetchedAtMs) => fetchedAtMs >= input.spawnedAtMs,
-      }),
-    ),
-    input.deadlineMs,
-    CODEX_CATALOG_REFRESH_TIMEOUT_MS,
-  );
-  if (refreshed === undefined) {
-    yield* Effect.logWarning(
-      "Codex did not refresh its model catalog in time; using the cached catalog.",
-    );
-    return models;
-  }
-  return (
-    (yield* withCodexDiscoveryDeadline(requestAllCodexModels(input.client), input.deadlineMs)) ??
-    models
   );
 });
 
@@ -772,14 +713,7 @@ const probeCodexAppServerProvider = Effect.fn("probeCodexAppServerProvider")(fun
   const [skillsResponse, models, { config, nativeUsage, rateLimits }] = yield* Effect.all(
     [
       withCodexDiscoveryDeadline(client.request("skills/list", { cwds: [input.cwd] }), deadlineMs),
-      accountResponse.account?.type === "chatgpt"
-        ? requestCodexChatGptModels({
-            client,
-            codexHome: initialize.codexHome,
-            spawnedAtMs,
-            deadlineMs,
-          })
-        : withCodexDiscoveryDeadline(requestAllCodexModels(client), deadlineMs),
+      withCodexDiscoveryDeadline(requestAllCodexModels(client), deadlineMs),
       // The shared catalog must exclude config from the server's launch project.
       withCodexDiscoveryDeadline(
         client.request("config/read", { includeLayers: false }),

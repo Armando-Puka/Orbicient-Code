@@ -2000,9 +2000,8 @@ const OrchestrationV2HandoffRequestFields = {
 } as const;
 
 /**
- * A report the user asked the agent to send to the T3 team, shown for approval. Send stores and
- * sends exactly `preview`, with `conversationTrace` as its trace if the user included the
- * conversation. Once answered, the card keeps only what was sent.
+ * A report an agent asked to send to the T3 team. Agent feedback is gone and nothing creates
+ * these; the shape stays so history recorded before then still decodes, and clients skip it.
  */
 const OrchestrationV2FeedbackRequestFields = {
   type: Schema.Literal("feedback_request"),
@@ -4222,18 +4221,6 @@ const OrchestrationV2InternalCommand = Schema.Union([
     fields: Schema.optional(Schema.Array(OrchestrationV2SecretRequestField)),
     secretStatus: OrchestrationV2SecretRequestStatus,
   }),
-  /** Internal so no client can mark a report sent without it being stored and sent. */
-  Schema.Struct({
-    type: Schema.Literal("feedback_request.record"),
-    commandId: CommandId,
-    threadId: ThreadId,
-    runId: RunId,
-    nodeId: NodeId,
-    turnItemId: TurnItemId,
-    preview: AgentFeedbackPreview,
-    conversationTrace: Schema.optionalKey(AgentFeedbackTrace),
-    feedbackStatus: AgentFeedbackRequestStatus,
-  }),
   /** Internal so no client can mark a move accepted without the move starting. */
   Schema.Struct({
     type: Schema.Literal("handoff_request.record"),
@@ -4305,7 +4292,6 @@ export const ORCHESTRATION_V2_WS_METHODS = {
   getWorktreeThreadIds: "orchestration.getWorktreeThreadIds",
   getOlderSettledThreads: "orchestration.getOlderSettledThreads",
   getThreadProjection: "orchestration.getThreadProjection",
-  getWorkflowScript: "orchestration.getWorkflowScript",
   getNativeChildWork: "orchestration.getNativeChildWork",
   stopWorkflow: "orchestration.stopWorkflow",
   forceStopThread: "orchestration.forceStopThread",
@@ -4771,21 +4757,6 @@ export class OrchestrationV2ForceStopThreadError extends Schema.TaggedError<Orch
   }
 }
 
-export const OrchestrationV2GetWorkflowScriptInput = Schema.Struct({
-  threadId: ThreadId,
-  scriptPath: TrimmedNonEmptyString,
-});
-export type OrchestrationV2GetWorkflowScriptInput =
-  typeof OrchestrationV2GetWorkflowScriptInput.Type;
-
-export const OrchestrationV2GetWorkflowScriptResult = Schema.Struct({
-  scriptPath: TrimmedNonEmptyString,
-  contents: Schema.String,
-  truncated: Schema.Boolean,
-});
-export type OrchestrationV2GetWorkflowScriptResult =
-  typeof OrchestrationV2GetWorkflowScriptResult.Type;
-
 /** Names a provider-native subagent's child thread. */
 export const OrchestrationV2GetNativeChildWorkInput = Schema.Struct({
   threadId: ThreadId,
@@ -4877,39 +4848,6 @@ export const OrchestrationV2GetTurnItemResult = Schema.Struct({
   item: Schema.NullOr(OrchestrationV2TurnItem),
 });
 export type OrchestrationV2GetTurnItemResult = typeof OrchestrationV2GetTurnItemResult.Type;
-
-const WORKFLOW_SCRIPT_ERROR_MESSAGES = {
-  "invalid-path": "Workflow scripts must be absolute .js paths.",
-  "root-unavailable": "Script root unavailable.",
-  "not-found": "Script not found.",
-  "outside-root": "Script path is outside the workflow scripts root.",
-  "not-js": "Resolved script is not a .js file.",
-  "not-regular-file": "Script is not a regular file.",
-  "changed-during-read": "Script changed between resolution and open.",
-  "read-failed": "Script read failed.",
-} as const;
-
-export class OrchestrationGetWorkflowScriptError extends Schema.TaggedError<OrchestrationGetWorkflowScriptError>()(
-  "OrchestrationGetWorkflowScriptError",
-  {
-    reason: Schema.Literals([
-      "invalid-path",
-      "root-unavailable",
-      "not-found",
-      "outside-root",
-      "not-js",
-      "not-regular-file",
-      "changed-during-read",
-      "read-failed",
-    ]),
-    scriptPath: Schema.String,
-    cause: Schema.optional(Schema.Defect()),
-  },
-) {
-  override get message(): string {
-    return WORKFLOW_SCRIPT_ERROR_MESSAGES[this.reason];
-  }
-}
 
 export const OrchestrationV2SearchThreadInput = Schema.Struct({
   threadId: ThreadId,
@@ -5016,10 +4954,6 @@ export const OrchestrationV2RpcSchemas = {
   forceStopThread: {
     input: OrchestrationV2ForceStopThreadInput,
     output: OrchestrationV2ForceStopThreadResult,
-  },
-  getWorkflowScript: {
-    input: OrchestrationV2GetWorkflowScriptInput,
-    output: OrchestrationV2GetWorkflowScriptResult,
   },
   getNativeChildWork: {
     input: OrchestrationV2GetNativeChildWorkInput,

@@ -112,8 +112,8 @@ export const WINDOWS_POLICY_VALUES = {
   MaxRuntimeMode: { type: "string", path: ["limits", "maxRuntimeMode"] },
   Connect: { type: "boolean", path: ["limits", "connect"] },
   WebhookTasks: { type: "boolean", path: ["limits", "webhookTasks"] },
+  // Inert since analytics was removed; mapped so existing policies still load.
   Telemetry: { type: "boolean", path: ["limits", "telemetry"] },
-  BrowserCookieImport: { type: "boolean", path: ["limits", "browserCookieImport"] },
   PreviewTunnel: { type: "boolean", path: ["limits", "previewTunnel"] },
   WorktreeLayoutCommands: { type: "boolean", path: ["limits", "worktreeLayoutCommands"] },
   ProviderInstances: { type: "json", path: ["limits", "providers", "instances"] },
@@ -124,6 +124,9 @@ export const WINDOWS_POLICY_VALUES = {
   string,
   { readonly type: "string" | "json" | "boolean"; readonly path: ReadonlyArray<string> }
 >;
+
+/** Values of removed controls: ignored so machines whose policies still set them start. */
+const WINDOWS_RETIRED_POLICY_VALUES: ReadonlyArray<string> = ["BrowserCookieImport"];
 
 /** Subkeys of checkboxes: every value set to 1 is one entry of the list at `path`. */
 export const WINDOWS_POLICY_LISTS = {
@@ -384,10 +387,11 @@ function windowsPolicyDocument(
 ): { readonly document: unknown } | { readonly error: string } {
   // Registry names ignore case; a hand-written `organization` is still Organization.
   const canonical = new Map(
-    [...Object.keys(WINDOWS_POLICY_VALUES), ...Object.keys(WINDOWS_POLICY_GROUPS)].map((name) => [
-      name.toLowerCase(),
-      name,
-    ]),
+    [
+      ...Object.keys(WINDOWS_POLICY_VALUES),
+      ...Object.keys(WINDOWS_POLICY_GROUPS),
+      ...WINDOWS_RETIRED_POLICY_VALUES,
+    ].map((name) => [name.toLowerCase(), name]),
   );
   values = values.map((value) =>
     value.key === ""
@@ -428,6 +432,7 @@ function windowsPolicyDocument(
       continue;
     }
     if (Object.hasOwn(WINDOWS_POLICY_GROUPS, value.name)) continue;
+    if (WINDOWS_RETIRED_POLICY_VALUES.includes(value.name)) continue;
     if (!Object.hasOwn(WINDOWS_POLICY_VALUES, value.name)) {
       return { error: `${value.name} is not a T3 Code policy value` };
     }

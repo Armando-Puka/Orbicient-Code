@@ -20,7 +20,8 @@ and stop verification. Do not install or switch to another automation system.
 Reuse this task's healthy backend. Otherwise run `vp run dev` from the
 repository root, retain its terminal session, and read the actual backend port
 from the dev-runner output. Use the worktree's ignored `.t3` state. Never run
-against `~/.t3/userdata`. The Browser panel is not required for this workflow.
+against `~/.orbicient/userdata` (the live database) or `~/.t3` (T3 Code's live
+install). The Browser panel is not required for this workflow.
 
 Test with meaningful project and thread data. Read the shared
 [SQLite fixture reference](../test-t3-app/references/sqlite-fixtures.md) only
@@ -35,10 +36,9 @@ vp run mobile:install <ios|android> <device-id>
 ```
 
 This installs the dev client for the checkout's native fingerprint: from the
-device, the local cache, or the shared cache in seconds, building once only
-when no machine has that fingerprint yet: in the `Mobile Dev Client` workflow
-on Blacksmith when HEAD is pushed and `gh` may dispatch it (the command waits),
-otherwise here (5-15 minutes, logged to the file it names). The device id may be omitted when exactly one device is booted. It
+device or the local cache in seconds, building it here only when this machine
+does not have that fingerprint yet (5-15 minutes, logged to the file it names).
+The device id may be omitted when exactly one device is booted. It
 prints one JSON line; on failure it names the next command. Mobile verification
 includes that step unless the user prohibits it.
 

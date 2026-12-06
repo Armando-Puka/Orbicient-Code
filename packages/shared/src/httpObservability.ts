@@ -6,8 +6,7 @@ import * as UrlParams from "effect/http/UrlParams";
 export const layer = Layer.mergeAll(
   Layer.effect(
     Headers.CurrentRedactedNames,
-    // `expo-session` carries the `eas login` session secret on Expo API requests.
-    Effect.map(Headers.CurrentRedactedNames, (names) => [...names, "dpop", "expo-session"]),
+    Effect.map(Headers.CurrentRedactedNames, (names) => [...names, "dpop"]),
   ),
   Layer.effect(
     UrlParams.CurrentRedactedNames,

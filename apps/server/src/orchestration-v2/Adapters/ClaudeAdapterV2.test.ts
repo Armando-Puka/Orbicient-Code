@@ -115,7 +115,6 @@ import {
 } from "../../provider/ClaudeCodeModelRoutes.ts";
 import { resolveProviderCatalog } from "../../provider/ModelManifest.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
-import { AGENT_FEEDBACK_INSTRUCTIONS } from "@t3tools/provider-core/server/runtimeInstructions";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import {
@@ -126,7 +125,6 @@ import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import { ClaudeOrchestratorReplayHarness } from "./ClaudeAdapterV2.testkit.ts";
-import { withInlineContext } from "../ContextHandoffDelivery.ts";
 import { provideDeterministicTestRuntime } from "../testkit/DeterministicRuntime.ts";
 import { runOrchestratorV2Scenario } from "../testkit/OrchestratorScenario.ts";
 import { layerProviderReplay } from "../testkit/ProviderReplayHarness.ts";
@@ -1049,11 +1047,7 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
 });
 
 describe("ClaudeAdapterV2 T3 tool instructions", () => {
-  const options = (input: {
-    readonly mcp: boolean;
-    readonly deviceToolsAvailable: boolean;
-    readonly agentFeedback?: "off" | "on-request" | "auto";
-  }) =>
+  const options = (input: { readonly mcp: boolean; readonly deviceToolsAvailable: boolean }) =>
     ClaudeAdapterV2.makeClaudeQueryOptions({
       modelSelection: {
         instanceId: ProviderInstanceId.make("claudeAgent"),
@@ -1066,7 +1060,6 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
         ? { mcpServers: { "t3-code": { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
         : {}),
       deviceToolsAvailable: input.deviceToolsAvailable,
-      agentFeedback: input.agentFeedback ?? "off",
       environment: {},
     });
   const append = (input: Parameters<typeof options>[0]) =>
@@ -1081,17 +1074,6 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
   it("leaves the device block out without device access or without T3 tools", () => {
     assert.notInclude(append({ mcp: true, deviceToolsAvailable: false }), "## T3 Code devices");
     assert.notInclude(append({ mcp: false, deviceToolsAvailable: true }), "## T3 Code devices");
-  });
-
-  it("gives the agent feedback line only to a session with T3 tools", () => {
-    const feedback = (mcp: boolean, agentFeedback: "off" | "auto") =>
-      append({ mcp, deviceToolsAvailable: false, agentFeedback }).includes("t3_feedback");
-    assert.include(
-      append({ mcp: true, deviceToolsAvailable: false, agentFeedback: "auto" }),
-      AGENT_FEEDBACK_INSTRUCTIONS.auto,
-    );
-    assert.isFalse(feedback(true, "off"));
-    assert.isFalse(feedback(false, "auto"));
   });
 
   it("gives native subagents the device block only in a session with device access", async () => {
@@ -1125,17 +1107,6 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
     ]);
     assert.deepEqual(await subagentContext({ mcp: true, deviceToolsAvailable: false }), []);
     assert.deepEqual(await subagentContext({ mcp: false, deviceToolsAvailable: true }), []);
-    // A custom subagent can lack T3 tools even when this session has them.
-    assert.notInclude(
-      JSON.stringify(
-        await subagentContext({
-          mcp: true,
-          deviceToolsAvailable: true,
-          agentFeedback: "auto",
-        }),
-      ),
-      "t3_feedback",
-    );
   });
 });
 
@@ -2738,7 +2709,6 @@ describe("ClaudeAdapterV2 attachments", () => {
       name: budget,
       prompt: "Read this PDF.",
       expectedText: "Read this PDF.",
-      command: undefined,
       ultrathink: false,
       resumed: false,
       budget,
@@ -2747,26 +2717,7 @@ describe("ClaudeAdapterV2 attachments", () => {
       name: "ordinary text",
       prompt: "What’s in this image?",
       expectedText: "Ultrathink:\nWhat’s in this image?",
-      command: undefined,
       ultrathink: true,
-      resumed: false,
-      budget: "none",
-    },
-    {
-      name: "mid-sentence skill",
-      prompt: "please $implement fixes\n\nThen report the result",
-      expectedText: "Ultrathink:\nplease /implement fixes\n\nThen report the result",
-      command: "/implement fixes\n\nThen report the result",
-      ultrathink: true,
-      resumed: false,
-      budget: "none",
-    },
-    {
-      name: "prompt-leading skill",
-      prompt: "$implement fixes",
-      expectedText: "/implement fixes",
-      command: undefined,
-      ultrathink: false,
       resumed: false,
       budget: "none",
     },
@@ -2774,28 +2725,20 @@ describe("ClaudeAdapterV2 attachments", () => {
       name: "resumed history without persisted counters",
       prompt: "Inspect this file",
       expectedText: "Ultrathink:\nInspect this file",
-      command: undefined,
       ultrathink: true,
       resumed: true,
       budget: "none",
     },
   ])(
     "preserves $name with native PDFs, images, and paths on sends and steering",
-    ({ prompt, expectedText, command, ultrathink, resumed, budget }) =>
+    ({ prompt, expectedText, ultrathink, resumed, budget }) =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const idAllocator = yield* IdAllocator.IdAllocatorV2;
         const path = yield* Path.Path;
         const claudeHome = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-claude-v2-skills-home-",
+          prefix: "t3-claude-v2-home-",
         });
-        yield* fileSystem.makeDirectory(path.join(claudeHome, "skills", "implement"), {
-          recursive: true,
-        });
-        yield* fileSystem.writeFileString(
-          path.join(claudeHome, "skills", "implement", "SKILL.md"),
-          "---\ndescription: Implement the requested change\n---\nImplement it.\n",
-        );
         const modelSelection = {
           ...CLAUDE_TEST_MODEL_SELECTION,
           options: ultrathink ? CLAUDE_TEST_MODEL_SELECTION.options : [],
@@ -3150,14 +3093,11 @@ describe("ClaudeAdapterV2 attachments", () => {
         const expectedDocumentPath = path.join(attachmentsDir, attachmentRelativePath(document)!);
         const attachmentNotes = `\n\n[Attached image "diagram.png" is saved at: ${expectedAttachmentPath}]${resumed ? "" : `\n\n[Attached file "requirements.pdf" is saved at: ${expectedDocumentPath}]`}`;
         const requestBlock = { type: "text" as const, text: expectedText + attachmentNotes };
-        const expectedContent = command
-          ? [
-              requestBlock,
-              expectedImageBlock,
-              ...(!resumed ? [expectedDocumentBlock] : []),
-              { type: "text" as const, text: command + attachmentNotes },
-            ]
-          : [expectedImageBlock, ...(!resumed ? [expectedDocumentBlock] : []), requestBlock];
+        const expectedContent = [
+          expectedImageBlock,
+          ...(!resumed ? [expectedDocumentBlock] : []),
+          requestBlock,
+        ];
         assert.deepEqual(offeredMessages[0]?.message.content, expectedContent);
 
         const providerTurnId = idAllocator.derive.providerTurn({
@@ -3177,12 +3117,6 @@ describe("ClaudeAdapterV2 attachments", () => {
             attachments: resumed ? [attachment] : [attachment, document],
           },
         });
-        if (prompt.includes("$implement")) {
-          const declined = yield* Effect.flip(steering);
-          assert.equal(declined._tag, "ProviderAdapterSteerDeclinedError");
-          assert.lengthOf(offeredMessages, 1);
-          return;
-        }
         yield* steering;
 
         assert.equal(offeredMessages[1]?.priority, "next");
@@ -5391,101 +5325,72 @@ describe("ClaudeAdapterV2 background wake turns", () => {
   );
 
   describe("Claude settings restrictions", () => {
-    it.effect("resolves cached managed policy from the configured home through the real SDK", () =>
-      Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-remote-" });
-        const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-remote-cwd-" });
-        const remoteFile = path.join(home, "remote-settings.json");
-        const sdk = yield* Effect.promise(() =>
-          vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
-        );
-        vi.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
-        const openWith = (launchArgs: string) =>
-          Effect.scoped(
-            Effect.gen(function* () {
-              const harness = yield* makeWakeHarnessWithOptions({
-                settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: home, launchArgs },
-              });
-              yield* harness.runtime.startTurn(
-                makeClaudeTestTurnInput({
-                  threadId: harness.threadId,
-                  providerThread: harness.providerThread,
-                  now: yield* DateTime.now,
-                  attemptId: RunAttemptId.make("attempt-cached-managed-policy"),
-                  text: "Run git status.",
-                  attachments: [],
-                  runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
-                    runtimeMode: "full-access",
-                    interactionMode: "default",
-                    cwd,
+    it.effect(
+      "never reads the cached managed policy in Claude's home, but honors launch policy",
+      () =>
+        Effect.gen(function* () {
+          const fileSystem = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-remote-" });
+          const cwd = yield* fileSystem.makeTempDirectoryScoped({
+            prefix: "t3-claude-remote-cwd-",
+          });
+          const remoteFile = path.join(home, "remote-settings.json");
+          const sdk = yield* Effect.promise(() =>
+            vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
+          );
+          vi.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
+          const openWith = (launchArgs: string) =>
+            Effect.scoped(
+              Effect.gen(function* () {
+                const harness = yield* makeWakeHarnessWithOptions({
+                  settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: home, launchArgs },
+                });
+                yield* harness.runtime.startTurn(
+                  makeClaudeTestTurnInput({
+                    threadId: harness.threadId,
+                    providerThread: harness.providerThread,
+                    now: yield* DateTime.now,
+                    attemptId: RunAttemptId.make("attempt-cached-managed-policy"),
+                    text: "Run git status.",
+                    attachments: [],
+                    runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+                      runtimeMode: "full-access",
+                      interactionMode: "default",
+                      cwd,
+                    }),
                   }),
-                }),
-              );
-              return harness.getOpenedOptions()!;
+                );
+                return harness.getOpenedOptions()!;
+              }),
+            );
+          // Claude itself still enforces the cached policy when it starts; Orbicient does not read it.
+          yield* fileSystem.writeFileString(
+            remoteFile,
+            JSON.stringify({
+              permissions: { disableBypassPermissionsMode: "disable" },
+              disableAutoMode: "disable",
+              managedSourcesBehavior: "merge",
             }),
           );
-        const open = openWith("");
-        yield* fileSystem.writeFileString(
-          remoteFile,
-          JSON.stringify({
-            permissions: { disableBypassPermissionsMode: "disable" },
-            disableAutoMode: "disable",
-            managedSourcesBehavior: "merge",
-          }),
-        );
-        const restricted = yield* open;
-        assert.equal(restricted.permissionMode, "default");
-        assert.isUndefined(restricted.allowDangerouslySkipPermissions);
-        yield* fileSystem.writeFileString(
-          remoteFile,
-          JSON.stringify({
-            permissions: { disableBypassPermissionsMode: false, disableAutoMode: false },
-            disableAutoMode: false,
-            managedSourcesBehavior: "merge",
-          }),
-        );
-        const unrestricted = yield* open;
-        assert.equal(unrestricted.permissionMode, "bypassPermissions");
-        assert.equal(unrestricted.allowDangerouslySkipPermissions, true);
-        yield* fileSystem.writeFileString(
-          remoteFile,
-          JSON.stringify({
-            permissions: { disableBypassPermissionsMode: "disable", disableAutoMode: "disable" },
-            disableAutoMode: false,
-          }),
-        );
-        const mixed = yield* open;
-        assert.equal(mixed.permissionMode, "default");
-        assert.isUndefined(mixed.allowDangerouslySkipPermissions);
-        yield* fileSystem.writeFileString(
-          remoteFile,
-          JSON.stringify({ permissions: { disableBypassPermissionsMode: true } }),
-        );
-        assert.equal((yield* open).permissionMode, "auto");
-        yield* fileSystem.remove(remoteFile);
-        assert.equal((yield* open).permissionMode, "bypassPermissions");
-        const launchRestricted = yield* openWith(
-          `--settings '{"permissions":{"disableBypassPermissionsMode":"disable"}}'`,
-        );
-        assert.equal(launchRestricted.permissionMode, "auto");
-        assert.isUndefined(launchRestricted.allowDangerouslySkipPermissions);
-        yield* fileSystem.writeFileString(remoteFile, "{ invalid json");
-        assert.equal((yield* open).permissionMode, "auto");
-        yield* fileSystem.remove(remoteFile);
-        yield* fileSystem.makeDirectory(remoteFile);
-        assert.equal((yield* open).permissionMode, "auto");
-      }).pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            IdAllocator.layer,
-            McpProviderSessions.layer,
-            NodeServices.layer,
-            NodeCrypto.layer,
+          const unread = yield* openWith("");
+          assert.equal(unread.permissionMode, "bypassPermissions");
+          assert.equal(unread.allowDangerouslySkipPermissions, true);
+          const launchRestricted = yield* openWith(
+            `--settings '{"permissions":{"disableBypassPermissionsMode":"disable"}}'`,
+          );
+          assert.equal(launchRestricted.permissionMode, "auto");
+          assert.isUndefined(launchRestricted.allowDangerouslySkipPermissions);
+        }).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              IdAllocator.layer,
+              McpProviderSessions.layer,
+              NodeServices.layer,
+              NodeCrypto.layer,
+            ),
           ),
         ),
-      ),
     );
 
     it.effect("drops false bypass switches from --settings before they reach the SDK", () =>
@@ -5597,7 +5502,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           }
           const availability = yield* ClaudeAdapterV2.resolveClaudeModeAvailability({
             settings: DEFAULT_CLAUDE_SETTINGS,
-            homePath: home,
             customHome: true,
             cwd,
             fileSystem,
@@ -5608,8 +5512,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         assert.deepEqual(yield* disabledBy(null), [false, undefined]);
         assert.deepEqual(yield* disabledBy("project"), [true, "project-settings"]);
         assert.deepEqual(yield* disabledBy("local"), [true, "project-settings"]);
-        assert.deepEqual(yield* disabledBy("home"), [true, "user-settings"]);
-        assert.deepEqual(yield* disabledBy("remote"), [true, "managed-settings"]);
+        // Claude's home folder is never read, including its cached managed policy.
+        assert.deepEqual(yield* disabledBy("home"), [false, undefined]);
+        assert.deepEqual(yield* disabledBy("remote"), [false, undefined]);
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
     );
 
@@ -5632,6 +5537,11 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             provenance: {},
             sources: [],
           }));
+        // A query's open also resolves the project's settings; only the policy asks for the user tier.
+        const policyResolves = () =>
+          resolveSettings.mock.calls.filter(([options]) =>
+            options?.settingSources?.includes("user"),
+          ).length;
         const harness = yield* makeWakeHarnessWithOptions({
           close: Queue.shutdown,
           freshQueueOnReopen: true,
@@ -5682,7 +5592,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         assert.equal(harness.getOpenedOptions()?.permissionMode, "auto");
         yield* finish;
         assert.equal(notices().length, 0);
-        assert.equal(resolveSettings.mock.calls.length, 0);
+        assert.equal(policyResolves(), 0);
 
         yield* start("/restricted");
         const openedOptions = harness.getOpenedOptions()!;
@@ -5735,13 +5645,13 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         yield* start("/restricted");
         assert.strictEqual(harness.getOpenedOptions(), openedOptions);
         assert.deepEqual(harness.permissionModeChanges, ["auto"]);
-        assert.equal(resolveSettings.mock.calls.length, 1);
+        assert.equal(policyResolves(), 1);
         yield* finish;
 
         yield* start("/restricted-worktree");
         assert.equal(harness.getOpenedOptions()?.permissionMode, "default");
         assert.isUndefined(harness.getOpenedOptions()?.allowDangerouslySkipPermissions);
-        assert.equal(resolveSettings.mock.calls.length, 2);
+        assert.equal(policyResolves(), 2);
         yield* finish;
 
         yield* start("/unrestricted");
@@ -5840,7 +5750,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           ["auto"],
           "A CLI policy downgrade must not be restored to bypass on the next turn",
         );
-        assert.equal(resolveSettings.mock.calls.length, 3);
+        assert.equal(policyResolves(), 3);
         yield* harness.offerAndWait(
           claudeSdkFrame({
             type: "system",
@@ -5906,63 +5816,59 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       ),
     );
 
-    // regression: #21806 bypass policy reads the custom home and project, never ambient ~/.claude
-    it.effect(
-      "combines a normalized custom home with project policy without reading the ambient user tier",
-      () =>
-        Effect.gen(function* () {
-          const fileSystem = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const home = yield* fileSystem.makeTempDirectoryScoped({
-            prefix: "t3-claude-policy-home-",
-          });
-          yield* fileSystem.makeDirectory(path.join(home, "profile"));
-          yield* fileSystem.writeFileString(
-            path.join(home, "profile", "settings.json"),
-            `{
+    // regression: #21806 bypass policy never reads ambient ~/.claude; a custom home is not read either
+    it.effect("takes a custom home's policy from the project alone, reading neither home", () =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "t3-claude-policy-home-",
+        });
+        yield* fileSystem.makeDirectory(path.join(home, "profile"));
+        yield* fileSystem.writeFileString(
+          path.join(home, "profile", "settings.json"),
+          `{
           // Claude accepts comments and trailing commas.
           "permissions": { "disableBypassPermissionsMode": "disable", },
         }`,
-          );
-          const resolveSettings = vi.mocked(ClaudeSdk.resolveSettings).mockResolvedValue({
-            effective: { disableAutoMode: "disable" },
-            provenance: {},
-            sources: [{ source: "project", settings: { disableAutoMode: "disable" } }],
-          });
-          const harness = yield* makeWakeHarnessWithOptions({
-            settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: " ~/profile " },
-          }).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
-          yield* harness.runtime.startTurn(
-            makeClaudeTestTurnInput({
-              threadId: harness.threadId,
-              providerThread: harness.providerThread,
-              now: yield* DateTime.now,
-              attemptId: RunAttemptId.make("attempt-custom-home"),
-              text: "Run git status.",
-              attachments: [],
-            }),
-          );
-          assert.equal(harness.getOpenedOptions()?.permissionMode, "default");
-          assert.isUndefined(harness.getOpenedOptions()?.allowDangerouslySkipPermissions);
-          assert.deepEqual(resolveSettings.mock.calls[0]?.[0]?.settingSources, [
-            "project",
-            "local",
-          ]);
-        }).pipe(
-          Effect.provide(
-            Layer.mergeAll(
-              IdAllocator.layer,
-              McpProviderSessions.layer,
-              NodeServices.layer,
-              NodeCrypto.layer,
-            ),
+        );
+        const resolveSettings = vi.mocked(ClaudeSdk.resolveSettings).mockResolvedValue({
+          effective: { disableAutoMode: "disable" },
+          provenance: {},
+          sources: [{ source: "project", settings: { disableAutoMode: "disable" } }],
+        });
+        const harness = yield* makeWakeHarnessWithOptions({
+          settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: " ~/profile " },
+        }).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
+        yield* harness.runtime.startTurn(
+          makeClaudeTestTurnInput({
+            threadId: harness.threadId,
+            providerThread: harness.providerThread,
+            now: yield* DateTime.now,
+            attemptId: RunAttemptId.make("attempt-custom-home"),
+            text: "Run git status.",
+            attachments: [],
+          }),
+        );
+        // The home's bypass restriction stays unread; only the project's auto restriction applies.
+        assert.equal(harness.getOpenedOptions()?.permissionMode, "bypassPermissions");
+        assert.equal(harness.getOpenedOptions()?.allowDangerouslySkipPermissions, true);
+        assert.deepEqual(resolveSettings.mock.calls[0]?.[0]?.settingSources, ["project", "local"]);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
           ),
         ),
+      ),
     );
 
     // regression: #21806 only a missing custom settings file is benign; bad policy fails
     it.effect(
-      "distinguishes missing custom settings from unreadable, malformed, or unresolved policy",
+      "ignores a custom home's settings file and downgrades only a turn whose policy is unresolved",
       () =>
         Effect.gen(function* () {
           const fileSystem = yield* FileSystem.FileSystem;
@@ -5990,21 +5896,25 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             }),
           );
           assert.equal((yield* open).permissionMode, "bypassPermissions");
+          // The custom home's file is never read, so an unreadable or malformed one changes nothing.
           yield* fileSystem.makeDirectory(settingsFile);
-          const unreadable = yield* open;
-          assert.equal(unreadable.permissionMode, "auto");
-          assert.isUndefined(unreadable.allowDangerouslySkipPermissions);
+          assert.equal((yield* open).permissionMode, "bypassPermissions");
           yield* fileSystem.remove(settingsFile, { recursive: true });
           yield* fileSystem.writeFileString(settingsFile, "{ invalid json");
-          assert.equal((yield* open).permissionMode, "auto");
+          assert.equal((yield* open).permissionMode, "bypassPermissions");
           yield* fileSystem.remove(settingsFile);
           const resolveSettings = vi
             .mocked(ClaudeSdk.resolveSettings)
             .mockClear()
             .mockRejectedValueOnce(new Error("Cannot resolve managed settings"))
             .mockResolvedValue({ effective: {}, provenance: {}, sources: [] });
+          // A query's open also resolves the project's settings; only the policy asks for the user tier.
+          const policyResolves = () =>
+            resolveSettings.mock.calls.filter(([options]) =>
+              options?.settingSources?.includes("user"),
+            );
           const harness = yield* makeWakeHarnessWithOptions({
-            settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: home },
+            settings: DEFAULT_CLAUDE_SETTINGS,
             close: Queue.shutdown,
             freshQueueOnReopen: true,
           });
@@ -6028,17 +5938,14 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             );
             if (ordinal === 1) assert.isUndefined(options.allowDangerouslySkipPermissions);
             else assert.equal(options.allowDangerouslySkipPermissions, true);
-            assert.equal(resolveSettings.mock.calls.length, ordinal);
+            assert.equal(policyResolves().length, ordinal);
             yield* harness.offerAndWait(
               makeResultFrame({ uuid: `settings-recovery-result-${ordinal}`, result: "Done." }),
             );
             assert.equal((yield* Queue.take(harness.terminalReceipts)).status, "completed");
           }
           assert.equal(harness.offeredMessages.length, 2);
-          assert.equal(
-            resolveSettings.mock.calls[0]?.[0]?.cwd,
-            resolveSettings.mock.calls[1]?.[0]?.cwd,
-          );
+          assert.equal(policyResolves()[0]?.[0]?.cwd, policyResolves()[1]?.[0]?.cwd);
         }).pipe(
           Effect.provide(
             Layer.mergeAll(
@@ -6051,10 +5958,14 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         ),
     );
 
-    it.effect("pins tool search on when the user's Claude settings choose auto", () =>
+    it.effect("pins tool search on when the workspace's Claude settings choose auto", () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
+        const sdk = yield* Effect.promise(() =>
+          vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
+        );
+        vi.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
         const home = yield* fileSystem.makeTempDirectoryScoped({
           prefix: "t3-claude-tool-search-",
         });
@@ -6089,7 +6000,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
               return typeof settings === "object" ? settings.env?.ENABLE_TOOL_SEARCH : undefined;
             }),
           );
-        assert.equal(yield* openedToolSearch('{"env":{"ENABLE_TOOL_SEARCH":"auto"}}'), "true");
+        // Claude's home settings file is never read.
+        assert.isUndefined(yield* openedToolSearch('{"env":{"ENABLE_TOOL_SEARCH":"auto"}}'));
         assert.isUndefined(yield* openedToolSearch('{"env":{"ENABLE_TOOL_SEARCH":"false"}}'));
         assert.isUndefined(yield* openedToolSearch("{}"));
         // --settings beats local, project, and user settings.
@@ -6598,142 +6510,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       ),
     ),
   );
-
-  it.effect("carries earlier user-only skill instructions on sends with attachments", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skill-dispatch-" });
-      for (const [name, userOnly] of [
-        ["interrogate", true],
-        ["implement", true],
-        ["review", false],
-      ] as const) {
-        const directory = path.join(homePath, "skills", name);
-        yield* fs.makeDirectory(directory, { recursive: true });
-        yield* fs.writeFileString(
-          path.join(directory, "SKILL.md"),
-          `---\nname: ${name}\ndisable-model-invocation: ${userOnly}\n---\nFollow the ${name} instructions.\n`,
-        );
-      }
-      const harness = yield* makeWakeHarnessWithOptions({
-        settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath },
-      });
-      const attachment = ChatFileAttachment.make({
-        type: "file",
-        id: ChatAttachmentId.make("skill-dispatch-12345678-1234-1234-1234-123456789abc"),
-        name: "requirements.pdf",
-        mimeType: "application/pdf",
-        sizeBytes: 4,
-      });
-      const input = makeClaudeTestTurnInput({
-        threadId: harness.threadId,
-        providerThread: harness.providerThread,
-        now: yield* DateTime.now,
-        attemptId: RunAttemptId.make("skill-dispatch"),
-        text: "$interrogate then $review then $implement the fixes",
-        attachments: [attachment],
-        runtimePolicy: { ...CLAUDE_TEST_RUNTIME_POLICY, cwd: homePath },
-      });
-      yield* harness.runtime.startTurn(input);
-
-      const attachmentNote = `\n\n[Attached file "requirements.pdf" is saved at: ${path.join(harness.attachmentsDir, attachmentRelativePath(attachment)!)}]`;
-      assert.deepEqual(harness.offeredMessages[0]?.message.content, [
-        {
-          type: "text",
-          text: `Ultrathink:\n/interrogate [The user invoked this skill. Follow the instructions at: ${path.join(homePath, "skills", "interrogate", "SKILL.md")}] then /review then /implement the fixes${attachmentNote}`,
-        },
-        { type: "text", text: `/implement the fixes${attachmentNote}` },
-      ]);
-    }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
-        ),
-      ),
-    ),
-  );
-
-  // regression: #48542 Claude Code holds a steer's `/skill` block until the turn ends
-  it.effect("declines a steer that names an installed skill so it runs as the next turn", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skill-steer-" });
-      const directory = path.join(homePath, "skills", "full-send");
-      yield* fs.makeDirectory(directory, { recursive: true });
-      yield* fs.writeFileString(
-        path.join(directory, "SKILL.md"),
-        "---\nname: full-send\n---\nShip it.\n",
-      );
-      const harness = yield* makeWakeHarnessWithOptions({
-        settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath },
-      });
-      const input = makeClaudeTestTurnInput({
-        threadId: harness.threadId,
-        providerThread: harness.providerThread,
-        now: yield* DateTime.now,
-        attemptId: RunAttemptId.make("skill-steer"),
-        text: "Start the long task.",
-        attachments: [],
-        runtimePolicy: { ...CLAUDE_TEST_RUNTIME_POLICY, cwd: homePath },
-      });
-      yield* harness.runtime.startTurn(input);
-      const idAllocator = yield* IdAllocator.IdAllocatorV2;
-      const steer = (messageId: string, text: string) =>
-        harness.runtime.steerTurn({
-          threadId: harness.threadId,
-          runId: input.runId,
-          providerThread: harness.providerThread,
-          providerTurnId: idAllocator.derive.providerTurn({
-            driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
-            nativeTurnId: `turn:${input.attemptId}`,
-          }),
-          message: {
-            createdBy: "user",
-            creationSource: "web",
-            messageId: MessageId.make(messageId),
-            text,
-            attachments: [],
-          },
-        });
-
-      const declined = yield* steer("skill-steer", "then fix it with $full-send . Ask it").pipe(
-        Effect.flip,
-      );
-      assert.equal(declined._tag, "ProviderAdapterSteerDeclinedError");
-      assert.lengthOf(harness.offeredMessages, 1);
-
-      yield* steer("plain-steer", "also check $HOME/cache and $unknown-skill");
-      assert.equal(harness.offeredMessages[1]?.priority, "next");
-    }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
-        ),
-      ),
-    ),
-  );
-
-  // regression: #29750 Claude sets a goal only from a prompt that opens with /goal
-  it("keeps a /goal that mentions a skill as one native goal command", () => {
-    const message = ClaudeAdapterV2.makeClaudeUserMessage({
-      text: "/goal fix all the gaps.\ndecompile target.ipa into ./target/\n$review",
-      skills: new Map([["review", { path: "/home/me/.claude/skills/review/SKILL.md" }]]),
-    });
-    const content = message.message.content;
-    assert.isString(content);
-    assert.match(
-      content as string,
-      /^\/goal fix all the gaps\.\ndecompile target\.ipa into \.\/target\/\n/,
-    );
-  });
 
   // regression: #15708 Stop must not silently drop a steer Claude queued behind a foreground task
   it.effect.each([
@@ -7271,55 +7047,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       );
     }).pipe(
       Effect.scoped,
-      Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
-        ),
-      ),
-    ),
-  );
-
-  // regression: #34393 a provider switch replayed a $skill from the handoff history
-  it.effect("dispatches only skills from the user's text, not from inline handoff history", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skill-handoff-" });
-      const directory = path.join(homePath, "skills", "review");
-      yield* fs.makeDirectory(directory, { recursive: true });
-      yield* fs.writeFileString(
-        path.join(directory, "SKILL.md"),
-        "---\nname: review\n---\nFollow the review instructions.\n",
-      );
-      const harness = yield* makeWakeHarnessWithOptions({
-        settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath },
-      });
-      const history = "Context handoff:\n[Historical user; user_message]\n$review the diff";
-      const text = withInlineContext(history, "continue");
-      yield* harness.runtime.startTurn({
-        ...makeClaudeTestTurnInput({
-          threadId: harness.threadId,
-          providerThread: harness.providerThread,
-          now: yield* DateTime.now,
-          attemptId: RunAttemptId.make("skill-handoff"),
-          text,
-          attachments: [],
-          runtimePolicy: { ...CLAUDE_TEST_RUNTIME_POLICY, cwd: homePath },
-        }),
-        inlineContextLength: text.length - "continue".length,
-      });
-
-      const content = harness.offeredMessages[0]?.message.content;
-      const blocks =
-        typeof content === "string"
-          ? [content]
-          : (content ?? []).map((block) => (block.type === "text" ? block.text : ""));
-      assert.isFalse(blocks.some((text) => text.startsWith("/review")));
-      assert.include(blocks.join("\n"), "$review the diff");
-    }).pipe(
       Effect.provide(
         Layer.mergeAll(
           IdAllocator.layer,
@@ -11396,35 +11123,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     { status: 503, cooldown: "999999999999999999999999h", seconds: 0 },
     { status: 503, cooldown: "4m 6s", seconds: 0, errorType: "overloaded_error" },
     { status: 401, cooldown: "4m 6s", seconds: 0 },
-    { status: 429, cooldown: "1h2m3s", seconds: 3723, proxy: true, sdkResetSeconds: 60 },
-    { status: 429, cooldown: "1h2m3s", seconds: 7200, proxy: true, sdkResetSeconds: 7200 },
-    { status: 429, cooldown: "1h2m3s", seconds: 0, proxy: true, sdkResetSeconds: null },
-    {
-      status: 429,
-      cooldown: "nested 1h",
-      seconds: 0,
-      proxy: true,
-      result:
-        "API Error: Request rejected (429) · All credentials for model claude-opus-5-5 are cooling down (last error: rate_limit_error (reset after 1h))",
-    },
-    {
-      status: 429,
-      cooldown: "outer cooldown",
-      seconds: 60,
-      proxy: true,
-      result:
-        "API Error: Request rejected (429) · All credentials for model claude-opus-5-5 are cooling down (reset after 1m) (last error: All credentials for model upstream are cooling down (reset after 1h))",
-    },
-    {
-      status: 429,
-      cooldown: "untyped rejection",
-      seconds: 8777,
-      proxy: true,
-      sdkResetSeconds: null,
-      sdkLimitType: null,
-      result:
-        "API Error: Server is temporarily limiting requests (not your usage limit) · All credentials for model claude-opus-5-5 are cooling down (last error: rate_limit_error: This request would exceed your account's rate limit. Please try again later.) (reset after 2h26m17s)",
-    },
   ])("recovers wrapped gateway limits with status $status and cooldown $cooldown", (input) =>
     Effect.gen(function* () {
       const harness = yield* makeWakeHarness;
@@ -11440,37 +11138,13 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         }),
       );
       yield* Queue.offerAll(harness.sdkMessages, [
-        ...(input.sdkResetSeconds !== undefined
-          ? [
-              claudeSdkFrame({
-                type: "rate_limit_event",
-                rate_limit_info: {
-                  status: "rejected",
-                  ...(input.sdkLimitType === null
-                    ? { isUsingOverage: false }
-                    : { rateLimitType: "five_hour" }),
-                  ...(input.sdkResetSeconds === null
-                    ? {}
-                    : {
-                        resetsAt: DateTime.toEpochMillis(now) / 1000 + input.sdkResetSeconds,
-                      }),
-                },
-                uuid: "00000000-0000-4000-8000-000000000651",
-                session_id: WAKE_NATIVE_SESSION,
-              }),
-            ]
-          : []),
         makeAssistantErrorFrame({
           uuid: "00000000-0000-4000-8000-000000000652",
-          error: input.proxy ? "rate_limit" : "server_error",
+          error: "server_error",
         }),
         makeResultFrame({
           uuid: "00000000-0000-4000-8000-000000000653",
-          result:
-            input.result ??
-            (input.proxy
-              ? `API Error: Request rejected (429) · All credentials for model claude-opus-5-5 are cooling down (reset after ${input.cooldown}) (last error: rate_limit_error: Please try again later.)`
-              : `API Error: ${input.status} [claude/claude-opus-5-5] [429]: {"type":"error","error":{"type":"${input.errorType ?? "rate_limit_error"}","message":"Please try again later."}} (reset after ${input.cooldown}).`),
+          result: `API Error: ${input.status} [claude/claude-opus-5-5] [429]: {"type":"error","error":{"type":"${input.errorType ?? "rate_limit_error"}","message":"Please try again later."}} (reset after ${input.cooldown}).`,
           terminalReason: "api_error",
           isError: true,
           apiErrorStatus: input.status,
@@ -11479,10 +11153,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const terminal = yield* Queue.take(harness.terminalReceipts);
       assert.equal(terminal.status, "failed");
       if (terminal.status !== "failed") return;
-      assert.equal(
-        terminal.failure.class,
-        input.seconds > 0 || input.proxy ? "usage_limit" : "provider_error",
-      );
+      assert.equal(terminal.failure.class, input.seconds > 0 ? "usage_limit" : "provider_error");
       if (input.seconds > 0) {
         assert.equal(terminal.failure.retryable, true);
         assert.equal(
@@ -11492,7 +11163,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           ),
         );
       } else {
-        assert.equal(terminal.failure.resetAt, input.proxy ? null : undefined);
+        assert.equal(terminal.failure.resetAt, undefined);
       }
     }).pipe(
       Effect.provide(
@@ -11508,30 +11179,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
 
   it.effect.each([
     { cooldown: " (reset after 1h2m3s)", seconds: 3723 },
-    { cooldown: " (reset after 4m 6s) (last error: rate limited)", seconds: 246 },
-    {
-      cooldown:
-        " (last error: rate_limit_error: This request would exceed your account's rate limit. Please try again later.) (reset after 19h30m2s)",
-      seconds: 70202,
-    },
-    {
-      cooldown:
-        " (last error: All credentials for model upstream are cooling down (reset after 1h)) (reset after 1m)",
-      seconds: 60,
-    },
-    {
-      cooldown:
-        " via provider claude (last error: rate_limit_error: This request would exceed your account's rate limit. Please try again later.) (reset after 2h16m10s)",
-      seconds: 8170,
-    },
-    {
-      cooldown: " via provider claude (reset after 4m 6s) (last error: rate limited)",
-      seconds: 246,
-    },
-    {
-      cooldown: " (last error: Request rejected (429) (reset after 1h) (last error: rate limited))",
-      seconds: 0,
-    },
+    { cooldown: " (reset after 4m 6s)", seconds: 246 },
     { cooldown: "", seconds: 0 },
   ])("keeps a gateway's reset on a direct 429 with cooldown '$cooldown'", (input) =>
     Effect.gen(function* () {
@@ -11548,7 +11196,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         }),
       );
       // An API-key session reports a gateway 429 only as text, with no rate_limit_info.
-      const result = `API Error: Request rejected (429) · All credentials for model claude-opus-5-5 are cooling down${input.cooldown}`;
+      const result = `API Error: Request rejected (429)${input.cooldown}`;
       yield* Queue.offerAll(harness.sdkMessages, [
         makeAssistantErrorFrame({
           uuid: "00000000-0000-4000-8000-000000000654",
@@ -12374,92 +12022,88 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
+      projectSettings: '{"autoCompactWindow":500000}',
       threshold: 467_000,
     },
     {
       autoCompactWindow: "300000",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
+      projectSettings: '{"autoCompactWindow":500000}',
       threshold: 267_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
       projectSettings: '{"autoCompactWindow":400000}',
       threshold: 367_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings:
+      projectSettings:
         '{"autoCompactWindow":500000,"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":450000}}}',
       threshold: 417_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
       projectSettings: '{"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":"auto"}}}',
       threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
+      projectSettings: '{"autoCompactWindow":500000}',
       launchArgs: `--settings '{"autoCompactWindow":350000}'`,
       threshold: 317_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":"invalid"}',
+      projectSettings: '{"autoCompactWindow":"invalid"}',
       threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000,}',
+      projectSettings: '{"autoCompactWindow":500000,}',
       threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{/* invalid */ "autoCompactWindow":500000}',
+      projectSettings: '{/* invalid */ "autoCompactWindow":500000}',
       threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000,"modelSettings":null}',
+      projectSettings: '{"autoCompactWindow":500000,"modelSettings":null}',
       threshold: 467_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
       projectSettings: '{"autoCompactWindow":"auto"}',
-      threshold: 467_000,
+      threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
       projectSettings: '{"autoCompactWindow":50000}',
-      threshold: 467_000,
+      threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings:
+      projectSettings:
         '{"autoCompactWindow":500000,"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":50000}}}',
       threshold: 467_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"env":{"CLAUDE_CODE_AUTO_COMPACT_WINDOW":"300000"}}',
+      projectSettings: '{"env":{"CLAUDE_CODE_AUTO_COMPACT_WINDOW":"300000"}}',
       threshold: 267_000,
     },
     {
@@ -12471,7 +12115,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":400000,"autoCompactEnabled":false}',
+      projectSettings: '{"autoCompactWindow":400000,"autoCompactEnabled":false}',
       threshold: undefined,
     },
     {
@@ -12482,23 +12126,16 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     },
   ])(
     "ignores stale snapshots after compaction and reports threshold $autoCompactWindow for $model",
-    ({
-      autoCompactWindow,
-      model,
-      threshold,
-      userSettings,
-      projectSettings,
-      launchArgs,
-      environment,
-    }) =>
+    ({ autoCompactWindow, model, threshold, projectSettings, launchArgs, environment }) =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
+        const sdk = yield* Effect.promise(() =>
+          vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
+        );
+        vi.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
         const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-compact-" });
         const project = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-compact-" });
-        if (userSettings !== undefined) {
-          yield* fileSystem.writeFileString(path.join(home, "settings.json"), userSettings);
-        }
         if (projectSettings !== undefined) {
           yield* fileSystem.makeDirectory(path.join(project, ".claude"));
           yield* fileSystem.writeFileString(
@@ -12662,6 +12299,10 @@ describe("ClaudeAdapterV2 background wake turns", () => {
 
   it.effect("reports the settings directory of a reused Claude query", () =>
     Effect.gen(function* () {
+      const sdk = yield* Effect.promise(() =>
+        vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
+      );
+      vi.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-home-" });
@@ -20435,7 +20076,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           makeResultFrame({
             uuid: "00000000-0000-4000-8000-000000000635",
             result:
-              'API Error: 503 [cpa/claude-opus-5-5] [429]: {"type":"error","error":{"type":"rate_limit_error","message":"All credentials are cooling down"}} (reset after 2h54m21s)',
+              'API Error: 503 [claude/claude-opus-5-5] [429]: {"type":"error","error":{"type":"rate_limit_error","message":"Please try again later."}} (reset after 2h54m21s)',
             isError: true,
             apiErrorStatus: 503,
             terminalReason: "api_error",

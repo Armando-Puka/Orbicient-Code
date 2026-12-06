@@ -39,7 +39,7 @@ Your agents run wherever the T3 Code server runs (desktop, server, or VPS). Run 
 
 ## How do I use T3 Code on my phone?
 
-Install the [iOS](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Android](https://play.google.com/store/apps/details?id=com.t3tools.t3code) app and connect it to your computer with T3 Connect or a pairing link. The phone is a remote control—your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
+There is no published phone app yet; [build it from source](../../apps/mobile/README.md) and connect it to your computer with a pairing link. The phone is a remote control—your host computer runs the agents and must stay on. See [Remote access](./remote-access.md).
 
 ## Why does T3 Connect keep disconnecting?
 
@@ -51,7 +51,7 @@ No. T3 Code stays within the TOS of Claude Code, Codex, Google Antigravity, Grok
 
 ## Can I add a bunch of accounts for one provider?
 
-T3 Code intentionally does not include an automatic multi-account switcher to avoid risking provider TOS bans. Adding a separate work/personal account is supported ([Codex](./providers-codex.md#use-multiple-accounts), [Claude](./providers-claude.md#multiple-accounts-and-presets)). For larger pools managed externally (e.g. via [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)), T3 Code can display pooled limits under Usage ([Connect a hub](./usage.md#connect-a-cliproxyapi-hub)).
+T3 Code intentionally does not include an automatic multi-account switcher to avoid risking provider TOS bans. Adding a separate work/personal account is supported ([Codex](./providers-codex.md#use-multiple-accounts), [Claude](./providers-claude.md#multiple-accounts-and-presets)).
 
 ## Can I use an API key or OpenRouter instead of a subscription?
 
@@ -65,7 +65,7 @@ No. T3 Code focuses on frontier coding agents.
 
 No. Code and prompts go directly from your machine to your chosen provider. With T3 Connect, traffic travels over a Cloudflare tunnel (`cloudflared` on your machine); T3's relay coordinates the link without proxying your HTTP/WebSocket sessions.
 
-T3 Code sends basic product usage events (provider, model, token totals—no prompts or file contents). Disable with `T3CODE_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1`. See [Product usage data](./telemetry.md).
+T3 Code sends no telemetry. See [Telemetry and diagnostics](./telemetry.md).
 
 ## Worktrees are eating my disk. How do I clean them up?
 

@@ -64,12 +64,29 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
     assert.notInclude(paths, "backgroundActivity.overrides");
     assert.notInclude(paths, "projectSettingsOverrides");
     assert.notInclude(paths, "compactIdleThreads");
-    assert.notOk(paths.some((path) => path.startsWith("observability")));
+    assert.notInclude(paths, "githubStarPromptDismissed");
     for (const [path, value] of listed) {
       if (value === undefined) continue;
       const managed = ManagedSettings.makeManagedSettings({ [path]: { value, locked: false } });
       assert.equal(managed._tag, "Valid", path);
     }
+  });
+
+  it("drops usage sources of a removed kind from managed settings", () => {
+    const http = { kind: "http", label: "Team quota", url: "https://quota.example.com" };
+    const hub = { kind: "cliproxy", label: "Hub", url: "http://127.0.0.1:8317" };
+    assert.deepStrictEqual(
+      ManagedSettings.makeManagedSettings({
+        usageLimitSources: { value: { team: http, hub }, locked: true },
+      }),
+      ManagedSettings.makeManagedSettings({
+        usageLimitSources: { value: { team: http }, locked: true },
+      }),
+    );
+    const single = ManagedSettings.makeManagedSettings({
+      "usageLimitSources.hub": { value: hub, locked: true },
+    });
+    assert.equal(single._tag, "Valid");
   });
 
   it.effect("tells clients which capabilities the policy switches off", () =>
@@ -81,14 +98,52 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
           limits: { webhookTasks: false, telemetry: true, previewTunnel: false },
         }),
       );
+      // The inert telemetry limit still loads but is not summarized for clients.
       assert.deepEqual(policy.summary?.limits, {
         webhookTasks: false,
-        telemetry: true,
         previewTunnel: false,
       });
       assert.equal(ManagedPolicy.deniedBy(policy, "webhookTasks"), "Example Corp");
       assert.equal(ManagedPolicy.deniedBy(policy, "previewTunnel"), "Example Corp");
-      assert.isUndefined(ManagedPolicy.deniedBy(policy, "telemetry"));
+    }),
+  );
+
+  it.effect("loads a policy naming limits and settings that were removed, and ignores them", () =>
+    Effect.gen(function* () {
+      const policy = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          settings: {
+            agentFeedback: { value: { mode: "auto" }, locked: false },
+            "agentFeedback.mode": { value: "auto", locked: true },
+            usageHistoryRetentionDays: { value: 30, locked: false },
+            usagePriceOverrides: {
+              value: { "gpt-5.4": { inputCostPerMillionTokens: 1, outputCostPerMillionTokens: 2 } },
+              locked: true,
+            },
+            usageModelAliases: { value: { "gpt-5.4-mini": "gpt-5.4" }, locked: true },
+            usageModelFilter: { value: { exclude: [] }, locked: true },
+            githubStarPromptDismissed: { value: true, locked: true },
+            "providerInstances.codex": {
+              value: { driver: "codex", enabled: true, usageAccess: "denied" },
+              locked: true,
+            },
+          },
+          limits: { browserCookieImport: false, telemetry: false, webhookTasks: false },
+        }),
+      );
+      assert.deepEqual(policy.summary, {
+        organization: "Example Corp",
+        lockedSettings: ["providerInstances.codex"],
+        limits: { webhookTasks: false },
+      });
+      assert.deepEqual(policy.settings.defaults, DEFAULT_SERVER_SETTINGS);
+      const locked = policy.settings.applyLocks(DEFAULT_SERVER_SETTINGS);
+      assert.deepEqual(locked.providerInstances[ProviderInstanceId.make("codex")], {
+        driver: ProviderDriverKind.make("codex"),
+        enabled: true,
+      });
     }),
   );
 
@@ -165,11 +220,6 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
               },
             },
           }),
-          // Startup reads OTLP endpoints before the policy, and environment variables outrank them.
-          JSON.stringify({
-            ...base,
-            settings: { "observability.otlpTracesUrl": { value: "", locked: true } },
-          }),
         ],
         (contents) =>
           loadFrom(contents).pipe(
@@ -177,7 +227,7 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
             Effect.map((error) => error.reason),
           ),
       );
-      assert.lengthOf(reasons, 14);
+      assert.lengthOf(reasons, 13);
       assert.include(reasons[3], "storageCleanup.logsAfterDayz");
       assert.include(reasons[6], "adds entries users could not remove");
       assert.include(reasons[7], "adds entries users could not remove");
@@ -186,7 +236,6 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
       assert.include(reasons[10], 'lock "worktreeCleanup" too');
       assert.include(reasons[11], 'lock "providerInstances.codex" as a whole');
       assert.include(reasons[12], "holds a credential");
-      assert.include(reasons[13], "a policy cannot override");
     }),
   );
 
@@ -336,7 +385,7 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
         });
         assert.includeMembers(
           [...(codexHome.summary?.limits?.providers?.lockedInstanceFields?.[codex] ?? [])],
-          ["config.homePath", "config.shadowHomePath"],
+          ["config.homePath"],
         );
         // A server URL makes OpenCode skip the local launch a pin sets, so the pin owns it too.
         const opencode = ProviderDriverKind.make("opencode");

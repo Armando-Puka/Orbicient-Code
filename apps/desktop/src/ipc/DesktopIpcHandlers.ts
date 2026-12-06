@@ -45,7 +45,6 @@ import {
   getDatabaseMigrationProgress,
   getLocalEnvironmentBootstraps,
   getLocalEnvironmentBearerToken,
-  installRelayTelemetryEnabled,
   getSystemLocale,
   getPreferredSystemLanguages,
   getPrimaryPasteEnabled,
@@ -53,8 +52,6 @@ import {
   openExternal,
   readMedia,
   restartAudioService,
-  openSystemSettings,
-  checkSystemPermission,
   pasteAsText,
   probeRemoteEditors,
   revealWindow,
@@ -83,10 +80,6 @@ import {
 import * as PreviewIpc from "./methods/preview.ts";
 import * as AppActivationIpc from "./methods/appActivation.ts";
 import * as WebLinksIpc from "./methods/webLinks.ts";
-import {
-  completeLegacyLocalStorage,
-  takeLegacyLocalStorage,
-} from "./methods/legacyLocalStorage.ts";
 import { getWslState, setWslBackendEnabled, setWslDistro, setWslOnly } from "./methods/wsl.ts";
 import {
   getCliCommandState,
@@ -104,11 +97,8 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(AppActivationIpc.complete);
   yield* ipc.handle(WebLinksIpc.setReady);
 
-  yield* ipc.handleSync(takeLegacyLocalStorage);
-  yield* ipc.handle(completeLegacyLocalStorage);
   yield* ipc.handleSync(getAppBranding);
   yield* ipc.handle(getDatabaseMigrationProgress);
-  yield* installRelayTelemetryEnabled();
   yield* ipc.handleSync(getSystemLocale);
   yield* ipc.handleSync(getPreferredSystemLanguages);
   yield* ipc.handleSync(getPrimaryPasteEnabled);
@@ -168,8 +158,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(readMedia);
   yield* ipc.handle(receiveProviderAuthCallback);
   yield* ipc.handle(cancelProviderAuthCallback);
-  yield* ipc.handle(openSystemSettings);
-  yield* ipc.handle(checkSystemPermission);
   yield* ipc.handle(appleSpeechAvailable);
   yield* ipc.handle(appleSpeechPrepare);
   yield* ipc.handle(appleSpeechTranscribe);
@@ -193,6 +181,4 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
       Effect.Services<ReturnType<(typeof PreviewIpc.methods)[number]["handler"]>>
     >(previewMethod);
   }
-  yield* ipc.handle(PreviewIpc.listBrowserImportSources);
-  yield* ipc.handle(PreviewIpc.importBrowserCookies);
 });

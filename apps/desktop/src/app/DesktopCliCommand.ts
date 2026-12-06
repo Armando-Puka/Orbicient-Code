@@ -238,9 +238,8 @@ export const make = Effect.gen(function* () {
 
   const state: DesktopCliCommand["Service"]["state"] = Effect.gen(function* () {
     if (!environment.isPackaged) {
-      return { supported: false, installedPath: null, onPath: false, launcherPath: null } as const;
+      return { supported: false, installedPath: null, onPath: false } as const;
     }
-    const launcherPath = (yield* exists(launcher)) ? launcher : null;
     const found = yield* installedAt;
     // Our link into another T3 home is not this app's command; Install updates it in place.
     const installed =
@@ -268,20 +267,12 @@ export const make = Effect.gen(function* () {
       supported: true,
       installedPath: Option.getOrNull(installed),
       onPath,
-      launcherPath,
       ...shadow,
       ...(setup === undefined
         ? {}
         : { pathSetup: { file: setup.file, added: yield* hasLine(setup) } }),
     };
-  }).pipe(
-    Effect.orElseSucceed(() => ({
-      supported: false,
-      installedPath: null,
-      onPath: false,
-      launcherPath: null,
-    })),
-  );
+  }).pipe(Effect.orElseSucceed(() => ({ supported: false, installedPath: null, onPath: false })));
 
   const ensureLauncher = DesktopCliShim.install.pipe(
     Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),

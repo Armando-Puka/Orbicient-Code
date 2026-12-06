@@ -60,7 +60,6 @@ const testState = vi.hoisted(() => {
     setDraftThreadContext: vi.fn(),
     setLogicalProjectDraftThreadId: vi.fn(),
     setModelSelection: vi.fn(),
-    setPrompt: vi.fn(),
   };
 
   return {
@@ -131,7 +130,6 @@ const testState = vi.hoisted(() => {
       router.navigate.mockClear();
       draftStore.setDraftThreadContext.mockClear();
       draftStore.setLogicalProjectDraftThreadId.mockClear();
-      draftStore.setPrompt.mockClear();
       draftStore.applyStickyState.mockClear();
       draftStore.setModelSelection.mockClear();
       projectFileRead = new Promise<ProjectFile>((resolve) => {
@@ -376,41 +374,9 @@ describe.each([
 
     expect(testState.draftStore.setDraftThreadContext).not.toHaveBeenCalled();
   });
-
-  it("sets the prompt before the draft shows", async () => {
-    testState.reset(draft);
-    const opened = await useNewThreadHandler()(
-      { environmentId: "environment-ssh", projectId: "project-remote" } as never,
-      { prompt: "Read the playbook. " },
-    );
-
-    expect(testState.draftStore.setPrompt).toHaveBeenCalledWith(
-      opened?.draftId,
-      "Read the playbook. ",
-    );
-    expect(testState.draftStore.setPrompt.mock.invocationCallOrder[0]).toBeLessThan(
-      testState.router.navigate.mock.invocationCallOrder[0] ?? 0,
-    );
-  });
 });
 
 describe("useNewThreadHandler", () => {
-  it("seeds the prompt into the empty draft that is already open", async () => {
-    testState.reset(null);
-    testState.openEmptyDraft("draft-open");
-
-    const opened = await useNewThreadHandler()(
-      { environmentId: "environment-ssh", projectId: "project-remote" } as never,
-      { prompt: "Read the playbook. " },
-    );
-
-    expect(opened?.draftId).toBe("draft-open");
-    expect(testState.draftStore.setPrompt).toHaveBeenCalledWith(
-      "draft-open",
-      "Read the playbook. ",
-    );
-  });
-
   it("opens the draft without waiting on a project file from an offline machine", async () => {
     testState.reset(null, { envMode: null, startFromOrigin: false });
     testState.disconnect("environment-ssh");

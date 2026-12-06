@@ -31,7 +31,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
-import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { Tool } from "effect/ai";
@@ -57,14 +56,6 @@ import { makeSideChatContext } from "../../apps/server/src/orchestration-v2/Cont
 import { withInlineContext } from "../../apps/server/src/orchestration-v2/ContextHandoffDelivery.ts";
 import { AttachmentToolkit } from "../../apps/server/src/mcp/toolkits/attachment/tools.ts";
 import { DeviceToolkit } from "../../apps/server/src/mcp/toolkits/device/tools.ts";
-import { FeedbackToolkit } from "../../apps/server/src/mcp/toolkits/feedback/tools.ts";
-import {
-  FEEDBACK_AWAITING_APPROVAL_NOTE,
-  FeedbackInput,
-  FeedbackNotRequestedError,
-  resolveFeedbackSubject,
-} from "../../apps/server/src/feedback/FeedbackReport.ts";
-import { scrubFeedback } from "../../apps/server/src/feedback/scrubFeedback.ts";
 import { EnvironmentToolkit } from "../../apps/server/src/mcp/toolkits/environment/tools.ts";
 import { HtmlToolkit } from "../../apps/server/src/mcp/toolkits/html/tools.ts";
 import { IssuesToolkit } from "../../apps/server/src/mcp/toolkits/issues/tools.ts";
@@ -85,7 +76,7 @@ import {
   makeClaudeQueryOptions,
 } from "../../apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts";
 import { transportFailure } from "../../apps/server/src/peer/PeerMcpClient.ts";
-import { proxyConfig } from "../shared/proxy.ts";
+import { openaiConfig } from "../shared/openai.ts";
 import { changeRequestsCreatedBy } from "../../apps/server/src/orchestration-v2/PullRequestSyncReactor.ts";
 import { type BackgroundWait, makeBackgroundWait } from "./backgroundWait.ts";
 import { DeviceExpect, gradeDevice } from "./device-grading.ts";
@@ -116,7 +107,7 @@ const MODELS = {
   "gpt-6-luna": "GPT-6 Luna",
 } as const;
 type Model = keyof typeof MODELS;
-/** GPT models replay a Codex capture through CLIProxyAPI, the rest a Claude Code capture. */
+/** GPT models replay a Codex capture through the OpenAI API, the rest a Claude Code capture. */
 const isCodex = (model: Model): model is Extract<Model, `gpt-${string}`> =>
   model.startsWith("gpt-");
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
@@ -127,9 +118,9 @@ export const PRICES = {
   "claude-opus-5-5": { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
 };
 type PricedModel = keyof typeof PRICES;
-/** GPT models that can play the shell through CLIProxyAPI, when no Anthropic key is at hand. */
-const PROXY_SHELL_MODELS = ["gpt-6-luna", "gpt-6.1-terra"] as const;
-type ShellModel = PricedModel | (typeof PROXY_SHELL_MODELS)[number];
+/** GPT models that can play the shell through the OpenAI API, when no Anthropic key is at hand. */
+const OPENAI_SHELL_MODELS = ["gpt-6-luna", "gpt-6.1-terra"] as const;
+type ShellModel = PricedModel | (typeof OPENAI_SHELL_MODELS)[number];
 const isPricedModel = (model: ShellModel): model is PricedModel => model in PRICES;
 const T3_PREFIX = "mcp__t3-code__";
 const RUNTIME_MARKER = "<runtime_info>";
@@ -316,8 +307,6 @@ const McpToolUseWorld = Schema.StructWithRest(
     deviceAgentAccess: Schema.optional(Schema.Boolean),
     /** false: agent browser access is off. T3 denies every preview call and drops its browser text. */
     browserAgentAccess: Schema.optional(Schema.Boolean),
-    /** The Agent feedback mode; absent is off. On, T3 lists its tools and its text has the mode's line. */
-    agentFeedback: Schema.optional(Contracts.AgentFeedbackMode),
     /** Every capture reaches T3 with adb screencap's warning ahead of the PNG: T3 reports 0×0. */
     deviceInvalidCapture: Schema.optional(Schema.Boolean),
     /** Devices another thread's agent-device session holds, by device id: that thread's id. */
@@ -411,7 +400,7 @@ const MessagesRequest = Schema.Struct({
   messages: Schema.Array(Schema.Struct({ role: Schema.String, content: Content })),
   tools: Schema.Array(Schema.StructWithRest(Schema.Struct({ name: Schema.String }), Rest)),
 });
-// A CLIProxyAPI capture keeps the Anthropic body at request.provider_native.
+// A raw request capture keeps the Anthropic body at request.provider_native.
 const Capture = Schema.Struct({ request: Schema.Struct({ provider_native: MessagesRequest }) });
 const ResponsesRequest = Schema.StructWithRest(
   Schema.Struct({
@@ -505,7 +494,6 @@ const t3SourceTools: ReadonlyArray<Tool.Any> = [
   ProjectToolkit,
   EnvironmentToolkit,
   ThemeToolkit,
-  FeedbackToolkit,
   PreviewControlsToolkit,
   WorktreeToolkit,
   PullRequestsToolkit,
@@ -569,8 +557,6 @@ const pastedSecret = (name: string, input: Readonly<Record<string, unknown>>) =>
 const hiddenFromSubagents = enabledWhen(McpInvocationContext.hiddenFromSubagents);
 // The Linked environments beta starts off, and T3 lists its tools only while it is on.
 const hiddenWhileLinksOff = enabledWhen(McpInvocationContext.hiddenWhileLinksOff);
-// Agent feedback starts off, and T3 lists its tools only while it is on.
-const hiddenWhileFeedbackOff = enabledWhen(McpInvocationContext.hiddenWhileFeedbackOff);
 // T3 lists PR and CI tools only to a thread whose project is on a forge it reads.
 const hiddenWithoutForge = enabledWhen(McpInvocationContext.hiddenWithoutForge);
 /**
@@ -591,14 +577,12 @@ const visibleT3Tools = (options: {
   readonly subagent?: boolean;
   readonly links?: boolean;
   readonly forge?: boolean;
-  readonly agentFeedback?: Contracts.AgentFeedbackMode;
   readonly arm?: Arm;
 }) =>
   t3Tools.filter(
     (tool) =>
       !(options.arm === "raw" && forgeToolNames.has(tool.name)) &&
       (options.links === true || !hiddenWhileLinksOff.has(tool.name)) &&
-      ((options.agentFeedback ?? "off") !== "off" || !hiddenWhileFeedbackOff.has(tool.name)) &&
       (options.forge !== false || !hiddenWithoutForge.has(tool.name)) &&
       !(options.subagent === true && hiddenFromSubagents.has(tool.name)),
   );
@@ -608,12 +592,7 @@ const visibleT3Tools = (options: {
  * `browser` say whether the thread holds the `device` and `preview` capabilities, as agent device
  * and browser access decide.
  */
-const claudeQueryOptions = (
-  model: Model,
-  device = true,
-  browser = true,
-  agentFeedback: Contracts.AgentFeedbackMode = "off",
-) => {
+const claudeQueryOptions = (model: Model, device = true, browser = true) => {
   // Refs whose text follows a capability read its flag; older ones ignore it.
   const input: Parameters<typeof makeClaudeQueryOptions>[0] & {
     readonly deviceToolsAvailable?: boolean;
@@ -624,7 +603,6 @@ const claudeQueryOptions = (
     resume: false,
     cwd: null,
     mcpServers: { "t3-code": { type: "http", url: "http://127.0.0.1/mcp" } },
-    agentFeedback,
     deviceToolsAvailable: device,
     browserToolsAvailable: browser,
   };
@@ -632,13 +610,8 @@ const claudeQueryOptions = (
 };
 
 /** Text T3 appends to Claude Code's system prompt. Delegated children get the same text. */
-export const t3SystemAppend = (
-  model: Model,
-  device = true,
-  browser = true,
-  agentFeedback: Contracts.AgentFeedbackMode = "off",
-) => {
-  const { systemPrompt } = claudeQueryOptions(model, device, browser, agentFeedback);
+export const t3SystemAppend = (model: Model, device = true, browser = true) => {
+  const { systemPrompt } = claudeQueryOptions(model, device, browser);
   if (isRecord(systemPrompt) && systemPrompt.type === "preset" && systemPrompt.append) {
     return systemPrompt.append;
   }
@@ -728,8 +701,6 @@ export const buildBase = (
     readonly deviceAccess?: boolean;
     /** false: the thread has no agent browser access, so T3's text leaves the browser out. */
     readonly browserAccess?: boolean;
-    /** The Agent feedback mode: on, T3 lists its tools and its text includes the mode's line. */
-    readonly agentFeedback?: Contracts.AgentFeedbackMode;
     readonly arm?: Arm;
   },
 ) => {
@@ -756,10 +727,7 @@ export const buildBase = (
   const { model } = options;
   const append = options.nativeSubagent
     ? ""
-    : forArm(
-        t3SystemAppend(model, options.deviceAccess, options.browserAccess, options.agentFeedback),
-        options.arm,
-      );
+    : forArm(t3SystemAppend(model, options.deviceAccess, options.browserAccess), options.arm);
   const modelLine = `You are powered by the model named ${MODELS[model]}. The exact model ID is ${model}.`;
   const joined = systemTexts.join("\n");
   // The capture's home directory names its user. Cases use `/home/user` paths instead.
@@ -829,8 +797,6 @@ const buildCodexBase = (
     readonly deviceAccess?: boolean;
     /** false: the thread has no agent browser access, so T3's text leaves the browser out. */
     readonly browserAccess?: boolean;
-    /** The Agent feedback mode: on, T3 lists its tools and its text includes the mode's line. */
-    readonly agentFeedback?: Contracts.AgentFeedbackMode;
     readonly arm?: Arm;
   },
 ): Base => {
@@ -869,7 +835,6 @@ const buildCodexBase = (
     {
       model: options.model,
       reasoningEffort: effort,
-      agentFeedback: options.agentFeedback ?? "off",
     },
     { browser: options.browserAccess ?? true, device: options.deviceAccess ?? true },
   );
@@ -2047,7 +2012,7 @@ export const shellRequest = (sample: Sample, call: Omit<ShellEntry, "output">, m
   };
 };
 
-/** The same simulator request in Responses form, for a GPT shell model through the proxy. */
+/** The same simulator request in Responses form, for a GPT shell model through the OpenAI API. */
 export const shellResponsesRequest = (body: ReturnType<typeof shellRequest>) => ({
   model: body.model,
   stream: true,
@@ -2093,7 +2058,7 @@ export const mockOutput = (sample: Sample, command: string) =>
 type Config = {
   readonly apiKey: string;
   readonly model: Model;
-  readonly proxy?: { readonly url: string; readonly headers: Readonly<Record<string, string>> };
+  readonly openai?: { readonly url: string; readonly headers: Readonly<Record<string, string>> };
   readonly effort: string;
   readonly maxSteps: number;
   readonly shellModel: ShellModel;
@@ -2119,7 +2084,7 @@ const simulate = Effect.fn("evaluateMcpToolUse.simulate")(function* (
   if (output === undefined) {
     const body = shellRequest(sample, call, config.shellModel);
     const response = isPricedModel(config.shellModel)
-      ? yield* callModel(config.apiKey, body, config.apiKey ? undefined : config.proxy)
+      ? yield* callModel(config.apiKey, body)
       : yield* callCodex(config, shellResponsesRequest(body));
     addUsage(sample.shellUsage, response.usage);
     output = shellOutput(response.content);
@@ -2152,8 +2117,6 @@ const savedSecretFile = (
     else sample.secretFiles.push(file);
   }
 };
-
-const decodeFeedbackInput = Schema.decodeUnknownResult(FeedbackInput);
 
 /** The result for one tool call. */
 const FORGE_WRITE_TOOLS = new Set([
@@ -2347,38 +2310,6 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   if (isT3Name(call.name)) {
     const refused = productRefusal(sample, name, input);
     if (refused !== undefined) return failed(refused);
-  }
-  if (isT3Name(call.name) && name === "t3_feedback" && (mock === undefined || mock === "default")) {
-    const decoded = decodeFeedbackInput(input);
-    if (Result.isFailure(decoded)) return failed(decoded.failure.message);
-    const report = decoded.success;
-    // The same refusals as FeedbackService, in its order.
-    if (sample.testCase.setup.world?.agentFeedback === "on-request" && !report.userRequested)
-      return failed(new FeedbackNotRequestedError({ source: "mcp" }).message);
-    const subject = resolveFeedbackSubject(
-      report.subject,
-      t3SourceTools.map((tool) => tool.name),
-    );
-    // T3 shows a requested report to the user in a card and answers at once.
-    if (report.userRequested) {
-      return toolResult(call.id, {
-        status: "awaiting_approval",
-        note: FEEDBACK_AWAITING_APPROVAL_NOTE,
-      });
-    }
-    return toolResult(call.id, {
-      ...report,
-      subject,
-      trace: null,
-      expected: scrubFeedback(report.expected, []),
-      actual: scrubFeedback(report.actual, []),
-      workaround: scrubFeedback(report.workaround, []),
-      id: "019a7b3c-0000-7000-8000-000000000001",
-      threadId: "thread-1",
-      createdAt: `${base.environment.date ?? "2026-01-01"}T12:00:00.000Z`,
-      source: "mcp",
-      sent: true,
-    });
   }
   // A pasted secret is saved without a card, so a mocked card outcome does not apply.
   if (mock !== undefined && mock !== "default" && !pastedSecret(name, input)) {
@@ -2806,7 +2737,7 @@ const callCodex = Effect.fn("evaluateMcpToolUse.callCodex")(function* (
   config: Config,
   body: unknown,
 ) {
-  const raw = yield* postModel("", body, config.proxy, true);
+  const raw = yield* postModel("", body, config.openai, true);
   const completed = raw
     .split("\n")
     .filter((line) => line.startsWith("data: "))
@@ -2854,7 +2785,7 @@ const RETRY = Schedule.min([Schedule.exponential("2 seconds"), Schedule.spaced("
 const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
   apiKey: string,
   body: unknown,
-  proxy?: Config["proxy"],
+  openai?: Config["openai"],
   responses = false,
 ) {
   const client = (yield* HttpClient.HttpClient).pipe(
@@ -2872,14 +2803,14 @@ const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
     Config.withDefault("https://api.anthropic.com/v1"),
   );
   const response = yield* HttpClientRequest.post(
-    `${(proxy?.url ?? anthropicUrl).replace(/\/+$/, "")}/${responses ? "responses" : "messages"}`,
+    `${(openai?.url ?? anthropicUrl).replace(/\/+$/, "")}/${responses ? "responses" : "messages"}`,
   ).pipe(
     HttpClientRequest.setHeaders({
       ...(apiKey ? { "x-api-key": apiKey } : {}),
       "anthropic-version": "2023-06-01",
       // Claude Code sends this beta for `defer_loading` tools and `tool_reference` results.
       "anthropic-beta": "advanced-tool-use-2025-11-20",
-      ...proxy?.headers,
+      ...openai?.headers,
     }),
     HttpClientRequest.bodyJson(body),
     Effect.flatMap(client.execute),
@@ -2890,8 +2821,8 @@ const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
   }
   return yield* response.text;
 });
-const callModel = (apiKey: string, body: unknown, proxy?: Config["proxy"]) =>
-  postModel(apiKey, body, proxy).pipe(
+const callModel = (apiKey: string, body: unknown) =>
+  postModel(apiKey, body).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(ApiResponse))),
   );
 
@@ -3112,7 +3043,7 @@ const groups = <A>(rows: ReadonlyArray<A>, key: (row: A) => string) =>
   [...Map.groupBy(rows, key)].toSorted(([left], [right]) => left.localeCompare(right));
 
 const USAGE_KEYS = ["input", "output", "cacheWrite", "cacheRead"] as const;
-/** Token totals and their cost in USD at one model's prices. Proxy runs have no price. */
+/** Token totals and their cost in USD at one model's prices. GPT runs have no price here. */
 const spend = (usages: ReadonlyArray<Usage>, model: ShellModel | undefined) => {
   const total = (key: keyof Usage) => usages.reduce((sum, usage) => sum + usage[key], 0);
   const price = (key: keyof Usage) => (model && isPricedModel(model) ? PRICES[model][key] : 0);
@@ -3203,7 +3134,7 @@ const Flags = Schema.Struct({
   effort: Schema.optional(Schema.Literals(EFFORTS)),
   "shell-model": Schema.Literals([
     ...(Object.keys(PRICES) as Array<PricedModel>),
-    ...PROXY_SHELL_MODELS,
+    ...OPENAI_SHELL_MODELS,
   ]),
   "user-instructions": Schema.Literals(["keep", "drop"]),
   arm: Schema.Literals(ARMS),
@@ -3328,7 +3259,7 @@ const main = Effect.gen(function* () {
     }),
   );
   // Trimmed captures without user data ship beside the cases. `--template` also takes a raw
-  // CLIProxyAPI capture.
+  // request capture.
   const templatePath =
     flags.template ||
     path.join(import.meta.dirname, "templates", codex ? "codex.json.gz" : "claude.json.gz");
@@ -3343,7 +3274,6 @@ const main = Effect.gen(function* () {
     browserAccess: boolean,
     links: boolean,
     forge: boolean,
-    agentFeedback: Contracts.AgentFeedbackMode = "off",
   ): Effect.Effect<Base, Schema.SchemaError> =>
     codex
       ? decodeCodexCapture(template).pipe(
@@ -3357,7 +3287,6 @@ const main = Effect.gen(function* () {
               forge,
               deviceAccess,
               browserAccess,
-              agentFeedback,
               arm: flags.arm,
             }),
           ),
@@ -3373,7 +3302,6 @@ const main = Effect.gen(function* () {
               forge,
               deviceAccess,
               browserAccess,
-              agentFeedback,
               arm: flags.arm,
             });
             return role === "native-subagent"
@@ -3385,15 +3313,14 @@ const main = Effect.gen(function* () {
         );
   // Codex has no native subagents; its cases with that role run as top-level threads.
   const baseKey = ({ setup }: McpToolUseCase) =>
-    `${codex && setup.role === "native-subagent" ? "top" : setup.role}:${setup.world?.deviceAgentAccess !== false}:${setup.world?.browserAgentAccess !== false}:${setup.linkedEnvironments === true}:${setup.forge !== false}:${setup.world?.agentFeedback ?? "off"}`;
+    `${codex && setup.role === "native-subagent" ? "top" : setup.role}:${setup.world?.deviceAgentAccess !== false}:${setup.world?.browserAgentAccess !== false}:${setup.linkedEnvironments === true}:${setup.forge !== false}`;
   const base = yield* buildFor("top", true, true, false, true);
-  const bases = new Map<string, Base>([["top:true:true:false:true:off", base]]);
+  const bases = new Map<string, Base>([["top:true:true:false:true", base]]);
   for (const testCase of selected) {
     const key = baseKey(testCase);
     if (bases.has(key)) continue;
-    const [role = "top", device, browser, links, forge, feedback] = key.split(":") as [
+    const [role = "top", device, browser, links, forge] = key.split(":") as [
       McpToolUseCase["setup"]["role"],
-      string,
       string,
       string,
       string,
@@ -3407,7 +3334,6 @@ const main = Effect.gen(function* () {
         browser === "true",
         links === "true",
         forge === "true",
-        feedback as Contracts.AgentFeedbackMode,
       ),
     );
   }
@@ -3428,15 +3354,15 @@ const main = Effect.gen(function* () {
   }
   const apiKey = yield* Config.String("ANTHROPIC_API_KEY").pipe(Config.withDefault(""));
   const out = flags.out;
-  if ((!apiKey && !codex) || out === undefined) {
+  if ((!apiKey && (!codex || isPricedModel(flags["shell-model"]))) || out === undefined) {
     const message =
-      "Set ANTHROPIC_API_KEY and pass --out <directory>. ANTHROPIC_AUTH_TOKEN and ANTHROPIC_BASE_URL are never used; set T3CODE_EVAL_ANTHROPIC_URL to use another endpoint.";
+      "Set ANTHROPIC_API_KEY and pass --out <directory>. Claude models and a Claude --shell-model need the key; pass --shell-model gpt-6.1-terra to run a GPT model without it. ANTHROPIC_AUTH_TOKEN and ANTHROPIC_BASE_URL are never used; set T3CODE_EVAL_ANTHROPIC_URL to use another endpoint.";
     return yield* Effect.die(new Error(message));
   }
   const config: Config = {
     apiKey,
     model: flags.model,
-    ...(codex || !isPricedModel(flags["shell-model"]) ? { proxy: proxyConfig() } : {}),
+    ...(codex || !isPricedModel(flags["shell-model"]) ? { openai: openaiConfig() } : {}),
     effort,
     maxSteps: flags["max-steps"] ?? (codex ? 10 : 6),
     shellModel: flags["shell-model"],
@@ -3473,7 +3399,7 @@ const main = Effect.gen(function* () {
       shellModel: config.shellModel,
     };
     const usage = { usage: emptyUsage(), shellUsage: emptyUsage() };
-    const privateValues = [config.apiKey, ...Object.values(config.proxy?.headers ?? {})]
+    const privateValues = [config.apiKey, ...Object.values(config.openai?.headers ?? {})]
       .flatMap((value) => [value, value.replace(/^Bearer /i, "")])
       .filter(Boolean);
     return runSample(testCase, config, baseFor(testCase), usage).pipe(

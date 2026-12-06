@@ -263,23 +263,30 @@ it.effect("links a verified model file from another folder and never deletes it"
   }).pipe(Effect.scoped, Effect.provide(dependencies)),
 );
 
-it.effect("installs from a Hugging Face cache copy instead of downloading", () =>
+it.effect("downloads rather than reading another app's copy of the model", () =>
   Effect.gen(function* () {
     const h = yield* harness;
     const path = yield* Path.Path;
     const home = yield* h.fs.makeTempDirectoryScoped({ prefix: "speech-home-" });
-    const snapshot = path.join(
-      home,
-      ".cache/huggingface/hub/models--fixture--speech-model/snapshots",
-      h.model.revision,
-    );
-    yield* h.fs.makeDirectory(snapshot, { recursive: true });
-    const cached = path.join(snapshot, h.model.filename);
-    yield* h.fs.writeFile(cached, bytes);
+    for (const folder of [
+      path.join(
+        home,
+        ".cache/huggingface/hub/models--fixture--speech-model/snapshots",
+        h.model.revision,
+      ),
+      path.join(home, "Library/Application Support/com.pais.handy/models"),
+      path.join(home, "AppData/Roaming/com.pais.handy/models"),
+      path.join(home, ".local/share/com.pais.handy/models"),
+      path.join(home, ".config/com.pais.handy/models"),
+    ]) {
+      yield* h.fs.makeDirectory(folder, { recursive: true });
+      yield* h.fs.writeFile(path.join(folder, h.model.filename), bytes);
+    }
+    h.bodies.current = () => Stream.succeed(bytes);
     const store = yield* h.openStore.pipe(Effect.provideService(HostProcess.HomeDirectory, home));
 
     expect(yield* store.download(h.model)).toBe(h.stale);
-    expect(yield* store.linkedFrom(h.model)).toBe(cached);
-    expect(h.requests).toHaveLength(0);
+    expect(yield* store.linkedFrom(h.model)).toBeUndefined();
+    expect(h.requests).toHaveLength(1);
   }).pipe(Effect.scoped, Effect.provide(dependencies)),
 );

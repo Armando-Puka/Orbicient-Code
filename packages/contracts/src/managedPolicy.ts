@@ -66,6 +66,12 @@ export type ManagedUpdatesPolicy = typeof ManagedUpdatesPolicy.Type;
 export const ManagedPolicyClient = Schema.Literals(["desktop", "local-browser", "remote"]);
 export type ManagedPolicyClient = typeof ManagedPolicyClient.Type;
 
+/** Removed with their features: accepted with no effect so existing policy files still load. */
+const RetiredLimits = {
+  telemetry: Schema.optionalKey(Schema.Boolean),
+  browserCookieImport: Schema.optionalKey(Schema.Boolean),
+};
+
 /**
  * Restrictions that are not settings: users cannot opt out of them anywhere. For the boolean
  * capabilities, omitted means allowed and only `false` restricts.
@@ -78,9 +84,7 @@ export const ManagedPolicyLimits = Schema.Struct({
   /** `false` turns T3 Connect off and unlinks this machine. */
   connect: Schema.optionalKey(Schema.Boolean),
   webhookTasks: Schema.optionalKey(Schema.Boolean),
-  /** Can only turn product analytics off, never force it on. */
-  telemetry: Schema.optionalKey(Schema.Boolean),
-  browserCookieImport: Schema.optionalKey(Schema.Boolean),
+  ...RetiredLimits,
   /** `false` turns the preview tunnel off: no client reaches this machine's loopback ports. */
   previewTunnel: Schema.optionalKey(Schema.Boolean),
   /** `false` turns a project's `worktreeLayout` commands off: none runs, approved or not. */
@@ -97,8 +101,6 @@ export const ManagedPolicySummaryLimits = Schema.Struct({
   /** `false` also when `clients` leaves out `remote`, since Connect is remote access. */
   connect: Schema.optionalKey(Schema.Boolean),
   webhookTasks: Schema.optionalKey(Schema.Boolean),
-  telemetry: Schema.optionalKey(Schema.Boolean),
-  browserCookieImport: Schema.optionalKey(Schema.Boolean),
   previewTunnel: Schema.optionalKey(Schema.Boolean),
   worktreeLayoutCommands: Schema.optionalKey(Schema.Boolean),
   providers: Schema.optionalKey(
@@ -214,7 +216,6 @@ const CAPABILITY_LABELS = {
   remoteClients: "connecting from other devices",
   connect: "T3 Connect",
   webhookTasks: "webhook tasks",
-  browserCookieImport: "importing browser cookies",
   previewTunnel: "opening this machine's local servers on other devices",
   worktreeLayoutCommands: "project worktree layout commands",
 } as const;

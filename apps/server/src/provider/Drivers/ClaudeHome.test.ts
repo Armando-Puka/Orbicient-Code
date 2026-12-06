@@ -98,7 +98,7 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
   });
 
   it.effect(
-    "drops the launching Claude session and Electron's run-as-Node flag, and labels processes t3-code unless overridden, without reading settings while turned off",
+    "drops the launching Claude session and Electron's run-as-Node flag, and labels processes t3-code unless the instance overrides it, never reading Claude's settings",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -136,10 +136,11 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
           path.join(homePath, "settings.json"),
           JSON.stringify({ env: { CLAUDE_CODE_ENTRYPOINT: "custom" } }),
         );
+        // Claude's settings file is never read, so the instance's label stands.
         expect(
           (yield* mergeClaudeProcessEnvironment({ homePath, enabled: true }, instance, host))
             .CLAUDE_CODE_ENTRYPOINT,
-        ).toBe("custom");
+        ).toBe("instance");
         expect(
           (yield* mergeClaudeProcessEnvironment({ homePath, enabled: false }, instance, host))
             .CLAUDE_CODE_ENTRYPOINT,

@@ -194,14 +194,8 @@ export function redactServerSettingsForClient(
   return redactMcpServerSecrets({
     ...shaped,
     secretProviders: withoutUnknownSecretProviderConfigs(shaped),
-    // Older clients decode only "cliproxy" sources and reject the whole settings payload otherwise.
-    usageLimitSources: client.httpUsageLimitSources
-      ? shaped.usageLimitSources
-      : Object.fromEntries(
-          Object.entries(shaped.usageLimitSources).filter(
-            ([, source]) => source.kind === "cliproxy",
-          ),
-        ),
+    // Older clients reject the whole settings payload for a source kind they cannot decode.
+    usageLimitSources: client.httpUsageLimitSources ? shaped.usageLimitSources : {},
   });
 }
 
@@ -473,19 +467,6 @@ const PersistedServerSettings = Schema.Struct({
 const decodeSettingsFileJsonExit = Schema.decodeUnknownExit(fromLenientJson(Schema.Unknown));
 const decodePersistedServerSettingsExit = Schema.decodeUnknownExit(PersistedServerSettings);
 
-/**
- * The settings on disk with the managed policy laid over them, read without the service: no
- * database, no write, no legacy migration. A missing or unreadable file reads as the defaults.
- */
-export const readServerSettingsFromDisk = Effect.gen(function* () {
-  const { settingsPath } = yield* ServerConfig.ServerConfig;
-  const fs = yield* FileSystem.FileSystem;
-  const { settings: managed } = yield* ManagedPolicy.ManagedPolicy;
-  const raw = yield* fs.readFileString(settingsPath).pipe(Effect.option);
-  return managed.applyLocks(
-    Option.isNone(raw) ? managed.defaults : decodeSettingsFile(raw.value, managed).settings,
-  );
-}).pipe(Effect.withSpan("ServerSettings.readServerSettingsFromDisk"));
 const LegacyProviderSettingsJson = fromLenientJson(
   Schema.Struct({
     providers: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
@@ -533,6 +514,19 @@ function readMcpServerSnippet(entry: unknown): unknown {
 
 const withoutUndefined = (value: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined));
+
+// Drop usage sources of a retired kind on load so one old entry cannot reset all settings.
+function dropRetiredUsageLimitSources(file: unknown): unknown {
+  if (!Predicate.isObject(file) || !Predicate.isObject(file.usageLimitSources)) return file;
+  return {
+    ...file,
+    usageLimitSources: Object.fromEntries(
+      Object.entries(file.usageLimitSources).filter(
+        ([, source]) => !Predicate.isObject(source) || source.kind === "http",
+      ),
+    ),
+  };
+}
 
 function readMcpServerSnippets(file: unknown): unknown {
   if (!Predicate.isObject(file)) return file;
@@ -590,7 +584,11 @@ function decodeSettingsFile(
   const decoded = Exit.isFailure(parsed)
     ? parsed
     : decodePersistedServerSettingsExit(
-        managed.withDefaults(readInstanceBinaryPaths(readMcpServerSnippets(parsed.value))),
+        managed.withDefaults(
+          readInstanceBinaryPaths(
+            readMcpServerSnippets(dropRetiredUsageLimitSources(parsed.value)),
+          ),
+        ),
       );
   const legacy = decodeLegacyProviderSettingsJsonExit(raw);
   const failure = Exit.isFailure(decoded)
@@ -605,7 +603,6 @@ function decodeSettingsFile(
         {
           ...managed.defaults,
           continueThreadsAfterServerUpdate: false,
-          usageHistoryRetentionDays: "unlimited",
           requireConnectDeviceApproval: true,
           enablePreviewTunnel: false,
           enableAgentBrowserAccess: false,

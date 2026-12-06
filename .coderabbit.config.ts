@@ -21,7 +21,7 @@ const DOC_RULES = [
     applyTo:
       "{packages/provider-*,apps/server/src/provider,apps/server/src/orchestration-v2/Adapters}/**/*.{ts,json}",
     instructions:
-      "Hold provider changes to docs/internals/03_providers.md, including strict ACP spec compliance for non-first-party agents and bumping updatedAt on model-manifest.json edits.",
+      "Hold provider changes to docs/internals/03_providers.md, including strict ACP spec compliance for non-first-party agents.",
   },
   {
     files: "docs/internals/04_environment-auth.md",
@@ -55,12 +55,6 @@ const DOC_RULES = [
       "apps/server/src/{serviceLauncher.ts,desktopUpdate/**,cloud/serviceSelectionLock.ts,orchestration-v2/ProviderRuntimeRecoveryService.ts,orchestration-v2/RestartContinuation.ts}",
     instructions:
       "Hold update, rollback, and restart-recovery changes to docs/internals/07_server-updates.md.",
-  },
-  {
-    files: "docs/internals/08_product-analytics.md",
-    applyTo: "{apps/server/src/telemetry,apps/server/src/feedback}/**/*.ts",
-    instructions:
-      "Hold analytics identity, attribution, and privacy boundaries to docs/internals/08_product-analytics.md.",
   },
   {
     files: "docs/internals/09_connection-runtime.md",

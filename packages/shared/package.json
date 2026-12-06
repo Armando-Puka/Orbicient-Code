@@ -95,10 +95,6 @@
       "types": "./src/observability.ts",
       "import": "./src/observability.ts"
     },
-    "./otelEnvironment": {
-      "types": "./src/otelEnvironment.ts",
-      "import": "./src/otelEnvironment.ts"
-    },
     "./httpObservability": {
       "types": "./src/httpObservability.ts",
       "import": "./src/httpObservability.ts"
@@ -311,10 +307,6 @@
       "types": "./src/composerTrigger.ts",
       "import": "./src/composerTrigger.ts"
     },
-    "./triagePrompt": {
-      "types": "./src/triagePrompt.ts",
-      "import": "./src/triagePrompt.ts"
-    },
     "./pullRequestComposerTrigger": {
       "types": "./src/pullRequestComposerTrigger.ts",
       "import": "./src/pullRequestComposerTrigger.ts"
@@ -358,10 +350,6 @@
     "./relayClient": {
       "types": "./src/relayClient.ts",
       "import": "./src/relayClient.ts"
-    },
-    "./relayTracing": {
-      "types": "./src/relayTracing.ts",
-      "import": "./src/relayTracing.ts"
     },
     "./preview": {
       "types": "./src/preview.ts",
@@ -439,13 +427,13 @@
       "types": "./src/devHome.ts",
       "import": "./src/devHome.ts"
     },
+    "./dataFolder": {
+      "types": "./src/dataFolder.ts",
+      "import": "./src/dataFolder.ts"
+    },
     "./devProxy": {
       "types": "./src/devProxy.ts",
       "import": "./src/devProxy.ts"
-    },
-    "./usageMerge": {
-      "types": "./src/usageMerge.ts",
-      "import": "./src/usageMerge.ts"
     },
     "./usageFormat": {
       "types": "./src/usageFormat.ts",
@@ -654,10 +642,6 @@
     "./usageLimitsCopy": {
       "types": "./src/usageLimitsCopy.ts",
       "import": "./src/usageLimitsCopy.ts"
-    },
-    "./usageFormatCopy": {
-      "types": "./src/usageFormatCopy.ts",
-      "import": "./src/usageFormatCopy.ts"
     },
     "./speechCopy": {
       "types": "./src/speechCopy.ts",

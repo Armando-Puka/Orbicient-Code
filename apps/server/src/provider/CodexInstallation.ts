@@ -1,8 +1,13 @@
 // @effect-diagnostics nodeBuiltinImport:off - Effect has no incremental digest.
 import {
+  defaultInstanceIdForDriver,
+  isUnconfiguredDefaultInstanceEnabled,
   ProviderDriverKind,
   type ProviderInstallState,
+  ProviderInstanceId,
+  resolveProviderInstanceEnabled,
   type ServerProviderCompatibilityAdvisory,
+  type ServerSettings,
 } from "@t3tools/contracts";
 import { cliArchiveTarCommand, parseChecksums } from "@t3tools/shared/cliRelease";
 import { compareSemverVersions } from "@t3tools/shared/semver";
@@ -29,6 +34,7 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as NodeCrypto from "node:crypto";
 import * as ServerConfig from "../config.ts";
+import * as ServerSettingsService from "../serverSettings.ts";
 import { selectManagedRelease } from "./managedRelease.ts";
 import * as ModelManifest from "./ModelManifest.ts";
 
@@ -174,12 +180,44 @@ export class CodexInstallation extends Context.Service<
     CodexInstallation,
     Effect.gen(function* () {
       const config = yield* ServerConfig.ServerConfig;
-      return yield* makeCodexInstallation({ baseDir: config.baseDir });
+      const codexEnabledAtStartup = yield* ServerSettingsService.ServerSettingsService.pipe(
+        Effect.flatMap((service) => service.getSettings),
+        Effect.map(anyCodexInstanceEnabled),
+        Effect.orElseSucceed(() => true),
+      );
+      return yield* makeCodexInstallation({ baseDir: config.baseDir, codexEnabledAtStartup });
     }),
   );
 }
+
+/** The default instance counts until settings name it; a project can enable one that is off machine-wide. */
+export const anyCodexInstanceEnabled = (
+  settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">,
+): boolean => {
+  const driver = ProviderDriverKind.make("codex");
+  const defaultId = defaultInstanceIdForDriver(driver);
+  if (
+    !Object.hasOwn(settings.providerInstances, defaultId) &&
+    isUnconfiguredDefaultInstanceEnabled(defaultId)
+  ) {
+    return true;
+  }
+  const configured = Object.entries(settings.providerInstances).filter(
+    ([, instance]) => instance.driver === driver,
+  );
+  if (configured.some(([, instance]) => resolveProviderInstanceEnabled(instance))) return true;
+  const ids = [defaultId, ...configured.map(([id]) => ProviderInstanceId.make(id))];
+  return Object.values(settings.projectSettingsOverrides).some((override) =>
+    ids.some((id) => override?.providerInstances?.[id]?.enabled === true),
+  );
+};
 export interface CodexInstallationOptions {
   readonly baseDir: string;
+  /**
+   * Starting the service runs a local `codex` to reuse it and updates a managed install older than
+   * the pinned release; both are skipped while no Codex instance is enabled.
+   */
+  readonly codexEnabledAtStartup?: boolean;
   readonly releaseAsset?: CodexReleaseAsset | null;
   readonly validate?: (
     executable: CodexExecutable,
@@ -1011,7 +1049,8 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
       canRemove = Option.isNone(remaining) || remaining.value.length > 0;
     }
     yield* SubscriptionRef.update(state, (current) => ({ ...current, canRemove }));
-    if (yield* reuseLocal()) return;
+    const codexEnabled = options.codexEnabledAtStartup !== false;
+    if (codexEnabled && (yield* reuseLocal())) return;
     if (!(yield* fs.exists(activePath))) return;
     const active = yield* readRecord(activePath, ActiveRelease);
     const installed = yield* completedRelease(active.version);
@@ -1028,7 +1067,7 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
         }) satisfies ProviderInstallState,
     );
     // A supported older runtime still resolves, so a raised pin needs its own update.
-    if (asset && compareSemverVersions(installed.version, asset.version) < 0)
+    if (codexEnabled && asset && compareSemverVersions(installed.version, asset.version) < 0)
       yield* start.pipe(Effect.ignore);
   }).pipe(
     Effect.catch(() =>

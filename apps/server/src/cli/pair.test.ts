@@ -513,10 +513,12 @@ describe("t3 pair", () => {
           ]);
           assert.isTrue(Exit.isFailure(exit));
           if (Exit.isFailure(exit)) {
+            const message = String(Cause.squash(exit.cause));
             assert.include(
-              String(Cause.squash(exit.cause)),
-              `t3@0.0.45 pair --base-dir ${baseDir}`,
+              message,
+              `Pair with t3 0.0.45 instead: \`t3 pair --base-dir ${baseDir}\``,
             );
+            assert.notInclude(message, "npx");
           }
         }),
       "127.0.0.1",

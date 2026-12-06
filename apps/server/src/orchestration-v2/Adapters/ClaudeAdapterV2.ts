@@ -99,14 +99,12 @@ import {
   formatClaudeResumeCompactionQuestion,
 } from "@t3tools/shared/claudeCompaction";
 import {
-  type AgentFeedbackMode,
   type ChatAttachment,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
   ClaudeSettings,
   TrimmedNonEmptyString,
   defaultInstanceIdForDriver,
   isCompactionCommandMessage,
-  parseGoalCommand,
   type MessageId,
   mcpServerVariableRecord,
   type ModelSelection,
@@ -185,17 +183,12 @@ import {
 } from "../../provider/Drivers/ClaudeExecutable.ts";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import {
-  planClaudeSkillDispatch,
-  type ClaudeSkillTarget,
-} from "../../provider/Drivers/ClaudeSkillDispatch.ts";
-import {
   claudeLaunchArgDirectories,
   claudeLaunchArgParseOptions,
   claudeLaunchArgPluginDirectories,
   customClaudeApiEndpointHost,
-  discoverClaudeSkills,
-  readClaudeSettingsEnv,
-} from "../../provider/Drivers/ClaudeSkills.ts";
+  resolveClaudeEffectiveSettings,
+} from "../../provider/Drivers/ClaudeSettings.ts";
 import {
   compileClaudeModelSelection,
   type CompiledClaudeModelSelection,
@@ -2624,7 +2617,6 @@ export function makeClaudeQueryOptions(input: {
   readonly sdkSettings?: string | ClaudeSdkSettings;
   readonly environment?: NodeJS.ProcessEnv;
   readonly mcpServers?: ClaudeQueryOptions["mcpServers"];
-  readonly agentFeedback?: AgentFeedbackMode;
   /** The thread's T3 MCP session holds the `device` capability. */
   readonly deviceToolsAvailable?: boolean;
   readonly tools?: ClaudeAgentSdkQueryTools;
@@ -2730,7 +2722,6 @@ export function makeClaudeQueryOptions(input: {
           },
         } as ClaudeSdkSettings);
   const deviceInstructions = input.mcpServers !== undefined && input.deviceToolsAvailable === true;
-  const agentFeedback = input.mcpServers === undefined ? "off" : (input.agentFeedback ?? "off");
   const options: ClaudeAgentSdkQueryOptions = {
     model: compiledSelection.apiModelId,
     // T3 names threads; a supplied title skips Claude's redundant naming request.
@@ -2786,7 +2777,6 @@ export function makeClaudeQueryOptions(input: {
       append: [
         buildRuntimeInstructions({
           harness: "Claude Code",
-          agentFeedback,
           runtimePolicy: { cwd: input.cwd, workspace: input.workspace },
         }) +
           (input.mcpServers?.[CLAUDE_T3_MCP_SERVER] === undefined
@@ -3411,32 +3401,13 @@ function isSupportedClaudeImageMimeType(
 export function makeClaudeUserMessage(input: {
   readonly text: string;
   readonly priority?: SDKUserMessage["priority"];
-  readonly skills?: ReadonlyMap<string, ClaudeSkillTarget>;
-  readonly skillMentionsFrom?: number;
   readonly uuid?: SDKUserMessage["uuid"];
 }): SDKUserMessage {
-  // Claude expands a skill only when `/name` starts the last text block.
-  // Keep the whole request before that block; see ClaudeSkillDispatch.
-  const dispatch =
-    input.skills === undefined
-      ? undefined
-      : planClaudeSkillDispatch(input.text, input.skills, input.skillMentionsFrom);
-  // Claude runs `/goal` only when it opens the prompt, so a goal stays one block.
-  const isGoalCommand = parseGoalCommand({ text: input.text }) !== null;
   return {
     type: "user",
     message: {
       role: "user",
-      content: isGoalCommand
-        ? (dispatch?.leadingText ?? input.text)
-        : dispatch
-          ? [
-              ...(dispatch.leadingText === undefined
-                ? []
-                : [{ type: "text" as const, text: dispatch.leadingText }]),
-              { type: "text" as const, text: dispatch.commandText },
-            ]
-          : input.text,
+      content: input.text,
     },
     parent_tool_use_id: null,
     ...(input.priority === undefined ? {} : { priority: input.priority }),
@@ -3648,16 +3619,10 @@ const makeClaudeUserMessageWithAttachments = Effect.fnUntraced(function* (input:
   readonly attachmentsDir: string;
   readonly fileSystem: FileSystem.FileSystem;
   readonly pdfReservation: Effect.Success<ReturnType<typeof reserveClaudePdfBudget>>;
-  readonly skills?: ReadonlyMap<string, ClaudeSkillTarget>;
-  readonly skillMentionsFrom?: number;
 }) {
   if (input.attachments.length === 0) {
     const message = makeClaudeUserMessage({
       text: input.text,
-      ...(input.skills === undefined ? {} : { skills: input.skills }),
-      ...(input.skillMentionsFrom === undefined
-        ? {}
-        : { skillMentionsFrom: input.skillMentionsFrom }),
       ...(input.priority === undefined ? {} : { priority: input.priority }),
       ...(input.uuid === undefined ? {} : { uuid: input.uuid }),
     });
@@ -3678,33 +3643,17 @@ const makeClaudeUserMessageWithAttachments = Effect.fnUntraced(function* (input:
       resolveAttachmentPath({ attachmentsDir: input.attachmentsDir, attachment }),
   });
 
-  const dispatch =
-    input.skills === undefined
-      ? undefined
-      : planClaudeSkillDispatch(textWithAttachmentPaths, input.skills, input.skillMentionsFrom);
   const content: Array<ClaudeUserContentBlock> = [];
   // Base64 adds a third to the payload. Leave room below Anthropic's 32 MB
   // request limit for text, instructions, and SDK framing. The SDK does not
   // expose document/context-window capabilities, so use the 100-page limit
   // that also applies to models with less than a 1M-token context window.
-  if (dispatch?.leadingText !== undefined) {
-    content.push({ type: "text", text: dispatch.leadingText });
-  }
 
   // Reserve all text and actual image bytes before considering any document,
   // including images that follow it in attachment order.
   const images = new Map<number, ClaudeUserContentBlock>();
   const textBytes = Buffer.byteLength(
-    encodeClaudeJson(
-      dispatch
-        ? [
-            ...(dispatch.leadingText === undefined
-              ? []
-              : [{ type: "text", text: dispatch.leadingText }]),
-            { type: "text", text: dispatch.commandText },
-          ]
-        : [{ type: "text", text: textWithAttachmentPaths }],
-    ),
+    encodeClaudeJson([{ type: "text", text: textWithAttachmentPaths }]),
   );
   input.pdfReservation.budget.pending.bytes += textBytes;
   input.pdfReservation.bytes += textBytes;
@@ -3813,10 +3762,8 @@ const makeClaudeUserMessageWithAttachments = Effect.fnUntraced(function* (input:
     if (image !== undefined) content.push(image);
   }
 
-  // Images must precede the command block for skill expansion.
-  if (dispatch) {
-    content.push({ type: "text", text: dispatch.commandText });
-  } else if (textWithAttachmentPaths.length > 0) {
+  // Text goes last: Claude expands a typed `/name` only when it opens the last text block.
+  if (textWithAttachmentPaths.length > 0) {
     content.push({ type: "text", text: textWithAttachmentPaths });
   }
 
@@ -4041,9 +3988,6 @@ const ClaudeBypassSettings = Schema.StructWithRest(
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 );
-const decodeClaudeBypassSettings = Schema.decodeUnknownEffect(
-  fromLenientJson(ClaudeBypassSettings),
-);
 const decodeClaudeLaunchArgBypassSettings = Schema.decodeUnknownEffect(ClaudeBypassSettings);
 
 function claudeSdkBypassSettings(settings: typeof ClaudeBypassSettings.Type) {
@@ -4094,32 +4038,7 @@ function withThreadSkillSettings(
 
 const ClaudePromptCacheTtl = Schema.Literals(["5m", "1h"]);
 const decodeClaudePromptCacheTtl = Schema.decodeUnknownOption(ClaudePromptCacheTtl);
-const decodeClaudeSubagentCacheSettings = Schema.decodeUnknownEffect(
-  fromLenientJson(
-    Schema.StructWithRest(
-      Schema.Struct({ subagentPromptCacheTtl: Schema.optionalKey(ClaudePromptCacheTtl) }),
-      [Schema.Record(Schema.String, Schema.Unknown)],
-    ),
-  ),
-);
-const decodeClaudeCompactSettings = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(
-    Schema.Struct({
-      autoCompactEnabled: Schema.optionalKey(Schema.Unknown),
-      autoCompactWindow: Schema.optionalKey(Schema.Unknown),
-      modelSettings: Schema.optionalKey(Schema.Unknown),
-    }),
-  ),
-);
 const decodeClaudeCompactWindow = Schema.decodeUnknownOption(Schema.Int);
-const decodeClaudeEnvSettings = Schema.decodeUnknownEffect(
-  fromLenientJson(
-    Schema.StructWithRest(
-      Schema.Struct({ env: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)) }),
-      [Schema.Record(Schema.String, Schema.Unknown)],
-    ),
-  ),
-);
 
 function claudeBypassAvailability(
   settings: typeof ClaudeBypassSettings.Type,
@@ -4138,38 +4057,25 @@ const CLAUDE_AUTO_DISABLED_BY_ORDER = [
 ] as const satisfies ReadonlyArray<ProviderRuntimeModeLimitReason>;
 
 /**
- * Which of Claude's permission modes its settings turn off for `cwd`, read from the settings
- * files without starting Claude. A setting cannot say what Claude decides at start-up, so a mode
- * reported available here can still be refused.
+ * Which of Claude's permission modes its settings turn off for `cwd`, as Claude's SDK resolves
+ * them without starting Claude; Claude's home folder is never read. A setting cannot say what
+ * Claude decides at start-up, so a mode reported available here can still be refused.
  */
 export const resolveClaudeModeAvailability = Effect.fn("ClaudeAdapterV2.resolveModeAvailability")(
   function* (input: {
     readonly settings: ClaudeSettings;
-    readonly homePath: string;
-    /** The SDK's user source is the host's home, so a custom one is read here. */
+    /** The SDK's user source is the host's home, so a custom home's user settings stay unread. */
     readonly customHome: boolean;
     readonly cwd: string | null;
     readonly fileSystem: FileSystem.FileSystem;
     readonly path: Path.Path;
   }) {
-    const { fileSystem, path, homePath, customHome, cwd } = input;
-    const readBypassSettings = (filePath: string) =>
-      fileSystem.readFileString(filePath).pipe(
-        Effect.flatMap(decodeClaudeBypassSettings),
-        Effect.catchReason("PlatformError", "NotFound", () =>
-          Effect.succeed({} as typeof ClaudeBypassSettings.Type),
-        ),
-      );
-    // resolveSettings does not initialize remote-cache eligibility in the SDK host.
-    // Keep the payload intact so the SDK also honors managedSourcesBehavior.
-    const remote = yield* readBypassSettings(path.join(homePath, "remote-settings.json"));
-    const home = customHome ? yield* readBypassSettings(path.join(homePath, "settings.json")) : {};
+    const { fileSystem, path, customHome, cwd } = input;
     const resolved = yield* Effect.tryPromise({
       try: () =>
         resolveClaudeSettings({
           ...(cwd === null ? {} : { cwd }),
           settingSources: customHome ? ["project", "local"] : ["user", "project", "local"],
-          serverManagedSettings: claudeSdkBypassSettings(remote),
         }),
       catch: (cause) => queryRunnerError(cause, "resolveSettings"),
     });
@@ -4180,13 +4086,10 @@ export const resolveClaudeModeAvailability = Effect.fn("ClaudeAdapterV2.resolveM
       path,
     });
     const launch = yield* decodeClaudeLaunchArgBypassSettings(launchArgSettings ?? {});
-    const sources = [resolved.effective, home, remote, launch].map(claudeBypassAvailability);
+    const sources = [resolved.effective, launch].map(claudeBypassAvailability);
     const autoDisabledBy = new Set<ProviderRuntimeModeLimitReason>();
-    if (claudeBypassAvailability(remote).autoDisabled) autoDisabledBy.add("managed-settings");
-    // T3's own launch arguments and a custom Claude home are the person's, like user settings.
-    if ([home, launch].some((source) => claudeBypassAvailability(source).autoDisabled)) {
-      autoDisabledBy.add("user-settings");
-    }
+    // The instance's own launch arguments are the person's, like user settings.
+    if (claudeBypassAvailability(launch).autoDisabled) autoDisabledBy.add("user-settings");
     for (const { source, settings } of resolved.sources) {
       if (!claudeBypassAvailability(settings).autoDisabled) continue;
       autoDisabledBy.add(
@@ -5572,17 +5475,7 @@ function providerFailureFromResult(
   const resetAt =
     apiErrorStatus === 429 && message.result.startsWith("API Error:")
       ? gatewayCooldownResetAt(
-          // CLIProxyAPI nests upstream errors in its message; only its own cooldown counts.
-          message.result.startsWith(
-            "API Error: Request rejected (429) · All credentials for model ",
-          )
-            ? (/^API Error: Request rejected \(429\) · All credentials for model [^\s()]+ are cooling down(?: via provider [^\s()]+)? \(reset after (?:(\d+)h ?)?(?:(\d+)m ?)?(?:(\d+)s)?\)/.exec(
-                message.result,
-              ) ??
-                /^API Error: Request rejected \(429\) · All credentials for model [^\s()]+ are cooling down(?: via provider [^\s()]+)? \(last error: [\s\S]*\) \(reset after (?:(\d+)h ?)?(?:(\d+)m ?)?(?:(\d+)s)?\)$/.exec(
-                  message.result,
-                ))
-            : /\(reset after (?:(\d+)h ?)?(?:(\d+)m ?)?(?:(\d+)s)?\)/.exec(message.result),
+          /\(reset after (?:(\d+)h ?)?(?:(\d+)m ?)?(?:(\d+)s)?\)/.exec(message.result),
           receivedAt,
         )
       : undefined;
@@ -5919,6 +5812,8 @@ interface ClaudeLiveQueryContext {
   readonly nativeThreadId: string;
   readonly settingsCwd: string | null;
   readonly launchArgSettings: ClaudeSdkSettings | undefined;
+  // The project's Claude settings when the query opened, highest precedence first.
+  readonly projectSettings: ReadonlyArray<unknown>;
   readonly query: ClaudeAgentSdkQuerySession;
   readonly queryPolicyKey: string;
   selection: CompiledClaudeModelSelection;
@@ -6395,7 +6290,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
   ).pipe(
     Effect.map((catalog) => scopeClaudeModelCatalog(catalog, adapterOptions.settings.customModels)),
   );
-  // Reloaded at each turn and steer so downloaded manifest updates apply without a release.
   let modelCatalog = yield* loadModelCatalog;
   // Results report the window Claude Code compacts against; outside the catalog it is the only source.
   const reportedContextWindows = new Map<string, number>();
@@ -6411,10 +6305,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
   const continuationRequests = adapterOptions.continuationRequests ?? {
     offer: () => Effect.void,
   };
-  const homePath = yield* resolveClaudeHomePath(
-    adapterOptions.settings,
-    adapterOptions.environment,
-  ).pipe(Effect.provideService(Path.Path, path));
   const hostEnvironment = yield* HostProcess.Environment;
   const hostPlatform = yield* HostProcess.Platform;
   const customHome =
@@ -6426,7 +6316,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
   const resolveBypassAvailability = (cwd: string | null) =>
     resolveClaudeModeAvailability({
       settings: adapterOptions.settings,
-      homePath,
       customHome,
       cwd,
       fileSystem,
@@ -6450,92 +6339,76 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           }),
         catch: (cause) => queryRunnerError(cause, "resolveSettings"),
       }).pipe(Effect.orElseSucceed(() => undefined));
-      const home = customHome
-        ? yield* fileSystem.readFileString(path.join(homePath, "settings.json")).pipe(
-            Effect.flatMap(decodeClaudeSubagentCacheSettings),
-            Effect.orElseSucceed(() => ({ subagentPromptCacheTtl: undefined })),
-          )
-        : undefined;
-      return resolved?.effective.subagentPromptCacheTtl ?? home?.subagentPromptCacheTtl;
+      // A custom home's user settings stay unread: the SDK resolves only the server's own home.
+      return resolved?.effective.subagentPromptCacheTtl;
     },
   );
 
-  const readSettingsEnv = (filePath: string, name: string) =>
-    fileSystem.readFileString(filePath).pipe(
-      Effect.flatMap(decodeClaudeEnvSettings),
-      Effect.map((settings) => {
-        const value = settings.env?.[name];
-        return typeof value === "string" ? value : undefined;
-      }),
-      Effect.orElseSucceed(() => undefined),
-    );
-  const settingsFilesByPrecedence = Effect.fn("ClaudeAdapterV2.settingsFilesByPrecedence")(
+  // Claude Code reads a local file at the repository root (POSIX) and one an older Claude Code
+  // left in cwd under it, then cwd's project file. The SDK resolves only cwd's files, so the root's
+  // local file is a second resolve. Highest precedence first; never Claude's home folder.
+  const projectSettingsByPrecedence = Effect.fn("ClaudeAdapterV2.projectSettingsByPrecedence")(
     function* (cwd: string | null) {
-      const localDirectory =
-        cwd === null
-          ? null
-          : yield* claudeLocalSettingsDirectory(cwd).pipe(
-              Effect.provideService(FileSystem.FileSystem, fileSystem),
-              Effect.provideService(Path.Path, path),
-            );
+      if (cwd === null) return [];
+      const localDirectory = yield* claudeLocalSettingsDirectory(cwd).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+      );
+      const settingsFrom = (
+        resolved:
+          | { readonly sources: ReadonlyArray<{ source: string; settings: unknown }> }
+          | undefined,
+        source: "project" | "local",
+      ) =>
+        resolved?.sources
+          .filter((entry) => entry.source === source)
+          .map((entry) => entry.settings) ?? [];
+      const [rootLocal, workspace] = yield* Effect.all(
+        [
+          localDirectory === cwd
+            ? Effect.undefined
+            : resolveClaudeEffectiveSettings({
+                cwd: localDirectory,
+                customHome,
+                sources: ["local"],
+              }),
+          resolveClaudeEffectiveSettings({ cwd, customHome, sources: ["project", "local"] }),
+        ],
+        { concurrency: "unbounded" },
+      );
       return [
-        ...(cwd === null || localDirectory === null
-          ? []
-          : [
-              path.join(localDirectory, ".claude", "settings.local.json"),
-              ...(localDirectory === cwd ? [] : [path.join(cwd, ".claude", "settings.local.json")]),
-              path.join(cwd, ".claude", "settings.json"),
-            ]),
-        path.join(homePath, "settings.json"),
+        ...settingsFrom(rootLocal, "local"),
+        ...settingsFrom(workspace, "local"),
+        ...settingsFrom(workspace, "project"),
       ];
     },
   );
-  // Settings env beats the process env, --settings over local over project over user, and a local
-  // file an older Claude Code left in cwd applies under the root one. resolveSettings reads local
-  // from cwd only.
-  const resolveClaudeEnv = Effect.fn("ClaudeAdapterV2.resolveClaudeEnv")(function* (
-    cwd: string | null,
+  // Settings env beats the process env, and --settings beats the project's settings.
+  const resolveClaudeEnv = (
+    projectSettings: ReadonlyArray<unknown>,
     launchArgSettings: ClaudeSdkSettings | undefined,
     name: string,
-  ) {
-    const launchValue = launchArgSettings?.env?.[name];
-    if (typeof launchValue === "string") return launchValue;
-    for (const settingsFile of yield* settingsFilesByPrecedence(cwd)) {
-      const value = yield* readSettingsEnv(settingsFile, name);
-      if (value !== undefined) return value;
+  ) => {
+    for (const settings of [launchArgSettings, ...projectSettings]) {
+      const env = Predicate.isObject(settings) ? settings.env : undefined;
+      const value = Predicate.isObject(env) ? env[name] : undefined;
+      if (typeof value === "string") return value;
     }
     return adapterOptions.environment[name];
-  });
-  const resolveToolSearchOverride = (
-    cwd: string | null,
-    launchArgSettings: ClaudeSdkSettings | undefined,
-  ) =>
-    resolveClaudeEnv(cwd, launchArgSettings, "ENABLE_TOOL_SEARCH").pipe(
-      Effect.map(claudeToolSearchOverride),
-    );
+  };
 
-  const resolveAutoCompactWindow = Effect.fn("ClaudeAdapterV2.resolveAutoCompactWindow")(function* (
-    cwd: string | null,
+  const resolveAutoCompactWindow = (
+    projectSettings: ReadonlyArray<unknown>,
     modelSelection: ModelSelection,
     launchArgSettings: ClaudeSdkSettings | undefined,
-  ) {
+  ) => {
     // With auto-compaction off Claude never compacts, so there is no threshold to report.
     for (const name of ["DISABLE_COMPACT", "DISABLE_AUTO_COMPACT"]) {
-      const value = yield* resolveClaudeEnv(cwd, launchArgSettings, name);
-      if (isClaudeEnvTruthy(value)) return "";
+      if (isClaudeEnvTruthy(resolveClaudeEnv(projectSettings, launchArgSettings, name))) return "";
     }
-    const launchEnabled = launchArgSettings?.autoCompactEnabled;
-    let autoCompactEnabled = typeof launchEnabled === "boolean" ? launchEnabled : undefined;
-    for (const settingsFile of yield* settingsFilesByPrecedence(cwd)) {
-      if (autoCompactEnabled !== undefined) break;
-      const settings = yield* fileSystem.readFileString(settingsFile).pipe(
-        Effect.flatMap(decodeClaudeCompactSettings),
-        Effect.orElseSucceed(() => undefined),
-      );
-      if (typeof settings?.autoCompactEnabled === "boolean") {
-        autoCompactEnabled = settings.autoCompactEnabled;
-      }
-    }
+    const autoCompactEnabled = [launchArgSettings, ...projectSettings]
+      .map((settings) => (Predicate.isObject(settings) ? settings.autoCompactEnabled : undefined))
+      .find((value) => typeof value === "boolean");
     if (autoCompactEnabled === false) return "";
     if (adapterOptions.settings.autoCompactWindow !== "")
       return adapterOptions.settings.autoCompactWindow;
@@ -6546,8 +6419,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
         : undefined;
     };
     // Claude gives CLAUDE_CODE_AUTO_COMPACT_WINDOW precedence over the autoCompactWindow keys.
-    const envValue = yield* resolveClaudeEnv(
-      cwd,
+    const envValue = resolveClaudeEnv(
+      projectSettings,
       launchArgSettings,
       "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
     );
@@ -6567,36 +6440,12 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
         ? ""
         : (validWindow(modelWindow) ?? validWindow(Reflect.get(settings, "autoCompactWindow")));
     };
-    const launchWindow = windowFrom(launchArgSettings);
-    if (launchWindow !== undefined) return launchWindow;
-    for (const settingsFile of yield* settingsFilesByPrecedence(cwd)) {
-      const settings = yield* fileSystem.readFileString(settingsFile).pipe(
-        Effect.flatMap(decodeClaudeCompactSettings),
-        Effect.orElseSucceed(() => undefined),
-      );
+    for (const settings of [launchArgSettings, ...projectSettings]) {
       const value = windowFrom(settings);
       if (value !== undefined) return value;
     }
     return "";
-  });
-
-  const userInvocableSkills = (cwd: string | null) =>
-    discoverClaudeSkills(
-      adapterOptions.settings,
-      cwd ?? undefined,
-      adapterOptions.environment,
-    ).pipe(
-      Effect.map(
-        (skills) =>
-          new Map(
-            skills
-              .filter((skill) => skill.enabled && skill.userInvocable !== false)
-              .map((skill) => [skill.name, skill]),
-          ),
-      ),
-      Effect.provideService(FileSystem.FileSystem, fileSystem),
-      Effect.provideService(Path.Path, path),
-    );
+  };
 
   // Outlives sessions: idle release reopens one every few minutes. A connected server is forgotten,
   // so losing its sign-in later is announced again.
@@ -13303,14 +13152,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               rewrittenVersion === undefined
                 ? undefined
                 : customClaudeApiEndpointHost(
-                    (yield* readClaudeSettingsEnv(
-                      adapterOptions.settings,
-                      context.input.runtimePolicy.cwd ?? undefined,
-                      adapterOptions.environment,
-                    ).pipe(
-                      Effect.provideService(FileSystem.FileSystem, fileSystem),
-                      Effect.provideService(Path.Path, path),
-                    )).ANTHROPIC_BASE_URL ?? adapterOptions.environment.ANTHROPIC_BASE_URL,
+                    (yield* resolveClaudeEffectiveSettings({
+                      cwd: context.input.runtimePolicy.cwd ?? undefined,
+                      customHome,
+                    }))?.effective.env?.ANTHROPIC_BASE_URL ??
+                      adapterOptions.environment.ANTHROPIC_BASE_URL,
                   );
             const rewrittenVersionError =
               endpointHost === undefined
@@ -14522,7 +14368,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           }
 
           // Read before closing the live process so a bad path leaves it running.
-          const [appendSystemPromptFileText, toolSearchOverride] = yield* Effect.all(
+          const [appendSystemPromptFileText, projectSettings] = yield* Effect.all(
             [
               readClaudeAppendSystemPromptFile({
                 settings: adapterOptions.settings,
@@ -14530,9 +14376,12 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 fileSystem,
                 path,
               }),
-              resolveToolSearchOverride(turnInput.runtimePolicy.cwd, launchArgSettings),
+              projectSettingsByPrecedence(turnInput.runtimePolicy.cwd),
             ],
             { concurrency: "unbounded" },
+          );
+          const toolSearchOverride = claudeToolSearchOverride(
+            resolveClaudeEnv(projectSettings, launchArgSettings, "ENABLE_TOOL_SEARCH"),
           );
           const closedExistingNativeThreadId = existing !== null ? existing.nativeThreadId : null;
           clearedNativeSessions.delete(nativeThreadId);
@@ -14560,7 +14409,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             mcpOverrides.sdkSettings,
           );
           const queryOptions = makeClaudeQueryOptions({
-            agentFeedback: turnInput.agentFeedback ?? "off",
             modelSelection: turnInput.modelSelection,
             modelCatalog: catalog,
             nativeThreadId,
@@ -14668,6 +14516,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             nativeThreadId,
             settingsCwd: turnInput.runtimePolicy.cwd,
             launchArgSettings,
+            projectSettings,
             query: querySession,
             queryPolicyKey,
             selection: compiledSelection,
@@ -14938,15 +14787,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 appliedSessionTitles.set(nativeThreadId, recordedTitle);
               }
             }
-            const [skills, queryPolicy] = yield* Effect.all(
-              [
-                promptUuid === null
-                  ? Effect.undefined
-                  : userInvocableSkills(turnInput.runtimePolicy.cwd),
-                queryPolicyForTurn(turnInput),
-              ],
-              { concurrency: "unbounded" },
-            );
+            const queryPolicy = yield* queryPolicyForTurn(turnInput);
             const pdfReservation = yield* reserveClaudePdfBudget(
               pdfBudgets.get(nativeThreadId)!,
               persistAttachmentBudget(nativeThreadId),
@@ -14970,20 +14811,10 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                     }
                   : yield* makeClaudeUserMessageWithAttachments({
                       text: promptText,
-                      // Mentions in inline handoff history are history, not this turn's skill.
-                      ...(turnInput.inlineContextLength === undefined
-                        ? {}
-                        : {
-                            skillMentionsFrom:
-                              promptText.length -
-                              turnInput.message.text.slice(turnInput.inlineContextLength).trimEnd()
-                                .length,
-                          }),
                       attachments: turnInput.message.attachments,
                       attachmentsDir,
                       fileSystem,
                       pdfReservation,
-                      ...(skills === undefined ? {} : { skills }),
                       uuid: promptUuid,
                     }).pipe(
                       Effect.map((message) => {
@@ -15000,8 +14831,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                     );
             const querySession = yield* openQuery(turnInput, nativeThreadId, queryPolicy);
             yield* applySessionTitle(querySession.query, nativeThreadId, turnInput.appThread.title);
-            const autoCompactWindow = yield* resolveAutoCompactWindow(
-              querySession.settingsCwd,
+            const autoCompactWindow = resolveAutoCompactWindow(
+              querySession.projectSettings,
               turnInput.modelSelection,
               querySession.launchArgSettings,
             );
@@ -15071,6 +14902,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               executedModel: undefined,
             };
             const attachTurn = Effect.gen(function* () {
+              // A query that already exited finishes ending first, so the start fails instead.
+              yield* Effect.yieldNow;
               // Set before claiming: a query that exits after the claim finalizes this turn; one that exits before it fails the start.
               yield* Ref.set(activeTurn, context);
               const attached = yield* Ref.modify(queryContext, (current) => {
@@ -15503,16 +15336,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 detail: `Claude provider turn ${turnInput.providerTurnId} is not the active turn.`,
               });
             }
-            // A skill expands only from a `/name` block, which Claude Code holds for a turn of its own,
-            // so a steer naming one would sit unread until this turn ends. Declining runs it next.
-            const skills = yield* userInvocableSkills(currentTurn.input.runtimePolicy.cwd);
-            if (planClaudeSkillDispatch(turnInput.message.text, skills) !== undefined) {
-              return yield* new ProviderAdapter.ProviderAdapterSteerDeclinedError({
-                driver: CLAUDE_PROVIDER,
-                providerThreadId: turnInput.providerThread.id,
-                providerTurnId: turnInput.providerTurnId,
-              });
-            }
             // Claude echoes this uuid once it accepts the steer.
             const steerUuid = yield* random.uuidV4().pipe(
               Effect.filterOrFail(isClaudePromptUuid),
@@ -15641,15 +15464,14 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           (effect, turnInput) =>
             effect.pipe(
               Effect.scoped,
-              Effect.mapError((cause) =>
-                cause._tag === "ProviderAdapterSteerDeclinedError"
-                  ? cause
-                  : new ProviderAdapter.ProviderAdapterSteerRunError({
-                      driver: CLAUDE_PROVIDER,
-                      providerThreadId: turnInput.providerThread.id,
-                      providerTurnId: turnInput.providerTurnId,
-                      cause,
-                    }),
+              Effect.mapError(
+                (cause) =>
+                  new ProviderAdapter.ProviderAdapterSteerRunError({
+                    driver: CLAUDE_PROVIDER,
+                    providerThreadId: turnInput.providerThread.id,
+                    providerTurnId: turnInput.providerTurnId,
+                    cause,
+                  }),
               ),
             ),
         );

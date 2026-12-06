@@ -2,11 +2,6 @@
   "name": "t3",
   "version": "0.1.13",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/pingdotgg/t3code",
-    "directory": "apps/server"
-  },
   "bin": {
     "t3": "./dist/bin.mjs"
   },
@@ -70,8 +65,6 @@
     "playwright-core": "1.64.1",
     "proper-lockfile": "4.1.2",
     "saxes": "6.0.0",
-    "stream-chain": "^4.2.5",
-    "stream-json": "3.7.0",
     "transcribe-cpp": "0.4.1",
     "undici": "catalog:",
     "yaml": "catalog:",

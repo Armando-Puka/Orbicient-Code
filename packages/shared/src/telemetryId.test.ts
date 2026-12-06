@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { hashTelemetryId, isTelemetryIdHash } from "./telemetryId.ts";
+import { hashTelemetryId } from "./telemetryId.ts";
 
-describe("telemetry ids", () => {
-  it("accepts only hashes, never a raw id", () => {
-    expect(isTelemetryIdHash(hashTelemetryId("user_connect"))).toBe(true);
-    expect(isTelemetryIdHash("user_connect")).toBe(false);
-    expect(isTelemetryIdHash(hashTelemetryId("x").toUpperCase())).toBe(false);
+describe("hashTelemetryId", () => {
+  it("gives a lowercase SHA-256 digest, never the raw id", () => {
+    expect(hashTelemetryId("user_connect")).toMatch(/^[0-9a-f]{64}$/u);
+    expect(hashTelemetryId("user_connect")).not.toContain("user_connect");
   });
 });

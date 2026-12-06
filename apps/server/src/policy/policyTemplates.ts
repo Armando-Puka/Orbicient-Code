@@ -114,12 +114,6 @@ const policies = (): ReadonlyArray<Policy> => [
     toggle: "WebhookTasks",
   },
   {
-    id: "BrowserCookieImport",
-    title: "Allow importing browser cookies",
-    help: "Disabled stops users from importing cookies from another browser into T3 Code's browser.",
-    toggle: "BrowserCookieImport",
-  },
-  {
     id: "PreviewTunnel",
     title: "Allow the preview tunnel",
     help: "Disabled stops other devices from opening this machine's local servers through T3 Code: no in-app browser tabs loaded on the device, no Open on this device, no port forwarding. Browser tabs still stream from this machine.",
@@ -133,8 +127,8 @@ const policies = (): ReadonlyArray<Policy> => [
   },
   {
     id: "Telemetry",
-    title: "Allow usage data",
-    help: "Disabled stops T3 Code from sending product usage data and relay connection traces. Enabled cannot turn them on for a user who turned them off.",
+    title: "Allow usage data (no effect)",
+    help: "Has no effect: no usage data is sent. Kept so existing policies that set it still load.",
     toggle: "Telemetry",
   },
   {

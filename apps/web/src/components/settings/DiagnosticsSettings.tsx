@@ -1,9 +1,9 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { ProcessSignalActions } from "./ProcessSignalActions";
-import { resolveUsageAccess } from "@t3tools/client-runtime/state/usage-access";
 import { environmentSession } from "../../state/session";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthDiagnosticsReadScope, sessionGrantsScope } from "@t3tools/contracts";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
@@ -53,7 +53,6 @@ import { formatCpuTime, formatHistoryWindowLabel } from "./ResourceTelemetryDiag
 import { SettingsPageContainer, SettingsSection } from "./settingsLayout";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useSettingsScope } from "./SettingsScopeContext";
-import { TelemetryExportSettings } from "./TelemetryExportSettings";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const NUMBER_FORMAT = new Intl.NumberFormat();
@@ -753,15 +752,11 @@ function DiagnosticsSettingsBody() {
     environmentId === null ? null : environmentSession.sessionStateAtom(environmentId),
     m,
   );
-  const diagnosticsAccess = resolveUsageAccess(
-    {
-      connectionPhase: environment?.connection.phase ?? "available",
-      session: session.data,
-      hasSessionError: session.error !== null,
-    },
-    m,
-  );
-  const canReadDiagnostics = diagnosticsAccess.canReadDiagnostics;
+  const connectionPhase = environment?.connection.phase ?? "available";
+  const canReadDiagnostics =
+    session.error === null &&
+    session.data !== null &&
+    sessionGrantsScope(session.data, AuthDiagnosticsReadScope);
   const signalServerProcess = useAtomCommand(serverEnvironment.signalProcess, {
     reportFailure: false,
   });
@@ -839,18 +834,6 @@ function DiagnosticsSettingsBody() {
   const isInitialLoading = isPending && data === null;
   const isProcessInitialLoading = isProcessPending && processData === null;
   const isResourceInitialLoading = isResourcePending && resourceData === null;
-  // Wait for initial tables to stabilize search targets; later loads must preserve export drafts.
-  const [exportFormEnvironmentId, setExportFormEnvironmentId] =
-    useState<typeof environmentId>(null);
-  if (
-    exportFormEnvironmentId !== environmentId &&
-    canReadDiagnostics &&
-    !isInitialLoading &&
-    !isProcessInitialLoading &&
-    !isResourceInitialLoading
-  ) {
-    setExportFormEnvironmentId(environmentId);
-  }
   const signalProcess = async (pid: number, signal: ServerProcessSignal) => {
     const targetEnvironmentId = environmentId;
     const process = processData?.processes.find((entry) => entry.pid === pid);
@@ -952,9 +935,15 @@ function DiagnosticsSettingsBody() {
         <p className="text-sm text-muted-foreground">
           {environmentId === null
             ? gt`Connect an environment to see diagnostics.`
-            : diagnosticsAccess.isPending
-              ? gt`Checking diagnostics access…`
-              : diagnosticsAccess.error}
+            : session.error !== null
+              ? gt`Could not check this connection's access to diagnostics.`
+              : session.data !== null
+                ? gt`This connection does not have access to diagnostics.`
+                : connectionPhase === "connected" ||
+                    connectionPhase === "connecting" ||
+                    connectionPhase === "reconnecting"
+                  ? gt`Checking diagnostics access…`
+                  : gt`This environment is not connected.`}
         </p>
       </SettingsPageContainer>
     );
@@ -1381,7 +1370,6 @@ function DiagnosticsSettingsBody() {
           <EmptyRows label={isInitialLoading ? gt`Loading span names...` : gt`No spans found.`} />
         )}
       </SettingsSection>
-      {exportFormEnvironmentId === environmentId && <TelemetryExportSettings />}
     </SettingsPageContainer>
   );
 }

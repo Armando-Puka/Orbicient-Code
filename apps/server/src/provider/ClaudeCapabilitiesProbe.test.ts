@@ -127,24 +127,22 @@ it.effect("keeps the probe subprocess alive while gateway model discovery can fi
         }),
         usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: () =>
           new Promise((_, reject) => reject(new Error("usage unavailable"))),
-      } as ReturnType<typeof ClaudeSdk.query>;
+        // Gateway users set these in settings.json; the session reports them as its settings env.
+        getSettings: async () => ({
+          effective: {
+            env: {
+              ANTHROPIC_BASE_URL: "https://gateway.example",
+              CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY: "1",
+            },
+          },
+          sources: [],
+        }),
+      } as unknown as ReturnType<typeof ClaudeSdk.query>;
     });
     yield* Effect.addFinalizer(() => Effect.sync(() => query.mockRestore()));
-    const fileSystem = yield* FileSystem.FileSystem;
-    const configDir = yield* fileSystem.makeTempDirectoryScoped();
-    // Claude Code also reads these from settings.json, which is where gateway users set them.
-    yield* fileSystem.writeFileString(
-      `${configDir}/settings.json`,
-      JSON.stringify({
-        env: {
-          ANTHROPIC_BASE_URL: "https://gateway.example",
-          CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY: "1",
-        },
-      }),
-    );
     const capabilities = yield* probeClaudeCapabilities(
       yield* decodeClaudeSettings({ binaryPath: "claude" }),
-      { PATH: (yield* HostProcess.Environment).PATH, CLAUDE_CONFIG_DIR: configDir },
+      { PATH: (yield* HostProcess.Environment).PATH },
     );
     assert.deepEqual(
       capabilities.models?.map((model) => model.value),

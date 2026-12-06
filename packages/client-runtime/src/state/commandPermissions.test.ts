@@ -180,7 +180,6 @@ describe("command permissions", () => {
   );
 
   it.effect.each([
-    { method: WS_METHODS.serverCheckOtlpEndpoint, scopes: [AuthSettingsWriteScope] },
     {
       method: WS_METHODS.serverCheckSecretSource,
       scopes: [AuthSettingsWriteScope, AuthProvidersManageScope],
@@ -571,7 +570,6 @@ it.effect("requires access management to answer a link request", () =>
 );
 
 it.effect.each([
-  WS_METHODS.agentFeedbackAnswerRequest,
   WS_METHODS.threadHandoffStart,
   WS_METHODS.threadHandoffCancel,
   WS_METHODS.threadHandoffAdopt,

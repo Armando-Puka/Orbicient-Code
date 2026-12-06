@@ -24,6 +24,7 @@ import {
   CLI_RELEASE_BASE_URL_ENV,
   cliReleaseChannelOf,
   crossesReleaseTrack,
+  NO_RELEASE_SOURCE_MESSAGE,
 } from "@t3tools/shared/cliRelease";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -36,6 +37,7 @@ import { managedUpdateMirror, managedUpdateRefusal } from "../policy/managedUpda
 import * as ProcessRunner from "../processRunner.ts";
 import {
   ensurePinnedRuntimeInstalled,
+  isMissingReleaseSource,
   isUnpublishedRelease,
   pinnedRuntimePaths,
   prunePinnedRuntimes,
@@ -237,6 +239,9 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
         Effect.mapError((error) => {
           if (error._tag === "PinnedRuntimePreflightBlockedError") {
             return failWith(error.reason, error);
+          }
+          if (isMissingReleaseSource(error)) {
+            return failWith(NO_RELEASE_SOURCE_MESSAGE, error);
           }
           if (mirror !== undefined && isUnpublishedRelease(error)) {
             return failWith(

@@ -1,0 +1,181 @@
+// @effect-diagnostics nodeBuiltinImport:off - Runs the real check as a child process to prove a git failure is not a pass.
+import * as NodeChildProcess from "node:child_process";
+import * as NodePath from "node:path";
+import * as NodeProcess from "node:process";
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  FORBIDDEN_RULES,
+  findForbiddenHits,
+  isScannedPath,
+  type ForbiddenRule,
+} from "./forbidden-patterns-check.ts";
+
+const claudeFolderRule: ForbiddenRule = {
+  category: "other-app-folders",
+  pattern: /\.claude\//,
+  reason: "Opens Claude's home folder",
+};
+
+describe("findForbiddenHits", () => {
+  it("reports the category, file and line of each forbidden pattern", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        {
+          path: "apps/server/src/telemetry/Example.ts",
+          text: 'const fine = 1;\nconst host = "https://ingest.t3.codes";\n',
+        },
+      ],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+    });
+
+    expect(hits.map((hit) => [hit.category, hit.path, hit.line])).toEqual([
+      ["telemetry", "apps/server/src/telemetry/Example.ts", 2],
+    ]);
+  });
+
+  it("skips a hit allowed for one file, but still reports the same pattern elsewhere", () => {
+    const text = 'const transcript = join(home, ".claude/projects");\n';
+
+    const { hits } = findForbiddenHits({
+      files: [
+        { path: "apps/server/src/allowed.ts", text },
+        { path: "apps/server/src/other.ts", text },
+      ],
+      rules: [claudeFolderRule],
+      allowed: [
+        {
+          path: "apps/server/src/allowed.ts",
+          category: "other-app-folders",
+          pattern: /\.claude\/projects/,
+          reason: "Reads the transcript of a session it launched",
+        },
+      ],
+    });
+
+    expect(hits.map((hit) => hit.path)).toEqual(["apps/server/src/other.ts"]);
+  });
+
+  it("lets an allowance excuse only its own category, never other hits on the same line", () => {
+    const secretsRule: ForbiddenRule = {
+      category: "other-app-secrets",
+      pattern: /\.credentials\.json/,
+      reason: "Claude Code's saved login",
+    };
+
+    const { hits } = findForbiddenHits({
+      files: [{ path: "apps/server/src/a.ts", text: 'join(home, ".claude/.credentials.json")' }],
+      rules: [claudeFolderRule, secretsRule],
+      allowed: [
+        {
+          path: "apps/server/src/a.ts",
+          category: "other-app-folders",
+          pattern: /\.claude\//,
+          reason: "Only the folder is excused",
+        },
+      ],
+    });
+
+    expect(hits.map((hit) => hit.category)).toEqual(["other-app-secrets"]);
+  });
+
+  it("treats an allowance pattern the same on every line, even with the g flag", () => {
+    const text = 'join(home, ".claude/x")\njoin(home, ".claude/x")\n';
+
+    const { hits } = findForbiddenHits({
+      files: [{ path: "apps/server/src/a.ts", text }],
+      rules: [claudeFolderRule],
+      allowed: [
+        {
+          path: "apps/server/src/a.ts",
+          category: "other-app-folders",
+          pattern: /\.claude\//g,
+          reason: "Both lines are excused",
+        },
+      ],
+    });
+
+    expect(hits).toEqual([]);
+  });
+
+  it("reports an allowance that no longer matches anything, so it cannot hide a comeback", () => {
+    const stale = {
+      path: "apps/server/src/gone.ts",
+      category: "other-app-folders" as const,
+      pattern: /\.claude\//,
+      reason: "The code it excused was deleted",
+    };
+
+    const { unusedAllowances } = findForbiddenHits({
+      files: [{ path: "apps/server/src/other.ts", text: "const fine = 1;" }],
+      rules: [claudeFolderRule],
+      allowed: [stale],
+    });
+
+    expect(unusedAllowances).toEqual([stale]);
+  });
+
+  it("catches each kind of finding from the investigation", () => {
+    const examples = [
+      ['readJson(Credentials, path.join(configDir, ".credentials.json"))', "other-app-secrets"],
+      ['keychainService: "Chrome Safe Storage",', "other-app-secrets"],
+      ['cookieFile: "Cookies.binarycookies",', "other-app-secrets"],
+      ['path.join(profile, "cookies.sqlite")', "other-app-secrets"],
+      ['"user-agent": `claude-cli/${version} (external, cli)`,', "private-endpoints"],
+      ["HttpClientRequest.get(`${API_BASE}/api/oauth/usage`)", "private-endpoints"],
+      ['"x-cursor-client-type": "cli",', "private-endpoints"],
+      ['"https://raw.githubusercontent.com/pingdotgg/t3code/main/model-manifest.json"', "t3-fetch"],
+      ['url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",', "t3-fetch"],
+      ['curl -fsSL "https://t3.codes/install.sh" | sh', "t3-fetch"],
+      // Paths built from a home-folder variable, which the folder-name rule cannot see.
+      ['.readFileString(path.join(codexHome, "models_cache.json"))', "other-app-folders"],
+      ['readBypassSettings(path.join(homePath, "remote-settings.json"))', "other-app-folders"],
+      [
+        'const profile = fxHome ? fxHome : home ? path.join(home, ".fx") : undefined;',
+        "other-app-folders",
+      ],
+    ] as const;
+
+    for (const [line, category] of examples) {
+      const { hits } = findForbiddenHits({
+        files: [{ path: "apps/server/src/example.ts", text: line }],
+        rules: FORBIDDEN_RULES,
+        allowed: [],
+      });
+      expect(hits.map((hit) => hit.category)).toContain(category);
+    }
+  });
+});
+
+describe("isScannedPath", () => {
+  it("scans code and config, and skips tests, fixtures, prose and vendored code", () => {
+    expect(isScannedPath("apps/server/src/telemetry/AnalyticsService.ts")).toBe(true);
+    expect(isScannedPath(".github/workflows/release.yml")).toBe(true);
+    expect(isScannedPath("apps/mobile/app.config.ts")).toBe(true);
+
+    expect(isScannedPath("apps/server/src/telemetry/AnalyticsService.test.ts")).toBe(false);
+    expect(isScannedPath("scripts/scenarios/home-path-tool-rows-show-as-written.e2e.ts")).toBe(
+      false,
+    );
+    expect(isScannedPath("apps/web/src/components/Thing.spec.ts")).toBe(false);
+    expect(isScannedPath("apps/server/src/orchestration-v2/testkit/ProviderReplayHarness.ts")).toBe(
+      false,
+    );
+    expect(isScannedPath("packages/shared/src/testing/providerEnv.ts")).toBe(false);
+    expect(isScannedPath("apps/web/src/__fixtures__/thread.json")).toBe(false);
+    expect(isScannedPath("docs/user/telemetry.md")).toBe(false);
+    expect(isScannedPath(".repos/effect/packages/effect/src/index.ts")).toBe(false);
+    expect(isScannedPath("scripts/forbidden-patterns-check.ts")).toBe(false);
+  });
+});
+
+it("fails instead of passing when git cannot list the files", () => {
+  const result = NodeChildProcess.spawnSync(
+    NodeProcess.execPath,
+    [NodePath.join(import.meta.dirname, "forbidden-patterns-check.ts")],
+    { encoding: "utf8", env: { ...NodeProcess.env, GIT_DIR: "/nonexistent-git-dir" } },
+  );
+
+  expect(result.status).not.toBe(0);
+});

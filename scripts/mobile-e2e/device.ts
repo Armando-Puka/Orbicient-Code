@@ -153,7 +153,7 @@ export class Device {
     return parsed.data ?? {};
   }
 
-  /** The shared-cache dev client for a checkout (this one by default); the worker downloads it itself. */
+  /** The cached dev client for a checkout (this one by default), built here on a miss. */
   async install(checkout = this.pool.repoRoot) {
     await run(
       NodeProcess.execPath,

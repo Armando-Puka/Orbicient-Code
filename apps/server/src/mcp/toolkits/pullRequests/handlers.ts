@@ -12,13 +12,10 @@ import {
   type PullRequestState,
   type PullRequestWatchUntil,
   type OrchestrationV2ThreadShell,
-  type SourceControlFailureReason,
-  SourceControlProviderError,
   type ThreadId,
   type ThreadPullRequestLink,
   TrimmedNonEmptyString,
 } from "@t3tools/contracts";
-import { PullRequestProviderError } from "@t3tools/source-control-core/server/PullRequestProvider";
 import * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -276,27 +273,7 @@ function projectForPullRequest(
 }
 
 const isPushHooksUnapproved = Schema.is(GitManager.GitPushHooksUnapprovedError);
-const isPullRequestProviderError = Schema.is(PullRequestProviderError);
-const isSourceControlProviderError = Schema.is(SourceControlProviderError);
 
-/**
- * The closed reason the forge layer gave for a failure, for analytics to tell causes apart. The
- * services wrap the provider's error as `cause`, at most a few levels down.
- */
-const forgeFailureReason = (
-  error: unknown,
-  depth = 0,
-): { readonly reason?: SourceControlFailureReason } => {
-  if (isPullRequestProviderError(error)) {
-    return error.reason === "failed" ? {} : { reason: error.reason };
-  }
-  if (isSourceControlProviderError(error) && error.reason !== undefined) {
-    return { reason: error.reason };
-  }
-  return depth < 3 && typeof error === "object" && error !== null && "cause" in error
-    ? forgeFailureReason(error.cause, depth + 1)
-    : {};
-};
 const isPullRequestNotOpened = Schema.is(GitManager.GitPullRequestNotOpenedError);
 
 const PUSH_HOOKS_DECLINED =
@@ -529,7 +506,6 @@ const make = Effect.gen(function* () {
   const forgeFailure = (error: { readonly message: string }) =>
     new PullRequestForgeError({
       detail: error.message,
-      ...forgeFailureReason(error),
       cause: error,
     });
 
@@ -1153,7 +1129,6 @@ const make = Effect.gen(function* () {
         if (listed.entries.length === 0 && failure !== undefined) {
           return yield* new PullRequestForgeError({
             detail: failure.message,
-            ...(failure.reason === undefined ? {} : { reason: failure.reason }),
           });
         }
         return {
@@ -1211,7 +1186,6 @@ const make = Effect.gen(function* () {
                   : isPullRequestNotOpened(error)
                     ? new PullRequestForgeError({
                         detail: `${error.message} ${error.cause.message}`,
-                        ...forgeFailureReason(error),
                         cause: error,
                       })
                     : forgeFailure(error),
@@ -1396,7 +1370,6 @@ const make = Effect.gen(function* () {
                   : new PullRequestForgeError({
                       // A retry with the body would post the reply twice.
                       detail: `The reply was posted, but setting resolved failed: ${error.message} Retry without body.`,
-                      ...forgeFailureReason(error),
                       cause: error,
                     }),
               ),

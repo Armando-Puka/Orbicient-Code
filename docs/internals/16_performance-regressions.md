@@ -1,14 +1,14 @@
 # Performance regression checks
 
-One benchmark per surface, a CI gate on wire size, and a startup profiler:
+One benchmark per surface, a test gate on wire size, and a startup profiler:
 
-| Checks                 | Run                               | Source                                                                       |
-| :--------------------- | :-------------------------------- | :--------------------------------------------------------------------------- |
-| Server process         | `vp run report:server`            | [`scripts/metrics/server`](../../scripts/metrics/server)                     |
-| Web client             | `vp run report:client`            | [`scripts/metrics/web`](../../scripts/metrics/web)                           |
-| Mobile client          | `vp run mobile:metrics`           | [`scripts/metrics/mobile`](../../scripts/metrics/mobile)                     |
-| Thread payload budgets | CI (`thread-transfer-report.yml`) | [`apps/server/integration`](../../apps/server/integration) `TransferBudget*` |
-| Cold start             | `vp run profile:startup`          | [`scripts/profile-startup.mjs`](../../scripts/profile-startup.mjs)           |
+| Checks                 | Run                                                                        | Source                                                                       |
+| :--------------------- | :------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| Server process         | `vp run report:server`                                                     | [`scripts/metrics/server`](../../scripts/metrics/server)                     |
+| Web client             | `vp run report:client`                                                     | [`scripts/metrics/web`](../../scripts/metrics/web)                           |
+| Mobile client          | `vp run mobile:metrics`                                                    | [`scripts/metrics/mobile`](../../scripts/metrics/mobile)                     |
+| Thread payload budgets | `vp test run apps/server/integration/transferBudgetV2.integration.test.ts` | [`apps/server/integration`](../../apps/server/integration) `TransferBudget*` |
+| Cold start             | `vp run profile:startup`                                                   | [`scripts/profile-startup.mjs`](../../scripts/profile-startup.mjs)           |
 
 Each benchmark takes `run`, `ab <checkoutA> <checkoutB>` and `compare`, and `--help` says what
 each case measures. Isolated runs on a loaded machine say nothing: compare refs with `ab` on one
@@ -23,8 +23,8 @@ seed. A benchmark imports shared code from `core`, never from another benchmark.
 
 Payload budgets are enforced in
 [`transferBudgetV2.integration.test.ts`](../../apps/server/integration/transferBudgetV2.integration.test.ts)
-(whose opt-in objects are typed `Required` against contracts so new client opt-ins must be tested)
-and reported on PRs by `TransferBudgetReport.integration.ts`. Run it, and the tests beside the code
+(whose opt-in objects are typed `Required` against contracts so new client opt-ins must be tested),
+which logs a report formatted by `TransferBudgetReport.integration.ts`. Run it, and the tests beside the code
 you touch, whenever changing projection schemas, history paging, shell synchronization, or thread
 state.
 

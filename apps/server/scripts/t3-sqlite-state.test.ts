@@ -95,6 +95,16 @@ it.layer(NodeServices.layer)("t3-sqlite-state", (it) => {
         ).pipe(Effect.flip);
         assert.equal(error._tag, "SqliteStateSharedHomeMutationError");
 
+        const t3CodeError = yield* runSqliteState(
+          {
+            operation: "exec",
+            baseDir,
+            sql: "DELETE FROM fixtures",
+          },
+          { t3CodeHome: baseDir },
+        ).pipe(Effect.flip);
+        assert.equal(t3CodeError._tag, "SqliteStateSharedHomeMutationError");
+
         const aliasParent = yield* fs.makeTempDirectoryScoped({
           prefix: "t3-sqlite-state-alias-",
         });

@@ -264,6 +264,73 @@ it.effect.each([
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
 
+it.effect("runs no local Codex at startup when no Codex instance is enabled", () =>
+  Effect.gen(function* () {
+    const h = yield* makeHarness({
+      local: { version: "0.156.1" },
+      options: { codexEnabledAtStartup: false },
+    });
+    expect(yield* h.fs.exists(h.probeLog)).toBe(false);
+    expect((yield* h.installation.state).installedVersion).toBeNull();
+    expect((yield* h.installation.resolve()).source).toBe("local");
+  }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+it.effect.each([{ local: false }, { local: true }])(
+  "leaves an older managed Codex alone at startup when no Codex instance is enabled: %j",
+  ({ local }) =>
+    Effect.gen(function* () {
+      const first = yield* makeHarness();
+      yield* first.installation.start;
+      yield* terminalState(first.installation);
+      const executable = yield* first.installation.resolve();
+      const oldDirectory = `${first.installation.managedDirectory}/0.156.0`;
+      yield* first.fs.rename(executable.managedVersionDirectory!, oldDirectory);
+      for (const name of ["codex-package.json", ".install-complete.json"]) {
+        const file = `${oldDirectory}/${name}`;
+        yield* first.fs.writeFileString(
+          file,
+          (yield* first.fs.readFileString(file)).replaceAll("0.156.1", "0.156.0"),
+        );
+      }
+      yield* first.fs.writeFileString(
+        `${first.installation.managedDirectory}/active.json`,
+        '{"version":"0.156.0"}',
+      );
+      const restarted = yield* makeHarness({
+        baseDir: first.baseDir,
+        ...(local ? { local: { version: "0.156.1" } } : {}),
+        options: { codexEnabledAtStartup: false },
+      });
+      expect(yield* restarted.installation.state).toMatchObject({
+        operationId: null,
+        installedVersion: "0.156.0",
+        source: "managed",
+      });
+      expect(restarted.downloads()).toBe(0);
+      expect(yield* restarted.fs.exists(restarted.probeLog)).toBe(false);
+    }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+it.each([
+  [{}, true],
+  [{ codex: { driver: "codex", enabled: false } }, false],
+  [{ codex: { driver: "codex", enabled: false }, work: { driver: "codex" } }, true],
+  [{ codex: { driver: "codex", enabled: false }, other: { driver: "claudeAgent" } }, false],
+] as const)("decides whether any Codex instance is enabled: %j", (providerInstances, expected) => {
+  expect(
+    CodexInstallation.anyCodexInstanceEnabled({
+      providerInstances,
+      projectSettingsOverrides: {},
+    } as never),
+  ).toBe(expected);
+});
+it("counts a Codex instance a project enables while it is off machine-wide", () => {
+  expect(
+    CodexInstallation.anyCodexInstanceEnabled({
+      providerInstances: { codex: { driver: "codex", enabled: false } },
+      projectSettingsOverrides: { project: { providerInstances: { codex: { enabled: true } } } },
+    } as never),
+  ).toBe(true);
+});
 it.effect("rechecks compatibility after the local executable is replaced", () =>
   Effect.gen(function* () {
     const h = yield* makeHarness({ local: { version: "0.156.1" } });

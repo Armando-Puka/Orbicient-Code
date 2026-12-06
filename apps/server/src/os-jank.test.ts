@@ -18,9 +18,63 @@ import {
   hydratePosixHome,
   refreshPathFromLoginShell,
   refreshWindowsPath,
+  resolveBaseDir,
 } from "./os-jank.ts";
 
 vi.mock("node:child_process", { spy: true });
+
+effectIt.effect.each(["~/.t3", "/home/someone/.t3/"])(
+  "refuses T3 Code's own data folder %s",
+  (configured) =>
+    Effect.gen(function* () {
+      const error = yield* resolveBaseDir(configured).pipe(Effect.flip);
+      assert.equal(error._tag, "T3CodeDataFolderError");
+    }).pipe(
+      Effect.provideService(HostProcess.HomeDirectory, "/home/someone"),
+      Effect.provide(NodeServices.layer),
+    ),
+);
+
+effectIt.effect.each([
+  { platform: "darwin", configured: "~/.T3", refused: true },
+  { platform: "win32", configured: "~/.T3/nested/new", refused: true },
+  { platform: "linux", configured: "~/linked", refused: true },
+  { platform: "linux", configured: "~/linked/new", refused: true },
+  { platform: "linux", configured: "~/.t3/nested", refused: true },
+  { platform: "linux", configured: "~/.T3", refused: false },
+  { platform: "darwin", configured: "~/.t3-other", refused: false },
+] as const)(
+  "on $platform, refuses T3 Code's data folder as $configured: $refused",
+  ({ platform, configured, refused }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-base-dir-home-" });
+      yield* fs.makeDirectory(NodePath.join(home, ".t3"));
+      yield* fs.symlink(NodePath.join(home, ".t3"), NodePath.join(home, "linked"));
+      const result = yield* resolveBaseDir(configured).pipe(
+        Effect.result,
+        Effect.provideService(HostProcess.HomeDirectory, home),
+      );
+      assert.equal(
+        result._tag === "Failure" && result.failure._tag,
+        refused && "T3CodeDataFolderError",
+      );
+    }).pipe(
+      Effect.provideService(HostProcess.Platform, platform),
+      Effect.scoped,
+      Effect.provide(NodeServices.layer),
+    ),
+);
+
+effectIt.effect("defaults the data folder to ~/.orbicient, never T3 Code's ~/.t3", () =>
+  Effect.gen(function* () {
+    const baseDir = yield* resolveBaseDir(undefined);
+    assert.equal(baseDir, NodePath.join("/home/someone", ".orbicient"));
+  }).pipe(
+    Effect.provideService(HostProcess.HomeDirectory, "/home/someone"),
+    Effect.provide(NodeServices.layer),
+  ),
+);
 
 it("hydrates HOME independently of a blank process HOME", () => {
   const originalHome = process.env.HOME;

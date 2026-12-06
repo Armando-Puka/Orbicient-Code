@@ -513,6 +513,14 @@ it("lints an Astro component and runs knip when only it changed", () => {
   expect(calls.map(({ args }) => args)).toContainEqual(["run", "knip:check"]);
 });
 
+it("runs the forbidden-patterns check whenever a file changed", () => {
+  using project = launcherFixture();
+  project.write("docs/note.md", "# Note\n");
+  const result = project.run();
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  expect(project.calls().map(({ args }) => args)).toContainEqual(["run", "forbidden:check"]);
+});
+
 it.each(["install", "lint"])("reports a failing %s step with its output", (step) => {
   using project = launcherFixture();
   project.write(project.source, "export const value = 2;\n");

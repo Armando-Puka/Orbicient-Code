@@ -341,7 +341,7 @@ it.effect("lists organization labels after repository labels, tolerating a perso
         if (id === 101)
           return Effect.fail(
             new ForgejoCli.ForgejoCliError({
-              command: "fj",
+              command: "gt",
               cwd: "/forgejo",
               detail: "label does not exist",
               httpStatus: 422,
@@ -431,7 +431,7 @@ it.effect("lists organization labels after repository labels, tolerating a perso
     const personal = yield* make(
       Effect.fail(
         new ForgejoCli.ForgejoCliError({
-          command: "fj",
+          command: "gt",
           cwd: "/forgejo",
           detail: "404",
           reason: "not-found",
@@ -489,3 +489,69 @@ it.effect("filters by a unique organization label id and skips an ambiguous name
     assert.deepStrictEqual(pullLabelParams, ["101", null]);
   }),
 );
+
+it.effect("loads later review pages when the server caps pages below the requested size", () => {
+  const pages: number[] = [];
+  let issueCommentRequests = 0;
+  const respond = (value: unknown, link?: string) =>
+    Effect.succeed({
+      ...TestSourceControlHost.processOutput(JSON.stringify(value)),
+      stderr: `HTTP/1.1 200\n${link ? `link: ${link}\n` : ""}`,
+    });
+  return Effect.gen(function* () {
+    const provider = yield* ForgejoPullRequestProvider.make;
+    const activity = yield* provider.getChangeRequestActivity({
+      cwd: "/repo",
+      repository: "maria/project",
+      host: "forgejo.test",
+      number: 42,
+    });
+    assert.strictEqual(activity.commentCount, 42);
+    assert.strictEqual(activity.comments.at(-1)?.id, "review:41");
+    assert.strictEqual(activity.commentsTruncated, false);
+    assert.deepStrictEqual(pages, [1, 2, 3]);
+    assert.strictEqual(issueCommentRequests, 1);
+  }).pipe(
+    Effect.provide(
+      Layer.mock(ForgejoCli.ForgejoCli)({
+        api: (input) => {
+          const [route, query] = input.path.split("?");
+          if (route === "repos/maria/project/issues/42/comments") {
+            issueCommentRequests++;
+            return respond([
+              {
+                id: 100,
+                body: "Unpaginated issue comment",
+                user: { login: "maria" },
+                created_at: "2026-09-13T00:00:00Z",
+              },
+            ]);
+          }
+          if (route?.endsWith("/reviews")) {
+            const page = Number(new URLSearchParams(query).get("page"));
+            pages.push(page);
+            assert.ok(page >= 1 && page <= 3);
+            const reviews = Array.from({ length: page < 3 ? 20 : 1 }, (_, index) => ({
+              id: (page - 1) * 20 + index + 1,
+              body: "Review from a capped page",
+              user: { login: "maria" },
+              state: "COMMENT",
+              submitted_at: "2026-09-13T00:00:00Z",
+              comments_count: 0,
+            }));
+            const url = `https://forgejo.test/api/v1/${route}`;
+            return respond(
+              reviews,
+              page === 2
+                ? undefined
+                : page === 1
+                  ? `<${url}?limit=50&page=2>; rel="next"`
+                  : `<${url}?limit=50&page=1>; rel="prev"`,
+            );
+          }
+          return respond(route === "user" ? { login: "maria" } : []);
+        },
+      }),
+    ),
+  );
+});

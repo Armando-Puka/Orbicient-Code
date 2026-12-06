@@ -37,8 +37,7 @@ API keys are stored outside `settings.json`, and ambient `GEMINI_API_KEY` / Goog
 ### Skills and attachments
 
 - **Project skills**: Loaded in priority order from `.gemini/skills`, `.agents/skills`, then `.agent/skills`.
-- **Global skills**: Loaded from `~/.gemini/config/skills` or `~/.gemini/antigravity-cli/skills` (list `~/.agents/skills` in `~/.gemini/config/skills.json` or `.agents/skills.json` to include it).
-- **Global MCP servers**: Servers in `~/.gemini/config/mcp_config.json` are available in Antigravity threads. A new session waits up to 5 seconds for them to start before the first turn, so a broken server delays it. While that file lists servers, Antigravity does not write titles or commit messages, so T3 Code uses another provider for them when one is ready.
+- **Global skills and MCP servers**: Antigravity runs with its own profile, so skills and MCP servers in `~/.gemini` are not loaded. Use project skills, list extra folders in `.agents/skills.json`, or add MCP servers in [settings](./tools.md).
 - **Attachments**: Images and audio go directly to the model; PDFs and text files load as documents; videos and other files pass a saved file path (supported videos go natively to Gemini models).
 
 ## Multiple accounts and removal
@@ -53,6 +52,6 @@ Add a separate Antigravity instance in **Settings → Providers** for each Googl
 
 ## Usage and troubleshooting
 
-- With a Google sign-in and Antigravity 1.5.22+, **Usage → Limits** shows your Gemini and Claude/GPT allowances, read with `agy usage`. **Usage** shows tokens and cost from Antigravity's local history.
+- With a Google sign-in and Antigravity 1.5.22+, **Usage** shows your Gemini and Claude/GPT allowances, read with `agy usage`.
 - Use **Refresh provider status** (web/desktop) or **Refresh models** (mobile) to reload models and access.
 - For `SUBSCRIPTION_REQUIRED` or account restriction errors, see [Google's account plans](https://antigravity.google/docs/plans).

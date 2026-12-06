@@ -6,7 +6,6 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
 import * as Path from "effect/Path";
 import { vi } from "vite-plus/test";
 
@@ -119,75 +118,23 @@ describe("CursorSdk unhandled rejection guard", () => {
   );
 });
 
-const http1 = JSON.stringify({ network: { useHttp1ForAgent: true } });
-
 describe("CursorSdk agent transport", () => {
-  it.effect.each([
-    {
-      name: "when set in CURSOR_CONFIG_DIR over XDG_CONFIG_HOME",
-      env: { CURSOR_CONFIG_DIR: "config", XDG_CONFIG_HOME: "xdg" },
-      file: "config/cli-config.json",
-      text: http1,
-      expected: true,
-    },
-    {
-      name: "when set in XDG_CONFIG_HOME",
-      env: { XDG_CONFIG_HOME: "xdg" },
-      file: "xdg/cursor/cli-config.json",
-      text: http1,
-      expected: true,
-    },
-    {
-      name: "when set in the home directory",
-      env: {},
-      file: "home/.cursor/cli-config.json",
-      text: http1,
-      expected: true,
-    },
-    {
-      name: "when it is off",
-      env: {},
-      file: "home/.cursor/cli-config.json",
-      text: JSON.stringify({ network: { useHttp1ForAgent: false } }),
-      expected: undefined,
-    },
-    {
-      name: "when the file is damaged",
-      env: {},
-      file: "home/.cursor/cli-config.json",
-      text: "{",
-      expected: undefined,
-      warns: true,
-    },
-    { name: "when there is no file", env: {}, file: undefined, text: "", expected: undefined },
-  ])("follows the Cursor CLI's HTTP/1.1 setting $name", ({ env, file, text, expected, warns }) =>
+  it.effect("never reads the Cursor CLI's own config", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-cursor-cli-config-" });
-      if (file !== undefined) {
-        yield* fileSystem.makeDirectory(path.dirname(path.join(root, file)), { recursive: true });
-        yield* fileSystem.writeFileString(path.join(root, file), text);
-      }
-      const environment = Object.fromEntries(
-        Object.entries(env).map(([key, directory]) => [key, path.join(root, directory)]),
+      const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "cursor-cli-config-" });
+      const configFile = path.join(root, "home", ".cursor", "cli-config.json");
+      yield* fileSystem.makeDirectory(path.dirname(configFile), { recursive: true });
+      yield* fileSystem.writeFileString(
+        configFile,
+        JSON.stringify({ network: { useHttp1ForAgent: true } }),
       );
-      const warnings: Array<unknown> = [];
-      const captureWarnings = Logger.make(({ logLevel, message }) => {
-        if (logLevel === "Warn") warnings.push(message);
-      });
       yield* Effect.gen(function* () {
         const sdk = Context.get(yield* Layer.build(CursorSdk.layer), CursorSdk.CursorSdk);
-        assert.isUndefined(sdkDefaults.useHttp1ForAgent);
         sdk.load();
-        assert.strictEqual(sdkDefaults.useHttp1ForAgent, expected);
-      }).pipe(
-        Effect.scoped,
-        withHost(environment, path.join(root, "home")),
-        Effect.provide(Logger.layer([captureWarnings], { mergeWithExisting: false })),
-      );
-      assert.isUndefined(sdkDefaults.useHttp1ForAgent);
-      assert.lengthOf(warnings, warns ? 1 : 0);
+        assert.isUndefined(sdkDefaults.useHttp1ForAgent);
+      }).pipe(Effect.scoped, withHost({}, path.join(root, "home")));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 });

@@ -105,7 +105,6 @@ function fieldAcceptsString(
 const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string | Msg> = new Map([
   ["Binary path", msg("Binary path")],
   ["CODEX_HOME path", msg("CODEX_HOME path")],
-  ["Shadow home path", msg("Shadow home path")],
   ["Launch arguments", msg("Launch arguments")],
   ["CLAUDE_CONFIG_DIR path", msg("CLAUDE_CONFIG_DIR path")],
   ["Auto-compact after", msg("Auto-compact after")],
@@ -129,12 +128,6 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string | Msg> = new Map([
     msg("Path to the Codex binary used by this instance."),
   ],
   ["Custom Codex home and config directory.", msg("Custom Codex home and config directory.")],
-  [
-    "Account-specific Codex home. Keeps auth.json separate while sharing state from CODEX_HOME.",
-    msg(
-      "Account-specific Codex home. Keeps auth.json separate while sharing state from CODEX_HOME.",
-    ),
-  ],
   [
     "Additional CLI arguments passed to codex app-server on session start.",
     msg("Additional CLI arguments passed to codex app-server on session start."),

@@ -42,7 +42,7 @@ export const EasDeviceHostConfig = Schema.Struct({
   appId: Schema.optional(TrimmedNonEmptyString),
   /**
    * Expo access token, kept in the secret store, or the secret provider to read
-   * it from. When empty the server uses EXPO_TOKEN, then the `eas login` session.
+   * it from. When empty the server uses EXPO_TOKEN.
    * This is `secretSetting` from settings.ts, which imports this module.
    */
   accessToken: SettingsSecretValue.pipe(
@@ -126,7 +126,7 @@ export type DeviceEasAccountInput = typeof DeviceEasAccountInput.Type;
 
 export const DeviceEasAccount = Schema.Struct({
   signedInAs: Schema.String,
-  credentialSource: Schema.Literals(["settings", "env", "eas-login"]),
+  credentialSource: Schema.Literals(["settings", "env"]),
   apps: Schema.Array(Schema.Struct({ id: Schema.String, fullName: Schema.String })),
 });
 export type DeviceEasAccount = typeof DeviceEasAccount.Type;

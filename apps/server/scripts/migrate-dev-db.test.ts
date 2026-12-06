@@ -292,6 +292,24 @@ it.layer(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest))("migrate-dev-d
     }),
   );
 
+  it.effect("refuses to drop from T3 Code's live database too", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const sharedHome = yield* fs.makeTempDirectoryScoped({ prefix: "migrate-dev-db-shared-" });
+      const t3CodeHome = yield* fs.makeTempDirectoryScoped({ prefix: "migrate-dev-db-t3code-" });
+      const fixture = yield* createFixtureSource(t3CodeHome);
+      const t3CodeDatabase = path.join(t3CodeHome, "userdata", "statev2.sqlite");
+      yield* fs.makeDirectory(path.dirname(t3CodeDatabase), { recursive: true });
+      yield* fs.rename(fixture, t3CodeDatabase);
+
+      const refused = yield* Effect.flip(
+        dropResumableFamilies(t3CodeDatabase, { sharedHome, t3CodeHome }),
+      );
+      assert.equal(refused._tag, "MigrateDevDbSharedHomeError");
+    }),
+  );
+
   it.effect("refuses to drop from the shared database through a symlink or a hard link", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

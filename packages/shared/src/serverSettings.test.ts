@@ -22,7 +22,6 @@ import {
   modelPreferencesMigrationPatch,
   resolveModelPreferences,
   isModelSelectionProviderEnabled,
-  parsePersistedServerObservabilitySettings,
   resolveReviewGuideModelSelection,
   resolveSourceControlWriterModelSelection,
   resolveSpeechPostProcessingModelSelection,
@@ -261,41 +260,6 @@ describe("serverSettings helpers", () => {
     expect(reset.projectAgentBrowserAccessOverrides[secondProjectId]).toBe(false);
     expect(secondUpdate.projectAutoPullOverrides[firstProjectId]).toBe(false);
     expect(secondUpdate.projectAgentBrowserAccessOverrides[firstProjectId]).toBe(false);
-  });
-
-  it("parses lenient persisted settings JSON and trims observability URLs", () => {
-    expect(
-      parsePersistedServerObservabilitySettings(
-        JSON.stringify({
-          observability: {
-            otlpTracesUrl: "  http://localhost:4318/v1/traces  ",
-            otlpMetricsUrl: "  http://localhost:4318/v1/metrics  ",
-            otlpLogsUrl: "  http://localhost:4318/v1/logs  ",
-          },
-        }),
-      ),
-    ).toEqual({
-      otlpTracesUrl: "http://localhost:4318/v1/traces",
-      otlpMetricsUrl: "http://localhost:4318/v1/metrics",
-      otlpLogsUrl: "http://localhost:4318/v1/logs",
-    });
-    // The server still loads a file holding the retired token streaming mode.
-    expect(
-      parsePersistedServerObservabilitySettings(
-        JSON.stringify({
-          responseStreamingMode: "token",
-          observability: { otlpTracesUrl: "http://localhost:4318/v1/traces" },
-        }),
-      ).otlpTracesUrl,
-    ).toBe("http://localhost:4318/v1/traces");
-  });
-
-  it("falls back cleanly when persisted settings are invalid", () => {
-    expect(parsePersistedServerObservabilitySettings("{")).toEqual({
-      otlpTracesUrl: undefined,
-      otlpMetricsUrl: undefined,
-      otlpLogsUrl: undefined,
-    });
   });
 
   it("still deep merges text generation selection when only options are provided", () => {
@@ -658,26 +622,26 @@ describe("serverSettings helpers", () => {
   });
 
   it("upserts and removes usageLimitSources per entry so concurrent edits cannot clobber", () => {
-    const hubA = UsageLimitSourceId.make("cliproxy-a");
-    const hubB = UsageLimitSourceId.make("cliproxy-b");
+    const sourceA = UsageLimitSourceId.make("quota-a");
+    const sourceB = UsageLimitSourceId.make("quota-b");
     const source = (url: string) => ({
-      kind: "cliproxy" as const,
+      kind: "http" as const,
       url,
       managementKey: "secret",
       enabled: true,
     });
     const current = {
       ...DEFAULT_SERVER_SETTINGS,
-      usageLimitSources: { [hubA]: source("http://a:8318") },
+      usageLimitSources: { [sourceA]: source("http://a:8318") },
     };
 
     const added = applyServerSettingsPatch(current, {
-      usageLimitSources: { [hubB]: source("http://b:8318") },
+      usageLimitSources: { [sourceB]: source("http://b:8318") },
     });
-    expect(Object.keys(added.usageLimitSources)).toEqual([hubA, hubB]);
+    expect(Object.keys(added.usageLimitSources)).toEqual([sourceA, sourceB]);
 
-    const removed = applyServerSettingsPatch(added, { usageLimitSources: { [hubA]: null } });
-    expect(Object.keys(removed.usageLimitSources)).toEqual([hubB]);
+    const removed = applyServerSettingsPatch(added, { usageLimitSources: { [sourceA]: null } });
+    expect(Object.keys(removed.usageLimitSources)).toEqual([sourceB]);
   });
 
   it("upserts and removes secretProviders per entry so concurrent edits cannot clobber", () => {
@@ -700,28 +664,6 @@ describe("serverSettings helpers", () => {
 
     const removed = applyServerSettingsPatch(added, { secretProviders: { [personal]: null } });
     expect(Object.keys(removed.secretProviders)).toEqual([work]);
-  });
-
-  it("replaces and removes individual usage prices without clobbering other models", () => {
-    const prices = { inputCostPerMillionTokens: 2, outputCostPerMillionTokens: 8 };
-    const current = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
-      usagePriceOverrides: { "example-model": { ...prices, cacheReadCostPerMillionTokens: 0.5 } },
-    });
-    const added = applyServerSettingsPatch(current, {
-      usagePriceOverrides: { "other-model": prices },
-    });
-    const replaced = applyServerSettingsPatch(added, {
-      usagePriceOverrides: { "example-model": prices },
-    });
-    expect(replaced.usagePriceOverrides).toEqual({
-      "example-model": prices,
-      "other-model": prices,
-    });
-    const removed = applyServerSettingsPatch(replaced, {
-      usagePriceOverrides: { "example-model": null },
-    });
-    expect(removed.usagePriceOverrides).toEqual({ "other-model": prices });
-    expect(current.usagePriceOverrides["example-model"]?.cacheReadCostPerMillionTokens).toBe(0.5);
   });
 
   it("stores background activity profiles as a versioned object and syncs legacy aliases", () => {

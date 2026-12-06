@@ -712,7 +712,7 @@ describe("ForgejoIssueTracker", () => {
             const [route] = input.path.split("?");
             if (route === "orgs/alice/labels") {
               return new ForgejoCli.ForgejoCliError({
-                command: "fj",
+                command: "gt",
                 cwd: "/w",
                 detail: String(httpStatus),
                 reason,

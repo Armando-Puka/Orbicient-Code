@@ -8,13 +8,7 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import type {
-  ChatGptHandoffInput,
-  ChatGptTransferredProfile,
-  EnvironmentId,
-  ProviderInstanceId,
-  ServerProvider,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProviderInstanceId, ServerProvider } from "@t3tools/contracts";
 import { codexAuthHandoffUrl } from "@t3tools/shared/codexAuthHandoff";
 import { providerAuthReturnUrl } from "@t3tools/shared/providerAuthReturnUrl";
 import { isLoopbackHost } from "@t3tools/shared/preview";
@@ -34,8 +28,6 @@ import { ensureLocalApi } from "../../localApi";
 import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
 import { ManagedControl } from "../ManagedPolicy";
 import { useEnvironmentHttpBaseUrl } from "../../state/environments";
-import { environmentPresentations } from "../../state/presentation";
-import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -52,11 +44,7 @@ import { SettingsRow } from "./settingsLayout";
 import { AddCodexAccountDialog } from "./AddCodexAccountDialog";
 import { getOnboardingProviderState } from "../../onboarding/providerReadiness.logic";
 import { getProviderSummary } from "./providerStatus";
-import {
-  settleAuthorizationPage,
-  settleHandoffAuthorizationPage,
-  settleProviderInstall,
-} from "./CodexSetupSection.logic";
+import { settleAuthorizationPage, settleProviderInstall } from "./CodexSetupSection.logic";
 
 const noop = () => undefined;
 
@@ -69,25 +57,14 @@ const prefersClientCallback = (local: boolean) => !local || window.desktopBridge
 /**
  * How a sign-in started now reaches the provider. Read at use time, because a
  * sign-in can start minutes after the click that asked for it (once an install
- * finishes), and the primary environment may have connected in between.
+ * finishes), and the environment's connection may have changed in between.
  */
 function readSignInRouting(environmentId: EnvironmentId) {
   const local = isLoopbackUrl(readPreparedConnection(environmentId)?.httpBaseUrl ?? null);
   const clientCallback = prefersClientCallback(local);
-  const primaryEnvironmentId = appAtomRegistry.get(primaryEnvironmentIdAtom);
-  const primaryAuthEnvironmentId =
-    !local &&
-    primaryEnvironmentId !== null &&
-    appAtomRegistry.get(environmentPresentations.presentationAtom(primaryEnvironmentId))?.connection
-      .phase === "connected" &&
-    isLoopbackUrl(readPreparedConnection(primaryEnvironmentId)?.httpBaseUrl ?? null) &&
-    (window.desktopBridge !== undefined || isLoopbackHost(window.location.hostname))
-      ? primaryEnvironmentId
-      : null;
   return {
     clientCallback,
     remoteWeb: clientCallback && !window.desktopBridge,
-    primaryAuthEnvironmentId,
   };
 }
 
@@ -291,15 +268,7 @@ function ManagedCodexSetup({
     serverEnvironment.providerInstallState(target),
     useMessages(),
   );
-  const [handoff, setHandoff] = useState<{
-    environmentId: EnvironmentId;
-    input: ChatGptHandoffInput;
-  } | null>(null);
-  const handoffQuery = useEnvironmentQuery(
-    handoff ? serverEnvironment.chatGptHandoffState(handoff) : null,
-    useMessages(),
-  );
-  const auth = handoffQuery.data?.phase === "auth" ? handoffQuery.data.state : authQuery.data;
+  const auth = authQuery.data;
   const [accountPickerOpen, setAccountPickerOpen] = useState(false);
   const [requestedMethodId, setRequestedMethodId] = useState("chatgpt");
   const reconnectEmail = auth?.methods?.find((method) => method.id === "chatgpt")?.accountEmail;
@@ -323,9 +292,7 @@ function ManagedCodexSetup({
   );
   const startInstall = useAtomCommand(serverEnvironment.startProviderInstall, options);
   const cancelInstall = useAtomCommand(serverEnvironment.cancelProviderInstall, options);
-  const reconnectProfile = useAtomCommand(serverEnvironment.chatGptReconnectProfile, options);
-  const importProfile = useAtomCommand(serverEnvironment.chatGptImportProfile, options);
-  const clientCallback = !handoff && prefersClientCallback(local);
+  const clientCallback = prefersClientCallback(local);
   const remoteWeb = clientCallback && !window.desktopBridge;
   const returnUrl = new URL(window.location.href);
   if (returnUrl.pathname === "/welcome") returnUrl.hash = `agents:${environmentId}`;
@@ -337,7 +304,7 @@ function ManagedCodexSetup({
   const [callbackDraft, setCallbackDraft] = useState({ flowId: "", value: "" });
   const callbackUrl = callbackDraft.flowId === auth?.flowId ? callbackDraft.value : "";
   const [pending, setPending] = useState(false);
-  const [awaitingProvider, setAwaitingProvider] = useState<"sign-in" | "handoff" | null>(null);
+  const [awaitingProvider, setAwaitingProvider] = useState<"sign-in" | null>(null);
   const pendingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   // The setup or sign-in this client started. Its follow-up steps (sign in
@@ -363,9 +330,7 @@ function ManagedCodexSetup({
     installation?.version != null &&
     installation.version !== installation.installedVersion;
   const finishingSignIn =
-    awaitingProvider !== null &&
-    !authenticated &&
-    (auth?.phase === "succeeded" || awaitingProvider === "handoff");
+    awaitingProvider !== null && !authenticated && auth?.phase === "succeeded";
   if (
     awaitingProvider !== null &&
     (authenticated || auth?.phase === "failed" || auth?.phase === "cancelled")
@@ -386,7 +351,6 @@ function ManagedCodexSetup({
   const authInProgress =
     finishingSignIn ||
     waitingForAuthState ||
-    handoff !== null ||
     auth?.phase === "starting" ||
     auth?.phase === "waiting" ||
     auth?.phase === "verifying";
@@ -431,50 +395,8 @@ function ManagedCodexSetup({
     return succeeded;
   };
 
-  const handoffId = useId();
-  const handoffSequence = useRef(0);
-  const importedAttempt = useRef<string | null>(null);
-  const [transferFailed, setTransferFailed] = useState(false);
-  const transferProfile = async (profile: ChatGptTransferredProfile) => {
-    const succeeded = await run(() =>
-      importProfile({ environmentId, input: { instanceId, profile } }),
-    );
-    if (succeeded) {
-      setAwaitingProvider("handoff");
-      setHandoff(null);
-    }
-    setTransferFailed(!succeeded);
-  };
-  const transferFinishedProfile = useEffectEvent((profile: ChatGptTransferredProfile) =>
-    transferProfile(profile),
-  );
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- imports the finished handoff profile to the server once per attempt when the handoff query completes
-  useEffect(() => {
-    if (!handoff || handoffQuery.data?.phase !== "finished") return;
-    const attemptId = handoff.input.attemptId;
-    if (importedAttempt.current === attemptId) return;
-    importedAttempt.current = attemptId;
-    void transferFinishedProfile(handoffQuery.data.profile);
-  }, [handoff, handoffQuery.data]);
-  if (
-    handoff &&
-    (handoffQuery.error ||
-      (handoffQuery.data?.phase === "auth" &&
-        ["failed", "cancelled"].includes(handoffQuery.data.state.phase)))
-  ) {
-    setError(
-      handoffQuery.data?.phase === "auth"
-        ? (handoffQuery.data.state.message ?? gt`ChatGPT sign-in could not finish. Try again.`)
-        : gt`ChatGPT sign-in on the primary environment was interrupted. Try again.`,
-    );
-    setHandoff(null);
-  }
   const cancelSignIn = () => {
     setAwaitingProvider(null);
-    if (handoff) {
-      setHandoff(null);
-      return Promise.resolve();
-    }
     return run(() => cancelAuth({ environmentId, input: { instanceId, flowId: auth!.flowId! } }));
   };
 
@@ -508,42 +430,12 @@ function ManagedCodexSetup({
 
   const signIn = async (methodId: string, signal: AbortSignal) => {
     if (pendingRef.current) return;
-    setTransferFailed(false);
     setRequestedMethodId(methodId);
     const returnUrl = new URL(window.location.href);
     if (returnUrl.pathname === "/welcome") returnUrl.hash = `agents:${environmentId}`;
     if (returnUrl.pathname === "/settings/providers")
       returnUrl.searchParams.set("instanceId", instanceId);
-    const { clientCallback, remoteWeb, primaryAuthEnvironmentId } =
-      readSignInRouting(environmentId);
-    if (primaryAuthEnvironmentId) {
-      const attemptId = `${handoffId}:${++handoffSequence.current}`;
-      await run(
-        () => reconnectProfile({ environmentId, input: { instanceId, methodId } }),
-        (profile) => {
-          const nextHandoff = {
-            environmentId: primaryAuthEnvironmentId,
-            input: {
-              instanceId,
-              environmentId,
-              attemptId,
-              returnUrl: returnUrl.toString(),
-              profile,
-            },
-          };
-          setHandoff(nextHandoff);
-          void waitForQuerySettled({
-            registry: appAtomRegistry,
-            atom: serverEnvironment.chatGptHandoffState(nextHandoff),
-            settle: settleHandoffAuthorizationPage,
-            signal,
-          }).then((page) => {
-            if (page && !signal.aborted) void openPage(page, null, false);
-          });
-        },
-      );
-      return;
-    }
+    const { clientCallback, remoteWeb } = readSignInRouting(environmentId);
     await run(
       () =>
         startAuth({
@@ -695,34 +587,24 @@ function ManagedCodexSetup({
       size="sm"
       variant={remoteWeb ? "default" : "outline"}
       className={presentation === "onboarding" ? "min-w-44" : undefined}
-      disabled={
-        handoffQuery.data?.phase === "finished"
-          ? pending || !transferFailed
-          : !url || auth?.phase !== "waiting"
-      }
+      disabled={!url || auth?.phase !== "waiting"}
       onClick={() => {
-        if (handoffQuery.data?.phase === "finished")
-          void transferProfile(handoffQuery.data.profile);
-        else if (url) void openPage(url, auth?.flowId ?? null, clientCallback);
+        if (url) void openPage(url, auth?.flowId ?? null, clientCallback);
       }}
     >
       {finishingSignIn
         ? gt`Finishing sign-in...`
-        : handoffQuery.data?.phase === "finished"
-          ? transferFailed
-            ? gt`Retry connection`
-            : gt`Finishing sign-in...`
-          : auth?.phase === "waiting"
-            ? remoteWeb
-              ? gt`Open ChatGPT sign-in`
-              : gt`Open sign-in page`
-            : presentation === "onboarding"
-              ? gt`Open sign-in page`
-              : gt`Signing in...`}
+        : auth?.phase === "waiting"
+          ? remoteWeb
+            ? gt`Open ChatGPT sign-in`
+            : gt`Open sign-in page`
+          : presentation === "onboarding"
+            ? gt`Open sign-in page`
+            : gt`Signing in...`}
     </Button>
   );
   const callbackCompletion =
-    !handoff && auth?.phase === "waiting" && url ? (
+    auth?.phase === "waiting" && url ? (
       <div className="flex w-full flex-col gap-3 text-xs leading-relaxed text-muted-foreground">
         <p>
           <T>If sign-in doesn't return to T3 Code, paste the URL from the final localhost page.</T>
@@ -925,7 +807,7 @@ function ManagedCodexSetup({
                 disabled={pending || readOnly}
                 onClick={() => {
                   abortOperation();
-                  if (handoff || (authActive && auth?.flowId)) void cancelSignIn();
+                  if (authActive && auth?.flowId) void cancelSignIn();
                   else if (installation?.operationId)
                     void run(() =>
                       cancelInstall({
@@ -986,7 +868,7 @@ function ManagedCodexSetup({
                     variant="ghost"
                     disabled={pending || readOnly}
                     onClick={() => {
-                      if (!handoff && !auth?.flowId) return;
+                      if (!auth?.flowId) return;
                       abortOperation();
                       void cancelSignIn();
                       onSignInCancelled?.();
@@ -1150,7 +1032,7 @@ export function CodexManagedRuntimeFields({
       />
       <SettingsRow
         title={gt`CODEX_HOME path`}
-        description={gt`Shared Codex config, sessions, and state.`}
+        description={gt`Codex config, sessions, and state for this instance.`}
         control={
           <div className="w-full sm:w-80">
             <Input
@@ -1158,29 +1040,6 @@ export function CodexManagedRuntimeFields({
               value={provider?.runtimePaths?.homePath ?? ""}
               title={provider?.runtimePaths?.homePath}
               placeholder={gt({ context: "path cannot be read" })`Unavailable`}
-              disabled
-            />
-          </div>
-        }
-      />
-      <SettingsRow
-        title={gt`Shadow home path`}
-        description={
-          provider?.runtimePaths?.shadowHomePath
-            ? gt`Account-specific home sharing the Codex state above.`
-            : gt`This instance uses the shared Codex home directly.`
-        }
-        control={
-          <div className="w-full sm:w-80">
-            <Input
-              aria-label={gt`Codex shadow home path`}
-              value={provider?.runtimePaths?.shadowHomePath ?? ""}
-              title={provider?.runtimePaths?.shadowHomePath ?? undefined}
-              placeholder={
-                provider?.runtimePaths
-                  ? gt`Not used`
-                  : gt({ context: "path cannot be read" })`Unavailable`
-              }
               disabled
             />
           </div>

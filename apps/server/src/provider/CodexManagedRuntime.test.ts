@@ -109,7 +109,10 @@ it.live.each(
         const runtime = yield* makeCodexManagedRuntime({
           instanceId,
           enabled: true,
-          config: decodeSettings({ setupMode: "managed", homePath: sharedHome }),
+          config: decodeSettings({
+            setupMode: "managed",
+            ...(account === "primary" ? { homePath: sharedHome } : {}),
+          }),
           environment: ambient,
         });
         yield* Effect.gen(function* () {
@@ -117,22 +120,14 @@ it.live.each(
           assert.strictEqual(leases, 1);
           assert.strictEqual(effective.config.binaryPath, executable.executablePath);
           assert.notStrictEqual(effective.config.homePath, ambient.CODEX_HOME);
-          assert.equal(runtime.homeLayout.sharedHomePath, sharedHome);
           if (account === "primary") {
             assert.equal(effective.config.homePath, sharedHome);
-            assert.equal(runtime.homeLayout.mode, "direct");
           } else {
+            // Another instance runs in a private home and never links Codex's default one.
             assert.include(effective.config.homePath, instanceId);
             assert.include(effective.config.homePath, "userdata/providers/codex");
-            assert.equal(runtime.homeLayout.mode, "authOverlay");
-            assert.equal(
-              yield* fs.readLink(path.join(effective.config.homePath, "sessions")),
-              path.join(sharedHome, "sessions"),
-            );
-            assert.equal(
-              yield* fs.readLink(path.join(effective.config.homePath, "config.toml")),
-              path.join(sharedHome, "config.toml"),
-            );
+            assert.isFalse(yield* fs.exists(path.join(effective.config.homePath, "sessions")));
+            assert.isFalse(yield* fs.exists(path.join(effective.config.homePath, "config.toml")));
             assert.isFalse(yield* fs.exists(path.join(effective.config.homePath, "auth.json")));
           }
           assert.isUndefined(effective.environment.ACCESS_TOKEN);

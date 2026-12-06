@@ -117,17 +117,11 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       const command = yield* commandIn({ home, env });
       const link = path.join(home, ".local", "bin", "t3");
 
-      expect(yield* command.state).toEqual({
-        supported: true,
-        installedPath: null,
-        onPath: false,
-        launcherPath: null,
-      });
+      expect(yield* command.state).toEqual({ supported: true, installedPath: null, onPath: false });
       yield* command.installOnFirstLaunch;
       expect((yield* command.state).installedPath).toBe(link);
       const installed = yield* command.install;
       expect(installed.installedPath).toBe(link);
-      expect(installed.launcherPath).toBe(path.join(home, ".t3", "bin", "t3"));
       expect(installed.pathSetup).toEqual({ file: "~/.zshrc", added: false });
       expect(yield* fs.readLink(link)).toBe(path.join(home, ".t3", "bin", "t3"));
       expect((yield* command.install).installedPath).toBe(link);

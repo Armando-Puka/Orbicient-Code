@@ -1,4 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as ClaudeSdk from "@anthropic-ai/claude-agent-sdk";
 import { it } from "@effect/vitest";
 import { ClaudeSettings, ProviderInstanceId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -8,7 +9,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
-import { expect } from "vite-plus/test";
+import { beforeEach, expect, vi } from "vite-plus/test";
 
 import * as ServerConfig from "../config.ts";
 import { processProbeSource } from "../testUtils/processProbe.ts";
@@ -22,6 +23,19 @@ import * as TextGeneration from "./TextGeneration.ts";
 import { sanitizeThreadTitle } from "@t3tools/provider-core/server/textGenerationUtils";
 import { makeClaudeTextGeneration } from "./ClaudeTextGeneration.ts";
 import { writeFakeCli } from "@t3tools/provider-testing/fakeCli";
+
+vi.mock("@anthropic-ai/claude-agent-sdk", async (importOriginal) => ({
+  ...(await importOriginal<typeof ClaudeSdk>()),
+  resolveSettings: vi.fn(),
+}));
+
+beforeEach(() => {
+  vi.mocked(ClaudeSdk.resolveSettings).mockReset().mockResolvedValue({
+    effective: {},
+    provenance: {},
+    sources: [],
+  });
+});
 const decodeClaudeSettings = Schema.decodeSync(ClaudeSettings);
 
 const layerClaudeTextGenerationTest = ServerConfig.ServerConfig.layerTest(process.cwd(), {
@@ -177,40 +191,65 @@ it.layer(layerClaudeTextGenerationTest)("ClaudeTextGeneration", (it) => {
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3code-claude-guide-" });
       const home = path.join(root, "home");
       yield* fs.makeDirectory(home);
-      yield* fs.writeFileString(
-        path.join(home, "settings.json"),
-        JSON.stringify({
-          env: { ENDPOINT: "user", SHARED: "user" },
-          permissions: { allow: ["Bash(touch:*)"], deny: ["Read(./private/**)"] },
-        }),
-      );
-      const settingsLog = path.join(root, "settings.json");
+      vi.mocked(ClaudeSdk.resolveSettings).mockResolvedValue({
+        effective: {},
+        provenance: {},
+        sources: [
+          {
+            source: "user",
+            settings: {
+              env: { ENDPOINT: "user", SHARED: "user" },
+              permissions: { allow: ["Bash(touch:*)"], deny: ["Read(./private/**)"] },
+            },
+          },
+        ],
+      });
       const launchSettings = JSON.stringify({
         env: { SHARED: "launch" },
         permissions: { allow: ["Bash(npm test:*)"], deny: ["Read(./keys/**)"] },
       });
-      yield* withFakeClaudeEnv(
-        {
-          output: JSON.stringify({ structured_output: { stops: [] } }),
-          // The CLI loads no settings file of its own.
-          argsMustContain: "--setting-sources  --disable-slash-commands",
-          argsMustNotContain: "ENDPOINT",
-          expectedTools: "Read,Grep,Glob,Bash",
-          settingsLog,
-          claudeConfig: { homePath: home, launchArgs: `--settings '${launchSettings}'` },
-        },
-        (textGeneration) =>
-          textGeneration.generateReviewGuide({
-            ...reviewGuideInput,
-            cwd: process.cwd(),
-            projectCwd: process.cwd(),
-          }),
-      );
-      expect(JSON.parse(yield* fs.readFileString(settingsLog))).toEqual({
+      const guideSettings = (homePath: string) =>
+        Effect.gen(function* () {
+          const settingsLog = path.join(root, `settings-${homePath ? "custom" : "default"}.json`);
+          yield* withFakeClaudeEnv(
+            {
+              output: JSON.stringify({ structured_output: { stops: [] } }),
+              // The CLI loads no settings file of its own.
+              argsMustContain: "--setting-sources  --disable-slash-commands",
+              argsMustNotContain: "ENDPOINT",
+              expectedTools: "Read,Grep,Glob,Bash",
+              settingsLog,
+              claudeConfig: { homePath, launchArgs: `--settings '${launchSettings}'` },
+            },
+            (textGeneration) =>
+              textGeneration.generateReviewGuide({
+                ...reviewGuideInput,
+                cwd: process.cwd(),
+                projectCwd: process.cwd(),
+              }),
+          );
+          return JSON.parse(yield* fs.readFileString(settingsLog));
+        });
+
+      // The server's own home: Claude's SDK resolves the user's settings.
+      expect(yield* guideSettings("")).toEqual({
         env: { ENDPOINT: "user", SHARED: "launch" },
         permissions: { deny: ["Read(./private/**)", "Read(./keys/**)"] },
         disableAllHooks: true,
       });
+      expect(ClaudeSdk.resolveSettings).toHaveBeenCalledWith({
+        cwd: process.cwd(),
+        settingSources: ["user"],
+      });
+
+      // The SDK cannot resolve a custom home, so its settings stay unread.
+      vi.mocked(ClaudeSdk.resolveSettings).mockClear();
+      expect(yield* guideSettings(home)).toEqual({
+        env: { SHARED: "launch" },
+        permissions: { deny: ["Read(./keys/**)"] },
+        disableAllHooks: true,
+      });
+      expect(ClaudeSdk.resolveSettings).not.toHaveBeenCalled();
     }),
   );
 
