@@ -5353,101 +5353,72 @@ describe("ClaudeAdapterV2 background wake turns", () => {
   );
 
   describe("Claude settings restrictions", () => {
-    it.effect("resolves cached managed policy from the configured home through the real SDK", () =>
-      Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-remote-" });
-        const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-remote-cwd-" });
-        const remoteFile = path.join(home, "remote-settings.json");
-        const sdk = yield* Effect.promise(() =>
-          vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
-        );
-        vi.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
-        const openWith = (launchArgs: string) =>
-          Effect.scoped(
-            Effect.gen(function* () {
-              const harness = yield* makeWakeHarnessWithOptions({
-                settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: home, launchArgs },
-              });
-              yield* harness.runtime.startTurn(
-                makeClaudeTestTurnInput({
-                  threadId: harness.threadId,
-                  providerThread: harness.providerThread,
-                  now: yield* DateTime.now,
-                  attemptId: RunAttemptId.make("attempt-cached-managed-policy"),
-                  text: "Run git status.",
-                  attachments: [],
-                  runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
-                    runtimeMode: "full-access",
-                    interactionMode: "default",
-                    cwd,
+    it.effect(
+      "never reads the cached managed policy in Claude's home, but honors launch policy",
+      () =>
+        Effect.gen(function* () {
+          const fileSystem = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-remote-" });
+          const cwd = yield* fileSystem.makeTempDirectoryScoped({
+            prefix: "t3-claude-remote-cwd-",
+          });
+          const remoteFile = path.join(home, "remote-settings.json");
+          const sdk = yield* Effect.promise(() =>
+            vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
+          );
+          vi.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
+          const openWith = (launchArgs: string) =>
+            Effect.scoped(
+              Effect.gen(function* () {
+                const harness = yield* makeWakeHarnessWithOptions({
+                  settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: home, launchArgs },
+                });
+                yield* harness.runtime.startTurn(
+                  makeClaudeTestTurnInput({
+                    threadId: harness.threadId,
+                    providerThread: harness.providerThread,
+                    now: yield* DateTime.now,
+                    attemptId: RunAttemptId.make("attempt-cached-managed-policy"),
+                    text: "Run git status.",
+                    attachments: [],
+                    runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+                      runtimeMode: "full-access",
+                      interactionMode: "default",
+                      cwd,
+                    }),
                   }),
-                }),
-              );
-              return harness.getOpenedOptions()!;
+                );
+                return harness.getOpenedOptions()!;
+              }),
+            );
+          // Claude itself still enforces the cached policy when it starts; Orbicient does not read it.
+          yield* fileSystem.writeFileString(
+            remoteFile,
+            JSON.stringify({
+              permissions: { disableBypassPermissionsMode: "disable" },
+              disableAutoMode: "disable",
+              managedSourcesBehavior: "merge",
             }),
           );
-        const open = openWith("");
-        yield* fileSystem.writeFileString(
-          remoteFile,
-          JSON.stringify({
-            permissions: { disableBypassPermissionsMode: "disable" },
-            disableAutoMode: "disable",
-            managedSourcesBehavior: "merge",
-          }),
-        );
-        const restricted = yield* open;
-        assert.equal(restricted.permissionMode, "default");
-        assert.isUndefined(restricted.allowDangerouslySkipPermissions);
-        yield* fileSystem.writeFileString(
-          remoteFile,
-          JSON.stringify({
-            permissions: { disableBypassPermissionsMode: false, disableAutoMode: false },
-            disableAutoMode: false,
-            managedSourcesBehavior: "merge",
-          }),
-        );
-        const unrestricted = yield* open;
-        assert.equal(unrestricted.permissionMode, "bypassPermissions");
-        assert.equal(unrestricted.allowDangerouslySkipPermissions, true);
-        yield* fileSystem.writeFileString(
-          remoteFile,
-          JSON.stringify({
-            permissions: { disableBypassPermissionsMode: "disable", disableAutoMode: "disable" },
-            disableAutoMode: false,
-          }),
-        );
-        const mixed = yield* open;
-        assert.equal(mixed.permissionMode, "default");
-        assert.isUndefined(mixed.allowDangerouslySkipPermissions);
-        yield* fileSystem.writeFileString(
-          remoteFile,
-          JSON.stringify({ permissions: { disableBypassPermissionsMode: true } }),
-        );
-        assert.equal((yield* open).permissionMode, "auto");
-        yield* fileSystem.remove(remoteFile);
-        assert.equal((yield* open).permissionMode, "bypassPermissions");
-        const launchRestricted = yield* openWith(
-          `--settings '{"permissions":{"disableBypassPermissionsMode":"disable"}}'`,
-        );
-        assert.equal(launchRestricted.permissionMode, "auto");
-        assert.isUndefined(launchRestricted.allowDangerouslySkipPermissions);
-        yield* fileSystem.writeFileString(remoteFile, "{ invalid json");
-        assert.equal((yield* open).permissionMode, "auto");
-        yield* fileSystem.remove(remoteFile);
-        yield* fileSystem.makeDirectory(remoteFile);
-        assert.equal((yield* open).permissionMode, "auto");
-      }).pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            IdAllocator.layer,
-            McpProviderSessions.layer,
-            NodeServices.layer,
-            NodeCrypto.layer,
+          const unread = yield* openWith("");
+          assert.equal(unread.permissionMode, "bypassPermissions");
+          assert.equal(unread.allowDangerouslySkipPermissions, true);
+          const launchRestricted = yield* openWith(
+            `--settings '{"permissions":{"disableBypassPermissionsMode":"disable"}}'`,
+          );
+          assert.equal(launchRestricted.permissionMode, "auto");
+          assert.isUndefined(launchRestricted.allowDangerouslySkipPermissions);
+        }).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              IdAllocator.layer,
+              McpProviderSessions.layer,
+              NodeServices.layer,
+              NodeCrypto.layer,
+            ),
           ),
         ),
-      ),
     );
 
     it.effect("drops false bypass switches from --settings before they reach the SDK", () =>
@@ -5559,7 +5530,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           }
           const availability = yield* ClaudeAdapterV2.resolveClaudeModeAvailability({
             settings: DEFAULT_CLAUDE_SETTINGS,
-            homePath: home,
             customHome: true,
             cwd,
             fileSystem,
@@ -5570,8 +5540,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         assert.deepEqual(yield* disabledBy(null), [false, undefined]);
         assert.deepEqual(yield* disabledBy("project"), [true, "project-settings"]);
         assert.deepEqual(yield* disabledBy("local"), [true, "project-settings"]);
-        assert.deepEqual(yield* disabledBy("home"), [true, "user-settings"]);
-        assert.deepEqual(yield* disabledBy("remote"), [true, "managed-settings"]);
+        // Claude's home folder is never read, including its cached managed policy.
+        assert.deepEqual(yield* disabledBy("home"), [false, undefined]);
+        assert.deepEqual(yield* disabledBy("remote"), [false, undefined]);
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
     );
 
@@ -5868,63 +5839,59 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       ),
     );
 
-    // regression: #21806 bypass policy reads the custom home and project, never ambient ~/.claude
-    it.effect(
-      "combines a normalized custom home with project policy without reading the ambient user tier",
-      () =>
-        Effect.gen(function* () {
-          const fileSystem = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const home = yield* fileSystem.makeTempDirectoryScoped({
-            prefix: "t3-claude-policy-home-",
-          });
-          yield* fileSystem.makeDirectory(path.join(home, "profile"));
-          yield* fileSystem.writeFileString(
-            path.join(home, "profile", "settings.json"),
-            `{
+    // regression: #21806 bypass policy never reads ambient ~/.claude; a custom home is not read either
+    it.effect("takes a custom home's policy from the project alone, reading neither home", () =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "t3-claude-policy-home-",
+        });
+        yield* fileSystem.makeDirectory(path.join(home, "profile"));
+        yield* fileSystem.writeFileString(
+          path.join(home, "profile", "settings.json"),
+          `{
           // Claude accepts comments and trailing commas.
           "permissions": { "disableBypassPermissionsMode": "disable", },
         }`,
-          );
-          const resolveSettings = vi.mocked(ClaudeSdk.resolveSettings).mockResolvedValue({
-            effective: { disableAutoMode: "disable" },
-            provenance: {},
-            sources: [{ source: "project", settings: { disableAutoMode: "disable" } }],
-          });
-          const harness = yield* makeWakeHarnessWithOptions({
-            settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: " ~/profile " },
-          }).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
-          yield* harness.runtime.startTurn(
-            makeClaudeTestTurnInput({
-              threadId: harness.threadId,
-              providerThread: harness.providerThread,
-              now: yield* DateTime.now,
-              attemptId: RunAttemptId.make("attempt-custom-home"),
-              text: "Run git status.",
-              attachments: [],
-            }),
-          );
-          assert.equal(harness.getOpenedOptions()?.permissionMode, "default");
-          assert.isUndefined(harness.getOpenedOptions()?.allowDangerouslySkipPermissions);
-          assert.deepEqual(resolveSettings.mock.calls[0]?.[0]?.settingSources, [
-            "project",
-            "local",
-          ]);
-        }).pipe(
-          Effect.provide(
-            Layer.mergeAll(
-              IdAllocator.layer,
-              McpProviderSessions.layer,
-              NodeServices.layer,
-              NodeCrypto.layer,
-            ),
+        );
+        const resolveSettings = vi.mocked(ClaudeSdk.resolveSettings).mockResolvedValue({
+          effective: { disableAutoMode: "disable" },
+          provenance: {},
+          sources: [{ source: "project", settings: { disableAutoMode: "disable" } }],
+        });
+        const harness = yield* makeWakeHarnessWithOptions({
+          settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: " ~/profile " },
+        }).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
+        yield* harness.runtime.startTurn(
+          makeClaudeTestTurnInput({
+            threadId: harness.threadId,
+            providerThread: harness.providerThread,
+            now: yield* DateTime.now,
+            attemptId: RunAttemptId.make("attempt-custom-home"),
+            text: "Run git status.",
+            attachments: [],
+          }),
+        );
+        // The home's bypass restriction stays unread; only the project's auto restriction applies.
+        assert.equal(harness.getOpenedOptions()?.permissionMode, "bypassPermissions");
+        assert.equal(harness.getOpenedOptions()?.allowDangerouslySkipPermissions, true);
+        assert.deepEqual(resolveSettings.mock.calls[0]?.[0]?.settingSources, ["project", "local"]);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
           ),
         ),
+      ),
     );
 
     // regression: #21806 only a missing custom settings file is benign; bad policy fails
     it.effect(
-      "distinguishes missing custom settings from unreadable, malformed, or unresolved policy",
+      "ignores a custom home's settings file and downgrades only a turn whose policy is unresolved",
       () =>
         Effect.gen(function* () {
           const fileSystem = yield* FileSystem.FileSystem;
@@ -5952,13 +5919,12 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             }),
           );
           assert.equal((yield* open).permissionMode, "bypassPermissions");
+          // The custom home's file is never read, so an unreadable or malformed one changes nothing.
           yield* fileSystem.makeDirectory(settingsFile);
-          const unreadable = yield* open;
-          assert.equal(unreadable.permissionMode, "auto");
-          assert.isUndefined(unreadable.allowDangerouslySkipPermissions);
+          assert.equal((yield* open).permissionMode, "bypassPermissions");
           yield* fileSystem.remove(settingsFile, { recursive: true });
           yield* fileSystem.writeFileString(settingsFile, "{ invalid json");
-          assert.equal((yield* open).permissionMode, "auto");
+          assert.equal((yield* open).permissionMode, "bypassPermissions");
           yield* fileSystem.remove(settingsFile);
           const resolveSettings = vi
             .mocked(ClaudeSdk.resolveSettings)
