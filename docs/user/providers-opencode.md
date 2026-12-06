@@ -13,7 +13,7 @@ T3 Code detects your installed version automatically. OpenCode 1.x has **Limited
 
 - **Managed local server** (default): Leave **Server URL** empty. Uses your configured password, `OPENCODE_SERVER_PASSWORD`, or a generated password.
 - **External server**: Set **Server URL** and password in provider settings (does not forward local `OPENCODE_SERVER_PASSWORD`).
-- **Updating a local service**: When **Server URL** points to a local OpenCode background service (using its exact host/port—`127.0.0.1` for `0.0.0.0`, `[::1]` for `[::]`, not `localhost`), T3 Code upgrades the CLI and restarts the service (interrupting active turns; configure service env vars with `opencode service set env <name> <value>`). Other external servers must be restarted manually.
+- **Updating with a Server URL**: T3 Code upgrades the CLI but never stops or restarts the OpenCode server it connects to. After an update, restart a local background service yourself with `opencode service restart` (this interrupts active turns), and restart other external servers as usual.
 
 ## Compaction, approvals, and catalog refresh
 
