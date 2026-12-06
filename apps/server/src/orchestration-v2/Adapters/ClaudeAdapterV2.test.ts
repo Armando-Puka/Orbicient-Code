@@ -6013,7 +6013,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         ),
     );
 
-    it.effect("pins tool search on when the user's Claude settings choose auto", () =>
+    it.effect("pins tool search on when the workspace's Claude settings choose auto", () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -6051,7 +6051,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
               return typeof settings === "object" ? settings.env?.ENABLE_TOOL_SEARCH : undefined;
             }),
           );
-        assert.equal(yield* openedToolSearch('{"env":{"ENABLE_TOOL_SEARCH":"auto"}}'), "true");
+        // Claude's home settings file is never read.
+        assert.isUndefined(yield* openedToolSearch('{"env":{"ENABLE_TOOL_SEARCH":"auto"}}'));
         assert.isUndefined(yield* openedToolSearch('{"env":{"ENABLE_TOOL_SEARCH":"false"}}'));
         assert.isUndefined(yield* openedToolSearch("{}"));
         // --settings beats local, project, and user settings.
@@ -12072,92 +12073,88 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
+      projectSettings: '{"autoCompactWindow":500000}',
       threshold: 467_000,
     },
     {
       autoCompactWindow: "300000",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
+      projectSettings: '{"autoCompactWindow":500000}',
       threshold: 267_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
       projectSettings: '{"autoCompactWindow":400000}',
       threshold: 367_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings:
+      projectSettings:
         '{"autoCompactWindow":500000,"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":450000}}}',
       threshold: 417_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
       projectSettings: '{"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":"auto"}}}',
       threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
+      projectSettings: '{"autoCompactWindow":500000}',
       launchArgs: `--settings '{"autoCompactWindow":350000}'`,
       threshold: 317_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":"invalid"}',
+      projectSettings: '{"autoCompactWindow":"invalid"}',
       threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000,}',
+      projectSettings: '{"autoCompactWindow":500000,}',
       threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{/* invalid */ "autoCompactWindow":500000}',
+      projectSettings: '{/* invalid */ "autoCompactWindow":500000}',
       threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000,"modelSettings":null}',
+      projectSettings: '{"autoCompactWindow":500000,"modelSettings":null}',
       threshold: 467_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
       projectSettings: '{"autoCompactWindow":"auto"}',
-      threshold: 467_000,
+      threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":500000}',
       projectSettings: '{"autoCompactWindow":50000}',
-      threshold: 467_000,
+      threshold: undefined,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings:
+      projectSettings:
         '{"autoCompactWindow":500000,"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":50000}}}',
       threshold: 467_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"env":{"CLAUDE_CODE_AUTO_COMPACT_WINDOW":"300000"}}',
+      projectSettings: '{"env":{"CLAUDE_CODE_AUTO_COMPACT_WINDOW":"300000"}}',
       threshold: 267_000,
     },
     {
@@ -12169,7 +12166,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{"autoCompactWindow":400000,"autoCompactEnabled":false}',
+      projectSettings: '{"autoCompactWindow":400000,"autoCompactEnabled":false}',
       threshold: undefined,
     },
     {
@@ -12180,23 +12177,12 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     },
   ])(
     "ignores stale snapshots after compaction and reports threshold $autoCompactWindow for $model",
-    ({
-      autoCompactWindow,
-      model,
-      threshold,
-      userSettings,
-      projectSettings,
-      launchArgs,
-      environment,
-    }) =>
+    ({ autoCompactWindow, model, threshold, projectSettings, launchArgs, environment }) =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-compact-" });
         const project = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-compact-" });
-        if (userSettings !== undefined) {
-          yield* fileSystem.writeFileString(path.join(home, "settings.json"), userSettings);
-        }
         if (projectSettings !== undefined) {
           yield* fileSystem.makeDirectory(path.join(project, ".claude"));
           yield* fileSystem.writeFileString(

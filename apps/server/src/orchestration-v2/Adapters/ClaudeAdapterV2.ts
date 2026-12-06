@@ -188,8 +188,8 @@ import {
   claudeLaunchArgParseOptions,
   claudeLaunchArgPluginDirectories,
   customClaudeApiEndpointHost,
-  readClaudeSettingsEnv,
-} from "../../provider/Drivers/ClaudeSkills.ts";
+  resolveClaudeEffectiveSettings,
+} from "../../provider/Drivers/ClaudeSettings.ts";
 import {
   compileClaudeModelSelection,
   type CompiledClaudeModelSelection,
@@ -4045,14 +4045,6 @@ function withThreadSkillSettings(
 
 const ClaudePromptCacheTtl = Schema.Literals(["5m", "1h"]);
 const decodeClaudePromptCacheTtl = Schema.decodeUnknownOption(ClaudePromptCacheTtl);
-const decodeClaudeSubagentCacheSettings = Schema.decodeUnknownEffect(
-  fromLenientJson(
-    Schema.StructWithRest(
-      Schema.Struct({ subagentPromptCacheTtl: Schema.optionalKey(ClaudePromptCacheTtl) }),
-      [Schema.Record(Schema.String, Schema.Unknown)],
-    ),
-  ),
-);
 const decodeClaudeCompactSettings = Schema.decodeUnknownEffect(
   Schema.fromJsonString(
     Schema.Struct({
@@ -6391,13 +6383,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           }),
         catch: (cause) => queryRunnerError(cause, "resolveSettings"),
       }).pipe(Effect.orElseSucceed(() => undefined));
-      const home = customHome
-        ? yield* fileSystem.readFileString(path.join(homePath, "settings.json")).pipe(
-            Effect.flatMap(decodeClaudeSubagentCacheSettings),
-            Effect.orElseSucceed(() => ({ subagentPromptCacheTtl: undefined })),
-          )
-        : undefined;
-      return resolved?.effective.subagentPromptCacheTtl ?? home?.subagentPromptCacheTtl;
+      // A custom home's user settings stay unread: the SDK resolves only the server's own home.
+      return resolved?.effective.subagentPromptCacheTtl;
     },
   );
 
@@ -6419,21 +6406,18 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               Effect.provideService(FileSystem.FileSystem, fileSystem),
               Effect.provideService(Path.Path, path),
             );
-      return [
-        ...(cwd === null || localDirectory === null
-          ? []
-          : [
-              path.join(localDirectory, ".claude", "settings.local.json"),
-              ...(localDirectory === cwd ? [] : [path.join(cwd, ".claude", "settings.local.json")]),
-              path.join(cwd, ".claude", "settings.json"),
-            ]),
-        path.join(homePath, "settings.json"),
-      ];
+      return cwd === null || localDirectory === null
+        ? []
+        : [
+            path.join(localDirectory, ".claude", "settings.local.json"),
+            ...(localDirectory === cwd ? [] : [path.join(cwd, ".claude", "settings.local.json")]),
+            path.join(cwd, ".claude", "settings.json"),
+          ];
     },
   );
-  // Settings env beats the process env, --settings over local over project over user, and a local
-  // file an older Claude Code left in cwd applies under the root one. resolveSettings reads local
-  // from cwd only.
+  // Settings env beats the process env, --settings over local over project, and a local file an
+  // older Claude Code left in cwd applies under the root one. Only the workspace's own settings
+  // files are read, never the ones in Claude's home folder.
   const resolveClaudeEnv = Effect.fn("ClaudeAdapterV2.resolveClaudeEnv")(function* (
     cwd: string | null,
     launchArgSettings: ClaudeSdkSettings | undefined,
@@ -13226,14 +13210,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               rewrittenVersion === undefined
                 ? undefined
                 : customClaudeApiEndpointHost(
-                    (yield* readClaudeSettingsEnv(
-                      adapterOptions.settings,
-                      context.input.runtimePolicy.cwd ?? undefined,
-                      adapterOptions.environment,
-                    ).pipe(
-                      Effect.provideService(FileSystem.FileSystem, fileSystem),
-                      Effect.provideService(Path.Path, path),
-                    )).ANTHROPIC_BASE_URL ?? adapterOptions.environment.ANTHROPIC_BASE_URL,
+                    (yield* resolveClaudeEffectiveSettings({
+                      cwd: context.input.runtimePolicy.cwd ?? undefined,
+                      customHome,
+                    }))?.effective.env?.ANTHROPIC_BASE_URL ??
+                      adapterOptions.environment.ANTHROPIC_BASE_URL,
                   );
             const rewrittenVersionError =
               endpointHost === undefined

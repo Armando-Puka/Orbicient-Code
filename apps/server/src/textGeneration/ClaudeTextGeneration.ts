@@ -9,6 +9,7 @@ import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { type ClaudeSettings, TextGenerationError } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import { deepMerge } from "@t3tools/shared/Struct";
@@ -37,7 +38,10 @@ import {
   hasClaudeManagedMcpConfig,
   makeClaudeEnvironment,
 } from "../provider/Drivers/ClaudeHome.ts";
-import { readClaudeUserSettings } from "../provider/Drivers/ClaudeSkills.ts";
+import {
+  claudeUsesCustomHome,
+  resolveClaudeEffectiveSettings,
+} from "../provider/Drivers/ClaudeSettings.ts";
 import { readClaudeLaunchArgSettings } from "../orchestration-v2/Adapters/ClaudeAdapterV2.ts";
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
@@ -58,10 +62,10 @@ const CLAUDE_INVESTIGATION_ALLOWED = [
 const CLAUDE_INVESTIGATION_DENIED = ["Bash(git * --output*)", "Bash(git * -o *)"].join(",");
 
 /**
- * Settings for an investigation, which runs with `--setting-sources ""`: the user's settings file
- * and the launch argument's settings as Claude Code would merge them, keeping from `permissions`
- * only the deny rules. Allow rules, extra directories and a default mode would approve calls
- * beyond the investigation's own list.
+ * Settings for an investigation, which runs with `--setting-sources ""`: the user's settings, as
+ * Claude's SDK resolves them, and the launch argument's settings as Claude Code would merge them,
+ * keeping from `permissions` only the deny rules. Allow rules, extra directories and a default
+ * mode would approve calls beyond the investigation's own list.
  */
 function investigationSettings(
   userSettings: Record<string, unknown> | undefined,
@@ -139,6 +143,12 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
   const path = yield* Path.Path;
   const serverConfig = yield* ServerConfig.ServerConfig;
   const claudeEnvironment = yield* makeClaudeEnvironment(claudeSettings, environment);
+  // Claude's SDK resolves only the server's own home, so a custom home's settings stay unread.
+  const resolvesUserSettings = !claudeUsesCustomHome(
+    claudeSettings,
+    claudeEnvironment,
+    yield* HostProcess.Environment,
+  );
   const scopedModelCatalog = modelCatalog.pipe(
     Effect.map((catalog) => scopeClaudeModelCatalog(catalog, claudeSettings.customModels)),
   );
@@ -281,10 +291,15 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
     const settings = {
       ...(investigate
         ? investigationSettings(
-            yield* readClaudeUserSettings(claudeSettings, workingDirectory, claudeEnvironment).pipe(
-              Effect.provideService(FileSystem.FileSystem, fileSystem),
-              Effect.provideService(Path.Path, path),
-            ),
+            resolvesUserSettings
+              ? ((yield* resolveClaudeEffectiveSettings({
+                  cwd: workingDirectory,
+                  customHome: false,
+                  sources: ["user"],
+                }))?.sources.find((source) => source.source === "user")?.settings as
+                  | Record<string, unknown>
+                  | undefined)
+              : undefined,
             launchArgSettings,
           )
         : launchArgSettings),

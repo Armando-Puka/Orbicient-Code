@@ -328,6 +328,7 @@ type TestClaudeCapabilities = {
   readonly apiProvider: string | undefined;
   readonly slashCommands: ReadonlyArray<ServerProviderSlashCommand>;
   readonly models?: ReadonlyArray<ModelInfo>;
+  readonly settingsBaseUrl?: string;
 };
 
 function claudeCapabilities(overrides: Partial<TestClaudeCapabilities> = {}) {
@@ -5018,7 +5019,7 @@ it.layer(
       }),
     );
 
-    it.effect("leaves skills unscanned until a project's composer asks for them", () =>
+    it.effect("lists no skills from Claude's home folder, on the machine or in a project", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -5041,10 +5042,8 @@ it.layer(
           path.join(homePath, "missing-project"),
           { ANTHROPIC_BASE_URL: "" },
         );
-        assert.deepStrictEqual(
-          workspace.skills.map((skill) => skill.name),
-          ["review"],
-        );
+        // Claude reports its skills as slash commands; its skill folders are never read.
+        assert.deepStrictEqual(workspace.skills, []);
       }).pipe(
         Effect.provide(
           layerMockSpawner((args) => {
@@ -5215,51 +5214,37 @@ it.layer(
 
     it.effect.each([
       {
-        settings: { env: { ANTHROPIC_BASE_URL: "https://hub.example.ts.net:8317" } },
+        settingsBaseUrl: "https://hub.example.ts.net:8317",
         baseUrl: "https://api.anthropic.com",
         type: "customEndpoint",
         label: "Custom API endpoint",
       },
       {
-        settings: { env: { ANTHROPIC_BASE_URL: "https://api.anthropic.com" } },
+        settingsBaseUrl: "https://api.anthropic.com",
         baseUrl: "https://proxy.example",
         type: "apiKey",
         label: "Claude API Key",
       },
       {
-        settings: {},
+        settingsBaseUrl: undefined,
         baseUrl: "https://proxy.example",
         type: "customEndpoint",
         label: "Custom API endpoint",
       },
     ])(
       "uses the settings endpoint before the process endpoint: $type / $baseUrl",
-      ({ settings, baseUrl, type, label }) =>
+      ({ settingsBaseUrl, baseUrl, type, label }) =>
         Effect.gen(function* () {
-          const fileSystem = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const configDir = yield* fileSystem.makeTempDirectoryScoped({
-            prefix: "t3-claude-settings-",
-          });
-          yield* fileSystem.writeFileString(
-            path.join(configDir, "settings.json"),
-            JSON.stringify(settings),
-          );
-          const stateDir = yield* fileSystem.makeTempDirectoryScoped();
-          yield* fileSystem.makeDirectory(path.join(stateDir, ".claude"));
-          yield* fileSystem.writeFileString(
-            path.join(stateDir, ".claude", "settings.json"),
-            JSON.stringify({ env: { ANTHROPIC_BASE_URL: "https://state-dir.example" } }),
-          );
+          // The endpoint in Claude's settings comes from the probe's live session, never a file.
           const status = yield* checkClaudeProviderStatus(
-            { ...defaultClaudeSettings, homePath: configDir },
+            defaultClaudeSettings,
             claudeCapabilities({
               tokenSource: "ANTHROPIC_AUTH_TOKEN",
               apiKeySource: "none",
               apiProvider: "firstParty",
+              ...(settingsBaseUrl === undefined ? {} : { settingsBaseUrl }),
             }),
             { ANTHROPIC_BASE_URL: baseUrl },
-            stateDir,
           );
           assert.strictEqual(status.status, "ready");
           assert.strictEqual(status.auth.type, type);
