@@ -5565,6 +5565,11 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             provenance: {},
             sources: [],
           }));
+        // A query's open also resolves the project's settings; only the policy asks for the user tier.
+        const policyResolves = () =>
+          resolveSettings.mock.calls.filter(([options]) =>
+            options?.settingSources?.includes("user"),
+          ).length;
         const harness = yield* makeWakeHarnessWithOptions({
           close: Queue.shutdown,
           freshQueueOnReopen: true,
@@ -5615,7 +5620,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         assert.equal(harness.getOpenedOptions()?.permissionMode, "auto");
         yield* finish;
         assert.equal(notices().length, 0);
-        assert.equal(resolveSettings.mock.calls.length, 0);
+        assert.equal(policyResolves(), 0);
 
         yield* start("/restricted");
         const openedOptions = harness.getOpenedOptions()!;
@@ -5668,13 +5673,13 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         yield* start("/restricted");
         assert.strictEqual(harness.getOpenedOptions(), openedOptions);
         assert.deepEqual(harness.permissionModeChanges, ["auto"]);
-        assert.equal(resolveSettings.mock.calls.length, 1);
+        assert.equal(policyResolves(), 1);
         yield* finish;
 
         yield* start("/restricted-worktree");
         assert.equal(harness.getOpenedOptions()?.permissionMode, "default");
         assert.isUndefined(harness.getOpenedOptions()?.allowDangerouslySkipPermissions);
-        assert.equal(resolveSettings.mock.calls.length, 2);
+        assert.equal(policyResolves(), 2);
         yield* finish;
 
         yield* start("/unrestricted");
@@ -5773,7 +5778,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           ["auto"],
           "A CLI policy downgrade must not be restored to bypass on the next turn",
         );
-        assert.equal(resolveSettings.mock.calls.length, 3);
+        assert.equal(policyResolves(), 3);
         yield* harness.offerAndWait(
           claudeSdkFrame({
             type: "system",
@@ -5931,8 +5936,13 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             .mockClear()
             .mockRejectedValueOnce(new Error("Cannot resolve managed settings"))
             .mockResolvedValue({ effective: {}, provenance: {}, sources: [] });
+          // A query's open also resolves the project's settings; only the policy asks for the user tier.
+          const policyResolves = () =>
+            resolveSettings.mock.calls.filter(([options]) =>
+              options?.settingSources?.includes("user"),
+            );
           const harness = yield* makeWakeHarnessWithOptions({
-            settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: home },
+            settings: DEFAULT_CLAUDE_SETTINGS,
             close: Queue.shutdown,
             freshQueueOnReopen: true,
           });
@@ -5956,17 +5966,14 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             );
             if (ordinal === 1) assert.isUndefined(options.allowDangerouslySkipPermissions);
             else assert.equal(options.allowDangerouslySkipPermissions, true);
-            assert.equal(resolveSettings.mock.calls.length, ordinal);
+            assert.equal(policyResolves().length, ordinal);
             yield* harness.offerAndWait(
               makeResultFrame({ uuid: `settings-recovery-result-${ordinal}`, result: "Done." }),
             );
             assert.equal((yield* Queue.take(harness.terminalReceipts)).status, "completed");
           }
           assert.equal(harness.offeredMessages.length, 2);
-          assert.equal(
-            resolveSettings.mock.calls[0]?.[0]?.cwd,
-            resolveSettings.mock.calls[1]?.[0]?.cwd,
-          );
+          assert.equal(policyResolves()[0]?.[0]?.cwd, policyResolves()[1]?.[0]?.cwd);
         }).pipe(
           Effect.provide(
             Layer.mergeAll(
@@ -5983,6 +5990,10 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
+        const sdk = yield* Effect.promise(() =>
+          vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
+        );
+        vi.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
         const home = yield* fileSystem.makeTempDirectoryScoped({
           prefix: "t3-claude-tool-search-",
         });
@@ -12147,6 +12158,10 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
+        const sdk = yield* Effect.promise(() =>
+          vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
+        );
+        vi.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
         const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-compact-" });
         const project = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-compact-" });
         if (projectSettings !== undefined) {
@@ -12312,6 +12327,10 @@ describe("ClaudeAdapterV2 background wake turns", () => {
 
   it.effect("reports the settings directory of a reused Claude query", () =>
     Effect.gen(function* () {
+      const sdk = yield* Effect.promise(() =>
+        vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
+      );
+      vi.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-home-" });
