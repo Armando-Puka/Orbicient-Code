@@ -9798,7 +9798,6 @@
   "474db3fce8eb73f9": "Actualizaciones",
   "09f80834666668e9": "Buscar actualizaciones de proveedores",
   "7baeba88b961ec4c": "Ajuste de todo el entorno. Selecciona Todos los proyectos para cambiarlo.",
-  "a3835242b9d3f31e": "Busca versiones más recientes de las CLI de proveedores instaladas y descarga las actualizaciones del catálogo de modelos. Si está desactivado, puede que no aparezcan modelos nuevos.",
   "c215cdcdd8d10f69": "Continuar tras reiniciar",
   "cc219dda86f357ab": "Reanuda los hilos interrumpidos tras una actualización o un reinicio.",
   "ed2b58aa84b4ca1c": "Mantener activo mientras trabajan los agentes",
@@ -12525,5 +12524,6 @@
   "0ee67c40e79362f8": "Falta la carpeta de trabajo",
   "2df76011417604dd": "Este hilo continuará en una carpeta vacía. La conversación se queda aquí.",
   "9ed416604a3e6a5f": "La conversación sigue en el hilo. Los archivos se quedan en su carpeta actual.",
-  "6837963e9a802a65": "Carpeta actual"
+  "6837963e9a802a65": "Carpeta actual",
+  "bb0e120d2404a5cd": "Busca versiones más recientes de las CLI de proveedores instaladas."
 }

@@ -9626,7 +9626,6 @@
   "474db3fce8eb73f9": "Updates",
   "09f80834666668e9": "Check provider updates",
   "7baeba88b961ec4c": "Environment-wide setting. Select All projects to change it.",
-  "a3835242b9d3f31e": "Check installed provider CLIs for newer versions and fetch model catalog updates. When off, new models may not appear.",
   "c215cdcdd8d10f69": "Continue after restart",
   "cc219dda86f357ab": "Resume interrupted threads after an update or restart.",
   "ed2b58aa84b4ca1c": "Keep awake while agents work",
@@ -12323,5 +12322,6 @@
   "0ee67c40e79362f8": "Workspace folder missing",
   "2df76011417604dd": "This thread will continue in an empty folder. Its conversation stays here.",
   "9ed416604a3e6a5f": "The conversation stays with the thread. Files stay in their current folder.",
-  "6837963e9a802a65": "Current folder"
+  "6837963e9a802a65": "Current folder",
+  "bb0e120d2404a5cd": "Check installed provider CLIs for newer versions."
 }

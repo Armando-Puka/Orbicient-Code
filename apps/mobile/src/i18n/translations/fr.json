@@ -9845,7 +9845,6 @@
   "474db3fce8eb73f9": "Mises à jour",
   "09f80834666668e9": "Vérifier les mises à jour des fournisseurs",
   "7baeba88b961ec4c": "Paramètre propre à l’environnement. Sélectionnez Tous les projets pour le modifier.",
-  "a3835242b9d3f31e": "Vérifie si des versions plus récentes des CLI de fournisseurs installées sont disponibles et récupère les mises à jour du catalogue de modèles. Désactivé, les nouveaux modèles peuvent ne pas apparaître.",
   "c215cdcdd8d10f69": "Poursuivre après un redémarrage",
   "cc219dda86f357ab": "Reprend les fils interrompus après une mise à jour ou un redémarrage.",
   "ed2b58aa84b4ca1c": "Empêcher la mise en veille pendant que les agents travaillent",
@@ -12572,5 +12571,6 @@
   "0ee67c40e79362f8": "Dossier de travail introuvable",
   "2df76011417604dd": "Cette conversation continuera dans un dossier vide. Son historique reste ici.",
   "9ed416604a3e6a5f": "L’historique de la conversation est conservé. Les fichiers restent dans leur dossier actuel.",
-  "6837963e9a802a65": "Dossier actuel"
+  "6837963e9a802a65": "Dossier actuel",
+  "bb0e120d2404a5cd": "Vérifie si des versions plus récentes des CLI de fournisseurs installées sont disponibles."
 }

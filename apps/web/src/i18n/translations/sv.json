@@ -15208,7 +15208,6 @@
   "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
   "a28418c4fb8f07c2": "sekunder",
   "ec045fc4902f8611": "Intervall för leverantörshälsa",
-  "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
   "4105164e21ea3baf": "Strömövervakning av värd",
   "c0885aae4883a1ae": "Kontrollera värdens strömstatus medan klienter är aktiva.",
   "dd81334a29f184d5": "Övervakning av inaktiv värd",
@@ -18187,7 +18186,6 @@
   "cd3bbca43f9ed096": "De valda målen använder olika strömningslägen.",
   "8875da1dd20012e8": "Återställ strömning av svar till standard",
   "474db3fce8eb73f9": "Uppdateringar",
-  "c509b1f3f867965e": "Sök efter nyare versioner av installerade leverantörs-CLI:er och hämta uppdateringar av modellkatalogen. När det är avstängt visas nya modeller kanske inte.",
   "0f07e21a024523ec": "Återställ uppdateringskontroller för leverantörer till standard",
   "be59e72e2dd9153b": "Kontrollera leverantörsversioner",
   "300f34b1fe2a3b6a": "Återuppta avbrutna trådar automatiskt efter en uppdatering, krasch eller omstart av datorn i de valda miljöerna.",
@@ -21559,5 +21557,7 @@
   "a62319797181aae4": "Standard är slutpunktens värdnamn",
   "db11f961d6b04628": "Kunde inte kontrollera den här anslutningens åtkomst till diagnostik.",
   "3bd03a26daa6efd5": "Den här anslutningen har inte åtkomst till diagnostik.",
-  "7b8faeb31fe7924a": "Codex-konfiguration, sessioner och tillstånd för den här instansen."
+  "7b8faeb31fe7924a": "Codex-konfiguration, sessioner och tillstånd för den här instansen.",
+  "327c066e2aea02c4": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus.",
+  "fa65ca4092c463a8": "Sök efter nyare versioner av installerade leverantörs-CLI:er."
 }

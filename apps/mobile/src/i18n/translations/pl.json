@@ -10744,7 +10744,6 @@
   "474db3fce8eb73f9": "Aktualizacje",
   "09f80834666668e9": "Sprawdzaj aktualizacje dostawców",
   "7baeba88b961ec4c": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
-  "a3835242b9d3f31e": "Sprawdzaj nowsze wersje zainstalowanych CLI dostawców i pobieraj aktualizacje katalogu modeli. Gdy wyłączone, nowe modele mogą się nie pojawiać.",
   "c215cdcdd8d10f69": "Kontynuuj po ponownym uruchomieniu",
   "cc219dda86f357ab": "Wznawiaj przerwane wątki po aktualizacji lub ponownym uruchomieniu.",
   "ed2b58aa84b4ca1c": "Nie usypiaj, gdy pracują agenci",
@@ -13546,5 +13545,6 @@
   "0ee67c40e79362f8": "Brak folderu roboczego",
   "2df76011417604dd": "Ten wątek będzie kontynuowany w pustym folderze. Historia rozmowy zostanie tutaj.",
   "9ed416604a3e6a5f": "Historia rozmowy zostanie w wątku. Pliki pozostaną w bieżącym folderze.",
-  "6837963e9a802a65": "Bieżący folder"
+  "6837963e9a802a65": "Bieżący folder",
+  "bb0e120d2404a5cd": "Sprawdzaj nowsze wersje zainstalowanych CLI dostawców."
 }

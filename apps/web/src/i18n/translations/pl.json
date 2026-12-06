@@ -16551,7 +16551,6 @@
   "77fdf9a4e5c0285d": "Odświeżaj stan zdalnych gałęzi w tle.",
   "a28418c4fb8f07c2": "sekundy",
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
-  "bae66b38e31db722": "Odświeżaj dostępność dostawców, wersje i stan uwierzytelniania. Aktualizacje katalogu modeli następują po sprawdzeniach aktualizacji dostawcy.",
   "4105164e21ea3baf": "Monitor zasilania hosta",
   "c0885aae4883a1ae": "Odpytuj stan zasilania hosta, gdy klienci są aktywni.",
   "dd81334a29f184d5": "Monitor bezczynnego hosta",
@@ -19629,7 +19628,6 @@
   "cd3bbca43f9ed096": "Wybrane cele używają różnych trybów streamowania.",
   "8875da1dd20012e8": "Zresetuj streamowanie odpowiedzi do domyślnego",
   "474db3fce8eb73f9": "Aktualizacje",
-  "c509b1f3f867965e": "Sprawdzaj, czy dla zainstalowanych CLI dostawców są nowsze wersje, i pobieraj aktualizacje katalogu modeli. Gdy wyłączone, nowe modele mogą się nie pojawiać.",
   "0f07e21a024523ec": "Zresetuj sprawdzanie aktualizacji dostawców do domyślnego",
   "be59e72e2dd9153b": "Sprawdzaj wersje dostawców",
   "300f34b1fe2a3b6a": "Automatycznie wznawiaj przerwane wątki po aktualizacji, awarii lub restarcie komputera na wybranych środowiskach.",
@@ -23213,5 +23211,7 @@
   "a62319797181aae4": "Domyślnie nazwa hosta punktu końcowego",
   "db11f961d6b04628": "Nie udało się sprawdzić dostępu tego połączenia do diagnostyki.",
   "3bd03a26daa6efd5": "To połączenie nie ma dostępu do diagnostyki.",
-  "7b8faeb31fe7924a": "Konfiguracja Codex, sesje i stan tej instancji."
+  "7b8faeb31fe7924a": "Konfiguracja Codex, sesje i stan tej instancji.",
+  "327c066e2aea02c4": "Odświeżaj dostępność dostawców, wersje i stan uwierzytelniania.",
+  "fa65ca4092c463a8": "Sprawdzaj, czy dla zainstalowanych CLI dostawców są nowsze wersje."
 }

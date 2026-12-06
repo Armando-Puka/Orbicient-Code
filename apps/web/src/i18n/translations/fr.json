@@ -15360,7 +15360,6 @@
   "77fdf9a4e5c0285d": "Actualiser l’état des branches distantes en arrière-plan.",
   "a28418c4fb8f07c2": "secondes",
   "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
-  "bae66b38e31db722": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs. Les mises à jour du catalogue de modèles suivent les vérifications de mise à jour des fournisseurs.",
   "4105164e21ea3baf": "Moniteur d’alimentation de l’hôte",
   "c0885aae4883a1ae": "Interroger l’état d’alimentation de l’hôte quand des clients sont actifs.",
   "dd81334a29f184d5": "Moniteur de l’hôte inactif",
@@ -18389,7 +18388,6 @@
   "cd3bbca43f9ed096": "Les cibles sélectionnées utilisent des modes d’affichage progressif différents.",
   "8875da1dd20012e8": "Réinitialiser le streaming des réponses à la valeur par défaut",
   "474db3fce8eb73f9": "Mises à jour",
-  "c509b1f3f867965e": "Vérifie si des versions plus récentes des CLI de fournisseurs installées sont disponibles et récupère les mises à jour du catalogue de modèles. Désactivé, les nouveaux modèles peuvent ne pas apparaître.",
   "0f07e21a024523ec": "Réinitialiser la vérification des mises à jour des fournisseurs à la valeur par défaut",
   "be59e72e2dd9153b": "Vérifier les versions des fournisseurs",
   "300f34b1fe2a3b6a": "Reprend automatiquement les fils interrompus après une mise à jour, un plantage ou un redémarrage de la machine dans les environnements sélectionnés.",
@@ -21789,5 +21787,7 @@
   "a62319797181aae4": "Par défaut, le nom d’hôte du point de terminaison",
   "db11f961d6b04628": "Impossible de vérifier l’accès de cette connexion aux diagnostics.",
   "3bd03a26daa6efd5": "Cette connexion n’a pas accès aux diagnostics.",
-  "7b8faeb31fe7924a": "Configuration, sessions et état Codex de cette instance."
+  "7b8faeb31fe7924a": "Configuration, sessions et état Codex de cette instance.",
+  "327c066e2aea02c4": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs.",
+  "fa65ca4092c463a8": "Vérifie si des versions plus récentes des CLI de fournisseurs installées sont disponibles."
 }

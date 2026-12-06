@@ -21,7 +21,7 @@ const DOC_RULES = [
     applyTo:
       "{packages/provider-*,apps/server/src/provider,apps/server/src/orchestration-v2/Adapters}/**/*.{ts,json}",
     instructions:
-      "Hold provider changes to docs/internals/03_providers.md, including strict ACP spec compliance for non-first-party agents and bumping updatedAt on model-manifest.json edits.",
+      "Hold provider changes to docs/internals/03_providers.md, including strict ACP spec compliance for non-first-party agents.",
   },
   {
     files: "docs/internals/04_environment-auth.md",

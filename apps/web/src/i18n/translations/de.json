@@ -15335,7 +15335,6 @@
   "77fdf9a4e5c0285d": "Status der Remote-Branches im Hintergrund aktualisieren.",
   "a28418c4fb8f07c2": "Sekunden",
   "ec045fc4902f8611": "Intervall für Anbieterzustand",
-  "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
   "4105164e21ea3baf": "Energiemonitor des Hosts",
   "c0885aae4883a1ae": "Energiestatus des Hosts abfragen, während Clients aktiv sind.",
   "dd81334a29f184d5": "Monitor für inaktiven Host",
@@ -18338,7 +18337,6 @@
   "cd3bbca43f9ed096": "Die ausgewählten Ziele verwenden unterschiedliche Streaming-Modi.",
   "8875da1dd20012e8": "Antwort-Streaming auf Standard zurücksetzen",
   "474db3fce8eb73f9": "Updates",
-  "c509b1f3f867965e": "Installierte Anbieter-CLIs auf neuere Versionen prüfen und Aktualisierungen des Modellkatalogs abrufen. Wenn aus, erscheinen neue Modelle eventuell nicht.",
   "0f07e21a024523ec": "Update-Prüfung für Anbieter auf Standard zurücksetzen",
   "be59e72e2dd9153b": "Anbieterversionen prüfen",
   "300f34b1fe2a3b6a": "Unterbrochene Threads nach einem Update, Absturz oder Neustart des Rechners in den ausgewählten Umgebungen automatisch fortsetzen.",
@@ -21740,5 +21738,7 @@
   "a62319797181aae4": "Standardmäßig der Hostname des Endpunkts",
   "db11f961d6b04628": "Der Zugriff dieser Verbindung auf Diagnose konnte nicht geprüft werden.",
   "3bd03a26daa6efd5": "Diese Verbindung hat keinen Zugriff auf Diagnose.",
-  "7b8faeb31fe7924a": "Codex-Konfiguration, Sitzungen und Zustand dieser Instanz."
+  "7b8faeb31fe7924a": "Codex-Konfiguration, Sitzungen und Zustand dieser Instanz.",
+  "327c066e2aea02c4": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren.",
+  "fa65ca4092c463a8": "Installierte Anbieter-CLIs auf neuere Versionen prüfen."
 }

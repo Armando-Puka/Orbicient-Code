@@ -15319,7 +15319,6 @@
   "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
   "a28418c4fb8f07c2": "segundos",
   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
-  "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
   "4105164e21ea3baf": "Monitor de energia do host",
   "c0885aae4883a1ae": "Consulta o estado de energia do host enquanto há clientes ativos.",
   "dd81334a29f184d5": "Monitor do host ocioso",
@@ -18319,7 +18318,6 @@
   "cd3bbca43f9ed096": "Os destinos selecionados usam modos de streaming diferentes.",
   "8875da1dd20012e8": "Redefinir o streaming de respostas para o padrão",
   "474db3fce8eb73f9": "Atualizações",
-  "c509b1f3f867965e": "Verifica se há versões mais novas dos CLIs de provedores instalados e busca atualizações do catálogo de modelos. Quando desativado, novos modelos podem não aparecer.",
   "0f07e21a024523ec": "Redefinir a verificação de atualizações dos provedores para o padrão",
   "be59e72e2dd9153b": "Verificar versões dos provedores",
   "300f34b1fe2a3b6a": "Retoma automaticamente as threads interrompidas após uma atualização, uma falha ou uma reinicialização da máquina nos ambientes selecionados.",
@@ -21698,5 +21696,7 @@
   "a62319797181aae4": "Usa o nome do host do endpoint por padrão",
   "db11f961d6b04628": "Não foi possível verificar o acesso desta conexão ao diagnóstico.",
   "3bd03a26daa6efd5": "Esta conexão não tem acesso ao diagnóstico.",
-  "7b8faeb31fe7924a": "Configuração, sessões e estado do Codex desta instância."
+  "7b8faeb31fe7924a": "Configuração, sessões e estado do Codex desta instância.",
+  "327c066e2aea02c4": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores.",
+  "fa65ca4092c463a8": "Verifica se há versões mais novas dos CLIs de provedores instalados."
 }
