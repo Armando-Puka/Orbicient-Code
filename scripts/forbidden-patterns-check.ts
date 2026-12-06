@@ -424,6 +424,30 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /^\s*\/\/ Shared opencode\.db locks are transient/,
     reason: "a comment about OpenCode's own lock errors",
   },
+  // The web client's spans travel to its own server in OTLP's JSON shape and land in the local
+  // trace file; nothing is exported off the machine.
+  {
+    path: "apps/web/src/observability/clientTracing.ts",
+    category: "telemetry",
+    pattern:
+      /import \{ OtlpExporter, OtlpSerialization, OtlpTracer \} from "effect\/observability";|^\s*OtlpTracer\.make\(\{$/,
+    reason:
+      "posts the web client's spans to its own server's local trace route, never off the machine",
+  },
+  {
+    path: "apps/server/src/http.ts",
+    category: "telemetry",
+    pattern:
+      /import \{ OtlpTracer \} from "effect\/observability";|cast<unknown, OtlpTracer\.TraceData>/,
+    reason: "decodes the web client's spans into the local trace file",
+  },
+  {
+    path: "packages/shared/src/observability.ts",
+    category: "telemetry",
+    pattern:
+      /import \{ OtlpResource, OtlpTracer \} from "effect\/observability";|OtlpTracer\.(ScopeSpan|TraceData)/,
+    reason: "types for decoding the web client's spans into the local trace file",
+  },
   ...[
     "packages/contracts/src/settings.ts",
     "apps/web/src/components/settings/ProviderSettingsForm.tsx",
