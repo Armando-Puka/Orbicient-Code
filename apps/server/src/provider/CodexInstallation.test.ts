@@ -264,6 +264,38 @@ it.effect.each([
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
 
+it.effect("runs no local Codex at startup when no Codex instance is enabled", () =>
+  Effect.gen(function* () {
+    const h = yield* makeHarness({
+      local: { version: "0.156.1" },
+      options: { probeLocalAtStartup: false },
+    });
+    expect(yield* h.fs.exists(h.probeLog)).toBe(false);
+    expect((yield* h.installation.state).installedVersion).toBeNull();
+    expect((yield* h.installation.resolve()).source).toBe("local");
+  }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+it.each([
+  [{}, true],
+  [{ codex: { driver: "codex", enabled: false } }, false],
+  [{ codex: { driver: "codex", enabled: false }, work: { driver: "codex" } }, true],
+  [{ codex: { driver: "codex", enabled: false }, other: { driver: "claudeAgent" } }, false],
+] as const)("decides whether any Codex instance is enabled: %j", (providerInstances, expected) => {
+  expect(
+    CodexInstallation.anyCodexInstanceEnabled({
+      providerInstances,
+      projectSettingsOverrides: {},
+    } as never),
+  ).toBe(expected);
+});
+it("counts a Codex instance a project enables while it is off machine-wide", () => {
+  expect(
+    CodexInstallation.anyCodexInstanceEnabled({
+      providerInstances: { codex: { driver: "codex", enabled: false } },
+      projectSettingsOverrides: { project: { providerInstances: { codex: { enabled: true } } } },
+    } as never),
+  ).toBe(true);
+});
 it.effect("rechecks compatibility after the local executable is replaced", () =>
   Effect.gen(function* () {
     const h = yield* makeHarness({ local: { version: "0.156.1" } });
