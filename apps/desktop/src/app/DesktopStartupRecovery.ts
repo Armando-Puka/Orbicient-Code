@@ -20,7 +20,6 @@ import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopObservability from "./DesktopObservability.ts";
 import * as DesktopState from "./DesktopState.ts";
 
-const RELEASES_URL = "https://github.com/pingdotgg/t3code/releases";
 const LAST_STARTED_VERSION_FILE = "desktop-last-started-version";
 // Buttons are plain links to this host; will-navigate cancels them and runs the action.
 const ACTION_ORIGIN = "https://startup-recovery.invalid";
@@ -34,13 +33,13 @@ export type StartupRecoveryOffer =
   | { readonly _tag: "Update"; readonly version: string }
   | { readonly _tag: "Downloading"; readonly version: string; readonly percent: number | null }
   | { readonly _tag: "Reinstall"; readonly version: string }
-  | { readonly _tag: "Releases" }
+  | { readonly _tag: "None" }
   | { readonly _tag: "ManagedPolicy" };
 
-const STARTUP_RECOVERY_ACTIONS = ["update", "reinstall", "releases", "copy", "quit"] as const;
+const STARTUP_RECOVERY_ACTIONS = ["update", "copy", "quit"] as const;
 type StartupRecoveryAction = (typeof STARTUP_RECOVERY_ACTIONS)[number];
 
-/** Prefer a newer build, then the last build that started on this machine, then the releases page. */
+/** Prefer a newer build, then the last build that started on this machine. */
 export function resolveStartupRecoveryOffer(
   update: DesktopUpdateState,
   lastStartedVersion: string | null,
@@ -59,7 +58,7 @@ export function resolveStartupRecoveryOffer(
   if (updateVersion !== null && updateVersion !== update.notAppliedVersion) {
     return { _tag: "Update", version: updateVersion };
   }
-  // A newer release can know a key this one refuses; an older one or the releases page cannot help.
+  // A newer release can know a key this one refuses; an older one cannot help.
   if (managedPolicy) return { _tag: "ManagedPolicy" };
   if (update.enabled && (update.status === "idle" || update.status === "checking")) {
     return { _tag: "Checking" };
@@ -67,7 +66,7 @@ export function resolveStartupRecoveryOffer(
   if (lastStartedVersion !== null && lastStartedVersion !== update.currentVersion) {
     return { _tag: "Reinstall", version: lastStartedVersion };
   }
-  return { _tag: "Releases" };
+  return { _tag: "None" };
 }
 
 const escapeHtml = (value: string) =>
@@ -104,15 +103,12 @@ function describeOffer(offer: StartupRecoveryOffer): { text: string; action: str
     case "Reinstall":
       return {
         text: m(
-          msg`Version ${{ version: offer.version }} started correctly on this computer. Download it and install it to go back.`,
+          msg`Version ${{ version: offer.version }} started correctly on this computer. Install it again to go back.`,
         ),
-        action: actionLink("reinstall", m(msg`Download ${{ version: offer.version }}`), true),
+        action: "",
       };
-    case "Releases":
-      return {
-        text: m(msg("Get a different version from the releases page.")),
-        action: actionLink("releases", m(msg("Open releases")), true),
-      };
+    case "None":
+      return { text: "", action: "" };
     case "ManagedPolicy":
       return {
         text: m(
@@ -147,7 +143,7 @@ pre{flex:1;min-height:60px;margin:0;overflow:auto;background:var(--code);border:
 </style></head><body>
 <h1>${title}</h1>
 <p>${escapeHtml(input.failure.reason)}</p>
-<p>${escapeHtml(offer.text)}</p>
+${offer.text ? `<p>${escapeHtml(offer.text)}</p>` : ""}
 <div class="actions">${offer.action}${actionLink("copy", m(msg("Copy details")))}${actionLink("quit", m(msg({ context: "button, quits the app" })`Quit`))}</div>
 <pre>${escapeHtml(output.length > 0 ? output : m(msg("The server wrote no output.")))}</pre>
 <p class="muted">${escapeHtml(m(msg`Version ${{ version: input.appVersion }}. T3 Code tries again in the background. Logs: ${{ logDir: input.logDir }}`))}</p>
@@ -239,14 +235,6 @@ export const listen: Effect.Effect<
         yield* updates.installPrepared(downloadedVersion);
         return;
       }
-      case "reinstall":
-        if (current._tag === "Reinstall") {
-          yield* electronShell.openExternal(`${RELEASES_URL}/tag/v${current.version}`);
-        }
-        return;
-      case "releases":
-        yield* electronShell.openExternal(RELEASES_URL);
-        return;
       case "copy": {
         const failure = yield* Ref.get(failureRef);
         if (Option.isNone(failure)) return;

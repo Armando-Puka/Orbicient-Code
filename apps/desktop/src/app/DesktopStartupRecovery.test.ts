@@ -87,12 +87,12 @@ describe("resolveStartupRecoveryOffer", () => {
     ).toEqual({ _tag: "ManagedPolicy" });
   });
 
-  it("falls back to the releases page when this version never started", () => {
+  it("offers nothing when this version never started", () => {
     expect(resolveStartupRecoveryOffer(updateState({ status: "disabled" }), "0.1.3")).toEqual({
-      _tag: "Releases",
+      _tag: "None",
     });
     expect(resolveStartupRecoveryOffer(updateState({ status: "up-to-date" }), null)).toEqual({
-      _tag: "Releases",
+      _tag: "None",
     });
   });
 });

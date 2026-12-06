@@ -6938,13 +6938,6 @@
   "0bafdf01b3799538": "Hacer commit",
   "2d786f6466f42ba1": "Abortar",
   "809d74fd98dd8b0f": "Hacer checkout de la rama de funcionalidad y continuar",
-  "cfb1a85746fe42a4": "Dando estrella…",
-  "567b7f461cf778d0": "¡Gracias por la estrella!",
-  "db949852ac5b4c41": "Ayuda mucho a que T3 Code crezca.",
-  "3c5be802ccc64b05": "Abrir GitHub",
-  "dd3a8796f47ecdb8": "¿Te gusta T3 Code?",
-  "99020a2649fd8ba8": "¡Danos una estrella en GitHub para que lo sepamos!",
-  "0bd1b8f50cb4b363": "Dar estrella en GitHub",
   "a9c009ddc444e832": "Descartar",
   "6df5a5badc04a75a": "Este equipo está apagado",
   "ae659281075cedc6": "No hay ningún equipo conectado",
@@ -12546,7 +12539,6 @@
   "df94c015517e1027": "Configurar un agente",
   "acb2dde56f6e0bf1": "Ocultar",
   "37594e7aadec2c39": "Teléfono",
-  "a561dea696a57dbd": "App de T3 Code para iPhone y Android",
   "d555ef79e7e50037": "Comprobar T3 Connect",
   "13cf23e550bff7c3": "T3 Connect está activado, pero la app no puede acceder a este equipo.",
   "2a87380f9cfca8b4": "Sesión iniciada. Comparte este equipo para que la app pueda acceder a él.",
@@ -12585,7 +12577,6 @@
   "41c978af6006ea19": "Más agentes en el ACP Registry",
   "2e2db5059c528f47": "Explorar",
   "0070a15f6b693068": "Usa T3 Code en tu teléfono",
-  "37c66042ce1906da": "Escanéalo con tu teléfono para obtener la app.",
   "1b4364ef89b07f35": "No se pudo comprobar T3 Connect.",
   "7b10d40dd15938e5": "Tu teléfono puede acceder a este equipo. Inicia sesión en la app con la misma cuenta.",
   "8330812e7b81f020": "T3 Connect está activado en este equipo. Inicia sesión en la app con la misma cuenta.",
@@ -12811,7 +12802,6 @@
   "60abb7032bfcfda5": "Abrir en la app de escritorio",
   "74da45ffb53c3ab1": "Este prompt tenía caracteres ocultos; puede ser malicioso",
   "2053d7c11214c657": "Continuar aquí",
-  "5765f408ae142259": "Obtener T3 Code",
   "d2e48075c05360e5": "Recordar mi elección",
   "f3498c9e655a4498": [
     "El enlace pedía ",
@@ -16822,20 +16812,6 @@
   "9c44d877725e13a7": "Conéctate a tu servidor desde el teléfono o la tableta.",
   "a70037f5ab490816": ["Enlace de ", ["store"]],
   "cdcdc54a444a3636": "Escanéalo con la cámara del teléfono.",
-  "3f2d35c74165d3fb": [
-    "No recomendamos gestionar varias cuentas de ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " en T3 Code.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Más información"
-    }
-  ],
   "b98758fde5f1896b": "Alertas del sistema cuando un hilo termina, falla o necesita una respuesta o aprobación. Se aplica a este dispositivo mientras T3 Code está abierto.",
   "8f3543ce0f2efc8f": "Las notificaciones requieren un navegador compatible con HTTPS, o la app de escritorio. Solo sonido sigue disponible.",
   "ef17f1556922239b": "Las notificaciones no están disponibles en este navegador. Solo sonido sigue disponible.",
@@ -21226,22 +21202,6 @@
   ],
   "ed8ce6ebc73dc12d": "Abrir el archivo",
   "2400254d362de84d": "Cargando ejecuciones de flujos de trabajo…",
-  "783e616cb0476c17": [
-    "Un flujo de trabajo une agentes, código, programaciones y preguntas para ti en una sola ejecución que sobrevive a los reinicios. Escribe uno en",
-    " ",
-    {
-      "t": "button",
-      "i": 1,
-      "c": "Definiciones"
-    },
-    ", o pídeselo a un agente.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Leer la guía"
-    }
-  ],
   "5d8d278ff828102d": "Todos los flujos de trabajo",
   "3b0f1659172107e4": "Todos los tipos",
   "16f1a3f1b6ae2035": "Este hilo ya no existe.",
@@ -21623,5 +21583,23 @@
   "3bd03a26daa6efd5": "Esta conexión no tiene acceso al diagnóstico.",
   "7b8faeb31fe7924a": "Configuración, sesiones y estado de Codex de esta instancia.",
   "327c066e2aea02c4": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores.",
-  "fa65ca4092c463a8": "Busca versiones más recientes de las CLI de proveedores instaladas."
+  "fa65ca4092c463a8": "Busca versiones más recientes de las CLI de proveedores instaladas.",
+  "1e2a787f6e71e068": [
+    "No recomendamos gestionar varias cuentas de ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " en T3 Code."
+  ],
+  "8d0d31a11ee3bc1f": [
+    "Un flujo de trabajo une agentes, código, programaciones y preguntas para ti en una sola ejecución que sobrevive a los reinicios. Escribe uno en",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Definiciones"
+    },
+    ", o pídeselo a un agente."
+  ]
 }

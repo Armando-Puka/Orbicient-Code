@@ -7651,13 +7651,6 @@
   "0bafdf01b3799538": "Commit",
   "2d786f6466f42ba1": "Przerwij",
   "809d74fd98dd8b0f": "Checkoutnij gałąź funkcjonalności i kontynuuj",
-  "cfb1a85746fe42a4": "Dodawanie gwiazdki…",
-  "567b7f461cf778d0": "Dzięki za gwiazdkę!",
-  "db949852ac5b4c41": "To naprawdę pomaga T3 Code rosnąć.",
-  "3c5be802ccc64b05": "Otwórz GitHuba",
-  "dd3a8796f47ecdb8": "Podoba Ci się T3 Code?",
-  "99020a2649fd8ba8": "Daj nam gwiazdkę na GitHubie, żebyśmy wiedzieli!",
-  "0bd1b8f50cb4b363": "Daj gwiazdkę na GitHubie",
   "a9c009ddc444e832": "Zamknij",
   "6df5a5badc04a75a": "Ten komputer jest wyłączony",
   "ae659281075cedc6": "Brak podłączonego komputera",
@@ -13592,7 +13585,6 @@
   "df94c015517e1027": "Skonfiguruj agenta",
   "acb2dde56f6e0bf1": "Ukryj",
   "37594e7aadec2c39": "Telefon",
-  "a561dea696a57dbd": "Aplikacja T3 Code na iPhone'a i Androida",
   "d555ef79e7e50037": "Sprawdź T3 Connect",
   "13cf23e550bff7c3": "T3 Connect jest włączone, ale aplikacja nie może uzyskać dostępu do tego komputera.",
   "2a87380f9cfca8b4": "Zalogowano. Udostępnij ten komputer, aby aplikacja miała do niego dostęp.",
@@ -13631,7 +13623,6 @@
   "41c978af6006ea19": "Więcej agentów w rejestrze ACP",
   "2e2db5059c528f47": "Przeglądaj",
   "0070a15f6b693068": "Korzystaj z T3 Code na telefonie",
-  "37c66042ce1906da": "Zeskanuj telefonem, aby pobrać aplikację.",
   "1b4364ef89b07f35": "Nie udało się sprawdzić T3 Connect.",
   "7b10d40dd15938e5": "Twój telefon ma dostęp do tego komputera. Zaloguj się do aplikacji tym samym kontem.",
   "8330812e7b81f020": "T3 Connect jest włączone dla tego komputera. Zaloguj się do aplikacji tym samym kontem.",
@@ -13863,7 +13854,6 @@
   "60abb7032bfcfda5": "Otwórz w aplikacji komputerowej",
   "74da45ffb53c3ab1": "Ten prompt zawierał ukryte znaki, może być złośliwy",
   "2053d7c11214c657": "Kontynuuj tutaj",
-  "5765f408ae142259": "Pobierz T3 Code",
   "d2e48075c05360e5": "Zapamiętaj mój wybór",
   "f3498c9e655a4498": [
     "Ten link prosi o ",
@@ -18156,20 +18146,6 @@
   "9c44d877725e13a7": "Połącz się ze swoim serwerem z telefonu lub tabletu.",
   "a70037f5ab490816": ["Link ", ["store"]],
   "cdcdc54a444a3636": "Zeskanuj aparatem telefonu.",
-  "3f2d35c74165d3fb": [
-    "Nie zalecamy zarządzania wieloma kontami ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " w aplikacji T3 Code.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Więcej informacji"
-    }
-  ],
   "b98758fde5f1896b": "Alerty systemowe, gdy wątek się zakończy, zakończy się niepowodzeniem albo wymaga danych lub zatwierdzenia. Dotyczy tego urządzenia, gdy T3 Code jest otwarty.",
   "8f3543ce0f2efc8f": "Powiadomienia wymagają obsługiwanej przeglądarki przez HTTPS lub aplikacji pulpitowej. Sam dźwięk nadal jest dostępny.",
   "ef17f1556922239b": "Powiadomienia są niedostępne w tej przeglądarce. Sam dźwięk nadal jest dostępny.",
@@ -22764,22 +22740,6 @@
   ],
   "ed8ce6ebc73dc12d": "Otwórz plik",
   "2400254d362de84d": "Wczytywanie uruchomień workflowów…",
-  "783e616cb0476c17": [
-    "Workflow wiąże agentów, kod, harmonogramy i pytania do Ciebie w jedno uruchomienie, które przeżywa restarty. Napisz go w",
-    " ",
-    {
-      "t": "button",
-      "i": 1,
-      "c": "Definicjach"
-    },
-    ", albo poproś agenta.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Przeczytaj przewodnik"
-    }
-  ],
   "5d8d278ff828102d": "Wszystkie workflowy",
   "3b0f1659172107e4": "Wszystkie rodzaje",
   "16f1a3f1b6ae2035": "Ten wątek już tam nie ma.",
@@ -23168,5 +23128,23 @@
   "3bd03a26daa6efd5": "To połączenie nie ma dostępu do diagnostyki.",
   "7b8faeb31fe7924a": "Konfiguracja Codex, sesje i stan tej instancji.",
   "327c066e2aea02c4": "Odświeżaj dostępność dostawców, wersje i stan uwierzytelniania.",
-  "fa65ca4092c463a8": "Sprawdzaj, czy dla zainstalowanych CLI dostawców są nowsze wersje."
+  "fa65ca4092c463a8": "Sprawdzaj, czy dla zainstalowanych CLI dostawców są nowsze wersje.",
+  "1e2a787f6e71e068": [
+    "Nie zalecamy zarządzania wieloma kontami ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " w aplikacji T3 Code."
+  ],
+  "8d0d31a11ee3bc1f": [
+    "Workflow wiąże agentów, kod, harmonogramy i pytania do Ciebie w jedno uruchomienie, które przeżywa restarty. Napisz go w",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Definicjach"
+    },
+    ", albo poproś agenta."
+  ]
 }

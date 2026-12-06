@@ -20,14 +20,6 @@
     ["percent"],
     " %). T3 Code se reiniciará cuando termine la descarga."
   ],
-  "bf2b26aeee1552f1": [
-    "La versión ",
-    ["version"],
-    " se inició correctamente en este ordenador. Descárgala e instálala para volver a ella."
-  ],
-  "518893f91e445430": ["Descargar ", ["version"]],
-  "60372d4553a730fd": "Consigue otra versión en la página de versiones.",
-  "c53bda742e62e95f": "Abrir versiones",
   "d9798df2bfdb7606": "La política gestionada de tu organización impidió que T3 Code se iniciara. Envía los detalles de abajo a tu administrador de TI.",
   "c92718b6fe31d19d": "T3 Code no pudo iniciarse",
   "2a1bb6d6e945a5e9": "Copiar detalles",
@@ -190,5 +182,10 @@
   "7b82ecc522028dbb": "Copiar imagen",
   "a99041bf11de0677": "Configuración de escritorio",
   "4188ef53a7b02ef1": "Imágenes",
-  "6fab4a4e4baa0942": "Otro servidor de T3 Code, como el servicio en segundo plano, está usando este directorio de datos, o hay configurado un servicio en segundo plano antiguo para él. Detén ese servidor o prueba `t3 update`. Si el lanzador antiguo no puede actualizarse, ejecuta `t3 service uninstall` y, si quieres, reinstálalo con `t3 service install` desde una CLI actual. Pasa `--base-dir` con el directorio de T3 del servicio a cada comando. Después vuelve a abrir T3 Code. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+  "6fab4a4e4baa0942": "Otro servidor de T3 Code, como el servicio en segundo plano, está usando este directorio de datos, o hay configurado un servicio en segundo plano antiguo para él. Detén ese servidor o prueba `t3 update`. Si el lanzador antiguo no puede actualizarse, ejecuta `t3 service uninstall` y, si quieres, reinstálalo con `t3 service install` desde una CLI actual. Pasa `--base-dir` con el directorio de T3 del servicio a cada comando. Después vuelve a abrir T3 Code. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución.",
+  "730c068f118b44f2": [
+    "La versión ",
+    ["version"],
+    " se inició correctamente en este ordenador. Vuelve a instalarla para volver a ella."
+  ]
 }

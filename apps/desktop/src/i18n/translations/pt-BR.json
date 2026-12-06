@@ -16,14 +16,6 @@
     ["percent"],
     "%). O T3 Code reinicia quando o download terminar."
   ],
-  "bf2b26aeee1552f1": [
-    "A versão ",
-    ["version"],
-    " iniciou corretamente neste computador. Baixe e instale-a para voltar."
-  ],
-  "518893f91e445430": ["Baixar ", ["version"]],
-  "60372d4553a730fd": "Obtenha outra versão na página de versões.",
-  "c53bda742e62e95f": "Abrir versões",
   "d9798df2bfdb7606": "A política gerenciada da sua organização impediu o T3 Code de iniciar. Envie os detalhes abaixo para o administrador de TI.",
   "c92718b6fe31d19d": "O T3 Code não pôde iniciar",
   "2a1bb6d6e945a5e9": "Copiar detalhes",
@@ -189,5 +181,10 @@
   "7b82ecc522028dbb": "Copiar imagem",
   "a99041bf11de0677": "Configuração do desktop",
   "4188ef53a7b02ef1": "Imagens",
-  "6fab4a4e4baa0942": "Outro servidor do T3 Code, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `t3 update`. Se o inicializador mais antigo não conseguir atualizar, execute `t3 service uninstall` e, se quiser, reinstale com `t3 service install` a partir de uma CLI atual. Passe `--base-dir` com o T3 home do serviço em cada comando. Depois, reabra o T3 Code. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."
+  "6fab4a4e4baa0942": "Outro servidor do T3 Code, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `t3 update`. Se o inicializador mais antigo não conseguir atualizar, execute `t3 service uninstall` e, se quiser, reinstale com `t3 service install` a partir de uma CLI atual. Passe `--base-dir` com o T3 home do serviço em cada comando. Depois, reabra o T3 Code. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução.",
+  "730c068f118b44f2": [
+    "A versão ",
+    ["version"],
+    " iniciou corretamente neste computador. Instale-a novamente para voltar."
+  ]
 }

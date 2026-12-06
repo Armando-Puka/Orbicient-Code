@@ -152,17 +152,22 @@ describe("desktop update button state", () => {
 });
 
 describe("desktop update UI helpers", () => {
-  it.each(["owner/repo/extra", "owner#notes/repo", "owner/repo?tab=notes"])(
-    "falls back to upstream for an invalid configured repository: %s",
+  it.each([undefined, "", "owner/repo/extra", "owner#notes/repo", "owner/repo?tab=notes"])(
+    "links to no releases without a valid configured repository: %s",
     (repository) => {
-      expect(getDesktopUpdateReleaseHistoryUrl(repository)).toBe(
-        "https://github.com/pingdotgg/t3code/releases",
-      );
-      expect(getDesktopUpdateReleaseUrl("1.2.3", repository)).toBe(
-        "https://github.com/pingdotgg/t3code/releases/tag/v1.2.3",
-      );
+      expect(getDesktopUpdateReleaseHistoryUrl(repository)).toBeNull();
+      expect(getDesktopUpdateReleaseUrl("1.2.3", repository)).toBeNull();
     },
   );
+
+  it("links to the configured repository's releases", () => {
+    expect(getDesktopUpdateReleaseHistoryUrl("owner/repo")).toBe(
+      "https://github.com/owner/repo/releases",
+    );
+    expect(getDesktopUpdateReleaseUrl("1.2.3", "owner/repo")).toBe(
+      "https://github.com/owner/repo/releases/tag/v1.2.3",
+    );
+  });
 });
 
 describe("canCheckForUpdate", () => {

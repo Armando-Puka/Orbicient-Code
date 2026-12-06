@@ -6940,13 +6940,6 @@
   "0bafdf01b3799538": "Fazer commit",
   "2d786f6466f42ba1": "Abortar",
   "809d74fd98dd8b0f": "Fazer checkout do branch de feature e continuar",
-  "cfb1a85746fe42a4": "Dando estrela…",
-  "567b7f461cf778d0": "Obrigado pela estrela!",
-  "db949852ac5b4c41": "Isso ajuda muito o T3 Code a crescer.",
-  "3c5be802ccc64b05": "Abrir o GitHub",
-  "dd3a8796f47ecdb8": "Está gostando do T3 Code?",
-  "99020a2649fd8ba8": "Dê uma estrela no GitHub para nos contar!",
-  "0bd1b8f50cb4b363": "Dar estrela no GitHub",
   "a9c009ddc444e832": "Dispensar",
   "6df5a5badc04a75a": "Este computador está desligado",
   "ae659281075cedc6": "Nenhum computador conectado",
@@ -12590,7 +12583,6 @@
   "df94c015517e1027": "Configurar um agente",
   "acb2dde56f6e0bf1": "Ocultar",
   "37594e7aadec2c39": "Celular",
-  "a561dea696a57dbd": "App do T3 Code para iPhone e Android",
   "d555ef79e7e50037": "Verificar o T3 Connect",
   "13cf23e550bff7c3": "O T3 Connect está ativado, mas o app não consegue acessar este computador.",
   "2a87380f9cfca8b4": "Conectado. Compartilhe este computador para que o app consiga acessá-lo.",
@@ -12629,7 +12621,6 @@
   "41c978af6006ea19": "Mais agentes no ACP Registry",
   "2e2db5059c528f47": "Navegar",
   "0070a15f6b693068": "Use o T3 Code no seu celular",
-  "37c66042ce1906da": "Escaneie com o celular para baixar o app.",
   "1b4364ef89b07f35": "Não foi possível verificar o T3 Connect.",
   "7b10d40dd15938e5": "Seu celular consegue acessar este computador. Entre no app com a mesma conta.",
   "8330812e7b81f020": "O T3 Connect está ativado neste computador. Entre no app com a mesma conta.",
@@ -12859,7 +12850,6 @@
   "60abb7032bfcfda5": "Abrir no app para desktop",
   "74da45ffb53c3ab1": "Este prompt tinha caracteres ocultos e pode ser malicioso",
   "2053d7c11214c657": "Continuar aqui",
-  "5765f408ae142259": "Obter o T3 Code",
   "d2e48075c05360e5": "Lembrar minha escolha",
   "f3498c9e655a4498": [
     "O link pediu ",
@@ -16869,20 +16859,6 @@
   "9c44d877725e13a7": "Conecte-se ao seu servidor pelo celular ou tablet.",
   "a70037f5ab490816": ["Link da ", ["store"]],
   "cdcdc54a444a3636": "Escaneie com a câmera do celular.",
-  "3f2d35c74165d3fb": [
-    "Não recomendamos gerenciar várias contas ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " no T3 Code.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Mais informações"
-    }
-  ],
   "b98758fde5f1896b": "Alertas do sistema quando uma thread termina, falha ou precisa de uma resposta ou aprovação. Vale para este dispositivo enquanto o T3 Code está aberto.",
   "8f3543ce0f2efc8f": "As notificações exigem um navegador compatível via HTTPS ou o app desktop. A opção só som continua disponível.",
   "ef17f1556922239b": "As notificações não estão disponíveis neste navegador. A opção só som continua disponível.",
@@ -21260,22 +21236,6 @@
   ],
   "ed8ce6ebc73dc12d": "Abrir o arquivo",
   "2400254d362de84d": "Carregando execuções de workflow…",
-  "783e616cb0476c17": [
-    "Um workflow reúne agentes, código, agendamentos e perguntas para você em uma única execução que sobrevive a reinicializações. Escreva um em",
-    " ",
-    {
-      "t": "button",
-      "i": 1,
-      "c": "Definições"
-    },
-    ", ou peça a um agente.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Leia o guia"
-    }
-  ],
   "5d8d278ff828102d": "Todos os workflows",
   "3b0f1659172107e4": "Todos os tipos",
   "16f1a3f1b6ae2035": "Esta thread não existe mais.",
@@ -21653,5 +21613,23 @@
   "3bd03a26daa6efd5": "Esta conexão não tem acesso ao diagnóstico.",
   "7b8faeb31fe7924a": "Configuração, sessões e estado do Codex desta instância.",
   "327c066e2aea02c4": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores.",
-  "fa65ca4092c463a8": "Verifica se há versões mais novas dos CLIs de provedores instalados."
+  "fa65ca4092c463a8": "Verifica se há versões mais novas dos CLIs de provedores instalados.",
+  "1e2a787f6e71e068": [
+    "Não recomendamos gerenciar várias contas ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " no T3 Code."
+  ],
+  "8d0d31a11ee3bc1f": [
+    "Um workflow reúne agentes, código, agendamentos e perguntas para você em uma única execução que sobrevive a reinicializações. Escreva um em",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Definições"
+    },
+    ", ou peça a um agente."
+  ]
 }
