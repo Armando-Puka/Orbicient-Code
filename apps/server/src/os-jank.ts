@@ -311,14 +311,47 @@ export class T3CodeDataFolderError extends Schema.TaggedError<T3CodeDataFolderEr
   }
 }
 
+// Resolves the nearest existing ancestor, so a link above folders not yet created still counts.
+const canonicalPath = (
+  fs: FileSystem.FileSystem,
+  path: Path.Path,
+  target: string,
+): Effect.Effect<string> =>
+  fs.realPath(target).pipe(
+    Effect.catchReason("PlatformError", "NotFound", () => {
+      const parent = path.dirname(target);
+      return parent === target
+        ? Effect.succeed(target)
+        : canonicalPath(fs, path, parent).pipe(
+            Effect.map((resolved) => path.join(resolved, path.basename(target))),
+          );
+    }),
+    Effect.orElseSucceed(() => target),
+  );
+
 export const resolveBaseDir = Effect.fn(function* (raw: string | undefined) {
-  const { join, resolve } = yield* Path.Path;
+  const path = yield* Path.Path;
   const home = yield* HostProcess.HomeDirectory;
   if (!raw || raw.trim().length === 0) {
-    return join(home, DEFAULT_BASE_DIR_NAME);
+    return path.join(home, DEFAULT_BASE_DIR_NAME);
   }
-  const baseDir = resolve(yield* expandHomePath(raw.trim()));
-  if (baseDir === join(home, T3_CODE_DATA_FOLDER_NAME)) {
+  const baseDir = path.resolve(yield* expandHomePath(raw.trim()));
+  const fs = yield* FileSystem.FileSystem;
+  const platform = yield* HostProcess.Platform;
+  const comparable = (target: string) =>
+    canonicalPath(fs, path, target).pipe(
+      Effect.map((real) =>
+        platform === "darwin" || platform === "win32" ? real.toLowerCase() : real,
+      ),
+    );
+  const relative = path.relative(
+    yield* comparable(path.join(home, T3_CODE_DATA_FOLDER_NAME)),
+    yield* comparable(baseDir),
+  );
+  if (
+    relative === "" ||
+    (relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
+  ) {
     return yield* new T3CodeDataFolderError({ baseDir });
   }
   return baseDir;

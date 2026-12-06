@@ -180,12 +180,12 @@ export class CodexInstallation extends Context.Service<
     CodexInstallation,
     Effect.gen(function* () {
       const config = yield* ServerConfig.ServerConfig;
-      const probeLocalAtStartup = yield* ServerSettingsService.ServerSettingsService.pipe(
+      const codexEnabledAtStartup = yield* ServerSettingsService.ServerSettingsService.pipe(
         Effect.flatMap((service) => service.getSettings),
         Effect.map(anyCodexInstanceEnabled),
         Effect.orElseSucceed(() => true),
       );
-      return yield* makeCodexInstallation({ baseDir: config.baseDir, probeLocalAtStartup });
+      return yield* makeCodexInstallation({ baseDir: config.baseDir, codexEnabledAtStartup });
     }),
   );
 }
@@ -213,8 +213,11 @@ export const anyCodexInstanceEnabled = (
 };
 export interface CodexInstallationOptions {
   readonly baseDir: string;
-  /** Starting the service runs a local `codex` to reuse it; skipped while no Codex instance is enabled. */
-  readonly probeLocalAtStartup?: boolean;
+  /**
+   * Starting the service runs a local `codex` to reuse it and updates a managed install older than
+   * the pinned release; both are skipped while no Codex instance is enabled.
+   */
+  readonly codexEnabledAtStartup?: boolean;
   readonly releaseAsset?: CodexReleaseAsset | null;
   readonly validate?: (
     executable: CodexExecutable,
@@ -1046,7 +1049,8 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
       canRemove = Option.isNone(remaining) || remaining.value.length > 0;
     }
     yield* SubscriptionRef.update(state, (current) => ({ ...current, canRemove }));
-    if (options.probeLocalAtStartup !== false && (yield* reuseLocal())) return;
+    const codexEnabled = options.codexEnabledAtStartup !== false;
+    if (codexEnabled && (yield* reuseLocal())) return;
     if (!(yield* fs.exists(activePath))) return;
     const active = yield* readRecord(activePath, ActiveRelease);
     const installed = yield* completedRelease(active.version);
@@ -1063,7 +1067,7 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
         }) satisfies ProviderInstallState,
     );
     // A supported older runtime still resolves, so a raised pin needs its own update.
-    if (asset && compareSemverVersions(installed.version, asset.version) < 0)
+    if (codexEnabled && asset && compareSemverVersions(installed.version, asset.version) < 0)
       yield* start.pipe(Effect.ignore);
   }).pipe(
     Effect.catch(() =>
