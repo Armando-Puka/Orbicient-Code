@@ -419,6 +419,12 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "a comment about OpenCode's own lock errors",
   },
   {
+    path: "scripts/mobile-showcase-environment.ts",
+    category: "t3-fetch",
+    pattern: /repositoryUrl: "https:\/\/github\.com\/pingdotgg\/t3code\.git"/,
+    reason: "a sample git remote written into a staged showcase repository; nothing fetches it",
+  },
+  {
     path: "packages/contracts/src/environmentHttp.ts",
     category: "t3-fetch",
     pattern: /t3-connect-troubleshooting\.md/,
