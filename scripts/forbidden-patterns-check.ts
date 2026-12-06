@@ -424,6 +424,13 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /^\s*\/\/ Shared opencode\.db locks are transient/,
     reason: "a comment about OpenCode's own lock errors",
   },
+  {
+    path: "packages/contracts/src/relay.ts",
+    category: "telemetry",
+    pattern: /expo-observe/,
+    reason:
+      "the T3 relay server's endpoint contract for phone telemetry; nothing sends to it any more, and it goes with the relay in PR 2",
+  },
   // The web client's spans travel to its own server in OTLP's JSON shape and land in the local
   // trace file; nothing is exported off the machine.
   {

@@ -1021,12 +1021,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("onboarding setup first run getting started agents import projects")],
   },
   {
-    id: "privacy-policy",
-    title: msg("Privacy policy"),
-    to: "/settings/about",
-    searchTerms: [msg("telemetry analytics usage data tracking legal opt out")],
-  },
-  {
     id: "diagnostics",
     title: msg("Diagnostics"),
     to: "/settings/maintenance",
