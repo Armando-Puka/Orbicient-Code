@@ -122,74 +122,7 @@
     " sur le serveur."
   ],
   "a279312cbf1d834e": "En attente dans le fil d'origine",
-  "ba8d5d38bac36bdf": "Envoyé",
   "d9fb5f81e4193e31": "Non envoyé",
-  "f41c35d5ff8f3efe": "Fermé sans envoi",
-  "d71f604a01deec35": "Bug",
-  "000365af57580164": "Peu clair",
-  "a76918a50ac00025": "Fonctionnalité manquante",
-  "394b8854a9fa8262": "Documentation incorrecte",
-  "1ba73c78066f8f9d": "Autre",
-  "9dcc6e2b130570c0": "Type",
-  "54fd6e1ac343fa04": "Sujet",
-  "4f7ce0311aa2eebb": "Résultat attendu",
-  "1e2bc318e2c6a87e": "Résultat obtenu",
-  "5c8950f0d328c8dd": "Solution de repli",
-  "e8dda92caec01b81": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["speaker"], " · ", ["count"], " caractère"],
-        "other": [["speaker"], " · ", ["count"], " caractères"]
-      }
-    ]
-  ],
-  "aafff7419638bdb2": "Vous",
-  "a0ad371da6de2f3a": "Agent",
-  "0138afc38349e6f1": ["Tour ", ["turn"], " · ", ["what"]],
-  "002e57c78faf6dad": [
-    "Résumé de ",
-    [
-      "turns",
-      "plural",
-      {
-        "one": [["turns"], " tour récent"],
-        "other": [["turns"], " tours récents"]
-      }
-    ],
-    ", ",
-    [
-      "textTurns",
-      "plural",
-      {
-        "=0": "sans texte des messages",
-        "one": "avec le texte des messages du dernier tour",
-        "other": ["avec le texte des messages des ", ["textTurns"], " derniers tours"]
-      }
-    ],
-    [
-      "truncated",
-      "select",
-      {
-        "other": "",
-        "yes": ", raccourci pour tenir dans la limite"
-      }
-    ]
-  ],
-  "3f8711cdeceda043": [
-    "Ajoute le texte de vos messages et des réponses de l'agent dans ",
-    [
-      "textTurns",
-      "plural",
-      {
-        "one": "le dernier tour",
-        "other": ["les ", ["textTurns"], " derniers tours"]
-      }
-    ],
-    "."
-  ],
-  "064af21492c230de": "Impossible d'envoyer votre réponse. Réessayez.",
   "d07e2b7e8fb4477a": "Le fichier n’a pas pu être chargé. Reconnectez-vous et réessayez.",
   "efae3b7c2acd13c8": "Aperçu annulé.",
   "3e707505cd7d6d4c": "Les aperçus de fichiers en streaming ne sont pas disponibles dans cet environnement d’exécution.",
@@ -9523,12 +9456,6 @@
   "2b36dc7c5be8ad4e": "Média suivant",
   "49e543f73bb88d18": "Reconnectez-vous à cet environnement et ouvrez à nouveau le média.",
   "d6b607cda6d4b09c": "L’environnement a renvoyé une URL de média non valide.",
-  "40a7e6fe2f6fce24": "Retour pour l'équipe T3",
-  "4e0710d19dfc2e7e": "Envoyer ce rapport à l'équipe T3 ?",
-  "87d0ae0723ba75d1": "Voici tout ce qui quitte votre machine. Rien n'est envoyé tant que vous ne cliquez pas sur Envoyer.",
-  "bf19826f81484328": "Inclure la conversation",
-  "ddb7e6f8ce99e657": "Seule une personne autorisée à exécuter des agents sur cette machine peut l'envoyer ou le refuser.",
-  "03c1eb603c112f47": "Ne pas envoyer",
   "653405e4ed498d9f": "Envoyer",
   "a74ff7b09cc64019": [
     [
@@ -16825,11 +16752,7 @@
   "d4345c90894a3220": "Ouvrir keybindings.json",
   "e56a8d51219efaa0": "Aucun raccourci clavier ne correspond à votre recherche.",
   "30744965b7824336": "Désactivé",
-  "67b629d0f2dcabdb": "À ma demande",
   "7649181bd2173f19": "Automatique",
-  "a0027242afc82925": "Les agents n'envoient aucun retour à l'équipe T3.",
-  "a5660eb857f3a3e2": "À votre demande, les agents vous présentent un court rapport sur T3 Code et l'envoient à l'équipe T3 si vous l'approuvez.",
-  "f3bab99c3035d8e4": "Les agents signalent aussi spontanément les problèmes qu'ils rencontrent dans T3 Code, comme un outil T3 qui échoue.",
   "9d32746c0e493ffb": "Bêta",
   "305873990baf4738": "Regroupe les fils de la barre latérale dans des dossiers de projet. Les fils épinglés restent en haut, les fils reportés et clos restent sous les dossiers.",
   "ccc1e5c173b087a2": "Barre latérale classique (regrouper par projet)",
@@ -16849,8 +16772,6 @@
   "a9a30551ce8c448f": "Hôtes d’appareils Simlock",
   "852caba091be79ab": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier T3 home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
   "eaa192350a5a77de": "Checkout rapide des worktrees",
-  "c883c4e2a030429c": "Les machines sélectionnées utilisent des modes de retour des agents différents.",
-  "81db114dcfa23e26": "Retours des agents",
   "ec7623deed751c05": [
     "Partagez un fil avec un invité qui le suit en direct dans un navigateur et envoie des messages que vous approuvez. Nécessite T3 Connect : connectez-vous et associez cette machine dans",
     " ",
@@ -20439,7 +20360,6 @@
   "0c46d104588a93ed": "télémétrie analytique données d’utilisation suivi mentions légales refuser",
   "4a235d1b7925d25e": "OTel OTLP télémétrie export points de terminaison journaux traces métriques Grafana",
   "ed563ada609c0b4a": "journaux traces processus historique des ressources échecs spans cpu mémoire",
-  "6d39b0ef101b8992": "rapport bug problème t3 équipe envoyer retour agents outils automatique à ma demande",
   "5201b8c26ff58c79": "raccourcis clavier touches commandes associations json",
   "fd99201d73f2bd1d": "fenêtre capture capture d’écran",
   "e3a45cb8f4591ace": "Inclure le texte de l’app",
