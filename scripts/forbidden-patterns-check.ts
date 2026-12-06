@@ -340,12 +340,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   },
   // Text that names another app's folder or file without opening it.
   {
-    path: "apps/server/src/cli/triage.ts",
-    category: "other-app-folders",
-    pattern: /^\s*defaultStateDir: "\.(claude|codex|gemini)",$/,
-    reason: "named in an out-of-space message only, never opened",
-  },
-  {
     path: "apps/server/scripts/record-pi-rpc-replay-fixture.ts",
     category: "other-app-folders",
     pattern: /workspace(?:'s `|, ")\.pi/,
