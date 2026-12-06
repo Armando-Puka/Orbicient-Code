@@ -9908,8 +9908,6 @@
   ],
   "1fb72ef67210fc7b": "Ange ett namn för kontot.",
   "a51bc05af73b61af": ["Ange ", ["provider"], "-konfigurationsmappen som kontot är inloggat med."],
-  "ac6e291d0364e865": ["Kunde inte kontrollera versioner (", ["status"], "). Försök igen."],
-  "fc230b458d2e6847": ["Ingen ", ["channel"], "-version hittades."],
   "fd5639b545281ae6": "Kunde inte söka efter uppdateringar.",
   "caa740edef55246a": "Tidsgränsen överskreds vid sökning efter uppdateringar. Försök igen.",
   "8ff45796457632f4": ["Tråd ", ["id"]],
@@ -12417,5 +12415,6 @@
   "2df76011417604dd": "Tråden fortsätter i en tom mapp. Konversationen finns kvar här.",
   "9ed416604a3e6a5f": "Konversationen följer med tråden. Filerna ligger kvar i den nuvarande mappen.",
   "6837963e9a802a65": "Nuvarande mapp",
-  "bb0e120d2404a5cd": "Sök efter nyare versioner av installerade leverantörs-CLI:er."
+  "bb0e120d2404a5cd": "Sök efter nyare versioner av installerade leverantörs-CLI:er.",
+  "d11a9c52c7ff1c3f": "Det finns ingen versionskälla att söka efter uppdateringar i."
 }

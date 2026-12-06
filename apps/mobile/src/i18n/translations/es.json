@@ -9996,12 +9996,6 @@
     ["provider"],
     " con la que esta cuenta tiene la sesión iniciada."
   ],
-  "ac6e291d0364e865": [
-    "No se pudieron comprobar las versiones (",
-    ["status"],
-    "). Inténtalo de nuevo."
-  ],
-  "fc230b458d2e6847": ["No se encontró ninguna versión ", ["channel"], "."],
   "fd5639b545281ae6": "No se pudo buscar actualizaciones.",
   "caa740edef55246a": "Se agotó el tiempo de búsqueda de actualizaciones. Inténtalo de nuevo.",
   "8ff45796457632f4": ["Hilo ", ["id"]],
@@ -12525,5 +12519,6 @@
   "2df76011417604dd": "Este hilo continuará en una carpeta vacía. La conversación se queda aquí.",
   "9ed416604a3e6a5f": "La conversación sigue en el hilo. Los archivos se quedan en su carpeta actual.",
   "6837963e9a802a65": "Carpeta actual",
-  "bb0e120d2404a5cd": "Busca versiones más recientes de las CLI de proveedores instaladas."
+  "bb0e120d2404a5cd": "Busca versiones más recientes de las CLI de proveedores instaladas.",
+  "d11a9c52c7ff1c3f": "No hay ninguna fuente de versiones para buscar actualizaciones."
 }

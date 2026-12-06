@@ -2,6 +2,10 @@
 
 T3 Code clients and servers can run on different machines and must share a compatible orchestration protocol. When a server or provider is behind, the sidebar update button and **Settings → Environments** handle updates.
 
+## Release source
+
+Server updates, the background service and SSH hosts download releases only from a source you set: an update mirror in the [managed policy](./managed-policy.md), or `T3CODE_RELEASE_BASE_URL` pointing at release downloads (then name the exact version, as in `t3 update <version>`). With neither set, nothing is downloaded and server update buttons stay hidden.
+
 ## Update everything at once
 
 Click the **Update** button at the bottom of the sidebar (web or desktop) to update outdated providers, behind servers, and the desktop app in one step.

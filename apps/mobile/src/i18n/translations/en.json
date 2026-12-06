@@ -9819,8 +9819,6 @@
     ["provider"],
     " config folder this account is signed in with."
   ],
-  "ac6e291d0364e865": ["Could not check releases (", ["status"], "). Try again."],
-  "fc230b458d2e6847": ["No ", ["channel"], " release was found."],
   "fd5639b545281ae6": "Could not check for updates.",
   "caa740edef55246a": "Checking for updates timed out. Try again.",
   "8ff45796457632f4": ["Thread ", ["id"]],
@@ -12323,5 +12321,6 @@
   "2df76011417604dd": "This thread will continue in an empty folder. Its conversation stays here.",
   "9ed416604a3e6a5f": "The conversation stays with the thread. Files stay in their current folder.",
   "6837963e9a802a65": "Current folder",
-  "bb0e120d2404a5cd": "Check installed provider CLIs for newer versions."
+  "bb0e120d2404a5cd": "Check installed provider CLIs for newer versions.",
+  "d11a9c52c7ff1c3f": "There is no release source to check for updates."
 }

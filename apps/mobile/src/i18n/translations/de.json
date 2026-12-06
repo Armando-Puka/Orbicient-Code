@@ -10013,12 +10013,6 @@
     ["provider"],
     "-Konfigurationsordner ein, mit dem dieses Konto angemeldet ist."
   ],
-  "ac6e291d0364e865": [
-    "Versionen konnten nicht geprüft werden (",
-    ["status"],
-    "). Versuch es erneut."
-  ],
-  "fc230b458d2e6847": ["Kein ", ["channel"], "-Release gefunden."],
   "fd5639b545281ae6": "Es konnte nicht nach Updates gesucht werden.",
   "caa740edef55246a": "Zeitüberschreitung bei der Suche nach Updates. Versuch es erneut.",
   "8ff45796457632f4": ["Thread ", ["id"]],
@@ -12564,5 +12558,6 @@
   "2df76011417604dd": "Dieser Thread wird in einem leeren Ordner fortgesetzt. Der Gesprächsverlauf bleibt erhalten.",
   "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
   "6837963e9a802a65": "Aktueller Ordner",
-  "bb0e120d2404a5cd": "Installierte Anbieter-CLIs auf neuere Versionen prüfen."
+  "bb0e120d2404a5cd": "Installierte Anbieter-CLIs auf neuere Versionen prüfen.",
+  "d11a9c52c7ff1c3f": "Es gibt keine Release-Quelle, um nach Updates zu suchen."
 }

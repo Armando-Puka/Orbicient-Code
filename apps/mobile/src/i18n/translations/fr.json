@@ -10043,8 +10043,6 @@
     ["provider"],
     " avec lequel ce compte est connecté."
   ],
-  "ac6e291d0364e865": ["Impossible de vérifier les versions (", ["status"], "). Réessayez."],
-  "fc230b458d2e6847": ["Aucune version ", ["channel"], " trouvée."],
   "fd5639b545281ae6": "Impossible de rechercher des mises à jour.",
   "caa740edef55246a": "La recherche de mises à jour a expiré. Réessayez.",
   "8ff45796457632f4": ["Fil ", ["id"]],
@@ -12572,5 +12570,6 @@
   "2df76011417604dd": "Cette conversation continuera dans un dossier vide. Son historique reste ici.",
   "9ed416604a3e6a5f": "L’historique de la conversation est conservé. Les fichiers restent dans leur dossier actuel.",
   "6837963e9a802a65": "Dossier actuel",
-  "bb0e120d2404a5cd": "Vérifie si des versions plus récentes des CLI de fournisseurs installées sont disponibles."
+  "bb0e120d2404a5cd": "Vérifie si des versions plus récentes des CLI de fournisseurs installées sont disponibles.",
+  "d11a9c52c7ff1c3f": "Aucune source de versions n’est disponible pour rechercher des mises à jour."
 }
