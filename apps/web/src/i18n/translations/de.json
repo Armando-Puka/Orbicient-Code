@@ -88,21 +88,6 @@
     ["login"],
     " aus."
   ],
-  "795d518c8f085157": [
-    "Installiere ",
-    ["fj"],
-    " 0.6 oder neuer von ",
-    ["fjUrl"],
-    " und führe ",
-    ["fjLogin"],
-    " aus, oder installiere ",
-    ["gt"],
-    " 2.0 oder neuer von ",
-    ["gtUrl"],
-    " und führe ",
-    ["gtLogin"],
-    " für jeden Forgejo- oder Gitea-Server aus."
-  ],
   "b7670144df114730": [
     "Installiere die GitCafe CLI mit ",
     ["install"],
@@ -21667,5 +21652,14 @@
       "c": "Definitionen"
     },
     ", oder bitte einen Agenten darum."
+  ],
+  "045c93b3c2494a71": [
+    "Installiere ",
+    ["gt"],
+    " 2.0 oder neuer von ",
+    ["gtUrl"],
+    " und führe für jeden Forgejo- oder Gitea-Server ",
+    ["gtLogin"],
+    " aus."
   ]
 }

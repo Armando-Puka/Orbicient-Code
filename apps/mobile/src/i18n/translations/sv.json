@@ -84,21 +84,6 @@
     ["login"],
     "."
   ],
-  "795d518c8f085157": [
-    "Installera ",
-    ["fj"],
-    " 0.6 eller senare från ",
-    ["fjUrl"],
-    " och kör ",
-    ["fjLogin"],
-    ", eller installera ",
-    ["gt"],
-    " 2.0 eller senare från ",
-    ["gtUrl"],
-    " och kör ",
-    ["gtLogin"],
-    " för varje Forgejo- eller Gitea-server."
-  ],
   "b7670144df114730": [
     "Installera GitCafe CLI med ",
     ["install"],
@@ -12390,5 +12375,14 @@
   "9ed416604a3e6a5f": "Konversationen följer med tråden. Filerna ligger kvar i den nuvarande mappen.",
   "6837963e9a802a65": "Nuvarande mapp",
   "bb0e120d2404a5cd": "Sök efter nyare versioner av installerade leverantörs-CLI:er.",
-  "d11a9c52c7ff1c3f": "Det finns ingen versionskälla att söka efter uppdateringar i."
+  "d11a9c52c7ff1c3f": "Det finns ingen versionskälla att söka efter uppdateringar i.",
+  "045c93b3c2494a71": [
+    "Installera ",
+    ["gt"],
+    " 2.0 eller senare från ",
+    ["gtUrl"],
+    " och kör ",
+    ["gtLogin"],
+    " för varje Forgejo- eller Gitea-server."
+  ]
 }

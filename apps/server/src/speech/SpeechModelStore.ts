@@ -46,7 +46,7 @@ export class SpeechModelStore extends Context.Service<
     readonly isReady: (model: ModelFile) => Effect.Effect<boolean>;
     /** The installed file once its SHA-256 has been verified, hashing it on first use. */
     readonly installedPath: (model: ModelFile) => Effect.Effect<string | undefined>;
-    /** Links a copy the Hugging Face cache or Handy already holds; fetches only without one. */
+    /** Fetches the pinned file unless this store already holds a verified copy. */
     readonly download: (
       model: ModelFile,
       progress?: SpeechModelDownloadProgress,
@@ -80,7 +80,6 @@ const make = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const home = yield* HostProcess.HomeDirectory;
-  const platform = yield* HostProcess.Platform;
   const http = yield* HttpClient.HttpClient;
   const random = yield* SecureRandom.SecureRandom;
   const config = yield* ServerConfig.ServerConfig;
@@ -92,28 +91,6 @@ const make = Effect.gen(function* () {
     }
   }
   const modelPath = (model: ModelFile) => path.join(directory, model.filename);
-  const appDataDirectories =
-    platform === "darwin"
-      ? [path.join(home, "Library", "Application Support")]
-      : platform === "win32"
-        ? [path.join(home, "AppData", "Roaming")]
-        : [path.join(home, ".local", "share"), path.join(home, ".config")];
-  // Where the Hugging Face cache and Handy keep these same pinned files.
-  const knownCopies = (model: ModelFile) => [
-    path.join(
-      home,
-      ".cache",
-      "huggingface",
-      "hub",
-      `models--${model.id.replace("/", "--")}`,
-      "snapshots",
-      model.revision,
-      model.filename,
-    ),
-    ...appDataDirectories.map((appData) =>
-      path.join(appData, "com.pais.handy", "models", model.filename),
-    ),
-  ];
   // Files whose digest failed, by identity, so status polls stop calling them ready.
   const corrupt = new Map<string, string>();
 
@@ -297,10 +274,6 @@ const make = Effect.gen(function* () {
       const finalPath = modelPath(model);
       yield* fs.makeDirectory(directory, { recursive: true });
       if (yield* verifiedPath(model, finalPath, progress.onVerificationStart)) return finalPath;
-      for (const copy of knownCopies(model)) {
-        const linked = yield* link([model], copy).pipe(Effect.orElseSucceed(() => []));
-        if (linked.length > 0) return finalPath;
-      }
       // A fixed name lets a later download, or one after a restart, resume the bytes received.
       const partialPath = `${finalPath}.part`;
       const url = `https://huggingface.co/${model.id}/resolve/${model.revision}/${model.filename}`;

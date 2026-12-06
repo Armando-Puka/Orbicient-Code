@@ -79,21 +79,6 @@
   ],
   "9596ea2497ab3328": "Adicione um token do Bitbucket em Configurações → Controle de versão e issues.",
   "6af062189346cfa1": ["Instale a CLI do Origin com ", ["install"], " e execute ", ["login"], "."],
-  "795d518c8f085157": [
-    "Instale o ",
-    ["fj"],
-    " 0.6 ou posterior em ",
-    ["fjUrl"],
-    " e execute ",
-    ["fjLogin"],
-    ", ou instale o ",
-    ["gt"],
-    " 2.0 ou posterior em ",
-    ["gtUrl"],
-    " e execute ",
-    ["gtLogin"],
-    " para cada servidor Forgejo ou Gitea."
-  ],
   "b7670144df114730": [
     "Instale a CLI do GitCafe com ",
     ["install"],
@@ -12493,5 +12478,14 @@
   "9ed416604a3e6a5f": "O histórico da conversa é mantido. Os arquivos ficam na pasta atual.",
   "6837963e9a802a65": "Pasta atual",
   "bb0e120d2404a5cd": "Verifica se há versões mais novas dos CLIs de provedores instalados.",
-  "d11a9c52c7ff1c3f": "Não há uma fonte de versões para verificar atualizações."
+  "d11a9c52c7ff1c3f": "Não há uma fonte de versões para verificar atualizações.",
+  "045c93b3c2494a71": [
+    "Instale o ",
+    ["gt"],
+    " 2.0 ou posterior em ",
+    ["gtUrl"],
+    " e execute ",
+    ["gtLogin"],
+    " para cada servidor Forgejo ou Gitea."
+  ]
 }

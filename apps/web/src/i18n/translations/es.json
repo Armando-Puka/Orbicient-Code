@@ -79,21 +79,6 @@
   ],
   "9596ea2497ab3328": "Añade un token de Bitbucket en Ajustes → Control de versiones e issues.",
   "6af062189346cfa1": ["Instala la CLI de Origin con ", ["install"], " y ejecuta ", ["login"], "."],
-  "795d518c8f085157": [
-    "Instala ",
-    ["fj"],
-    " 0.6 o posterior desde ",
-    ["fjUrl"],
-    " y ejecuta ",
-    ["fjLogin"],
-    ", o instala ",
-    ["gt"],
-    " 2.0 o posterior desde ",
-    ["gtUrl"],
-    " y ejecuta ",
-    ["gtLogin"],
-    " para cada servidor de Forgejo o Gitea."
-  ],
   "b7670144df114730": [
     "Instala la CLI de GitCafe con ",
     ["install"],
@@ -21595,5 +21580,14 @@
       "c": "Definiciones"
     },
     ", o pídeselo a un agente."
+  ],
+  "045c93b3c2494a71": [
+    "Instala ",
+    ["gt"],
+    " 2.0 o posterior desde ",
+    ["gtUrl"],
+    " y ejecuta ",
+    ["gtLogin"],
+    " para cada servidor de Forgejo o Gitea."
   ]
 }

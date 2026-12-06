@@ -88,21 +88,6 @@
     ["login"],
     "."
   ],
-  "795d518c8f085157": [
-    "Zainstaluj ",
-    ["fj"],
-    " 0.6 lub nowszy z ",
-    ["fjUrl"],
-    " i uruchom ",
-    ["fjLogin"],
-    ", albo zainstaluj ",
-    ["gt"],
-    " 2.0 lub nowszy z ",
-    ["gtUrl"],
-    " i uruchom ",
-    ["gtLogin"],
-    " dla każdego serwera Forgejo lub Gitea."
-  ],
   "b7670144df114730": [
     "Zainstaluj GitCafe CLI poleceniem ",
     ["install"],
@@ -13524,5 +13509,14 @@
   "9ed416604a3e6a5f": "Historia rozmowy zostanie w wątku. Pliki pozostaną w bieżącym folderze.",
   "6837963e9a802a65": "Bieżący folder",
   "bb0e120d2404a5cd": "Sprawdzaj nowsze wersje zainstalowanych CLI dostawców.",
-  "d11a9c52c7ff1c3f": "Brak źródła wydań, w którym można sprawdzić aktualizacje."
+  "d11a9c52c7ff1c3f": "Brak źródła wydań, w którym można sprawdzić aktualizacje.",
+  "045c93b3c2494a71": [
+    "Zainstaluj ",
+    ["gt"],
+    " 2.0 lub nowszy z ",
+    ["gtUrl"],
+    " i uruchom ",
+    ["gtLogin"],
+    " dla każdego serwera Forgejo lub Gitea."
+  ]
 }

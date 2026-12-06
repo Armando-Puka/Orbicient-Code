@@ -88,21 +88,6 @@
     ["login"],
     " aus."
   ],
-  "795d518c8f085157": [
-    "Installiere ",
-    ["fj"],
-    " 0.6 oder neuer von ",
-    ["fjUrl"],
-    " und führe ",
-    ["fjLogin"],
-    " aus, oder installiere ",
-    ["gt"],
-    " 2.0 oder neuer von ",
-    ["gtUrl"],
-    " und führe ",
-    ["gtLogin"],
-    " für jeden Forgejo- oder Gitea-Server aus."
-  ],
   "b7670144df114730": [
     "Installiere die GitCafe CLI mit ",
     ["install"],
@@ -12533,5 +12518,14 @@
   "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
   "6837963e9a802a65": "Aktueller Ordner",
   "bb0e120d2404a5cd": "Installierte Anbieter-CLIs auf neuere Versionen prüfen.",
-  "d11a9c52c7ff1c3f": "Es gibt keine Release-Quelle, um nach Updates zu suchen."
+  "d11a9c52c7ff1c3f": "Es gibt keine Release-Quelle, um nach Updates zu suchen.",
+  "045c93b3c2494a71": [
+    "Installiere ",
+    ["gt"],
+    " 2.0 oder neuer von ",
+    ["gtUrl"],
+    " und führe für jeden Forgejo- oder Gitea-Server ",
+    ["gtLogin"],
+    " aus."
+  ]
 }

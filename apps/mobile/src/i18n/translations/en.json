@@ -73,21 +73,6 @@
   ],
   "9596ea2497ab3328": "Add a Bitbucket token in Settings → Source control & issues.",
   "6af062189346cfa1": ["Install the Origin CLI with ", ["install"], ", then run ", ["login"], "."],
-  "795d518c8f085157": [
-    "Install ",
-    ["fj"],
-    " 0.6 or later from ",
-    ["fjUrl"],
-    " and run ",
-    ["fjLogin"],
-    ", or install ",
-    ["gt"],
-    " 2.0 or later from ",
-    ["gtUrl"],
-    " and run ",
-    ["gtLogin"],
-    " for each Forgejo or Gitea server."
-  ],
   "b7670144df114730": [
     "Install the GitCafe CLI with ",
     ["install"],
@@ -12296,5 +12281,14 @@
   "9ed416604a3e6a5f": "The conversation stays with the thread. Files stay in their current folder.",
   "6837963e9a802a65": "Current folder",
   "bb0e120d2404a5cd": "Check installed provider CLIs for newer versions.",
-  "d11a9c52c7ff1c3f": "There is no release source to check for updates."
+  "d11a9c52c7ff1c3f": "There is no release source to check for updates.",
+  "045c93b3c2494a71": [
+    "Install ",
+    ["gt"],
+    " 2.0 or later from ",
+    ["gtUrl"],
+    " and run ",
+    ["gtLogin"],
+    " for each Forgejo or Gitea server."
+  ]
 }

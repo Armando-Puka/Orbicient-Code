@@ -88,21 +88,6 @@
     ["login"],
     "."
   ],
-  "795d518c8f085157": [
-    "Installez ",
-    ["fj"],
-    " 0.6 ou version ultérieure depuis ",
-    ["fjUrl"],
-    " et exécutez ",
-    ["fjLogin"],
-    ", ou installez ",
-    ["gt"],
-    " 2.0 ou version ultérieure depuis ",
-    ["gtUrl"],
-    " et exécutez ",
-    ["gtLogin"],
-    " pour chaque serveur Forgejo ou Gitea."
-  ],
   "b7670144df114730": [
     "Installez la CLI GitCafe avec ",
     ["install"],
@@ -12545,5 +12530,14 @@
   "9ed416604a3e6a5f": "L’historique de la conversation est conservé. Les fichiers restent dans leur dossier actuel.",
   "6837963e9a802a65": "Dossier actuel",
   "bb0e120d2404a5cd": "Vérifie si des versions plus récentes des CLI de fournisseurs installées sont disponibles.",
-  "d11a9c52c7ff1c3f": "Aucune source de versions n’est disponible pour rechercher des mises à jour."
+  "d11a9c52c7ff1c3f": "Aucune source de versions n’est disponible pour rechercher des mises à jour.",
+  "045c93b3c2494a71": [
+    "Installez ",
+    ["gt"],
+    " 2.0 ou une version ultérieure depuis ",
+    ["gtUrl"],
+    " et exécutez ",
+    ["gtLogin"],
+    " pour chaque serveur Forgejo ou Gitea."
+  ]
 }

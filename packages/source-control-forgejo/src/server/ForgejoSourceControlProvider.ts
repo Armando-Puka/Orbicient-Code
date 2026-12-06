@@ -5,10 +5,8 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Result from "effect/Result";
 import * as Semaphore from "effect/Semaphore";
 import { SourceControlProviderError } from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
 import * as ForgejoCli from "./ForgejoCli.ts";
 import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
@@ -106,7 +104,7 @@ export const discovery = {
       : null;
   },
   installHint:
-    "Install `fj` 0.6 or later from https://codeberg.org/forgejo-contrib/forgejo-cli and run `fj --host <server-url> auth add-token`, or install `gt` 2.0 or later from https://gitea.com/gitea/cli and run `gt auth login --host <server-url>` for each Forgejo or Gitea server.",
+    "Install `gt` 2.0 or later from https://gitea.com/gitea/cli and run `gt auth login --host <server-url>` for each Forgejo or Gitea server.",
 } satisfies SourceControlCliDiscoverySpec;
 
 export const makeDiscovery = Effect.gen(function* () {
@@ -120,83 +118,6 @@ export const makeDiscovery = Effect.gen(function* () {
     label: discovery.label,
     installHint: discovery.installHint,
     probe: Effect.fn("ForgejoSourceControlProvider.discovery")(function* (cwd: string) {
-      const remoteUrl = yield* process
-        .run({
-          operation: "source-control.discovery.remote",
-          command: "git",
-          args: ["remote", "get-url", "origin"],
-          cwd,
-          allowNonZeroExit: true,
-          timeoutMs: 5_000,
-          maxOutputBytes: 8_000,
-        })
-        .pipe(
-          Effect.map((result) => result.stdout.trim()),
-          Effect.orElseSucceed(() => ""),
-        );
-      const credentials = yield* Effect.result(listLogins({ cwd, command: "fj", remoteUrl }));
-      const logins = Result.isSuccess(credentials) ? credentials.success : [];
-      const remote = ForgejoCli.parseForgejoRemote(remoteUrl);
-      const login =
-        (remote && ForgejoCli.matchForgejoLogin(logins, remote)) ||
-        logins.find((entry) => entry.default === "true") ||
-        logins[0];
-      const fj = yield* probeSourceControlProvider({
-        // fj reads the cwd repository even with --host and fails on an unborn branch.
-        cwd: yield* HostProcess.HomeDirectory,
-        process,
-        spec: {
-          ...discovery,
-          executable: "fj",
-          versionArgs: ["version"],
-          rejectedVersionMeansMissing: false,
-          authArgs: login ? ["--host", login.url, "whoami"] : ["auth", "list"],
-          parseAuth: (result) =>
-            Result.isFailure(credentials)
-              ? providerAuth({
-                  status: "unknown",
-                  detail: "Could not read fj authentication storage. Authenticate again with fj.",
-                })
-              : login && result.exitCode === 0
-                ? providerAuth({
-                    status: "authenticated",
-                    account: login.user,
-                    host: ForgejoCli.parseForgejoRemote(login.url)?.host,
-                  })
-                : // fj prints this for transport failures (TLS, connect, DNS), never for a rejected token.
-                  login && result.stderr.includes("error sending request for url")
-                  ? providerAuth({
-                      status: "unknown",
-                      detail: `Could not reach ${login.url} to verify the fj login.`,
-                      host: ForgejoCli.parseForgejoRemote(login.url)?.host,
-                    })
-                  : providerAuth({
-                      status: "unauthenticated",
-                      detail:
-                        "Authenticate this server with `fj --host <server-url> auth add-token`. For a server under a URL subpath, such as `https://example.com/forgejo`, use `gt auth login` instead.",
-                    }),
-        },
-      });
-      if (fj.status === "available" && (login || Result.isFailure(credentials))) {
-        if (login && fj.auth.status === "authenticated" && cli.getAccount) {
-          const account = yield* cli.getAccount({ cwd, baseUrl: login.url }).pipe(Effect.result);
-          return {
-            ...fj,
-            auth: Result.isSuccess(account)
-              ? providerAuth({
-                  status: "authenticated",
-                  account: account.success,
-                  host: ForgejoCli.parseForgejoRemote(login.url)?.host,
-                })
-              : providerAuth({
-                  status: "unknown",
-                  detail: account.failure.detail,
-                  host: ForgejoCli.parseForgejoRemote(login.url)?.host,
-                }),
-          };
-        }
-        return fj;
-      }
       let accounts: SourceControlAuthProbeInput | undefined;
       const gt = yield* probeSourceControlProvider({
         cwd,
@@ -209,10 +130,7 @@ export const makeDiscovery = Effect.gen(function* () {
           },
         },
       });
-      // Discovery keeps the install hint only for an absent executable; a slow or broken fj
-      // explains itself better than gt's install advice.
-      const fjAbsent = fj.status === "missing" && fj.installHint === discovery.installHint;
-      if (gt.status !== "available") return fjAbsent ? gt : fj;
+      if (gt.status !== "available") return gt;
       const servers = new Set(
         ForgejoCli.parseForgejoLogins(accounts?.stdout ?? "").map((login) => login.url),
       );
@@ -242,39 +160,25 @@ export const makeDiscovery = Effect.gen(function* () {
       }) {
         const remote = ForgejoCli.parseForgejoRemote(input.context.remoteUrl);
         if (!remote) return null;
-        let failure: ForgejoCli.ForgejoCliError | undefined;
-        for (const command of ["fj", "gt"] as const) {
-          const logins = yield* listLogins({
-            cwd: input.cwd,
-            command,
-            remoteUrl: input.context.remoteUrl,
-          }).pipe(
-            Effect.catchIf(
-              // An absent CLI holds no login, and neither does another program named gt. Any
-              // other failure leaves the remote unknown.
-              (error) => isMissingExecutable(error.cause) || error.reason === "wrong-cli",
-              () => Effect.succeed([]),
-            ),
-            Effect.result,
-          );
-          if (Result.isFailure(logins)) {
-            failure ??= logins.failure;
-            continue;
-          }
-          const login = ForgejoCli.matchForgejoLogin(
-            logins.success,
-            remote,
-            input.context.requestedHost,
-          );
-          if (login)
-            return {
+        const logins = yield* listLogins({
+          cwd: input.cwd,
+          remoteUrl: input.context.remoteUrl,
+        }).pipe(
+          Effect.catchIf(
+            // An absent CLI holds no login, and neither does another program named gt. Any
+            // other failure leaves the remote unknown.
+            (error) => isMissingExecutable(error.cause) || error.reason === "wrong-cli",
+            () => Effect.succeed([]),
+          ),
+        );
+        const login = ForgejoCli.matchForgejoLogin(logins, remote, input.context.requestedHost);
+        return login
+          ? {
               kind: SourceControlProviderKind.make("forgejo"),
               name: discovery.label,
               baseUrl: login.url,
-            };
-        }
-        if (failure) return yield* failure;
-        return null;
+            }
+          : null;
       },
     ),
   } satisfies SourceControlManagedCliDiscoverySpec;
@@ -652,59 +556,22 @@ export const make = Effect.gen(function* () {
       function* (input) {
         const repo = yield* cli.resolveRepository(input);
         const pull = yield* getPull(input);
-        if (repo.command === "fj") {
-          // fj checkout cannot target a repository outside the local remotes.
-          const urls = yield* request(
-            { ...input, path: repositoryPath(repo.repository) },
-            RepositorySchema,
-          );
-          const remote = input.context?.remoteUrl;
-          const useSsh = remote && ForgejoCli.parseForgejoRemote(remote)?.ssh;
-          yield* process.run({
-            operation: "ForgejoSourceControlProvider.checkoutChangeRequest",
-            command: "git",
-            cwd: input.cwd,
-            args: [
-              "fetch",
-              "--",
-              useSsh ? urls.ssh_url : urls.clone_url,
-              `refs/pull/${pull.number}/head`,
-            ],
-          });
-          const branch = `pulls/${pull.number}`;
-          const existing = yield* process.run({
-            operation: "ForgejoSourceControlProvider.checkoutChangeRequest",
-            command: "git",
-            cwd: input.cwd,
-            args: ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`],
-            allowNonZeroExit: true,
-          });
-          yield* process.run({
-            operation: "ForgejoSourceControlProvider.checkoutChangeRequest",
-            command: "git",
-            cwd: input.cwd,
-            args:
-              existing.exitCode === 0
-                ? ["checkout", branch]
-                : ["checkout", "-b", branch, "FETCH_HEAD"],
-          });
-        } else
-          yield* cli.execute({
-            cwd: input.cwd,
-            args: [
-              "pr",
-              "checkout",
-              String(pull.number),
-              ...ForgejoCli.gtAccountArgs(repo),
-              "--repo",
-              repo.repository,
-            ],
-          });
+        yield* cli.execute({
+          cwd: input.cwd,
+          args: [
+            "pr",
+            "checkout",
+            String(pull.number),
+            ...ForgejoCli.gtAccountArgs(repo),
+            "--repo",
+            repo.repository,
+          ],
+        });
         if (input.force) {
           // Non-commit server input could become git options.
           if (!/^[0-9a-f]{7,64}$/i.test(pull.head.sha))
             return yield* new ForgejoCli.ForgejoCliError({
-              command: repo.command ?? "gt",
+              command: "gt",
               cwd: input.cwd,
               detail: "Forgejo reported a pull request head that is not a commit.",
               reason: "invalid-response",
