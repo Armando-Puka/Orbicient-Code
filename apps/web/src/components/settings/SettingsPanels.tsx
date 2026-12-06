@@ -371,7 +371,8 @@ function AboutVersionSection() {
           </Tooltip>
         }
       />
-      {hasDesktopBridge ? (
+      {/* With no update feed there is nothing to switch to; servers need a release source too. */}
+      {hasDesktopBridge && updateState?.enabled === true ? (
         <SettingsRow
           {...setting("update-track")}
           description={

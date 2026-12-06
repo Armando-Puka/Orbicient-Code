@@ -4,7 +4,7 @@ T3 Code clients and servers can run on different machines and must share a compa
 
 ## Release source
 
-Server updates, the background service and SSH hosts download releases only from a source you set: an update mirror in the [managed policy](./managed-policy.md), or `T3CODE_RELEASE_BASE_URL` pointing at release downloads (then name the exact version, as in `t3 update <version>`). With neither set, nothing is downloaded and server update buttons stay hidden.
+Server updates, the background service and SSH hosts download releases only from a source you set: an update mirror in the [managed policy](./managed-policy.md), or `T3CODE_RELEASE_BASE_URL` pointing at release downloads (then name the exact version, as in `t3 update <version>`). With neither set, nothing is downloaded and server update buttons stay hidden. **Update track** appears only when the desktop app has an update feed.
 
 ## Update everything at once
 
