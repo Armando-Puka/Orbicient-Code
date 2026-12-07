@@ -377,14 +377,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /^\s*: yield\* resolveClaudeHomePath\(\{ homePath: "" \}\);$/,
     reason: "D38: the task list of a session Orbicient launched, read by its id",
   },
-  {
-    path: "packages/provider-acp-registry/src/server/kimiAcp.ts",
-    category: "other-app-folders",
-    pattern:
-      /^\s*configuredHome \|\| path\.join\(yield\* HostProcess\.HomeDirectory, "\.kimi-code"\),$/,
-    reason:
-      "tails the wire.jsonl of a session Orbicient launched, but lists Kimi's sessions folder to find it; the owner chose to fix that listing in a follow-up",
-  },
   // Claude's and Codex's home paths, handed to them or compared, never opened.
   {
     path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
