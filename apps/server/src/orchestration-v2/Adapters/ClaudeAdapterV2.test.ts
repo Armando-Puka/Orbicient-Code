@@ -4060,6 +4060,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     readonly offer?: (message: SDKUserMessage) => Effect.Effect<void>;
     readonly promptSuggestions?: boolean;
     readonly routeModelCatalog?: ClaudeAdapterV2.ClaudeAdapterV2Options["routeModelCatalog"];
+    /** Reported to the prompt-submit hook on every prompt, as Claude does. */
+    readonly transcriptPath?: string;
   }) =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -4067,6 +4069,30 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
         prefix: "t3-claude-v2-wake-",
       });
+      const submitPrompt = (processOptions: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions) => {
+        const transcriptPath = options?.transcriptPath;
+        if (transcriptPath === undefined) return Effect.void;
+        const hooks = (processOptions.hooks?.UserPromptSubmit ?? []).flatMap(
+          (matcher) => matcher.hooks,
+        );
+        return Effect.promise(() =>
+          Promise.all(
+            hooks.map((hook) =>
+              hook(
+                {
+                  hook_event_name: "UserPromptSubmit",
+                  prompt: "",
+                  session_id: options?.nativeSessionId ?? WAKE_NATIVE_SESSION,
+                  transcript_path: transcriptPath,
+                  cwd: "/workspace",
+                },
+                undefined,
+                { signal: new AbortController().signal },
+              ),
+            ),
+          ),
+        );
+      };
       const sdkMessages = yield* Queue.unbounded<SDKMessage>();
       const processQueues: Array<Queue.Queue<SDKMessage>> = [];
       const processedMessages = new WeakMap<SDKMessage, Deferred.Deferred<void>>();
@@ -4142,6 +4168,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           open: (input) =>
             Effect.gen(function* () {
               openedOptions = input.options;
+              const processOptions = input.options;
               const processMessages =
                 options?.freshQueueOnReopen === true && processQueues.length > 0
                   ? yield* Queue.unbounded<SDKMessage>()
@@ -4169,7 +4196,10 @@ describe("ClaudeAdapterV2 background wake turns", () => {
                   offer: (message: SDKUserMessage) =>
                     Effect.sync(() => {
                       offeredMessages.push(message);
-                    }).pipe(Effect.andThen(changes.notify)),
+                    }).pipe(
+                      Effect.andThen(submitPrompt(processOptions)),
+                      Effect.andThen(changes.notify),
+                    ),
                   setModel: () => Effect.void,
                   applyFlagSettings: () => Effect.void,
                   setPermissionMode: (mode) =>
@@ -4202,6 +4232,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
                   Effect.sync(() => {
                     offeredMessages.push(message);
                   }).pipe(
+                    Effect.andThen(submitPrompt(processOptions)),
                     Effect.andThen(changes.notify),
                     Effect.andThen(options?.offer?.(message) ?? Effect.void),
                   ),
@@ -12413,12 +12444,18 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       readonly scheduledWakeup?: boolean;
       readonly wakeFiresDuringRead?: boolean;
       readonly pinnedHead?: string;
+      readonly unreportedTranscript?: boolean;
     }) {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-stale-" });
-      const projectDir = path.join(configDir, "projects", "-workspace");
-      yield* fileSystem.makeDirectory(projectDir, { recursive: true });
+      // An unreported transcript sits where a projects-folder search would find it.
+      const transcriptDir =
+        input.unreportedTranscript === true
+          ? path.join(configDir, "projects", "-workspace")
+          : path.join(configDir, "reported");
+      yield* fileSystem.makeDirectory(transcriptDir, { recursive: true });
+      const transcriptPath = path.join(transcriptDir, `${WAKE_NATIVE_SESSION}.jsonl`);
       const transcriptOpened = yield* Deferred.make<void>();
       const releaseTranscript = yield* Deferred.make<void>();
       const heldFileSystem: FileSystem.FileSystem = {
@@ -12434,6 +12471,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const harness = yield* makeWakeHarnessWithOptions({
         environment: { CLAUDE_CONFIG_DIR: configDir },
         freshQueueOnReopen: true,
+        ...(input.unreportedTranscript === true ? {} : { transcriptPath }),
       }).pipe(
         input.wakeFiresDuringRead === true
           ? Effect.provideService(FileSystem.FileSystem, heldFileSystem)
@@ -12478,10 +12516,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       yield* harness.offerAndWait(turnOneResult);
       assert.equal((yield* Queue.take(harness.terminalReceipts)).status, "completed");
       if (input.transcript !== null) {
-        yield* fileSystem.writeFileString(
-          path.join(projectDir, `${WAKE_NATIVE_SESSION}.jsonl`),
-          input.transcript(harness.promptUuid(0)),
-        );
+        yield* fileSystem.writeFileString(transcriptPath, input.transcript(harness.promptUuid(0)));
       }
       if (input.wakeFiresDuringRead !== true) {
         yield* harness.runtime.startTurn(turn(2));
@@ -12574,6 +12609,11 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         name: "its scheduled wakeup fires while the transcript is read",
         transcript: (promptUuid: string) => t3Turn(promptUuid) + terminalExchange,
         wakeFiresDuringRead: true,
+      },
+      {
+        name: "Claude reported no transcript path",
+        transcript: (promptUuid: string) => t3Turn(promptUuid) + terminalExchange,
+        unreportedTranscript: true,
       },
       {
         // Longer than the tail T3 reads, and the process's own messages are not written yet.
