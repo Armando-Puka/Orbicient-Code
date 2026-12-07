@@ -5893,8 +5893,6 @@ interface ClaudeLiveQueryContext {
   readonly taskOutputRoot: string | undefined;
   // Root messages this process streamed; what it holds beyond the history it resumed.
   readonly emittedMessageUuids: Set<string>;
-  // Claude reports the session's transcript path to every prompt-submit hook; unset before the first prompt.
-  readonly transcript: { path: string | undefined };
 }
 
 interface ActiveClaudeToolCall {
@@ -6727,6 +6725,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
         // The title T3 last applied to each native session, so a turn renames it only when the
         // thread title changed. A native `/rename` T3 never applied survives later turns.
         const appliedSessionTitles = new Map<string, string>();
+        // The transcript path Claude last reported to the prompt-submit hook, by native session; outlives each process.
+        const reportedTranscriptPaths = new Map<string, string>();
         const goalCheckedTurns = new Set<string>();
         // Background subagents can finish after root settlement; retain their registry for wake evidence and hydration.
         const sessionSubagentsByTaskId = yield* Ref.make(new Map<string, ActiveClaudeSubagent>());
@@ -8716,9 +8716,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
         ) {
           const cwd = context.input.runtimePolicy.cwd;
           if (cwd === null) return undefined;
-          const live = yield* Ref.get(queryContext);
-          const sessionTranscript =
-            live?.nativeThreadId === context.nativeThreadId ? live.transcript.path : undefined;
+          const sessionTranscript = reportedTranscriptPaths.get(context.nativeThreadId);
           if (sessionTranscript === undefined) return undefined;
           // Claude keeps a session's subagent transcripts in a folder named after the session, beside its own.
           const transcriptDir = path.join(
@@ -12534,7 +12532,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                   ? undefined
                   : findToolCall(context, message.tool_use_id);
               const taskOutputRoot = liveQuery.taskOutputRoot;
-              const sessionTranscript = liveQuery.transcript.path;
+              const sessionTranscript = reportedTranscriptPaths.get(liveQuery.nativeThreadId);
               if (
                 taskOutputRoot !== undefined &&
                 sessionTranscript !== undefined &&
@@ -14116,7 +14114,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
         )(
           function* (live: ClaudeLiveQueryContext) {
             if (live.emittedMessageUuids.size === 0) return false;
-            const transcriptPath = live.transcript.path;
+            const transcriptPath = reportedTranscriptPaths.get(live.nativeThreadId);
             if (transcriptPath === undefined) return false;
             const readTail = (maxBytes: number) =>
               Effect.scoped(
@@ -14216,13 +14214,12 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           queryPolicy: Effect.Success<ReturnType<typeof queryPolicyForTurn>>,
         ) {
           const mcpSession = yield* mcpSessions.read(turnInput.threadId);
-          // Claude Code defers its goal Stop hook only for its own background tasks, so a goal
-          // re-prompts in a loop while T3 work that will wake this thread is still running.
-          const transcript: { path: string | undefined } = { path: undefined };
           const onUserPromptSubmit: HookCallback = (hookInput) => {
-            transcript.path = hookInput.transcript_path;
+            reportedTranscriptPaths.set(nativeThreadId, hookInput.transcript_path);
             return Promise.resolve({});
           };
+          // Claude Code defers its goal Stop hook only for its own background tasks, so a goal
+          // re-prompts in a loop while T3 work that will wake this thread is still running.
           const onStop: HookCallback = () =>
             runPromise(
               Effect.gen(function* () {
@@ -14580,7 +14577,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               hostPlatform,
             ),
             emittedMessageUuids: new Set(),
-            transcript,
           };
           // One step, so the replaced process cannot exit between the install and the handoff.
           yield* Ref.update(queryContext, (replaced) => {
