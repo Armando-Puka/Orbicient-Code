@@ -8676,28 +8676,23 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
         ) {
           const cwd = context.input.runtimePolicy.cwd;
           if (cwd === null) return undefined;
+          const live = yield* Ref.get(queryContext);
+          const sessionTranscript =
+            live?.nativeThreadId === context.nativeThreadId ? live.transcript.path : undefined;
+          if (sessionTranscript === undefined) return undefined;
+          // Claude keeps a session's subagent transcripts in a folder named after the session, beside its own.
+          const transcriptDir = path.join(
+            path.dirname(sessionTranscript),
+            path.basename(sessionTranscript, ".jsonl"),
+            "subagents",
+          );
+          const exists = yield* fileSystem
+            .exists(path.join(transcriptDir, `agent-${taskId}.jsonl`))
+            .pipe(Effect.orElseSucceed(() => false));
+          if (!exists) return undefined;
           const configured = adapterOptions.environment.CLAUDE_CONFIG_DIR?.trim();
           const configDir = configured ? path.resolve(cwd, configured) : undefined;
-          const projectsDir = path.join(
-            configDir ?? path.join(yield* HostProcess.HomeDirectory, ".claude"),
-            "projects",
-          );
-          // Claude names the project folder after the resolved, possibly hashed, cwd; find the session instead.
-          let found: string | undefined;
-          for (const project of yield* fileSystem
-            .readDirectory(projectsDir)
-            .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []))) {
-            const candidate = path.join(projectsDir, project, context.nativeThreadId, "subagents");
-            if (
-              yield* fileSystem
-                .exists(path.join(candidate, `agent-${taskId}.jsonl`))
-                .pipe(Effect.orElseSucceed(() => false))
-            ) {
-              found = candidate;
-              break;
-            }
-          }
-          return found === undefined ? undefined : { transcriptDir: found, configDir };
+          return { transcriptDir, configDir };
         });
 
         const readSubagentTranscriptEffort = Effect.fnUntraced(function* (

@@ -355,12 +355,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
     category: "other-app-folders",
-    pattern: /^\s*configDir \?\? path\.join\(yield\* HostProcess\.HomeDirectory, "\.claude"\),$/,
-    reason: "D10b: the subagent transcripts of a session Orbicient launched, found by its id",
-  },
-  {
-    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
-    category: "other-app-folders",
     pattern: /^\s*: path\.join\(yield\* HostProcess\.HomeDirectory, "\.claude"\),$/,
     reason: "D10b: the transcript of a session Orbicient launched, found by its id",
   },

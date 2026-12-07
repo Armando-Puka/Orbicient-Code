@@ -23693,13 +23693,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-fork-" });
-      const subagentsDir = NodePath.join(
-        configDir,
-        "projects",
-        "-workspace",
-        WAKE_NATIVE_SESSION,
-        "subagents",
-      );
+      // Nested where no projects-folder search looks: only the path Claude reports leads here.
+      const sessionDir = NodePath.join(configDir, "projects", "-workspace", "reported");
+      const subagentsDir = NodePath.join(sessionDir, WAKE_NATIVE_SESSION, "subagents");
       yield* fileSystem.makeDirectory(subagentsDir, { recursive: true });
       const forkParent = "forked-command-fork-probe";
       const bashCall = {
@@ -23729,6 +23725,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       );
       const harness = yield* makeWakeHarnessWithOptions({
         environment: { CLAUDE_CONFIG_DIR: configDir },
+        transcriptPath: NodePath.join(sessionDir, `${WAKE_NATIVE_SESSION}.jsonl`),
       });
       yield* harness.runtime.startTurn(
         makeClaudeTestTurnInput({
@@ -24052,18 +24049,26 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const configDir = yield* fileSystem.makeTempDirectoryScoped({
         prefix: "t3-claude-effort-",
       });
-      // Claude names the folder after the resolved cwd, here as if /workspace were a symlink.
-      const subagentsDir = NodePath.join(
-        configDir,
-        "projects",
-        "-private-workspace",
-        WAKE_NATIVE_SESSION,
-        "subagents",
-      );
+      // Nested where no projects-folder search looks: only the path Claude reports leads here.
+      const sessionDir = NodePath.join(configDir, "projects", "-private-workspace", "reported");
+      const subagentsDir = NodePath.join(sessionDir, WAKE_NATIVE_SESSION, "subagents");
       yield* fileSystem.makeDirectory(subagentsDir, { recursive: true });
       const transcriptPath = NodePath.join(
         subagentsDir,
         `agent-task-${UNSPECIFIED_TOOL_USE_ID}.jsonl`,
+      );
+      // Where a projects-folder search would look; its effort must never be reported.
+      const decoyDir = NodePath.join(
+        configDir,
+        "projects",
+        "-a-decoy",
+        WAKE_NATIVE_SESSION,
+        "subagents",
+      );
+      yield* fileSystem.makeDirectory(decoyDir, { recursive: true });
+      yield* fileSystem.writeFileString(
+        NodePath.join(decoyDir, `agent-task-${UNSPECIFIED_TOOL_USE_ID}.jsonl`),
+        `{"type":"assistant","effort":"max","uuid":"decoy-line","message":{"role":"assistant","id":"msg_decoy","content":[{"type":"text","text":"OK"}]}}\n`,
       );
       yield* fileSystem.writeFileString(
         transcriptPath,
@@ -24071,6 +24076,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       );
       const harness = yield* makeWakeHarnessWithOptions({
         environment: { CLAUDE_CONFIG_DIR: configDir },
+        transcriptPath: NodePath.join(sessionDir, `${WAKE_NATIVE_SESSION}.jsonl`),
       });
       const now = yield* DateTime.now;
       const parentSelection = {
