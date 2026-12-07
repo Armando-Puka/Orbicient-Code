@@ -14,12 +14,12 @@ const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
 // Its own identity, so macOS never hands it T3 Code's keychain entry, preferences or permissions.
-const APP_DISPLAY_NAME = isDevelopment ? "Orbicient Code (Dev)" : "Orbicient Code (Beta)";
+const APP_DISPLAY_NAME = isDevelopment ? "Orbicient Code (Dev)" : "Orbicient Code";
 const APP_BUNDLE_ID = isDevelopment
   ? `com.orbicient.code.dev.${devBundleIdSuffix || "local"}`
   : "com.orbicient.code";
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];
-const LAUNCHER_VERSION = 21;
+const LAUNCHER_VERSION = 22;
 const developmentMacIconPngPath = NodePath.join(
   repoRoot,
   "assets",
