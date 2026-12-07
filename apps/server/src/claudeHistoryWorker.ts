@@ -1,4 +1,4 @@
-import { forkSession, getSessionMessages } from "@anthropic-ai/claude-agent-sdk";
+import { forkSession, getSessionInfo, getSessionMessages } from "@anthropic-ai/claude-agent-sdk";
 import * as Schema from "effect/Schema";
 
 // Bundled import.meta.main is always true; imports must have no side effects.
@@ -12,6 +12,21 @@ const decodeHistoryOptions = Schema.decodeSync(
   ),
 );
 
+export type ClaudeTranscriptState = "conversation" | "empty" | "missing";
+
+/** Whether Claude can resume a session: its transcript holds a conversation, only bookkeeping, or nothing. */
+export async function readClaudeTranscriptState(
+  sessionId: string,
+  dir: string | undefined,
+): Promise<ClaudeTranscriptState> {
+  const where = dir === undefined ? {} : { dir };
+  const messages = await getSessionMessages(sessionId, { ...where, limit: 1 });
+  if (messages.length > 0) return "conversation";
+  // A transcript that never saved a message still yields a summary from its last prompt.
+  const info = await getSessionInfo(sessionId, where);
+  return info === undefined ? "missing" : "empty";
+}
+
 export async function runClaudeHistoryWorker(
   method: string | undefined,
   sessionId: string | undefined,
@@ -22,15 +37,17 @@ export async function runClaudeHistoryWorker(
   const result =
     method === "getSessionMessages"
       ? await getSessionMessages(sessionId, options)
-      : method === "forkSession"
-        ? await forkSession(sessionId, options).then(async (forked) => {
-            const headMessageId = await getSessionMessages(forked.sessionId, options)
-              .then((messages) => messages.at(-1)?.uuid)
-              .catch(() => undefined);
-            return headMessageId === undefined ? forked : { ...forked, headMessageId };
-          })
-        : (() => {
-            throw new Error("Unknown Claude history operation.");
-          })();
+      : method === "transcriptState"
+        ? await readClaudeTranscriptState(sessionId, options.dir)
+        : method === "forkSession"
+          ? await forkSession(sessionId, options).then(async (forked) => {
+              const headMessageId = await getSessionMessages(forked.sessionId, options)
+                .then((messages) => messages.at(-1)?.uuid)
+                .catch(() => undefined);
+              return headMessageId === undefined ? forked : { ...forked, headMessageId };
+            })
+          : (() => {
+              throw new Error("Unknown Claude history operation.");
+            })();
   process.stdout.write(JSON.stringify(result));
 }

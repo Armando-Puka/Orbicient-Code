@@ -81,6 +81,50 @@ const forkRunnerLayer = layerQueryRunner.pipe(
   Layer.provide(Layer.succeed(ProviderEventLoggers, { native: undefined, canonical: undefined })),
 );
 
+it.effect("tells whether a session can resume, under the instance's own CLAUDE_CONFIG_DIR", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const inProcessReads = [
+        vi.spyOn(ClaudeSdk, "getSessionMessages"),
+        vi.spyOn(ClaudeSdk, "getSessionInfo"),
+      ];
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => inProcessReads.forEach((spy) => spy.mockRestore())),
+      );
+      const runner = yield* ClaudeAgentSdkQueryRunner;
+      const stateUnder = (configDir: string) =>
+        runner.transcriptState({
+          sessionId: FORK_SESSION_ID,
+          dir: "/repo",
+          environment: { ...process.env, CLAUDE_CONFIG_DIR: configDir },
+        });
+
+      const withConversation = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-claude-state-conversation-",
+      });
+      yield* writeClaudeSession(withConversation);
+      // What Claude leaves behind when a session never saved a message.
+      const neverSaved = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-claude-state-empty-",
+      });
+      yield* writeClaudeSession(neverSaved, [
+        { type: "last-prompt", lastPrompt: "hello", sessionId: FORK_SESSION_ID },
+        { type: "atis-latch", atis: "", sessionId: FORK_SESSION_ID },
+        { type: "cost-state", sessionId: FORK_SESSION_ID, totalCostUSD: 0 },
+      ]);
+      const missing = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-claude-state-missing-",
+      });
+
+      assert.equal(yield* stateUnder(withConversation), "conversation");
+      assert.equal(yield* stateUnder(neverSaved), "empty");
+      assert.equal(yield* stateUnder(missing), "missing");
+      assert.isTrue(inProcessReads.every((spy) => spy.mock.calls.length === 0));
+    }).pipe(Effect.provide(forkRunnerLayer)),
+  ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
 it.effect("forks a session stored under the instance's own CLAUDE_CONFIG_DIR", () =>
   Effect.scoped(
     Effect.gen(function* () {

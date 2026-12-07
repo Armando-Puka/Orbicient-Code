@@ -1,5 +1,9 @@
 import * as DocumentText from "../../provider/DocumentText.ts";
 import {
+  readClaudeTranscriptState,
+  type ClaudeTranscriptState,
+} from "../../claudeHistoryWorker.ts";
+import {
   compactDynamicToolOutput,
   mcpToolResultOutput,
   toolOutputImages,
@@ -998,6 +1002,10 @@ export interface ClaudeAgentSdkQueryRunnerShape {
   readonly subagentModel: (
     input: ClaudeAgentSdkSubagentLookupInput,
   ) => Effect.Effect<string | null, ClaudeAgentSdkQueryRunnerError>;
+  /** Whether Claude can resume a session, asked of Claude's SDK for the session's project folder. */
+  readonly transcriptState: (
+    input: ClaudeAgentSdkTranscriptStateInput,
+  ) => Effect.Effect<ClaudeTranscriptState, ClaudeAgentSdkQueryRunnerError>;
   readonly assertComplete: Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
 }
 
@@ -1012,6 +1020,12 @@ export interface ClaudeAgentSdkSessionForkInput {
   readonly environment: NodeJS.ProcessEnv;
   readonly threadId: ThreadId;
   readonly providerSessionId: OrchestrationV2ProviderSession["id"];
+}
+
+export interface ClaudeAgentSdkTranscriptStateInput {
+  readonly sessionId: string;
+  readonly dir: string;
+  readonly environment: NodeJS.ProcessEnv;
 }
 
 export interface ClaudeAgentSdkSubagentLookupInput {
@@ -1463,6 +1477,10 @@ const decodeClaudeHistoryFork = Schema.decodeUnknownEffect(
   ),
 );
 
+const decodeClaudeTranscriptState = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Literals(["conversation", "empty", "missing"])),
+);
+
 const decodeClaudeHistoryMessages = Schema.decodeUnknownEffect(
   Schema.fromJsonString(
     Schema.Array(
@@ -1594,7 +1612,7 @@ const claudeConfigDirOf = (
 // The SDK reads CLAUDE_CONFIG_DIR from process.env. Isolate custom homes in a
 // worker so concurrent providers keep the server's environment.
 const runClaudeWorker = Effect.fn("runClaudeWorker")(function* (input: {
-  readonly method: "forkSession" | "getSessionMessages";
+  readonly method: "forkSession" | "getSessionMessages" | "transcriptState";
   readonly sessionId: string;
   readonly options?: ForkSessionOptions;
   readonly environment: NodeJS.ProcessEnv;
@@ -2373,6 +2391,34 @@ export const layerQueryRunner: Layer.Layer<
             )
           : result.headMessageId;
         return headMessageId === undefined ? result : { ...result, headMessageId };
+      }),
+      transcriptState: Effect.fn("ClaudeAgentSdkQueryRunner.transcriptState")(function* (
+        input: ClaudeAgentSdkTranscriptStateInput,
+      ) {
+        const hostEnvironment = yield* HostProcess.Environment;
+        const homeDirectory = yield* HostProcess.HomeDirectory;
+        const usesHostConfig =
+          claudeConfigDirOf(path, input.environment, homeDirectory) ===
+          claudeConfigDirOf(path, hostEnvironment, homeDirectory);
+        if (usesHostConfig) {
+          return yield* Effect.tryPromise({
+            try: () => readClaudeTranscriptState(input.sessionId, input.dir),
+            catch: (cause) => queryRunnerError(cause, "transcriptState"),
+          });
+        }
+        const stdout = yield* runClaudeWorker({
+          method: "transcriptState",
+          sessionId: input.sessionId,
+          options: { dir: input.dir },
+          environment: input.environment,
+        }).pipe(
+          Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+          Effect.provideService(Path.Path, path),
+          Effect.mapError((cause) => queryRunnerError(cause, "transcriptState")),
+        );
+        return yield* decodeClaudeTranscriptState(stdout).pipe(
+          Effect.mapError((cause) => queryRunnerError(cause, "transcriptState")),
+        );
       }),
       subagentLaunchToolUseId: Effect.fn("ClaudeAgentSdkQueryRunner.subagentLaunchToolUseId")(
         function* (input: ClaudeAgentSdkSubagentLookupInput) {
@@ -3214,16 +3260,6 @@ function makeProviderThread(input: {
     updatedAt: input.now,
   };
 }
-
-const decodeClaudeTranscriptLine = Schema.decodeUnknownOption(
-  Schema.fromJsonString(Schema.Struct({ type: Schema.String })),
-);
-
-const isClaudeConversationLine = (line: string): boolean =>
-  Option.match(decodeClaudeTranscriptLine(line), {
-    onNone: () => false,
-    onSome: (entry) => entry.type === "user" || entry.type === "assistant",
-  });
 
 const getNativeThreadId = Effect.fnUntraced(function* (
   providerThread: OrchestrationV2ProviderThread,
@@ -14074,16 +14110,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           return false;
         });
 
-        const claudeProjectsDir = Effect.gen(function* () {
-          const configuredDir = adapterOptions.environment.CLAUDE_CONFIG_DIR?.trim() ?? "";
-          return path.join(
-            configuredDir.length > 0
-              ? path.resolve(session.cwd, configuredDir)
-              : path.join(yield* HostProcess.HomeDirectory, ".claude"),
-            "projects",
-          );
-        });
-
         // A failed read keeps the process: replacing it is only right when the file proves a miss.
         const liveProcessMissedTranscriptMessages = Effect.fn(
           "ClaudeAdapterV2.liveProcessMissedTranscriptMessages",
@@ -15537,41 +15563,12 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
         yield* Effect.addFinalizer(() => closeSession());
 
         // Metadata-only transcripts cannot be resumed or recreated; fail resumeThread to trigger a fresh session and handoff.
-        const claudeTranscriptState = Effect.fn("ClaudeAdapterV2.claudeTranscriptState")(function* (
-          nativeThreadId: string,
-        ) {
-          const projectsDir = yield* claudeProjectsDir;
-          // Any message in any transcript copy means Claude may still resume it.
-          let found = false;
-          let unreadable = false;
-          for (const project of yield* fileSystem.readDirectory(projectsDir)) {
-            const transcriptPath = path.join(projectsDir, project, `${nativeThreadId}.jsonl`);
-            // Stray files beside the project dirs fail with ENOTDIR.
-            if (
-              !(yield* fileSystem.exists(transcriptPath).pipe(Effect.orElseSucceed(() => false)))
-            ) {
-              continue;
-            }
-            const conversationLine = yield* fileSystem
-              .stream(transcriptPath)
-              .pipe(
-                Stream.decodeText,
-                Stream.splitLines,
-                Stream.filter(isClaudeConversationLine),
-                Stream.runHead,
-                Effect.option,
-              );
-            if (Option.isNone(conversationLine)) {
-              unreadable = true;
-              continue;
-            }
-            if (Option.isSome(conversationLine.value)) {
-              return "conversation" as const;
-            }
-            found = true;
-          }
-          return found && !unreadable ? ("empty" as const) : ("missing" as const);
-        });
+        const claudeTranscriptState = (nativeThreadId: string) =>
+          queryRunner.transcriptState({
+            sessionId: nativeThreadId,
+            dir: session.cwd,
+            environment: adapterOptions.environment,
+          });
 
         const runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime = {
           instanceId: adapterOptions.instanceId,

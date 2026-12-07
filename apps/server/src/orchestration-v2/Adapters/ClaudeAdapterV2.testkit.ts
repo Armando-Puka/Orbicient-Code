@@ -980,6 +980,7 @@ function replayQueryRunnerService(
     forkSession: (input) => replay(() => queryRunner.forkSession(input)),
     subagentLaunchToolUseId: (input) => replay(() => queryRunner.subagentLaunchToolUseId(input)),
     subagentModel: () => Effect.succeed(null),
+    transcriptState: () => Effect.succeed("missing"),
     assertComplete: replay(() => queryRunner.assertComplete()),
   });
 }

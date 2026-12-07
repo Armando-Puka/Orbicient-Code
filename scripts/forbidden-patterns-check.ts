@@ -353,12 +353,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   },
   // Sessions Orbicient launched (D10b, D38): read by that session's id, nothing else of Claude's.
   {
-    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
-    category: "other-app-folders",
-    pattern: /^\s*: path\.join\(yield\* HostProcess\.HomeDirectory, "\.claude"\),$/,
-    reason: "D10b: the transcript of a session Orbicient launched, found by its id",
-  },
-  {
     path: "apps/server/src/orchestration-v2/workflowFileRead.ts",
     category: "other-app-folders",
     pattern: /NodePath\.join\(home, "\.claude"\), "projects"\);$/,

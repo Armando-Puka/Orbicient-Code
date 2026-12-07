@@ -1349,6 +1349,7 @@ describe("ClaudeAdapterV2 Auto-accept edits", () => {
           forkSession: () => Effect.die("unused"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
           subagentModel: () => Effect.succeed(null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
@@ -1478,6 +1479,7 @@ describe("ClaudeAdapterV2 Auto-accept edits", () => {
           forkSession: () => Effect.die("unused"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
           subagentModel: () => Effect.succeed(null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
@@ -1612,6 +1614,7 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
         forkSession: () => Effect.die("unused"),
         subagentLaunchToolUseId: () => Effect.succeed(null),
         subagentModel: () => Effect.succeed(null),
+        transcriptState: () => Effect.succeed("missing"),
         assertComplete: Effect.void,
       },
     });
@@ -1918,6 +1921,7 @@ describe("ClaudeAdapterV2 provider installation gate", () => {
           forkSession: () => Effect.die("unused"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
           subagentModel: () => Effect.succeed(null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
@@ -2035,6 +2039,7 @@ describe("ClaudeAdapterV2 user tools", () => {
             forkSession: () => Effect.die("unused"),
             subagentLaunchToolUseId: () => Effect.succeed(null),
             subagentModel: () => Effect.succeed(null),
+            transcriptState: () => Effect.succeed("missing"),
             assertComplete: Effect.void,
           },
         });
@@ -2245,6 +2250,7 @@ const captureSdkExecutablePaths = Effect.fn("captureSdkExecutablePaths")(functio
       forkSession: () => Effect.die("unused"),
       subagentLaunchToolUseId: () => Effect.succeed(null),
       subagentModel: () => Effect.succeed(null),
+      transcriptState: () => Effect.succeed("missing"),
       assertComplete: Effect.void,
     }),
   );
@@ -2310,21 +2316,7 @@ describe("ClaudeAdapterV2 resumeThread", () => {
         const configDir = yield* fileSystem.makeTempDirectoryScoped({
           prefix: "t3-claude-empty-session-",
         });
-        const projectDir = path.join(configDir, "projects", "-workspace");
-        yield* fileSystem.makeDirectory(projectDir, { recursive: true });
-        yield* fileSystem.writeFileString(
-          path.join(projectDir, "native-thread-empty.jsonl"),
-          [
-            `{"type":"last-prompt","lastPrompt":"hello","sessionId":"native-thread-empty"}`,
-            `{"type":"atis-latch","atis":"","sessionId":"native-thread-empty"}`,
-            `{"type":"cost-state","sessionId":"native-thread-empty","totalCostUSD":0}`,
-            "",
-          ].join("\n"),
-        );
-        yield* fileSystem.writeFileString(
-          path.join(projectDir, "native-thread-saved.jsonl"),
-          `{"type":"user","message":{"role":"user","content":"hello"},"sessionId":"native-thread-saved"}\n`,
-        );
+        const asked: Array<{ readonly sessionId: string; readonly dir: string }> = [];
         const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
           instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
           settings: DEFAULT_CLAUDE_SETTINGS,
@@ -2340,6 +2332,13 @@ describe("ClaudeAdapterV2 resumeThread", () => {
             forkSession: () => Effect.die("unused"),
             subagentLaunchToolUseId: () => Effect.succeed(null),
             subagentModel: () => Effect.succeed(null),
+            transcriptState: (input) =>
+              Effect.sync(() => {
+                asked.push({ sessionId: input.sessionId, dir: input.dir });
+                if (input.sessionId === "native-thread-empty") return "empty";
+                if (input.sessionId === "native-thread-saved") return "conversation";
+                return "missing";
+              }),
             assertComplete: Effect.void,
           },
         });
@@ -2382,6 +2381,14 @@ describe("ClaudeAdapterV2 resumeThread", () => {
           },
         });
         assert.equal(missing.nativeThreadRef?.nativeId, "native-thread-missing");
+        assert.deepEqual(
+          asked.map((question) => question.dir),
+          [
+            CLAUDE_TEST_RUNTIME_POLICY.cwd,
+            CLAUDE_TEST_RUNTIME_POLICY.cwd,
+            CLAUDE_TEST_RUNTIME_POLICY.cwd,
+          ],
+        );
 
         // An imported session's history lives only in its transcript.
         const missingImport = yield* Effect.flip(
@@ -2451,6 +2458,7 @@ describe("ClaudeAdapterV2 resume compaction", () => {
           forkSession: () => Effect.die("unused"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
           subagentModel: () => Effect.succeed(null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
@@ -2816,6 +2824,7 @@ describe("ClaudeAdapterV2 attachments", () => {
             forkSession: () => Effect.die("unused forkSession"),
             subagentLaunchToolUseId: () => Effect.succeed(null),
             subagentModel: () => Effect.succeed(null),
+            transcriptState: () => Effect.succeed("missing"),
             assertComplete: Effect.void,
           },
         });
@@ -3363,6 +3372,7 @@ describe("ClaudeAdapterV2 native fork", () => {
             }),
           subagentLaunchToolUseId: () => Effect.succeed(null),
           subagentModel: () => Effect.succeed(null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
@@ -3660,19 +3670,6 @@ describe("ClaudeAdapterV2 native session identity", () => {
         const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
           prefix: "t3-claude-v2-session-identity-",
         });
-        if (importedNativeThreadId !== undefined) {
-          // An unreadable copy in another project must not hide the readable one.
-          yield* fileSystem.makeDirectory(
-            path.join(attachmentsDir, "projects", "-other", `${importedNativeThreadId}.jsonl`),
-            { recursive: true },
-          );
-          const projectDir = path.join(attachmentsDir, "projects", "-workspace");
-          yield* fileSystem.makeDirectory(projectDir, { recursive: true });
-          yield* fileSystem.writeFileString(
-            path.join(projectDir, `${importedNativeThreadId}.jsonl`),
-            `{"type":"user","message":{"role":"user","content":"hello"},"sessionId":"${importedNativeThreadId}"}\n`,
-          );
-        }
         const openedQueries: Array<ClaudeAdapterV2.ClaudeAgentSdkQueryOpenInput> = [];
         const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
           instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
@@ -3711,6 +3708,10 @@ describe("ClaudeAdapterV2 native session identity", () => {
             forkSession: () => Effect.die("unused forkSession"),
             subagentLaunchToolUseId: () => Effect.succeed(null),
             subagentModel: () => Effect.succeed(null),
+            transcriptState: (input) =>
+              Effect.succeed(
+                input.sessionId === importedNativeThreadId ? "conversation" : "missing",
+              ),
             assertComplete: Effect.void,
           },
         });
@@ -4275,6 +4276,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           forkSession: options?.forkSession ?? (() => Effect.die("unused forkSession")),
           subagentLaunchToolUseId: () => Effect.succeed(options?.subagentLaunchToolUseId ?? null),
           subagentModel: () => Effect.succeed(options?.subagentModel ?? null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
@@ -17061,6 +17063,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           forkSession: () => Effect.die("unused forkSession"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
           subagentModel: () => Effect.succeed(null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
@@ -17267,6 +17270,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         forkSession: () => Effect.die("unused forkSession"),
         subagentLaunchToolUseId: () => Effect.succeed(null),
         subagentModel: () => Effect.succeed(null),
+        transcriptState: () => Effect.succeed("missing"),
         assertComplete: Effect.void,
       },
     });
@@ -17533,6 +17537,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             forkSession: () => Effect.die("unused forkSession"),
             subagentLaunchToolUseId: () => Effect.succeed(null),
             subagentModel: () => Effect.succeed(null),
+            transcriptState: () => Effect.succeed("missing"),
             assertComplete: Effect.void,
           },
         });
@@ -21021,6 +21026,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           forkSession: () => Effect.die("unused forkSession"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
           subagentModel: () => Effect.succeed(null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
@@ -24863,6 +24869,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           forkSession: () => Effect.die("unused forkSession"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
           subagentModel: () => Effect.succeed(null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
@@ -25044,6 +25051,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             forkSession: () => Effect.die("unused forkSession"),
             subagentLaunchToolUseId: () => Effect.succeed(null),
             subagentModel: () => Effect.succeed(null),
+            transcriptState: () => Effect.succeed("missing"),
             assertComplete: Effect.void,
           },
         });
@@ -25225,6 +25233,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           forkSession: () => Effect.die("unused forkSession"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
           subagentModel: () => Effect.succeed(null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
@@ -25429,6 +25438,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           forkSession: () => Effect.die("unused forkSession"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
           subagentModel: () => Effect.succeed(null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
@@ -25578,6 +25588,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             forkSession: () => Effect.die("unused forkSession"),
             subagentLaunchToolUseId: () => Effect.succeed(null),
             subagentModel: () => Effect.succeed(null),
+            transcriptState: () => Effect.succeed("missing"),
             assertComplete: Effect.void,
           },
         });
@@ -25701,6 +25712,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           forkSession: () => Effect.die("unused forkSession"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
           subagentModel: () => Effect.succeed(null),
+          transcriptState: () => Effect.succeed("missing"),
           assertComplete: Effect.void,
         },
       });
