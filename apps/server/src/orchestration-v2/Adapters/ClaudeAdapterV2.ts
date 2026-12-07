@@ -6,7 +6,11 @@ import {
 } from "@t3tools/shared/toolOutput";
 import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts";
 import { repeatsAttachmentPrompt } from "./promptSuggestion.ts";
-import { claudeTaskOutputRoot, tailClaudeTaskOutput } from "./ClaudeTaskOutputTail.ts";
+import {
+  claudeTaskOutputFile,
+  claudeTaskOutputRoot,
+  tailClaudeTaskOutput,
+} from "./ClaudeTaskOutputTail.ts";
 import {
   dynamicToolTitle,
   formatReadToolLabel,
@@ -12493,8 +12497,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 message.tool_use_id === undefined
                   ? undefined
                   : findToolCall(context, message.tool_use_id);
+              const taskOutputRoot = liveQuery.taskOutputRoot;
+              const sessionTranscript = liveQuery.transcript.path;
               if (
-                liveQuery.taskOutputRoot !== undefined &&
+                taskOutputRoot !== undefined &&
+                sessionTranscript !== undefined &&
                 message.task_type === "local_bash" &&
                 // Older Claude Code builds omit the flag on foreground calls.
                 message.is_backgrounded !== true &&
@@ -12507,9 +12514,15 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 });
                 const stop = yield* Deferred.make<void>();
                 const fiber = yield* tailClaudeTaskOutput({
-                  root: liveQuery.taskOutputRoot,
-                  sessionId: message.session_id,
-                  taskId: message.task_id,
+                  file: claudeTaskOutputFile(
+                    {
+                      root: taskOutputRoot,
+                      transcriptPath: sessionTranscript,
+                      sessionId: message.session_id,
+                      taskId: message.task_id,
+                    },
+                    path,
+                  ),
                   stop,
                   onChunk: (chunk) =>
                     emitProviderEvent({

@@ -16540,7 +16540,16 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         // The session opens in /workspace; a relative TMPDIR puts Claude's
         // task files under whichever cwd the CLI was launched in. Linux,
         // because Claude Code's macOS build ignores TMPDIR.
-        const harness = yield* makeWakeHarnessWithOptions({ environment: { TMPDIR: "../tmp" } });
+        const harness = yield* makeWakeHarnessWithOptions({
+          environment: { TMPDIR: "../tmp" },
+          transcriptPath: path.join(
+            root,
+            "claude",
+            "projects",
+            "project",
+            `${WAKE_NATIVE_SESSION}.jsonl`,
+          ),
+        });
         const now = yield* DateTime.now;
         const toolUseId = "toolu_foreground_bash";
         const taskId = "foreground-bash-task";

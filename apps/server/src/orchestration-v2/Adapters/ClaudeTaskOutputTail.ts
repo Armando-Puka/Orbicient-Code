@@ -8,7 +8,7 @@ import * as Path from "effect/Path";
  * The private Claude layout can change; failures omit live output and retain the final result. */
 
 const CLAUDE_TASK_OUTPUT_POLL_MS = 250;
-/** Bound discovery when Claude never writes the file. */
+/** Bound the wait when Claude never writes the file. */
 const MAX_LOCATE_ATTEMPTS = 40;
 /** Skip ahead of fast writers; only the tail is displayed. */
 const MAX_READ_BYTES = 256 * 1024;
@@ -34,34 +34,23 @@ export function claudeTaskOutputRoot(
   return path.resolve(cwd ?? ".", base, `claude-${uid}`);
 }
 
-const locate = Effect.fn("ClaudeTaskOutputTail.locate")(function* (input: {
-  readonly root: string;
-  readonly sessionId: string;
-  readonly taskId: string;
-}) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const projects = yield* fileSystem.readDirectory(input.root).pipe(Effect.orElseSucceed(() => []));
-  for (const project of projects) {
-    const candidate = path.join(
-      input.root,
-      project,
-      input.sessionId,
-      "tasks",
-      `${input.taskId}.output`,
-    );
-    if (yield* fileSystem.exists(candidate).pipe(Effect.orElseSucceed(() => false))) {
-      return Option.some(candidate);
-    }
-  }
-  return Option.none<string>();
-});
+/** A task's output file: under the temp root, in the folder Claude names like the session transcript's project folder. */
+export function claudeTaskOutputFile(
+  input: {
+    readonly root: string;
+    readonly transcriptPath: string;
+    readonly sessionId: string;
+    readonly taskId: string;
+  },
+  path: Path.Path,
+): string {
+  const projectFolder = path.basename(path.dirname(input.transcriptPath));
+  return path.join(input.root, projectFolder, input.sessionId, "tasks", `${input.taskId}.output`);
+}
 
 /** Complete stop on tool result or turn end, then await the effect; it performs a final read before returning. */
 export const tailClaudeTaskOutput = Effect.fn("ClaudeTaskOutputTail.tail")(function* (input: {
-  readonly root: string;
-  readonly sessionId: string;
-  readonly taskId: string;
+  readonly file: string;
   readonly stop: Deferred.Deferred<void>;
   readonly onChunk: (chunk: string) => Effect.Effect<void>;
 }) {
@@ -73,13 +62,12 @@ export const tailClaudeTaskOutput = Effect.fn("ClaudeTaskOutputTail.tail")(funct
       orElse: () => Effect.succeed(false),
     }),
   );
-  let file = Option.none<string>();
-  for (let attempt = 0; Option.isNone(file); attempt += 1) {
-    file = yield* locate(input);
-    if (Option.isSome(file)) break;
-    if (attempt + 1 >= MAX_LOCATE_ATTEMPTS || (yield* pause)) return;
+  const filePath = input.file;
+  let attempts = 0;
+  while (!(yield* fileSystem.exists(filePath).pipe(Effect.orElseSucceed(() => false)))) {
+    attempts += 1;
+    if (attempts >= MAX_LOCATE_ATTEMPTS || (yield* pause)) return;
   }
-  const filePath = file.value;
   let decoder = new TextDecoder("utf-8", { fatal: false });
   let offset = 0;
   let last = yield* Deferred.isDone(input.stop);
