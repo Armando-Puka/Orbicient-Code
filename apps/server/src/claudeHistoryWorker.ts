@@ -17,13 +17,14 @@ export type ClaudeTranscriptState = "conversation" | "empty" | "missing";
 /** Whether Claude can resume a session: its transcript holds a conversation, only bookkeeping, or nothing. */
 export async function readClaudeTranscriptState(
   sessionId: string,
-  dir: string | undefined,
+  dir: string,
 ): Promise<ClaudeTranscriptState> {
-  const where = dir === undefined ? {} : { dir };
-  const messages = await getSessionMessages(sessionId, { ...where, limit: 1 });
+  // Without a project folder Claude's SDK searches every project, so the session counts as missing.
+  if (dir.length === 0) return "missing";
+  const messages = await getSessionMessages(sessionId, { dir, limit: 1 });
   if (messages.length > 0) return "conversation";
   // A transcript that never saved a message still yields a summary from its last prompt.
-  const info = await getSessionInfo(sessionId, where);
+  const info = await getSessionInfo(sessionId, { dir });
   return info === undefined ? "missing" : "empty";
 }
 
@@ -38,7 +39,7 @@ export async function runClaudeHistoryWorker(
     method === "getSessionMessages"
       ? await getSessionMessages(sessionId, options)
       : method === "transcriptState"
-        ? await readClaudeTranscriptState(sessionId, options.dir)
+        ? await readClaudeTranscriptState(sessionId, options.dir ?? "")
         : method === "forkSession"
           ? await forkSession(sessionId, options).then(async (forked) => {
               const headMessageId = await getSessionMessages(forked.sessionId, options)

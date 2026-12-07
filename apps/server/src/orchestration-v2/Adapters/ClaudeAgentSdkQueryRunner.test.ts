@@ -93,10 +93,10 @@ it.effect("tells whether a session can resume, under the instance's own CLAUDE_C
         Effect.sync(() => inProcessReads.forEach((spy) => spy.mockRestore())),
       );
       const runner = yield* ClaudeAgentSdkQueryRunner;
-      const stateUnder = (configDir: string) =>
+      const stateUnder = (configDir: string, dir = "/repo") =>
         runner.transcriptState({
           sessionId: FORK_SESSION_ID,
-          dir: "/repo",
+          dir,
           environment: { ...process.env, CLAUDE_CONFIG_DIR: configDir },
         });
 
@@ -120,6 +120,8 @@ it.effect("tells whether a session can resume, under the instance's own CLAUDE_C
       assert.equal(yield* stateUnder(withConversation), "conversation");
       assert.equal(yield* stateUnder(neverSaved), "empty");
       assert.equal(yield* stateUnder(missing), "missing");
+      // Without a project folder the SDK would search every project, so nothing is asked.
+      assert.equal(yield* stateUnder(withConversation, ""), "missing");
       assert.isTrue(inProcessReads.every((spy) => spy.mock.calls.length === 0));
     }).pipe(Effect.provide(forkRunnerLayer)),
   ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
