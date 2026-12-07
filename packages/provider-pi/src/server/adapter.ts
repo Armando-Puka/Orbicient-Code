@@ -3049,90 +3049,6 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
         return readable ? { entries, leafId } : null;
       });
 
-      const historicalSessionFiles = Effect.fnUntraced(function* (sessionFile: string) {
-        const dir = path.dirname(sessionFile);
-        const siblings = yield* fileSystem
-          .readDirectoryEntries(dir)
-          .pipe(Effect.orElseSucceed(() => []));
-        return siblings
-          .filter((entry) => entry.type === "File" && entry.name.endsWith(".jsonl"))
-          .map((entry) => path.join(dir, entry.name))
-          .sort()
-          .reverse();
-      });
-
-      // Old records hold entry IDs without a session file. Recover only when both
-      // timestamped user entries are on the same branch in a sibling session.
-      const findHistoricalForkSession = Effect.fnUntraced(function* (
-        currentFile: string,
-        boundary: Extract<PiForkBoundary, { type: "entry" }>,
-      ) {
-        const targetId = piTurnEntryId(boundary.target);
-        const startedAt = boundary.target?.startedAt;
-        const completedAt = boundary.target?.completedAt;
-        const boundaryEnd = boundary.turn.completedAt;
-        if (
-          targetId === undefined ||
-          startedAt == null ||
-          completedAt == null ||
-          boundaryEnd === null
-        ) {
-          return undefined;
-        }
-        const from = DateTime.toEpochMillis(startedAt);
-        const between = DateTime.toEpochMillis(completedAt);
-        const to = DateTime.toEpochMillis(boundaryEnd);
-        const files = yield* historicalSessionFiles(currentFile);
-        for (const file of files) {
-          if (file === currentFile) continue;
-          const listing = yield* readSessionFile(file);
-          if (
-            listing !== null &&
-            piUserEntryInWindow(listing.entries.get(targetId), from, between) &&
-            piUserEntryInWindow(listing.entries.get(boundary.entryId), between, to) &&
-            walkPiBranch(listing.entries, listing.leafId, boundary.entryId)?.reachedStop === true &&
-            walkPiBranch(listing.entries, boundary.entryId, targetId)?.reachedStop === true
-          ) {
-            return file;
-          }
-        }
-        return undefined;
-      });
-
-      const findHistoricalCheckpointSession = Effect.fnUntraced(function* (
-        boundaryFile: string,
-        targetId: string,
-        earliestPromptAt: DateTime.Utc,
-        completedAt: DateTime.Utc,
-      ) {
-        const from = DateTime.toEpochMillis(earliestPromptAt);
-        const to = DateTime.toEpochMillis(completedAt);
-        let match: PiHistoricalCheckpoint | undefined;
-        for (const file of yield* historicalSessionFiles(boundaryFile)) {
-          if (file === boundaryFile) continue;
-          const listing = yield* readSessionFile(file);
-          if (listing === null || !piUserEntryInWindow(listing.entries.get(targetId), from, to))
-            continue;
-          const retained = piRetainedCheckpoint(listing, targetId, to);
-          if (retained === undefined) continue;
-          if (
-            match !== undefined &&
-            !piSameHistory(listing, retained.headId, match.listing, match.retained.headId)
-          ) {
-            return yield* protocolError(
-              "Pi rollback found conflicting histories for the checkpoint",
-            );
-          }
-          if (
-            match === undefined ||
-            (match.retained.forkEntryId !== undefined && retained.forkEntryId === undefined)
-          ) {
-            match = { file, listing, retained };
-          }
-        }
-        return match;
-      });
-
       const sessionFileInCwd = Effect.fnUntraced(function* (
         sessionFile: string,
         providerThreadCreatedAt: DateTime.Utc,
@@ -4049,7 +3965,6 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                       : firstBoundary.turn.nativeThreadRef?.nativeId;
                   let boundary = firstBoundary;
                   let sourceFile = targetFile ?? boundaryFile;
-                  let recoveredLegacySource: PiHistoricalCheckpoint | undefined;
                   const readEntries = request({ type: "get_entries" });
                   const readCurrentEntries = yield* Effect.cached(readEntries);
                   const targetId = piTurnEntryId(target);
@@ -4083,21 +3998,6 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                       boundary = piForkBoundary({ ...rollbackInput, sessionFile: targetFile });
                     }
                   }
-                  if (
-                    sourceFile == null &&
-                    currentFile != null &&
-                    boundary.type === "entry" &&
-                    piTurnEntryId(boundary.target) !== undefined &&
-                    boundary.target?.startedAt != null &&
-                    boundary.target.completedAt !== null &&
-                    boundary.turn.completedAt !== null
-                  ) {
-                    // The persisted file avoids sending the whole tree over RPC before forking.
-                    const live = yield* readSessionFile(path.resolve(cwd, currentFile));
-                    if (live !== null && !live.entries.has(boundary.entryId)) {
-                      sourceFile = yield* findHistoricalForkSession(currentFile, boundary);
-                    }
-                  }
                   const candidateFile = sourceFile ?? currentFile;
                   if (
                     targetFile === undefined &&
@@ -4122,21 +4022,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                           true
                         : !listing.entries.has(boundaryId))
                     ) {
-                      const previousTurn = rollbackInput.providerThreadTurns
-                        .filter((turn) => turn.ordinal < target.ordinal)
-                        .sort((a, b) => b.ordinal - a.ordinal)[0];
-                      const earliestPromptAt =
-                        previousTurn?.completedAt ?? rollbackInput.providerThread.createdAt;
-                      recoveredLegacySource = yield* findHistoricalCheckpointSession(
-                        resolvedCandidate,
-                        targetId,
-                        DateTime.min(earliestPromptAt, target.startedAt),
-                        target.completedAt,
-                      );
-                      if (recoveredLegacySource === undefined)
-                        return yield* protocolError("Pi rollback entry was not found in a session");
-                      sourceFile = recoveredLegacySource.file;
-                      boundary = { type: "nothing" };
+                      return yield* protocolError("Pi rollback entry was not found in a session");
                     } else if (
                       boundaryId !== undefined &&
                       (boundaryId === targetId ||
@@ -4185,41 +4071,12 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                     });
                   const verifySource =
                     leftTargetFile || (boundary.type === "nothing" && switchedTo !== undefined);
-                  if (
-                    boundary.type === "nothing" &&
-                    !verifySource &&
-                    recoveredLegacySource === undefined
-                  ) {
+                  if (boundary.type === "nothing" && !verifySource) {
                     return piThreadSnapshot(state.providerThread);
                   }
                   let forkEntryId: string | undefined;
                   let sourceEntries = switchedTo === undefined ? readCurrentEntries : readEntries;
-                  if (recoveredLegacySource !== undefined) {
-                    const listing = piSessionListing(yield* sourceEntries);
-                    const completedAt = target?.completedAt;
-                    const retained =
-                      listing !== null && targetId !== undefined
-                        ? piRetainedCheckpoint(
-                            listing,
-                            targetId,
-                            completedAt == null ? undefined : DateTime.toEpochMillis(completedAt),
-                          )
-                        : undefined;
-                    if (
-                      listing === null ||
-                      retained === undefined ||
-                      !piSameHistory(
-                        listing,
-                        retained.headId,
-                        recoveredLegacySource.listing,
-                        recoveredLegacySource.retained.headId,
-                      )
-                    )
-                      return yield* protocolError(
-                        "Pi rollback could not verify the retained session head",
-                      );
-                    forkEntryId = retained.forkEntryId;
-                  } else if (verifySource) {
+                  if (verifySource) {
                     const data = yield* sourceEntries;
                     sourceEntries = Effect.succeed(data);
                     const listing = piSessionListing(data);
@@ -4295,23 +4152,6 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                     Effect.orElseSucceed(() => undefined),
                   );
                   const leafId = recordString(entriesData, "leafId") ?? null;
-                  if (recoveredLegacySource !== undefined) {
-                    const listing = piSessionListing(entriesData);
-                    if (
-                      listing === null ||
-                      !piSameHistory(
-                        listing,
-                        leafId,
-                        recoveredLegacySource.listing,
-                        recoveredLegacySource.retained.headId,
-                      )
-                    ) {
-                      threadState = null;
-                      return yield* protocolError(
-                        "Pi rollback could not verify the retained session head",
-                      );
-                    }
-                  }
                   // RPC responses bypass the pump; drain prior native events before replacing their binding.
                   const queued = yield* Queue.offer(connection.events, {
                     type: "t3.rollback_barrier",
@@ -4402,27 +4242,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
             const boundaryFile =
               boundary.type === "nothing" ? undefined : boundary.turn.nativeThreadRef?.nativeId;
             const sourceFile = targetFile ?? boundaryFile ?? currentFile;
-            const nativeId = yield* forkSessionIntoCwd(sourceFile, boundary, source.createdAt).pipe(
-              Effect.catchTags({
-                PiRpcError: (error) => {
-                  if (
-                    boundary.type !== "entry" ||
-                    boundaryFile != null ||
-                    error.operation !== "fork" ||
-                    error.detail !== "Invalid entry ID for forking"
-                  ) {
-                    return Effect.fail(error);
-                  }
-                  return findHistoricalForkSession(currentFile, boundary).pipe(
-                    Effect.flatMap((file) =>
-                      file === undefined
-                        ? Effect.fail(error)
-                        : forkSessionIntoCwd(file, boundary, source.createdAt),
-                    ),
-                  );
-                },
-              }),
-            );
+            const nativeId = yield* forkSessionIntoCwd(sourceFile, boundary, source.createdAt);
             const now = yield* DateTime.now;
             return yield* registerThread(
               {
@@ -4481,7 +4301,6 @@ const decodeSessionLine = Schema.decodeUnknownOption(Schema.fromJsonString(Schem
 interface PiSessionEntry {
   readonly parentId: string | null;
   readonly isUserMessage: boolean;
-  readonly isLabel: boolean;
   /** Pi's `timestamp` as epoch milliseconds; null when missing or unparsable. */
   readonly timestamp: number | null;
 }
@@ -4522,22 +4341,12 @@ function readPiSessionEntry(entry: unknown): [string, PiSessionEntry] | null {
       isUserMessage:
         recordField(entry, "type") === "message" &&
         recordString(recordField(entry, "message"), "role") === "user",
-      isLabel: recordField(entry, "type") === "label",
       timestamp:
         timestamp === undefined
           ? null
           : Option.getOrNull(Option.map(DateTime.make(timestamp), DateTime.toEpochMillis)),
     },
   ];
-}
-
-function piUserEntryInWindow(entry: PiSessionEntry | undefined, from: number, to: number): boolean {
-  return (
-    entry?.isUserMessage === true &&
-    entry.timestamp !== null &&
-    entry.timestamp >= from &&
-    entry.timestamp <= to
-  );
 }
 
 function piTurnEntryId(turn: OrchestrationV2ProviderTurn | null | undefined): string | undefined {
@@ -4566,65 +4375,6 @@ function walkPiBranch(
     current = entry.parentId;
   }
   return { entryCount: visited.size, userEntryIds, reachedStop: current === stopAt };
-}
-
-interface PiRetainedCheckpoint {
-  readonly headId: string;
-  readonly forkEntryId?: string;
-}
-
-interface PiHistoricalCheckpoint {
-  readonly file: string;
-  readonly listing: PiSessionListing;
-  readonly retained: PiRetainedCheckpoint;
-}
-
-function piRetainedCheckpoint(
-  listing: PiSessionListing,
-  targetId: string,
-  completedAt: number | undefined,
-): PiRetainedCheckpoint | undefined {
-  const walk = walkPiBranch(listing.entries, listing.leafId, targetId);
-  if (listing.leafId === null || walk?.reachedStop !== true || !listing.entries.has(targetId))
-    return undefined;
-  // An extension can leave later prompts in the source. Keep steers within the retained turn.
-  for (const id of [...walk.userEntryIds].reverse()) {
-    const entry = listing.entries.get(id);
-    if (entry?.timestamp == null || completedAt === undefined) return undefined;
-    if (entry.timestamp >= completedAt)
-      return entry.parentId === null ? undefined : { headId: entry.parentId, forkEntryId: id };
-  }
-  return { headId: listing.leafId };
-}
-
-// Pi's fork drops label entries from the copied path and re-adds them with new ids at the leaf.
-function piSameHistory(
-  a: PiSessionListing,
-  aHead: string | null,
-  b: PiSessionListing,
-  bHead: string | null,
-): boolean {
-  const aPath = piContentPath(a, aHead);
-  const bPath = piContentPath(b, bHead);
-  return (
-    aPath !== null &&
-    bPath !== null &&
-    aPath.length === bPath.length &&
-    aPath.every((id, index) => id === bPath[index])
-  );
-}
-
-function piContentPath(listing: PiSessionListing, headId: string | null): Array<string> | null {
-  const path: Array<string> = [];
-  const visited = new Set<string>();
-  for (let id = headId; id !== null;) {
-    const entry = listing.entries.get(id);
-    if (entry === undefined || visited.has(id)) return null;
-    visited.add(id);
-    if (!entry.isLabel) path.push(id);
-    id = entry.parentId;
-  }
-  return path;
 }
 
 type PiForkBoundary =

@@ -74,7 +74,7 @@ it.effect.each([
   "handoff prompt left in the source",
   "a checkpoint recorded before upgrading, followed by a session switch",
   "switch timed out after attaching",
-] as const)("restores exactly the retained Pi history for %s", (scenario) =>
+] as const)("rolls back Pi history for %s", (scenario) =>
   Effect.gen(function* () {
     const repro =
       scenario === "a checkpoint recorded before upgrading, followed by a session switch";
@@ -258,13 +258,11 @@ it.effect.each([
       assert.deepEqual(sessionRequests, [{ type: "switch_session", file: oldFile }]);
       return;
     }
-    if (repro) {
-      const restored = yield* rollback.pipe(Effect.result);
-      assert.equal(restored._tag, "Success");
-      assert.deepEqual(
-        sessions.get(liveFile)?.map(({ id }) => id),
-        ["u1", "a1", "u2", "steer", "a2"],
-      );
+    // Turns recorded without their session file are never searched for in sibling sessions.
+    if (repro || scenario === "legacy turns") {
+      const refused = yield* rollback.pipe(Effect.result);
+      assert.equal(refused._tag, "Failure");
+      assert.deepEqual(sessionRequests, []);
       return;
     }
     const restored = yield* rollback;
