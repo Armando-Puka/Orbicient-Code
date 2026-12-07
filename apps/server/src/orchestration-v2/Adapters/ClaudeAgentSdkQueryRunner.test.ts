@@ -127,6 +127,87 @@ it.effect("tells whether a session can resume, under the instance's own CLAUDE_C
   ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
 
+it.effect("skips subagent lookups when the thread has no project folder", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      // Without a project folder the SDK would search every project.
+      const inProcessRead = vi.spyOn(ClaudeSdk, "getSubagentMessages").mockResolvedValue([]);
+      yield* Effect.addFinalizer(() => Effect.sync(() => inProcessRead.mockRestore()));
+      const runner = yield* ClaudeAgentSdkQueryRunner;
+      const lookup = {
+        sessionId: FORK_SESSION_ID,
+        agentId: "task-a",
+        dir: null,
+        environment: process.env,
+        threadId: ThreadId.make("thread-subagent-no-dir"),
+        providerSessionId: ProviderSessionId.make("session-subagent-no-dir"),
+      };
+
+      assert.isNull(yield* runner.subagentModel(lookup));
+      assert.isNull(yield* runner.subagentLaunchToolUseId(lookup));
+      assert.equal(inProcessRead.mock.calls.length, 0);
+    }).pipe(Effect.provide(forkRunnerLayer)),
+  ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
+it.effect("reads a subagent's model under the instance's own CLAUDE_CONFIG_DIR", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const inProcessRead = vi.spyOn(ClaudeSdk, "getSubagentMessages").mockResolvedValue([]);
+      yield* Effect.addFinalizer(() => Effect.sync(() => inProcessRead.mockRestore()));
+      const configDir = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-claude-subagent-config-",
+      });
+      const projectDir = yield* writeClaudeSession(configDir);
+      const subagentsDir = path.join(projectDir, FORK_SESSION_ID, "subagents");
+      yield* fileSystem.makeDirectory(subagentsDir, { recursive: true });
+      yield* fileSystem.writeFileString(
+        path.join(subagentsDir, "agent-task-a.jsonl"),
+        [
+          {
+            ...sessionEntry("bbbbbbbb-0000-4000-8000-000000000001", null, {
+              role: "user",
+              content: "Check one thing.",
+            }),
+            isSidechain: true,
+            agentId: "task-a",
+          },
+          {
+            ...sessionEntry(
+              "bbbbbbbb-0000-4000-8000-000000000002",
+              "bbbbbbbb-0000-4000-8000-000000000001",
+              {
+                role: "assistant",
+                model: "claude-haiku-5-5",
+                content: [{ type: "text", text: "OK" }],
+              },
+            ),
+            isSidechain: true,
+            agentId: "task-a",
+          },
+        ]
+          .map((line) => JSON.stringify(line))
+          .join("\n"),
+      );
+      const runner = yield* ClaudeAgentSdkQueryRunner;
+
+      const model = yield* runner.subagentModel({
+        sessionId: FORK_SESSION_ID,
+        agentId: "task-a",
+        dir: "/repo",
+        environment: { ...process.env, CLAUDE_CONFIG_DIR: configDir },
+        threadId: ThreadId.make("thread-subagent-config-dir"),
+        providerSessionId: ProviderSessionId.make("session-subagent-config-dir"),
+      });
+
+      assert.equal(model, "claude-haiku-5-5");
+      assert.equal(inProcessRead.mock.calls.length, 0);
+    }).pipe(Effect.provide(forkRunnerLayer)),
+  ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
 it.effect("forks a session stored under the instance's own CLAUDE_CONFIG_DIR", () =>
   Effect.scoped(
     Effect.gen(function* () {
