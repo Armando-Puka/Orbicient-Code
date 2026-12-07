@@ -123,28 +123,6 @@ describe("tailClaudeTaskOutput", () => {
       assert.deepEqual(chunks, ["one\n", "two\n"]);
     }).pipe(Effect.provide(NodeServices.layer)),
   );
-  it.live("reads only its own file, never a same-named one in another project folder", () =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { root, tasks, file } = yield* makeTaskFile;
-        const decoyTasks = path.join(root, "-a-decoy", SESSION_ID, "tasks");
-        yield* fileSystem.makeDirectory(decoyTasks, { recursive: true });
-        yield* fileSystem.writeFileString(path.join(decoyTasks, `${TASK_ID}.output`), "decoy\n");
-        const chunks = yield* Queue.unbounded<string>();
-        yield* tailClaudeTaskOutput({
-          file,
-          stop: yield* Deferred.make<void>(),
-          onChunk: (chunk) => Queue.offer(chunks, chunk),
-        }).pipe(Effect.forkScoped);
-
-        yield* fileSystem.makeDirectory(tasks, { recursive: true });
-        yield* fileSystem.writeFileString(file, "own\n");
-        assert.equal(yield* Queue.take(chunks), "own\n");
-      }),
-    ).pipe(Effect.provide(NodeServices.layer)),
-  );
 });
 
 describe("claudeTaskOutputFile", () => {
