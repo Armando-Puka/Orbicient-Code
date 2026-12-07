@@ -488,6 +488,34 @@ function makeClaudeSessionForkFrame(
   };
 }
 
+/** The project folder replays file their sessions under, in the transcript path and Claude's temp root alike. */
+const CLAUDE_REPLAY_PROJECT_FOLDER = "replay-project";
+
+/** Like Claude, every prompt fires the prompt-submit hook with the session's transcript path. */
+const submitReplayPrompt = (
+  options: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions,
+  sessionId: string,
+): Effect.Effect<void> => {
+  const hooks = (options.hooks?.UserPromptSubmit ?? []).flatMap((matcher) => matcher.hooks);
+  return Effect.promise(() =>
+    Promise.all(
+      hooks.map((hook) =>
+        hook(
+          {
+            hook_event_name: "UserPromptSubmit",
+            prompt: "",
+            session_id: sessionId,
+            transcript_path: `/claude-replay/projects/${CLAUDE_REPLAY_PROJECT_FOLDER}/${sessionId}.jsonl`,
+            cwd: options.cwd ?? "/",
+          },
+          undefined,
+          { signal: new AbortController().signal },
+        ),
+      ),
+    ),
+  ).pipe(Effect.asVoid);
+};
+
 function makeReplayQueryRunner(
   transcript: ClaudeAgentSdkReplayTranscript,
   replayOptions: { readonly replayGate?: ProviderReplayGate } = {},
@@ -816,7 +844,9 @@ function makeReplayQueryRunner(
         offer: (message) =>
           replayEffect(() => {
             assertNextOutboundFrame(makeClaudePromptOfferFrame(message));
-          }),
+          }).pipe(
+            Effect.andThen(submitReplayPrompt(input.options, nativeSessionIdFor(transcript))),
+          ),
         setModel: (model) =>
           replayEffect(() => {
             assertNextOutboundFrame({
@@ -950,6 +980,7 @@ function replayQueryRunnerService(
     forkSession: (input) => replay(() => queryRunner.forkSession(input)),
     subagentLaunchToolUseId: (input) => replay(() => queryRunner.subagentLaunchToolUseId(input)),
     subagentModel: () => Effect.succeed(null),
+    transcriptState: () => Effect.succeed("missing"),
     assertComplete: replay(() => queryRunner.assertComplete()),
   });
 }
@@ -1020,7 +1051,7 @@ const writeReplayTaskOutputFiles = Effect.fn("ClaudeReplay.writeTaskOutputFiles"
     if (root === undefined || output === undefined || typeof frame.session_id !== "string") {
       continue;
     }
-    const tasks = path.join(root, "replay-project", frame.session_id, "tasks");
+    const tasks = path.join(root, CLAUDE_REPLAY_PROJECT_FOLDER, frame.session_id, "tasks");
     yield* fileSystem.makeDirectory(tasks, { recursive: true });
     yield* fileSystem.writeFileString(path.join(tasks, `${String(frame.task_id)}.output`), output);
   }

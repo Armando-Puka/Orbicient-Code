@@ -3260,7 +3260,7 @@ describe("PiAdapterV2", () => {
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
-  it.effect("recovers a historical Pi fork recorded before turns stored the session file", () =>
+  it.effect("fails a historical Pi fork instead of reading sibling sessions", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const dir = yield* fs.makeTempDirectoryScoped();
@@ -3297,24 +3297,26 @@ describe("PiAdapterV2", () => {
         completedAt: 145,
       });
       if (target === undefined || boundary === undefined) throw new Error("missing fork turns");
-      const forked = yield* runtime.forkThread({
-        sourceProviderThread: {
-          ...source,
-          nativeThreadRef: { driver: PI_PROVIDER, nativeId: currentFile, strength: "strong" },
-        },
-        sourceProviderTurns: [
-          target,
-          {
-            ...boundary,
-            nativeTurnRef: { driver: PI_PROVIDER, nativeId: "u2", strength: "strong" },
+      const exit = yield* runtime
+        .forkThread({
+          sourceProviderThread: {
+            ...source,
+            nativeThreadRef: { driver: PI_PROVIDER, nativeId: currentFile, strength: "strong" },
           },
-        ],
-        providerTurnId: target.id,
-        targetThreadId: ThreadId.make("fork-target"),
-      });
+          sourceProviderTurns: [
+            target,
+            {
+              ...boundary,
+              nativeTurnRef: { driver: PI_PROVIDER, nativeId: "u2", strength: "strong" },
+            },
+          ],
+          providerTurnId: target.id,
+          targetThreadId: ThreadId.make("fork-target"),
+        })
+        .pipe(Effect.exit);
+      assert.isTrue(Exit.isFailure(exit));
       const args = forkFake.lastSpawn().args;
-      assert.equal(args[args.indexOf("--fork") + 1], oldFile);
-      assert.equal(forked.nativeThreadRef?.nativeId, forkFile);
+      assert.equal(args[args.indexOf("--fork") + 1], currentFile);
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
@@ -4609,7 +4611,7 @@ describe("PiAdapterV2", () => {
     "captured boundary on a sibling branch",
     "dangling checkpoint parent",
     "different branch attached after recovery",
-  ] as const)("restores a legacy checkpoint after a %s", (scenario) =>
+  ] as const)("rolls back a legacy checkpoint after a %s", (scenario) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const dir = yield* fs.makeTempDirectoryScoped();
@@ -4753,34 +4755,18 @@ describe("PiAdapterV2", () => {
           if (request.type === "fork") return [{ type: request.type, value: request.entryId }];
           return [];
         });
-      if (conflicting || changedBranch) {
+      // Only the current session file is read; a checkpoint held only by another file is refused.
+      if (!sibling) {
         assert.equal((yield* rewind.pipe(Effect.result))._tag, "Failure");
-        assert.deepEqual(
-          requests(),
-          changedBranch ? [{ type: "switch_session", value: original }] : [],
-        );
+        assert.deepEqual(requests(), []);
         return;
       }
-      const expected = retry || sibling ? priorFork : original;
-      const assertRestored = ({ providerThread: restored }: Effect.Success<typeof rewind>) => {
-        assert.equal(restored.nativeThreadRef?.nativeId, expected);
-        assert.equal(restored.nativeConversationHeadRef?.nativeId, labelled ? "label-copy" : "a1b");
-        assert.equal(liveFile, expected);
-        assert.deepEqual(
-          sessions.get(liveFile)?.filter(({ type }) => type !== "label"),
-          retained,
-        );
-      };
-      const expectedRequests = [
-        ...(sibling ? [] : [{ type: "switch_session", value: original }]),
-        ...(retry || sibling ? [{ type: "fork", value: sibling ? "u3" : "discarded" }] : []),
-      ];
-      assertRestored(yield* rewind);
-      assert.deepEqual(requests(), expectedRequests);
-      if (retry) {
-        assertRestored(yield* rewind);
-        assert.deepEqual(requests(), expectedRequests);
-      }
+      const { providerThread: restored } = yield* rewind;
+      assert.equal(restored.nativeThreadRef?.nativeId, priorFork);
+      assert.equal(restored.nativeConversationHeadRef?.nativeId, "a1b");
+      assert.equal(liveFile, priorFork);
+      assert.deepEqual(sessions.get(liveFile), retained);
+      assert.deepEqual(requests(), [{ type: "fork", value: "u3" }]);
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 

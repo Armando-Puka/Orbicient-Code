@@ -353,18 +353,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   },
   // Sessions Orbicient launched (D10b, D38): read by that session's id, nothing else of Claude's.
   {
-    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
-    category: "other-app-folders",
-    pattern: /^\s*configDir \?\? path\.join\(yield\* HostProcess\.HomeDirectory, "\.claude"\),$/,
-    reason: "D10b: the subagent transcripts of a session Orbicient launched, found by its id",
-  },
-  {
-    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
-    category: "other-app-folders",
-    pattern: /^\s*: path\.join\(yield\* HostProcess\.HomeDirectory, "\.claude"\),$/,
-    reason: "D10b: the transcript of a session Orbicient launched, found by its id",
-  },
-  {
     path: "apps/server/src/orchestration-v2/workflowFileRead.ts",
     category: "other-app-folders",
     pattern: /NodePath\.join\(home, "\.claude"\), "projects"\);$/,
@@ -376,14 +364,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "other-app-folders",
     pattern: /^\s*: yield\* resolveClaudeHomePath\(\{ homePath: "" \}\);$/,
     reason: "D38: the task list of a session Orbicient launched, read by its id",
-  },
-  {
-    path: "packages/provider-acp-registry/src/server/kimiAcp.ts",
-    category: "other-app-folders",
-    pattern:
-      /^\s*configuredHome \|\| path\.join\(yield\* HostProcess\.HomeDirectory, "\.kimi-code"\),$/,
-    reason:
-      "tails the wire.jsonl of a session Orbicient launched, but lists Kimi's sessions folder to find it; the owner chose to fix that listing in a follow-up",
   },
   // Claude's and Codex's home paths, handed to them or compared, never opened.
   {
