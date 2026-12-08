@@ -10,7 +10,7 @@ import {
   type ServerSettings,
 } from "@t3tools/contracts";
 import * as Equal from "effect/Equal";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { createContext, type ComponentPropsWithoutRef, type ReactNode, useContext } from "react";
 
@@ -346,6 +346,7 @@ export function SettingsRow({
   children?: ReactNode;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const targetRef = useSettingsSearchTarget<HTMLDivElement>(rowProps.id);
   const primarySettingsAvailable = usePrimarySettingsAvailable();
   const context = useOptionalSettingsScope();
@@ -466,7 +467,7 @@ export function SettingsRow({
                 ? lackingPermissionMessage()
                 : context
                   ? gt`Reconnect the selected environment to change this setting.`
-                  : PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE,
+                  : messages(PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE),
             )
           : environmentWide && control
             ? inertControl(gt`Environment-wide setting. Select an environment to change it.`)
