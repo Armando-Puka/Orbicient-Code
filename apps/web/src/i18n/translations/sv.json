@@ -5853,16 +5853,6 @@
     " körs på en annan dator, och portvidarebefordring är inte tillgänglig för den just nu."
   ],
   "fe1dd442722d35a9": "Kunde inte läsa T3 Connect-länkens status.",
-  "1bd3d2043eeca3bf": "Kunde inte öppna lagringen för DPoP-nycklar.",
-  "2921b05cd53a6a10": "Kunde inte läsa DPoP-nyckeln.",
-  "5794512fbf5eb6cb": "Kunde inte skriva DPoP-nyckeln.",
-  "0ff7a0eced461faa": "Kunde inte generera DPoP-bevisnyckeln.",
-  "ff794e5813a2d13e": "Kunde inte exportera den privata DPoP-nyckeln.",
-  "b2f37d684858e49f": "Kunde inte exportera den publika DPoP-nyckeln.",
-  "eb2c6bd744940fda": "Den genererade publika DPoP-nyckeln är ogiltig.",
-  "a707480bc6b4d1ff": "Kunde inte importera den privata DPoP-nyckeln.",
-  "71ef516a6e88d519": "Kunde inte läsa in DPoP-bevisnyckeln.",
-  "3f9563182b529c14": "Kunde inte signera DPoP-beviset.",
   "ff1dd4ea3170126c": "Kunde inte kontrollera om reläklienten är tillgänglig.",
   "a70625f38285bc8f": [
     "T3 Code kan inte installera reläklienten automatiskt på ",
@@ -6364,28 +6354,6 @@
   "32fc3d65c651252d": "Bekräfta åtgärd",
   "ba27d9c3929e12cb": "Den här åtgärden kräver din bekräftelse.",
   "e74139c17fab1fa1": "Bekräfta",
-  "4e1e3ca19a39d805": ["Ny enhet inloggad på ", ["environmentLabel"]],
-  "2e884d1919abbaa9": [["device"], " anslöt via ", ["product"], ". Inte du? Granska den."],
-  "90cc5d5cf1ea1132": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " enhet"],
-        "other": [["count"], " enheter"]
-      }
-    ],
-    " anslöt via ",
-    ["product"],
-    ". Inte du? Granska dem."
-  ],
-  "941b1f45b9de79b4": "Granska",
-  "c9ae01efe6a2940b": ["En enhet vill ansluta till ", ["environmentLabel"]],
-  "ea9f59d3a7aa3392": [["device"], ". Godkänn bara om den visar koden ", ["code"], "."],
-  "24cb27df6ff1c9fc": "Godkänn",
-  "72291148e8383f9f": "Kunde inte godkänna enheten",
-  "1b724aa461039271": "Neka",
-  "2d761e289538592f": "Kunde inte neka enheten",
   "e1406cb6c1428090": "Välj ett giltigt datum och en giltig tid i framtiden.",
   "578d93cf12c118e9": "Ange en positiv varaktighet.",
   "a7e9f255bcf28417": "Schematyp",
@@ -8163,6 +8131,16 @@
   ],
   "536d19946cd9f550": "De nuvarande titlarna passar redan trådarna.",
   "086b6cef06dbbd41": "De titlarna passar redan sina trådar.",
+  "1bd3d2043eeca3bf": "Kunde inte öppna lagringen för DPoP-nycklar.",
+  "2921b05cd53a6a10": "Kunde inte läsa DPoP-nyckeln.",
+  "5794512fbf5eb6cb": "Kunde inte skriva DPoP-nyckeln.",
+  "0ff7a0eced461faa": "Kunde inte generera DPoP-bevisnyckeln.",
+  "ff794e5813a2d13e": "Kunde inte exportera den privata DPoP-nyckeln.",
+  "b2f37d684858e49f": "Kunde inte exportera den publika DPoP-nyckeln.",
+  "eb2c6bd744940fda": "Den genererade publika DPoP-nyckeln är ogiltig.",
+  "a707480bc6b4d1ff": "Kunde inte importera den privata DPoP-nyckeln.",
+  "71ef516a6e88d519": "Kunde inte läsa in DPoP-bevisnyckeln.",
+  "3f9563182b529c14": "Kunde inte signera DPoP-beviset.",
   "5bbacca51fb6de81": ["Kunde inte förbereda SSH-miljön: ", ["message"]],
   "7961921fa0027283": "SSH-miljön utfärdade ingen parkopplingsuppgift.",
   "5f186df546f1f73c": [
@@ -8697,6 +8675,7 @@
   "ff2be1207818c3c8": "Välj vad den får göra",
   "0c4ec0d50bf9f420": ["Godkänn ", ["level"]],
   "64a47e3d433dc74c": "Nekar…",
+  "1b724aa461039271": "Neka",
   "8083855caa76e0e9": "Agentinloggning",
   "1017e5f07acb58b8": "Stäng den här sidan och starta inloggningen igen från din agent.",
   "d630952bc31a3244": [
@@ -15173,38 +15152,6 @@
   "ee07cdc25d1562d0": "Uppdatera Codex",
   "c4e68ca143d1cb28": "Byt konto",
   "d356add77d113720": "Koppla från",
-  "a7c971fa72a5be93": "T3 Connect-enheter",
-  "9cadf972da80c2d7": ["Återkalla ", ["name"], "?"],
-  "495adccdce09ec07": "Kunde inte återkalla enheten",
-  "485d8d60c22f0aaa": [
-    "Väntar på godkännande ·",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "03bb02ededb84783": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Godkänn bara om enheten framför dig visar den här koden."
-  ],
-  "7c5eb60743d53f71": "Neka",
-  "4fc92c62a4361578": [
-    "Betrodd sedan",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "220872060b083701": "Ingen enhet har anslutit via T3 Connect än.",
   "4de11659532e840c": "Misslyckades",
   "1bd6cbce8aeaade3": "Inte kontrollerad",
   "7c40c7c6662797ee": "Urklipps-API:t är inte tillgängligt vid kopiering av anslutningsdiagnostiken.",
@@ -15259,8 +15206,6 @@
   "bcc6fe6a75afe4c6": "Enheter på ditt privata nätverk",
   "ceeec3aac269c31b": "Kan nås från var som helst",
   "318e47cb88f2b022": "Klienter på den här datorn",
-  "4e8cd5d0917d4178": "den här enheten",
-  "3285a72e3c54dfb1": "Okänd enhet",
   "b09a0f4fc8e2dfd5": "Det gick inte att uppdatera nätverksexponeringen.",
   "423906ca882e2e7a": "Kunde inte uppdatera nätverksåtkomsten",
   "b676c03278242d7b": "Det gick inte att konfigurera Tailscale HTTPS.",
@@ -15296,7 +15241,6 @@
     ["environment"],
     " från den här enheten?\nDet här glömmer dess parkoppling, autentiseringsuppgifter och cachade trådar här. Stäng av den i stället för att behålla den sparad."
   ],
-  "9601411b66e0e2a4": "Återkalla alla andra klienter?",
   "f9c7065f2fcf5c40": "Aktivera nätverksåtkomst",
   "22bc67cd349cb76e": "Det gick inte att uppdatera WSL-backenden.",
   "51ea846864fce77a": "Kunde inte ändra WSL-backenden",
@@ -17216,9 +17160,6 @@
   ],
   "e3f32bcf2e8f7f4e": "Logiska byte per åtgärd",
   "1f9cf5bf4b81c465": "Inbyggda räknare visar vilken process som läser eller skriver. De här räknarna på applikationsnivå identifierar kända T3-åtgärder så att processtoppar kan kopplas till specifika lagrings- och loggningsvägar.",
-  "e3349eb2353ee27c": "Godkännande för nya enheter är avstängt, så en återkallad enhet som är inloggad på ditt T3 Connect-konto kan ansluta igen på egen hand.",
-  "080160002915c666": "Kräv godkännande för nya enheter",
-  "73dd0f86f5363431": "Enheten måste godkännas här innan den kan ansluta igen.",
   "7df42b68a7c35187": ["Återansluter: ", ["error"]],
   "03c0131f9b8891fe": ["Anslutningen misslyckades: ", ["error"]],
   "217b8df0fc8e3f8c": "Urklipps-API:t är inte tillgängligt vid kopiering av MCP-URL:en.",
@@ -17292,8 +17233,6 @@
   "d7034d415686736e": "Publicera agentaktivitet till mobilklienter",
   "27a7289166eacd48": "Behåll webhook-begäranden i upp till 24 timmar medan miljön är offline och leverera dem sedan. Av: T3 Connect vidarebefordrar bara begäranden och lagrar ingenting.",
   "5f669fd5872b89f4": "Håll kvar webhook-begäranden medan miljön är offline",
-  "3d1d92c9a884cd2a": "Kräv godkännande för nya T3 Connect-enheter",
-  "3bcb3fc1a1c35db7": "Din session har inte behörighet att hantera åtkomst.",
   "02e1b594e2acb6ed": "T3 Connect",
   "74e07ef595e2da40": "Parkoppla den här anslutningen med både behörigheterna Visa relä och Hantera relä för att redigera de här inställningarna.",
   "381a8aa201ad37bb": "Klicka på ”Lägg till miljö” för att parkoppla en annan miljö, eller anslut en från T3 Connect.",
@@ -19782,7 +19721,6 @@
   "8e35418e7d8df684": "hanterad tunnel moln andra enheter fjärr tunnlar gräns t3 chat",
   "cbd886a9eb4918dc": "MCP-URL",
   "7d0153532b939385": "externa agenter chatgpt claude codex molnbaserad bot oauth server adress kopiera",
-  "837fdf5088c8882a": "t3 connect enheter godkänn neka lita på återkalla parkopplingskod säkerhet konto",
   "8ff171e5aaff7018": "Håll kvar webhooks i offlineläge",
   "60669bf712200346": "webhook automatiseringar offline kö brevlåda t3 connect",
   "2871d7ead7da3488": "mobil pushaviseringar liveaktiviteter live activities moln tunnel",

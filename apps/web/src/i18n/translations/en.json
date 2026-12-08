@@ -5784,16 +5784,6 @@
     " runs on another machine, and port forwarding isn't available for it right now."
   ],
   "fe1dd442722d35a9": "Could not read T3 Connect link state.",
-  "1bd3d2043eeca3bf": "Could not open DPoP key storage.",
-  "2921b05cd53a6a10": "Could not read DPoP key.",
-  "5794512fbf5eb6cb": "Could not write DPoP key.",
-  "0ff7a0eced461faa": "Could not generate DPoP proof key.",
-  "ff794e5813a2d13e": "Could not export DPoP private key.",
-  "b2f37d684858e49f": "Could not export DPoP public key.",
-  "eb2c6bd744940fda": "Generated DPoP public key is invalid.",
-  "a707480bc6b4d1ff": "Could not import DPoP private key.",
-  "71ef516a6e88d519": "Could not load DPoP proof key.",
-  "3f9563182b529c14": "Could not sign DPoP proof.",
   "ff1dd4ea3170126c": "Could not check relay client availability.",
   "a70625f38285bc8f": [
     "T3 Code cannot install the relay client automatically on ",
@@ -6295,28 +6285,6 @@
   "32fc3d65c651252d": "Confirm action",
   "ba27d9c3929e12cb": "This action requires your confirmation.",
   "e74139c17fab1fa1": "Confirm",
-  "4e1e3ca19a39d805": ["New device signed in to ", ["environmentLabel"]],
-  "2e884d1919abbaa9": [["device"], " connected through ", ["product"], ". Not you? Review it."],
-  "90cc5d5cf1ea1132": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " device"],
-        "other": [["count"], " devices"]
-      }
-    ],
-    " connected through ",
-    ["product"],
-    ". Not you? Review them."
-  ],
-  "941b1f45b9de79b4": "Review",
-  "c9ae01efe6a2940b": ["A device wants to connect to ", ["environmentLabel"]],
-  "ea9f59d3a7aa3392": [["device"], ". Approve only if it shows code ", ["code"], "."],
-  "24cb27df6ff1c9fc": "Approve",
-  "72291148e8383f9f": "Could not approve the device",
-  "1b724aa461039271": "Deny",
-  "2d761e289538592f": "Could not deny the device",
   "e1406cb6c1428090": "Choose a valid date and time in the future.",
   "578d93cf12c118e9": "Enter a positive duration.",
   "a7e9f255bcf28417": "Schedule type",
@@ -8071,6 +8039,16 @@
   ],
   "536d19946cd9f550": "The current titles already fit these threads.",
   "086b6cef06dbbd41": "Those titles already fit their threads.",
+  "1bd3d2043eeca3bf": "Could not open DPoP key storage.",
+  "2921b05cd53a6a10": "Could not read DPoP key.",
+  "5794512fbf5eb6cb": "Could not write DPoP key.",
+  "0ff7a0eced461faa": "Could not generate DPoP proof key.",
+  "ff794e5813a2d13e": "Could not export DPoP private key.",
+  "b2f37d684858e49f": "Could not export DPoP public key.",
+  "eb2c6bd744940fda": "Generated DPoP public key is invalid.",
+  "a707480bc6b4d1ff": "Could not import DPoP private key.",
+  "71ef516a6e88d519": "Could not load DPoP proof key.",
+  "3f9563182b529c14": "Could not sign DPoP proof.",
   "5bbacca51fb6de81": ["Could not prepare the SSH environment: ", ["message"]],
   "7961921fa0027283": "The SSH environment did not issue a pairing credential.",
   "5f186df546f1f73c": [
@@ -8602,6 +8580,7 @@
   "ff2be1207818c3c8": "Choose what it may do",
   "0c4ec0d50bf9f420": ["Approve ", ["level"]],
   "64a47e3d433dc74c": "Denying…",
+  "1b724aa461039271": "Deny",
   "8083855caa76e0e9": "Agent sign-in",
   "1017e5f07acb58b8": "Close this page and start the sign-in again from your agent.",
   "d630952bc31a3244": [
@@ -15061,38 +15040,6 @@
   "ee07cdc25d1562d0": "Update Codex",
   "c4e68ca143d1cb28": "Change account",
   "d356add77d113720": "Disconnect",
-  "a7c971fa72a5be93": "T3 Connect devices",
-  "9cadf972da80c2d7": ["Revoke ", ["name"], "?"],
-  "495adccdce09ec07": "Could not revoke the device",
-  "485d8d60c22f0aaa": [
-    "Waiting for approval ·",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "03bb02ededb84783": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Approve only if the device in front of you shows this code."
-  ],
-  "7c5eb60743d53f71": "Deny",
-  "4fc92c62a4361578": [
-    "Trusted since",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "220872060b083701": "No device has connected through T3 Connect yet.",
   "4de11659532e840c": "Failed",
   "1bd6cbce8aeaade3": "Not checked",
   "7c40c7c6662797ee": "Clipboard API is unavailable while copying connection diagnostics.",
@@ -15147,8 +15094,6 @@
   "bcc6fe6a75afe4c6": "Devices on your private network",
   "ceeec3aac269c31b": "Reachable from anywhere",
   "318e47cb88f2b022": "Clients on this machine",
-  "4e8cd5d0917d4178": "this device",
-  "3285a72e3c54dfb1": "Unknown device",
   "b09a0f4fc8e2dfd5": "Failed to update network exposure.",
   "423906ca882e2e7a": "Could not update network access",
   "b676c03278242d7b": "Failed to configure Tailscale HTTPS.",
@@ -15183,7 +15128,6 @@
     ["environment"],
     " from this device?\nThis forgets its pairing, credentials, and cached threads here. Switch it off instead to keep it saved."
   ],
-  "9601411b66e0e2a4": "Revoke all other clients?",
   "f9c7065f2fcf5c40": "Enable network access",
   "22bc67cd349cb76e": "Failed to update WSL backend.",
   "51ea846864fce77a": "Could not change WSL backend",
@@ -17108,9 +17052,6 @@
   ],
   "e3f32bcf2e8f7f4e": "Logical bytes by operation",
   "1f9cf5bf4b81c465": "Native counters identify which process is reading or writing. These application-level counters identify known T3 operations so process spikes can be correlated with specific persistence and logging paths.",
-  "e3349eb2353ee27c": "Approval for new devices is off, so a revoked device signed in to your T3 Connect account can connect again on its own.",
-  "080160002915c666": "Require approval for new devices",
-  "73dd0f86f5363431": "The device has to be approved here before it can connect again.",
   "7df42b68a7c35187": ["Reconnecting: ", ["error"]],
   "03c0131f9b8891fe": ["Connection failed: ", ["error"]],
   "217b8df0fc8e3f8c": "Clipboard API is unavailable while copying MCP URL.",
@@ -17181,8 +17122,6 @@
   "d7034d415686736e": "Publish agent activity to mobile clients",
   "27a7289166eacd48": "Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: T3 Connect only forwards requests and stores nothing.",
   "5f669fd5872b89f4": "Hold webhook requests while this environment is offline",
-  "3d1d92c9a884cd2a": "Require approval for new T3 Connect devices",
-  "3bcb3fc1a1c35db7": "Your session does not have permission to manage access.",
   "02e1b594e2acb6ed": "T3 Connect",
   "74e07ef595e2da40": "To edit these settings, pair this connection with both View relay and Manage relay permissions.",
   "381a8aa201ad37bb": "Click “Add environment” to pair another environment, or connect one from T3 Connect.",
@@ -19635,7 +19574,6 @@
   "8e35418e7d8df684": "managed tunnel cloud other devices remote tunnels limit t3 chat",
   "cbd886a9eb4918dc": "MCP URL",
   "7d0153532b939385": "outside agents chatgpt claude codex hosted bot oauth server address copy",
-  "837fdf5088c8882a": "t3 connect devices approve deny trust revoke pairing code security account",
   "8ff171e5aaff7018": "Hold webhooks while offline",
   "60669bf712200346": "webhook automations offline queue mailbox t3 connect",
   "2871d7ead7da3488": "mobile push notifications live activities cloud tunnel",

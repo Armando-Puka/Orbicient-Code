@@ -5898,16 +5898,6 @@
     " se ejecuta en otro equipo y el reenvío de puertos no está disponible para él ahora."
   ],
   "fe1dd442722d35a9": "No se pudo leer el estado del vínculo con T3 Connect.",
-  "1bd3d2043eeca3bf": "No se pudo abrir el almacenamiento de claves DPoP.",
-  "2921b05cd53a6a10": "No se pudo leer la clave DPoP.",
-  "5794512fbf5eb6cb": "No se pudo escribir la clave DPoP.",
-  "0ff7a0eced461faa": "No se pudo generar la clave de prueba DPoP.",
-  "ff794e5813a2d13e": "No se pudo exportar la clave privada DPoP.",
-  "b2f37d684858e49f": "No se pudo exportar la clave pública DPoP.",
-  "eb2c6bd744940fda": "La clave pública DPoP generada no es válida.",
-  "a707480bc6b4d1ff": "No se pudo importar la clave privada DPoP.",
-  "71ef516a6e88d519": "No se pudo cargar la clave de prueba DPoP.",
-  "3f9563182b529c14": "No se pudo firmar la prueba DPoP.",
   "ff1dd4ea3170126c": "No se pudo comprobar la disponibilidad del cliente del relay.",
   "a70625f38285bc8f": [
     "T3 Code no puede instalar automáticamente el cliente del relay en ",
@@ -6418,33 +6408,6 @@
   "32fc3d65c651252d": "Confirmar acción",
   "ba27d9c3929e12cb": "Esta acción requiere tu confirmación.",
   "e74139c17fab1fa1": "Confirmar",
-  "4e1e3ca19a39d805": ["Nuevo dispositivo conectado a ", ["environmentLabel"]],
-  "2e884d1919abbaa9": [
-    ["device"],
-    " se conectó a través de ",
-    ["product"],
-    ". ¿No fuiste tú? Revísalo."
-  ],
-  "90cc5d5cf1ea1132": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " dispositivo se conectó"],
-        "other": [["count"], " dispositivos se conectaron"]
-      }
-    ],
-    " a través de ",
-    ["product"],
-    ". ¿No fuiste tú? Revísalos."
-  ],
-  "941b1f45b9de79b4": "Revisar",
-  "c9ae01efe6a2940b": ["Un dispositivo quiere conectarse a ", ["environmentLabel"]],
-  "ea9f59d3a7aa3392": [["device"], ". Apruébalo solo si muestra el código ", ["code"], "."],
-  "24cb27df6ff1c9fc": "Aprobar",
-  "72291148e8383f9f": "No se pudo aprobar el dispositivo",
-  "1b724aa461039271": "Denegar",
-  "2d761e289538592f": "No se pudo denegar el dispositivo",
   "e1406cb6c1428090": "Elige una fecha y hora válidas en el futuro.",
   "578d93cf12c118e9": "Introduce una duración positiva.",
   "a7e9f255bcf28417": "Tipo de programación",
@@ -8215,6 +8178,16 @@
   ],
   "536d19946cd9f550": "Los títulos actuales ya encajan con estos hilos.",
   "086b6cef06dbbd41": "Esos títulos ya encajan con sus hilos.",
+  "1bd3d2043eeca3bf": "No se pudo abrir el almacenamiento de claves DPoP.",
+  "2921b05cd53a6a10": "No se pudo leer la clave DPoP.",
+  "5794512fbf5eb6cb": "No se pudo escribir la clave DPoP.",
+  "0ff7a0eced461faa": "No se pudo generar la clave de prueba DPoP.",
+  "ff794e5813a2d13e": "No se pudo exportar la clave privada DPoP.",
+  "b2f37d684858e49f": "No se pudo exportar la clave pública DPoP.",
+  "eb2c6bd744940fda": "La clave pública DPoP generada no es válida.",
+  "a707480bc6b4d1ff": "No se pudo importar la clave privada DPoP.",
+  "71ef516a6e88d519": "No se pudo cargar la clave de prueba DPoP.",
+  "3f9563182b529c14": "No se pudo firmar la prueba DPoP.",
   "5bbacca51fb6de81": ["No se pudo preparar el entorno SSH: ", ["message"]],
   "7961921fa0027283": "El entorno SSH no emitió una credencial de emparejamiento.",
   "5f186df546f1f73c": [
@@ -8739,6 +8712,7 @@
   "ff2be1207818c3c8": "Elige lo que puede hacer",
   "0c4ec0d50bf9f420": ["Aprobar ", ["level"]],
   "64a47e3d433dc74c": "Denegando…",
+  "1b724aa461039271": "Denegar",
   "8083855caa76e0e9": "Inicio de sesión del agente",
   "1017e5f07acb58b8": "Cierra esta página y vuelve a iniciar sesión desde tu agente.",
   "d630952bc31a3244": [
@@ -15228,38 +15202,6 @@
   "ee07cdc25d1562d0": "Actualizar Codex",
   "c4e68ca143d1cb28": "Cambiar de cuenta",
   "d356add77d113720": "Desconectar",
-  "a7c971fa72a5be93": "Dispositivos de T3 Connect",
-  "9cadf972da80c2d7": ["¿Revocar ", ["name"], "?"],
-  "495adccdce09ec07": "No se pudo revocar el dispositivo",
-  "485d8d60c22f0aaa": [
-    "Esperando aprobación ·",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "03bb02ededb84783": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Apruébalo solo si el dispositivo que tienes delante muestra este código."
-  ],
-  "7c5eb60743d53f71": "Denegar",
-  "4fc92c62a4361578": [
-    "De confianza desde",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "220872060b083701": "Aún no se ha conectado ningún dispositivo a través de T3 Connect.",
   "4de11659532e840c": "Falló",
   "1bd6cbce8aeaade3": "Sin comprobar",
   "7c40c7c6662797ee": "La API del portapapeles no está disponible al copiar el diagnóstico de la conexión.",
@@ -15314,8 +15256,6 @@
   "bcc6fe6a75afe4c6": "Dispositivos de tu red privada",
   "ceeec3aac269c31b": "Accesible desde cualquier lugar",
   "318e47cb88f2b022": "Clientes de esta máquina",
-  "4e8cd5d0917d4178": "este dispositivo",
-  "3285a72e3c54dfb1": "Dispositivo desconocido",
   "b09a0f4fc8e2dfd5": "No se pudo actualizar la exposición de red.",
   "423906ca882e2e7a": "No se pudo actualizar el acceso a la red",
   "b676c03278242d7b": "No se pudo configurar HTTPS de Tailscale.",
@@ -15351,7 +15291,6 @@
     ["environment"],
     " de este dispositivo?\nEsto olvida aquí su emparejamiento, sus credenciales y sus hilos en caché. Desactívalo en su lugar para mantenerlo guardado."
   ],
-  "9601411b66e0e2a4": "¿Revocar todos los demás clientes?",
   "f9c7065f2fcf5c40": "Activar el acceso a la red",
   "22bc67cd349cb76e": "No se pudo actualizar el backend de WSL.",
   "51ea846864fce77a": "No se pudo cambiar el backend de WSL",
@@ -17304,9 +17243,6 @@
   ],
   "e3f32bcf2e8f7f4e": "Bytes lógicos por operación",
   "1f9cf5bf4b81c465": "Los contadores nativos identifican qué proceso lee o escribe. Estos contadores de nivel de aplicación identifican operaciones conocidas de T3 para poder relacionar los picos de procesos con rutas concretas de persistencia y registro.",
-  "e3349eb2353ee27c": "La aprobación de nuevos dispositivos está desactivada, así que un dispositivo revocado con sesión iniciada en tu cuenta de T3 Connect puede volver a conectarse por sí solo.",
-  "080160002915c666": "Requerir aprobación para dispositivos nuevos",
-  "73dd0f86f5363431": "El dispositivo tiene que aprobarse aquí antes de poder volver a conectarse.",
   "7df42b68a7c35187": ["Reconectando: ", ["error"]],
   "03c0131f9b8891fe": ["Falló la conexión: ", ["error"]],
   "217b8df0fc8e3f8c": "La API del portapapeles no está disponible al copiar la URL de MCP.",
@@ -17377,8 +17313,6 @@
   "d7034d415686736e": "Publicar la actividad de agentes en los clientes móviles",
   "27a7289166eacd48": "Guarda las solicitudes de webhook hasta 24 horas mientras este entorno está sin conexión y después las entrega. Desactivado: T3 Connect solo reenvía las solicitudes y no guarda nada.",
   "5f669fd5872b89f4": "Retener las solicitudes de webhook mientras este entorno está sin conexión",
-  "3d1d92c9a884cd2a": "Exigir aprobación para nuevos dispositivos de T3 Connect",
-  "3bcb3fc1a1c35db7": "Tu sesión no tiene permiso para gestionar el acceso.",
   "02e1b594e2acb6ed": "T3 Connect",
   "74e07ef595e2da40": "Para editar estos ajustes, empareja esta conexión con los permisos Ver relay y Gestionar relay.",
   "381a8aa201ad37bb": "Haz clic en «Añadir entorno» para emparejar otro entorno, o conecta uno desde T3 Connect.",
@@ -19857,7 +19791,6 @@
   "8e35418e7d8df684": "túnel gestionado nube otros dispositivos remoto túneles límite t3 chat",
   "cbd886a9eb4918dc": "URL de MCP",
   "7d0153532b939385": "agentes externos chatgpt claude codex alojado bot oauth servidor dirección copiar",
-  "837fdf5088c8882a": "t3 connect dispositivos aprobar denegar confiar revocar código de emparejamiento seguridad cuenta",
   "8ff171e5aaff7018": "Retener webhooks sin conexión",
   "60669bf712200346": "webhook automatizaciones sin conexión cola buzón t3 connect",
   "2871d7ead7da3488": "móvil notificaciones push actividades en directo live activities nube túnel",

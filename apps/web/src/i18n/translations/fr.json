@@ -5935,16 +5935,6 @@
     " tourne sur une autre machine, et la redirection de ports n’est pas disponible pour elle pour le moment."
   ],
   "fe1dd442722d35a9": "Impossible de lire l’état de l’association T3 Connect.",
-  "1bd3d2043eeca3bf": "Impossible d’ouvrir le stockage des clés DPoP.",
-  "2921b05cd53a6a10": "Impossible de lire la clé DPoP.",
-  "5794512fbf5eb6cb": "Impossible d’écrire la clé DPoP.",
-  "0ff7a0eced461faa": "Impossible de générer la clé de preuve DPoP.",
-  "ff794e5813a2d13e": "Impossible d’exporter la clé privée DPoP.",
-  "b2f37d684858e49f": "Impossible d’exporter la clé publique DPoP.",
-  "eb2c6bd744940fda": "La clé publique DPoP générée n’est pas valide.",
-  "a707480bc6b4d1ff": "Impossible d’importer la clé privée DPoP.",
-  "71ef516a6e88d519": "Impossible de charger la clé de preuve DPoP.",
-  "3f9563182b529c14": "Impossible de signer la preuve DPoP.",
   "ff1dd4ea3170126c": "Impossible de vérifier la disponibilité du client relais.",
   "a70625f38285bc8f": [
     "T3 Code ne peut pas installer automatiquement le client relais sur ",
@@ -6468,33 +6458,6 @@
   "32fc3d65c651252d": "Confirmer l’action",
   "ba27d9c3929e12cb": "Cette action nécessite votre confirmation.",
   "e74139c17fab1fa1": "Confirmer",
-  "4e1e3ca19a39d805": ["Nouvel appareil connecté à ", ["environmentLabel"]],
-  "2e884d1919abbaa9": [
-    ["device"],
-    " s’est connecté via ",
-    ["product"],
-    ". Ce n’était pas vous ? Vérifiez-le."
-  ],
-  "90cc5d5cf1ea1132": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " appareil s’est connecté"],
-        "other": [["count"], " appareils se sont connectés"]
-      }
-    ],
-    " via ",
-    ["product"],
-    ". Ce n’était pas vous ? Vérifiez-les."
-  ],
-  "941b1f45b9de79b4": "Examiner",
-  "c9ae01efe6a2940b": ["Un appareil veut se connecter à ", ["environmentLabel"]],
-  "ea9f59d3a7aa3392": [["device"], ". N’approuvez que s’il affiche le code ", ["code"], "."],
-  "24cb27df6ff1c9fc": "Approuver",
-  "72291148e8383f9f": "Impossible d’approuver l’appareil",
-  "1b724aa461039271": "Refuser",
-  "2d761e289538592f": "Impossible de refuser l’appareil",
   "e1406cb6c1428090": "Choisissez une date et une heure valides dans le futur.",
   "578d93cf12c118e9": "Saisissez une durée positive.",
   "a7e9f255bcf28417": "Type de planification",
@@ -8264,6 +8227,16 @@
   ],
   "536d19946cd9f550": "Les titres actuels conviennent déjà à ces fils.",
   "086b6cef06dbbd41": "Ces titres conviennent déjà à leurs fils.",
+  "1bd3d2043eeca3bf": "Impossible d’ouvrir le stockage des clés DPoP.",
+  "2921b05cd53a6a10": "Impossible de lire la clé DPoP.",
+  "5794512fbf5eb6cb": "Impossible d’écrire la clé DPoP.",
+  "0ff7a0eced461faa": "Impossible de générer la clé de preuve DPoP.",
+  "ff794e5813a2d13e": "Impossible d’exporter la clé privée DPoP.",
+  "b2f37d684858e49f": "Impossible d’exporter la clé publique DPoP.",
+  "eb2c6bd744940fda": "La clé publique DPoP générée n’est pas valide.",
+  "a707480bc6b4d1ff": "Impossible d’importer la clé privée DPoP.",
+  "71ef516a6e88d519": "Impossible de charger la clé de preuve DPoP.",
+  "3f9563182b529c14": "Impossible de signer la preuve DPoP.",
   "5bbacca51fb6de81": ["Impossible de préparer l’environnement SSH : ", ["message"]],
   "7961921fa0027283": "L’environnement SSH n’a pas émis d’identifiant d’appairage.",
   "5f186df546f1f73c": [
@@ -8803,6 +8776,7 @@
   "ff2be1207818c3c8": "Choisissez ce qu’il peut faire",
   "0c4ec0d50bf9f420": ["Approuver ", ["level"]],
   "64a47e3d433dc74c": "Refus…",
+  "1b724aa461039271": "Refuser",
   "8083855caa76e0e9": "Connexion d’un agent",
   "1017e5f07acb58b8": "Fermez cette page et relancez la connexion depuis votre agent.",
   "d630952bc31a3244": [
@@ -15322,38 +15296,6 @@
   "ee07cdc25d1562d0": "Mettre à jour Codex",
   "c4e68ca143d1cb28": "Changer de compte",
   "d356add77d113720": "Déconnecter",
-  "a7c971fa72a5be93": "Appareils T3 Connect",
-  "9cadf972da80c2d7": ["Révoquer ", ["name"], " ?"],
-  "495adccdce09ec07": "Impossible de révoquer l’appareil",
-  "485d8d60c22f0aaa": [
-    "En attente d’approbation ·",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "03bb02ededb84783": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". N’approuvez que si l’appareil devant vous affiche ce code."
-  ],
-  "7c5eb60743d53f71": "Refuser",
-  "4fc92c62a4361578": [
-    "Approuvé depuis",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "220872060b083701": "Aucun appareil ne s’est encore connecté via T3 Connect.",
   "4de11659532e840c": "Échec",
   "1bd6cbce8aeaade3": "Non vérifié",
   "7c40c7c6662797ee": "L’API Presse-papiers n’est pas disponible pour copier les diagnostics de connexion.",
@@ -15408,8 +15350,6 @@
   "bcc6fe6a75afe4c6": "Appareils sur votre réseau privé",
   "ceeec3aac269c31b": "Joignable de partout",
   "318e47cb88f2b022": "Clients sur cette machine",
-  "4e8cd5d0917d4178": "cet appareil",
-  "3285a72e3c54dfb1": "Appareil inconnu",
   "b09a0f4fc8e2dfd5": "Échec de la mise à jour de l’exposition réseau.",
   "423906ca882e2e7a": "Impossible de mettre à jour l’accès réseau",
   "b676c03278242d7b": "Échec de la configuration de Tailscale HTTPS.",
@@ -15445,7 +15385,6 @@
     ["environment"],
     " de cet appareil ?\nCela oublie ici son appairage, ses identifiants et ses fils en cache. Désactivez-le plutôt pour le garder enregistré."
   ],
-  "9601411b66e0e2a4": "Révoquer tous les autres clients ?",
   "f9c7065f2fcf5c40": "Activer l’accès réseau",
   "22bc67cd349cb76e": "Échec de la mise à jour du backend WSL.",
   "51ea846864fce77a": "Impossible de changer le backend WSL",
@@ -17408,9 +17347,6 @@
   ],
   "e3f32bcf2e8f7f4e": "Octets logiques par opération",
   "1f9cf5bf4b81c465": "Les compteurs natifs indiquent quel processus lit ou écrit. Ces compteurs applicatifs identifient des opérations T3 connues, pour relier les pics des processus à des chemins de persistance et de journalisation précis.",
-  "e3349eb2353ee27c": "L’approbation des nouveaux appareils est désactivée : un appareil révoqué connecté à votre compte T3 Connect peut donc se reconnecter de lui-même.",
-  "080160002915c666": "Exiger l’approbation des nouveaux appareils",
-  "73dd0f86f5363431": "L’appareil doit être approuvé ici avant de pouvoir se reconnecter.",
   "7df42b68a7c35187": ["Reconnexion : ", ["error"]],
   "03c0131f9b8891fe": ["Échec de la connexion : ", ["error"]],
   "217b8df0fc8e3f8c": "L’API Presse-papiers n’est pas disponible pour copier l’URL MCP.",
@@ -17487,8 +17423,6 @@
   "d7034d415686736e": "Publier l’activité des agents sur les clients mobiles",
   "27a7289166eacd48": "Conserve les requêtes webhook jusqu’à 24 heures pendant que cet environnement est hors ligne, puis les livre. Désactivé : T3 Connect se contente de transférer les requêtes et ne stocke rien.",
   "5f669fd5872b89f4": "Conserver les requêtes webhook pendant que cet environnement est hors ligne",
-  "3d1d92c9a884cd2a": "Exiger l’approbation des nouveaux appareils T3 Connect",
-  "3bcb3fc1a1c35db7": "Votre session n’est pas autorisée à gérer l’accès.",
   "02e1b594e2acb6ed": "T3 Connect",
   "74e07ef595e2da40": "Pour modifier ces paramètres, appairez cette connexion avec les autorisations Voir le relais et Gérer le relais.",
   "381a8aa201ad37bb": "Cliquez sur « Ajouter un environnement » pour appairer un autre environnement, ou connectez-en un depuis T3 Connect.",
@@ -19997,7 +19931,6 @@
   "8e35418e7d8df684": "tunnel géré cloud autres appareils tunnels distants limite t3 chat",
   "cbd886a9eb4918dc": "URL MCP",
   "7d0153532b939385": "agents externes chatgpt claude codex hébergé bot oauth serveur adresse copier",
-  "837fdf5088c8882a": "t3 connect appareils approuver refuser confiance révoquer code d’appairage sécurité compte",
   "8ff171e5aaff7018": "Conserver les webhooks hors ligne",
   "60669bf712200346": "webhook automatisations file d’attente hors ligne boîte aux lettres t3 connect",
   "2871d7ead7da3488": "mobile notifications push live activities tunnel cloud",

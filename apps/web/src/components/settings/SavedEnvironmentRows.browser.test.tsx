@@ -79,12 +79,7 @@ function OnboardingReader({ environmentId }: { readonly environmentId: Environme
 function AccessRow({ environmentId }: { readonly environmentId: EnvironmentId }) {
   return (
     <AppAtomRegistryProvider>
-      <CloudLinkRow
-        environmentId={environmentId}
-        canReadRelay
-        canManageRelay
-        connectDeviceApproval={null}
-      />
+      <CloudLinkRow environmentId={environmentId} canReadRelay canManageRelay />
     </AppAtomRegistryProvider>
   );
 }

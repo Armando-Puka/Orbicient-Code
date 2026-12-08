@@ -6584,16 +6584,6 @@
     " działa na innym komputerze, a przekierowanie portów nie jest dla niego teraz dostępne."
   ],
   "fe1dd442722d35a9": "Nie udało się odczytać stanu linku T3 Connect.",
-  "1bd3d2043eeca3bf": "Nie udało się otworzyć magazynu kluczy DPoP.",
-  "2921b05cd53a6a10": "Nie udało się odczytać klucza DPoP.",
-  "5794512fbf5eb6cb": "Nie udało się zapisać klucza DPoP.",
-  "0ff7a0eced461faa": "Nie udało się wygenerować klucza dowodu DPoP.",
-  "ff794e5813a2d13e": "Nie udało się wyeksportować klucza prywatnego DPoP.",
-  "b2f37d684858e49f": "Nie udało się wyeksportować klucza publicznego DPoP.",
-  "eb2c6bd744940fda": "Wygenerowany klucz publiczny DPoP jest nieprawidłowy.",
-  "a707480bc6b4d1ff": "Nie udało się zaimportować klucza prywatnego DPoP.",
-  "71ef516a6e88d519": "Nie udało się wczytać klucza dowodu DPoP.",
-  "3f9563182b529c14": "Nie udało się podpisać dowodu DPoP.",
   "ff1dd4ea3170126c": "Nie udało się sprawdzić dostępności klienta relay.",
   "a70625f38285bc8f": [
     "T3 Code nie może automatycznie zainstalować klienta relay na ",
@@ -7123,35 +7113,6 @@
   "32fc3d65c651252d": "Potwierdź działanie",
   "ba27d9c3929e12cb": "To działanie wymaga Twojego potwierdzenia.",
   "e74139c17fab1fa1": "Potwierdź",
-  "4e1e3ca19a39d805": ["Nowe urządzenie zalogowało się do ", ["environmentLabel"]],
-  "2e884d1919abbaa9": [
-    ["device"],
-    " połączyło się przez ",
-    ["product"],
-    ". To nie ty? Sprawdź to."
-  ],
-  "90cc5d5cf1ea1132": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " urządzenia"],
-        "many": [["count"], " urządzeń"],
-        "one": [["count"], " urządzenie"],
-        "other": [["count"], " urządzeń"]
-      }
-    ],
-    " połączyło się przez ",
-    ["product"],
-    ". To nie ty? Sprawdź je."
-  ],
-  "941b1f45b9de79b4": "Przegląd",
-  "c9ae01efe6a2940b": ["Urządzenie chce połączyć się z ", ["environmentLabel"]],
-  "ea9f59d3a7aa3392": [["device"], ". Zatwierdź tylko wtedy, gdy wyświetla kod ", ["code"], "."],
-  "24cb27df6ff1c9fc": "Zatwierdź",
-  "72291148e8383f9f": "Nie udało się zatwierdzić urządzenia",
-  "1b724aa461039271": "Odrzuć",
-  "2d761e289538592f": "Nie udało się odrzucić urządzenia",
   "e1406cb6c1428090": "Wybierz prawidłową datę i godzinę w przyszłości.",
   "578d93cf12c118e9": "Podaj dodatni czas trwania.",
   "a7e9f255bcf28417": "Typ harmonogramu",
@@ -9094,6 +9055,16 @@
   ],
   "536d19946cd9f550": "Bieżące tytuły już pasują do tych wątków.",
   "086b6cef06dbbd41": "Te tytuły już pasują do swoich wątków.",
+  "1bd3d2043eeca3bf": "Nie udało się otworzyć magazynu kluczy DPoP.",
+  "2921b05cd53a6a10": "Nie udało się odczytać klucza DPoP.",
+  "5794512fbf5eb6cb": "Nie udało się zapisać klucza DPoP.",
+  "0ff7a0eced461faa": "Nie udało się wygenerować klucza dowodu DPoP.",
+  "ff794e5813a2d13e": "Nie udało się wyeksportować klucza prywatnego DPoP.",
+  "b2f37d684858e49f": "Nie udało się wyeksportować klucza publicznego DPoP.",
+  "eb2c6bd744940fda": "Wygenerowany klucz publiczny DPoP jest nieprawidłowy.",
+  "a707480bc6b4d1ff": "Nie udało się zaimportować klucza prywatnego DPoP.",
+  "71ef516a6e88d519": "Nie udało się wczytać klucza dowodu DPoP.",
+  "3f9563182b529c14": "Nie udało się podpisać dowodu DPoP.",
   "5bbacca51fb6de81": ["Nie udało się przygotować środowiska SSH: ", ["message"]],
   "7961921fa0027283": "Środowisko SSH nie wydało poświadczenia parowania.",
   "5f186df546f1f73c": [
@@ -9656,6 +9627,7 @@
   "ff2be1207818c3c8": "Wybierz, co może robić",
   "0c4ec0d50bf9f420": ["Zatwierdź ", ["level"]],
   "64a47e3d433dc74c": "Odrzucanie…",
+  "1b724aa461039271": "Odrzuć",
   "8083855caa76e0e9": "Logowanie agenta",
   "1017e5f07acb58b8": "Zamknij tę stronę i rozpocznij logowanie ponownie ze swojego agenta.",
   "d630952bc31a3244": [
@@ -16519,38 +16491,6 @@
   "ee07cdc25d1562d0": "Zaktualizuj Codex",
   "c4e68ca143d1cb28": "Zmień konto",
   "d356add77d113720": "Rozłącz",
-  "a7c971fa72a5be93": "Urządzenia T3 Connect",
-  "9cadf972da80c2d7": ["Unieważnić ", ["name"], "?"],
-  "495adccdce09ec07": "Nie udało się unieważnić urządzenia",
-  "485d8d60c22f0aaa": [
-    "Oczekiwanie na zatwierdzenie ·",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "03bb02ededb84783": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Zatwierdź tylko wtedy, gdy urządzenie przed Tobą pokazuje ten kod."
-  ],
-  "7c5eb60743d53f71": "Odrzuć",
-  "4fc92c62a4361578": [
-    "Zaufane od",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "220872060b083701": "Żadne urządzenie nie połączyło się jeszcze przez T3 Connect.",
   "4de11659532e840c": "Niepowodzenie",
   "1bd6cbce8aeaade3": "Nie sprawdzono",
   "7c40c7c6662797ee": "API schowka jest niedostępne podczas kopiowania diagnostyki połączenia.",
@@ -16609,8 +16549,6 @@
   "bcc6fe6a75afe4c6": "Urządzenia w Twojej sieci prywatnej",
   "ceeec3aac269c31b": "Osiągalne z dowolnego miejsca",
   "318e47cb88f2b022": "Klienci na tym komputerze",
-  "4e8cd5d0917d4178": "to urządzenie",
-  "3285a72e3c54dfb1": "Nieznane urządzenie",
   "b09a0f4fc8e2dfd5": "Nie udało się zaktualizować ekspozycji sieciowej.",
   "423906ca882e2e7a": "Nie udało się zaktualizować dostępu do sieci",
   "b676c03278242d7b": "Nie udało się skonfigurować Tailscale HTTPS.",
@@ -16645,7 +16583,6 @@
     ["environment"],
     " z tego urządzenia?\nTa operacja usuwa jego parowanie, poświadczenia i wątki z cache na tym urządzeniu. Wyłącz je zamiast tego, aby je zachować."
   ],
-  "9601411b66e0e2a4": "Unieważnić wszystkich innych klientów?",
   "f9c7065f2fcf5c40": "Włącz dostęp do sieci",
   "22bc67cd349cb76e": "Nie udało się zaktualizować backendu WSL.",
   "51ea846864fce77a": "Nie udało się zmienić backendu WSL",
@@ -18642,9 +18579,6 @@
   ],
   "e3f32bcf2e8f7f4e": "Bajty logiczne według operacji",
   "1f9cf5bf4b81c465": "Natywne liczniki wskazują, który proces odczytuje lub zapisuje. Te liczniki na poziomie aplikacji wskazują znane operacje T3, dzięki czemu skoki procesów można powiązać z konkretnymi ścieżkami trwałości i logowania.",
-  "e3349eb2353ee27c": "Zatwierdzanie nowych urządzeń jest wyłączone, więc odwołane urządzenie zalogowane do Twojego konta T3 Connect może połączyć się ponownie samodzielnie.",
-  "080160002915c666": "Wymagaj zatwierdzenia nowych urządzeń",
-  "73dd0f86f5363431": "Urządzenie musi zostać tu zatwierdzone, zanim będzie mogło połączyć się ponownie.",
   "7df42b68a7c35187": ["Ponowne łączenie: ", ["error"]],
   "03c0131f9b8891fe": ["Połączenie nie powiodło się: ", ["error"]],
   "217b8df0fc8e3f8c": "Schowek jest niedostępny podczas kopiowania adresu URL MCP.",
@@ -18717,8 +18651,6 @@
   "d7034d415686736e": "Publikuj aktywność agenta do klientów mobilnych",
   "27a7289166eacd48": "Przechowuj żądania webhooków do 24 godzin, gdy to środowisko jest offline, a następnie je dostarczaj. Wyłączone: T3 Connect tylko przekazuje żądania i nic nie przechowuje.",
   "5f669fd5872b89f4": "Wstrzymuj żądania webhooków, gdy to środowisko jest offline",
-  "3d1d92c9a884cd2a": "Wymagaj zatwierdzenia nowych urządzeń T3 Connect",
-  "3bcb3fc1a1c35db7": "Twoja sesja nie ma uprawnień do zarządzania dostępem.",
   "02e1b594e2acb6ed": "T3 Connect",
   "74e07ef595e2da40": "Aby edytować te ustawienia, sparuj to połączenie z uprawnieniami View relay i Manage relay.",
   "381a8aa201ad37bb": "Kliknij „Dodaj środowisko”, aby sparować inne środowisko, albo połącz je z T3 Connect.",
@@ -21276,7 +21208,6 @@
   "8e35418e7d8df684": "zarządzany tunel chmura inne urządzenia zdalne tunele limit t3 chat",
   "cbd886a9eb4918dc": "URL MCP",
   "7d0153532b939385": "zewnętrzni agenci chatgpt claude codex hostowany bot oauth serwer adres kopiuj",
-  "837fdf5088c8882a": "t3 connect urządzenia zatwierdź odrzuć zaufanie cofnij kod parowania bezpieczeństwo konto",
   "8ff171e5aaff7018": "Przechowuj webhooki w trybie offline",
   "60669bf712200346": "webhook automatyzacje offline kolejka skrzynka t3 connect",
   "2871d7ead7da3488": "mobilne powiadomienia push aktywności na żywo chmura tunel",
