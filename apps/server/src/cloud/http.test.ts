@@ -33,7 +33,6 @@ import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerHttp from "../http.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
-import * as AgentAwarenessRelay from "../relay/AgentAwarenessRelay.ts";
 import * as CliTokenManager from "./CliTokenManager.ts";
 import * as CloudLink from "./CloudLink.ts";
 import * as ConnectHttp from "./http.ts";
@@ -104,7 +103,6 @@ const layerLinkProofRoutes = HttpApiBuilder.layer(LinkProofTestApi).pipe(
       withLinkStateLock: (effect) => effect,
     }),
     Layer.mock(CliTokenManager.CloudCliTokenManager)({}),
-    Layer.mock(AgentAwarenessRelay.AgentAwarenessRelay)({}),
     Layer.mock(HttpServer.HttpServer)({
       address: NetAddress.inetAddressFromIpStringUnsafe("0.0.0.0", 3773),
     }),
@@ -248,22 +246,6 @@ describe("link proof over a non-loopback transport", () => {
         requiredScope: "relay:write",
         requiredPermission: "relay:configure",
       });
-    }),
-  );
-
-  it.effect("allows relay writers to set preferences without creating a link", () =>
-    Effect.gen(function* () {
-      const { post, exchange } = yield* linkProofClient;
-      const path = "/api/connect/live-activity-preference";
-      const payload = { liveActivitiesEnabled: true };
-      const readToken = yield* exchange(DESKTOP_BOOTSTRAP_TOKEN, "relay:read");
-      const denied = yield* post(path, payload, { authorization: `Bearer ${readToken}` });
-      expect(denied.status).toBe(403);
-
-      const writeToken = yield* exchange(DESKTOP_BOOTSTRAP_TOKEN, "relay:write");
-      const unlinked = yield* post(path, payload, { authorization: `Bearer ${writeToken}` });
-      expect(unlinked.status).toBe(200);
-      expect(yield* responseJson(unlinked)).toEqual({ ok: false });
     }),
   );
 
