@@ -8805,25 +8805,6 @@
   "64a47e3d433dc74c": "Refus…",
   "8083855caa76e0e9": "Connexion d’un agent",
   "1017e5f07acb58b8": "Fermez cette page et relancez la connexion depuis votre agent.",
-  "dfcb681be96b3254": [
-    "Cet agent veut utiliser les fils de tous les projets sur",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "(",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    ")."
-  ],
   "d630952bc31a3244": [
     "Cet agent veut utiliser les fils de tous les projets sur",
     " ",

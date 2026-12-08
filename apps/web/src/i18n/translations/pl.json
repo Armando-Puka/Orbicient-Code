@@ -9658,25 +9658,6 @@
   "64a47e3d433dc74c": "Odrzucanie…",
   "8083855caa76e0e9": "Logowanie agenta",
   "1017e5f07acb58b8": "Zamknij tę stronę i rozpocznij logowanie ponownie ze swojego agenta.",
-  "dfcb681be96b3254": [
-    "Ten agent chce używać wątków w każdym projekcie na",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "(",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    ")."
-  ],
   "d630952bc31a3244": [
     "Ten agent chce używać wątków w każdym projekcie na",
     " ",
