@@ -209,7 +209,7 @@ describe("thread links", () => {
   });
 
   it.each(["", "!"])("keeps a thread URL inside an ordinary destination (%j)", (prefix) => {
-    const markdown = `${prefix}[Read [draft] t3-thread://v2/there/t1](https://example.com)`;
+    const markdown = `${prefix}[Read [draft] <t3-thread://v2/there/t1>](https://example.com)`;
     expect(replaceThreadLinks(markdown, () => "linked")).toBe(markdown);
   });
 
