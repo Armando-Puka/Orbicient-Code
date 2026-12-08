@@ -13,7 +13,7 @@ const DOC_RULES = [
   },
   {
     files: "docs/internals/02_effect-services.md",
-    applyTo: "{apps,packages,infra}/**/*.ts",
+    applyTo: "{apps,packages}/**/*.ts",
     instructions: "Hold changed code to the rules in docs/internals/02_effect-services.md.",
   },
   {
@@ -93,7 +93,7 @@ const DOC_RULES = [
   },
   {
     files: "docs/internals/15_testing.md",
-    applyTo: "{apps,packages,infra}/**/*.{ts,tsx}",
+    applyTo: "{apps,packages}/**/*.{ts,tsx}",
     path: "**/*.test.*",
     instructions:
       "Hold changed tests to the rules in docs/internals/15_testing.md. Request tests only as those rules allow.",

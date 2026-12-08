@@ -36,7 +36,6 @@ catalog:
   "@effect/atom-react": 4.2.0
   "@effect/graphql-generator": 4.2.0
   "@effect/openapi-generator": 4.2.0
-  "@effect/platform-bun": 4.2.0
   "@effect/platform-node": 4.2.0
   "@effect/platform-node-shared": 4.2.0
   "@effect/vitest": 4.2.0
@@ -151,7 +150,6 @@ overrides:
   "@clerk/react": "catalog:"
   "@clerk/shared": "catalog:"
   "@effect/atom-react": "catalog:"
-  "@effect/platform-bun": "catalog:"
   "@effect/platform-node": "catalog:"
   "@effect/platform-node-shared": "catalog:"
   "@effect/vitest": "catalog:"
@@ -349,7 +347,6 @@ minimumReleaseAgeExclude:
   - "@effect/atom-react@4.2.0"
   - "@effect/graphql-generator@4.2.0"
   - "@effect/openapi-generator@4.2.0"
-  - "@effect/platform-bun@4.2.0"
   - "@effect/platform-node-shared@4.2.0"
   - "@effect/platform-node@4.2.0"
   - "@effect/vitest@4.2.0"

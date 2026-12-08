@@ -334,7 +334,6 @@ overrides:
   '@clerk/react': 6.19.6
   '@clerk/shared': 4.49.0
   '@effect/atom-react': 4.2.0
-  '@effect/platform-bun': 4.2.0
   '@effect/platform-node': 4.2.0
   '@effect/platform-node-shared': 4.2.0
   '@effect/vitest': 4.2.0

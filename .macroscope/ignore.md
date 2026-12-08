@@ -251,7 +251,7 @@ ENV/**
 **/e2e/**
 
 # ---- t3code ----
-# Vendored read-only reference checkouts of upstream Effect and Alchemy
+# Vendored read-only reference checkouts of upstream Effect
 # (see scripts/lib/reference-repos.ts). Nothing imports from them; findings
 # there belong upstream.
 .repos/**
@@ -265,7 +265,6 @@ packages/source-control-github/schema/github.graphql
 apps/mobile/generated-uniwind-*
 apps/mobile/clerk-theme.json
 apps/server/src/testUtils/shardWeights.json
-infra/relay/migrations/**/snapshot.json
 
 # Provider transcripts recorded from real CLI runs for the orchestration replay
 # tests. Each scenario's input.ts and *_output.ts assertions stay reviewed.
