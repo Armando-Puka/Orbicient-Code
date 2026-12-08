@@ -254,16 +254,30 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   { category: "connect", pattern: /clerk/i, reason: "Clerk sign-in, T3 Connect's accounts" },
   {
     category: "connect",
-    pattern: /\b(?:app|clerk|relay|preview|nightly\.app|latest\.app)\.t3\.codes\b/,
+    pattern: /\b(?:app|clerk|relay|preview)\.t3\.codes\b/,
     reason: "a T3 Connect host",
   },
   { category: "connect", pattern: /RELAY_URL|cloud-relay-/, reason: "the relay's address" },
   {
     category: "connect",
-    pattern: /x-t3-relay-|t3-relay-/,
+    pattern: /t3-relay-/,
     reason: "relay-signed headers and relay client files",
   },
-  { category: "connect", pattern: /cloudflared/i, reason: "the managed tunnel runtime" },
+  {
+    category: "connect",
+    pattern: /[mM]anagedRelay|contracts\/relay\b|\bRelayApi\b/,
+    reason: "T3's relay client",
+  },
+  {
+    category: "connect",
+    pattern: /cloudflared|cloudflare_tunnel/i,
+    reason: "the managed tunnel runtime",
+  },
+  {
+    category: "connect",
+    pattern: /challenges\.cloudflare\.com/,
+    reason: "Clerk's bot check (Cloudflare Turnstile)",
+  },
   {
     category: "connect",
     pattern: /\/api\/(?:connect|t3-connect|guest)\b/,
@@ -271,11 +285,16 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   },
   {
     category: "connect",
-    pattern:
-      /expo-notifications|get(?:Expo|Device)PushTokenAsync|firebase-messaging|googleServicesFile|GOOGLE_SERVICES_FILE/,
-    reason: "phone push",
+    pattern: /GuestShare|guestShare|guestStream|GuestPage/,
+    reason: "guest links, which need T3 Connect's tunnel",
   },
-  { category: "connect", pattern: /T3[ -]?Connect/i, reason: "T3 Connect by name" },
+  {
+    category: "connect",
+    pattern:
+      /expo-notifications|get(?:Expo|Device)PushTokenAsync|firebase[-.]messaging|FirebaseMessaging|googleServicesFile|GOOGLE_SERVICES_FILE|pushToStartToken/,
+    reason: "phone push through T3's relay",
+  },
+  { category: "connect", pattern: /T3[ -]?Connect(?!ion)/i, reason: "T3 Connect by name" },
 ];
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
@@ -718,6 +737,61 @@ export function checkFails(input: {
   );
 }
 
+/**
+ * The check's printed report and whether it fails. Report-only categories come first, as counts
+ * per file, so the hits that fail the check stay at the end where they are seen.
+ */
+export function formatCheckReport(input: {
+  readonly hits: ReadonlyArray<ForbiddenHit>;
+  readonly unusedAllowances: ReadonlyArray<AllowedHit>;
+  readonly reportOnly: ReadonlySet<ForbiddenCategory>;
+  readonly filesScanned: number;
+}): { readonly lines: ReadonlyArray<string>; readonly fails: boolean } {
+  const lines: Array<string> = [];
+  const categories = Object.keys(CATEGORY_TITLES) as Array<ForbiddenCategory>;
+  const hitsIn = (category: ForbiddenCategory) =>
+    input.hits.filter((hit) => hit.category === category);
+
+  for (const category of categories.filter((name) => input.reportOnly.has(name))) {
+    const categoryHits = hitsIn(category);
+    lines.push(
+      `\n${category} (${categoryHits.length}) (report only) — ${CATEGORY_TITLES[category]}`,
+    );
+    const perFile = new Map<string, number>();
+    for (const hit of categoryHits) perFile.set(hit.path, (perFile.get(hit.path) ?? 0) + 1);
+    for (const path of [...perFile.keys()].sort()) {
+      lines.push(`  ${path}  ${perFile.get(path)} hits`);
+    }
+  }
+  for (const category of categories.filter((name) => !input.reportOnly.has(name))) {
+    const categoryHits = hitsIn(category);
+    lines.push(`\n${category} (${categoryHits.length}) — ${CATEGORY_TITLES[category]}`);
+    for (const hit of categoryHits) {
+      lines.push(`  ${hit.path}:${hit.line}  [${hit.reason}]  ${hit.text}`);
+    }
+  }
+
+  const failing = input.hits.filter((hit) => !input.reportOnly.has(hit.category));
+  const failingFiles = new Set(failing.map((hit) => hit.path)).size;
+  lines.push(
+    `\n${failing.length} forbidden hits in ${failingFiles} files (${input.filesScanned} files scanned).`,
+  );
+  const reportOnly = input.hits.filter((hit) => input.reportOnly.has(hit.category));
+  if (reportOnly.length > 0) {
+    const reportOnlyFiles = new Set(reportOnly.map((hit) => hit.path)).size;
+    const names = [...new Set(reportOnly.map((hit) => hit.category))].join(", ");
+    lines.push(
+      `${reportOnly.length} report-only hits in ${reportOnlyFiles} files (${names}), not failing yet.`,
+    );
+  }
+  for (const entry of input.unusedAllowances) {
+    lines.push(
+      `Unused allowance (delete it): ${entry.path} ${entry.category} ${entry.pattern} — ${entry.reason}`,
+    );
+  }
+  return { lines, fails: checkFails(input) };
+}
+
 const listRepoFiles = Effect.fn("forbiddenPatterns.listRepoFiles")(function* (cwd: string) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const [output, exitCode] = yield* Effect.scoped(
@@ -773,27 +847,14 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
     allowed: ALLOWED_HITS,
   });
 
-  for (const category of Object.keys(CATEGORY_TITLES) as Array<ForbiddenCategory>) {
-    const categoryHits = hits.filter((hit) => hit.category === category);
-    const reportOnly = REPORT_ONLY_CATEGORIES.has(category) ? " (report only)" : "";
-    yield* Console.log(
-      `\n${category} (${categoryHits.length})${reportOnly} — ${CATEGORY_TITLES[category]}`,
-    );
-    for (const hit of categoryHits) {
-      yield* Console.log(`  ${hit.path}:${hit.line}  [${hit.reason}]  ${hit.text}`);
-    }
-  }
-
-  const fileCount = new Set(hits.map((hit) => hit.path)).size;
-  yield* Console.log(
-    `\n${hits.length} forbidden hits in ${fileCount} files (${files.length} files scanned).`,
-  );
-  for (const entry of unusedAllowances) {
-    yield* Console.log(
-      `Unused allowance (delete it): ${entry.path} ${entry.category} ${entry.pattern} — ${entry.reason}`,
-    );
-  }
-  if (checkFails({ hits, unusedAllowances, reportOnly: REPORT_ONLY_CATEGORIES })) {
+  const report = formatCheckReport({
+    hits,
+    unusedAllowances,
+    reportOnly: REPORT_ONLY_CATEGORIES,
+    filesScanned: files.length,
+  });
+  for (const line of report.lines) yield* Console.log(line);
+  if (report.fails) {
     yield* Effect.sync(() => (process.exitCode = 1));
   }
 });
