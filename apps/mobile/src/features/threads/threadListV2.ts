@@ -74,7 +74,6 @@ export type ThreadListV2Status =
   | "offline"
   | "approval"
   | "input"
-  | "request"
   | "working"
   | "waiting"
   | "failed"
@@ -304,7 +303,6 @@ export function resolveThreadListV2Status(
     | "hasPendingApprovals"
     | "hasPendingUserInput"
     | "pendingSubagentRequest"
-    | "pendingGuestMessageCount"
     | "runtime"
     | "blockedOnThreadWait"
     | "connectionPhase"
@@ -317,10 +315,6 @@ export function resolveThreadListV2Status(
   }
   if (thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input") {
     return "input";
-  }
-  // A guest is waiting on the owner; the agent's own requests come first.
-  if ((thread.pendingGuestMessageCount ?? 0) > 0) {
-    return "request";
   }
   const connectionStatus = resolveThreadConnectionStatus(thread);
   if (connectionStatus !== null) return connectionStatus;
