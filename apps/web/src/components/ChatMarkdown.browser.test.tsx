@@ -16,7 +16,6 @@ import {
 } from "../rightPanelStore";
 import type { MarkdownExtensions } from "../markdown/wordsHast";
 import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
-import { HostImageUrlContext } from "./chat/hostImageUrl";
 import { getSyntaxHighlighterPromise } from "~/lib/syntaxHighlighting";
 
 const { workspaceSearch, filesystemMetadata } = vi.hoisted(() => ({
@@ -247,65 +246,33 @@ it("shows unavailable audio when a workspace embed has no thread", async () => {
   expect(screen.container.querySelector("audio")).toBeNull();
 });
 
-it("loads a host image through the page's own route when there is no environment", async () => {
+it("loads the <picture> source for the current theme", async () => {
   setup();
-  const pixel =
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
-  const hostImageUrl = vi.fn((_path: string) => pixel);
+  const icon = `${window.location.origin}/icon-192x192.png`;
   await using screen = await render(
-    <HostImageUrlContext value={hostImageUrl}>
-      <ChatMarkdown cwd={undefined} text="![Shot](</work/my shot.png>)" />
-    </HostImageUrlContext>,
+    <ChatMarkdown
+      cwd={undefined}
+      text={`<picture><source media="(prefers-color-scheme: dark)" srcset="${icon}#dark"><img src="${icon}#light" alt="Shot"></picture>`}
+    />,
   );
-  await expect.element(screen.getByAltText("Shot")).toHaveAttribute("src", pixel);
-  expect(new Set(hostImageUrl.mock.calls.map(([path]) => path))).toEqual(
-    new Set(["/work/my shot.png"]),
-  );
-});
-
-it("loads the <picture> source for the current theme through the image route", async () => {
-  setup();
-  const pixel =
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
-  const hostImageUrl = (path: string) => `${pixel}#${path}`;
-  await using screen = await render(
-    <HostImageUrlContext value={hostImageUrl}>
-      <ChatMarkdown
-        cwd={undefined}
-        text={
-          '<picture><source media="(prefers-color-scheme: dark)" srcset="/work/dark.png"><img src="/work/light.png" alt="Shot"></picture>'
-        }
-      />
-    </HostImageUrlContext>,
-  );
-  await expect
-    .element(screen.getByAltText("Shot"))
-    .toHaveAttribute("src", `${pixel}#/work/light.png`);
+  await expect.element(screen.getByAltText("Shot")).toHaveAttribute("src", `${icon}#light`);
 
   await act(() => {
     appearance.value = "dark";
     for (const listener of appearance.listeners) listener();
   });
-  await expect
-    .element(screen.getByAltText("Shot"))
-    .toHaveAttribute("src", `${pixel}#/work/dark.png`);
+  await expect.element(screen.getByAltText("Shot")).toHaveAttribute("src", `${icon}#dark`);
 });
 
 it("sizes a raw HTML image by width and height written with px units", async () => {
   setup();
-  const largeImage = `data:image/svg+xml,${encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"/>',
-  )}`;
+  const largeImage = `${window.location.origin}/icon-192x192.png`;
   await using screen = await render(
-    <HostImageUrlContext value={() => largeImage}>
-      <ChatMarkdown
-        cwd={undefined}
-        parseRawHtml
-        text={
-          '### PR Review in progress <img src="/work/spinner.gif" alt="spinner" width="14px" height="7px" />'
-        }
-      />
-    </HostImageUrlContext>,
+    <ChatMarkdown
+      cwd={undefined}
+      parseRawHtml
+      text={`### PR Review in progress <img src="${largeImage}" alt="spinner" width="14px" height="7px" />`}
+    />,
   );
   const image = screen.getByAltText("spinner");
   await expect.element(image).toHaveAttribute("src", largeImage);
