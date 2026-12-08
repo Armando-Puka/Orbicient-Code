@@ -649,8 +649,8 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
 ];
 
 // Prose (docs, README) joins the scan once it is rewritten.
-// The marketing and docs sites and T3's relay server are not part of the app.
-const SKIPPED_FOLDERS = [".repos/", "docs/", "apps/marketing/", "apps/docs/", "infra/relay/"];
+// The marketing and docs sites are not part of the app.
+const SKIPPED_FOLDERS = [".repos/", "docs/", "apps/marketing/", "apps/docs/"];
 
 const CHECK_FILE = "scripts/forbidden-patterns-check.ts";
 
