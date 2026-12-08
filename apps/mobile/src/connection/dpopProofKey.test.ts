@@ -4,13 +4,13 @@ import * as NodeCrypto from "node:crypto";
 
 import { vi } from "vite-plus/test";
 import { describe, expect, it } from "@effect/vitest";
-import { Dpop as DpopProof } from "@t3tools/client-runtime/authorization";
 import { verifyDpopProof } from "@t3tools/shared/dpop";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 
-import { loadOrCreateDpopProofKeyPair, loadOrCreateProofKey } from "./dpop";
-import * as Dpop from "./dpop";
+import { Dpop as DpopSigning } from "@t3tools/client-runtime/authorization";
+import { loadOrCreateDpopProofKeyPair, loadOrCreateProofKey } from "./dpopProofKey";
+import * as DpopProofKey from "./dpopProofKey";
 
 vi.mock("expo-crypto", () => ({
   CryptoDigestAlgorithm: {
@@ -33,8 +33,15 @@ vi.mock("expo-crypto", () => ({
 }));
 
 const secureStore = new Map<string, string>();
+let failNextRead = false;
 vi.mock("expo-secure-store", () => ({
-  getItemAsync: (key: string) => Promise.resolve(secureStore.get(key) ?? null),
+  getItemAsync: (key: string) => {
+    if (failNextRead) {
+      failNextRead = false;
+      return Promise.reject(new Error("keychain locked"));
+    }
+    return Promise.resolve(secureStore.get(key) ?? null);
+  },
   setItemAsync: (key: string, value: string) => {
     secureStore.set(key, value);
     return Promise.resolve();
@@ -42,7 +49,7 @@ vi.mock("expo-secure-store", () => ({
 }));
 
 vi.mock("expo", async () => {
-  const { createNodeDpopKeysModule } = await import("./dpop.testing");
+  const { createNodeDpopKeysModule } = await import("./dpopProofKey.testing");
   const dpopKeys = createNodeDpopKeysModule();
   return { requireNativeModule: () => dpopKeys };
 });
@@ -54,7 +61,7 @@ describe("mobile DPoP", () => {
       const hex = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode("typed-array"));
 
       expect(hex).toBe(NodeCrypto.createHash("sha256").update("typed-array").digest("hex"));
-    }).pipe(Effect.provide(Dpop.layer)),
+    }).pipe(Effect.provide(DpopProofKey.layerExpoCrypto)),
   );
 
   it.effect("persists and reuses the installation proof key", () =>
@@ -64,7 +71,7 @@ describe("mobile DPoP", () => {
       const second = yield* loadOrCreateDpopProofKeyPair();
 
       expect(second.privateJwk).toEqual(first.privateJwk);
-    }).pipe(Effect.provide(Dpop.layer)),
+    }).pipe(Effect.provide(DpopProofKey.layerExpoCrypto)),
   );
 
   it.effect("rejects malformed persisted proof keys", () =>
@@ -74,7 +81,7 @@ describe("mobile DPoP", () => {
       const error = yield* loadOrCreateDpopProofKeyPair().pipe(Effect.flip);
 
       expect(error.message).toBe("Stored DPoP proof key is invalid.");
-    }).pipe(Effect.provide(Dpop.layer)),
+    }).pipe(Effect.provide(DpopProofKey.layerExpoCrypto)),
   );
 
   it.effect("rejects a persisted key whose public half belongs to another key", () =>
@@ -125,7 +132,7 @@ describe("mobile DPoP", () => {
       secureStore.clear();
       const key = yield* loadOrCreateProofKey();
       const url = "https://relay.t3.codes/v1/environments";
-      const proof = yield* DpopProof.createProof({
+      const proof = yield* DpopSigning.createProof({
         method: "GET",
         url,
         accessToken: "access-token",
@@ -142,6 +149,18 @@ describe("mobile DPoP", () => {
           expectedAccessToken: "access-token",
         }),
       ).toMatchObject({ ok: true });
-    }).pipe(Effect.provide(Dpop.layer)),
+    }).pipe(Effect.provide(DpopProofKey.layerExpoCrypto)),
+  );
+
+  it.effect("loads the proof key again after a failed read", () =>
+    Effect.gen(function* () {
+      const signer = yield* DpopSigning.DpopSigner;
+      failNextRead = true;
+      const failed = yield* Effect.flip(signer.thumbprint);
+      expect(failed._tag).toBe("DpopKeyLoadError");
+
+      const thumbprint = yield* signer.thumbprint;
+      expect(yield* signer.thumbprint).toBe(thumbprint);
+    }).pipe(Effect.provide(DpopProofKey.layerSigner)),
   );
 });

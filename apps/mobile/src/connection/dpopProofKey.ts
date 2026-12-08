@@ -8,19 +8,22 @@ import * as Schema from "effect/Schema";
 import * as ExpoCrypto from "expo-crypto";
 import { msg } from "gt-react-native";
 
-import { m } from "../../i18n/messages";
+import { m } from "../i18n/messages";
 import * as SecureStore from "expo-secure-store";
 import { Dpop } from "@t3tools/client-runtime/authorization";
 import { DpopPublicJwk } from "@t3tools/shared/dpopCommon";
 import * as Layer from "effect/Layer";
 
-export class CloudDpopError extends Schema.TaggedError<CloudDpopError>()("CloudDpopError", {
-  message: Schema.String,
-  cause: Schema.optional(Schema.Defect()),
-}) {}
+export class DpopProofKeyError extends Schema.TaggedError<DpopProofKeyError>()(
+  "DpopProofKeyError",
+  {
+    message: Schema.String,
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {}
 
-function cloudDpopError(message: string) {
-  return (cause: unknown) => new CloudDpopError({ message, cause });
+function dpopProofKeyError(message: string) {
+  return (cause: unknown) => new DpopProofKeyError({ message, cause });
 }
 
 const DpopPrivateJwkSchema = Schema.Struct({
@@ -55,7 +58,7 @@ const digest = (algorithm: Digest.Algorithm, data: Uint8Array) =>
     return new Uint8Array(await ExpoCrypto.digest(toExpoDigestAlgorithm(algorithm), input));
   });
 
-export const layer = Layer.mergeAll(
+export const layerExpoCrypto = Layer.mergeAll(
   Layer.succeed(SecureRandom.SecureRandom, SecureRandom.make(ExpoCrypto.getRandomBytes)),
   Layer.succeed(
     Digest.Digest,
@@ -130,28 +133,28 @@ function privateJwkFromPrivateKey(
 }
 
 export const generateDpopProofKeyPair = Effect.fn("dpop.generateDpopProofKeyPair")(
-  function* (): Effect.fn.Return<DpopProofKeyPair, CloudDpopError> {
+  function* (): Effect.fn.Return<DpopProofKeyPair, DpopProofKeyError> {
     const key = yield* Effect.tryPromise({
       try: async () => (await nativeDpopKeys()).generateDpopKey(),
-      catch: cloudDpopError(m(msg("Could not generate the DPoP key pair."))),
+      catch: dpopProofKeyError(m(msg("Could not generate the DPoP key pair."))),
     });
     const publicJwk = yield* Effect.try({
       try: () => publicJwkFromUncompressedPublicKey(key.slice(32)),
-      catch: cloudDpopError(m(msg("Generated DPoP public key is invalid."))),
+      catch: dpopProofKeyError(m(msg("Generated DPoP public key is invalid."))),
     });
     return { privateJwk: privateJwkFromPrivateKey(key.slice(0, 32), publicJwk), publicJwk };
   },
 );
 
 export const loadOrCreateDpopProofKeyPair = Effect.fn("dpop.loadOrCreateDpopProofKeyPair")(
-  function* (): Effect.fn.Return<DpopProofKeyPair, CloudDpopError> {
+  function* (): Effect.fn.Return<DpopProofKeyPair, DpopProofKeyError> {
     const stored = yield* Effect.tryPromise({
       try: () => SecureStore.getItemAsync(DPOP_PROOF_KEY_STORAGE_KEY),
-      catch: cloudDpopError(m(msg("Could not read the DPoP proof key."))),
+      catch: dpopProofKeyError(m(msg("Could not read the DPoP proof key."))),
     });
     if (stored) {
       const storedPrivateJwk = yield* decodeDpopPrivateJwkJson(stored).pipe(
-        Effect.mapError(cloudDpopError(m(msg("Stored DPoP proof key is invalid.")))),
+        Effect.mapError(dpopProofKeyError(m(msg("Stored DPoP proof key is invalid.")))),
       );
       const { d, ...publicJwk } = storedPrivateJwk;
       const matches = yield* Effect.tryPromise({
@@ -160,20 +163,22 @@ export const loadOrCreateDpopProofKeyPair = Effect.fn("dpop.loadOrCreateDpopProo
             base64UrlToBytes(d),
             uncompressedPublicKeyFromJwk(publicJwk),
           ),
-        catch: cloudDpopError(m(msg("Stored DPoP proof key is invalid."))),
+        catch: dpopProofKeyError(m(msg("Stored DPoP proof key is invalid."))),
       });
       if (!matches) {
-        return yield* new CloudDpopError({ message: m(msg("Stored DPoP proof key is invalid.")) });
+        return yield* new DpopProofKeyError({
+          message: m(msg("Stored DPoP proof key is invalid.")),
+        });
       }
       return { privateJwk: storedPrivateJwk, publicJwk };
     }
     const generated = yield* generateDpopProofKeyPair();
     const encodedPrivateJwk = yield* encodeDpopPrivateJwkJson(generated.privateJwk).pipe(
-      Effect.mapError(cloudDpopError(m(msg("Could not encode the DPoP proof key.")))),
+      Effect.mapError(dpopProofKeyError(m(msg("Could not encode the DPoP proof key.")))),
     );
     yield* Effect.tryPromise({
       try: () => SecureStore.setItemAsync(DPOP_PROOF_KEY_STORAGE_KEY, encodedPrivateJwk),
-      catch: cloudDpopError(m(msg("Could not store the DPoP proof key."))),
+      catch: dpopProofKeyError(m(msg("Could not store the DPoP proof key."))),
     });
     return generated;
   },
@@ -184,7 +189,7 @@ export const loadOrCreateProofKey = Effect.fn("dpop.loadOrCreateProofKey")(funct
   const keyPair = yield* loadOrCreateDpopProofKeyPair();
   const privateKey = yield* Effect.try({
     try: () => base64UrlToBytes(keyPair.privateJwk.d),
-    catch: cloudDpopError(m(msg("Could not import DPoP private key."))),
+    catch: dpopProofKeyError(m(msg("Could not import DPoP private key."))),
   });
   return {
     publicJwk: keyPair.publicJwk,
@@ -196,3 +201,9 @@ export const loadOrCreateProofKey = Effect.fn("dpop.loadOrCreateProofKey")(funct
       }),
   } satisfies Dpop.DpopProofKey;
 });
+
+/** This installation's DPoP signer; direct sessions are bound to its key's thumbprint. */
+export const layerSigner = Dpop.layerSigner({
+  keyStore: "expo-secure-store",
+  loadOrCreateKey: loadOrCreateProofKey(),
+}).pipe(Layer.provide(layerExpoCrypto));
