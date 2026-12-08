@@ -32,6 +32,7 @@ import {
   type ThreadPullRequestLink,
   isLiveSubagentShell,
   isListedThreadLineage,
+  OrchestrationV2DomainEventJson,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -1735,6 +1736,47 @@ it.effect("reads a delegated child's recent, unfinished and task runs without it
     assert.deepEqual(
       whole.runs.map((run) => run.id),
       (yield* store.getThreadRecords(threadId, ["runs"])).runs.map((run) => run.id),
+    );
+  }).pipe(Effect.provide(layerTest)),
+);
+
+const encodeDomainEventJson = Schema.encodeEffect(OrchestrationV2DomainEventJson);
+const decodeDomainEventJson = Schema.decodeUnknownEffect(OrchestrationV2DomainEventJson);
+
+it.effect("replays a stored guest-share event into its thread", () =>
+  Effect.gen(function* () {
+    const store = yield* ProjectionStore.ProjectionStoreV2;
+    const threadId = yield* addRolledBackRecoveryCandidate("guest-share-replay");
+    const { thread } = yield* store.getThreadProjection(threadId);
+    // Guest links are gone, but event rows written while one was open still name the event and
+    // carry the share in the thread snapshot.
+    const encoded = yield* encodeDomainEventJson({
+      id: EventId.make("event:guest-share-replay"),
+      type: "thread.guest-share-updated",
+      threadId,
+      occurredAt: thread.updatedAt,
+      payload: { ...thread, title: "Renamed while a guest watched" },
+    });
+    const stored = {
+      ...encoded,
+      payload: {
+        ...encoded.payload,
+        guestShare: {
+          id: "guest-share:replay",
+          host: "tunnel.example.test",
+          createdAt: "2026-06-01T00:00:00.000Z",
+          expiresAt: "2026-06-02T00:00:00.000Z",
+          guestName: "Sam",
+          messages: [],
+        },
+      },
+    };
+
+    yield* store.apply(yield* decodeDomainEventJson(stored));
+
+    assert.strictEqual(
+      (yield* store.getThreadProjection(threadId)).thread.title,
+      "Renamed while a guest watched",
     );
   }).pipe(Effect.provide(layerTest)),
 );
