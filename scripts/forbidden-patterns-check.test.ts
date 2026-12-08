@@ -6,8 +6,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   FORBIDDEN_RULES,
+  REPORT_ONLY_CATEGORIES,
+  checkFails,
   findForbiddenHits,
   isScannedPath,
+  type ForbiddenHit,
   type ForbiddenRule,
 } from "./forbidden-patterns-check.ts";
 
@@ -144,6 +147,91 @@ describe("findForbiddenHits", () => {
         allowed: [],
       });
       expect(hits.map((hit) => hit.category)).toContain(category);
+    }
+  });
+});
+
+describe("the T3 Connect category", () => {
+  const hitIn = (category: ForbiddenHit["category"]): ForbiddenHit => ({
+    category,
+    path: "apps/server/src/example.ts",
+    line: 1,
+    text: "",
+    reason: "",
+  });
+
+  it("counts Connect hits without failing while the category is report only", () => {
+    const hits = [hitIn("connect"), hitIn("connect")];
+
+    expect(checkFails({ hits, unusedAllowances: [], reportOnly: REPORT_ONLY_CATEGORIES })).toBe(
+      false,
+    );
+    expect(checkFails({ hits, unusedAllowances: [], reportOnly: new Set() })).toBe(true);
+  });
+
+  it("still fails on another category's hit or an unused allowance", () => {
+    const reportOnly = REPORT_ONLY_CATEGORIES;
+
+    expect(
+      checkFails({
+        hits: [hitIn("connect"), hitIn("telemetry")],
+        unusedAllowances: [],
+        reportOnly,
+      }),
+    ).toBe(true);
+    expect(
+      checkFails({
+        hits: [],
+        unusedAllowances: [
+          {
+            path: "apps/server/src/gone.ts",
+            category: "connect",
+            pattern: /clerk/,
+            reason: "The code it excused was deleted",
+          },
+        ],
+        reportOnly,
+      }),
+    ).toBe(true);
+    expect(checkFails({ hits: [], unusedAllowances: [], reportOnly })).toBe(false);
+  });
+
+  it("catches each piece of T3 Connect, and none of its look-alikes", () => {
+    const connectCategories = (line: string) =>
+      findForbiddenHits({
+        files: [{ path: "apps/server/src/example.ts", text: line }],
+        rules: FORBIDDEN_RULES,
+        allowed: [],
+      }).hits.map((hit) => hit.category);
+
+    const connect = [
+      'import { ClerkProvider } from "@clerk/react";',
+      'const appUrl = "https://app.t3.codes";',
+      "relayUrl: process.env.T3CODE_RELAY_URL,",
+      'headers["x-t3-relay-delivery-id"] = id;',
+      'const binary = path.join(toolsDir, "cloudflared");',
+      'HttpApiGroup.make("connect").prefix("/api/connect")',
+      'import * as Notifications from "expo-notifications";',
+      "await Notifications.getDevicePushTokenAsync();",
+      'label: "Turn on T3 Connect",',
+    ];
+    for (const line of connect) {
+      expect(connectCategories(line), line).toContain("connect");
+    }
+
+    const lookAlikes = [
+      "yield* PeerThreadRelay.stream(threadId);",
+      "const tunnel = yield* previewTunnel.open(port);",
+      'const scopes = ["relay:read"];',
+      'const DATABASE = "t3code:cloud-auth";',
+      'const KEY = "relay-dpop-proof-key";',
+      'if (pathname === "/connect-agent") return;',
+      'case "thread.guest-share-updated":',
+      "const connect = issueTrackersConnect(tracker);",
+      'iceTransportPolicy: "relay",',
+    ];
+    for (const line of lookAlikes) {
+      expect(connectCategories(line), line).not.toContain("connect");
     }
   });
 });
