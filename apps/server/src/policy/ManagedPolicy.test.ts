@@ -125,6 +125,7 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
             usageModelAliases: { value: { "gpt-5.4-mini": "gpt-5.4" }, locked: true },
             usageModelFilter: { value: { exclude: [] }, locked: true },
             githubStarPromptDismissed: { value: true, locked: true },
+            guestSharingEnabled: { value: true, locked: true },
             "providerInstances.codex": {
               value: { driver: "codex", enabled: true, usageAccess: "denied" },
               locked: true,

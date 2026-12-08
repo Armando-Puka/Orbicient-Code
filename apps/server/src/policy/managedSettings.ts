@@ -49,6 +49,7 @@ type Segments = ReadonlyArray<string>;
 const RETIRED_PATHS: ReadonlyArray<Segments> = [
   ["agentFeedback"],
   ["githubStarPromptDismissed"],
+  ["guestSharingEnabled"],
   ["usageHistoryRetentionDays"],
   ["usagePriceOverrides"],
   ["usageModelAliases"],
