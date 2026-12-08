@@ -33,7 +33,7 @@ export interface QueuedThreadRun {
   readonly context?: Message["context"];
   /** After Stop the server still moves a queued command first, but rejects a steer. */
   readonly stopBlocksPromotion: boolean;
-  /** Carries the attribution a sent message shows: automation, agent sender, or guest. */
+  /** Carries the attribution a sent message shows: automation or agent sender. */
   readonly message?: Message;
 }
 
@@ -213,8 +213,7 @@ export function deriveThreadQueueWorkflowState(
     const message = projection.messages.find((candidate) => candidate.id === run.userMessageId);
     return {
       run,
-      // A queued guest message shows the guest's words; the agent still gets the attributed text.
-      text: message?.context?.guest?.text ?? message?.text ?? resolve(msg("Queued message")),
+      text: message?.text ?? resolve(msg("Queued message")),
       attachments: message?.attachments ?? [],
       messageId: run.userMessageId,
       stopBlocksPromotion: stopRequested && !(message !== undefined && isSlashCommand(message)),
