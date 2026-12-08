@@ -73,6 +73,77 @@ const REMOTE_TOKEN = new TokenStore.RemoteDpopAccessToken({
 });
 
 describe("ConnectionCatalogDocument", () => {
+  it("drops relay targets and T3 Connect learned routes written by older builds", () => {
+    const decoded = decodeCatalogDocument({
+      schemaVersion: 1,
+      targets: [
+        { _tag: "RelayConnectionTarget", environmentId: "env-r", label: "Relay" },
+        {
+          _tag: "BearerConnectionTarget",
+          environmentId: "env-l",
+          label: "Learned",
+          connectionId: "learned:env-l:https://lan",
+        },
+        {
+          _tag: "BearerConnectionTarget",
+          environmentId: "env-b",
+          label: "Bearer",
+          connectionId: "bearer:env-b",
+        },
+        {
+          _tag: "SshConnectionTarget",
+          environmentId: "env-s",
+          label: "SSH",
+          connectionId: "ssh:env-s",
+        },
+      ],
+      profiles: [
+        {
+          _tag: "BearerConnectionProfile",
+          connectionId: "learned:env-l:https://lan",
+          environmentId: "env-l",
+          label: "Learned",
+          httpBaseUrl: "https://lan",
+          wsBaseUrl: "wss://lan",
+          learned: true,
+          authorization: "t3-connect",
+        },
+        {
+          _tag: "BearerConnectionProfile",
+          connectionId: "bearer:env-b",
+          environmentId: "env-b",
+          label: "Bearer",
+          httpBaseUrl: "https://bearer.example.test",
+          wsBaseUrl: "wss://bearer.example.test",
+        },
+        {
+          _tag: "SshConnectionProfile",
+          connectionId: "ssh:env-s",
+          environmentId: "env-s",
+          label: "SSH",
+          target: { alias: "devbox", hostname: "devbox.example.test", username: "me", port: 22 },
+        },
+      ],
+      credentials: [],
+      remoteDpopTokens: [],
+      disabledEnvironmentIds: ["env-r", "env-b"],
+      githubRoutingPermissions: [
+        { environmentId: "env-r", connectionKey: "relay", permission: "read" },
+        { environmentId: "env-b", connectionKey: "bearer:env-b", permission: "read" },
+      ],
+    });
+
+    expect(decoded.targets.map((target) => target.environmentId)).toEqual(["env-b", "env-s"]);
+    expect(decoded.profiles.map((profile) => profile.connectionId)).toEqual([
+      "bearer:env-b",
+      "ssh:env-s",
+    ]);
+    expect(decoded.disabledEnvironmentIds).toEqual(["env-b"]);
+    expect(decoded.githubRoutingPermissions?.map((grant) => grant.environmentId)).toEqual([
+      "env-b",
+    ]);
+  });
+
   it.effect("persists explicit GitHub trust and forgets it when a connection is removed", () =>
     Effect.gen(function* () {
       let document = EMPTY_CONNECTION_CATALOG_DOCUMENT;

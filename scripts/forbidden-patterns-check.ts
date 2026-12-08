@@ -299,6 +299,12 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
+    path: "packages/client-runtime/src/platform/storageDocument.ts",
+    category: "connect",
+    pattern: /"t3-connect"/,
+    reason: "recognizes learned routes older builds saved, to drop them on load",
+  },
+  {
     path: "scripts/mobile-native-static-check.ts",
     category: "other-app-folders",
     pattern: /^\s*"\.expo",$/,

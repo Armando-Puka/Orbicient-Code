@@ -134,7 +134,7 @@ describe("DesktopConnectionCatalogStore", () => {
     ),
   );
 
-  it.effect("migrates legacy relay, SSH, bearer profile, and credential data", () =>
+  it.effect("skips saved environments that were T3 Connect relays when migrating", () =>
     withStore(
       Effect.gen(function* () {
         const store = yield* DesktopConnectionCatalogStore.DesktopConnectionCatalogStore;
@@ -198,18 +198,14 @@ describe("DesktopConnectionCatalogStore", () => {
         }
         const catalog = yield* decodeConnectionCatalog(migrated.value);
 
+        assert.equal(catalog.targets.length, 2);
         assert.deepInclude(catalog.targets[0], {
-          _tag: "RelayConnectionTarget",
-          environmentId: EnvironmentId.make("relay-environment"),
-          label: "Relay",
-        });
-        assert.deepInclude(catalog.targets[1], {
           _tag: "SshConnectionTarget",
           environmentId: EnvironmentId.make("ssh-environment"),
           label: "SSH",
           connectionId: "ssh:ssh-environment",
         });
-        assert.deepInclude(catalog.targets[2], {
+        assert.deepInclude(catalog.targets[1], {
           _tag: "BearerConnectionTarget",
           environmentId: EnvironmentId.make("bearer-environment"),
           label: "Bearer",
@@ -441,6 +437,24 @@ describe("DesktopConnectionCatalogStore", () => {
     }
     return kept;
   });
+
+  it.effect("keeps a catalog holding relay targets readable", () =>
+    withStore(
+      Effect.gen(function* () {
+        const environment = yield* DesktopEnvironment.DesktopEnvironment;
+        const store = yield* DesktopConnectionCatalogStore.DesktopConnectionCatalogStore;
+        const original =
+          '{"schemaVersion":1,"targets":[{"_tag":"RelayConnectionTarget","environmentId":"env-r","label":"Relay"},{"_tag":"SshConnectionTarget","environmentId":"env-s","label":"SSH","connectionId":"ssh:env-s"}],"profiles":[],"credentials":[],"remoteDpopTokens":[],"disabledEnvironmentIds":[]}';
+        assert.isTrue(yield* store.set(original));
+
+        const read = yield* store.get;
+        assert.isTrue(Option.isSome(read));
+        assert.isTrue(yield* store.set(emptyCatalog));
+
+        assert.isEmpty(yield* savedFilesHolding(environment.stateDir, original));
+      }),
+    ),
+  );
 
   it.effect("keeps a catalog this build cannot decode when the next save replaces it", () =>
     withStore(

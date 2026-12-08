@@ -1,6 +1,7 @@
 import { EnvironmentId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as SchemaTransformation from "effect/SchemaTransformation";
 
 import {
   type ConnectionRegistration,
@@ -17,7 +18,7 @@ export const StoredConnectionCredential = Schema.Struct({
 });
 export type StoredConnectionCredential = typeof StoredConnectionCredential.Type;
 
-export const ConnectionCatalogDocument = Schema.Struct({
+const ConnectionCatalogDocumentFields = Schema.Struct({
   schemaVersion: Schema.Literal(1),
   targets: Schema.Array(PersistedConnectionTarget),
   profiles: Schema.Array(ConnectionProfile),
@@ -30,6 +31,75 @@ export const ConnectionCatalogDocument = Schema.Struct({
     Schema.withDecodingDefaultKey(Effect.succeed([])),
   ),
 });
+
+type RawRecord = { readonly [key: string]: unknown };
+const isRawRecord = (value: unknown): value is RawRecord =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const filterRaw = (value: unknown, keep: (item: unknown) => boolean): unknown =>
+  Array.isArray(value) ? value.filter(keep) : value;
+const fieldOf = (value: unknown, key: string): unknown =>
+  isRawRecord(value) ? value[key] : undefined;
+
+/**
+ * Older builds also saved relay targets and routes learned through the relay. They are
+ * dropped from the raw document, before the targets union decodes, with the disabled flags and
+ * pull request grants of any environment they leave without a route.
+ */
+function dropConnectEntries(raw: unknown): unknown {
+  if (!isRawRecord(raw) || !Array.isArray(raw.targets)) return raw;
+  const connectProfileIds = new Set<unknown>(
+    Array.isArray(raw.profiles)
+      ? raw.profiles
+          .filter((profile) => fieldOf(profile, "authorization") === "t3-connect")
+          .map((profile) => fieldOf(profile, "connectionId"))
+      : [],
+  );
+  const ownedByConnect = (item: unknown) => connectProfileIds.has(fieldOf(item, "connectionId"));
+  const isConnectTarget = (target: unknown) =>
+    fieldOf(target, "_tag") === "RelayConnectionTarget" || ownedByConnect(target);
+  const dropped = raw.targets.filter(isConnectTarget);
+  if (dropped.length === 0 && connectProfileIds.size === 0) return raw;
+  const kept = raw.targets.filter((target) => !isConnectTarget(target));
+  const keptEnvironments = new Set(kept.map((target) => fieldOf(target, "environmentId")));
+  const orphaned = new Set(
+    dropped
+      .map((target) => fieldOf(target, "environmentId"))
+      .filter((environmentId) => !keptEnvironments.has(environmentId)),
+  );
+  return {
+    ...raw,
+    targets: kept,
+    profiles: filterRaw(raw.profiles, (profile) => !ownedByConnect(profile)),
+    credentials: filterRaw(raw.credentials, (credential) => !ownedByConnect(credential)),
+    ...(raw.disabledEnvironmentIds === undefined
+      ? {}
+      : {
+          disabledEnvironmentIds: filterRaw(
+            raw.disabledEnvironmentIds,
+            (environmentId) => !orphaned.has(environmentId),
+          ),
+        }),
+    ...(raw.githubRoutingPermissions === undefined
+      ? {}
+      : {
+          githubRoutingPermissions: filterRaw(
+            raw.githubRoutingPermissions,
+            (grant) => !orphaned.has(fieldOf(grant, "environmentId")),
+          ),
+        }),
+  };
+}
+
+export const ConnectionCatalogDocument = Schema.Unknown.pipe(
+  Schema.decodeTo(
+    ConnectionCatalogDocumentFields,
+    SchemaTransformation.transform({
+      // The strict decode that follows validates the result.
+      decode: (raw) => dropConnectEntries(raw) as typeof ConnectionCatalogDocumentFields.Encoded,
+      encode: (document): unknown => document,
+    }),
+  ),
+);
 export type ConnectionCatalogDocument = typeof ConnectionCatalogDocument.Type;
 
 export const EMPTY_CONNECTION_CATALOG_DOCUMENT: ConnectionCatalogDocument = Object.freeze({
