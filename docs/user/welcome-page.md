@@ -1,6 +1,6 @@
 # Welcome page
 
-The Welcome page runs on a fresh local installation to help you verify an agent and connect the mobile app. Only one ready agent is required to start.
+The Welcome page runs on a fresh local installation to help you verify an agent. Only one ready agent is required to start.
 
 - Reopen it anytime from **Settings → About → Welcome page → Open**.
 
@@ -16,6 +16,4 @@ T3 Code lists detected agents first (ready ones on top), followed by **Add more 
 
 Click **Start** once at least one agent is ready, or **Start without an agent** to enter the app immediately.
 
-## Phone
-
-Select **Set up** to scan the QR code for iOS or Android, then sign in to T3 Connect on both devices. If T3 Connect is unavailable or disabled by policy, pair with a code from **Settings → Sharing & access**.
+To use T3 Code on your phone, pair it with a code from **Settings → Sharing & access**.
