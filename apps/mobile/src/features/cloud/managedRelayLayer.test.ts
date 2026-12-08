@@ -4,7 +4,7 @@ import * as NodeCrypto from "node:crypto";
 
 import { vi } from "vite-plus/test";
 import { assert, describe, it } from "@effect/vitest";
-import { ManagedRelay } from "@t3tools/client-runtime/relay";
+import { Dpop as DpopSigning } from "@t3tools/client-runtime/authorization";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { FetchHttpClient } from "effect/http";
@@ -50,10 +50,10 @@ vi.mock("expo-secure-store", () => ({
 describe("managed relay DPoP signer", () => {
   it.effect("loads the proof key again after a failed read", () =>
     Effect.gen(function* () {
-      const signer = yield* ManagedRelay.ManagedRelayDpopSigner;
+      const signer = yield* DpopSigning.DpopSigner;
       failNextRead = true;
       const failed = yield* Effect.flip(signer.thumbprint);
-      assert.equal(failed._tag, "ManagedRelayDpopKeyLoadError");
+      assert.equal(failed._tag, "DpopKeyLoadError");
 
       const thumbprint = yield* signer.thumbprint;
       assert.equal(yield* signer.thumbprint, thumbprint);

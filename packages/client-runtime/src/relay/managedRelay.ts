@@ -43,53 +43,12 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SynchronizedRef from "effect/SynchronizedRef";
 import * as HttpClientError from "effect/http/HttpClientError";
-import type * as HttpMethod from "effect/http/HttpMethod";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 import { msg } from "gt-i18n";
 import { NETWORK_BLOCKING_HINT } from "../errors/network.ts";
 import { type MarkedText, markedTextEnglish } from "../errors/translatable.ts";
+import * as Dpop from "../authorization/dpop.ts";
 import { relayRequestFailureText } from "./errorPresentation.ts";
-
-export interface ManagedRelayDpopProofInput {
-  readonly method: HttpMethod.HttpMethod;
-  readonly url: string;
-  readonly accessToken?: string;
-}
-
-export class ManagedRelayDpopKeyLoadError extends Schema.TaggedError<ManagedRelayDpopKeyLoadError>()(
-  "ManagedRelayDpopKeyLoadError",
-  {
-    keyStore: Schema.Literals(["expo-secure-store", "indexed-db"]),
-    cause: Schema.Defect(),
-  },
-) {
-  override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Could not load relay DPoP proof key.")];
-  }
-}
-
-export class ManagedRelayDpopProofCreationError extends Schema.TaggedError<ManagedRelayDpopProofCreationError>()(
-  "ManagedRelayDpopProofCreationError",
-  {
-    method: Schema.String,
-    url: Schema.String,
-    cause: Schema.Defect(),
-  },
-) {
-  override get message(): string {
-    return `Could not create the relay DPoP proof for ${this.method} ${this.url}.`;
-  }
-}
-
-export const ManagedRelayDpopSignerError = Schema.Union([
-  ManagedRelayDpopKeyLoadError,
-  ManagedRelayDpopProofCreationError,
-]);
-export type ManagedRelayDpopSignerError = typeof ManagedRelayDpopSignerError.Type;
 
 export const ManagedRelayRequestAction = Schema.Literals([
   "exchange relay DPoP access token",
@@ -323,7 +282,7 @@ export const ManagedRelayClientError = Schema.Union([
   ManagedRelayRequestFailedError,
   ManagedRelayRequestTimeoutError,
   ManagedRelayAccessTokenScopesUnexpectedError,
-  ManagedRelayDpopKeyLoadError,
+  Dpop.DpopKeyLoadError,
   ManagedRelayTokenProofCreationError,
   ManagedRelayRequestProofCreationError,
 ]);
@@ -333,16 +292,6 @@ type RelayHttpRequestError =
   | RelayProtectedErrorType
   | HttpClientError.HttpClientError
   | Schema.SchemaError;
-
-export class ManagedRelayDpopSigner extends Context.Service<
-  ManagedRelayDpopSigner,
-  {
-    readonly thumbprint: Effect.Effect<string, ManagedRelayDpopKeyLoadError>;
-    readonly createProof: (
-      input: ManagedRelayDpopProofInput,
-    ) => Effect.Effect<string, ManagedRelayDpopProofCreationError>;
-  }
->()("@t3tools/client-runtime/relay/managedRelay/ManagedRelayDpopSigner") {}
 
 export const MANAGED_RELAY_REQUEST_TIMEOUT_MS = 10_000;
 
@@ -459,7 +408,7 @@ function relayRequestError(action: ManagedRelayRequestAction) {
     });
 }
 
-function proofCreationErrorFields(error: ManagedRelayDpopProofCreationError) {
+function proofCreationErrorFields(error: Dpop.DpopProofCreationError) {
   return {
     method: error.method,
     url: error.url,
@@ -580,7 +529,7 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
   if (relayUrl === null) {
     return disabledManagedRelayClient(options.relayUrl);
   }
-  const signer = yield* ManagedRelayDpopSigner;
+  const signer = yield* Dpop.DpopSigner;
   const client = yield* HttpApiClient.make(RelayApi, { baseUrl: relayUrl });
   const initialTokens = options.accessTokenStore ? yield* options.accessTokenStore.load : [];
   const cachedTokens = yield* SynchronizedRef.make<
@@ -588,7 +537,7 @@ export const make = Effect.fn("ManagedRelayClient.make")(function* (
   >(initialTokens.filter((token) => token.clientId === options.clientId));
   const urlBuilder = HttpApiClient.urlBuilder(RelayApi, { baseUrl: relayUrl });
 
-  type DpopProofTarget = Pick<ManagedRelayDpopProofInput, "method" | "url">;
+  type DpopProofTarget = Pick<Dpop.DpopProofInput, "method" | "url">;
   const dpopProofTargets = {
     exchangeAccessToken: (): DpopProofTarget => ({
       method: RelayExchangeDpopAccessTokenEndpoint.method,

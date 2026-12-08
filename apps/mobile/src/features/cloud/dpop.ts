@@ -10,7 +10,7 @@ import { msg } from "gt-react-native";
 
 import { m } from "../../i18n/messages";
 import * as SecureStore from "expo-secure-store";
-import { DpopProof } from "@t3tools/client-runtime/relay";
+import { Dpop } from "@t3tools/client-runtime/authorization";
 import { DpopPublicJwk } from "@t3tools/shared/dpopCommon";
 import * as Layer from "effect/Layer";
 
@@ -192,7 +192,7 @@ export const loadOrCreateProofKey = Effect.fn("dpop.loadOrCreateProofKey")(funct
       Effect.tryPromise({
         try: async () => (await nativeDpopKeys()).signDpop(privateKey, signingInput),
         catch: (cause) =>
-          new DpopProof.DpopProofError({ message: m(msg("Could not sign DPoP proof.")), cause }),
+          new Dpop.DpopProofError({ message: m(msg("Could not sign DPoP proof.")), cause }),
       }),
-  } satisfies DpopProof.DpopProofKey;
+  } satisfies Dpop.DpopProofKey;
 });

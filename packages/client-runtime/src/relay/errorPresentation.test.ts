@@ -1,12 +1,8 @@
 import { RelayAuthInvalidError } from "@t3tools/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
 
-import {
-  DPOP_CLOCK_HINT,
-  DPOP_RETRY_HINT,
-  DPOP_UNKNOWN_HINT,
-  relayProtectedErrorMessage,
-} from "./errorPresentation.ts";
+import { DPOP_CLOCK_HINT, DPOP_RETRY_HINT, DPOP_UNKNOWN_HINT } from "../errors/dpop.ts";
+import { relayProtectedErrorMessage } from "./errorPresentation.ts";
 
 describe("relayProtectedErrorMessage", () => {
   it("presents clock skew as one possible cause when the relay omits the reason", () => {

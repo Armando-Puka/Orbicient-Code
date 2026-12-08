@@ -8,7 +8,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 
-import * as DpopProof from "./dpopProof.ts";
+import * as Dpop from "./dpop.ts";
 
 const decodePublicJwk = Schema.decodeUnknownEffect(DpopPublicJwk);
 
@@ -36,17 +36,17 @@ const webCryptoProofKey = Effect.gen(function* () {
   return {
     publicJwk,
     sign: (data) => signature.sign(privateKey, data).pipe(Effect.orDie),
-  } satisfies DpopProof.DpopProofKey;
+  } satisfies Dpop.DpopProofKey;
 });
 
-describe("DpopProof", () => {
+describe("Dpop", () => {
   it.effect("creates proofs the relay verifier accepts, with htu normalized and ath bound", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(1_700_000_000_000);
       const key = yield* webCryptoProofKey;
-      const thumbprint = yield* DpopProof.thumbprint(key.publicJwk);
+      const thumbprint = yield* Dpop.thumbprint(key.publicJwk);
       const url = "https://relay.example.test/v1/environments/env-1/connect?debug=1#ignored";
-      const proof = yield* DpopProof.createProof({
+      const proof = yield* Dpop.createProof({
         method: "post",
         url,
         accessToken: "relay-access-token",
@@ -69,9 +69,7 @@ describe("DpopProof", () => {
   it.effect("rejects an unparseable URL before signing", () =>
     Effect.gen(function* () {
       const key = yield* webCryptoProofKey;
-      const error = yield* Effect.flip(
-        DpopProof.createProof({ method: "GET", url: "not a url", key }),
-      );
+      const error = yield* Effect.flip(Dpop.createProof({ method: "GET", url: "not a url", key }));
       expect(error.message).toBe("DPoP URL is invalid.");
     }).pipe(Effect.provide(layer)),
   );

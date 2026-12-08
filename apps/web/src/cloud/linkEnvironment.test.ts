@@ -22,6 +22,7 @@ import {
 } from "@t3tools/client-runtime/connection";
 import { type RpcSession } from "@t3tools/client-runtime/rpc";
 import { EnvironmentRegistry } from "@t3tools/client-runtime/connection";
+import { Dpop } from "@t3tools/client-runtime/authorization";
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
 import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
 import { __resetDesktopPrimaryAuthForTests } from "../environments/primary/desktopAuth";
@@ -56,8 +57,8 @@ vi.mock("./relayClientInstallDialog", () => ({
 
 const createProof = vi.fn(() => Effect.succeed("dpop-proof"));
 const layerDpopSigner = Layer.succeed(
-  ManagedRelay.ManagedRelayDpopSigner,
-  ManagedRelay.ManagedRelayDpopSigner.of({
+  Dpop.DpopSigner,
+  Dpop.DpopSigner.of({
     thumbprint: Effect.succeed("thumbprint"),
     createProof,
   }),

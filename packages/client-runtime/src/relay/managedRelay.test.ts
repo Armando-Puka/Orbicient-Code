@@ -10,6 +10,7 @@ import * as Layer from "effect/Layer";
 
 import { RELAY_GATEWAY_TIMEOUT_MESSAGE, relayRequestFailureDetail } from "./errorPresentation.ts";
 import * as ManagedRelay from "./managedRelay.ts";
+import * as Dpop from "../authorization/dpop.ts";
 import * as RpcHttp from "../rpc/http.ts";
 
 function layerManagedRelayTest(
@@ -19,11 +20,10 @@ function layerManagedRelayTest(
 ) {
   const layerHttpClient = RpcHttp.layerRemoteHttpClient(fetchFn);
   const layerSigner = Layer.succeed(
-    ManagedRelay.ManagedRelayDpopSigner,
-    ManagedRelay.ManagedRelayDpopSigner.of({
+    Dpop.DpopSigner,
+    Dpop.DpopSigner.of({
       thumbprint: Effect.succeed("client-thumbprint"),
-      createProof: (input: ManagedRelay.ManagedRelayDpopProofInput) =>
-        Effect.succeed(`proof:${input.url}`),
+      createProof: (input: Dpop.DpopProofInput) => Effect.succeed(`proof:${input.url}`),
     }),
   );
   return ManagedRelay.layer({
