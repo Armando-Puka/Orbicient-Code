@@ -8790,9 +8790,6 @@
   "49e3cf16b3ac3e5f": "Åtkomst",
   "9699d255b374e215": "Vad den får göra",
   "86f5769278f5fa4d": "Utöver endast läsning kan den starta, skicka meddelanden till och stoppa trådar, och ingen av dem kan köras med mer än det läge du väljer.",
-  "c23d250614736b26": "Den här länken lägger till en backend i den här webbläsaren. Fortsätt bara om du litar på den.",
-  "5d1c75098c21a509": "Den här parkopplingslänken har en ogiltig backend-värd.",
-  "48b511289e51ad01": "Den här parkopplingslänken saknar backend-värd eller token.",
   "5c2718d4f7ef8bb4": "Autentiseringen misslyckades.",
   "bc7a91e980bb3f7e": "Den här miljön kräver en betrodd parkopplingsuppgift innan appen kan ansluta.",
   "04d7c7702163bd03": "Ange en parkopplingstoken för att starta en session med den här miljön.",
@@ -8804,35 +8801,7 @@
   "fc03a0237e29235f": "Parkoppla med den här miljön",
   "4135d4b702fde4fb": "Klistra in en engångstoken eller en parkopplingshemlighet",
   "e9e3ed9c04e0efe7": "Parkopplar...",
-  "05327c6d878240e2": "Den här engångstoken för parkoppling har redan skickats. Begär en ny parkopplingslänk.",
-  "82a09ed05494de55": "Ansluter till den här backenden.",
-  "286f560cf94d61be": [["environment"], " är sparad i den här webbläsaren."],
-  "726870412367ce8a": "Miljön är sparad i den här webbläsaren.",
-  "e416bd50e982c826": [
-    ["error"],
-    " Om backenden godtog den här engångstoken, begär en ny parkopplingslänk innan du försöker igen."
-  ],
-  "f5fb0b0689675a1d": "Backenden parkopplades",
-  "62c756d18cdfaa1a": "Parkopplingen misslyckades",
-  "d3d17822e1244e3f": "Lägga till den här backenden?",
-  "a27785e04cae4305": "Parkopplar backend",
   "8049e9ba2e8b4867": "Parkopplingstoken",
-  "4f7aa9206a014532": [
-    "Värd:",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "ff5f1c260e87ecde": "Kontrollera att backenden kan nås från den här webbläsaren, stöder CORS för webbaserade klienter och betjänas via HTTPS när den här sidan öppnas via HTTPS.",
-  "984c25ffcae69300": "Lägg till backend",
-  "08570ee0982df89d": "Parkopplar...",
-  "3bbae7c96b6cbfc3": "Öppna app",
   "4ece402ab42212cd": [["seconds"], " s"],
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "bd43ef78050fc7b2": [["hours"], " h ", ["minutes"], " min"],
@@ -14861,7 +14830,6 @@
     ]
   ],
   "e7daed778fd4247a": [["label"], ": visa ", ["scopes"]],
-  "04f729dd1a840032": "Kunde inte kopiera länken till webbappen",
   "6c7942597907c88b": "Kunde inte kopiera parkopplings-URL:en",
   "d73be50d0ec65421": "Kunde inte kopiera parkopplingskoden",
   "3485db010ff57d6d": "Kopiering till urklipp är inte tillgänglig",
@@ -14870,9 +14838,7 @@
   "21a479a4e2ae9e93": ["Länken skapades ", ["time"]],
   "9e63ae73ea8df3f1": "Omfång för parkopplingslänken",
   "dbe183a9dbab32db": "Visa länk",
-  "ed2bb78baf496744": "Parkopplingslänk för webbappen",
   "1beaf4a85c14844b": "Parkopplingskod",
-  "e4492a691453dc80": "Kopiering till urklipp är inte tillgänglig här. Öppna eller kopiera länken till webbappen manuellt på enheten du vill ansluta.",
   "433cae14fadad2c9": "Kopiering till urklipp är inte tillgänglig här. Öppna eller kopiera hela parkopplings-URL:en manuellt på enheten du vill ansluta.",
   "d9f4dc4452ea2a59": "Kopiering till urklipp är inte tillgänglig här. Kopiera koden manuellt till en annan klient.",
   "e3b779ad4005fa71": "Parkopplingslänk. Skanna för att öppna på en annan enhet",
@@ -15314,7 +15280,6 @@
       }
     ]
   ],
-  "4ee96a892dc0c0d9": "Öppnar webbappen, ingen installation behövs",
   "a5352b78d2b927b7": "Enheter på samma nätverk",
   "bcc6fe6a75afe4c6": "Enheter på ditt privata nätverk",
   "ceeec3aac269c31b": "Kan nås från var som helst",

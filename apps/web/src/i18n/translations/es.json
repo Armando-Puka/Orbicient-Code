@@ -8832,9 +8832,6 @@
   "49e3cf16b3ac3e5f": "Acceso",
   "9699d255b374e215": "Lo que puede hacer",
   "86f5769278f5fa4d": "Además de leer, puede iniciar, enviar mensajes a y detener hilos, y ninguno puede ejecutarse con más permisos que el modo que elijas.",
-  "c23d250614736b26": "Este enlace añade un backend a este navegador. Continúa solo si confías en él.",
-  "5d1c75098c21a509": "Este enlace de emparejamiento tiene un host de backend no válido.",
-  "48b511289e51ad01": "A este enlace de emparejamiento le falta el host del backend o el token.",
   "5c2718d4f7ef8bb4": "Falló la autenticación.",
   "bc7a91e980bb3f7e": "Este entorno espera una credencial de emparejamiento de confianza antes de que la app pueda conectarse.",
   "04d7c7702163bd03": "Introduce un token de emparejamiento para iniciar una sesión con este entorno.",
@@ -8846,35 +8843,7 @@
   "fc03a0237e29235f": "Emparejar con este entorno",
   "4135d4b702fde4fb": "Pega un token de un solo uso o un secreto de emparejamiento",
   "e9e3ed9c04e0efe7": "Emparejando...",
-  "05327c6d878240e2": "Este token de emparejamiento de un solo uso ya se envió. Solicita un enlace de emparejamiento nuevo.",
-  "82a09ed05494de55": "Conectando con este backend.",
-  "286f560cf94d61be": [["environment"], " está guardado en este navegador."],
-  "726870412367ce8a": "El entorno está guardado en este navegador.",
-  "e416bd50e982c826": [
-    ["error"],
-    " Si el backend aceptó este token de un solo uso, solicita un enlace de emparejamiento nuevo antes de reintentarlo."
-  ],
-  "f5fb0b0689675a1d": "Backend emparejado",
-  "62c756d18cdfaa1a": "Falló el emparejamiento",
-  "d3d17822e1244e3f": "¿Añadir este backend?",
-  "a27785e04cae4305": "Backend de emparejamiento",
   "8049e9ba2e8b4867": "Token de emparejamiento",
-  "4f7aa9206a014532": [
-    "Host:",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "ff5f1c260e87ecde": "Comprueba que se puede acceder al backend desde este navegador, que admite CORS para clientes alojados y que se sirve por HTTPS cuando abres esta página desde HTTPS.",
-  "984c25ffcae69300": "Añadir backend",
-  "08570ee0982df89d": "Emparejando...",
-  "3bbae7c96b6cbfc3": "Abrir app",
   "4ece402ab42212cd": [["seconds"], " s"],
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "bd43ef78050fc7b2": [["hours"], " h ", ["minutes"], " min"],
@@ -14916,7 +14885,6 @@
     ]
   ],
   "e7daed778fd4247a": [["label"], ": mostrar ", ["scopes"]],
-  "04f729dd1a840032": "No se pudo copiar el enlace de la app alojada",
   "6c7942597907c88b": "No se pudo copiar la URL de emparejamiento",
   "d73be50d0ec65421": "No se pudo copiar el código de emparejamiento",
   "3485db010ff57d6d": "No se puede copiar al portapapeles",
@@ -14925,9 +14893,7 @@
   "21a479a4e2ae9e93": ["Enlace creado a las ", ["time"]],
   "9e63ae73ea8df3f1": "Ámbitos del enlace de emparejamiento",
   "dbe183a9dbab32db": "Mostrar enlace",
-  "ed2bb78baf496744": "Enlace de emparejamiento de la app alojada",
   "1beaf4a85c14844b": "Código de emparejamiento",
-  "e4492a691453dc80": "Aquí no se puede copiar al portapapeles. Abre o copia manualmente este enlace de la app alojada en el dispositivo que quieres conectar.",
   "433cae14fadad2c9": "Aquí no se puede copiar al portapapeles. Abre o copia manualmente esta URL de emparejamiento completa en el dispositivo que quieres conectar.",
   "d9f4dc4452ea2a59": "Aquí no se puede copiar al portapapeles. Copia manualmente este código en otro cliente.",
   "e3b779ad4005fa71": "Enlace de emparejamiento. Escanéalo para abrirlo en otro dispositivo",
@@ -15369,7 +15335,6 @@
       }
     ]
   ],
-  "4ee96a892dc0c0d9": "Abre la app alojada, sin instalar nada",
   "a5352b78d2b927b7": "Dispositivos de la misma red",
   "bcc6fe6a75afe4c6": "Dispositivos de tu red privada",
   "ceeec3aac269c31b": "Accesible desde cualquier lugar",

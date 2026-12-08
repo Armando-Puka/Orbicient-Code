@@ -8923,9 +8923,6 @@
   "49e3cf16b3ac3e5f": "Zugriff",
   "9699d255b374e215": "Was es tun darf",
   "86f5769278f5fa4d": "Über das reine Lesen hinaus kann es Threads starten, Nachrichten senden und Threads stoppen, und keiner davon kann mit mehr als dem gewählten Modus laufen.",
-  "c23d250614736b26": "Dieser Link fügt diesem Browser ein Backend hinzu. Fahre nur fort, wenn du ihm vertraust.",
-  "5d1c75098c21a509": "Dieser Kopplungslink enthält einen ungültigen Backend-Host.",
-  "48b511289e51ad01": "Diesem Kopplungslink fehlen Backend-Host oder Token.",
   "5c2718d4f7ef8bb4": "Authentifizierung fehlgeschlagen.",
   "bc7a91e980bb3f7e": "Diese Umgebung erwartet vertrauenswürdige Kopplungsdaten, bevor die App sich verbinden kann.",
   "04d7c7702163bd03": "Gib ein Kopplungstoken ein, um eine Sitzung mit dieser Umgebung zu starten.",
@@ -8937,35 +8934,7 @@
   "fc03a0237e29235f": "Mit dieser Umgebung koppeln",
   "4135d4b702fde4fb": "Einmaltoken oder Kopplungsgeheimnis einfügen",
   "e9e3ed9c04e0efe7": "Wird gekoppelt...",
-  "05327c6d878240e2": "Dieses einmalige Kopplungstoken wurde bereits übermittelt. Fordere einen neuen Kopplungslink an.",
-  "82a09ed05494de55": "Verbindung mit diesem Backend.",
-  "286f560cf94d61be": [["environment"], " ist in diesem Browser gespeichert."],
-  "726870412367ce8a": "Die Umgebung ist in diesem Browser gespeichert.",
-  "e416bd50e982c826": [
-    ["error"],
-    " Falls das Backend dieses Einmaltoken akzeptiert hat, fordere vor einem neuen Versuch einen neuen Kopplungslink an."
-  ],
-  "f5fb0b0689675a1d": "Backend gekoppelt",
-  "62c756d18cdfaa1a": "Kopplung fehlgeschlagen",
-  "d3d17822e1244e3f": "Dieses Backend hinzufügen?",
-  "a27785e04cae4305": "Backend wird gekoppelt",
   "8049e9ba2e8b4867": "Kopplungstoken",
-  "4f7aa9206a014532": [
-    "Host:",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "ff5f1c260e87ecde": "Prüfe, ob das Backend von diesem Browser aus erreichbar ist, CORS für gehostete Clients unterstützt und über HTTPS ausgeliefert wird, wenn du diese Seite über HTTPS öffnest.",
-  "984c25ffcae69300": "Backend hinzufügen",
-  "08570ee0982df89d": "Wird gekoppelt...",
-  "3bbae7c96b6cbfc3": "App öffnen",
   "4ece402ab42212cd": [["seconds"], " s"],
   "8e4c1631604e90ae": [["minutes"], " Min. ", ["seconds"], " s"],
   "bd43ef78050fc7b2": [["hours"], " Std. ", ["minutes"], " Min."],
@@ -14973,7 +14942,6 @@
     ]
   ],
   "e7daed778fd4247a": [["label"], ": ", ["scopes"], " anzeigen"],
-  "04f729dd1a840032": "Link zur gehosteten App konnte nicht kopiert werden",
   "6c7942597907c88b": "Kopplungs-URL konnte nicht kopiert werden",
   "d73be50d0ec65421": "Kopplungscode konnte nicht kopiert werden",
   "3485db010ff57d6d": "Kopieren in die Zwischenablage nicht verfügbar",
@@ -14982,9 +14950,7 @@
   "21a479a4e2ae9e93": ["Link erstellt um ", ["time"]],
   "9e63ae73ea8df3f1": "Berechtigungen des Kopplungslinks",
   "dbe183a9dbab32db": "Link anzeigen",
-  "ed2bb78baf496744": "Kopplungslink der gehosteten App",
   "1beaf4a85c14844b": "Kopplungscode",
-  "e4492a691453dc80": "Kopieren in die Zwischenablage ist hier nicht verfügbar. Öffne diesen Link zur gehosteten App auf dem Gerät, das du verbinden möchtest, oder kopiere ihn manuell.",
   "433cae14fadad2c9": "Kopieren in die Zwischenablage ist hier nicht verfügbar. Öffne diese vollständige Kopplungs-URL auf dem Gerät, das du verbinden möchtest, oder kopiere sie manuell.",
   "d9f4dc4452ea2a59": "Kopieren in die Zwischenablage ist hier nicht verfügbar. Kopiere diesen Code manuell in einen anderen Client.",
   "e3b779ad4005fa71": "Kopplungslink. Scannen, um ihn auf einem anderen Gerät zu öffnen",
@@ -15438,7 +15404,6 @@
       }
     ]
   ],
-  "4ee96a892dc0c0d9": "Öffnet die gehostete App, keine Installation nötig",
   "a5352b78d2b927b7": "Geräte im selben Netzwerk",
   "bcc6fe6a75afe4c6": "Geräte in deinem privaten Netzwerk",
   "ceeec3aac269c31b": "Von überall erreichbar",

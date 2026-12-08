@@ -9749,9 +9749,6 @@
   "49e3cf16b3ac3e5f": "Dostęp",
   "9699d255b374e215": "Co może robić",
   "86f5769278f5fa4d": "Poza tylko odczytem może uruchamiać wątki, wysyłać im wiadomości i zatrzymywać je, a żaden z nich nie może działać z uprawnieniami większymi niż wybrany tryb.",
-  "c23d250614736b26": "Ten link dodaje backend do tej przeglądarki. Kontynuuj tylko, jeśli mu ufasz.",
-  "5d1c75098c21a509": "Ten link parowania ma nieprawidłowy host backendu.",
-  "48b511289e51ad01": "W tym linku parowania brakuje hosta backendu lub tokena.",
   "5c2718d4f7ef8bb4": "Uwierzytelnianie nie powiodło się.",
   "bc7a91e980bb3f7e": "To środowisko oczekuje zaufanego poświadczenia parowania, zanim aplikacja będzie mogła się połączyć.",
   "04d7c7702163bd03": "Wpisz token parowania, aby rozpocząć sesję z tym środowiskiem.",
@@ -9763,35 +9760,7 @@
   "fc03a0237e29235f": "Sparuj z tym środowiskiem",
   "4135d4b702fde4fb": "Wklej jednorazowy token lub sekret parowania",
   "e9e3ed9c04e0efe7": "Parowanie...",
-  "05327c6d878240e2": "Ten jednorazowy token parowania został już przesłany. Poproś o nowy link parowania.",
-  "82a09ed05494de55": "Łączenie z tym backendem.",
-  "286f560cf94d61be": [["environment"], " jest zapisane w tej przeglądarce."],
-  "726870412367ce8a": "Środowisko jest zapisane w tej przeglądarce.",
-  "e416bd50e982c826": [
-    ["error"],
-    " Jeśli backend przyjął ten jednorazowy token, przed ponowieniem poproś o nowy link parowania."
-  ],
-  "f5fb0b0689675a1d": "Backend sparowany",
-  "62c756d18cdfaa1a": "Parowanie nie powiodło się",
-  "d3d17822e1244e3f": "Dodać ten backend?",
-  "a27785e04cae4305": "Parowanie backendu",
   "8049e9ba2e8b4867": "Token parowania",
-  "4f7aa9206a014532": [
-    "Host:",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "ff5f1c260e87ecde": "Sprawdź, czy backend jest osiągalny z tej przeglądarki, obsługuje CORS dla klientów hostowanych i jest serwowany po HTTPS, gdy ta strona jest otwierana z HTTPS.",
-  "984c25ffcae69300": "Dodaj backend",
-  "08570ee0982df89d": "Parowanie...",
-  "3bbae7c96b6cbfc3": "Otwórz aplikację",
   "4ece402ab42212cd": [["seconds"], "s"],
   "8e4c1631604e90ae": [["minutes"], "m ", ["seconds"], "s"],
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "m"],
@@ -16199,7 +16168,6 @@
     ]
   ],
   "e7daed778fd4247a": [["label"], ": pokaż ", ["scopes"]],
-  "04f729dd1a840032": "Nie udało się skopiować linku aplikacji hostowanej",
   "6c7942597907c88b": "Nie udało się skopiować adresu URL parowania",
   "d73be50d0ec65421": "Nie udało się skopiować kodu parowania",
   "3485db010ff57d6d": "Kopiowanie do schowka jest niedostępne",
@@ -16208,9 +16176,7 @@
   "21a479a4e2ae9e93": ["Link utworzony ", ["time"]],
   "9e63ae73ea8df3f1": "Zakresy linku parowania",
   "dbe183a9dbab32db": "Pokaż link",
-  "ed2bb78baf496744": "Link parowania aplikacji hostowanej",
   "1beaf4a85c14844b": "Kod parowania",
-  "e4492a691453dc80": "Kopiowanie do schowka jest tutaj niedostępne. Otwórz albo ręcznie skopiuj ten link aplikacji hostowanej na urządzeniu, które chcesz połączyć.",
   "433cae14fadad2c9": "Kopiowanie do schowka jest tutaj niedostępne. Otwórz albo ręcznie skopiuj ten pełny adres URL parowania na urządzeniu, które chcesz połączyć.",
   "d9f4dc4452ea2a59": "Kopiowanie do schowka jest tutaj niedostępne. Ręcznie przepisz ten kod do innego klienta.",
   "e3b779ad4005fa71": "Link parowania. Zeskanuj, aby otworzyć na innym urządzeniu",
@@ -16664,7 +16630,6 @@
       }
     ]
   ],
-  "4ee96a892dc0c0d9": "Otwiera aplikację hostowaną, bez instalacji",
   "a5352b78d2b927b7": "Urządzenia w tej samej sieci",
   "bcc6fe6a75afe4c6": "Urządzenia w Twojej sieci prywatnej",
   "ceeec3aac269c31b": "Osiągalne z dowolnego miejsca",

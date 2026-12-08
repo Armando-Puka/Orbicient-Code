@@ -1,13 +1,15 @@
 import { type DesktopWslState, EnvironmentId } from "@t3tools/contracts";
 import { createAdvertisedEndpoint } from "@t3tools/shared/advertisedEndpoint";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   applyWslEnableSelection,
   endpointDefaultPreferenceKey,
   formatAccessTimestamp,
   isServerNetworkAccessible,
   parseManualDesktopSshTarget,
+  parsePairingUrlFields,
   resolveAccessEnvironmentId,
+  resolveAdvertisedEndpointPairingUrl,
   resolveCurrentOriginPairingUrl,
   resolveTailscaleServeBaseUrl,
   selectQrEndpointOption,
@@ -84,6 +86,38 @@ describe("formatDesktopSshTarget", () => {
   it("leaves IPv6 without a port and named hosts unchanged", () => {
     expect(formatDesktopSshTarget({ ...target, username: null, port: null })).toBe("::1");
     expect(formatDesktopSshTarget({ ...target, hostname: "devbox" })).toBe("root@devbox:2222");
+  });
+});
+
+describe("resolveAdvertisedEndpointPairingUrl", () => {
+  it("uses the server's own pairing URL for HTTPS endpoints", () => {
+    const endpoint = createAdvertisedEndpoint({
+      id: "tailscale-magicdns:https://host.tailnet.example.ts.net:3773/",
+      label: "Tailscale HTTPS",
+      provider: { id: "tailscale", label: "Tailscale", kind: "private-network", isAddon: true },
+      httpBaseUrl: "https://host.tailnet.example.ts.net:3773",
+      reachability: "private-network",
+      source: "desktop-addon",
+    });
+
+    expect(resolveAdvertisedEndpointPairingUrl(endpoint, "PAIRCODE")).toBe(
+      "https://host.tailnet.example.ts.net:3773/pair#token=PAIRCODE",
+    );
+  });
+});
+
+describe("parsePairingUrlFields", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reads the server from an old hosted pairing link, not the link's own site", () => {
+    vi.stubGlobal("window", { location: { origin: "http://localhost:5733" } });
+    expect(
+      parsePairingUrlFields(
+        "https://hosted.example/pair?host=https%3A%2F%2Fbox.example.ts.net#token=PAIRCODE",
+      ),
+    ).toEqual({ host: "https://box.example.ts.net", pairingCode: "PAIRCODE" });
   });
 });
 

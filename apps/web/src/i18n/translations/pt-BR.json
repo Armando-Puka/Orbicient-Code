@@ -8874,9 +8874,6 @@
   "49e3cf16b3ac3e5f": "Acesso",
   "9699d255b374e215": "O que ele pode fazer",
   "86f5769278f5fa4d": "Além da leitura, ele pode iniciar, enviar mensagens e parar threads, e nenhuma delas pode rodar com mais do que o modo que você escolher.",
-  "c23d250614736b26": "Este link adiciona um backend a este navegador. Continue somente se você confia nele.",
-  "5d1c75098c21a509": "Este link de pareamento tem um host de backend inválido.",
-  "48b511289e51ad01": "Falta o host do backend ou o token neste link de pareamento.",
   "5c2718d4f7ef8bb4": "Falha na autenticação.",
   "bc7a91e980bb3f7e": "Este ambiente exige uma credencial de pareamento confiável antes que o app possa se conectar.",
   "04d7c7702163bd03": "Informe um token de pareamento para iniciar uma sessão com este ambiente.",
@@ -8888,35 +8885,7 @@
   "fc03a0237e29235f": "Parear com este ambiente",
   "4135d4b702fde4fb": "Cole um token de uso único ou um segredo de pareamento",
   "e9e3ed9c04e0efe7": "Pareando...",
-  "05327c6d878240e2": "Este token de pareamento de uso único já foi enviado. Solicite um novo link de pareamento.",
-  "82a09ed05494de55": "Conectando a este backend.",
-  "286f560cf94d61be": [["environment"], " está salvo neste navegador."],
-  "726870412367ce8a": "O ambiente está salvo neste navegador.",
-  "e416bd50e982c826": [
-    ["error"],
-    " Se o backend aceitou este token de uso único, solicite um novo link de pareamento antes de tentar novamente."
-  ],
-  "f5fb0b0689675a1d": "Backend pareado",
-  "62c756d18cdfaa1a": "Falha no pareamento",
-  "d3d17822e1244e3f": "Adicionar este backend?",
-  "a27785e04cae4305": "Pareando o backend",
   "8049e9ba2e8b4867": "Token de pareamento",
-  "4f7aa9206a014532": [
-    "Host:",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "ff5f1c260e87ecde": "Verifique se o backend está acessível a partir deste navegador, se permite CORS para clientes hospedados e se é servido por HTTPS quando esta página é aberta via HTTPS.",
-  "984c25ffcae69300": "Adicionar backend",
-  "08570ee0982df89d": "Pareando...",
-  "3bbae7c96b6cbfc3": "Abrir app",
   "4ece402ab42212cd": [["seconds"], "s"],
   "8e4c1631604e90ae": [["minutes"], "min ", ["seconds"], "s"],
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "min"],
@@ -14965,7 +14934,6 @@
     ]
   ],
   "e7daed778fd4247a": [["label"], ": mostrar ", ["scopes"]],
-  "04f729dd1a840032": "Não foi possível copiar o link do app hospedado",
   "6c7942597907c88b": "Não foi possível copiar a URL de pareamento",
   "d73be50d0ec65421": "Não foi possível copiar o código de pareamento",
   "3485db010ff57d6d": "Cópia para a área de transferência indisponível",
@@ -14974,9 +14942,7 @@
   "21a479a4e2ae9e93": ["Link criado às ", ["time"]],
   "9e63ae73ea8df3f1": "Escopos do link de pareamento",
   "dbe183a9dbab32db": "Mostrar link",
-  "ed2bb78baf496744": "Link de pareamento do app hospedado",
   "1beaf4a85c14844b": "Código de pareamento",
-  "e4492a691453dc80": "Não é possível copiar para a área de transferência aqui. Abra ou copie manualmente este link do app hospedado no dispositivo que você quer conectar.",
   "433cae14fadad2c9": "Não é possível copiar para a área de transferência aqui. Abra ou copie manualmente esta URL de pareamento completa no dispositivo que você quer conectar.",
   "d9f4dc4452ea2a59": "Não é possível copiar para a área de transferência aqui. Copie manualmente este código em outro cliente.",
   "e3b779ad4005fa71": "Link de pareamento. Escaneie para abrir em outro dispositivo",
@@ -15418,7 +15384,6 @@
       }
     ]
   ],
-  "4ee96a892dc0c0d9": "Abre o app hospedado, sem instalação",
   "a5352b78d2b927b7": "Dispositivos na mesma rede",
   "bcc6fe6a75afe4c6": "Dispositivos na sua rede privada",
   "ceeec3aac269c31b": "Acessível de qualquer lugar",

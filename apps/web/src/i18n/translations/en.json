@@ -8695,9 +8695,6 @@
   "49e3cf16b3ac3e5f": "Access",
   "9699d255b374e215": "What it may do",
   "86f5769278f5fa4d": "Beyond read only, it can start, message and stop threads, and none of them can run with more than the mode you pick.",
-  "c23d250614736b26": "This link adds a backend to this browser. Continue only if you trust it.",
-  "5d1c75098c21a509": "This pairing link has an invalid backend host.",
-  "48b511289e51ad01": "This pairing link is missing its backend host or token.",
   "5c2718d4f7ef8bb4": "Authentication failed.",
   "bc7a91e980bb3f7e": "This environment expects a trusted pairing credential before the app can connect.",
   "04d7c7702163bd03": "Enter a pairing token to start a session with this environment.",
@@ -8709,35 +8706,7 @@
   "fc03a0237e29235f": "Pair with this environment",
   "4135d4b702fde4fb": "Paste a one-time token or pairing secret",
   "e9e3ed9c04e0efe7": "Pairing...",
-  "05327c6d878240e2": "This one-time pairing token was already submitted. Request a new pairing link.",
-  "82a09ed05494de55": "Connecting to this backend.",
-  "286f560cf94d61be": [["environment"], " is saved in this browser."],
-  "726870412367ce8a": "The environment is saved in this browser.",
-  "e416bd50e982c826": [
-    ["error"],
-    " If the backend accepted this one-time token, request a new pairing link before retrying."
-  ],
-  "f5fb0b0689675a1d": "Backend paired",
-  "62c756d18cdfaa1a": "Pairing failed",
-  "d3d17822e1244e3f": "Add this backend?",
-  "a27785e04cae4305": "Pairing backend",
   "8049e9ba2e8b4867": "Pairing token",
-  "4f7aa9206a014532": [
-    "Host:",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "ff5f1c260e87ecde": "Verify the backend is reachable from this browser, supports CORS for hosted clients, and is served over HTTPS when opening this page from HTTPS.",
-  "984c25ffcae69300": "Add backend",
-  "08570ee0982df89d": "Pairing...",
-  "3bbae7c96b6cbfc3": "Open app",
   "4ece402ab42212cd": [["seconds"], "s"],
   "8e4c1631604e90ae": [["minutes"], "m ", ["seconds"], "s"],
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "m"],
@@ -14753,7 +14722,6 @@
     ]
   ],
   "e7daed778fd4247a": [["label"], ": show ", ["scopes"]],
-  "04f729dd1a840032": "Could not copy hosted app link",
   "6c7942597907c88b": "Could not copy pairing URL",
   "d73be50d0ec65421": "Could not copy pairing code",
   "3485db010ff57d6d": "Clipboard copy unavailable",
@@ -14762,9 +14730,7 @@
   "21a479a4e2ae9e93": ["Link created at ", ["time"]],
   "9e63ae73ea8df3f1": "Pairing link scopes",
   "dbe183a9dbab32db": "Show link",
-  "ed2bb78baf496744": "Hosted app pairing link",
   "1beaf4a85c14844b": "Pairing code",
-  "e4492a691453dc80": "Clipboard copy is unavailable here. Open or manually copy this hosted app link on the device you want to connect.",
   "433cae14fadad2c9": "Clipboard copy is unavailable here. Open or manually copy this full pairing URL on the device you want to connect.",
   "d9f4dc4452ea2a59": "Clipboard copy is unavailable here. Manually copy this code into another client.",
   "e3b779ad4005fa71": "Pairing link. Scan to open on another device",
@@ -15202,7 +15168,6 @@
       }
     ]
   ],
-  "4ee96a892dc0c0d9": "Opens the hosted app, no install needed",
   "a5352b78d2b927b7": "Devices on the same network",
   "bcc6fe6a75afe4c6": "Devices on your private network",
   "ceeec3aac269c31b": "Reachable from anywhere",
