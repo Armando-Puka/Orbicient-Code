@@ -142,7 +142,7 @@ const generateBrowserDpopKey = Effect.gen(function* () {
 });
 
 /** The stored key, or a new one persisted on first use, as a DPoP proof key. */
-export const loadOrCreateProofKey = Effect.fn("dpop.loadOrCreateProofKey")(function* () {
+const loadOrCreateProofKey = Effect.fn("dpop.loadOrCreateProofKey")(function* () {
   const signature = yield* Signature.Signature;
   const stored = yield* readStoredBrowserDpopKey();
   const browserKey = stored ?? (yield* generateBrowserDpopKey);
@@ -165,3 +165,9 @@ export const loadOrCreateProofKey = Effect.fn("dpop.loadOrCreateProofKey")(funct
       ),
   } satisfies Dpop.DpopProofKey;
 });
+
+/** This browser's DPoP signer; direct sessions are bound to its key's thumbprint. */
+export const layerSigner = Dpop.layerSigner({
+  keyStore: "indexed-db",
+  loadOrCreateKey: loadOrCreateProofKey(),
+}).pipe(Layer.provide(layer));

@@ -7,7 +7,7 @@ import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
 import * as PrimaryEnvironmentHttpClient from "../environments/primary/httpClient";
 import * as PrimaryEnvironmentHttpLayer from "../environments/primary/httpLayer";
 
-import * as Dpop from "../cloud/dpop";
+import * as Dpop from "../connection/dpop";
 import * as ManagedRelayLayer from "../cloud/managedRelayLayer";
 import { resolveCloudPublicConfig } from "../cloud/publicConfig";
 import * as ClientTracer from "../observability/clientTracer";
@@ -21,6 +21,7 @@ const layerHttpClient = layerRemoteHttpClient((input, init) => globalThis.fetch(
 type RuntimeLayerSource =
   | typeof layerHttpClient
   | typeof Dpop.layer
+  | typeof Dpop.layerSigner
   | typeof Socket.layerWebSocketConstructorGlobal
   | typeof ClientTracer.layer
   | ReturnType<typeof ManagedRelayLayer.layer>;
@@ -49,10 +50,11 @@ export function __setPrimaryHttpRunnerForTests(runner?: PrimaryHttpEffectRunner)
 const layerRuntime = Layer.mergeAll(
   layerHttpClient,
   Dpop.layer,
+  Dpop.layerSigner,
   Socket.layerWebSocketConstructorGlobal,
   ClientTracer.layer,
   ManagedRelayLayer.layer(configuredRelayUrl()).pipe(
-    Layer.provide(Layer.mergeAll(layerHttpClient, Dpop.layer)),
+    Layer.provide(Layer.mergeAll(layerHttpClient, Dpop.layer, Dpop.layerSigner)),
   ),
 );
 
