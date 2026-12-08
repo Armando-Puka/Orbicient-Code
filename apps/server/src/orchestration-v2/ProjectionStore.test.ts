@@ -12746,6 +12746,7 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       });
       yield* assertShellIndexCoversShells();
       const released = yield* store.getThreadShell(threadId);
+      assert.equal(released?.status, "completed");
       assert.equal(released && completionPhase(released), "completed");
       assert.equal(
         released && DateTime.formatIso(released.updatedAt),

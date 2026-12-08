@@ -18344,7 +18344,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             }),
         ),
       ),
-    // Start at the latest sequence; awareness needs no historical replay.
+    // Start at the latest sequence; subscribers need no historical replay.
     streamDomainEvents: Stream.unwrap(
       eventSink
         .latestSequence()
