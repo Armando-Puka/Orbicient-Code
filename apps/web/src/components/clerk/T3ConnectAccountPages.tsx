@@ -1,20 +1,13 @@
 import { useAuth, useClerk } from "@clerk/react";
-import { MessageSquareIcon, ServerIcon, SmartphoneIcon } from "lucide-react";
-import { msg, useMessages } from "gt-react";
+import { MessageSquareIcon, ServerIcon } from "lucide-react";
+import { useMessages } from "gt-react";
 import { type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { MobileClientsUserProfilePage } from "./MobileClientsUserProfilePage";
 import { T3ChatUserProfilePage } from "./T3ChatUserProfilePage";
 import { T3ConnectUserProfilePage } from "./T3ConnectUserProfilePage";
 
 export const T3_CONNECT_ACCOUNT_PAGES = [
-  {
-    label: msg("Mobile clients"),
-    url: "mobile-clients",
-    icon: <SmartphoneIcon className="size-4" />,
-    content: <MobileClientsUserProfilePage />,
-  },
   {
     label: "T3 Connect",
     url: "t3-connect",

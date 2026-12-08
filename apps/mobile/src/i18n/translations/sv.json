@@ -5569,7 +5569,6 @@
   "65be55ab7a5695a0": "Labs",
   "c77fb2068a5a56ec": "Leverantörer",
   "bc8eac5a8919c85d": "Underhåll",
-  "09c824c2dfe2fb8c": "Aviseringar",
   "b9048fe222bb7936": "Om",
   "92d06a062c5b5236": "Lägg till miljö",
   "816a5b426cba009e": "Arkiv",
@@ -6400,58 +6399,6 @@
   "04c97ae61f290b83": "Sidochattar startar efter det första meddelandet.",
   "48b6684ebd5e0190": "Tillgängligt när trådens worktree har konfigurerats.",
   "dda9fdfd76d93cca": ["Har körts i ", ["elapsed"], " s"],
-  "222febaf80bd2401": "Inaktuell",
-  "8f29268b15b0a3c9": "Misslyckades",
-  "23690dc2752c51ab": "Klar",
-  "4489e5aa60e36321": "Agentens arbete misslyckades",
-  "1e214b4c22f50149": "Agentens arbete slutfördes",
-  "6b2f7deb47aa1b0f": "Agentstatus inaktuell",
-  "12e4510bcfeef6b2": "Godkännande",
-  "7d9704d50fa99df2": "Indata",
-  "9a26c77caf8469e4": "Inga aktiva agenter",
-  "63765670d612e2c0": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " aktiv agent"],
-        "other": [["count"], " aktiva agenter"]
-      }
-    ]
-  ],
-  "7ab883f5e0a44930": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " aktiv"],
-        "other": [["count"], " aktiva"]
-      }
-    ]
-  ],
-  "6d57d44e56da252c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " behöver uppmärksamhet"],
-        "other": [["count"], " behöver uppmärksamhet"]
-      }
-    ]
-  ],
-  "eb61a3b5f74c6a29": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " behöver dig"],
-        "other": [["count"], " behöver dig"]
-      }
-    ]
-  ],
-  "f5d52ecc6e4e824d": ["Logga in på ", ["product"], " för att se agenter"],
-  "48e19f09d546191b": ["Kunde inte nå ", ["product"]],
-  "46031a631d8ffd36": "Läser in agenter…",
   "715f10c75e69c6df": "Konto",
   "018f9e5edf0f7b0a": ["Öppna ", ["app"], " för att uppdatera"],
   "b41df0905d0e909e": "Ingen sessionsgräns rapporterades",
@@ -6545,11 +6492,6 @@
   "a1a79b14515e8dba": "Kunde inte läsa in videon. Kontrollera anslutningen och försök igen.",
   "df9802dc2391f80d": "Kunde inte öppna videon",
   "1f38fd1449f594cc": "Videon kunde inte läsas in eller spelas upp. Kontrollera anslutningen, eller tryck och håll på videon för att spara eller dela originalet.",
-  "25d449961765212f": "Kunde inte läsa aviseringsbehörigheter.",
-  "e2609c7786505d7f": "Kunde inte begära aviseringsbehörigheter.",
-  "6a23e2b2e563f467": "Agentaviseringar",
-  "69da2e5010a95425": "Agentarbete pågår",
-  "9d9c18268cdf1faf": "Ansluter",
   "3ef2f40a87c9dfca": "Arkiverade trådar",
   "a1cf50ddc345b7f3": "Sök arkiverade trådar",
   "8483b7ab8af1d10a": "Alternativ för arkiverade trådar",
@@ -6756,25 +6698,6 @@
   "17b09eb2eeb5b554": "Kunde inte lagra DPoP-bevisnyckeln.",
   "a707480bc6b4d1ff": "Kunde inte importera den privata DPoP-nyckeln.",
   "3f9563182b529c14": "Kunde inte signera DPoP-beviset.",
-  "8d24ceefd60e376d": [["url"], " misslyckades: ", ["detail"]],
-  "8644905e6409f91f": [["url"], " misslyckades"],
-  "df5bf028621064e9": "Reläets URL är inte konfigurerad.",
-  "702ff6b513e4f343": "Reläet returnerade autentiseringsuppgifter för en annan miljö.",
-  "5cf4c79bd08492bb": "Reläet returnerade autentiseringsuppgifter för en annan slutpunktsleverantör.",
-  "8312a274eac915b3": ["Miljön returnerade HTTP ", ["status"], "."],
-  "fa96493137f6517a": "Det gick inte att uppdatera miljöns inställning för liveaktiviteter.",
-  "1f20368626cd44e0": [
-    "Det gick inte att uppdatera miljöns inställning för liveaktiviteter: ",
-    ["detail"]
-  ],
-  "9136892ded43caed": "Det gick inte att aktivera publicering av agentaktivitet.",
-  "8ff401289f9af99e": ["Det gick inte att aktivera publicering av agentaktivitet: ", ["detail"]],
-  "73aa965230811f18": "Kunde inte läsa in den mobila enhetens id.",
-  "aecb67f22b3e24ad": ["Kunde inte läsa in den mobila enhetens id: ", ["detail"]],
-  "f8df23da823ee450": "Kunde inte hämta bevis för miljölänken.",
-  "0bb9f236205a2fd7": ["Kunde inte hämta miljöns länkbevis: ", ["detail"]],
-  "e2899c8054fbb173": "Kunde inte konfigurera miljöns reläåtkomst.",
-  "c378c8beacc25fb8": ["Kunde inte konfigurera miljöns reläåtkomst: ", ["detail"]],
   "0252bf89fc49c890": "Av",
   "1ae1c265cf9f96a7": "Spårnings-id:",
   "4bd35765a78a3771": ["Hantera ", ["environment"]],
@@ -8783,6 +8706,16 @@
       }
     ]
   ],
+  "6d57d44e56da252c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " behöver uppmärksamhet"],
+        "other": [["count"], " behöver uppmärksamhet"]
+      }
+    ]
+  ],
   "574f50e3062ab501": "Kontroller behöver åtgärdas",
   "46c60b6d49263467": [
     [
@@ -9320,68 +9253,6 @@
   "93e4cb5e21ff0d3c": ["Flytta upp ", ["tab"]],
   "4f64e3b547e31a00": ["Flytta ned ", ["tab"]],
   "efc1c9bd6297535c": "Återställ flikar",
-  "2e6a07a7d9171845": ["Aviseringar kräver ", ["product"], " i den här appversionen."],
-  "ef321515d35aa916": "Installera en nyare appversion för att aktivera aviseringar",
-  "b06180a9433ec7bc": "Aviseringar är inte tillgängliga",
-  "a38154647e6810ab": "Kunde inte begära behörighet för aviseringar.",
-  "20c5f881388e0d08": "Kunde inte slutföra aktiveringen av aviseringar",
-  "ba8ca8505f83237b": [
-    "Åtkomst till aviseringar beviljades, men enheten kunde inte registreras hos ",
-    ["product"],
-    ". Aviseringar startar när registreringen lyckas."
-  ],
-  "a4003c18149ab034": "Agentaviseringar är inte tillgängliga på den här plattformen.",
-  "3b3b00b87a721ef5": "Aviseringar inaktiverade",
-  "c32e8b907cbdc263": "Aviseringar aktiverades inte.",
-  "dfe4a75c3fdd310a": "Aviseringar nekades för den här appen. Öppna Inställningar för att aktivera dem.",
-  "5489739014bd2a51": [
-    "Uppdateringar av liveaktiviteter kräver ",
-    ["product"],
-    " så att reläet kan leverera uppdateringar till den här enheten."
-  ],
-  "c37bed0bc91263e4": "Pågående aktivitet är inte tillgänglig",
-  "6262bd719c6b7cbc": "Kunde inte aktivera agentaviseringar.",
-  "454f7656edd90f01": "Behörighet för aviseringar krävs",
-  "83ed1551f2c3d1be": "Aktivera aviseringar i systeminställningarna för att visa pågående agentaktivitet.",
-  "63b1d0d5fac389c6": "Liveaktiviteter är inte tillgängliga",
-  "afe11ecd36dac56f": "Kunde inte aktivera uppdateringar av agentaktivitet.",
-  "015efd07ad28c06c": "Vissa miljöer behöver uppdateras",
-  "fffee9da1a1944db": "Enhetsinställningen sparades. Uppdatera äldre miljöservrar för att tillämpa inställningen där.",
-  "f37342ee0afd686a": "Pågående aktivitet aktiverad",
-  "efdbea5c2d108c35": "Liveaktiviteter aktiverade",
-  "505fb5b0a5ca1385": "Uppdateringar om agentaktivitet är aktiverade för miljöer som stöder dem.",
-  "55b84e11252e3862": "Uppdateringar av agentaktivitet är aktiverade. Lägg till en miljö för att börja ta emot uppdateringar.",
-  "11efbf5181ffa65f": "Kunde inte slutföra aktiveringen av aktivitetsuppdateringar",
-  "91e6b455c731e2d0": [
-    "Enheten kunde inte registreras hos ",
-    ["product"],
-    ", så aktivitetsuppdateringar visas inte än. De startar när registreringen lyckas."
-  ],
-  "af303641e397a79c": "Inaktivera aviseringar",
-  "e51066bbde412e6d": [
-    "Öppna systeminställningarna för att inaktivera aviseringar för ",
-    ["product"],
-    "."
-  ],
-  "dfcfe85561376db5": "Vissa miljöer uppdaterades",
-  "7b645ac406ceafe3": [
-    "Enhetsinställningen sparades inte. Den nya inställningen tillämpades på: ",
-    ["environments"],
-    "."
-  ],
-  "1d8d992f311ad550": "Agentaktivitet",
-  "4bc673fc6e560b1e": "Enhetsaviseringar",
-  "8550992440d452e9": "Liveuppdateringar från agenter",
-  "6d63f6013a39f986": "Pågående agentaktivitet",
-  "776b65760a83bf16": "Uppdateringar av liveaktiviteter",
-  "e23d70029f516309": "Stäng av inställningen för liveaktiviteter",
-  "3282ec1a1be28f04": "Inställningar för liveuppdateringar",
-  "e9d767f444ae7a87": "Kunde inte öppna Inställningar",
-  "abaa2b6c8a1e93c9": [
-    "Öppna Android-inställningar, välj ",
-    ["product"],
-    " och aktivera sedan liveuppdateringar under Aviseringar."
-  ],
   "e6a12b29a5c2e085": "Sök paket",
   "5446e5374cd0f737": "Sök licenser för öppen källkod",
   "4a80e125de9c47ab": "Rensa paketsökningen",
@@ -9499,7 +9370,6 @@
     },
     " på inloggningssidan."
   ],
-  "b10ae6065e6c2f3f": "Inte tillgängligt på den här plattformen",
   "776b57ff6b80a04d": "Sök i inställningar",
   "851798a4c85015c2": "Kontrollerar",
   "e629567149ce1724": "T3-konto",
@@ -10020,10 +9890,6 @@
   "9689e15f797be904": "parkoppla",
   "e1bd85c4f298dc02": "lägg till miljö",
   "b7fb5519c4fee282": "fjärr",
-  "5de16c52eebfced6": "push",
-  "5cd5f0f321150acb": "aviseringar",
-  "c72e241accfe5c70": "liveaktivitet",
-  "804a644038174687": "agentaktivitet",
   "188778c40233720d": "tema",
   "43d902dbe42420e5": "mörkt läge",
   "5f26aef235acd5f7": "ljust läge",

@@ -5664,7 +5664,6 @@
   "65be55ab7a5695a0": "Labs",
   "c77fb2068a5a56ec": "Anbieter",
   "bc8eac5a8919c85d": "Wartung",
-  "09c824c2dfe2fb8c": "Benachrichtigungen",
   "b9048fe222bb7936": "Info",
   "92d06a062c5b5236": "Umgebung hinzufügen",
   "816a5b426cba009e": "Archiv",
@@ -6506,58 +6505,6 @@
   "04c97ae61f290b83": "Nebenchats sind nach der ersten Nachricht verfügbar.",
   "48b6684ebd5e0190": "Verfügbar, sobald der Worktree des Threads eingerichtet ist.",
   "dda9fdfd76d93cca": ["Läuft seit ", ["elapsed"], " s"],
-  "222febaf80bd2401": "Veraltet",
-  "8f29268b15b0a3c9": "Fehlgeschlagen",
-  "23690dc2752c51ab": "Fertig",
-  "4489e5aa60e36321": "Agentenarbeit fehlgeschlagen",
-  "1e214b4c22f50149": "Agentenarbeit abgeschlossen",
-  "6b2f7deb47aa1b0f": "Agentenstatus veraltet",
-  "12e4510bcfeef6b2": "Genehmigung",
-  "7d9704d50fa99df2": "Eingabe",
-  "9a26c77caf8469e4": "Keine aktiven Agenten",
-  "63765670d612e2c0": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " aktiver Agent"],
-        "other": [["count"], " aktive Agenten"]
-      }
-    ]
-  ],
-  "7ab883f5e0a44930": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " aktiv"],
-        "other": [["count"], " aktiv"]
-      }
-    ]
-  ],
-  "6d57d44e56da252c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " braucht Aufmerksamkeit"],
-        "other": [["count"], " brauchen Aufmerksamkeit"]
-      }
-    ]
-  ],
-  "eb61a3b5f74c6a29": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " braucht dich"],
-        "other": [["count"], " brauchen dich"]
-      }
-    ]
-  ],
-  "f5d52ecc6e4e824d": ["Melde dich bei ", ["product"], " an, um Agenten zu sehen"],
-  "48e19f09d546191b": [["product"], " nicht erreichbar"],
-  "46031a631d8ffd36": "Agenten werden geladen…",
   "715f10c75e69c6df": "Konto",
   "018f9e5edf0f7b0a": ["Öffne ", ["app"], " zum Aktualisieren"],
   "b41df0905d0e909e": "Kein Sitzungslimit gemeldet",
@@ -6651,11 +6598,6 @@
   "a1a79b14515e8dba": "Dieses Video konnte nicht geladen werden. Prüfe die Verbindung und versuch es erneut.",
   "df9802dc2391f80d": "Video konnte nicht geöffnet werden",
   "1f38fd1449f594cc": "Dieses Video konnte nicht geladen oder abgespielt werden. Prüfe die Verbindung oder halte das Video gedrückt, um das Original zu speichern oder zu teilen.",
-  "25d449961765212f": "Benachrichtigungsberechtigungen konnten nicht gelesen werden.",
-  "e2609c7786505d7f": "Benachrichtigungsberechtigungen konnten nicht angefordert werden.",
-  "6a23e2b2e563f467": "Agenten-Benachrichtigungen",
-  "69da2e5010a95425": "Agentenarbeit läuft",
-  "9d9c18268cdf1faf": "Verbindet",
   "3ef2f40a87c9dfca": "Archivierte Threads",
   "a1cf50ddc345b7f3": "Archivierte Threads durchsuchen",
   "8483b7ab8af1d10a": "Optionen für archivierte Threads",
@@ -6866,31 +6808,6 @@
   "17b09eb2eeb5b554": "Der DPoP-Proof-Schlüssel konnte nicht gespeichert werden.",
   "a707480bc6b4d1ff": "Der private DPoP-Schlüssel konnte nicht importiert werden.",
   "3f9563182b529c14": "Der DPoP-Nachweis konnte nicht signiert werden.",
-  "8d24ceefd60e376d": [["url"], " fehlgeschlagen: ", ["detail"]],
-  "8644905e6409f91f": [["url"], " fehlgeschlagen"],
-  "df5bf028621064e9": "Relay-URL ist nicht konfiguriert.",
-  "702ff6b513e4f343": "Das Relay hat Anmeldedaten für eine andere Umgebung zurückgegeben.",
-  "5cf4c79bd08492bb": "Das Relay hat Anmeldedaten für einen anderen Endpunktanbieter zurückgegeben.",
-  "8312a274eac915b3": ["Die Umgebung meldete HTTP ", ["status"], "."],
-  "fa96493137f6517a": "Die Live-Aktivitätseinstellung der Umgebung konnte nicht geändert werden.",
-  "1f20368626cd44e0": [
-    "Die Live-Aktivitätseinstellung der Umgebung konnte nicht geändert werden: ",
-    ["detail"]
-  ],
-  "9136892ded43caed": "Die Veröffentlichung der Agentenaktivität konnte nicht aktiviert werden.",
-  "8ff401289f9af99e": [
-    "Die Veröffentlichung der Agentenaktivität konnte nicht aktiviert werden: ",
-    ["detail"]
-  ],
-  "73aa965230811f18": "Die ID des Mobilgeräts konnte nicht geladen werden.",
-  "aecb67f22b3e24ad": ["Die ID des Mobilgeräts konnte nicht geladen werden: ", ["detail"]],
-  "f8df23da823ee450": "Der Nachweis für die Umgebungsverknüpfung konnte nicht abgerufen werden.",
-  "0bb9f236205a2fd7": [
-    "Verknüpfungsnachweis der Umgebung konnte nicht abgerufen werden: ",
-    ["detail"]
-  ],
-  "e2899c8054fbb173": "Der Relay-Zugriff der Umgebung konnte nicht konfiguriert werden.",
-  "c378c8beacc25fb8": ["Relay-Zugriff der Umgebung konnte nicht konfiguriert werden: ", ["detail"]],
   "0252bf89fc49c890": "Aus",
   "1ae1c265cf9f96a7": "Trace-ID:",
   "4bd35765a78a3771": [["environment"], " verwalten"],
@@ -8887,6 +8804,16 @@
       }
     ]
   ],
+  "6d57d44e56da252c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " braucht Aufmerksamkeit"],
+        "other": [["count"], " brauchen Aufmerksamkeit"]
+      }
+    ]
+  ],
   "574f50e3062ab501": "Checks erfordern Aufmerksamkeit",
   "46c60b6d49263467": [
     [
@@ -9420,68 +9347,6 @@
   "93e4cb5e21ff0d3c": [["tab"], " nach oben verschieben"],
   "4f64e3b547e31a00": [["tab"], " nach unten verschieben"],
   "efc1c9bd6297535c": "Tabs zurücksetzen",
-  "2e6a07a7d9171845": ["Benachrichtigungen erfordern ", ["product"], " in diesem App-Build."],
-  "ef321515d35aa916": "Installiere einen neueren App-Build, um Benachrichtigungen zu aktivieren",
-  "b06180a9433ec7bc": "Benachrichtigungen nicht verfügbar",
-  "a38154647e6810ab": "Benachrichtigungsberechtigung konnte nicht angefordert werden.",
-  "20c5f881388e0d08": "Aktivieren der Benachrichtigungen konnte nicht abgeschlossen werden",
-  "ba8ca8505f83237b": [
-    "Der Benachrichtigungszugriff wurde gewährt, aber dieses Gerät konnte nicht bei ",
-    ["product"],
-    " registriert werden. Benachrichtigungen starten, sobald die Registrierung erfolgreich ist."
-  ],
-  "a4003c18149ab034": "Agenten-Benachrichtigungen sind auf dieser Plattform nicht verfügbar.",
-  "3b3b00b87a721ef5": "Benachrichtigungen deaktiviert",
-  "c32e8b907cbdc263": "Benachrichtigungen wurden nicht aktiviert.",
-  "dfe4a75c3fdd310a": "Benachrichtigungen wurden für diese App verweigert. Öffne die Einstellungen, um sie zu aktivieren.",
-  "5489739014bd2a51": [
-    "Live-Aktivitäten-Updates erfordern ",
-    ["product"],
-    ", damit das Relay Updates an dieses Gerät zustellen kann."
-  ],
-  "c37bed0bc91263e4": "Laufende Aktivität nicht verfügbar",
-  "6262bd719c6b7cbc": "Agenten-Benachrichtigungen konnten nicht aktiviert werden.",
-  "454f7656edd90f01": "Benachrichtigungsberechtigung erforderlich",
-  "83ed1551f2c3d1be": "Aktiviere Benachrichtigungen in den Systemeinstellungen, um laufende Agentenaktivität anzuzeigen.",
-  "63b1d0d5fac389c6": "Live-Aktivitäten nicht verfügbar",
-  "afe11ecd36dac56f": "Updates zur Agentenaktivität konnten nicht aktiviert werden.",
-  "015efd07ad28c06c": "Einige Umgebungen benötigen ein Update",
-  "fffee9da1a1944db": "Die Geräteeinstellung wurde gespeichert. Aktualisiere ältere Umgebungsserver, um die Einstellung auch dort anzuwenden.",
-  "f37342ee0afd686a": "Laufende Aktivität aktiviert",
-  "efdbea5c2d108c35": "Live-Aktivitäten aktiviert",
-  "505fb5b0a5ca1385": "Agentenaktivitäten werden für geeignete Umgebungen angezeigt.",
-  "55b84e11252e3862": "Updates zur Agentenaktivität sind aktiviert. Füge eine Umgebung hinzu, um Updates zu erhalten.",
-  "11efbf5181ffa65f": "Aktivieren der Aktivitäts-Updates konnte nicht abgeschlossen werden",
-  "91e6b455c731e2d0": [
-    "Dieses Gerät konnte nicht bei ",
-    ["product"],
-    " registriert werden, daher erscheinen noch keine Aktivitäts-Updates. Sie starten, sobald die Registrierung erfolgreich ist."
-  ],
-  "af303641e397a79c": "Benachrichtigungen deaktivieren",
-  "e51066bbde412e6d": [
-    "Öffne die Systemeinstellungen, um Benachrichtigungen für ",
-    ["product"],
-    " zu deaktivieren."
-  ],
-  "dfcfe85561376db5": "Einige Umgebungen wurden aktualisiert",
-  "7b645ac406ceafe3": [
-    "Die Geräteeinstellung wurde nicht gespeichert. Die neue Einstellung gilt für: ",
-    ["environments"],
-    "."
-  ],
-  "1d8d992f311ad550": "Agentenaktivität",
-  "4bc673fc6e560b1e": "Gerätebenachrichtigungen",
-  "8550992440d452e9": "Live-Updates der Agenten",
-  "6d63f6013a39f986": "Laufende Agentenaktivität",
-  "776b65760a83bf16": "Live-Aktivitäten-Updates",
-  "e23d70029f516309": "Live-Aktivitäten-Einstellung ausschalten",
-  "3282ec1a1be28f04": "Live-Update-Einstellungen",
-  "e9d767f444ae7a87": "Einstellungen konnten nicht geöffnet werden",
-  "abaa2b6c8a1e93c9": [
-    "Öffne die Android-Einstellungen, wähle ",
-    ["product"],
-    " und aktiviere dann Live-Updates unter Benachrichtigungen."
-  ],
   "e6a12b29a5c2e085": "Pakete suchen",
   "5446e5374cd0f737": "Open-Source-Lizenzen durchsuchen",
   "4a80e125de9c47ab": "Paketsuche leeren",
@@ -9599,7 +9464,6 @@
     },
     " auf der Anmeldeseite ein."
   ],
-  "b10ae6065e6c2f3f": "Auf dieser Plattform nicht verfügbar",
   "776b57ff6b80a04d": "Einstellungen durchsuchen",
   "851798a4c85015c2": "Wird geprüft",
   "e629567149ce1724": "T3-Konto",
@@ -10125,10 +9989,6 @@
   "9689e15f797be904": "koppeln",
   "e1bd85c4f298dc02": "umgebung hinzufügen",
   "b7fb5519c4fee282": "remote",
-  "5de16c52eebfced6": "push",
-  "5cd5f0f321150acb": "benachrichtigungen",
-  "c72e241accfe5c70": "live-aktivität",
-  "804a644038174687": "agentenaktivität",
   "188778c40233720d": "design",
   "43d902dbe42420e5": "dunkler modus",
   "5f26aef235acd5f7": "heller modus",

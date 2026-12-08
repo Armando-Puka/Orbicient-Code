@@ -5608,7 +5608,6 @@
   "65be55ab7a5695a0": "Labs",
   "c77fb2068a5a56ec": "Provedores",
   "bc8eac5a8919c85d": "Manutenção",
-  "09c824c2dfe2fb8c": "Notificações",
   "b9048fe222bb7936": "Sobre",
   "92d06a062c5b5236": "Adicionar ambiente",
   "816a5b426cba009e": "Arquivados",
@@ -6443,58 +6442,6 @@
   "04c97ae61f290b83": "Os chats paralelos começam após a primeira mensagem.",
   "48b6684ebd5e0190": "Disponível quando o worktree da thread estiver configurado.",
   "dda9fdfd76d93cca": ["Em execução há ", ["elapsed"], " s"],
-  "222febaf80bd2401": "Desatualizado",
-  "8f29268b15b0a3c9": "Falhou",
-  "23690dc2752c51ab": "Concluído",
-  "4489e5aa60e36321": "O trabalho do agente falhou",
-  "1e214b4c22f50149": "Trabalho do agente concluído",
-  "6b2f7deb47aa1b0f": "Status do agente desatualizado",
-  "12e4510bcfeef6b2": "Aprovação",
-  "7d9704d50fa99df2": "Resposta",
-  "9a26c77caf8469e4": "Nenhum agente ativo",
-  "63765670d612e2c0": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " agente ativo"],
-        "other": [["count"], " agentes ativos"]
-      }
-    ]
-  ],
-  "7ab883f5e0a44930": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " ativo"],
-        "other": [["count"], " ativos"]
-      }
-    ]
-  ],
-  "6d57d44e56da252c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " precisa de atenção"],
-        "other": [["count"], " precisam de atenção"]
-      }
-    ]
-  ],
-  "eb61a3b5f74c6a29": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " precisa de você"],
-        "other": [["count"], " precisam de você"]
-      }
-    ]
-  ],
-  "f5d52ecc6e4e824d": ["Entre no ", ["product"], " para ver os agentes"],
-  "48e19f09d546191b": ["Não foi possível acessar o ", ["product"]],
-  "46031a631d8ffd36": "Carregando agentes…",
   "715f10c75e69c6df": "Conta",
   "018f9e5edf0f7b0a": ["Abra o ", ["app"], " para atualizar"],
   "b41df0905d0e909e": "Nenhum limite de sessão informado",
@@ -6588,11 +6535,6 @@
   "a1a79b14515e8dba": "Não foi possível carregar este vídeo. Verifique a conexão e tente novamente.",
   "df9802dc2391f80d": "Não foi possível abrir o vídeo",
   "1f38fd1449f594cc": "Não foi possível carregar ou reproduzir este vídeo. Verifique a conexão ou toque e segure o vídeo para salvar ou compartilhar o original.",
-  "25d449961765212f": "Falha ao ler as permissões de notificação.",
-  "e2609c7786505d7f": "Falha ao solicitar as permissões de notificação.",
-  "6a23e2b2e563f467": "Alertas de agentes",
-  "69da2e5010a95425": "Trabalho de agentes em andamento",
-  "9d9c18268cdf1faf": "Conectando",
   "3ef2f40a87c9dfca": "Threads arquivadas",
   "a1cf50ddc345b7f3": "Pesquisar threads arquivadas",
   "8483b7ab8af1d10a": "Opções de threads arquivadas",
@@ -6800,25 +6742,6 @@
   "17b09eb2eeb5b554": "Não foi possível armazenar a chave de prova DPoP.",
   "a707480bc6b4d1ff": "Não foi possível importar a chave privada DPoP.",
   "3f9563182b529c14": "Não foi possível assinar a prova DPoP.",
-  "8d24ceefd60e376d": [["url"], " falhou: ", ["detail"]],
-  "8644905e6409f91f": [["url"], " falhou"],
-  "df5bf028621064e9": "A URL do relay não está configurada.",
-  "702ff6b513e4f343": "O relay retornou credenciais de outro ambiente.",
-  "5cf4c79bd08492bb": "O relay retornou credenciais de outro provedor de endpoint.",
-  "8312a274eac915b3": ["O ambiente retornou HTTP ", ["status"], "."],
-  "fa96493137f6517a": "Não foi possível atualizar a preferência de Atividades ao Vivo do ambiente.",
-  "1f20368626cd44e0": [
-    "Não foi possível atualizar a preferência de Atividades ao Vivo do ambiente: ",
-    ["detail"]
-  ],
-  "9136892ded43caed": "Não foi possível ativar a publicação da atividade do agente.",
-  "8ff401289f9af99e": ["Não foi possível ativar a publicação da atividade do agente: ", ["detail"]],
-  "73aa965230811f18": "Não foi possível carregar o ID do dispositivo móvel.",
-  "aecb67f22b3e24ad": ["Não foi possível carregar o ID do dispositivo móvel: ", ["detail"]],
-  "f8df23da823ee450": "Não foi possível obter a prova de vínculo do ambiente.",
-  "0bb9f236205a2fd7": ["Não foi possível obter a prova de vínculo do ambiente: ", ["detail"]],
-  "e2899c8054fbb173": "Não foi possível configurar o acesso do ambiente ao relay.",
-  "c378c8beacc25fb8": ["Não foi possível configurar o acesso do ambiente ao relay: ", ["detail"]],
   "0252bf89fc49c890": "Desligado",
   "1ae1c265cf9f96a7": "ID do trace:",
   "4bd35765a78a3771": ["Gerenciar ", ["environment"]],
@@ -8862,6 +8785,16 @@
       }
     ]
   ],
+  "6d57d44e56da252c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " precisa de atenção"],
+        "other": [["count"], " precisam de atenção"]
+      }
+    ]
+  ],
   "574f50e3062ab501": "As verificações precisam de atenção",
   "46c60b6d49263467": [
     [
@@ -9404,68 +9337,6 @@
   "93e4cb5e21ff0d3c": ["Mover ", ["tab"], " para cima"],
   "4f64e3b547e31a00": ["Mover ", ["tab"], " para baixo"],
   "efc1c9bd6297535c": "Redefinir abas",
-  "2e6a07a7d9171845": ["As notificações exigem ", ["product"], " nesta build do app."],
-  "ef321515d35aa916": "Instale uma build mais nova do app para ativar as notificações",
-  "b06180a9433ec7bc": "Notificações indisponíveis",
-  "a38154647e6810ab": "Não foi possível solicitar permissão de notificação.",
-  "20c5f881388e0d08": "Não foi possível concluir a ativação das notificações",
-  "ba8ca8505f83237b": [
-    "O acesso às notificações foi concedido, mas este dispositivo não pôde ser registrado no ",
-    ["product"],
-    ". As notificações começarão quando o registro for concluído."
-  ],
-  "a4003c18149ab034": "As notificações de agentes não estão disponíveis nesta plataforma.",
-  "3b3b00b87a721ef5": "Notificações desativadas",
-  "c32e8b907cbdc263": "As notificações não foram ativadas.",
-  "dfe4a75c3fdd310a": "As notificações foram negadas para este app. Abra os Ajustes para ativá-las.",
-  "5489739014bd2a51": [
-    "As atualizações de Live Activity exigem ",
-    ["product"],
-    " para que o relay possa entregar atualizações a este dispositivo."
-  ],
-  "c37bed0bc91263e4": "Atividade em andamento indisponível",
-  "6262bd719c6b7cbc": "Não foi possível ativar as notificações de agentes.",
-  "454f7656edd90f01": "Permissão de notificação necessária",
-  "83ed1551f2c3d1be": "Ative as notificações nos Ajustes do sistema para mostrar a atividade dos agentes em andamento.",
-  "63b1d0d5fac389c6": "Live Activities indisponíveis",
-  "afe11ecd36dac56f": "Não foi possível ativar as atualizações de atividade dos agentes.",
-  "015efd07ad28c06c": "Alguns ambientes precisam ser atualizados",
-  "fffee9da1a1944db": "A preferência do dispositivo foi salva. Atualize os servidores de ambientes antigos para aplicar a configuração neles.",
-  "f37342ee0afd686a": "Atividade em andamento ativada",
-  "efdbea5c2d108c35": "Live Activities ativadas",
-  "505fb5b0a5ca1385": "As atualizações de atividade dos agentes estão ativadas para os ambientes compatíveis.",
-  "55b84e11252e3862": "As atualizações de atividade dos agentes estão ativadas. Adicione um ambiente para começar a recebê-las.",
-  "11efbf5181ffa65f": "Não foi possível concluir a ativação das atualizações de atividade",
-  "91e6b455c731e2d0": [
-    "Este dispositivo não pôde ser registrado no ",
-    ["product"],
-    ", então as atualizações de atividade ainda não vão aparecer. Elas começarão quando o registro for concluído."
-  ],
-  "af303641e397a79c": "Desativar notificações",
-  "e51066bbde412e6d": [
-    "Abra os Ajustes do sistema para desativar as notificações do ",
-    ["product"],
-    "."
-  ],
-  "dfcfe85561376db5": "Alguns ambientes foram atualizados",
-  "7b645ac406ceafe3": [
-    "A configuração do dispositivo não foi salva. A nova configuração foi aplicada a: ",
-    ["environments"],
-    "."
-  ],
-  "1d8d992f311ad550": "Atividade dos agentes",
-  "4bc673fc6e560b1e": "Notificações do dispositivo",
-  "8550992440d452e9": "Live Updates dos agentes",
-  "6d63f6013a39f986": "Atividade dos agentes em andamento",
-  "776b65760a83bf16": "Atualizações de Live Activity",
-  "e23d70029f516309": "Desativar preferência de Live Activity",
-  "3282ec1a1be28f04": "Configurações de Live Updates",
-  "e9d767f444ae7a87": "Não foi possível abrir as configurações",
-  "abaa2b6c8a1e93c9": [
-    "Abra as Configurações do Android, selecione ",
-    ["product"],
-    " e ative Live Updates em Notificações."
-  ],
   "e6a12b29a5c2e085": "Pesquisar pacotes",
   "5446e5374cd0f737": "Pesquisar licenças de código aberto",
   "4a80e125de9c47ab": "Limpar pesquisa de pacotes",
@@ -9579,7 +9450,6 @@
     },
     " na página de login."
   ],
-  "b10ae6065e6c2f3f": "Indisponível nesta plataforma",
   "776b57ff6b80a04d": "Buscar configurações",
   "851798a4c85015c2": "Verificando",
   "e629567149ce1724": "Conta T3",
@@ -10101,10 +9971,6 @@
   "9689e15f797be904": "parear",
   "e1bd85c4f298dc02": "adicionar ambiente",
   "b7fb5519c4fee282": "remoto",
-  "5de16c52eebfced6": "push",
-  "5cd5f0f321150acb": "alertas",
-  "c72e241accfe5c70": "atividade ao vivo",
-  "804a644038174687": "atividade dos agentes",
   "188778c40233720d": "tema",
   "43d902dbe42420e5": "modo escuro",
   "5f26aef235acd5f7": "modo claro",
