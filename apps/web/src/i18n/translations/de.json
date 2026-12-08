@@ -2971,7 +2971,6 @@
     ]
   ],
   "5906e2d9c2a37c35": ["„", ["name"], "“ überschreitet das Anhanglimit von ", ["size"], "."],
-  "7a852a806bf97a90": "Diese Umgebung war mit diesem Konto über T3 Connect nicht erreichbar.",
   "2cab5cc58b8bf952": "Die Versionen der Geräte-Tools wurden nicht geprüft.",
   "faf9a54c3da0cfa0": "Geräte-Hub",
   "dd60f32ec278b01d": "Agenten-Tools",
@@ -6363,8 +6362,6 @@
   "571ffaa4bc0b1432": "Neuer Thread ohne Projekt",
   "f6386ab1adfc0f0a": "Im aktuellen Thread suchen",
   "0a11016604287688": "Auf der Seite im Browser suchen",
-  "1e4799a24780496c": "Prompt-Link kopieren",
-  "e7c030ee935e6eff": "Prompt-Link mit Repo und Modell kopieren",
   "39314babd17a059d": "PR-Link kopieren",
   "646a8bc95b317f8c": "Thread kopieren",
   "a9d175e987c826db": "Pull Request mit Thread verknüpfen",
@@ -6377,7 +6374,6 @@
   "5e80a98bcdfca4b7": "WSL-Ordner öffnen",
   "62b66356b58cb841": "Pull Requests öffnen",
   "6e63446be265174c": "Issues öffnen",
-  "c239ef746faef305": "T3 Code in einer anderen App verwenden (MCP)",
   "c4a57796810f295b": "Workflows öffnen",
   "cb786d50180baabf": "Nutzung öffnen",
   "43bf8f748f083289": "Nächsten Arbeitsbereich fokussieren",
@@ -8829,23 +8825,10 @@
   "a77f3a8c8a54e566": "Pull-Request-Thread wird vorbereitet",
   "516ba3b741c07f77": "Ungültige Eingabe zum Starten des Terminals",
   "78a3c5c5e2ef4710": "Diese Verbindung kann keine Threads oder Projekte ändern.",
-  "6299380f954608f7": "Diese Umgebung ist nicht erreichbar. Versuche es erneut.",
-  "697606d455431465": "Dieser Anmeldelink ist unvollständig",
-  "f3232d0fa98c4014": "Schließe diese Seite und starte die Anmeldung erneut über deinen Agenten.",
-  "47ab21883dc618d5": "Diese Seite in einem eigenen Fenster öffnen",
-  "9da717fbc5b08a6d": "Zu deiner Sicherheit können Agenten-Anmeldungen nicht innerhalb einer anderen Website genehmigt werden.",
-  "292e4d639a9c548c": "Anmeldung konnte nicht geladen werden",
-  "a8a2b3f10923f3d5": "Die T3-Connect-Anmeldung wurde nicht geladen. Prüfe deine Verbindung und versuche es erneut.",
-  "8083855caa76e0e9": "Agenten-Anmeldung",
-  "d932b7ebd3eaf0d5": "Verbindung mit T3 Connect",
-  "c676da8becd21c5a": "Einen Moment, dein Konto wird geladen.",
-  "d6c43dfe20214413": "Zum Genehmigen anmelden",
-  "28febb238a1a8954": "Melde dich bei T3 Connect mit dem Konto an, mit dem diese Umgebung verknüpft ist.",
-  "f1002e7e5d33605c": "Stattdessen einen Anmeldecode verwenden",
-  "5913b58cf86d9b58": "Anderes Konto verwenden",
   "cbb0ab0547a749c5": "Nur lesen",
   "9240bd2df689ab30": "Projekte und Threads lesen. Kann nichts starten, keine Nachrichten senden und nichts ändern.",
   "a6a09f42e0a46d4c": "Die Umgebung hat eine Adresse zurückgegeben, die diese Seite nicht öffnet.",
+  "6299380f954608f7": "Diese Umgebung ist nicht erreichbar. Versuche es erneut.",
   "c869b4b20ebcd982": "Die Anmeldung konnte nicht fortgesetzt werden.",
   "3a3b74e78a9cdfbb": "Anmeldeanfrage wird geprüft",
   "bf6cf9f06276433c": "Einen Moment, diese Umgebung prüft die Anfrage des Agenten.",
@@ -8856,6 +8839,7 @@
   "ff2be1207818c3c8": "Wähle, was es tun darf",
   "0c4ec0d50bf9f420": [["level"], " genehmigen"],
   "64a47e3d433dc74c": "Wird abgelehnt…",
+  "8083855caa76e0e9": "Agenten-Anmeldung",
   "1017e5f07acb58b8": "Schließe diese Seite und starte die Anmeldung erneut über deinen Agenten.",
   "dfcb681be96b3254": [
     "Dieser Agent möchte die Threads in allen Projekten auf",
@@ -8927,15 +8911,14 @@
   ],
   "c54cc9c75db9dc58": "Genehmige nur eine Anmeldung, die du gerade selbst gestartet hast.",
   "e9f4b93c4ec30453": "Anmeldecode",
-  "33194f3e1b80f838": [
-    "Hol dir einen über „T3 Code in einer anderen App verwenden (MCP)“, Einstellungen → Freigabe & Zugriff oder",
-    " ",
+  "f5fe823210291be5": [
+    "Get one from Settings → Sharing & access, or ",
     {
       "t": "code",
       "i": 1,
       "c": "t3 auth pairing create"
     },
-    " auf diesem Rechner."
+    " on this machine."
   ],
   "49e3cf16b3ac3e5f": "Zugriff",
   "9699d255b374e215": "Was es tun darf",
@@ -12429,131 +12412,6 @@
   "c9cae7bac5f42342": "Mehr laden",
   "54f59582f641cbaf": "Issues",
   "5e187b57c02408b8": "Mir zugewiesene Issues",
-  "d10b9053652c352a": "App",
-  "e97ae06dbdd1bb66": "Zugriff",
-  "11940688ec3a7047": "Verbinden",
-  "f5ccb1b5c018dcf4": "Verbinde dich zuerst mit einer Umgebung.",
-  "035b7343f23df8b2": "T3 Connect ist in diesem Build nicht verfügbar.",
-  "3086b6040d9dca6a": "Was kann die App?",
-  "b3ef59c48894e675": ["Was darf ", ["app"], " tun?"],
-  "d3be0244005cb3ff": "Führt Befehle aus und bearbeitet Dateien, ohne zu fragen",
-  "832bf164aa82a72b": [
-    "Dieses Gerät braucht die Berechtigung „Zugriff verwalten“ auf ",
-    ["environment"],
-    "."
-  ],
-  "cf4ca2ac7999d102": ["Dieses Gerät kann dies auf ", ["environment"], " nicht erteilen."],
-  "c93c25f45e6809ae": ["T3 Connect von ", ["environment"], " ist offline"],
-  "9a99e1e22d33fb41": ["T3 Connect auf ", ["environment"], " kann nicht geprüft werden"],
-  "e1c4765720caf75a": "Bei T3 Connect anmelden",
-  "4f22714726648d59": [
-    "Apps wie Poke und Claude laufen in der Cloud. Sie brauchen eine öffentliche Adresse, um ",
-    ["environment"],
-    " zu erreichen."
-  ],
-  "411a35d2618dc960": [
-    "T3 Connect gibt ",
-    ["environment"],
-    " diese Adresse. Jede App braucht trotzdem deine Genehmigung."
-  ],
-  "0433d09e488ada99": ["Verbinde dich zuerst mit ", ["environment"], "."],
-  "dfeb121b3d5b58c6": ["T3 Code auf ", ["environment"], " aktualisieren"],
-  "77270e69fabec88c": [
-    "Dieses Gerät braucht die Berechtigung „Relay anzeigen“ auf ",
-    ["environment"],
-    "."
-  ],
-  "a9698336bd4db2c3": ["Lösung: ", ["fix"]],
-  "36416b5a3acb3ea3": ["T3 Connect für ", ["environment"], " aktivieren"],
-  "764176096fdf8d5b": [
-    ["environment"],
-    " erhält eine öffentliche https-Adresse, ohne Router-Einrichtung."
-  ],
-  "8997cba2abc2b94f": "Nur von dir genehmigte Apps können sie nutzen. Du kannst sie in den Einstellungen abschalten.",
-  "e0ba31a8b02bd1a8": "Aktivieren",
-  "92fb7ae87f357ba8": "Tunnel verwalten",
-  "f035d15b725e7af5": "Wenn die App die Anmeldeseite öffnet, wähle aus, was sie darf, und genehmige es mit deinem T3-Connect-Konto.",
-  "815797a8ec35954c": [
-    "Wenn ",
-    ["app"],
-    " die Anmeldeseite öffnet, wähle, was es tun darf, und genehmige mit deinem T3-Connect-Konto."
-  ],
-  "c9891dc3d7c338f5": "URL",
-  "1f2cb8dd96ddd135": "Nachricht",
-  "0ecdc77e7853ea0b": ["Hilfe zu ", ["app"]],
-  "381072ded9878d44": "Zurück zu den Befehlen",
-  "8b94317e9609dcb6": "Zurück zu „Ein Klick“",
-  "554b98a7e91a5d4a": ["Führe diese dort aus, wo ", ["app"], " läuft."],
-  "a648ff3ea5ccb1f3": "Kopieren fehlgeschlagen",
-  "93669c27085bcbad": "Verwende „Anders einrichten“.",
-  "f3eaa973466fdb02": [["app"], " öffnen"],
-  "2318930b1aa30de3": [["app"], " holen"],
-  "2f522304f16766f8": [
-    "Von ",
-    ["environment"],
-    " konnte kein Code abgerufen werden. Versuche es erneut."
-  ],
-  "f4cc620c74b7b47e": "Code wird abgerufen…",
-  "0a4bbc41d13b74eb": "Code abrufen",
-  "376ea36e2bc8b32e": "Neuer Code",
-  "1b458234866646f0": "Code",
-  "dc6557ee6c13281b": ["Läuft ", ["time"], " ab · einmalig"],
-  "a25aa3b0fd78e5ae": [["label"], " kopieren"],
-  "af036929f69c9eca": ["Verknüpft: ", ["environments"]],
-  "9ec433045537acfc": "Erneut prüfen",
-  "88f60e3d23ebcdd8": "T3 Connect wird geprüft…",
-  "5492129175e04f8d": "Dein T3-Connect-Konto hat keine Tunnel mehr.",
-  "303d2bfe3f92dfd1": [
-    "Starte T3 Code auf ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " neu."
-  ],
-  "82b53d699f86a160": "Welche App?",
-  "9df5ffc1581d2291": "Etwas anderes…",
-  "075d29f5f2849178": "Apps, die eine eigene Client-ID verlangen, können sich nicht verbinden.",
-  "73e140507fcd3678": "Anders einrichten",
-  "0297713f22ee2c52": [
-    "Zu genehmigender Code",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "bf753d700be48474": "Der Code ist abgelaufen.",
-  "1b5edbe56e62bc2c": "Öffne poke.com/integrations/new.",
-  "e9c8f29623ca868e": "Füge die URL ein und füge die Integration hinzu.",
-  "bf3820a32b27b806": "Öffne in Claude „Customize“ und dann „Connectors“.",
-  "1c4f80ecded69e28": "Wähle „Add custom connector“ und füge die URL ein.",
-  "da6544f1b2a5ff37": "Der Free-Plan erlaubt einen benutzerdefinierten Connector.",
-  "3e471b43f85cfdd0": "Öffne chatgpt.com/plugins im Web, dann + und „Add custom MCP server“.",
-  "70ede01e8b33908a": "Füge die URL ein. Wähle OAuth.",
-  "1584ac6104a32261": "Erstelle es als Plugin und installiere es dann.",
-  "012db8569358c819": "Sende diese Nachricht an einen deiner Grok Bots.",
-  "28272d39ee590dff": "Mit allen deinen Grok Bots geteilt.",
-  "bfc01d4f6a9097b3": "Öffne in Gemini die Einstellungen und dann „Verbundene Apps“.",
-  "928f963f58d98b21": "Wähle „Benutzerdefinierte Apps“, dann „Hinzufügen“, und füge die URL ein.",
-  "486501baacfef344": "Sende diese Nachricht an Muse.",
-  "280589b428f52764": "Öffne in Instinct die Einstellungen und dann „MCP connections“, falls dein Konto das hat.",
-  "6241613a3f318352": "Öffne die Control UI, dann + und „Plugins“, und wähle „Add MCP server“.",
-  "32d4f2bfe10b233d": "Füge die URL ein und wähle Streamable HTTP und OAuth.",
-  "5788fa069068d1f3": "Wähle dafür „Sign in“ unter Settings → MCP.",
-  "b1452506ac0b94fd": "Füge t3code unter mcp_servers in ~/.hermes/config.yaml hinzu, mit der URL und auth: oauth.",
-  "42134b796d771b20": "Führe hermes mcp login t3code aus.",
-  "6ab787ab74ebe25a": "Auf einem Remote-Host füge die finale URL wieder ein, wenn du danach gefragt wirst.",
-  "e6f1128f8a926ccc": "Füge einen Remote-MCP-Server mit OAuth hinzu.",
-  "40c30cb1f107e528": ["URL kopieren und ", ["app"], " öffnen"],
-  "aad799ddb3be5d22": "URL kopiert",
-  "066001599b487d19": ["Nachricht kopieren und ", ["app"], " öffnen"],
-  "f4b1dbf0f214c2f8": "Nachricht kopiert",
-  "1049e069e412a33c": "T3 Connect ist nicht erreichbar.",
   "78a3e2dfa09aa9e0": "Dieses Medium ist nicht verfügbar. Öffne die Vorschau erneut.",
   "8d312dd412580772": "Verbinde dich erneut mit dieser Umgebung und versuche es noch einmal.",
   "8a46b319e4725444": "Bilder können nicht kopiert werden. Verwende eine sichere Browserverbindung oder speichere das Bild.",
@@ -12656,6 +12514,7 @@
   "41c978af6006ea19": "Weitere Agenten in der ACP Registry",
   "2e2db5059c528f47": "Durchsuchen",
   "0070a15f6b693068": "T3 Code auf dem Smartphone nutzen",
+  "88f60e3d23ebcdd8": "T3 Connect wird geprüft…",
   "1b4364ef89b07f35": "T3 Connect konnte nicht geprüft werden.",
   "7b10d40dd15938e5": "Dein Smartphone kann diesen Computer erreichen. Melde dich in der App mit demselben Konto an.",
   "8330812e7b81f020": "T3 Connect ist für diesen Computer aktiv. Melde dich in der App mit demselben Konto an.",
@@ -12855,37 +12714,6 @@
   "02256f26e92f2669": "Hostname des Zertifikats stimmt nicht überein",
   "2e5bc6ed57b6d15a": "Das Zertifikat ist abgelaufen oder noch nicht gültig",
   "b876ee71d05a685c": "Zu viele Weiterleitungen",
-  "38227f5b6b4c543f": "Diesen Prompt öffnen",
-  "167cf684e9d85641": "Er öffnet sich als Entwurf. Nichts läuft, bevor du auf Senden drückst.",
-  "7c0f0bd5e505a698": "Diesen Thread öffnen",
-  "f66c1ed8d17e4dd5": "Er öffnet sich in T3 Code, wenn du mit dem Rechner verbunden bist, auf dem er läuft.",
-  "cbc73ea0c2e9b6cb": "Öffnet einen deiner Threads.",
-  "368639f5fb5b6e49": ["Pull Request ", ["pullRequest"]],
-  "b70691c3397cbb6f": ["Repository ", ["repository"]],
-  "cd186c9e57ca07aa": ["Modell ", ["model"]],
-  "69ece49dd9a80d0f": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "T3 Code hat ",
-          ["count"],
-          " verstecktes Zeichen entfernt. Lies den Prompt, bevor du ihn sendest."
-        ],
-        "other": [
-          "T3 Code hat ",
-          ["count"],
-          " versteckte Zeichen entfernt. Lies den Prompt, bevor du ihn sendest."
-        ]
-      }
-    ]
-  ],
-  "0dbc4480080a386e": "In der App öffnen",
-  "60abb7032bfcfda5": "In der Desktop-App öffnen",
-  "74da45ffb53c3ab1": "Dieser Prompt enthielt versteckte Zeichen und ist möglicherweise bösartig",
-  "2053d7c11214c657": "Hier fortfahren",
-  "d2e48075c05360e5": "Meine Auswahl merken",
   "540d71acaee1e158": "T3 Code konnte keinen neuen Thread öffnen.",
   "f3498c9e655a4498": [
     "Der Link verlangte ",
@@ -12916,8 +12744,25 @@
   "904fe8fd1930af4f": "Erneut öffnen",
   "7e9bfc5116140d9e": "Ohne Projekt verwenden",
   "27642c7640321f3b": "Der verlinkte Prompt konnte nicht geöffnet werden",
-  "261991dd979b4b5a": "Der Prompt-Link konnte nicht kopiert werden",
   "c677c4eeee78cf78": "Dieser Prompt enthielt versteckte Zeichen und ist möglicherweise bösartig",
+  "69ece49dd9a80d0f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "T3 Code hat ",
+          ["count"],
+          " verstecktes Zeichen entfernt. Lies den Prompt, bevor du ihn sendest."
+        ],
+        "other": [
+          "T3 Code hat ",
+          ["count"],
+          " versteckte Zeichen entfernt. Lies den Prompt, bevor du ihn sendest."
+        ]
+      }
+    ]
+  ],
   "19abc2b1ac4dbf6e": "Prompt aus einem Link hinzugefügt",
   "eaf174bab9eb655f": "Lies ihn, bevor du sendest.",
   "41fe38af8bdc565f": "Verlinkter Prompt bereit",
@@ -15171,7 +15016,6 @@
   "8da0cf9e4d783da6": "Nur Code kopieren",
   "ee9a4237b04b3cf5": "Kein QR-Code für diesen Endpunkt. Ein anderes Gerät, das einen Loopback-Link scannt, würde sich selbst anwählen; kopiere stattdessen die URL zur Verwendung auf diesem Rechner.",
   "415be9664d98e332": "Dieses Gerät",
-  "ee9249732796c1e0": "In einer anderen App verwenden (MCP)",
   "fd10d26cf062a1f3": "Link erstellen",
   "1565dfce5dec4b82": "Kopplungslink erstellen",
   "b40e476b23c85e10": "Einen Einmal-Link erzeugen, mit dem sich ein anderes Gerät als autorisierter Client mit diesem Backend koppeln kann.",
@@ -17623,6 +17467,7 @@
   "b1c1013f48732aec": ["Gib diese URL einem Agenten, der diese Umgebung erreichen kann: ", ["url"]],
   "b8f44a763ace96d3": "T3 Connect aktivieren",
   "fc5549cab6822df0": "Deine Sitzung hat keine Berechtigung, den T3-Connect-Zugriff zu verwalten.",
+  "a9698336bd4db2c3": ["Lösung: ", ["fix"]],
   "9b086ada248a0cfa": "T3 Connect verknüpft",
   "74d6d38817869b6c": "T3-Connect-Tunnel deaktiviert",
   "7ef07a30b9120e57": "T3 Connect getrennt",

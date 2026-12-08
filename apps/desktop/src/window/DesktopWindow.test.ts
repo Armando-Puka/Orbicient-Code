@@ -1649,7 +1649,6 @@ describe("DesktopWindow", () => {
           "vscode://vscode-remote/ssh-remote+remote.example/home/user/project",
           "zed://ssh/remote.example/home/user/project",
           "jetbrains://gateway/ssh/environment?h=remote.example",
-          "grokbot://app/v1/prompt?text=hi",
           "https://example.com/docs",
         ]) {
           assert.deepEqual(
