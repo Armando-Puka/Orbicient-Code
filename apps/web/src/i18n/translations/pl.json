@@ -3143,32 +3143,12 @@
     ", aby się połączyć."
   ],
   "061db4286660c980": "To urządzenie jest offline",
-  "bc1e9f13486ec3a5": [["host"], " czeka na zatwierdzenie tego urządzenia"],
   "48914c27b7c236c1": [["host"], " ma starszą wersję T3 Code"],
   "1264a8595d7f54c0": "Zegar tego urządzenia jest źle ustawiony",
   "0e7c41f9168ff3d4": "To urządzenie nie mogło przygotować połączenia",
   "51ae508ed80acee6": ["T3 Code na ", ["host"], " nie zaakceptował tego urządzenia"],
   "0bdc021cb93821d7": ["T3 Code na ", ["host"], " nie odpowiedział"],
   "b3fb340aca1c3cf1": "Połącz to urządzenie z internetem. T3 Code połączy się ponownie samodzielnie.",
-  "d8acbd125d2486c5": [
-    "Na urządzeniu już połączonym z ",
-    ["host"],
-    " otwórz Ustawienia > Udostępnianie i dostęp i zatwierdź urządzenie z kodem ",
-    ["code"],
-    "."
-  ],
-  "da67210520c11ad7": [
-    "Na urządzeniu już połączonym z ",
-    ["host"],
-    " otwórz Ustawienia > Udostępnianie i dostęp i zatwierdź to urządzenie."
-  ],
-  "f3e316ff9ac84c8f": [
-    "Albo uruchom `t3 auth connect-device approve ",
-    ["code"],
-    "` na ",
-    ["host"],
-    "."
-  ],
   "2cdb53a074eaf3e2": ["Zaktualizuj T3 Code na ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Włącz automatyczną datę i godzinę na tym urządzeniu oraz na ",
@@ -3213,7 +3193,6 @@
   "0a923bdf389555ac": "Poświadczenie środowiska nie przyznaje wymaganego dostępu.",
   "b554ce38015db36b": "Środowisko odrzuciło żądanie uwierzytelnienia.",
   "db50d2b507e02eee": "Nie udało się znaleźć punktu końcowego środowiska.",
-  "4ae4eca99dafb0dc": "To urządzenie czeka na zatwierdzenie na hoście.",
   "c168c9fffdde7ad8": "Środowisko nie mogło autoryzować połączenia.",
   "306dc7a7b3d1ea18": [["host"], " zawiesił się na ", ["seconds"], " s"],
   "3fefb8cc98706b0e": [
@@ -3252,14 +3231,12 @@
   "967e098b5f1cd486": "Dostępne",
   "7ca97056e5a14fad": "Offline",
   "e5178e2feb17b236": "Łączenie...",
-  "fc6c336587b4276a": "Oczekiwanie na zatwierdzenie na hoście",
   "ad23f0f364e5ddc1": ["Nie udało się połączyć. Ponowne łączenie... Powód: ", ["error"]],
   "41fc7348cf720a15": "Ponowne łączenie...",
   "3f7a4f552eb9ee75": "Połączono",
   "3cfa4620b84de811": "Klient nieobsługiwany",
   "783fe8721ae775b4": ["Połączenie nie powiodło się. Powód: ", ["error"]],
   "9dbe8b76006179c9": "Połączenie nie powiodło się",
-  "d6cc08524015978e": "Oczekiwanie na zatwierdzenie",
   "1519e7e4a83d00bb": "Nie udało się połączyć. Ponowne łączenie...",
   "279a88b41264b2ee": "Preferencje routingu pull requestów są niedostępne w tym kliencie.",
   "6321741d2a855181": "To środowisko nie ma zapisanego punktu końcowego połączenia.",
@@ -11814,7 +11791,6 @@
   "bc57fdef2cf44507": ["serwer ", ["environment"]],
   "b83f5703f97a76a1": "serwer",
   "d64269d2c1506700": "Ukryj wątki tego serwera. Włącz go ponownie w Środowiskach.",
-  "b06850d51cab5711": [["environment"], " czeka na zatwierdzenie tego urządzenia"],
   "a6528cf818473317": [["environment"], " ponownie się łączy"],
   "03f60bfa49fac05f": [["environment"], " jest offline"],
   "231ebd12f91c2ba1": "Ponów teraz",

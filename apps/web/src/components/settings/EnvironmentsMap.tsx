@@ -1089,12 +1089,7 @@ function FleetLegend({ twoWay }: { readonly twoWay: boolean }) {
 }
 
 /** A state short enough for a card. The reason behind it is in the details and the name. */
-function connectionStateText(
-  node: FleetEnvironmentNode,
-  environment: EnvironmentPresentation | undefined,
-  refused: boolean,
-  gt: GT,
-): string {
+function connectionStateText(node: FleetEnvironmentNode, refused: boolean, gt: GT): string {
   if (!node.enabled && node.phase !== "unsupported") {
     return gt({ context: "environment switched off" })`Off`;
   }
@@ -1105,9 +1100,7 @@ function connectionStateText(
     case "connecting":
       return gt`Connecting…`;
     case "reconnecting":
-      return environment?.connection.awaitingApproval
-        ? gt`Waiting for approval`
-        : gt`Reconnecting…`;
+      return gt`Reconnecting…`;
     case "unsupported":
       return gt`Client not supported`;
     case "error":
@@ -1121,12 +1114,11 @@ function connectionStateText(
 
 function environmentStatusText(
   node: FleetEnvironmentNode,
-  environment: EnvironmentPresentation | undefined,
   refused: boolean,
   linkCount: number,
   gt: GT,
 ): string {
-  if (node.phase !== "connected") return connectionStateText(node, environment, refused, gt);
+  if (node.phase !== "connected") return connectionStateText(node, refused, gt);
   switch (node.outgoing) {
     case "loading":
       return gt`Loading links…`;
@@ -2014,7 +2006,7 @@ const FleetScene = memo(function FleetScene({
         }
         if (rect.height < 32) {
           // Inside an open group of environments: its name and state; the details have the rest.
-          const state = connectionStateText(node, environmentById.get(node.id), false, gt);
+          const state = connectionStateText(node, false, gt);
           return (
             <button
               key={node.id}
@@ -2042,7 +2034,6 @@ const FleetScene = memo(function FleetScene({
         const routes = routeEdges.filter((edge) => edge.to === node.id);
         const status = environmentStatusText(
           node,
-          environment,
           routes.length > 0 && routes.every((edge) => edge.state === "refused"),
           links.filter((edge) => edge.from === node.id).length,
           gt,

@@ -2517,32 +2517,12 @@
     " para conectarte."
   ],
   "061db4286660c980": "Este dispositivo no tiene conexión",
-  "bc1e9f13486ec3a5": [["host"], " está esperando a que alguien apruebe este dispositivo"],
   "48914c27b7c236c1": [["host"], " ejecuta una versión antigua de T3 Code"],
   "1264a8595d7f54c0": "El reloj de este dispositivo no está en hora",
   "0e7c41f9168ff3d4": "Este dispositivo no pudo preparar la conexión",
   "51ae508ed80acee6": ["T3 Code en ", ["host"], " no aceptó este dispositivo"],
   "0bdc021cb93821d7": ["T3 Code en ", ["host"], " no respondió"],
   "b3fb340aca1c3cf1": "Conecta este dispositivo a internet. T3 Code se vuelve a conectar solo.",
-  "d8acbd125d2486c5": [
-    "En un dispositivo ya conectado a ",
-    ["host"],
-    ", abre Ajustes > Compartir y acceso y aprueba el dispositivo que muestra ",
-    ["code"],
-    "."
-  ],
-  "da67210520c11ad7": [
-    "En un dispositivo ya conectado a ",
-    ["host"],
-    ", abre Ajustes > Compartir y acceso y aprueba este dispositivo."
-  ],
-  "f3e316ff9ac84c8f": [
-    "O ejecuta `t3 auth connect-device approve ",
-    ["code"],
-    "` en ",
-    ["host"],
-    "."
-  ],
   "2cdb53a074eaf3e2": ["Actualiza T3 Code en ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Activa la fecha y hora automáticas en este dispositivo y en ",
@@ -2587,7 +2567,6 @@
   "0a923bdf389555ac": "La credencial del entorno no concede el acceso necesario.",
   "b554ce38015db36b": "El entorno rechazó la solicitud de autenticación.",
   "db50d2b507e02eee": "No se encontró el endpoint del entorno.",
-  "4ae4eca99dafb0dc": "Este dispositivo está esperando aprobación en el host.",
   "c168c9fffdde7ad8": "El entorno no pudo autorizar la conexión.",
   "306dc7a7b3d1ea18": [["host"], " se bloqueó durante ", ["seconds"], " s"],
   "3fefb8cc98706b0e": [
@@ -2624,14 +2603,12 @@
   "967e098b5f1cd486": "Disponible",
   "7ca97056e5a14fad": "Sin conexión",
   "e5178e2feb17b236": "Conectando...",
-  "fc6c336587b4276a": "Esperando aprobación en el host",
   "ad23f0f364e5ddc1": ["No se pudo conectar. Reconectando... Motivo: ", ["error"]],
   "41fc7348cf720a15": "Reconectando...",
   "3f7a4f552eb9ee75": "Conectado",
   "3cfa4620b84de811": "Cliente no compatible",
   "783fe8721ae775b4": ["Falló la conexión. Motivo: ", ["error"]],
   "9dbe8b76006179c9": "Falló la conexión",
-  "d6cc08524015978e": "Esperando aprobación",
   "1519e7e4a83d00bb": "No se pudo conectar. Reconectando...",
   "279a88b41264b2ee": "Las preferencias de enrutamiento de pull requests no están disponibles en este cliente.",
   "6321741d2a855181": "Este entorno no tiene un endpoint de conexión guardado.",
@@ -10797,7 +10774,6 @@
   "bc57fdef2cf44507": ["Servidor ", ["environment"]],
   "b83f5703f97a76a1": "servidor",
   "d64269d2c1506700": "Oculta los hilos de este servidor. Vuelve a activarlo en Entornos.",
-  "b06850d51cab5711": [["environment"], " está esperando para aprobar este dispositivo"],
   "a6528cf818473317": [["environment"], " se está reconectando"],
   "03f60bfa49fac05f": [["environment"], " no tiene conexión"],
   "231ebd12f91c2ba1": "Reintentar ahora",

@@ -63,8 +63,6 @@ function headline(
   switch (located.cause) {
     case "offline":
       return resolve(msg("This device is offline"));
-    case "approval_pending":
-      return resolve(msg`${{ host }} is waiting for someone to approve this device`);
     case "outdated":
       return resolve(msg`${{ host }} runs an older T3 Code`);
     case "clock_skew":
@@ -91,22 +89,6 @@ function steps(
   switch (located.cause) {
     case "offline":
       return [resolve(msg("Connect this device to the internet. T3 Code reconnects on its own."))];
-    case "approval_pending": {
-      const code =
-        failure?._tag === "ConnectionTransientError" ? failure.verificationCode : undefined;
-      return [
-        code
-          ? resolve(
-              msg`On a device already connected to ${{ host }}, open Settings > Sharing & access and approve the device showing ${{ code }}.`,
-            )
-          : resolve(
-              msg`On a device already connected to ${{ host }}, open Settings > Sharing & access and approve this device.`,
-            ),
-        resolve(
-          msg`Or run \`t3 auth connect-device approve ${{ code: code ?? "<code>" }}\` on ${{ host }}.`,
-        ),
-      ];
-    }
     case "outdated":
       return [resolve(msg`Update T3 Code on ${{ host }}.`)];
     case "clock_skew":

@@ -54,7 +54,6 @@ export const ConnectionTransientReason = Schema.Literals([
   "transport",
   "endpoint-unavailable",
   "remote-unavailable",
-  "approval-pending",
 ]);
 export type ConnectionTransientReason = typeof ConnectionTransientReason.Type;
 
@@ -71,7 +70,7 @@ export const ConnectionHop = Schema.Literals(["device", "server"]);
 export type ConnectionHop = typeof ConnectionHop.Type;
 
 /** The causes the client can name from the errors it sees. */
-export const ConnectionFailureCause = Schema.Literals(["clock_skew", "approval_pending"]);
+export const ConnectionFailureCause = Schema.Literals(["clock_skew"]);
 export type ConnectionFailureCause = typeof ConnectionFailureCause.Type;
 
 /** Where and why a failure happened, when the code that saw it knows. See `presentConnectionDiagnosis`. */
@@ -87,8 +86,6 @@ export class ConnectionTransientError extends Schema.TaggedError<ConnectionTrans
     detail: Schema.String,
     i18nMessage: Schema.optionalKey(MarkedText),
     traceId: Schema.optionalKey(Schema.String),
-    /** The code this device shows while the host decides whether to trust it. */
-    verificationCode: Schema.optionalKey(Schema.String),
     ...ConnectionFailureFields,
   },
 ) {

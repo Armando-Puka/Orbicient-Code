@@ -24,11 +24,6 @@ export interface EnvironmentConnectionPresentation {
   /** `error` as marked text, when the failure carries it. Read both through `connectionErrorText`. */
   readonly i18nError?: MarkedText;
   readonly traceId: string | null;
-  /**
-   * Set while reconnecting because the host has not approved this device yet. `error` then
-   * says where to approve it and shows the code, and is not a failure.
-   */
-  readonly awaitingApproval?: true;
 }
 
 /**
@@ -59,16 +54,6 @@ function failureError(
 export function presentConnectionState(
   state: SupervisorConnectionState,
 ): EnvironmentConnectionPresentation {
-  if (
-    (state.phase === "connecting" || state.phase === "backoff") &&
-    state.lastFailure?.reason === "approval-pending"
-  ) {
-    return {
-      phase: "reconnecting",
-      ...failureError(state.lastFailure),
-      awaitingApproval: true,
-    };
-  }
   switch (state.phase) {
     case "available":
       return { phase: "available", error: null, traceId: null };
@@ -118,9 +103,6 @@ export function connectionStatusText(
     case "connecting":
       return resolve(msg("Connecting..."));
     case "reconnecting":
-      if (connection.awaitingApproval) {
-        return error ?? resolve(msg("Waiting for approval on the host"));
-      }
       return error
         ? resolve(msg`Failed to connect. Reconnecting... Reason: ${{ error }}`)
         : resolve(msg("Reconnecting..."));
@@ -139,9 +121,6 @@ export function connectionStatusTitle(
   connection: EnvironmentConnectionPresentation,
   resolve: M = mFallback,
 ): string {
-  if (connection.awaitingApproval) {
-    return resolve(msg("Waiting for approval"));
-  }
   if (connection.phase === "reconnecting" && connection.error) {
     return resolve(msg("Failed to connect. Reconnecting..."));
   }

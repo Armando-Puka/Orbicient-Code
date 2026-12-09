@@ -6,7 +6,6 @@ import { mapRemoteDpopEnvironmentError, mapRemoteEnvironmentError } from "./erro
 import {
   AVAILABLE_CONNECTION_STATE,
   ConnectionBlockedError,
-  ConnectionTransientError,
   type ConnectionAttemptError,
   type SupervisorConnectionState,
 } from "./model.ts";
@@ -49,22 +48,6 @@ describe("presentConnectionDiagnosis", () => {
     const state = { ...backoff(unreachable()), network: "offline" as const };
     expect(diagnose(state)?.headline).toBe("This device is offline");
     expect(results(state)?.[0]).toBe("device:failed");
-  });
-
-  it("asks for approval on the host instead of reporting it unreachable", () => {
-    const diagnosis = diagnose(
-      backoff(
-        new ConnectionTransientError({
-          reason: "approval-pending",
-          detail: "Approve this device on Mac mini. It shows code K7QM-2XFD.",
-          verificationCode: "K7QM-2XFD",
-          hop: "server",
-          failureCause: "approval_pending",
-        }),
-      ),
-    );
-    expect(diagnosis?.headline).toBe("Mac mini is waiting for someone to approve this device");
-    expect(diagnosis?.steps.join(" ")).toContain("t3 auth connect-device approve K7QM-2XFD");
   });
 
   it("names a clock that is off instead of a refused pairing", () => {

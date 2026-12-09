@@ -7,8 +7,6 @@ export interface EnvironmentRuntimeState {
   readonly connectionError: string | null;
   readonly i18nConnectionError?: MarkedText;
   readonly connectionErrorTraceId: string | null;
-  /** Reconnecting only because the host has not approved this device yet. */
-  readonly connectionAwaitingApproval?: true;
   readonly serverConfig: ServerConfig | null;
 }
 
