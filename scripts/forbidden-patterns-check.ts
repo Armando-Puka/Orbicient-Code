@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Fails while the code still holds something Orbicient Code must never ship: reads of
 // other apps' secrets or folders, private provider endpoints, telemetry, fetches from
-// T3's servers, or T3 Connect. A report-only category is listed but does not fail yet.
+// T3's servers, T3 Connect, or names taken from T3. A report-only category is listed but
+// does not fail yet.
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -19,7 +20,8 @@ export type ForbiddenCategory =
   | "other-app-folders"
   | "telemetry"
   | "t3-fetch"
-  | "connect";
+  | "connect"
+  | "t3-name";
 
 export interface ForbiddenRule {
   readonly category: ForbiddenCategory;
@@ -50,10 +52,17 @@ const CATEGORY_TITLES: Record<ForbiddenCategory, string> = {
   telemetry: "Sends usage or crash data off the machine",
   "t3-fetch": "Fetches from or updates to T3's servers",
   connect: "Uses T3 Connect: its sign-in, relay, tunnels, hosted app, guest links or phone push",
+  "t3-name": "Names Orbicient after T3",
 };
 
 /** Categories still being removed: their hits are listed but do not fail the check. */
-export const REPORT_ONLY_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set();
+export const REPORT_ONLY_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set(["t3-name"]);
+
+/** Categories also checked in prose (docs and Markdown); the rest read code only for now. */
+export const PROSE_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set(["t3-name"]);
+
+/** Categories whose rules also run on each scanned file's own path. */
+export const PATH_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set(["t3-name"]);
 
 export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   {
@@ -295,6 +304,59 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
     reason: "phone push through T3's relay",
   },
   { category: "connect", pattern: /T3[ -]?Connect(?!ion)/i, reason: "T3 Connect by name" },
+  { category: "t3-name", pattern: /\bT3 Code\b/i, reason: "the product name T3 Code" },
+  {
+    category: "t3-name",
+    pattern: /t3code(?!_)/i,
+    reason: "the t3code name (scheme, storage keys, lint prefix, IDs)",
+  },
+  { category: "t3-name", pattern: /T3CODE_/, reason: "a T3CODE_ environment variable" },
+  { category: "t3-name", pattern: /t3tools/i, reason: "T3's package scope or company ID" },
+  {
+    category: "t3-name",
+    pattern: /(?<![A-Za-z0-9])t3-code(?![A-Za-z0-9])/i,
+    reason: "the t3-code MCP server or entrypoint name",
+  },
+  { category: "t3-name", pattern: /\bT3\b(?![ -]Code\b)/, reason: "T3 as a word" },
+  {
+    category: "t3-name",
+    pattern: /(?<![A-Za-z0-9])t3_[a-z]/,
+    reason: "a t3_ name (agent tools, cookie, metrics, native symbols)",
+  },
+  {
+    category: "t3-name",
+    pattern:
+      /(?<![\w@./-])t3(?:\.cmd|\.exe|\.mjs)?(?:(?=["'`])|(?= (?:serve|start|up|status|pair|auth|service|update|install|uninstall|doctor|policy|environment|app|thread|project|workflow|theme|trace|browser|checkpoint|help|-{1,2}[a-z])\b)|(?=@(?:nightly|preview|latest|\$|\d)))/,
+    reason: "the t3 command or the bare name t3",
+  },
+  {
+    category: "t3-name",
+    pattern: /\bT3(?![Cc][Oo][Dd][Ee])(?=[A-Z_])/,
+    reason: "T3 in a constant or type name",
+  },
+  {
+    category: "t3-name",
+    pattern: /[a-z]T3(?=[A-Z_]|\b)(?![Cc][Oo][Dd][Ee])/,
+    reason: "T3 inside an identifier",
+  },
+  {
+    category: "t3-name",
+    pattern: /\bt3(?=[A-Z])(?![Cc]ode)/,
+    reason: "t3 at the start of an identifier",
+  },
+  {
+    category: "t3-name",
+    pattern: /\bt3-(?!code\b)[a-z]/,
+    reason: "a t3- name (links, headers, folders, config keys)",
+  },
+  { category: "t3-name", pattern: /(?<![\w-])\.t3\b(?!\.)/, reason: "the .t3 folder name" },
+  { category: "t3-name", pattern: /\bt3\.json\b/, reason: "the t3.json project file" },
+  { category: "t3-name", pattern: /\bt3\.(?:codes|tools|gg|chat|sh)\b/, reason: "a T3 domain" },
+  {
+    category: "t3-name",
+    pattern: /(?<![\w.-])t3\/(?![\d/])/,
+    reason: "a t3/ path, tag, ref or branch prefix",
+  },
 ];
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
@@ -352,6 +414,25 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "other-app-secrets",
     pattern: /./,
     reason: "Cursor's own SDK reading its own saved login, quoted inside this patch to it",
+  },
+  {
+    path: "patches/@cursor__sdk@1.5.4.patch",
+    category: "t3-name",
+    pattern: /./,
+    reason:
+      "Cursor's own minified SDK code, whose identifiers include T3, quoted inside this patch",
+  },
+  {
+    path: "patches/@ff-labs__fff-node@0.11.0.patch",
+    category: "t3-name",
+    pattern: /./,
+    reason: "the fork's own patch notes, kept so the patch hash and its history stay unchanged",
+  },
+  {
+    path: "patches/@legendapp__list@3.9.0.patch",
+    category: "t3-name",
+    pattern: /./,
+    reason: "the fork's own patch notes, kept so the patch hash and its history stay unchanged",
   },
   {
     path: "patches/@cursor__sdk@1.5.4.patch",
@@ -658,14 +739,25 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   })),
 ];
 
-// Prose (docs, README) joins the scan once it is rewritten.
 // The marketing and docs sites are not part of the app.
-const SKIPPED_FOLDERS = [".repos/", "docs/", "apps/marketing/", "apps/docs/"];
+const SKIPPED_FOLDERS = [".repos/", "apps/marketing/", "apps/docs/"];
 
 const CHECK_FILE = "scripts/forbidden-patterns-check.ts";
 
+const isProse = (path: string): boolean =>
+  path.startsWith("docs/") || path.endsWith(".md") || path.endsWith(".mdx");
+
 /** Whether a repo-relative path is shipped code or config this check reads. */
 export function isScannedPath(path: string): boolean {
+  return isReadPath(path) && !isProse(path);
+}
+
+/** Whether a repo-relative path is prose (docs, Markdown) read only for prose categories. */
+export function isProsePath(path: string): boolean {
+  return isReadPath(path) && isProse(path);
+}
+
+function isReadPath(path: string): boolean {
   if (path === CHECK_FILE) return false;
   for (const folder of SKIPPED_FOLDERS) {
     if (path.startsWith(folder)) return false;
@@ -683,7 +775,6 @@ export function isScannedPath(path: string): boolean {
   if (fileName.includes(".test.") || fileName.includes(".e2e.") || fileName.includes(".spec.")) {
     return false;
   }
-  if (fileName.endsWith(".md") || fileName.endsWith(".mdx")) return false;
   if (fileName === "pnpm-lock.yaml") return false;
   return true;
 }
@@ -691,22 +782,37 @@ export function isScannedPath(path: string): boolean {
 // `search` keeps no state between calls, unlike `test` on a pattern with the g flag.
 const matches = (pattern: RegExp, text: string): boolean => text.search(pattern) !== -1;
 
-/** Finds every line that matches a forbidden rule and is not allowed, plus allowances nothing used. */
+/**
+ * Finds every line that matches a forbidden rule and is not allowed, plus allowances nothing used.
+ * Prose files are checked only for `proseCategories`; `pathCategories` also check each file's path,
+ * reported as line 0.
+ */
 export function findForbiddenHits(input: {
-  readonly files: ReadonlyArray<{ readonly path: string; readonly text: string }>;
+  readonly files: ReadonlyArray<{
+    readonly path: string;
+    readonly text: string;
+    readonly prose?: boolean;
+  }>;
   readonly rules: ReadonlyArray<ForbiddenRule>;
   readonly allowed: ReadonlyArray<AllowedHit>;
+  readonly proseCategories?: ReadonlySet<ForbiddenCategory>;
+  readonly pathCategories?: ReadonlySet<ForbiddenCategory>;
 }): { hits: Array<ForbiddenHit>; unusedAllowances: Array<AllowedHit> } {
   const hits: Array<ForbiddenHit> = [];
   const usedAllowances = new Set<AllowedHit>();
 
   for (const file of input.files) {
-    const lines = file.text.split("\n");
+    const rules =
+      file.prose === true
+        ? input.rules.filter((rule) => input.proseCategories?.has(rule.category) === true)
+        : input.rules;
+    const pathRules = rules.filter((rule) => input.pathCategories?.has(rule.category) === true);
+    const lines = [file.path, ...file.text.split("\n")];
 
     for (let index = 0; index < lines.length; index++) {
       const lineText = lines[index] ?? "";
 
-      for (const rule of input.rules) {
+      for (const rule of index === 0 ? pathRules : rules) {
         if (!matches(rule.pattern, lineText)) continue;
 
         const allowance = input.allowed.find(
@@ -723,7 +829,7 @@ export function findForbiddenHits(input: {
         hits.push({
           category: rule.category,
           path: file.path,
-          line: index + 1,
+          line: index,
           text: lineText.trim().slice(0, 160),
           reason: rule.reason,
         });
@@ -747,9 +853,15 @@ export function checkFails(input: {
   );
 }
 
+const folderOf = (path: string): string => {
+  const parts = path.split("/");
+  if (parts.length === 1) return "(root)";
+  return parts[0] === "apps" || parts[0] === "packages" ? `${parts[0]}/${parts[1]}` : parts[0]!;
+};
+
 /**
  * The check's printed report and whether it fails. Report-only categories come first, as counts
- * per file, so the hits that fail the check stay at the end where they are seen.
+ * per folder naming its three largest files, so the hits that fail the check stay at the end.
  */
 export function formatCheckReport(input: {
   readonly hits: ReadonlyArray<ForbiddenHit>;
@@ -767,10 +879,21 @@ export function formatCheckReport(input: {
     lines.push(
       `\n${category} (${categoryHits.length}) (report only) — ${CATEGORY_TITLES[category]}`,
     );
-    const perFile = new Map<string, number>();
-    for (const hit of categoryHits) perFile.set(hit.path, (perFile.get(hit.path) ?? 0) + 1);
-    for (const path of [...perFile.keys()].sort()) {
-      lines.push(`  ${path}  ${perFile.get(path)} hits`);
+    const perFolder = new Map<string, Map<string, number>>();
+    for (const hit of categoryHits) {
+      const perFile = perFolder.get(folderOf(hit.path)) ?? new Map<string, number>();
+      perFile.set(hit.path, (perFile.get(hit.path) ?? 0) + 1);
+      perFolder.set(folderOf(hit.path), perFile);
+    }
+    for (const folder of [...perFolder.keys()].sort()) {
+      const perFile = perFolder.get(folder)!;
+      const total = [...perFile.values()].reduce((sum, count) => sum + count, 0);
+      const largest = [...perFile.entries()]
+        .sort(([pathA, a], [pathB, b]) => b - a || pathA.localeCompare(pathB))
+        .slice(0, 3)
+        .map(([path, count]) => `${path} ${count}`)
+        .join(", ");
+      lines.push(`  ${folder}  ${total} hits — ${largest}`);
     }
   }
   for (const category of categories.filter((name) => !input.reportOnly.has(name))) {
@@ -836,14 +959,16 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
     return;
   }
 
-  const files: Array<{ path: string; text: string }> = [];
-  for (const relativePath of listing.paths.filter(isScannedPath)) {
+  const files: Array<{ path: string; text: string; prose: boolean }> = [];
+  for (const relativePath of listing.paths.filter(
+    (candidate) => isScannedPath(candidate) || isProsePath(candidate),
+  )) {
     const read = yield* fs.readFileString(path.join(repoRoot, relativePath)).pipe(Effect.option);
     // Deleted files and folders cannot be read; they hold nothing to check.
     if (read._tag === "None") continue;
     // Binary files (images, fonts) hold NUL bytes; they cannot contain these patterns.
     if (read.value.includes("\u0000")) continue;
-    files.push({ path: relativePath, text: read.value });
+    files.push({ path: relativePath, text: read.value, prose: isProsePath(relativePath) });
   }
   if (files.length === 0) {
     yield* Console.error("No files were scanned; nothing was checked.");
@@ -855,6 +980,8 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
     files,
     rules: FORBIDDEN_RULES,
     allowed: ALLOWED_HITS,
+    proseCategories: PROSE_CATEGORIES,
+    pathCategories: PATH_CATEGORIES,
   });
 
   const report = formatCheckReport({
@@ -871,7 +998,7 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
 
 const command = Command.make("forbidden-patterns-check", {}, () => runCheck()).pipe(
   Command.withDescription(
-    "List code that reads other apps' secrets or folders, calls private provider endpoints, sends telemetry, fetches from T3, or uses T3 Connect; fail while any remain outside report-only categories.",
+    "List code that reads other apps' secrets or folders, calls private provider endpoints, sends telemetry, fetches from T3, uses T3 Connect, or is named after T3; fail while any remain outside report-only categories.",
   ),
 );
 

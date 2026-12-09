@@ -487,7 +487,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       ? [command("lint", ["lint", "--no-error-on-unmatched-pattern", ...code])]
       : []),
     ...(runKnip ? [command("knip", ["run", "knip:check"])] : []),
-    // The tripwire for other apps' secrets, telemetry and T3 hosts scans the whole repo in seconds.
+    // The tripwire for other apps' secrets, telemetry, T3 hosts and T3 names scans the whole repo in seconds.
     ...(files.length > 0 ? [command("forbidden patterns", ["run", "forbidden:check"])] : []),
     ...graphql.map((dir) =>
       command(`graphql (${dir})`, ["run", "--filter", `./${dir}`, "generate", "--check"]),

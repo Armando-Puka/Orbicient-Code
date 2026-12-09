@@ -6,10 +6,13 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   FORBIDDEN_RULES,
+  PATH_CATEGORIES,
+  PROSE_CATEGORIES,
   REPORT_ONLY_CATEGORIES,
   checkFails,
   findForbiddenHits,
   formatCheckReport,
+  isProsePath,
   isScannedPath,
   type ForbiddenHit,
   type ForbiddenRule,
@@ -36,6 +39,7 @@ describe("findForbiddenHits", () => {
 
     expect(hits.map((hit) => [hit.category, hit.path, hit.line])).toEqual([
       ["telemetry", "apps/server/src/telemetry/Example.ts", 2],
+      ["t3-name", "apps/server/src/telemetry/Example.ts", 2],
     ]);
   });
 
@@ -263,6 +267,125 @@ describe("the T3 Connect category", () => {
   });
 });
 
+describe("the T3-name category", () => {
+  const t3NameHits = (line: string) =>
+    findForbiddenHits({
+      files: [{ path: "apps/server/src/example.ts", text: line }],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+    }).hits.filter((hit) => hit.category === "t3-name");
+
+  it("counts T3 names without failing while the category is report only", () => {
+    expect(REPORT_ONLY_CATEGORIES.has("t3-name")).toBe(true);
+    expect(
+      checkFails({
+        hits: [{ category: "t3-name", path: "apps/web/src/a.ts", line: 1, text: "", reason: "" }],
+        unusedAllowances: [],
+        reportOnly: REPORT_ONLY_CATEGORIES,
+      }),
+    ).toBe(false);
+  });
+
+  it("catches each kind of T3 name", () => {
+    const positives = [
+      'title: "T3 Code",',
+      'const KEY = "t3code:theme";',
+      'scheme: "t3code",',
+      "readonly t3codeCommitHash: string;",
+      "// oxlint-disable-next-line t3code/no-low-value-comments -- reason",
+      "process.env.T3CODE_HOME",
+      'CUSTOM="first\\nT3CODE_LAN=example"',
+      'import * as Git from "@t3tools/shared/git";',
+      'appId: "com.t3tools.t3code",',
+      'CLAUDE_CODE_ENTRYPOINT: "t3-code",',
+      '"mcp__t3-code__t3_thread_read"',
+      '"completed": "Created T3 threads",',
+      "// T3 patch: a top inset shrinks the room",
+      "Copyright (c) 2026 T3 Tools Inc.",
+      "Allow T3 Connect (no effect)",
+      'name: "t3_thread_launch",',
+      'const SESSION_COOKIE = "t3_session";',
+      "Run `t3 serve` first.",
+      'Command.make("t3", flags)',
+      'path.join(directory, windows ? "t3.cmd" : "t3")',
+      "return `t3@${channel}`;",
+      '"--filter=t3",',
+      "vp run --filter t3 start",
+      "websocket layer (`t3`)",
+      'export const T3_PROJECT_FILE_NAME = "t3.json";',
+      "const summary = summarizeT3ToolCalls(calls);",
+      "const home = t3Home;",
+      'const link = "t3-thread://v2/env/thread";',
+      'const marker = ".t3";',
+      'const host = "suspense-vps.hel1.t3.sh";',
+      'const tag = "t3/auth/EnvironmentAuth";',
+      'const prefix = "refs/t3/checkpoints/";',
+    ];
+    for (const line of positives) {
+      expect(t3NameHits(line), line).not.toEqual([]);
+    }
+  });
+
+  it("ignores the look-alikes", () => {
+    const lookAlikes = [
+      "const view = new Uint32Array(buffer);",
+      "uint32_t value = INT32_MAX;",
+      "const samples = new Float32Array(size);",
+      "const word = view.getUint32(0);",
+      "HEDLEY_CONCAT3(a, b, c)",
+      "const scene = React3;",
+      "case XF86MacroPreset3:",
+      "simde_float32 lane;",
+      "i32_load8_u_default32(&instance->w2c_memory, 0)",
+      "static inline t3 name##_unchecked(",
+      "return (t3)(t2)result;",
+      '"react-native-screens": "file:./deps/react-native-screens-5.0.0-t3.63.tgz",',
+      'const id = "msg_0eb809c070018it3RDEnTWfluL";',
+      'const slug = "bt3kw2qpn";',
+    ];
+    for (const line of lookAlikes) {
+      expect(t3NameHits(line), line).toEqual([]);
+    }
+  });
+
+  it("reads prose for the T3-name category only", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        {
+          path: "docs/user/guide.md",
+          text: "Open T3 Code, then read ~/.claude/settings.json",
+          prose: true,
+        },
+      ],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+      proseCategories: PROSE_CATEGORIES,
+    });
+
+    expect(new Set(hits.map((hit) => hit.category))).toEqual(new Set(["t3-name"]));
+    expect(isProsePath("docs/user/guide.md")).toBe(true);
+    expect(isProsePath("README.md")).toBe(true);
+    expect(isProsePath(".agents/skills/test-app/SKILL.md")).toBe(true);
+    expect(isProsePath("apps/web/src/App.tsx")).toBe(false);
+    expect(isProsePath(".repos/effect/README.md")).toBe(false);
+    expect(isProsePath("apps/web/src/__fixtures__/notes.md")).toBe(false);
+    expect(isScannedPath("docs/user/guide.md")).toBe(false);
+  });
+
+  it("flags a T3 name in a file path", () => {
+    const { hits } = findForbiddenHits({
+      files: [{ path: "apps/web/src/components/T3Wordmark.tsx", text: "export const x = 1;" }],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+      pathCategories: PATH_CATEGORIES,
+    });
+
+    expect(hits.map((hit) => [hit.category, hit.line, hit.text])).toEqual([
+      ["t3-name", 0, "apps/web/src/components/T3Wordmark.tsx"],
+    ]);
+  });
+});
+
 describe("formatCheckReport", () => {
   const hit = (category: ForbiddenHit["category"], path: string, line: number): ForbiddenHit => ({
     category,
@@ -272,12 +395,14 @@ describe("formatCheckReport", () => {
     reason: "a reason",
   });
 
-  it("counts report-only hits per file, and lists only failing hits line by line, last", () => {
+  it("sums report-only hits per folder, and lists only failing hits line by line, last", () => {
     const report = formatCheckReport({
       hits: [
         hit("connect", "apps/web/b.ts", 1),
         hit("connect", "apps/web/a.ts", 4),
         hit("connect", "apps/web/b.ts", 9),
+        hit("connect", "scripts/c.ts", 2),
+        hit("connect", "README.md", 3),
         hit("telemetry", "apps/server/c.ts", 7),
       ],
       unusedAllowances: [],
@@ -286,13 +411,39 @@ describe("formatCheckReport", () => {
     });
 
     const text = report.lines.join("\n");
-    expect(text).toContain("  apps/web/a.ts  1 hits\n  apps/web/b.ts  2 hits");
+    expect(text).toContain(
+      "  (root)  1 hits — README.md 1\n  apps/web  3 hits — apps/web/b.ts 2, apps/web/a.ts 1\n  scripts  1 hits — scripts/c.ts 1",
+    );
     expect(text).not.toContain("text on line 9");
     expect(text).toContain("  apps/server/c.ts:7  [a reason]  text on line 7");
     expect(text.indexOf("apps/web/a.ts")).toBeLessThan(text.indexOf("apps/server/c.ts:7"));
     expect(report.lines.at(-2)).toBe("\n1 forbidden hits in 1 files (50 files scanned).");
-    expect(report.lines.at(-1)).toBe("3 report-only hits in 2 files (connect), not failing yet.");
+    expect(report.lines.at(-1)).toBe("5 report-only hits in 4 files (connect), not failing yet.");
     expect(report.fails).toBe(true);
+  });
+
+  it("names only the three largest files of a folder", () => {
+    const report = formatCheckReport({
+      hits: [
+        hit("connect", "apps/web/a.ts", 1),
+        hit("connect", "apps/web/b.ts", 1),
+        hit("connect", "apps/web/b.ts", 2),
+        hit("connect", "apps/web/c.ts", 1),
+        hit("connect", "apps/web/c.ts", 2),
+        hit("connect", "apps/web/c.ts", 3),
+        hit("connect", "apps/web/d.ts", 1),
+        hit("connect", "apps/web/d.ts", 2),
+        hit("connect", "apps/web/d.ts", 3),
+        hit("connect", "apps/web/d.ts", 4),
+      ],
+      unusedAllowances: [],
+      reportOnly: new Set(["connect"]),
+      filesScanned: 4,
+    });
+
+    expect(report.lines).toContain(
+      "  apps/web  10 hits — apps/web/d.ts 4, apps/web/c.ts 3, apps/web/b.ts 2",
+    );
   });
 
   it("passes with only report-only hits, and fails on an unused allowance", () => {
