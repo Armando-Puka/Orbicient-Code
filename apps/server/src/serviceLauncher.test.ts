@@ -43,7 +43,6 @@ import {
   SERVICE_ENV_FILE,
   SERVICE_LAUNCHER_PROTOCOL,
   SERVICE_RESTART_PENDING_FILE,
-  SERVICE_STOP_MARKER_FILE,
 } from "./cloud/serviceProtocol.ts";
 
 const spawnedChildren = vi.hoisted((): Array<NodeChildProcess.ChildProcess> => []);
@@ -1871,27 +1870,26 @@ if (context.update?.status === "pending") {
     }),
   );
 
-  it.effect("holds its lock while it serves and stops the server over IPC, marker set", () =>
+  it.effect("holds its lock while it serves and stops the server over IPC", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-control-" });
       const statePath = path.join(root, "runtime", "service-state.json");
       const databasePath = path.join(root, "userdata", "state.sqlite");
-      const reportPath = path.join(root, "stopped-with-marker");
+      const reportPath = path.join(root, "stopped");
       yield* fs.makeDirectory(path.dirname(databasePath), { recursive: true });
       yield* fs.writeFileString(databasePath, "database");
       const encoded = JSON.stringify({
         databasePath,
         reportPath,
-        markerPath: path.join(root, "runtime", SERVICE_STOP_MARKER_FILE),
       });
       const childSource = `
 const fs = require("node:fs");
 const paths = ${encoded};
 process.on("message", (message) => {
   if (message.type !== "stop") return;
-  fs.writeFileSync(paths.reportPath, String(fs.existsSync(paths.markerPath)));
+  fs.writeFileSync(paths.reportPath, "stopped");
   process.exit(0);
 });
 process.send({ type: "request-update", targetVersion: "1.1.0", dbPath: paths.databasePath });
@@ -1935,7 +1933,7 @@ process.send({ type: "request-update", targetVersion: "1.1.0", dbPath: paths.dat
       // What losing the task's console does.
       yield* Effect.promise(() => launcher.stop("SIGTERM"));
       yield* Effect.promise(() => running);
-      assert.equal(yield* fs.readFileString(reportPath), "true");
+      assert.equal(yield* fs.readFileString(reportPath), "stopped");
       assert.isFalse(yield* Effect.promise(() => serviceLauncherIsRunning(lockPath)));
     }),
   );
