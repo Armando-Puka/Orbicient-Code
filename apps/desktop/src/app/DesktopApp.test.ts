@@ -355,6 +355,7 @@ it.effect(
         environment: {
           path,
           baseDir,
+          homeDirectory: path.join(baseDir, "home"),
           serverRoot: path.join(baseDir, "resources", "app.asar"),
           appImagePath: Option.some(updatedAppImage),
         },
