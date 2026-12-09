@@ -17,39 +17,25 @@ afterEach(() => {
 describe("loadRepoEnv", () => {
   it("applies process, root local, and root precedence in that order", () => {
     const repoRoot = makeTemporaryDirectory();
-    NodeFS.writeFileSync(
-      NodePath.join(repoRoot, ".env"),
-      "T3CODE_CLERK_PUBLISHABLE_KEY=pk_root\nT3CODE_CLERK_JWT_TEMPLATE=template_root\nT3CODE_CLERK_CLI_OAUTH_CLIENT_ID=oauth_root\nT3CODE_RELAY_URL=https://root.example.test\n",
-    );
-    NodeFS.writeFileSync(
-      NodePath.join(repoRoot, ".env.local"),
-      "T3CODE_CLERK_PUBLISHABLE_KEY=pk_local\nT3CODE_CLERK_JWT_TEMPLATE=template_local\nT3CODE_CLERK_CLI_OAUTH_CLIENT_ID=oauth_local\nT3CODE_RELAY_URL=https://local.example.test\n",
-    );
+    NodeFS.writeFileSync(NodePath.join(repoRoot, ".env"), "APP_VARIANT=root\nPORT=1\n");
+    NodeFS.writeFileSync(NodePath.join(repoRoot, ".env.local"), "APP_VARIANT=local\n");
 
-    expect(loadRepoEnv({ baseEnv: {}, repoRoot }).T3CODE_RELAY_URL).toBe(
-      "https://local.example.test",
-    );
-    expect(
-      loadRepoEnv({
-        baseEnv: {
-          T3CODE_CLERK_PUBLISHABLE_KEY: "pk_ci",
-          T3CODE_CLERK_JWT_TEMPLATE: "template_ci",
-          T3CODE_CLERK_CLI_OAUTH_CLIENT_ID: "oauth_ci",
-          T3CODE_RELAY_URL: "https://ci.example.test",
-        },
-        repoRoot,
-      }),
-    ).toMatchObject({
-      T3CODE_CLERK_PUBLISHABLE_KEY: "pk_ci",
-      T3CODE_CLERK_CLI_OAUTH_CLIENT_ID: "oauth_ci",
-      VITE_CLERK_PUBLISHABLE_KEY: "pk_ci",
-      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_ci",
-      T3CODE_CLERK_JWT_TEMPLATE: "template_ci",
-      VITE_CLERK_JWT_TEMPLATE: "template_ci",
-      EXPO_PUBLIC_CLERK_JWT_TEMPLATE: "template_ci",
-      T3CODE_RELAY_URL: "https://ci.example.test",
-      VITE_T3CODE_RELAY_URL: "https://ci.example.test",
+    expect(loadRepoEnv({ baseEnv: {}, repoRoot })).toMatchObject({
+      APP_VARIANT: "local",
+      PORT: "1",
     });
+    expect(loadRepoEnv({ baseEnv: { APP_VARIANT: "ci" }, repoRoot }).APP_VARIANT).toBe("ci");
+  });
+
+  it("derives no sign-in or relay variables from the ones it reads", () => {
+    const repoRoot = makeTemporaryDirectory();
+    const env = loadRepoEnv({
+      baseEnv: { T3CODE_CLERK_PUBLISHABLE_KEY: "pk_ci", T3CODE_RELAY_URL: "https://relay.test" },
+      repoRoot,
+    });
+    expect(env).not.toHaveProperty("VITE_CLERK_PUBLISHABLE_KEY");
+    expect(env).not.toHaveProperty("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY");
+    expect(env).not.toHaveProperty("VITE_T3CODE_RELAY_URL");
   });
 });
 

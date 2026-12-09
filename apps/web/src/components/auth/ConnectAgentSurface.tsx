@@ -68,13 +68,13 @@ type Loaded =
 const UNREACHABLE = msg("Could not reach this environment. Try again.");
 const isApprovalError = Schema.is(AuthMcpApprovalError);
 
-export type McpApprovalAnswer<A> =
+type McpApprovalAnswer<A> =
   | { readonly kind: "ok"; readonly value: A }
   | { readonly kind: "redirect"; readonly url: string }
   | { readonly kind: "error"; readonly message: string };
 
 /** Where the consent page reads the sign-in request and sends the decision. */
-export interface McpApprovalTransport {
+interface McpApprovalTransport {
   readonly load: (
     authorization: AuthMcpAuthorizationRequest,
   ) => Promise<McpApprovalAnswer<AuthMcpApprovalDetails>>;
@@ -120,33 +120,22 @@ const primaryTransport: McpApprovalTransport = {
 const decodeAuthorizationRequest = Schema.decodeSync(AuthMcpAuthorizationRequest);
 
 /** The agent's OAuth request from this page's query; other parameters are ignored. */
-export function readAuthorizationRequest(): AuthMcpAuthorizationRequest {
+function readAuthorizationRequest(): AuthMcpAuthorizationRequest {
   return decodeAuthorizationRequest(Object.fromEntries(new URL(window.location.href).searchParams));
 }
 
 export function ConnectAgentSurface() {
   const [authorization] = useState(readAuthorizationRequest);
-  return <McpConsent authorization={authorization} transport={primaryTransport} acceptsCode />;
+  return <McpConsent authorization={authorization} transport={primaryTransport} />;
 }
 
-/**
- * The consent screen for one agent sign-in. `acceptsCode` shows the sign-in code field;
- * `requireLevelChoice` starts with no level picked; `footer` sits under the actions.
- */
-export function McpConsent({
+/** The consent screen for one agent sign-in. */
+function McpConsent({
   authorization,
   transport,
-  acceptsCode = false,
-  requireLevelChoice = false,
-  environmentLabel,
-  footer,
 }: {
   readonly authorization: AuthMcpAuthorizationRequest;
   readonly transport: McpApprovalTransport;
-  readonly acceptsCode?: boolean;
-  readonly requireLevelChoice?: boolean;
-  readonly environmentLabel?: string | undefined;
-  readonly footer?: ReactNode;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -154,14 +143,11 @@ export function McpConsent({
   const [requestedAccess, setAccess] = useState<AuthMcpClientAccess | null>(null);
   const [pairingCode, setPairingCode] = useState("");
   const [armed, setArmed] = useState(false);
-  const access =
-    requireLevelChoice && requestedAccess === null
-      ? null
-      : resolveMcpAccess(
-          requestedAccess,
-          loaded.status === "ready" ? loaded.details.runtimeModeCeiling : undefined,
-          pairingCode.trim().length > 0,
-        );
+  const access = resolveMcpAccess(
+    requestedAccess,
+    loaded.status === "ready" ? loaded.details.runtimeModeCeiling : undefined,
+    pairingCode.trim().length > 0,
+  );
   const [errorMessage, setErrorMessage] = useState("");
   const [pending, setPending] = useState<"approve" | "deny" | null>(null);
 
@@ -249,7 +235,6 @@ export function McpConsent({
         <p className="mt-4 text-sm text-muted-foreground">
           <T>Close this page and start the sign-in again from your agent.</T>
         </p>
-        {footer}
       </StandalonePage>
     );
   }
@@ -260,7 +245,7 @@ export function McpConsent({
     pending === null &&
     access !== null &&
     resolveApprovalDecision({ code: pairingCode, access, details }) !== null;
-  // A code from "Use T3 Code in another app" names its level, so the page does not ask again.
+  // A code that names its level, such as AUTO-…, is not asked about again.
   const codeAccess = parseMcpApprovalCode(pairingCode)?.access;
   const approveLevel = codeAccess ?? access;
 
@@ -269,23 +254,13 @@ export function McpConsent({
       <ConnectAgentHeading
         title={gt`Connect ${{ app: details.clientName }}`}
         description={
-          environmentLabel ? (
-            <T>
-              This agent wants to use the threads in every project on{" "}
-              <span className="font-medium text-foreground">
-                <Var>{environmentLabel}</Var>
-              </span>{" "}
-              (<Var>{details.environmentHost}</Var>).
-            </T>
-          ) : (
-            <T>
-              This agent wants to use the threads in every project on{" "}
-              <span className="font-medium text-foreground">
-                <Var>{environmentLabel ?? details.environmentHost}</Var>
-              </span>
-              .
-            </T>
-          )
+          <T>
+            This agent wants to use the threads in every project on{" "}
+            <span className="font-medium text-foreground">
+              <Var>{details.environmentHost}</Var>
+            </span>
+            .
+          </T>
         }
       />
       <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
@@ -332,31 +307,29 @@ export function McpConsent({
           if (canApprove) void decide("approve", details);
         }}
       >
-        {acceptsCode ? (
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="connect-agent-pairing-code">
-              <T>Sign-in code</T>
-            </label>
-            <Input
-              id="connect-agent-pairing-code"
-              autoCapitalize="none"
-              autoComplete="one-time-code"
-              autoCorrect="off"
-              disabled={pending !== null}
-              nativeInput
-              onChange={(event) => setPairingCode(event.currentTarget.value)}
-              placeholder={gt`Paste a code`}
-              spellCheck={false}
-              value={pairingCode}
-            />
-            <p className="text-xs text-muted-foreground">
-              <T>
-                Get one from Use T3 Code in another app (MCP), Settings → Sharing & access, or{" "}
-                <code>t3 auth pairing create</code> on this machine.
-              </T>
-            </p>
-          </div>
-        ) : null}
+        <div className="space-y-2">
+          <label className="text-sm font-medium" htmlFor="connect-agent-pairing-code">
+            <T>Sign-in code</T>
+          </label>
+          <Input
+            id="connect-agent-pairing-code"
+            autoCapitalize="none"
+            autoComplete="one-time-code"
+            autoCorrect="off"
+            disabled={pending !== null}
+            nativeInput
+            onChange={(event) => setPairingCode(event.currentTarget.value)}
+            placeholder={gt`Paste a code`}
+            spellCheck={false}
+            value={pairingCode}
+          />
+          <p className="text-xs text-muted-foreground">
+            <T>
+              Get one from Settings → Sharing & access, or <code>t3 auth pairing create</code> on
+              this machine.
+            </T>
+          </p>
+        </div>
 
         {codeAccess ? (
           <p className="text-sm">
@@ -417,7 +390,6 @@ export function McpConsent({
           </Button>
         </div>
       </form>
-      {footer}
     </StandalonePage>
   );
 }
@@ -450,7 +422,7 @@ function ceilingReason(
 }
 
 /** One access level in a radio group; `description` replaces the level's own, null hides it. */
-export function AccessOption({
+function AccessOption({
   access,
   selected,
   disabledReason,

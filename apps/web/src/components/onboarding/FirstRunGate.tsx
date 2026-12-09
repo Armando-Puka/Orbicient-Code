@@ -15,7 +15,7 @@ import {
   isFirstRunWorkspaceProvenanceAuthoritative,
   isFreshFirstRunWorkspace,
   resolveFirstRunDecision,
-  resolveHostedFirstRunDecision,
+  resolveRemoteOnlyFirstRunDecision,
   transitionFirstRunGateState,
   type FirstRunGateState,
 } from "../../onboarding/firstRun.logic";
@@ -67,11 +67,11 @@ const soleThreadAtom = Atom.make((get) => {
 
 export function FirstRunGate({
   enabled,
-  hostedStatic,
+  remoteOnly,
   children,
 }: {
   readonly enabled: boolean;
-  readonly hostedStatic: boolean;
+  readonly remoteOnly: boolean;
   readonly children: React.ReactNode;
 }) {
   const navigate = useNavigate();
@@ -90,9 +90,7 @@ export function FirstRunGate({
   const workspaceEvidenceLive = useAtomValue(workspaceEvidenceLiveAtom);
   const [gateState, setGateState] = useState<FirstRunGateState>(() => ({
     decision:
-      (!enabled && !hostedStatic) || (hydrated && onboardingCompletedAt !== null)
-        ? "app"
-        : "pending",
+      (!enabled && !remoteOnly) || (hydrated && onboardingCompletedAt !== null) ? "app" : "pending",
     stalled: false,
   }));
   const { decision, stalled } = gateState;
@@ -113,8 +111,8 @@ export function FirstRunGate({
       threads: soleThread === null ? [] : [soleThread],
     });
 
-  const { decision: nextDecision, persistCompletion } = hostedStatic
-    ? resolveHostedFirstRunDecision(hydrated)
+  const { decision: nextDecision, persistCompletion } = remoteOnly
+    ? resolveRemoteOnlyFirstRunDecision(hydrated)
     : resolveFirstRunDecision({
         enabled,
         hydrated,

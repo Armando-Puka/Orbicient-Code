@@ -34,6 +34,44 @@ function makeStorage(initial: Readonly<Record<string, string>>) {
 }
 
 describe("mobile connection catalog storage", () => {
+  it.effect("a catalog with relay targets keeps its bearer and SSH entries", () =>
+    Effect.gen(function* () {
+      const memory = makeStorage({
+        [CONNECTION_CATALOG_KEY]: JSON.stringify({
+          schemaVersion: 1,
+          targets: [
+            { _tag: "RelayConnectionTarget", environmentId: "env-r", label: "Relay" },
+            {
+              _tag: "BearerConnectionTarget",
+              environmentId: "env-b",
+              label: "Bearer",
+              connectionId: "bearer:env-b",
+            },
+            {
+              _tag: "SshConnectionTarget",
+              environmentId: "env-s",
+              label: "SSH",
+              connectionId: "ssh:env-s",
+            },
+          ],
+          profiles: [],
+          credentials: [],
+          remoteDpopTokens: [],
+          disabledEnvironmentIds: [],
+        }),
+      });
+      const catalog = yield* make().pipe(
+        Effect.provideService(MobileSecureStorage.MobileSecureStorage, memory.storage),
+      );
+
+      expect((yield* catalog.read).targets.map((target) => target.environmentId)).toEqual([
+        "env-b",
+        "env-s",
+      ]);
+      expect(memory.deleted).toEqual([]);
+    }),
+  );
+
   it.effect("recovers from a corrupt current catalog", () =>
     Effect.gen(function* () {
       const memory = makeStorage({

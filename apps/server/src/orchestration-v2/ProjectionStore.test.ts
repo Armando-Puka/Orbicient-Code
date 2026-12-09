@@ -2,7 +2,6 @@ import * as NodeSqlite from "node:sqlite";
 
 import { assert, it, vi } from "@effect/vitest";
 import {
-  EnvironmentId,
   EventId,
   CommandId,
   CheckpointId,
@@ -15,6 +14,7 @@ import {
   type OrchestrationV2ProviderThread,
   type OrchestrationV2TurnItem,
   type OrchestrationV2ThreadHistoryPage,
+  type OrchestrationV2ThreadShell,
   type OrchestrationV2ThreadShellSnapshot,
   NodeId,
   PlanId,
@@ -31,7 +31,7 @@ import {
   TurnItemId,
   type ThreadPullRequestLink,
   isLiveSubagentShell,
-  isListedThreadLineage,
+  OrchestrationV2DomainEventJson,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -44,7 +44,10 @@ import * as Schema from "effect/Schema";
 import * as Tracer from "effect/Tracer";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Statement from "effect/sql/Statement";
-import { projectThreadAwarenessV2 } from "@t3tools/shared/agentAwareness";
+import {
+  backgroundWorkHoldsCompletion,
+  monitorHoldsWakeCompletion,
+} from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { MCP_APP_OUTPUT_KEY } from "@t3tools/shared/mcpApp";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -113,43 +116,19 @@ const traceSqlStatements = () => {
   return { statements, tracer, queryTransactions };
 };
 
+/** What a completed run reads as while background work it waits on may still hold it open. */
+const completionPhase = (shell: OrchestrationV2ThreadShell) =>
+  backgroundWorkHoldsCompletion(shell.pendingBackgroundTasks ?? []) ||
+  monitorHoldsWakeCompletion(shell)
+    ? "running"
+    : "completed";
+
 /** The shell index flags every live shell and matches its shells on the fields subscriber trims read. */
 const assertShellIndexCoversShells = Effect.fnUntraced(function* () {
   const store = yield* ProjectionStore.ProjectionStoreV2;
   const snapshot = yield* store.getShellSnapshot();
   const shells = snapshot.threads;
   const index = yield* store.listActiveShellIndex();
-  const { tracer, statements, queryTransactions } = traceSqlStatements();
-  const activity = yield* store.getAgentAwarenessSnapshot().pipe(Effect.withTracer(tracer));
-  assert.equal(activity.snapshotSequence, snapshot.snapshotSequence);
-  const awareness = (thread: Parameters<typeof projectThreadAwarenessV2>[0]["thread"]) =>
-    projectThreadAwarenessV2({
-      environmentId: EnvironmentId.make("test"),
-      project: { title: "Test" },
-      thread,
-    });
-  assert.deepEqual(
-    activity.threads.map(awareness),
-    shells.filter((thread) => isListedThreadLineage(thread.lineage)).map(awareness),
-  );
-  assert.deepEqual(
-    activity.threads.map((thread) => [thread.id, thread.projectId, thread.latestRunCompletedAt]),
-    shells
-      .filter((thread) => isListedThreadLineage(thread.lineage))
-      .map((thread) => [thread.id, thread.projectId, thread.latestRunCompletedAt]),
-  );
-  assert.isFalse(statements.some((statement) => /COUNT\(\*\)|GROUP BY/i.test(statement)));
-  assert.isTrue(queryTransactions.every((transaction) => transaction !== null));
-  assert.equal(new Set(queryTransactions).size, 1);
-  for (const shell of [...shells, ...snapshot.archivedThreads]) {
-    const targeted = yield* store
-      .getAgentAwarenessSnapshot(shell.id)
-      .pipe(Effect.withTracer(tracer));
-    assert.deepEqual(targeted.threads.map(awareness), [awareness(shell)]);
-    assert.deepEqual(targeted.threads[0]?.archivedAt, shell.archivedAt);
-  }
-  assert.isFalse(statements.some((statement) => /COUNT\(\*\)|GROUP BY/i.test(statement)));
-
   const iso = (value: DateTime.Utc | null | undefined) =>
     value == null ? null : DateTime.formatIso(value);
   const trimmed = (
@@ -333,7 +312,6 @@ it.effect("routes full projection reads to readers and retains uncommitted write
       },
     });
     const { queries, trace } = traceSqlRouting();
-    yield* store.getAgentAwarenessSnapshot().pipe(trace);
     const projection = yield* store.getThreadProjection(threadId).pipe(trace);
     assert.equal(projection.thread.id, threadId);
     assert.deepEqual(
@@ -405,12 +383,6 @@ it.effect("routes full projection reads to readers and retains uncommitted write
         assert.equal(
           (yield* store.getMessagesById(threadId, [messageId])).get(messageId)?.text,
           "Uncommitted message",
-        );
-        assert.equal(
-          (yield* store.getAgentAwarenessSnapshot()).threads.find(
-            (thread) => thread.id === threadId,
-          )?.title,
-          "Uncommitted title",
         );
         assert.equal(
           (yield* store.getThreadProjection(threadId)).thread.title,
@@ -1739,6 +1711,47 @@ it.effect("reads a delegated child's recent, unfinished and task runs without it
   }).pipe(Effect.provide(layerTest)),
 );
 
+const encodeDomainEventJson = Schema.encodeEffect(OrchestrationV2DomainEventJson);
+const decodeDomainEventJson = Schema.decodeUnknownEffect(OrchestrationV2DomainEventJson);
+
+it.effect("replays a stored guest-share event into its thread", () =>
+  Effect.gen(function* () {
+    const store = yield* ProjectionStore.ProjectionStoreV2;
+    const threadId = yield* addRolledBackRecoveryCandidate("guest-share-replay");
+    const { thread } = yield* store.getThreadProjection(threadId);
+    // Guest links are gone, but event rows written while one was open still name the event and
+    // carry the share in the thread snapshot.
+    const encoded = yield* encodeDomainEventJson({
+      id: EventId.make("event:guest-share-replay"),
+      type: "thread.guest-share-updated",
+      threadId,
+      occurredAt: thread.updatedAt,
+      payload: { ...thread, title: "Renamed while a guest watched" },
+    });
+    const stored = {
+      ...encoded,
+      payload: {
+        ...encoded.payload,
+        guestShare: {
+          id: "guest-share:replay",
+          host: "tunnel.example.test",
+          createdAt: "2026-06-01T00:00:00.000Z",
+          expiresAt: "2026-06-02T00:00:00.000Z",
+          guestName: "Sam",
+          messages: [],
+        },
+      },
+    };
+
+    yield* store.apply(yield* decodeDomainEventJson(stored));
+
+    assert.strictEqual(
+      (yield* store.getThreadProjection(threadId)).thread.title,
+      "Renamed while a guest watched",
+    );
+  }).pipe(Effect.provide(layerTest)),
+);
+
 it.effect("shells flag a latest run triggered by a provider background wake", () =>
   Effect.gen(function* () {
     const store = yield* ProjectionStore.ProjectionStoreV2;
@@ -2966,81 +2979,6 @@ const backgroundThreadUpdatesKeepTimestamp = Effect.gen(function* () {
 
 it.effect("SQL projection keeps background thread updates out of updatedAt", () =>
   backgroundThreadUpdatesKeepTimestamp.pipe(Effect.provide(layerTest)),
-);
-
-it.effect("awareness snapshots leave a linked environment's finished task to its parent", () =>
-  Effect.gen(function* () {
-    const store = yield* ProjectionStore.ProjectionStoreV2;
-    const now = yield* DateTime.now;
-    const threadId = ThreadId.make("thread:delegated-awareness");
-    const runId = RunId.make("run:delegated-awareness");
-    yield* store.apply({
-      id: EventId.make("event:delegated-awareness:created"),
-      type: "thread.created",
-      threadId,
-      occurredAt: now,
-      payload: {
-        createdBy: "agent",
-        creationSource: "server",
-        id: threadId,
-        projectId: ProjectId.make("project:delegated-awareness"),
-        title: "Delegated task",
-        providerInstanceId,
-        modelSelection,
-        runtimeMode: "full-access",
-        interactionMode: "default",
-        branch: null,
-        worktreePath: null,
-        activeProviderThreadId: null,
-        lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-        delegatedFrom: {
-          environmentId: EnvironmentId.make("environment:parent"),
-          threadId: ThreadId.make("thread:parent-elsewhere"),
-          title: "Parent",
-        },
-        forkedFrom: null,
-        createdAt: now,
-        updatedAt: now,
-        archivedAt: null,
-        settledOverride: null,
-        settledAt: null,
-        lastVisitedAt: null,
-        deletedAt: null,
-      },
-    });
-    yield* store.apply({
-      id: EventId.make("event:delegated-awareness:run"),
-      type: "run.created",
-      threadId,
-      occurredAt: now,
-      payload: {
-        id: runId,
-        threadId,
-        ordinal: 1,
-        providerInstanceId,
-        modelSelection,
-        providerThreadId: null,
-        userMessageId: MessageId.make("message:delegated-awareness"),
-        rootNodeId: NodeId.make("node:delegated-awareness"),
-        activeAttemptId: null,
-        status: "completed",
-        requestedAt: now,
-        startedAt: now,
-        completedAt: now,
-        checkpointId: null,
-        contextHandoffId: null,
-      },
-    });
-    const [thread] = (yield* store.getAgentAwarenessSnapshot(threadId)).threads;
-    assert.equal(thread?.status, "completed");
-    assert.isNull(
-      projectThreadAwarenessV2({
-        environmentId: EnvironmentId.make("test"),
-        project: { title: "Test" },
-        thread: thread!,
-      }),
-    );
-  }).pipe(Effect.provide(layerTest)),
 );
 
 const runlessNativeSubagentNeedsRecovery = Effect.gen(function* () {
@@ -12659,8 +12597,6 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
           occurredAt: at,
           payload: { ...thread, pullRequests },
         });
-      const project = { title: "Project" };
-      const environmentId = EnvironmentId.make("environment:watched-pull-request");
       const phase = Effect.gen(function* () {
         const shell = yield* store.getThreadShell(threadId);
         const listed = (yield* store.getShellSnapshot()).threads.find(
@@ -12668,7 +12604,7 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         );
         assert.deepEqual(listed?.pendingBackgroundTasks, shell?.pendingBackgroundTasks);
         yield* assertShellIndexCoversShells();
-        return shell && projectThreadAwarenessV2({ environmentId, project, thread: shell })?.phase;
+        return shell && completionPhase(shell);
       });
 
       yield* syncPullRequests("watched", [
@@ -12795,14 +12731,9 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         occurredAt: completedAt,
         payload: providerThread,
       });
-      const project = { title: "Project" };
-      const environmentId = EnvironmentId.make("environment:held-completion");
       yield* assertShellIndexCoversShells();
       const held = yield* store.getThreadShell(threadId);
-      assert.equal(
-        held && projectThreadAwarenessV2({ environmentId, project, thread: held })?.phase,
-        "running",
-      );
+      assert.equal(held && completionPhase(held), "running");
 
       yield* store.apply({
         id: EventId.make("event:held-completion:monitor-ended"),
@@ -12815,10 +12746,12 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       });
       yield* assertShellIndexCoversShells();
       const released = yield* store.getThreadShell(threadId);
-      const state =
-        released && projectThreadAwarenessV2({ environmentId, project, thread: released });
-      assert.equal(state?.phase, "completed");
-      assert.equal(state?.updatedAt, DateTime.formatIso(releasedAt));
+      assert.equal(released?.status, "completed");
+      assert.equal(released && completionPhase(released), "completed");
+      assert.equal(
+        released && DateTime.formatIso(released.updatedAt),
+        DateTime.formatIso(releasedAt),
+      );
 
       yield* store.apply({
         id: EventId.make("event:held-completion:monitor-restarted"),

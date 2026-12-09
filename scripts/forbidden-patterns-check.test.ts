@@ -6,8 +6,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   FORBIDDEN_RULES,
+  REPORT_ONLY_CATEGORIES,
+  checkFails,
   findForbiddenHits,
+  formatCheckReport,
   isScannedPath,
+  type ForbiddenHit,
   type ForbiddenRule,
 } from "./forbidden-patterns-check.ts";
 
@@ -145,6 +149,178 @@ describe("findForbiddenHits", () => {
       });
       expect(hits.map((hit) => hit.category)).toContain(category);
     }
+  });
+});
+
+describe("the T3 Connect category", () => {
+  const hitIn = (category: ForbiddenHit["category"]): ForbiddenHit => ({
+    category,
+    path: "apps/server/src/example.ts",
+    line: 1,
+    text: "",
+    reason: "",
+  });
+
+  it("fails on a Connect hit", () => {
+    expect(REPORT_ONLY_CATEGORIES.has("connect")).toBe(false);
+    expect(
+      checkFails({
+        hits: [hitIn("connect")],
+        unusedAllowances: [],
+        reportOnly: REPORT_ONLY_CATEGORIES,
+      }),
+    ).toBe(true);
+  });
+
+  it("still fails on another category's hit or an unused allowance", () => {
+    const reportOnly = REPORT_ONLY_CATEGORIES;
+
+    expect(
+      checkFails({
+        hits: [hitIn("connect"), hitIn("telemetry")],
+        unusedAllowances: [],
+        reportOnly,
+      }),
+    ).toBe(true);
+    expect(
+      checkFails({
+        hits: [],
+        unusedAllowances: [
+          {
+            path: "apps/server/src/gone.ts",
+            category: "connect",
+            pattern: /clerk/,
+            reason: "The code it excused was deleted",
+          },
+        ],
+        reportOnly,
+      }),
+    ).toBe(true);
+    expect(checkFails({ hits: [], unusedAllowances: [], reportOnly })).toBe(false);
+  });
+
+  it("catches each piece of T3 Connect, and none of its look-alikes", () => {
+    const connectCategories = (line: string) =>
+      findForbiddenHits({
+        files: [{ path: "apps/server/src/example.ts", text: line }],
+        rules: FORBIDDEN_RULES,
+        allowed: [],
+      }).hits.map((hit) => hit.category);
+
+    const connect = [
+      'import { ClerkProvider } from "@clerk/react";',
+      'const appUrl = "https://app.t3.codes";',
+      "relayUrl: process.env.T3CODE_RELAY_URL,",
+      'headers["x-t3-relay-delivery-id"] = id;',
+      'const binary = path.join(toolsDir, "cloudflared");',
+      'HttpApiGroup.make("connect").prefix("/api/connect")',
+      'import * as Notifications from "expo-notifications";',
+      "await Notifications.getDevicePushTokenAsync();",
+      'label: "Turn on T3 Connect",',
+      'const frontendApi = "clerk.t3.codes";',
+      'const relay = "https://relay.t3.codes/v1";',
+      'const preview = "https://preview.t3.codes";',
+      'const nightly = "https://nightly.app.t3.codes";',
+      'const RELAY_URL_SECRET = "cloud-relay-url";',
+      "const logPrefix = `t3-relay-client-log-${pid}`;",
+      'const mint = "/api/t3-connect/mint-credential";',
+      'const guestRoute = "/api/guest";',
+      'implementation("com.google.firebase:firebase-messaging:24.1.0")',
+      "import com.google.firebase.messaging.RemoteMessage",
+      "class AgentNotifications : ExpoFirebaseMessagingService() {",
+      "googleServicesFile: process.env.T3CODE_ANDROID_GOOGLE_SERVICES_FILE,",
+      "await Notifications.getExpoPushTokenAsync();",
+      "readonly pushToStartToken?: string;",
+      'import * as ManagedRelay from "@t3tools/client-runtime/relay";',
+      'import { RelayWebClientId } from "@t3tools/contracts/relay";',
+      "const api = yield* HttpApiClient.make(RelayApi);",
+      'providerKind: "cloudflare_tunnel",',
+      '"frame-src https://challenges.cloudflare.com",',
+      "export function GuestPage() {",
+      "readonly guestShare: ThreadGuestShare | null;",
+      'import { reduceGuestStream } from "./guestStream.logic";',
+    ];
+    for (const line of connect) {
+      expect(connectCategories(line), line).toContain("connect");
+    }
+
+    const lookAlikes = [
+      "yield* PeerThreadRelay.stream(threadId);",
+      "const tunnel = yield* previewTunnel.open(port);",
+      'const scopes = ["relay:read"];',
+      'const DATABASE = "t3code:cloud-auth";',
+      'const KEY = "relay-dpop-proof-key";',
+      'if (pathname === "/connect-agent") return;',
+      'case "thread.guest-share-updated":',
+      "const connect = issueTrackersConnect(tracker);",
+      'iceTransportPolicy: "relay",',
+      "// T3 connection grace keeps a backgrounded socket alive for a moment.",
+      "const pushToken = () => {",
+    ];
+    for (const line of lookAlikes) {
+      expect(connectCategories(line), line).not.toContain("connect");
+    }
+  });
+});
+
+describe("formatCheckReport", () => {
+  const hit = (category: ForbiddenHit["category"], path: string, line: number): ForbiddenHit => ({
+    category,
+    path,
+    line,
+    text: `text on line ${line}`,
+    reason: "a reason",
+  });
+
+  it("counts report-only hits per file, and lists only failing hits line by line, last", () => {
+    const report = formatCheckReport({
+      hits: [
+        hit("connect", "apps/web/b.ts", 1),
+        hit("connect", "apps/web/a.ts", 4),
+        hit("connect", "apps/web/b.ts", 9),
+        hit("telemetry", "apps/server/c.ts", 7),
+      ],
+      unusedAllowances: [],
+      reportOnly: new Set(["connect"]),
+      filesScanned: 50,
+    });
+
+    const text = report.lines.join("\n");
+    expect(text).toContain("  apps/web/a.ts  1 hits\n  apps/web/b.ts  2 hits");
+    expect(text).not.toContain("text on line 9");
+    expect(text).toContain("  apps/server/c.ts:7  [a reason]  text on line 7");
+    expect(text.indexOf("apps/web/a.ts")).toBeLessThan(text.indexOf("apps/server/c.ts:7"));
+    expect(report.lines.at(-2)).toBe("\n1 forbidden hits in 1 files (50 files scanned).");
+    expect(report.lines.at(-1)).toBe("3 report-only hits in 2 files (connect), not failing yet.");
+    expect(report.fails).toBe(true);
+  });
+
+  it("passes with only report-only hits, and fails on an unused allowance", () => {
+    const allowance = {
+      path: "apps/server/src/gone.ts",
+      category: "telemetry" as const,
+      pattern: /posthog/,
+      reason: "The code it excused was deleted",
+    };
+
+    const reportOnlyOnly = formatCheckReport({
+      hits: [hit("connect", "apps/web/a.ts", 1)],
+      unusedAllowances: [],
+      reportOnly: new Set(["connect"]),
+      filesScanned: 5,
+    });
+    const stale = formatCheckReport({
+      hits: [],
+      unusedAllowances: [allowance],
+      reportOnly: new Set(["connect"]),
+      filesScanned: 5,
+    });
+
+    expect(reportOnlyOnly.fails).toBe(false);
+    expect(stale.fails).toBe(true);
+    expect(stale.lines.join("\n")).toContain(
+      "Unused allowance (delete it): apps/server/src/gone.ts telemetry /posthog/",
+    );
   });
 });
 

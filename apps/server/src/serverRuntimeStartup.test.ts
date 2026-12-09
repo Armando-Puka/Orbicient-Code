@@ -38,7 +38,6 @@ import * as ThreadLaunch from "./orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "./orchestration-v2/ThreadManagementService.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as ProjectService from "./project/ProjectService.ts";
-import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
 import { ServerActivation } from "./serverActivation.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerSettings from "./serverSettings.ts";
@@ -106,7 +105,6 @@ it.effect.each([
       }),
       Layer.mock(Orchestrator.OrchestratorV2)({ recoverDelegatedTasks: Effect.void }),
       Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({ shutdown: Effect.void }),
-      Layer.mock(AgentAwarenessRelay.AgentAwarenessRelay)({ start: () => Effect.void }),
       Layer.mock(EffectWorker.OrchestrationEffectWorkerV2)({ runOnce: () => Effect.never }),
       Layer.mock(ServerLifecycleEvents.ServerLifecycleEvents)({
         publish: (event) =>
@@ -230,23 +228,26 @@ it.effect.each([
   }),
 );
 
-it.effect("interrupts the effect worker when awareness relay startup fails", () =>
+it.effect("starts the effect worker and keeps its fiber for shutdown to interrupt", () =>
   Effect.gen(function* () {
+    const started = yield* Deferred.make<void>();
     const workerInterrupted = yield* Ref.make(false);
     const workerFiberRef = yield* Ref.make<Fiber.Fiber<void, never> | null>(null);
 
-    const exit = yield* ServerRuntimeStartup.startEffectWorkerWithRelay({
-      runWorker: Effect.never.pipe(Effect.ensuring(Ref.set(workerInterrupted, true))),
-      startRelay: Effect.yieldNow.pipe(
-        Effect.andThen(Effect.die("awareness relay startup failed")),
+    yield* ServerRuntimeStartup.startEffectWorker({
+      runWorker: Deferred.succeed(started, undefined).pipe(
+        Effect.andThen(Effect.never),
+        Effect.ensuring(Ref.set(workerInterrupted, true)),
       ),
       workerFiberRef,
-    }).pipe(Effect.exit);
+    });
+    yield* Deferred.await(started);
 
-    assert.isTrue(Exit.isFailure(exit));
+    const fiber = yield* Ref.get(workerFiberRef);
+    assert.isNotNull(fiber);
+    if (fiber !== null) yield* Fiber.interrupt(fiber);
     assert.isTrue(yield* Ref.get(workerInterrupted));
-    assert.isNull(yield* Ref.get(workerFiberRef));
-  }),
+  }).pipe(Effect.scoped),
 );
 
 it.effect("queues commands until startup signals readiness", () =>

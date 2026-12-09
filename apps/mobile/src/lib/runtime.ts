@@ -4,9 +4,7 @@ import * as ManagedRuntime from "effect/ManagedRuntime";
 
 import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
 
-import * as Dpop from "../features/cloud/dpop";
-import * as ManagedRelayLayer from "../features/cloud/managedRelayLayer";
-import { resolveCloudPublicConfig } from "../features/cloud/publicConfig";
+import * as DpopProofKey from "../connection/dpopProofKey";
 import * as NativeWebSocket from "../native/nativeWebSocket";
 import * as Persistence from "../persistence/layer";
 import { disposeOnFoundationReplace, type FoundationHotModule } from "./foundation-fast-refresh";
@@ -14,24 +12,18 @@ import { whenProtectedDataAvailable } from "./protectedData";
 
 declare const module: { readonly hot?: FoundationHotModule } | undefined;
 
-function configuredRelayUrl(): string {
-  return resolveCloudPublicConfig().relay.url ?? "http://relay.invalid";
-}
-
 const layerHttpClient = layerRemoteHttpClient(fetch);
 
 type RuntimeLayerSource =
-  | ReturnType<typeof ManagedRelayLayer.layer>
   | typeof NativeWebSocket.layer
-  | typeof Dpop.layer
+  | typeof DpopProofKey.layerExpoCrypto
+  | typeof DpopProofKey.layerSigner
   | typeof layerHttpClient
   | typeof Persistence.layer;
 
-const layerRuntime = Layer.merge(
-  ManagedRelayLayer.layer(configuredRelayUrl()),
-  NativeWebSocket.layer,
-).pipe(
-  Layer.provideMerge(Dpop.layer),
+const layerRuntime = NativeWebSocket.layer.pipe(
+  Layer.provideMerge(DpopProofKey.layerSigner),
+  Layer.provideMerge(DpopProofKey.layerExpoCrypto),
   Layer.provideMerge(layerHttpClient),
   Layer.provideMerge(Persistence.layer),
   // These layers read the keychain and the database while they build, and a

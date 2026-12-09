@@ -34,8 +34,8 @@ const ignore = () => {};
 /**
  * A thread's own timeline, built from its projection alone and read-only: every action that would
  * reach the thread's environment (fork, revert, reply, diffs, files, other threads, shell,
- * approvals) is left out, so its control does not render. The guest page and a linked
- * environment's thread both show a thread this way.
+ * approvals) is left out, so its control does not render. A linked environment's thread shows
+ * this way.
  */
 export function ReadOnlyThreadTimeline(props: {
   /** Keys the list. It holds no ":" so the timeline finds no environment thread behind it. */

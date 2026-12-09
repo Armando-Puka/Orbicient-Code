@@ -13,6 +13,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import { BUILT_IN_DRIVERS } from "../provider/builtInDrivers.ts";
 import * as ManagedPolicy from "./ManagedPolicy.ts";
+import * as ManagedLimits from "./managedLimits.ts";
 import { disallowedDriverReason, providerHostEnvironment } from "./managedProviders.ts";
 import * as ManagedSettings from "./managedSettings.ts";
 
@@ -125,6 +126,7 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
             usageModelAliases: { value: { "gpt-5.4-mini": "gpt-5.4" }, locked: true },
             usageModelFilter: { value: { exclude: [] }, locked: true },
             githubStarPromptDismissed: { value: true, locked: true },
+            guestSharingEnabled: { value: true, locked: true },
             "providerInstances.codex": {
               value: { driver: "codex", enabled: true, usageAccess: "denied" },
               locked: true,
@@ -144,6 +146,38 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
         driver: ProviderDriverKind.make("codex"),
         enabled: true,
       });
+    }),
+  );
+
+  it.effect("loads a policy that still sets limits.connect, which restricts nothing", () =>
+    Effect.gen(function* () {
+      const policy = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          limits: { connect: false },
+        }),
+      );
+      assert.deepEqual(policy.summary?.limits ?? {}, {});
+      assert.isTrue(ManagedLimits.allowsRemoteClients(policy));
+    }),
+  );
+
+  it.effect("loads a settings policy that still names requireConnectDeviceApproval", () =>
+    Effect.gen(function* () {
+      const policy = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          settings: { requireConnectDeviceApproval: { value: true, locked: true } },
+        }),
+      );
+      assert.deepEqual(policy.summary?.lockedSettings, []);
+      assert.deepEqual(policy.settings.defaults, DEFAULT_SERVER_SETTINGS);
+      assert.notProperty(
+        policy.settings.applyLocks(DEFAULT_SERVER_SETTINGS),
+        "requireConnectDeviceApproval",
+      );
     }),
   );
 

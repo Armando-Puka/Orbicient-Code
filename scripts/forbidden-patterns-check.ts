@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Fails while the code still holds something Orbicient Code must never ship: reads of
-// other apps' secrets or folders, private provider endpoints, telemetry, or fetches
-// from T3's servers.
+// other apps' secrets or folders, private provider endpoints, telemetry, fetches from
+// T3's servers, or T3 Connect. A report-only category is listed but does not fail yet.
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -18,7 +18,8 @@ export type ForbiddenCategory =
   | "private-endpoints"
   | "other-app-folders"
   | "telemetry"
-  | "t3-fetch";
+  | "t3-fetch"
+  | "connect";
 
 export interface ForbiddenRule {
   readonly category: ForbiddenCategory;
@@ -48,7 +49,11 @@ const CATEGORY_TITLES: Record<ForbiddenCategory, string> = {
   "other-app-folders": "Opens another app's home folder",
   telemetry: "Sends usage or crash data off the machine",
   "t3-fetch": "Fetches from or updates to T3's servers",
+  connect: "Uses T3 Connect: its sign-in, relay, tunnels, hosted app, guest links or phone push",
 };
+
+/** Categories still being removed: their hits are listed but do not fail the check. */
+export const REPORT_ONLY_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set();
 
 export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   {
@@ -246,9 +251,77 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   // The word boundary skips reversed IDs such as com.t3tools.composereditor.
   { category: "t3-fetch", pattern: /t3tools\.com\b/, reason: "T3's company site" },
   { category: "t3-fetch", pattern: /\.t3\.sh\b/, reason: "a host on T3's t3.sh domain" },
+  { category: "connect", pattern: /clerk/i, reason: "Clerk sign-in, T3 Connect's accounts" },
+  {
+    category: "connect",
+    pattern: /\b(?:app|clerk|relay|preview)\.t3\.codes\b/,
+    reason: "a T3 Connect host",
+  },
+  { category: "connect", pattern: /RELAY_URL|cloud-relay-/, reason: "the relay's address" },
+  {
+    category: "connect",
+    pattern: /t3-relay-/,
+    reason: "relay-signed headers and relay client files",
+  },
+  {
+    category: "connect",
+    pattern: /[mM]anagedRelay|contracts\/relay\b|\bRelayApi\b/,
+    reason: "T3's relay client",
+  },
+  {
+    category: "connect",
+    pattern: /cloudflared|cloudflare_tunnel/i,
+    reason: "the managed tunnel runtime",
+  },
+  {
+    category: "connect",
+    pattern: /challenges\.cloudflare\.com/,
+    reason: "Clerk's bot check (Cloudflare Turnstile)",
+  },
+  {
+    category: "connect",
+    pattern: /\/api\/(?:connect|t3-connect|guest)\b/,
+    reason: "a Connect or guest-link route",
+  },
+  {
+    category: "connect",
+    pattern: /GuestShare|guestShare|guestStream|GuestPage/,
+    reason: "guest links, which need T3 Connect's tunnel",
+  },
+  {
+    category: "connect",
+    pattern:
+      /expo-notifications|get(?:Expo|Device)PushTokenAsync|firebase[-.]messaging|FirebaseMessaging|googleServicesFile|GOOGLE_SERVICES_FILE|pushToStartToken/,
+    reason: "phone push through T3's relay",
+  },
+  { category: "connect", pattern: /T3[ -]?Connect(?!ion)/i, reason: "T3 Connect by name" },
 ];
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
+  {
+    path: "packages/client-runtime/src/platform/storageDocument.ts",
+    category: "connect",
+    pattern: /"t3-connect"/,
+    reason: "recognizes learned routes older builds saved, to drop them on load",
+  },
+  {
+    path: "apps/desktop/src/settings/DesktopSavedEnvironments.ts",
+    category: "connect",
+    pattern: /Written by builds that had T3 Connect/,
+    reason: "says why saved environments older builds wrote are skipped on read",
+  },
+  {
+    path: "apps/server/src/policy/policyTemplates.ts",
+    category: "connect",
+    pattern: /Allow T3 Connect \(no effect\)|no longer includes T3 Connect/,
+    reason: "the retired Connect policy toggle, kept inert so existing policies still load",
+  },
+  {
+    path: "packages/contracts/src/auth.ts",
+    category: "connect",
+    pattern: /issued while T3 Connect existed/,
+    reason: "says why the retired relay scopes still decode on stored credentials",
+  },
   {
     path: "scripts/mobile-native-static-check.ts",
     category: "other-app-folders",
@@ -488,10 +561,9 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts",
     category: "t3-fetch",
-    pattern:
-      /"https:\/\/suspense-vps\.hel1\.t3\.sh\/",$|^\s*(httpBaseUrl|wsBaseUrl): "(https|wss):\/\/pocket-pi\.t3\.sh",$|^\s*displayUrl: "https:\/\/aurora-gpu\.t3\.sh",$/,
+    pattern: /"https:\/\/suspense-vps\.hel1\.t3\.sh\/",$/,
     reason:
-      "made-up environment URLs shown only in screenshot builds (EXPO_PUBLIC_SHOWCASE=1); the relay rows they fill go in PR 2",
+      "a made-up environment address shown only in screenshot builds (EXPO_PUBLIC_SHOWCASE=1); nothing connects to it",
   },
   {
     path: "apps/server/src/cli/install.ts",
@@ -545,19 +617,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
         "Expo's or Linear's published GraphQL schema, read only to generate typed queries; no query reads or sets its PostHog fields",
     }),
   ),
-  {
-    path: "packages/contracts/src/environmentHttp.ts",
-    category: "t3-fetch",
-    pattern: /t3-connect-troubleshooting\.md/,
-    reason: "a T3 Connect help link shown only by Connect, which PR 2 removes",
-  },
-  {
-    path: "packages/contracts/src/relay.ts",
-    category: "telemetry",
-    pattern: /expo-observe/,
-    reason:
-      "the T3 relay server's endpoint contract for phone telemetry; nothing sends to it any more, and it goes with the relay in PR 2",
-  },
   // The web client's spans travel to its own server in OTLP's JSON shape and land in the local
   // trace file; nothing is exported off the machine.
   {
@@ -600,8 +659,8 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
 ];
 
 // Prose (docs, README) joins the scan once it is rewritten.
-// The marketing and docs sites and T3's relay server are not part of the app.
-const SKIPPED_FOLDERS = [".repos/", "docs/", "apps/marketing/", "apps/docs/", "infra/relay/"];
+// The marketing and docs sites are not part of the app.
+const SKIPPED_FOLDERS = [".repos/", "docs/", "apps/marketing/", "apps/docs/"];
 
 const CHECK_FILE = "scripts/forbidden-patterns-check.ts";
 
@@ -676,6 +735,73 @@ export function findForbiddenHits(input: {
   return { hits, unusedAllowances };
 }
 
+/** Whether the check fails: any unused allowance, or any hit outside the report-only categories. */
+export function checkFails(input: {
+  readonly hits: ReadonlyArray<ForbiddenHit>;
+  readonly unusedAllowances: ReadonlyArray<AllowedHit>;
+  readonly reportOnly: ReadonlySet<ForbiddenCategory>;
+}): boolean {
+  return (
+    input.unusedAllowances.length > 0 ||
+    input.hits.some((hit) => !input.reportOnly.has(hit.category))
+  );
+}
+
+/**
+ * The check's printed report and whether it fails. Report-only categories come first, as counts
+ * per file, so the hits that fail the check stay at the end where they are seen.
+ */
+export function formatCheckReport(input: {
+  readonly hits: ReadonlyArray<ForbiddenHit>;
+  readonly unusedAllowances: ReadonlyArray<AllowedHit>;
+  readonly reportOnly: ReadonlySet<ForbiddenCategory>;
+  readonly filesScanned: number;
+}): { readonly lines: ReadonlyArray<string>; readonly fails: boolean } {
+  const lines: Array<string> = [];
+  const categories = Object.keys(CATEGORY_TITLES) as Array<ForbiddenCategory>;
+  const hitsIn = (category: ForbiddenCategory) =>
+    input.hits.filter((hit) => hit.category === category);
+
+  for (const category of categories.filter((name) => input.reportOnly.has(name))) {
+    const categoryHits = hitsIn(category);
+    lines.push(
+      `\n${category} (${categoryHits.length}) (report only) — ${CATEGORY_TITLES[category]}`,
+    );
+    const perFile = new Map<string, number>();
+    for (const hit of categoryHits) perFile.set(hit.path, (perFile.get(hit.path) ?? 0) + 1);
+    for (const path of [...perFile.keys()].sort()) {
+      lines.push(`  ${path}  ${perFile.get(path)} hits`);
+    }
+  }
+  for (const category of categories.filter((name) => !input.reportOnly.has(name))) {
+    const categoryHits = hitsIn(category);
+    lines.push(`\n${category} (${categoryHits.length}) — ${CATEGORY_TITLES[category]}`);
+    for (const hit of categoryHits) {
+      lines.push(`  ${hit.path}:${hit.line}  [${hit.reason}]  ${hit.text}`);
+    }
+  }
+
+  const failing = input.hits.filter((hit) => !input.reportOnly.has(hit.category));
+  const failingFiles = new Set(failing.map((hit) => hit.path)).size;
+  lines.push(
+    `\n${failing.length} forbidden hits in ${failingFiles} files (${input.filesScanned} files scanned).`,
+  );
+  const reportOnly = input.hits.filter((hit) => input.reportOnly.has(hit.category));
+  if (reportOnly.length > 0) {
+    const reportOnlyFiles = new Set(reportOnly.map((hit) => hit.path)).size;
+    const names = [...new Set(reportOnly.map((hit) => hit.category))].join(", ");
+    lines.push(
+      `${reportOnly.length} report-only hits in ${reportOnlyFiles} files (${names}), not failing yet.`,
+    );
+  }
+  for (const entry of input.unusedAllowances) {
+    lines.push(
+      `Unused allowance (delete it): ${entry.path} ${entry.category} ${entry.pattern} — ${entry.reason}`,
+    );
+  }
+  return { lines, fails: checkFails(input) };
+}
+
 const listRepoFiles = Effect.fn("forbiddenPatterns.listRepoFiles")(function* (cwd: string) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const [output, exitCode] = yield* Effect.scoped(
@@ -731,31 +857,21 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
     allowed: ALLOWED_HITS,
   });
 
-  for (const category of Object.keys(CATEGORY_TITLES) as Array<ForbiddenCategory>) {
-    const categoryHits = hits.filter((hit) => hit.category === category);
-    yield* Console.log(`\n${category} (${categoryHits.length}) — ${CATEGORY_TITLES[category]}`);
-    for (const hit of categoryHits) {
-      yield* Console.log(`  ${hit.path}:${hit.line}  [${hit.reason}]  ${hit.text}`);
-    }
-  }
-
-  const fileCount = new Set(hits.map((hit) => hit.path)).size;
-  yield* Console.log(
-    `\n${hits.length} forbidden hits in ${fileCount} files (${files.length} files scanned).`,
-  );
-  for (const entry of unusedAllowances) {
-    yield* Console.log(
-      `Unused allowance (delete it): ${entry.path} ${entry.category} ${entry.pattern} — ${entry.reason}`,
-    );
-  }
-  if (hits.length > 0 || unusedAllowances.length > 0) {
+  const report = formatCheckReport({
+    hits,
+    unusedAllowances,
+    reportOnly: REPORT_ONLY_CATEGORIES,
+    filesScanned: files.length,
+  });
+  for (const line of report.lines) yield* Console.log(line);
+  if (report.fails) {
     yield* Effect.sync(() => (process.exitCode = 1));
   }
 });
 
 const command = Command.make("forbidden-patterns-check", {}, () => runCheck()).pipe(
   Command.withDescription(
-    "List code that reads other apps' secrets or folders, calls private provider endpoints, sends telemetry, or fetches from T3; fail while any remain.",
+    "List code that reads other apps' secrets or folders, calls private provider endpoints, sends telemetry, fetches from T3, or uses T3 Connect; fail while any remain outside report-only categories.",
   ),
 );
 

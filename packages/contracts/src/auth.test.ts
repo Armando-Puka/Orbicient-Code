@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 
 import {
+  AuthAdministrativeClientScopes,
   AuthEnvironmentScopes,
   AuthEnvironmentScope,
   authScopeRequiredResponse,
@@ -12,7 +13,20 @@ import {
   sessionGrantsScope,
 } from "./auth.ts";
 
+const decodeEnvironmentScopes = Schema.decodeSync(AuthEnvironmentScopes);
+
 describe("authorization grants", () => {
+  it("decodes relay scopes on existing credentials without granting them to new ones", () => {
+    const relayScopes = ["relay:read", "relay:write", "relay:configure"] as const;
+    expect(decodeEnvironmentScopes([...relayScopes])).toEqual(relayScopes);
+    const decodeGrantScopes = Schema.decodeUnknownSync(AuthGrantScopes);
+    for (const scope of relayScopes) {
+      expect(() => decodeGrantScopes([scope])).toThrow();
+      expect(AuthStandardClientScopes).not.toContain(scope);
+      expect(AuthAdministrativeClientScopes).not.toContain(scope);
+    }
+  });
+
   it("decodes legacy review credentials without offering them in new grants", () => {
     const decodeAuthEnvironmentScopes = Schema.decodeSync(AuthEnvironmentScopes);
 

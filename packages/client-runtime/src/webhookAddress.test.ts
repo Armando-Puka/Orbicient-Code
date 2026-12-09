@@ -19,11 +19,11 @@ describe("webhookAddress", () => {
     expect(result.note).toBeNull();
   });
 
-  it("is not copyable and points at T3 Connect when no base URL exists", () => {
+  it("is not copyable and points at a reachable address when no base URL exists", () => {
     const result = webhookAddress(endpoint, null);
     expect(result.address).toBe("/hooks/abc");
     expect(result.copyable).toBe(false);
-    expect(result.note).toContain("T3 Connect");
+    expect(result.note).toContain("Tailscale");
   });
 
   it("warns that loopback addresses only work on this computer", () => {
@@ -31,6 +31,13 @@ describe("webhookAddress", () => {
     expect(result.address).toBe("http://127.0.0.1:8787/hooks/abc");
     expect(result.copyable).toBe(true);
     expect(result.note).toContain("Only this computer");
+    expect(result.note).toContain("Tailscale");
+  });
+
+  it("names no relay in any note", () => {
+    for (const base of [null, "http://127.0.0.1:8787", "https://home.example.net"]) {
+      expect(webhookAddress(endpoint, base).note).not.toContain("T3 Connect");
+    }
   });
 
   it("explains reachability for non-loopback hosts", () => {

@@ -15,7 +15,7 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import * as RpcHttp from "../rpc/http.ts";
 import * as ClientCapabilities from "../platform/capabilities.ts";
-import * as ManagedRelay from "../relay/managedRelay.ts";
+import * as Dpop from "../authorization/dpop.ts";
 import * as Persistence from "../platform/persistence.ts";
 import { fetchRemoteSessionState } from "../authorization/remote.ts";
 import {
@@ -669,8 +669,8 @@ describe("connection onboarding", () => {
           layerPairingOnboarding({ accessTokenRenewal: renews }),
           signer
             ? Layer.succeed(
-                ManagedRelay.ManagedRelayDpopSigner,
-                ManagedRelay.ManagedRelayDpopSigner.of({
+                Dpop.DpopSigner,
+                Dpop.DpopSigner.of({
                   thumbprint: Effect.succeed("device-key"),
                   createProof: (proof) => Effect.succeed(`proof:${proof.url}`),
                 }),
@@ -689,8 +689,8 @@ describe("connection onboarding", () => {
         ...(failExchangeDpopReason !== undefined ? { failExchangeDpopReason } : {}),
       }),
       Layer.succeed(
-        ManagedRelay.ManagedRelayDpopSigner,
-        ManagedRelay.ManagedRelayDpopSigner.of({
+        Dpop.DpopSigner,
+        Dpop.DpopSigner.of({
           thumbprint: Effect.succeed("device-key"),
           createProof: (proof) => Effect.succeed(`proof:${proof.url}`),
         }),
@@ -709,7 +709,6 @@ describe("connection onboarding", () => {
         reason: "authentication",
         failureCause: "clock_skew",
         hop: "server",
-        via: "direct",
         traceId: "trace-pairing-test",
       });
       expect(error.message).toContain(
