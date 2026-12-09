@@ -507,7 +507,7 @@ export const make = Effect.gen(function* () {
 
   const migrateLegacyLinks: DesktopCliCommand["Service"]["migrateLegacyLinks"] = Effect.gen(
     function* () {
-      if (!environment.isPackaged) return;
+      if (!environment.isPackaged || DesktopCliShim.isT3CodeHome(environment)) return;
       yield* ensureLauncher;
       if (!windows) {
         for (const directory of knownLocations(environment.homeDirectory, environment.platform)) {

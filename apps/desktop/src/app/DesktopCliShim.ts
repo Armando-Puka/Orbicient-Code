@@ -4,6 +4,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Random from "effect/Random";
 
+import { T3_CODE_DATA_FOLDER_NAME } from "@orbicient/shared/dataFolder";
+
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import { makeComponentLogger } from "./DesktopObservability.ts";
 
@@ -140,6 +142,16 @@ export const renderCliShim = (input: {
   ].join("\n");
 };
 
+/** Whether this home is T3 Code's data folder or inside it, where the app never writes. */
+export const isT3CodeHome = (environment: DesktopEnvironment.DesktopEnvironment["Service"]) => {
+  const { path } = environment;
+  const relative = path.relative(
+    path.join(environment.homeDirectory, T3_CODE_DATA_FOLDER_NAME),
+    environment.baseDir,
+  );
+  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
+};
+
 export const launcherPath = (environment: DesktopEnvironment.DesktopEnvironment["Service"]) =>
   environment.path.join(
     environment.baseDir,
@@ -150,6 +162,12 @@ export const launcherPath = (environment: DesktopEnvironment.DesktopEnvironment[
 export const install = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   if (!environment.isPackaged) return Option.none<string>();
+  if (isT3CodeHome(environment)) {
+    yield* logWarning("not writing a launcher into T3 Code's folder", {
+      home: environment.baseDir,
+    });
+    return Option.none<string>();
+  }
   const fs = yield* FileSystem.FileSystem;
   const path = environment.path;
   const windows = environment.platform === "win32";

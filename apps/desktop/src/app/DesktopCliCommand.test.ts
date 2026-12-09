@@ -201,6 +201,35 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
     }),
   );
 
+  it.effect("never writes or moves anything when its home is T3 Code's folder", () =>
+    Effect.gen(function* () {
+      const env: NodeJS.ProcessEnv = { PATH: "", SHELL: "/bin/zsh" };
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fs.makeTempDirectoryScoped();
+      const t3CodeHome = path.join(home, ".t3");
+      const t3CodeLauncher = path.join(t3CodeHome, "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(t3CodeLauncher), { recursive: true });
+      yield* fs.writeFileString(
+        t3CodeLauncher,
+        "#!/bin/sh\n# Written by T3 Code: runs the desktop app's bundled t3 CLI.\n",
+        { mode: 0o755 },
+      );
+      const theirs = path.join(home, ".local", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(theirs), { recursive: true });
+      yield* fs.symlink(t3CodeLauncher, theirs);
+
+      const command = yield* commandIn({ home, baseDir: t3CodeHome, env });
+      yield* command.migrateLegacyLinks;
+      yield* Effect.flip(command.install);
+
+      expect(yield* fs.readLink(theirs)).toBe(t3CodeLauncher);
+      expect(yield* fs.exists(t3CodeLauncher)).toBe(true);
+      expect(yield* fs.exists(path.join(t3CodeHome, "bin", "orbicient"))).toBe(false);
+      expect(yield* fs.exists(path.join(home, ".local", "bin", "orbicient"))).toBe(false);
+    }),
+  );
+
   it.effect("replaces this home's old t3 links with orbicient ones", () =>
     Effect.gen(function* () {
       const env: NodeJS.ProcessEnv = { PATH: "", SHELL: "/bin/zsh" };
