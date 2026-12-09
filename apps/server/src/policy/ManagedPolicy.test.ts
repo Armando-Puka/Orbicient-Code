@@ -148,6 +148,24 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
     }),
   );
 
+  it.effect("loads a settings policy that still names requireConnectDeviceApproval", () =>
+    Effect.gen(function* () {
+      const policy = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          settings: { requireConnectDeviceApproval: { value: true, locked: true } },
+        }),
+      );
+      assert.deepEqual(policy.summary?.lockedSettings, []);
+      assert.deepEqual(policy.settings.defaults, DEFAULT_SERVER_SETTINGS);
+      assert.notProperty(
+        policy.settings.applyLocks(DEFAULT_SERVER_SETTINGS),
+        "requireConnectDeviceApproval",
+      );
+    }),
+  );
+
   it.effect("refuses files it cannot fully enforce", () =>
     Effect.gen(function* () {
       const base = { schemaVersion: 1, organization: "Example Corp" };

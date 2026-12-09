@@ -50,6 +50,7 @@ const RETIRED_PATHS: ReadonlyArray<Segments> = [
   ["agentFeedback"],
   ["githubStarPromptDismissed"],
   ["guestSharingEnabled"],
+  ["requireConnectDeviceApproval"],
   ["usageHistoryRetentionDays"],
   ["usagePriceOverrides"],
   ["usageModelAliases"],
