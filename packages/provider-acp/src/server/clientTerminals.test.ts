@@ -155,6 +155,34 @@ describe("AcpClientTerminals", () => {
     ),
   );
 
+  it.live("strips T3 Code's MCP credentials and thread id inherited from a T3 Code shell", () =>
+    Effect.gen(function* () {
+      const terminals = yield* makeAcpClientTerminals({ defaultCwd: process.cwd() });
+      yield* Effect.addFinalizer(() => terminals.disposeAll);
+      const created = yield* terminals.create({
+        sessionId: "session",
+        command: process.execPath,
+        args: [
+          "-e",
+          "const env = process.env; process.stdout.write([env.T3_ACP_MCP_AUTHORIZATION ?? '', env.T3CODE_THREAD_ID ?? ''].join('|'))",
+        ],
+      });
+      yield* terminals.waitForExit({ sessionId: "session", terminalId: created.terminalId });
+      const output = yield* terminals.output({
+        sessionId: "session",
+        terminalId: created.terminalId,
+      });
+      expect(output.output).toBe("|");
+    }).pipe(
+      Effect.provideService(HostProcess.Environment, {
+        ...process.env,
+        T3_ACP_MCP_AUTHORIZATION: "t3-code-token",
+        T3CODE_THREAD_ID: "t3-code-thread",
+      }),
+      Effect.provide(NodeServices.layer),
+    ),
+  );
+
   it.live("strips Orbicient's MCP credentials and thread id from terminal environments", () =>
     Effect.gen(function* () {
       const terminals = yield* makeAcpClientTerminals({ defaultCwd: process.cwd() });

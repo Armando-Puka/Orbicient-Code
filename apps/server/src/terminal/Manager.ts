@@ -1735,7 +1735,8 @@ function toSessionKey(threadId: string, terminalId: string): string {
 
 function shouldExcludeTerminalEnvKey(key: string): boolean {
   const normalizedKey = key.toUpperCase();
-  if (normalizedKey.startsWith("ORBICIENT_")) {
+  // T3CODE_ too: a server started from a T3 Code shell inherits T3 Code's variables.
+  if (normalizedKey.startsWith("ORBICIENT_") || normalizedKey.startsWith("T3CODE_")) {
     return true;
   }
   if (normalizedKey.startsWith("VITE_")) {

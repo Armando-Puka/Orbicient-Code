@@ -249,9 +249,11 @@ export const makeAcpClientTerminals = Effect.fn("makeAcpClientTerminals")(functi
           // Thread credentials and identity must come from the requesting session.
           const inheritedEnvironment = Object.fromEntries(
             Object.entries(options.environment ?? (yield* HostProcess.Environment)).filter(
+              // The T3 names too: a server started from a T3 Code shell inherits T3 Code's.
               ([name]) =>
-                !name.toUpperCase().startsWith("ORBICIENT_ACP_MCP_") &&
-                name.toUpperCase() !== "ORBICIENT_THREAD_ID",
+                !["ORBICIENT_ACP_MCP_", "T3_ACP_MCP_"].some((prefix) =>
+                  name.toUpperCase().startsWith(prefix),
+                ) && !["ORBICIENT_THREAD_ID", "T3CODE_THREAD_ID"].includes(name.toUpperCase()),
             ),
           );
           const sessionEnvironment = options.environmentForSession?.(request.sessionId);

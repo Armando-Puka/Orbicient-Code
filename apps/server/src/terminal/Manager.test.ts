@@ -3403,6 +3403,18 @@ it.layer(
       }),
   );
 
+  it.effect("drops T3 Code's variables inherited from a T3 Code shell from terminals", () =>
+    Effect.gen(function* () {
+      const { manager, ptyAdapter } = yield* createManager(5, {
+        env: { T3CODE_DEV_AUTH_TOKEN: "t3-secret", T3CODE_PORT: "3773" },
+      });
+      yield* manager.open(openInput());
+      const spawnInput = ptyAdapter.spawnInputs[0];
+      expect(spawnInput?.env.T3CODE_DEV_AUTH_TOKEN).toBeUndefined();
+      expect(spawnInput?.env.T3CODE_PORT).toBeUndefined();
+    }),
+  );
+
   it.effect("drops Orbicient's own variables, the dev auth token included, from terminals", () =>
     Effect.gen(function* () {
       const { manager, ptyAdapter } = yield* createManager(5, {
