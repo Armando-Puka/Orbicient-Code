@@ -36,7 +36,7 @@
   "1f0546c43b56fda7": "O T3 Code vai usar o backend do Windows nesta execução e tentar o WSL de novo na próxima vez que o app iniciar.",
   "1d2cdba7f33a334f": "O backend do WSL não pôde iniciar",
   "c3833e8fb4e7d79b": "Usando o backend do Windows para que o T3 Code possa abrir. Reative o backend do WSL em Configurações > Compartilhamento e acesso quando a distro do WSL for corrigida.",
-  "a67dde623a8267cf": "Outro servidor do T3 Code, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `t3 update`. Se o inicializador mais antigo não conseguir atualizar, execute `t3 service uninstall` e, se quiser, reinstale com `t3 service install` a partir de uma CLI atual. Passe `--base-dir` com o T3 home do serviço em cada comando. Depois, reabra o T3 Code. Você também pode definir um ORBICIENT_HOME separado e parear com o servidor em execução.",
+  "a0e79c47a611961b": "Outro servidor do T3 Code, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `orbicient update`. Se o inicializador mais antigo não conseguir atualizar, execute `orbicient service uninstall` e, se quiser, reinstale com `orbicient service install` a partir de uma CLI atual. Passe `--base-dir` com o T3 home do serviço em cada comando. Depois, reabra o T3 Code. Você também pode definir um ORBICIENT_HOME separado e parear com o servidor em execução.",
   "fbab94d3305bf7a5": [
     "O serviço em segundo plano do T3 Code está usando este T3 home (PID ",
     ["pid"],

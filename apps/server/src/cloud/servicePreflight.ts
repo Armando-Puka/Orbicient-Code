@@ -52,7 +52,7 @@ export function runServicePreflight(input: {
       reason: [
         `The installed service launcher speaks protocol ${launcherProtocol}, but orbicient@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
         `On the server machine, install orbicient ${version}.`,
-        `Check that \`orbicient --version\` prints ${version} and that \`which -an orbicient\` lists no older orbicient (such as an npm or nvm install) first, then run \`orbicient service install\`.`,
+        `Check that \`orbicient --version\` prints ${version} and that \`which -a orbicient\` lists no older orbicient (such as an npm or nvm install) first, then run \`orbicient service install\`.`,
         "Updating the desktop app does not update this CLI, and `orbicient service update` only repairs the service with whichever CLI runs it.",
       ].join(" "),
     };

@@ -96,7 +96,7 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
     onNone: () =>
       m(
         msg(
-          "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Pass `--base-dir` with the service's T3 home to each command. Then reopen T3 Code. You can also set a separate ORBICIENT_HOME and pair with the running server.",
+          "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `orbicient update`. If the older launcher cannot update, run `orbicient service uninstall` and optionally reinstall with `orbicient service install` from a current CLI. Pass `--base-dir` with the service's T3 home to each command. Then reopen T3 Code. You can also set a separate ORBICIENT_HOME and pair with the running server.",
         ),
       ),
     onSome: (owner) => {
