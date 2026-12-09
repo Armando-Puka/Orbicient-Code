@@ -304,6 +304,11 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
     reason: "phone push through T3's relay",
   },
   { category: "connect", pattern: /T3[ -]?Connect(?!ion)/i, reason: "T3 Connect by name" },
+  {
+    category: "other-app-folders",
+    pattern: /~\/\.t3\b(?!-)/,
+    reason: "T3 Code's home folder, which Orbicient must never write to",
+  },
   { category: "t3-name", pattern: /\bT3 Code\b/i, reason: "the product name T3 Code" },
   {
     category: "t3-name",
@@ -396,6 +401,36 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /\.cursor\/sandbox\.json/,
     reason:
       "an existence check only, never a read: refuses text generation that a custom Cursor sandbox could widen beyond its workspace",
+  },
+  {
+    path: "packages/shared/src/dataFolder.ts",
+    category: "other-app-folders",
+    pattern: /distinct from T3 Code's ~\/\.t3/,
+    reason: "names T3 Code's folder only to say Orbicient's data never shares it",
+  },
+  {
+    path: "apps/server/scripts/migrate-dev-db.ts",
+    category: "other-app-folders",
+    pattern: /Refusing to rebuild a live database \(~\/\.orbicient, or T3 Code's ~\/\.t3\)/,
+    reason: "the dev script's refusal to touch a live database, T3 Code's included",
+  },
+  {
+    path: "apps/server/scripts/t3-sqlite-state.ts",
+    category: "other-app-folders",
+    pattern: /Refusing to mutate a live database \(~\/\.orbicient, or T3 Code's ~\/\.t3\)/,
+    reason: "the dev script's refusal to touch a live database, T3 Code's included",
+  },
+  {
+    path: "evals/mcp-tool-use/secret-grading.ts",
+    category: "other-app-folders",
+    pattern: /as in S=~\/\.t3\/userdata\/secrets\/files/,
+    reason: "describes the secret paths the grader matches in transcripts captured under T3 Code",
+  },
+  {
+    path: "scripts/seed-issue-21397.py",
+    category: "other-app-folders",
+    pattern: /must not be under the live ~\/\.t3/,
+    reason: "a T3 maintenance script's refusal to touch T3 Code's folder; deleted with it in CP2",
   },
   {
     path: "patches/@cursor__sdk@1.5.4.patch",
@@ -744,8 +779,10 @@ const SKIPPED_FOLDERS = [".repos/", "apps/marketing/", "apps/docs/"];
 
 const CHECK_FILE = "scripts/forbidden-patterns-check.ts";
 
+// Skills in skills/ ship to agents with the app, so they are read like code.
 const isProse = (path: string): boolean =>
-  path.startsWith("docs/") || path.endsWith(".md") || path.endsWith(".mdx");
+  !path.startsWith("skills/") &&
+  (path.startsWith("docs/") || path.endsWith(".md") || path.endsWith(".mdx"));
 
 /** Whether a repo-relative path is shipped code or config this check reads. */
 export function isScannedPath(path: string): boolean {

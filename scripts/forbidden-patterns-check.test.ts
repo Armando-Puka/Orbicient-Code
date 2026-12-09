@@ -475,6 +475,36 @@ describe("formatCheckReport", () => {
   });
 });
 
+describe("T3 Code's home folder", () => {
+  it("flags a ~/.t3 path in shipped text", () => {
+    const path = "skills/t3-workflows/SKILL.md";
+    const { hits } = findForbiddenHits({
+      files: [{ path, text: "Put a `.ts` file in `~/.t3/workflows/`.", prose: isProsePath(path) }],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+      proseCategories: PROSE_CATEGORIES,
+    });
+
+    expect(isScannedPath(path)).toBe(true);
+    expect(hits.map((hit) => hit.category)).toContain("other-app-folders");
+  });
+
+  it("leaves Orbicient's own folder and look-alike names alone", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        {
+          path: "apps/server/src/example.ts",
+          text: 'const a = "~/.orbicient/workflows";\nconst b = "~/.t3code-cache";',
+        },
+      ],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+    });
+
+    expect(hits.filter((hit) => hit.category === "other-app-folders")).toEqual([]);
+  });
+});
+
 describe("isScannedPath", () => {
   it("scans code and config, and skips tests, fixtures, prose and vendored code", () => {
     expect(isScannedPath("apps/server/src/telemetry/AnalyticsService.ts")).toBe(true);
