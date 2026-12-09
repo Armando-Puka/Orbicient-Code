@@ -112,13 +112,12 @@ const NEARBY_DESCRIPTOR_TIMEOUT_MS = 3_000;
 
 const fetchDescriptor = Effect.fn("clientRuntime.connection.remote.fetchDescriptor")(function* (
   httpBaseUrl: string,
-  connectionMethod: ClientConnectionMethod,
   timeoutMs?: number,
 ) {
   return yield* fetchRemoteEnvironmentDescriptor({
     httpBaseUrl,
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
-  }).pipe(Effect.mapError((error) => mapRemoteEnvironmentError(error, connectionMethod)));
+  }).pipe(Effect.mapError(mapRemoteEnvironmentError));
 });
 
 const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(function* (
@@ -156,7 +155,6 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           ? checked.descriptor
           : yield* fetchDescriptor(
               input.httpBaseUrl,
-              input.connectionMethod,
               // An SSH forward listens on loopback but reaches a remote host.
               input.connectionMethod === "direct" && isNearbyAddress(input.httpBaseUrl)
                 ? NEARBY_DESCRIPTOR_TIMEOUT_MS
@@ -252,7 +250,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           credentialType: AuthAccessTokenType,
           dpopProof: proof,
         }).pipe(
-          Effect.mapError((error) => mapRemoteDpopEnvironmentError(error, "direct")),
+          Effect.mapError((error) => mapRemoteDpopEnvironmentError(error)),
           Effect.provideService(HttpClient.HttpClient, httpClient),
           Effect.withSpan("environment.authorization.directRenewal"),
         );
@@ -312,7 +310,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         const failure = socket.failure;
         return yield* failure._tag === "ConnectionBlockedError"
           ? failure
-          : mapRemoteDpopEnvironmentError(failure, "direct");
+          : mapRemoteDpopEnvironmentError(failure);
       }
       return {
         environmentId: descriptor.environmentId,

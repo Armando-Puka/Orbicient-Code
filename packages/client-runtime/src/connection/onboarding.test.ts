@@ -709,7 +709,6 @@ describe("connection onboarding", () => {
         reason: "authentication",
         failureCause: "clock_skew",
         hop: "server",
-        via: "direct",
         traceId: "trace-pairing-test",
       });
       expect(error.message).toContain(

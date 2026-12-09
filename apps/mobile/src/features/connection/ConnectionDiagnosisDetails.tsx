@@ -11,7 +11,6 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import Constants from "expo-constants";
 import { AsyncResult } from "effect/reactivity";
 import { View } from "react-native";
-import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
@@ -38,7 +37,6 @@ export function useConnectionDiagnosis(
     {
       hostLabel: presentation.entry.target.label,
       state,
-      via: "direct",
       clientVersion: Constants.expoConfig?.version,
       serverVersion: presentation.serverConfig?.environment.serverVersion,
     },
@@ -53,7 +51,6 @@ export function ConnectionDiagnosisDetails(props: {
 }) {
   const gt = useGT();
   const { diagnosis } = props;
-  const { moreInfoUrl } = diagnosis;
   return (
     <View className="gap-3">
       <View className="gap-0.5">
@@ -95,14 +92,6 @@ export function ConnectionDiagnosisDetails(props: {
           });
         }}
       />
-      {moreInfoUrl ? (
-        <Button
-          label={gt`More info`}
-          icon="safari"
-          tone="secondary"
-          onPress={() => void tryOpenExternalUrl(moreInfoUrl)}
-        />
-      ) : null}
     </View>
   );
 }

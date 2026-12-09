@@ -182,7 +182,7 @@ export const preparePairingRegistration = Effect.fn(
       // A rejected pairing code carries no DPoP reason; only a reported DPoP failure gets its hint.
       Effect.mapError((error) =>
         error._tag === "EnvironmentAuthInvalidError" && error.dpopFailureReason !== undefined
-          ? mapRemoteDpopEnvironmentError(error, "direct")
+          ? mapRemoteDpopEnvironmentError(error)
           : mapRemoteEnvironmentError(error),
       ),
     );
