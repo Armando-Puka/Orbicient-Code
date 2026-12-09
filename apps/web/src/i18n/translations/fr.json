@@ -2703,7 +2703,6 @@
     ", déjà enregistré. Ajoutez-la plutôt comme route depuis les paramètres de cet environnement."
   ],
   "dbd54874f8c4c135": "L’ordre des routes doit lister chaque route enregistrée une seule fois.",
-  "29c315e16c5b92cc": "Les environnements T3 Connect ne peuvent pas être renommés ici.",
   "35ae3cbd471897be": [
     "Le profil de connexion ",
     ["connectionId"],

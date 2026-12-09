@@ -107,7 +107,7 @@ const largeSetup = () =>
         routes: [
           { id: "tailnet", kind: "tailnet" },
           { id: "lan", kind: "lan" },
-          { id: "relay", kind: "relay" },
+          { id: "public", kind: "public" },
         ],
       },
     ),
@@ -226,10 +226,10 @@ describe("buildFleetGraph", () => {
     const routes = [
       { id: "tailnet", kind: "tailnet" as const },
       { id: "lan", kind: "lan" as const },
-      { id: "relay", kind: "relay" as const },
+      { id: "public", kind: "public" as const },
     ];
     const graph = build([
-      environment("up", [], { routes, activeRouteId: "lan", refusedRouteIds: ["relay"] }),
+      environment("up", [], { routes, activeRouteId: "lan", refusedRouteIds: ["public"] }),
       environment("dialling", "unknown", { routes, phase: "connecting", activeRouteId: null }),
       environment("gone", "unknown", { routes, phase: "error", activeRouteId: null }),
       environment("off", "unknown", { routes, enabled: false, phase: "available" }),
@@ -238,16 +238,16 @@ describe("buildFleetGraph", () => {
     expect(routeStates(graph, "up")).toEqual({
       tailnet: "standby",
       lan: "in-use",
-      relay: "refused",
+      public: "refused",
     });
     expect(routeStates(graph, "dialling")).toEqual({
       tailnet: "trying",
       lan: "trying",
-      relay: "trying",
+      public: "trying",
     });
-    expect(routeStates(graph, "gone")).toEqual({ tailnet: "down", lan: "down", relay: "down" });
-    expect(routeStates(graph, "off")).toEqual({ tailnet: "idle", lan: "idle", relay: "idle" });
-    expect(routeStates(graph, "old")).toEqual({ tailnet: "idle", lan: "idle", relay: "idle" });
+    expect(routeStates(graph, "gone")).toEqual({ tailnet: "down", lan: "down", public: "down" });
+    expect(routeStates(graph, "off")).toEqual({ tailnet: "idle", lan: "idle", public: "idle" });
+    expect(routeStates(graph, "old")).toEqual({ tailnet: "idle", lan: "idle", public: "idle" });
   });
 
   it("keeps one node per machine and one edge per link, whatever names it twice", () => {
@@ -1130,12 +1130,12 @@ describe("layoutFleetGraph", () => {
   });
 
   it("gives up gutters before scale: a real setup stays legible from 560 to 1400 wide", () => {
-    const routes = (...kinds: ReadonlyArray<"lan" | "tailnet" | "relay">) =>
+    const routes = (...kinds: ReadonlyArray<"lan" | "tailnet" | "public">) =>
       kinds.map((kind, index) => ({ id: `${kind}-${index}`, kind }));
     const graph = build([
       environment("cups", "unknown", {
         phase: "offline",
-        routes: routes("tailnet", "tailnet", "relay"),
+        routes: routes("tailnet", "tailnet", "public"),
       }),
       environment(
         "nucbox-1",
@@ -1144,7 +1144,7 @@ describe("layoutFleetGraph", () => {
           ...vms(7, "fs", { access: "full-access" }),
           ...vms(37, "gs", { access: "full-access", status: "unreachable" }),
         ],
-        { routes: routes("lan", "tailnet", "tailnet", "relay"), activeRouteId: "lan-0" },
+        { routes: routes("lan", "tailnet", "tailnet", "public"), activeRouteId: "lan-0" },
       ),
       environment("Julius's MacBook Pro"),
     ]);

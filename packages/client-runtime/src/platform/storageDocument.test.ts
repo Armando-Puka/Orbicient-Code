@@ -8,7 +8,6 @@ import {
   BearerConnectionCredential,
   BearerConnectionProfile,
   BearerConnectionRegistration,
-  RelayConnectionRegistration,
   SshConnectionProfile,
   SshConnectionRegistration,
 } from "../connection/catalog.ts";
@@ -16,7 +15,6 @@ import {
   BearerConnectionTarget,
   ConnectionTransientError,
   PrimaryConnectionTarget,
-  RelayConnectionTarget,
   SshConnectionTarget,
 } from "../connection/model.ts";
 import {
@@ -40,10 +38,6 @@ const decodeCatalogDocument = Schema.decodeUnknownSync(ConnectionCatalogDocument
 const encodeBearerTarget = Schema.encodeSync(BearerConnectionTarget);
 const encodeBearerProfile = Schema.encodeSync(BearerConnectionProfile);
 
-const RELAY_TARGET = new RelayConnectionTarget({
-  environmentId: ENVIRONMENT_ID,
-  label: "Remote",
-});
 const BEARER_TARGET = new BearerConnectionTarget({
   environmentId: ENVIRONMENT_ID,
   label: "Remote",
@@ -59,6 +53,18 @@ const BEARER_PROFILE = new BearerConnectionProfile({
 const BEARER_CREDENTIAL = new BearerConnectionCredential({
   token: "bearer-token",
 });
+const SSH_TARGET = new SshConnectionTarget({
+  environmentId: ENVIRONMENT_ID,
+  label: "Remote",
+  connectionId: "ssh-1",
+});
+const SSH_PROFILE = new SshConnectionProfile({
+  connectionId: SSH_TARGET.connectionId,
+  environmentId: ENVIRONMENT_ID,
+  label: SSH_TARGET.label,
+  target: { alias: "work", hostname: "work.example.test", username: "maria", port: 22 },
+});
+const SSH_CREDENTIAL = new BearerConnectionCredential({ token: "ssh-token" });
 
 describe("ConnectionCatalogDocument", () => {
   it("drops relay targets and T3 Connect learned routes written by older builds", () => {
@@ -174,7 +180,11 @@ describe("ConnectionCatalogDocument", () => {
         }),
       ).toBe("off");
       expect(
-        yield* restarted.get({ target: RELAY_TARGET, profile: Option.none(), enabled: true }),
+        yield* restarted.get({
+          target: SSH_TARGET,
+          profile: Option.some(SSH_PROFILE),
+          enabled: true,
+        }),
       ).toBe("off");
       yield* restarted.set(entry, "read-write");
       expect(yield* restarted.get(entry)).toBe("read-write");
@@ -190,7 +200,7 @@ describe("ConnectionCatalogDocument", () => {
     }),
   );
 
-  it.effect("requires explicit trust for primary, relay, and SSH connections independently", () =>
+  it.effect("requires explicit trust for primary and SSH connections independently", () =>
     Effect.gen(function* () {
       const permissions = yield* makePullRequestRoutingPermissions({
         read: Effect.succeed([]),
@@ -207,7 +217,6 @@ describe("ConnectionCatalogDocument", () => {
           profile: Option.none(),
           enabled: true,
         },
-        { target: RELAY_TARGET, profile: Option.none(), enabled: true },
         {
           enabled: true,
           target: new SshConnectionTarget({
@@ -263,18 +272,20 @@ describe("ConnectionCatalogDocument", () => {
         credential: BEARER_CREDENTIAL,
       }),
     );
-    const relayTarget = new RelayConnectionTarget({
-      environmentId: ENVIRONMENT_ID,
-      label: "Remote",
-    });
-    const relay = registerConnectionInCatalog(
+    const ssh = registerConnectionInCatalog(
       bearer,
-      new RelayConnectionRegistration({ target: relayTarget }),
+      new SshConnectionRegistration({
+        target: SSH_TARGET,
+        profile: SSH_PROFILE,
+        credential: SSH_CREDENTIAL,
+      }),
     );
 
-    expect(relay.targets).toEqual([relayTarget]);
-    expect(relay.profiles).toEqual([]);
-    expect(relay.credentials).toEqual([]);
+    expect(ssh.targets).toEqual([SSH_TARGET]);
+    expect(ssh.profiles).toEqual([SSH_PROFILE]);
+    expect(ssh.credentials).toEqual([
+      { connectionId: SSH_TARGET.connectionId, credential: SSH_CREDENTIAL },
+    ]);
   });
 
   it("removes every catalog record owned by an explicit disconnect", () => {
@@ -417,34 +428,43 @@ describe("ConnectionCatalogDocument", () => {
         credential: BEARER_CREDENTIAL,
       }),
     );
-    const withRelay = registerConnectionInCatalog(
+    const withSsh = registerConnectionInCatalog(
       withBearer,
-      new RelayConnectionRegistration({ target: RELAY_TARGET }),
-      [BEARER_TARGET, RELAY_TARGET],
+      new SshConnectionRegistration({
+        target: SSH_TARGET,
+        profile: SSH_PROFILE,
+        credential: SSH_CREDENTIAL,
+      }),
+      [BEARER_TARGET, SSH_TARGET],
     );
-    expect(catalogRoutes(withRelay, ENVIRONMENT_ID)).toEqual([BEARER_TARGET, RELAY_TARGET]);
-    expect(withRelay.credentials).toHaveLength(1);
+    expect(catalogRoutes(withSsh, ENVIRONMENT_ID)).toEqual([BEARER_TARGET, SSH_TARGET]);
+    expect(withSsh.credentials).toHaveLength(2);
 
-    const relayOnly = setRoutesInCatalog(withRelay, ENVIRONMENT_ID, [RELAY_TARGET]);
-    expect(relayOnly.targets).toEqual([RELAY_TARGET]);
-    expect(relayOnly.profiles).toEqual([]);
-    expect(relayOnly.credentials).toEqual([]);
+    const sshOnly = setRoutesInCatalog(withSsh, ENVIRONMENT_ID, [SSH_TARGET]);
+    expect(sshOnly.targets).toEqual([SSH_TARGET]);
+    expect(sshOnly.profiles).toEqual([SSH_PROFILE]);
+    expect(sshOnly.credentials.map((value) => value.connectionId)).toEqual([
+      SSH_TARGET.connectionId,
+    ]);
 
-    const bearerOnly = setRoutesInCatalog(withRelay, ENVIRONMENT_ID, [BEARER_TARGET]);
-    expect(bearerOnly.credentials).toHaveLength(1);
+    const bearerOnly = setRoutesInCatalog(withSsh, ENVIRONMENT_ID, [BEARER_TARGET]);
+    expect(bearerOnly.credentials.map((value) => value.connectionId)).toEqual([
+      BEARER_TARGET.connectionId,
+    ]);
   });
 
   it("keeps an environment's position in the catalog when its routes change", () => {
-    const other = new RelayConnectionTarget({
+    const other = new BearerConnectionTarget({
       environmentId: EnvironmentId.make("environment-2"),
       label: "Other",
+      connectionId: "other",
     });
     const document = {
       ...EMPTY_CONNECTION_CATALOG_DOCUMENT,
-      targets: [RELAY_TARGET, other],
+      targets: [SSH_TARGET, other],
     };
     expect(
-      setRoutesInCatalog(document, ENVIRONMENT_ID, [BEARER_TARGET, RELAY_TARGET]).targets,
-    ).toEqual([BEARER_TARGET, RELAY_TARGET, other]);
+      setRoutesInCatalog(document, ENVIRONMENT_ID, [BEARER_TARGET, SSH_TARGET]).targets,
+    ).toEqual([BEARER_TARGET, SSH_TARGET, other]);
   });
 });

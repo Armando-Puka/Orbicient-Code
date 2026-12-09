@@ -2695,7 +2695,6 @@
     ", som redan är sparad. Lägg till den som en rutt från den miljöns inställningar i stället."
   ],
   "dbd54874f8c4c135": "Ruttordningen måste ta med varje sparad rutt en gång.",
-  "29c315e16c5b92cc": "T3 Connect-miljöer kan inte byta namn här.",
   "35ae3cbd471897be": ["Anslutningsprofilen ", ["connectionId"], " är ingen bearer-anslutning."],
   "da5aa1c1c5cb3638": ["Anslutningsprofilen ", ["connectionId"], " är ingen SSH-anslutning."],
   "05d5d32d5a866e9e": "Tailscale HTTPS",

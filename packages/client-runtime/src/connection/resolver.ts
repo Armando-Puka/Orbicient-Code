@@ -133,9 +133,6 @@ const makeBearerBroker = Effect.fn("clientRuntime.connection.broker.makeBearer")
         actual: profile.environmentId,
       });
     }
-    // Saved connections drop relay entries on load (storageDocument); this is unreachable.
-    if (profile.authorization === "t3-connect")
-      return yield* profileMissingError(target.connectionId);
     const credential = yield* credentials.get(credentialConnectionId(target.connectionId)).pipe(
       Effect.flatMap(
         Option.match({
@@ -259,8 +256,6 @@ export const make = Effect.gen(function* () {
           return primary(target);
         case "BearerConnectionTarget":
           return bearer({ ...entry, target });
-        case "RelayConnectionTarget":
-          return Effect.fail(profileMissingError(target.environmentId));
         case "SshConnectionTarget":
           return ssh({ ...entry, target });
       }

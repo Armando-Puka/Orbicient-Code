@@ -3,7 +3,7 @@ import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
 import { BearerConnectionProfile } from "./connection/catalog.ts";
-import { BearerConnectionTarget, RelayConnectionTarget } from "./connection/model.ts";
+import { BearerConnectionTarget } from "./connection/model.ts";
 import type { EnvironmentPresentation } from "./connection/presentation.ts";
 import {
   ANOTHER_ADDRESS,
@@ -122,7 +122,8 @@ const presentation = (
     environmentId,
     entry: {
       ...(first ?? {
-        target: new RelayConnectionTarget({ environmentId, label }),
+        // A saved route whose profile is gone has no address.
+        target: new BearerConnectionTarget({ environmentId, label, connectionId: "no-address" }),
         profile: Option.none(),
       }),
       ...(rest.length === 0 ? {} : { alternateRoutes: rest }),
