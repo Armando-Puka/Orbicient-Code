@@ -917,6 +917,50 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         ),
     );
 
+    it.effect("revoking every other device also cancels unspent pairing links", () =>
+      Effect.gen(function* () {
+        const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+        const owner = yield* serverAuth.issueSession({ label: "Owner" });
+        const unspent = yield* serverAuth.issuePairingCredential({ label: "unspent" });
+
+        yield* serverAuth.revokeOtherClientSessions(owner.sessionId);
+
+        const exchanged = yield* serverAuth
+          .createBrowserSession(unspent.credential, requestMetadata)
+          .pipe(Effect.exit);
+        expect(exchanged._tag).toBe("Failure");
+      }).pipe(Effect.provide(layerEnvironmentAuth())),
+    );
+
+    it.effect("revoking a device signed with one key revokes all its sessions", () =>
+      Effect.gen(function* () {
+        const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+        const sessions = yield* SessionStore.SessionStore;
+        const owner = yield* serverAuth.issueSession({ label: "Owner" });
+        const key = makeDpopKey();
+        const pair = serverAuth.issuePairingCredential({ scopes: ["orchestration:read"] }).pipe(
+          Effect.flatMap((pairing) =>
+            serverAuth.exchangeBootstrapCredentialForAccessToken(
+              pairing.credential,
+              undefined,
+              requestMetadata,
+              { proofKeyThumbprint: key.thumbprint },
+            ),
+          ),
+          Effect.flatMap((token) => sessions.verify(token.access_token)),
+        );
+        const first = yield* pair;
+        const second = yield* pair;
+
+        yield* serverAuth.revokeClient(first.sessionId);
+
+        const remaining = (yield* serverAuth.listSessions()).map((session) => session.sessionId);
+        expect(remaining).toContain(owner.sessionId);
+        expect(remaining).not.toContain(first.sessionId);
+        expect(remaining).not.toContain(second.sessionId);
+      }).pipe(Effect.provide(layerEnvironmentAuth())),
+    );
+
     it.effect("issues no session to an exchange that revoking all others overtook", () =>
       Effect.gen(function* () {
         const pairingLinks = yield* PairingGrantStore.PairingGrantStore;
