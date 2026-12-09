@@ -30,12 +30,15 @@ describe("loadRepoEnv", () => {
   it("derives no sign-in or relay variables from the ones it reads", () => {
     const repoRoot = makeTemporaryDirectory();
     const env = loadRepoEnv({
-      baseEnv: { T3CODE_CLERK_PUBLISHABLE_KEY: "pk_ci", T3CODE_RELAY_URL: "https://relay.test" },
+      baseEnv: {
+        ORBICIENT_CLERK_PUBLISHABLE_KEY: "pk_ci",
+        ORBICIENT_RELAY_URL: "https://relay.test",
+      },
       repoRoot,
     });
     expect(env).not.toHaveProperty("VITE_CLERK_PUBLISHABLE_KEY");
     expect(env).not.toHaveProperty("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY");
-    expect(env).not.toHaveProperty("VITE_T3CODE_RELAY_URL");
+    expect(env).not.toHaveProperty("VITE_ORBICIENT_RELAY_URL");
   });
 });
 

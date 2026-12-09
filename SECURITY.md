@@ -93,7 +93,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 - A full-access agent can do whatever the user can. Prompt injection that stays
   within the agent's mode is the provider's concern; one that lets it act above
   that mode is in scope (see 3).
-- `T3CODE_DEV_AUTH_TOKEN` and dev startup URLs are administrative by design and
+- `ORBICIENT_DEV_AUTH_TOKEN` and dev startup URLs are administrative by design and
   ignored outside development servers.
 - A webhook URL is a credential for one task. Unless the task requires a
   signature, whoever holds the URL can start that task's run, and the request's

@@ -32,4 +32,4 @@ t3 trace summary --since 30m        # Spans ended in the last 30 minutes
 t3 trace summary --since 2h --limit 50
 ```
 
-Pass `--base-dir <path>` (or set `T3CODE_HOME`) for a non-default data directory.
+Pass `--base-dir <path>` (or set `ORBICIENT_HOME`) for a non-default data directory.

@@ -16,6 +16,11 @@
     ["percent"],
     "%). T3 Code restarts when the download is done."
   ],
+  "730c068f118b44f2": [
+    "Version ",
+    ["version"],
+    " started correctly on this computer. Install it again to go back."
+  ],
   "d9798df2bfdb7606": "Your organization's managed policy stopped T3 Code from starting. Send the details below to your IT administrator.",
   "c92718b6fe31d19d": "T3 Code could not start",
   "2a1bb6d6e945a5e9": "Copy details",
@@ -31,37 +36,38 @@
   "1f0546c43b56fda7": "T3 Code will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
   "c3833e8fb4e7d79b": "Falling back to the Windows backend so T3 Code can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "f8a451b31416092a": [
+  "a67dde623a8267cf": "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Pass `--base-dir` with the service's T3 home to each command. Then reopen T3 Code. You can also set a separate ORBICIENT_HOME and pair with the running server.",
+  "fbab94d3305bf7a5": [
     "The T3 Code background service is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen T3 Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ],
-  "d330689bf4d09b3c": [
+  "9678476f98b3c444": [
     "The T3 Code background service is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen T3 Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ],
-  "57a607f86f2e172e": [
+  "1e5658fe68298f33": [
     "Another T3 Code server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). If a T3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). If a T3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen T3 Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ],
-  "ced465c680b76749": [
+  "d8ae701640eca0bc": [
     "Another T3 Code server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). If a T3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). If a T3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen T3 Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ],
   "90ccaf218f2b1927": "Set up Screen Recording",
   "bec9cd92b8557fb9": "Set up Accessibility",
@@ -177,11 +183,5 @@
   "699e785bd8e7ccee": "Copy Email Address",
   "7b82ecc522028dbb": "Copy Image",
   "a99041bf11de0677": "Desktop config",
-  "4188ef53a7b02ef1": "Images",
-  "6fab4a4e4baa0942": "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Pass `--base-dir` with the service's T3 home to each command. Then reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server.",
-  "730c068f118b44f2": [
-    "Version ",
-    ["version"],
-    " started correctly on this computer. Install it again to go back."
-  ]
+  "4188ef53a7b02ef1": "Images"
 }

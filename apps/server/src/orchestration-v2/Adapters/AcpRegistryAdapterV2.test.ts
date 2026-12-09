@@ -1675,21 +1675,24 @@ describe("AcpRegistryAdapterV2", () => {
           args: [...selfInvocationArgs(selfInvocation, ["acp-mcp-bridge"])],
           env: [
             { name: "ELECTRON_RUN_AS_NODE", value: "1" },
-            { name: "T3_ACP_MCP_ENDPOINT", value: endpoint },
-            { name: "T3_ACP_MCP_AUTHORIZATION", value: authorization },
+            { name: "ORBICIENT_ACP_MCP_ENDPOINT", value: endpoint },
+            { name: "ORBICIENT_ACP_MCP_AUTHORIZATION", value: authorization },
           ],
         },
       ];
 
       assert.deepEqual(
-        yield* sessionMcpServers({ agentId: "github-copilot-cli" }, { T3_ACP_MCP_HTTP: "1" }),
+        yield* sessionMcpServers(
+          { agentId: "github-copilot-cli" },
+          { ORBICIENT_ACP_MCP_HTTP: "1" },
+        ),
         { new: http("Bearer opened-token"), load: http("Bearer rotated-token") },
       );
       const acp = [{ type: "acp", name: "t3-code", serverId: "t3-code" }];
       assert.deepEqual(
         yield* sessionMcpServers(
           { agentId: "github-copilot-cli" },
-          { T3_ACP_MCP_HTTP: "1", T3_ACP_MCP_ACP: "1" },
+          { ORBICIENT_ACP_MCP_HTTP: "1", ORBICIENT_ACP_MCP_ACP: "1" },
         ),
         { new: acp, load: acp },
       );
@@ -1697,16 +1700,22 @@ describe("AcpRegistryAdapterV2", () => {
         new: stdio("Bearer opened-token"),
         load: stdio("Bearer rotated-token"),
       });
-      assert.deepEqual(yield* sessionMcpServers({ agentId: "gemini" }, { T3_ACP_MCP_HTTP: "1" }), {
-        new: stdio("Bearer opened-token"),
-        load: stdio("Bearer rotated-token"),
-      });
+      assert.deepEqual(
+        yield* sessionMcpServers({ agentId: "gemini" }, { ORBICIENT_ACP_MCP_HTTP: "1" }),
+        {
+          new: stdio("Bearer opened-token"),
+          load: stdio("Bearer rotated-token"),
+        },
+      );
       // Local agy / antigravity commands defer optional tools through tool_call, as the Antigravity provider does.
       const agyStdio = stdio("Bearer opened-token");
       const expectedAgyStdio = [
         {
           ...agyStdio[0],
-          env: [...agyStdio[0]!.env, { name: "T3_ACP_MCP_TOOL_EXPOSURE", value: "deferred-proxy" }],
+          env: [
+            ...agyStdio[0]!.env,
+            { name: "ORBICIENT_ACP_MCP_TOOL_EXPOSURE", value: "deferred-proxy" },
+          ],
         },
       ];
       assert.deepEqual(
@@ -1730,7 +1739,7 @@ describe("AcpRegistryAdapterV2", () => {
         commandArgs: ["acp"],
       };
       // Command Code is not Copilot: no deferred tool-exposure header.
-      assert.deepEqual(yield* sessionMcpServers(commandCode, { T3_ACP_MCP_HTTP: "1" }), {
+      assert.deepEqual(yield* sessionMcpServers(commandCode, { ORBICIENT_ACP_MCP_HTTP: "1" }), {
         new: plainHttp("Bearer opened-token"),
         load: plainHttp("Bearer rotated-token"),
       });
@@ -1742,7 +1751,7 @@ describe("AcpRegistryAdapterV2", () => {
       assert.deepEqual(
         yield* sessionMcpServers(
           { source: "local", commandPath: "C:\\tools\\node.exe", commandArgs: ["agent.mjs"] },
-          { T3_ACP_MCP_HTTP: "1" },
+          { ORBICIENT_ACP_MCP_HTTP: "1" },
         ),
         { new: stdio("Bearer opened-token"), load: stdio("Bearer rotated-token") },
       );
@@ -1822,9 +1831,9 @@ describe("AcpRegistryAdapterV2", () => {
         (environment) => environment?.T3_ACP_SESSION_LIFECYCLE === "1",
       );
       assert.isDefined(agentEnvironment, "the agent itself must have been spawned");
-      assert.equal(agentEnvironment?.T3CODE_THREAD_ID, "thread-acp-registry-thread-env");
-      assert.equal(agentEnvironment?.T3_ACP_MCP_ENDPOINT, endpoint);
-      assert.equal(agentEnvironment?.T3_ACP_MCP_AUTHORIZATION, "Bearer thread-env-token");
+      assert.equal(agentEnvironment?.ORBICIENT_THREAD_ID, "thread-acp-registry-thread-env");
+      assert.equal(agentEnvironment?.ORBICIENT_ACP_MCP_ENDPOINT, endpoint);
+      assert.equal(agentEnvironment?.ORBICIENT_ACP_MCP_AUTHORIZATION, "Bearer thread-env-token");
     }).pipe(Effect.provide(layerTest)),
   );
 

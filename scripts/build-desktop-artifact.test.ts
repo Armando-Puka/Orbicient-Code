@@ -952,7 +952,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
                 ConfigProvider.fromEnv({
                   env: {
                     npm_config_python: pythonPath,
-                    T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: "true",
+                    ORBICIENT_DESKTOP_REUSE_RESOURCE_MONITOR: "true",
                   },
                 }),
               ),
@@ -998,7 +998,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
               spawner,
               ConfigProvider.layer(
                 ConfigProvider.fromEnv({
-                  env: { T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: "true" },
+                  env: { ORBICIENT_DESKTOP_REUSE_RESOURCE_MONITOR: "true" },
                 }),
               ),
             ),
@@ -1470,7 +1470,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { T3CODE_DESKTOP_UNTRUSTED_BUNDLE: "true" } }),
+          ConfigProvider.fromEnv({ env: { ORBICIENT_DESKTOP_UNTRUSTED_BUNDLE: "true" } }),
         ),
       ),
     ),
@@ -1552,8 +1552,8 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
 
   it("resolves macOS signing from the team id and provisioning profile alone", () => {
     const configuration = resolveMacSigningEntitlementsConfiguration({
-      T3CODE_APPLE_TEAM_ID: "abc1234567",
-      T3CODE_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
+      ORBICIENT_APPLE_TEAM_ID: "abc1234567",
+      ORBICIENT_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
     });
 
     assert.deepStrictEqual(configuration, {
@@ -1565,8 +1565,8 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
 
   it("renders the signing entitlements without associated domains", () => {
     const configuration = resolveMacSigningEntitlementsConfiguration({
-      T3CODE_APPLE_TEAM_ID: "ABC1234567",
-      T3CODE_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
+      ORBICIENT_APPLE_TEAM_ID: "ABC1234567",
+      ORBICIENT_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
     });
     const entitlements = renderMacSigningEntitlements(configuration, {
       touchIdKeychainAccessGroup: undefined,
@@ -1664,11 +1664,11 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       return assert.fail("Expected signing configuration to fail.");
     };
 
-    const missingProfileError = captureError({ T3CODE_APPLE_TEAM_ID: "ABC1234567" });
+    const missingProfileError = captureError({ ORBICIENT_APPLE_TEAM_ID: "ABC1234567" });
     assert.instanceOf(missingProfileError, MissingMacSigningProvisioningProfileError);
     assert.equal(
       missingProfileError.message,
-      "T3CODE_MACOS_PROVISIONING_PROFILE must point to the app's provisioning profile.",
+      "ORBICIENT_MACOS_PROVISIONING_PROFILE must point to the app's provisioning profile.",
     );
   });
 
@@ -1797,11 +1797,11 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           ConfigProvider.layer(
             ConfigProvider.fromEnv({
               env: {
-                T3CODE_DESKTOP_SKIP_BUILD: "true",
-                T3CODE_DESKTOP_KEEP_STAGE: "true",
-                T3CODE_DESKTOP_SIGNED: "true",
-                T3CODE_DESKTOP_VERBOSE: "true",
-                T3CODE_DESKTOP_MOCK_UPDATES: "true",
+                ORBICIENT_DESKTOP_SKIP_BUILD: "true",
+                ORBICIENT_DESKTOP_KEEP_STAGE: "true",
+                ORBICIENT_DESKTOP_SIGNED: "true",
+                ORBICIENT_DESKTOP_VERBOSE: "true",
+                ORBICIENT_DESKTOP_MOCK_UPDATES: "true",
               },
             }),
           ),

@@ -1308,7 +1308,8 @@ describe("AntigravityAdapterV2 html_render pages", () => {
           : [];
       assert.isTrue(
         stdioEnv.some(
-          (entry) => entry.name === "T3_ACP_MCP_TOOL_EXPOSURE" && entry.value === "deferred-proxy",
+          (entry) =>
+            entry.name === "ORBICIENT_ACP_MCP_TOOL_EXPOSURE" && entry.value === "deferred-proxy",
         ),
       );
       assert.isTrue(

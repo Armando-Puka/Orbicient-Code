@@ -180,7 +180,7 @@ const makeHarness = Effect.fn("test.make_self_update_harness")(function* (
               options.releaseBaseUrl === null
                 ? {}
                 : {
-                    T3CODE_RELEASE_BASE_URL:
+                    ORBICIENT_RELEASE_BASE_URL:
                       options.releaseBaseUrl ?? "https://releases.example/download",
                   },
           }),

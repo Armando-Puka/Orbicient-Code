@@ -3309,7 +3309,7 @@ const withLayoutProject = <A, E>(
       path.join(shop, "t3.json"),
       JSON.stringify({
         worktreeLayout: {
-          create: `echo create >> "${ran}" && git worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH"`,
+          create: `echo create >> "${ran}" && git worktree add -q -b "$ORBICIENT_WORKTREE_BRANCH" "$ORBICIENT_WORKTREE_PROJECT_PATH"`,
         },
       }),
     );

@@ -877,7 +877,7 @@ it.layer(NodeServices.layer)("t3 update checks the database before switching", (
       Effect.provideService(HostProcess.Architecture, "x64"),
       Effect.provideService(HostProcess.Environment, {
         PATH: "",
-        T3CODE_RELEASE_BASE_URL: "https://releases.example.com/t3code",
+        ORBICIENT_RELEASE_BASE_URL: "https://releases.example.com/t3code",
       }),
     ),
   );

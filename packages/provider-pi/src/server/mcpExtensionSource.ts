@@ -4,10 +4,10 @@ import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@orbicient/provider-core/serv
 
 export const PI_T3_MCP_EXTENSION_FILENAME = "pi-t3-mcp-extension.ts";
 
-export const T3_MCP_URL_ENV = "T3_MCP_URL";
-export const T3_MCP_BEARER_ENV = "T3_MCP_BEARER_TOKEN";
-export const T3_PI_RUNTIME_MODE_ENV = "T3_PI_RUNTIME_MODE";
-export const T3_PI_MCP_EXTENSION_PATH_ENV = "T3_PI_MCP_EXTENSION_PATH";
+export const T3_MCP_URL_ENV = "ORBICIENT_MCP_URL";
+export const T3_MCP_BEARER_ENV = "ORBICIENT_MCP_BEARER_TOKEN";
+export const T3_PI_RUNTIME_MODE_ENV = "ORBICIENT_PI_RUNTIME_MODE";
+export const T3_PI_MCP_EXTENSION_PATH_ENV = "ORBICIENT_PI_MCP_EXTENSION_PATH";
 export const PI_T3_SERVICE_TIER_COMMAND = "t3-service-tier";
 
 // These tools trigger file-change approvals, bypassed by Auto-accept edits.
@@ -419,7 +419,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
   if (endpoint === undefined || token === undefined) {
     pi.on("session_start", async (_event, ctx) => {
       ctx.ui.notify(
-        "t3-code MCP unavailable: T3_MCP_URL or T3_MCP_BEARER_TOKEN is missing.",
+        "t3-code MCP unavailable: ORBICIENT_MCP_URL or ORBICIENT_MCP_BEARER_TOKEN is missing.",
         "warning",
       );
     });

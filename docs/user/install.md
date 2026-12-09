@@ -39,21 +39,21 @@ Open **Settings → Providers** (web or desktop), select the environment, and en
 If a working CLI times out during T3 Code's readiness check, increase its probe deadline (in milliseconds) in the server's environment (or systemd override / `service.env`) and restart:
 
 ```bash
-T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
+ORBICIENT_CODEX_PROBE_TIMEOUT_MS=60000 ORBICIENT_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
 ```
 
-| Provider     | Environment variable                   |
-| ------------ | -------------------------------------- |
-| Codex        | `T3CODE_CODEX_PROBE_TIMEOUT_MS`        |
-| Claude       | `T3CODE_CLAUDE_PROBE_TIMEOUT_MS`       |
-| Grok Build   | `T3CODE_CURSOR_PROBE_TIMEOUT_MS`       |
-| Antigravity  | `T3CODE_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
-| Kiro         | `T3CODE_KIRO_PROBE_TIMEOUT_MS`         |
-| fx           | `T3CODE_FX_PROBE_TIMEOUT_MS`           |
-| Pi           | `T3CODE_PI_PROBE_TIMEOUT_MS`           |
-| Muse Code    | `T3CODE_MUSE_PROBE_TIMEOUT_MS`         |
-| OpenCode     | `T3CODE_OPENCODE_PROBE_TIMEOUT_MS`     |
-| ACP Registry | `T3CODE_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
+| Provider     | Environment variable                      |
+| ------------ | ----------------------------------------- |
+| Codex        | `ORBICIENT_CODEX_PROBE_TIMEOUT_MS`        |
+| Claude       | `ORBICIENT_CLAUDE_PROBE_TIMEOUT_MS`       |
+| Grok Build   | `ORBICIENT_CURSOR_PROBE_TIMEOUT_MS`       |
+| Antigravity  | `ORBICIENT_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
+| Kiro         | `ORBICIENT_KIRO_PROBE_TIMEOUT_MS`         |
+| fx           | `ORBICIENT_FX_PROBE_TIMEOUT_MS`           |
+| Pi           | `ORBICIENT_PI_PROBE_TIMEOUT_MS`           |
+| Muse Code    | `ORBICIENT_MUSE_PROBE_TIMEOUT_MS`         |
+| OpenCode     | `ORBICIENT_OPENCODE_PROBE_TIMEOUT_MS`     |
+| ACP Registry | `ORBICIENT_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
 
 ## Next steps
 

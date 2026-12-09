@@ -546,7 +546,7 @@ if ! t3_runtime_ready; then
     exit 1
   fi
   if [ -z "$T3_RELEASE_BASE_URL" ]; then
-    printf 'Remote host has no t3 %s, and no release source is set to download it from. Install t3 %s on it, or set T3CODE_RELEASE_BASE_URL where the connection starts.\\n' "$T3_ARCHIVE_VERSION" "$T3_ARCHIVE_VERSION" >&2
+    printf 'Remote host has no t3 %s, and no release source is set to download it from. Install t3 %s on it, or set ORBICIENT_RELEASE_BASE_URL where the connection starts.\\n' "$T3_ARCHIVE_VERSION" "$T3_ARCHIVE_VERSION" >&2
     exit 1
   fi
   T3_STAGING="$(mktemp -d "$HOME/.orbicient/runtime/versions/.staging-XXXXXX")"
@@ -1035,7 +1035,7 @@ if [ -z "$REMOTE_PORT" ]; then
   # earlier launch can still hold the old log open and keep writing to it.
   rm -f "$LOG_FILE"
   (umask 077 && : >"$LOG_FILE")
-  nohup env T3CODE_NO_BROWSER=1 "$RUNNER_FILE" serve --host 127.0.0.1 --port "$REMOTE_PORT" --base-dir "$DEFAULT_SERVER_HOME" >>"$LOG_FILE" 2>&1 < /dev/null &
+  nohup env ORBICIENT_NO_BROWSER=1 "$RUNNER_FILE" serve --host 127.0.0.1 --port "$REMOTE_PORT" --base-dir "$DEFAULT_SERVER_HOME" >>"$LOG_FILE" 2>&1 < /dev/null &
   REMOTE_PID="$!"
   printf '%s\\n' "$REMOTE_PID" >"$PID_FILE"
   printf '%s\\n' "$REMOTE_PORT" >"$PORT_FILE"

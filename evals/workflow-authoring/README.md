@@ -17,7 +17,7 @@ pnpm workflow-authoring --out runs/baseline
 pnpm workflow-authoring --out runs/shorter --skill /path/to/variant.md --baseline runs/baseline/results.ndjson
 ```
 
-- Models: `OPENAI_API_KEY` in the repo root `.env` pays for them through the OpenAI Responses API. `T3CODE_EVAL_OPENAI_URL` (optional) sends those calls to another Responses API endpoint instead of `https://api.openai.com/v1`. Default models:
+- Models: `OPENAI_API_KEY` in the repo root `.env` pays for them through the OpenAI Responses API. `ORBICIENT_EVAL_OPENAI_URL` (optional) sends those calls to another Responses API endpoint instead of `https://api.openai.com/v1`. Default models:
   `gpt-6.1-terra` and `gpt-6-luna`. Pass `--model` once per model to change them.
 - Flags: `--skill <file>` (a variant of the skill), `--case <id>` (repeatable), `--samples <n>`
   (default 3), `--reasoning <level>` (default `low`), `--baseline <results.ndjson>`.

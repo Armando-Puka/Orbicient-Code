@@ -1,7 +1,7 @@
 import { compareSemverVersions } from "./semver.ts";
 
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
-export const CLI_RELEASE_BASE_URL_ENV = "T3CODE_RELEASE_BASE_URL";
+export const CLI_RELEASE_BASE_URL_ENV = "ORBICIENT_RELEASE_BASE_URL";
 
 /** There are no published releases to fall back on, so a download needs an address set on purpose. */
 export const NO_RELEASE_SOURCE_MESSAGE = `No release source is set. Set ${CLI_RELEASE_BASE_URL_ENV} to a release download address, or configure an update mirror.`;
