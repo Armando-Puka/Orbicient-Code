@@ -691,13 +691,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason:
       "a made-up environment address shown only in screenshot builds (EXPO_PUBLIC_SHOWCASE=1); nothing connects to it",
   },
-  {
-    path: "apps/web/src/components/onboarding/FirstRunGate.tsx",
-    category: "t3-fetch",
-    pattern:
-      /^\s*\/\/ The server's sole cwd-bootstrap project\/thread still counts as fresh so npx t3 /,
-    reason: "a comment about first-run onboarding",
-  },
   ...[
     "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditor.podspec",
     "apps/mobile/modules/t3-highlights/T3HighlightsNative.podspec",

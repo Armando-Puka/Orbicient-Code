@@ -39,15 +39,29 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
     return bin;
   });
 
+  it.effect("never suggests a command that names an npm package", () =>
+    Effect.gen(function* () {
+      for (const entry of [
+        "/home/theo/.npm/_npx/abc/node_modules/orbicient/dist/bin.mjs",
+        "/home/theo/.local/share/pnpm/dlx/abc/node_modules/orbicient/dist/bin.mjs",
+        "/home/theo/.bun/install/cache/orbicient/dist/bin.mjs",
+      ]) {
+        const command = yield* rootCommand({ node: "/usr/bin/node", entry });
+        expect(command).not.toMatch(/\b(?:npx|npm|pnpm|bunx)\b/);
+        expect(command).toBe("sudo orbicient browser setup");
+      }
+    }),
+  );
+
   it.effect("keeps a user-installed Node reachable when the command runs under sudo", () =>
     Effect.gen(function* () {
       const npx = "/home/theo/.npm/_npx/abc/node_modules/orbicient/dist/bin.mjs";
       expect(yield* rootCommand({ node: "/usr/bin/node", entry: npx })).toBe(
-        "sudo npx orbicient browser setup",
+        "sudo orbicient browser setup",
       );
       expect(
         yield* rootCommand({ node: "/home/theo/.nvm/versions/node/v24/bin/node", entry: npx }),
-      ).toBe('sudo env "PATH=$PATH" npx orbicient browser setup');
+      ).toBe('sudo env "PATH=$PATH" orbicient browser setup');
       expect(
         yield* rootCommand({
           node: "/home/theo/.local/node/bin/node",
