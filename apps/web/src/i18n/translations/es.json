@@ -5897,59 +5897,6 @@
     ["port"],
     " se ejecuta en otro equipo y el reenvío de puertos no está disponible para él ahora."
   ],
-  "fe1dd442722d35a9": "No se pudo leer el estado del vínculo con T3 Connect.",
-  "ff1dd4ea3170126c": "No se pudo comprobar la disponibilidad del cliente del relay.",
-  "a70625f38285bc8f": [
-    "T3 Code no puede instalar automáticamente el cliente del relay en ",
-    ["platform"],
-    "-",
-    ["arch"],
-    "."
-  ],
-  "d65253205c9f4a93": "No se pudo confirmar la instalación del cliente del relay.",
-  "4a5bb477d80642f2": "Se canceló la instalación del cliente del relay.",
-  "a5f4d16e788288fe": "No se pudo instalar el cliente del relay.",
-  "ec010ae84682fb57": "La instalación del cliente del relay terminó sin un estado final.",
-  "c13f974f7fad12e5": "El cliente del relay sigue sin estar disponible tras la instalación.",
-  "070330891adff2ed": [["message"], ": ", ["detail"]],
-  "702ff6b513e4f343": "El relay devolvió credenciales de otro entorno.",
-  "5cf4c79bd08492bb": "El relay devolvió credenciales de otro proveedor de endpoint.",
-  "30a9390efc0600cb": "No se pudo acceder al entorno.",
-  "81f6e90eef5f263d": ["No se pudo llegar al entorno: ", ["detail"]],
-  "6c350cb3d31f0b1f": "No se pudo leer el estado del vínculo del entorno con la nube.",
-  "e7ed649228ac3e85": [
-    "No se pudo leer el estado del vínculo del entorno con la nube: ",
-    ["detail"]
-  ],
-  "f99a177868fc0817": "No se pudo comprobar T3 Connect.",
-  "06a651fec1e45057": ["No se pudo comprobar T3 Connect: ", ["detail"]],
-  "b2c710b504122c28": "No se pudieron actualizar las preferencias de nube del entorno.",
-  "8a14edbbeff4ced8": [
-    "No se pudieron actualizar las preferencias de nube del entorno: ",
-    ["detail"]
-  ],
-  "fdbd1c065b321168": "No se pudo desvincular el entorno de la nube.",
-  "c95c7a4b64686703": ["No se pudo desvincular el entorno de la nube: ", ["detail"]],
-  "df6ab8940d546eec": "Desconectado localmente, pero T3 Connect no confirmó que eliminó este entorno",
-  "49976d69bc531856": [["name"], " no está configurado."],
-  "8644905e6409f91f": ["Falló ", ["url"]],
-  "f8df23da823ee450": "No se pudo obtener la prueba de vinculación del entorno.",
-  "0bb9f236205a2fd7": ["No se pudo obtener la prueba de vinculación del entorno: ", ["detail"]],
-  "e2899c8054fbb173": "No se pudo configurar el acceso del entorno al relay.",
-  "c378c8beacc25fb8": ["No se pudo configurar el acceso del entorno al relay: ", ["detail"]],
-  "e8ff40bafb2c5f3f": "Se agotó el tiempo de espera de T3 Connect. Vuelve a intentarlo.",
-  "a5caf3bdb8b7f889": "No se pudo acceder a T3 Connect. Comprueba tu red.",
-  "f8dffda1d3226be0": "T3 Connect no está disponible. Vuelve a intentarlo.",
-  "23b3f2a1a09d7f81": "No se pudo actualizar el acceso a T3 Connect.",
-  "385a9f8ad88f5675": [["message"], " ID de traza: ", ["traceId"]],
-  "ebd5f3f3d85b74f5": "No se pudo actualizar T3 Connect",
-  "2ca15ba9ec14d00b": "Copiar ID de traza",
-  "a5f88f29cfa6eec8": "Elige primero un entorno.",
-  "1bd57949b37ef271": "Esta conexión necesita permiso para ver y gestionar los ajustes de T3 Connect.",
-  "5bc460c4c96a778f": "Espera hasta que se puedan leer los ajustes actuales de T3 Connect.",
-  "835eef455a42162d": "Desconectado aquí, pero T3 Connect aún lo muestra. Quítalo en Cuenta.",
-  "05b23bfec4b2894d": "Inicia sesión en T3 Connect antes de activar esto.",
-  "36d30c17a8318d98": "Esta conexión necesita permiso para configurar el relé antes de configurar T3 Connect.",
   "4dab407e4b5bb516": "Elige una carpeta en la otra máquina.",
   "36ece9a6a959f73c": "No se pudo iniciar la clonación.",
   "26ae99e654c28a70": "Esta máquina",
@@ -11053,230 +11000,6 @@
   "fdf333d770d205eb": "No se pudo bifurcar esta respuesta.",
   "9c6f5ea8d239c0b5": "Se creó la bifurcación, pero los datos de su hilo no llegaron a este cliente. Vuelve a conectar y prueba a abrirla desde la barra lateral.",
   "073385b60f0e5c2c": "Los límites de uso no están disponibles para este proveedor",
-  "789f6d23627d33da": "Ajustes de T3 Connect",
-  "095fd3460c161958": "Ya no está en tu cuenta de T3 Connect.",
-  "fba00de8e861f8c1": "Ajustes de T3 Connect",
-  "9bcc27e193d36027": [
-    "¿Quitar ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " de este dispositivo?"
-  ],
-  "e4881cc289fa945c": "Esto olvida aquí su emparejamiento, sus credenciales y sus hilos en caché.",
-  "eb464eca3db75e1b": [
-    "Sigue en tu cuenta de T3 Connect y conserva su plaza de host. Dalo de baja en",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " para liberarla."
-  ],
-  "2addce828118b02b": [
-    "Esto no cambia tu cuenta de T3 Connect. Para darlo de baja allí, usa",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "."
-  ],
-  "3bd17825c03a079e": "Quitar de este dispositivo",
-  "16a86ee8ddca9ea4": [
-    "Vincula una cuenta de pago de T3 Chat para tener más túneles de T3 Connect: hasta ",
-    ["pro"],
-    " con Pro y ",
-    ["premier"],
-    " con Premier."
-  ],
-  "b585750ca136f35d": "No vinculado",
-  "9a17753b519411c1": "Confirmas el vínculo en t3.chat.",
-  "1cfb37b6d2f91c9e": "Desvinculando…",
-  "924e0352121dc0b3": "Desvincular",
-  "e544353b2d8a5979": "Abriendo…",
-  "7a4db055ee56bc24": "Vincular T3 Chat",
-  "047c980f665d118c": [
-    "Premier · hasta ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " túneles"
-  ],
-  "4b8588ed7561704f": [
-    "Pro · hasta ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " túneles.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Mejora en T3 Chat"
-    },
-    " ",
-    "a Premier para tener ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "."
-  ],
-  "b50f44cd6c5c9bfa": [
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Mejora en T3 Chat"
-    },
-    " ",
-    "para tener más túneles"
-  ],
-  "c62b030942233a2e": "No se pudo cargar el vínculo con T3 Chat",
-  "2b1386a3500f4e07": "Este servidor de T3 Connect no permite vincular T3 Chat.",
-  "ac298836b1483a1a": [
-    "Confirma en",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "t3.chat"
-    },
-    " y selecciona Actualizar."
-  ],
-  "cf09d31e268af127": "Reintentar T3 Connect",
-  "6fa695d3a822bb9e": "Iniciar sesión en T3 Connect",
-  "e6c774f715d65012": "Fecha de vinculación no disponible",
-  "94faa9bf76c95da8": ["Vinculado el ", ["date"]],
-  "d72c13c30407b66f": "Túnel gestionado",
-  "e05efae41456075d": "Solo publicación de actividad",
-  "0f5ad7a7eada5770": ["Confirmar la baja de ", ["environment"]],
-  "531e92cd18322177": "Dando de baja…",
-  "69ab232e17f6e4b2": "Dar de baja",
-  "5edb5dd2581f34f0": "Servidor dado de baja",
-  "e9942aa9c39c7e16": "Se revocó el acceso a T3 Connect y ahora hay una plaza de host disponible.",
-  "899d14ca4313cbfc": "No se pudo dar de baja el servidor.",
-  "c99e8d1021a90ea8": "No se pudo dar de baja el servidor",
-  "e8205a3b0f0edb04": "Entornos registrados en tu cuenta. Las conexiones de este dispositivo se gestionan en Ajustes.",
-  "1ff145de35f3d3d2": "Dar de baja",
-  "f46ef5a6005bb954": "Dar de baja el servidor",
-  "1e7a0f55656d5f9e": [
-    "«",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "» se quitará de esta cuenta."
-  ],
-  "f5dfd8cd69fc27fd": "Se revocará el acceso a T3 Connect, se quitará cualquier túnel gestionado y quedará disponible una plaza de host. Las conexiones locales de tus dispositivos no cambian.",
-  "7364ee75aca1673d": "Mejora en T3 Chat",
-  "aba7671e39196e96": "No se pudieron cargar los entornos de T3 Connect",
-  "6e9c36110fff2893": "Cargando entornos…",
-  "9a436356fa2081b5": "No hay entornos de T3 Connect",
-  "a781423e2493c002": "Vincula un entorno desde sus ajustes locales para que esté disponible a través de T3 Connect.",
-  "48beca36dbecf6fa": "No se pudo iniciar la vinculación",
-  "242daa80a976a113": "No se pudo desvincular T3 Chat",
-  "afae21a9147c094f": "Ruta de T3 Connect añadida",
-  "3012aa4f77a3c1cb": "Entorno añadido",
-  "156c6b6e6375a621": [
-    ["environment"],
-    " recurre a T3 Connect cuando no se puede acceder a sus otras rutas."
-  ],
-  "a6a6f858f8f062a2": ["Conectando con ", ["environment"], " a través de T3 Connect."],
-  "a66adbf37d8ff53b": "No se pudo conectar el entorno de T3 Connect.",
-  "2b8428279389cdb2": "No se pudo conectar el entorno",
-  "a96f5ab812199261": "Parece que no tienes conexión.",
-  "8085d385a04ac120": "Guardado sin T3 Connect",
-  "3f8d665962f5a2a4": "No añadido",
-  "129078f5268de503": "Relay en línea",
-  "05ef30f104d234b1": "Relay sin conexión",
-  "d0ffdce542456c62": "Comprobando el estado del relay…",
-  "0ed43d49be8a8631": "Estado del relay no disponible",
-  "2972f2817ea47c52": "Conectando…",
-  "8ac7383058617d75": "Disponible",
-  "4e2581faaf504db5": "Comprobando el estado del relay",
-  "26f1c8878ff5e122": "Añadiendo…",
-  "b7839c9072cf0aa7": "Añadir ruta",
-  "b807c0ec8ad11835": "Añadir",
-  "c246e33dafd359cc": "Añadir",
-  "6e9c8c936d00accd": "Solicitud de autorización",
-  "574d77de110f6229": "Este enlace de conexión está incompleto",
-  "44a4ac4b96c80f53": "Al enlace le falta su solicitud de autorización. Vuelve a ejecutar `t3 connect` en tu terminal y abre la URL que se acaba de imprimir.",
-  "07f8d431b51259fc": "Autorización del navegador",
-  "4875506ed308b0d1": "Conectando tu terminal",
-  "1bde34f41322fad2": "Redirigiendo para autorizar T3 Connect para tu CLI…",
-  "b46b0a7d4c171cdd": "Inicia sesión para seguir autorizando T3 Connect para tu CLI.",
-  "6b4bbecf3df324fa": "Reintentar inicio de sesión",
-  "b3a5fbbe45a4bf16": "Publicar",
-  "08f25beb431e8577": "Conectar dispositivos",
-  "b0ad338a0a19ec63": "T3 Connect activado",
-  "550072068803281e": "Este entorno está disponible para tus otros dispositivos a través de T3 Connect.",
-  "383fb443fa6bb964": "Este entorno publica la actividad de los agentes en tus clientes móviles.",
-  "0dfb79192e603a95": "Configurar T3 Connect",
-  "087be4f220cd9c0d": "Activando…",
-  "f60a8d6d329437a6": "Publicar este entorno",
-  "f2b1b2f5a90c10f5": "Haz que este entorno esté disponible para tus otros dispositivos a través de T3 Connect.",
-  "33a5b339776a29de": "Publicar la actividad de los agentes",
-  "61b9f342dda10bd9": "Envía la actividad de este entorno a tus clientes móviles para recibir notificaciones push y Actividades en directo.",
-  "597e777d938cc3f1": "Requerir aprobación para dispositivos nuevos",
-  "24cb12984b89efcc": "Los dispositivos que inician sesión en tu cuenta de T3 Connect esperan hasta que alguien ya conectado aquí los apruebe.",
-  "830c0d59f168e295": "Conecta tus dispositivos entre sí. Publica este entorno y conecta el resto, todo en un mismo lugar.",
-  "caaf2ca5395728f5": "No volver a mostrar",
-  "fb4516dffeebe159": "Terminado",
-  "a4461ecfdea68985": "Aún no hay otros entornos publicados en tu cuenta. Publica uno desde otro dispositivo y aparecerá aquí.",
-  "1a8f76b3aee18b3c": "Comprobando la instalación actual",
-  "eff1b91c43c2b398": "Esperando al instalador",
-  "5e9af86ca862bfd6": "Descargando el cliente del relay",
-  "10380e725279d57a": "Verificando la descarga",
-  "a6d3f13cd3487e36": "Instalando el cliente del relay",
-  "cc1b93a186ef9ecd": "Validando el ejecutable",
-  "3d8d39f959fa89d0": "Activando la instalación",
-  "3b60fb128c3c1e17": "¿Instalar el cliente del relay?",
-  "cf6558acffa20924": "T3 Code está preparando este entorno para un acceso seguro a través de T3 Connect.",
-  "c9916e8ceda11dc2": "T3 Code necesita el cliente del relay para que este entorno esté disponible a través de T3 Connect.",
-  "6ea64dac7a097177": [["step"], " de ", ["total"]],
-  "8ad71d41ce8a808e": "Progreso de instalación del cliente del relay",
-  "2eadb8e0944eeee6": "Mantén T3 Code abierto mientras se instala el cliente del relay.",
-  "0932e0330e2f409d": "Cliente del relay gestionado",
-  "09e245b0d699fee4": [
-    "T3 Code descargará e instalará la versión",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " en local."
-  ],
-  "f042fc0f38af7e57": "Descargar e instalar",
-  "07aba5247a9f1d38": [
-    "Vincula T3 Chat Pro para tener hasta ",
-    ["pro"],
-    " túneles, o Premier para hasta ",
-    ["premier"],
-    "."
-  ],
-  "7904c3b668421c07": [
-    "Mejora a T3 Chat Pro para tener hasta ",
-    ["pro"],
-    " túneles, o a Premier para hasta ",
-    ["premier"],
-    "."
-  ],
-  "7fec460e56c58317": ["Mejora a T3 Chat Premier para tener hasta ", ["premier"], " túneles."],
-  "72ed38b42795f9db": [["used"], " de ", ["limit"], " túneles en uso"],
-  "40dbbd6107c419b3": "Túneles de T3 Connect en uso",
-  "be7772d0ebb06b2d": "Cámbiate a Tailscale o consigue más túneles vinculando tu suscripción de T3 Chat (¡lo sentimos!)",
-  "a774184c3c531c9b": "Cámbiate a Tailscale o consigue más túneles mejorando tu suscripción de T3 Chat (¡lo sentimos!)",
-  "a9a310f1ecb28055": "Cámbiate a Tailscale o da de baja un entorno que ya no uses (¡lo sentimos!)",
-  "2e8204f5adb9ab51": "Vincular T3 Chat",
-  "15d0b952ce2b6cf7": "Gestionar túneles",
-  "2851d4a61427a90d": "Te has quedado sin túneles (nos cuestan dinero).",
-  "923433741e1c10a2": "Conectado",
-  "55deb73d09aefc3a": "Esperando aprobación…",
-  "54749e4dbf685fcb": "Reconectando…",
   "98d972592024c01a": "No se pudo abrir el enlace",
   "66c2203e8ec53f5e": "No se pudo añadir el backend",
   "54012076139dd46f": "No se pudo añadir el backend.",
@@ -14647,6 +14370,8 @@
   "21dd63edce4ce9e5": [["host"], " está listo mediante un túnel gestionado por SSH."],
   "1ccb63be368ad475": [["environment"], " tiene ahora otra forma de conectarse."],
   "51b74d20061e5f02": "CÓDIGO",
+  "26f1c8878ff5e122": "Añadiendo…",
+  "b7839c9072cf0aa7": "Añadir ruta",
   "151bdbc3fd1566aa": "Añadir entorno",
   "f4a7346fa861118f": "Busca hosts o escribe devbox",
   "c1870c996d00a8f9": ["Añadir una ruta a ", ["environment"]],
@@ -14836,6 +14561,7 @@
   "c3634a39f8c033a6": "Revocar",
   "09ba343962484e0f": "Endpoint que usan el código QR y la URL de emparejamiento",
   "dd89d1ad1667ec1e": ["Conectado durante ", ["duration"]],
+  "923433741e1c10a2": "Conectado",
   "4c036a30f07c7caf": ["Última conexión a las ", ["time"]],
   "3590f38baae16865": "Aún no se ha conectado.",
   "3d9febf0b185622d": "Ámbitos del cliente",
@@ -14857,6 +14583,7 @@
   "c70997735272aa6c": "Copia el token y empareja desde otro cliente usando el host accesible de este backend.",
   "13488d9b83ff07dc": "Compartir",
   "be77eeb30301c795": "Copiar código",
+  "fb4516dffeebe159": "Terminado",
   "5adbfd44f824ee4e": "Acceder a esta máquina mediante",
   "8da0cf9e4d783da6": "Copiar solo el código",
   "ee9a4237b04b3cf5": "No hay QR para este endpoint. Otro dispositivo que escanee un enlace de loopback se conectaría a sí mismo; copia la URL para usarla en esta máquina.",
@@ -15207,7 +14934,6 @@
   "988aa861f1b7241d": "Más información",
   "23f769dd2971059d": "Reintentar ahora",
   "0d67a123a8dd869d": "Copiar diagnóstico",
-  "6d8afa770f773281": "Añadir ruta directa",
   "cc02b788b6488cf4": "Activa el acceso a la red para detectar Tailscale.",
   "0c2a66276421595f": "Inicia Tailscale para configurar el acceso HTTPS mediante MagicDNS.",
   "7435b85fbb6eabfe": ["Descargando la actualización ", ["version"]],
@@ -15495,6 +15221,7 @@
   "b29f24537a1881ef": "Orígenes de dispositivos",
   "9c72ac25f8113732": "Disponible",
   "9cc5b1693651040e": "No disponible",
+  "3f8d665962f5a2a4": "No añadido",
   "e8f6b55327ac71ed": [["source"], ": ", ["platform"], " disponible"],
   "2644167696e563e0": [["source"], ": ", ["platform"], " no disponible"],
   "28ae40441a7b3ab3": [["platform"], " disponible en algunos"],
@@ -15510,6 +15237,7 @@
   "a87be252d4ce5239": "Agente",
   "ac786bcaa3edca41": "Proceso",
   "a8f05727e4d69325": "ID de traza copiado",
+  "2ca15ba9ec14d00b": "Copiar ID de traza",
   "2cf70b56d2730517": "Copiar ID de traza completo",
   "9af1bc483925f286": ["Contraer ", ["name"]],
   "5ea671b718c8311f": ["Expandir ", ["name"]],
@@ -15765,11 +15493,6 @@
       }
     ]
   ],
-  "63227b6956602b1e": [
-    ["label"],
-    ", en tu cuenta de T3 Connect, no añadida a esta app. ",
-    ["status"]
-  ],
   "386326d53cb75a3d": [["status"], ". Vínculos desconocidos"],
   "c2879fcb4586a015": ["Vincular ", ["label"], " con otra máquina"],
   "707b6166d96ab097": "Suelta sobre una máquina para vincular",
@@ -15827,6 +15550,8 @@
     ]
   ],
   "61f6d6b3d5470ca7": "Desactivado",
+  "2972f2817ea47c52": "Conectando…",
+  "54749e4dbf685fcb": "Reconectando…",
   "f72516a40690ca9b": "Cargando vínculos…",
   "d3f32dede5097df3": "No se pudieron cargar los vínculos",
   "f35cf967407cad8c": "Entornos vinculados está desactivado",
@@ -15929,7 +15654,6 @@
       }
     ]
   ],
-  "440885a7fd44b6c8": ["Añade ", ["label"], " a esta app para conectarte."],
   "6ee680ce140df035": "Conocida solo por un vínculo",
   "f9e672cf5df2d078": "No conectada, así que sus vínculos no se muestran.",
   "a5a81207a4c4b080": [
@@ -18265,6 +17989,7 @@
   "4411516c61edff34": "Terminar más tarde",
   "9d6000103f37b142": "Actualizar asistente",
   "acd359d081f9b33f": "Instalar asistente",
+  "087be4f220cd9c0d": "Activando…",
   "cb1660ea32c16e1b": "Trabajando…",
   "ce52da61e7bb0e7f": "Actualizar extensión",
   "1a0d358aa1047145": "Instalar extensión",

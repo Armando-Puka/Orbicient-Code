@@ -9,12 +9,7 @@ import * as PrimaryEnvironmentHttpLayer from "../environments/primary/httpLayer"
 
 import * as Dpop from "../connection/dpop";
 import * as ManagedRelayLayer from "../cloud/managedRelayLayer";
-import { resolveCloudPublicConfig } from "../cloud/publicConfig";
 import * as ClientTracer from "../observability/clientTracer";
-
-function configuredRelayUrl(): string {
-  return resolveCloudPublicConfig().relayUrl ?? "http://relay.invalid";
-}
 
 const layerHttpClient = layerRemoteHttpClient((input, init) => globalThis.fetch(input, init));
 
@@ -53,12 +48,13 @@ const layerRuntime = Layer.mergeAll(
   Dpop.layerSigner,
   Socket.layerWebSocketConstructorGlobal,
   ClientTracer.layer,
-  ManagedRelayLayer.layer(configuredRelayUrl()).pipe(
+  // The client runtime still requires a relay client until its relay code goes; nothing calls it.
+  ManagedRelayLayer.layer("http://relay.invalid").pipe(
     Layer.provide(Layer.mergeAll(layerHttpClient, Dpop.layer, Dpop.layerSigner)),
   ),
 );
 
-export const runtime: ManagedRuntime.ManagedRuntime<
+const runtime: ManagedRuntime.ManagedRuntime<
   Layer.Success<RuntimeLayerSource>,
   Layer.Error<RuntimeLayerSource>
 > = ManagedRuntime.make(layerRuntime);
