@@ -470,7 +470,7 @@ export function isLearned(route: ConnectionRoute): boolean {
   return profile?._tag === "BearerConnectionProfile" && profile.learned === true;
 }
 
-export function isRelayLearnedRoute(route: ConnectionRoute): boolean {
+function isRelayLearnedRoute(route: ConnectionRoute): boolean {
   const profile = Option.getOrNull(route.profile);
   return (
     profile?._tag === "BearerConnectionProfile" &&
