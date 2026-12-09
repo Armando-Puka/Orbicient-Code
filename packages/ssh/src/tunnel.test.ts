@@ -440,6 +440,13 @@ describe("ssh tunnel scripts", () => {
     },
   );
 
+  it("downloads the orbicient release archive", () => {
+    assert.include(
+      SshTunnel.buildRemoteT3RunnerScript(ARCHIVE),
+      'T3_ARCHIVE="orbicient-$T3_ARCHIVE_VERSION-$T3_PLATFORM_KEY.tar.gz"',
+    );
+  });
+
   it("never runs a host t3, even at the same version", () => {
     const result = runRunnerWithHostCommand("t3", `t3 v${ARCHIVE.archiveVersion}`, 0);
     assert.notEqual(result.status, 0);

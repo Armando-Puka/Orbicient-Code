@@ -9,7 +9,12 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { awaitCliNotarization, signMacArchiveContents } from "./build-cli-archive.ts";
+import {
+  awaitCliNotarization,
+  cliArchiveStem,
+  crossBuiltExecutableName,
+  signMacArchiveContents,
+} from "./build-cli-archive.ts";
 
 const signedEnv = {
   ORBICIENT_CLI_MAC_SIGN_IDENTITY: "Developer ID Application: Test (TEAM)",
@@ -217,4 +222,14 @@ it.layer(NodeServices.layer)("build-cli-archive notarization", (it) => {
       assert.isTrue(notarySubcommands(stub.calls)[0]?.includes("--wait"));
     }).pipe(Effect.scoped),
   );
+});
+
+it("names a cross-built executable the way the server build writes it", () => {
+  assert.equal(crossBuiltExecutableName("mac", "x64"), "orbicient-darwin-x64");
+  assert.equal(crossBuiltExecutableName("linux", "arm64"), "orbicient-linux-arm64");
+  assert.equal(crossBuiltExecutableName("win", "x64"), "orbicient-win-x64.exe");
+});
+
+it("names the release archive after orbicient", () => {
+  assert.equal(cliArchiveStem("1.2.3", "linux", "x64"), "orbicient-1.2.3-linux-x64");
 });

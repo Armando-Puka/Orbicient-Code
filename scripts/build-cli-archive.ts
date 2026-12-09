@@ -96,7 +96,12 @@ export function cliArchivePlatformKey(platform: BuildPlatform, arch: BuildArch):
 }
 
 export function cliArchiveStem(version: string, platform: BuildPlatform, arch: BuildArch): string {
-  return `t3-${version}-${cliArchivePlatformKey(platform, arch)}`;
+  return `orbicient-${version}-${cliArchivePlatformKey(platform, arch)}`;
+}
+
+/** The file the server build writes when it cross-builds the executable for another target. */
+export function crossBuiltExecutableName(platform: BuildPlatform, arch: BuildArch): string {
+  return `orbicient-${platform === "mac" ? "darwin" : platform}-${arch}${platform === "win" ? ".exe" : ""}`;
 }
 
 export function cliArchiveFileName(version: string, platform: BuildPlatform, arch: BuildArch) {
@@ -602,7 +607,7 @@ const buildCliArchive = Effect.fn("buildCliArchive")(function* (input: {
   const targetExecutable = path.join(
     serverDir,
     "dist-exe",
-    `t3-${targetKey}${input.platform === "win" ? ".exe" : ""}`,
+    crossBuiltExecutableName(input.platform, input.arch),
   );
   // The unsuffixed executable is valid only for the host platform and architecture.
   const hostPlatform = yield* HostProcess.Platform;

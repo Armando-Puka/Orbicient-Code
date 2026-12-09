@@ -1720,9 +1720,9 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
   it("parses Windows bsdtar member listings with CRLF line endings", () => {
     assert.deepStrictEqual(
       parseWslRuntimeArchiveMembers(
-        "./t3-1.2.3-linux-x64/orbicient\r\nt3-1.2.3-linux-x64/client/\r\n",
+        "./orbicient-1.2.3-linux-x64/orbicient\r\norbicient-1.2.3-linux-x64/client/\r\n",
       ),
-      ["t3-1.2.3-linux-x64/orbicient", "t3-1.2.3-linux-x64/client"],
+      ["orbicient-1.2.3-linux-x64/orbicient", "orbicient-1.2.3-linux-x64/client"],
     );
   });
 
@@ -1734,7 +1734,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-wsl-runtime-stage-" });
         const sourceArchivePath = yield* makeLinuxCliArchiveFixture({
           root,
-          stem: "t3-1.2.3-linux-x64",
+          stem: "orbicient-1.2.3-linux-x64",
         });
         const stageAppDir = path.join(root, "app");
         const archivePath = path.join(stageAppDir, WSL_RUNTIME_ARCHIVE_EXTRA_RESOURCE.from);
@@ -1925,3 +1925,7 @@ it.effect.skipIf(!symlinksSupported)("preserves relative links when replacing di
     assert.equal(yield* fs.readFileString(path.join(output, app, "Current")), "rebuilt-app");
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
+
+it("names the WSL runtime archive after orbicient", () => {
+  assert.equal(wslRuntimeArchiveStem("1.2.3", "x64"), "orbicient-1.2.3-linux-x64");
+});
