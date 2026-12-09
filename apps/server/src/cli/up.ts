@@ -349,7 +349,7 @@ export const upCommand = Command.make("up", {
     { command: "t3 up", description: "Choose remote access." },
     { command: "t3 up --lan", description: "Allow LAN access with pairing codes." },
     { command: "t3 up --no-lan", description: "Stop LAN access." },
-    { command: "t3 up --yes", description: "Take the defaults with no questions." },
+    { command: "t3 up --yes", description: "Keep the access settings and ask nothing." },
     { command: "t3 status --json", description: "Read the settings from a script." },
   ]),
   Command.withHandler((flags) => runUpCommand(flags, setUp(flags))),
