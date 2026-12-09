@@ -73,8 +73,14 @@ export type AuthEnvironmentScope = typeof AuthEnvironmentScope.Type;
 export const AuthEnvironmentScopes = Schema.Array(AuthEnvironmentScope);
 export type AuthEnvironmentScopes = typeof AuthEnvironmentScopes.Type;
 
+const retiredScopes = new Set<AuthEnvironmentScope>([
+  AuthReviewWriteScope,
+  AuthRelayReadScope,
+  AuthRelayWriteScope,
+  AuthRelayConfigureScope,
+]);
 export const AuthGrantScope = Schema.Literals(
-  AuthEnvironmentScope.literals.filter((scope) => scope !== AuthReviewWriteScope),
+  AuthEnvironmentScope.literals.filter((scope) => !retiredScopes.has(scope)),
 );
 export type AuthGrantScope = typeof AuthGrantScope.Type;
 export const AuthGrantScopes = Schema.Array(AuthGrantScope);

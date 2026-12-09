@@ -19,7 +19,9 @@ describe("authorization grants", () => {
   it("decodes relay scopes on existing credentials without granting them to new ones", () => {
     const relayScopes = ["relay:read", "relay:write", "relay:configure"] as const;
     expect(decodeEnvironmentScopes([...relayScopes])).toEqual(relayScopes);
+    const decodeGrantScopes = Schema.decodeUnknownSync(AuthGrantScopes);
     for (const scope of relayScopes) {
+      expect(() => decodeGrantScopes([scope])).toThrow();
       expect(AuthStandardClientScopes).not.toContain(scope);
       expect(AuthAdministrativeClientScopes).not.toContain(scope);
     }
