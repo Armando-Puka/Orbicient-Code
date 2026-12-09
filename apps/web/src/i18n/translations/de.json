@@ -37,7 +37,6 @@
     ["organization"],
     " erlaubt keine Verbindungen von anderen Geräten."
   ],
-  "9f63780fba436eaf": ["Die Richtlinie von ", ["organization"], " erlaubt T3 Connect nicht."],
   "ce3cd163937e0408": ["Die Richtlinie von ", ["organization"], " erlaubt keine Webhook-Aufgaben."],
   "dd955cc248d3f3c2": [
     "Die Richtlinie von ",

@@ -70,6 +70,7 @@ export type ManagedPolicyClient = typeof ManagedPolicyClient.Type;
 const RetiredLimits = {
   telemetry: Schema.optionalKey(Schema.Boolean),
   browserCookieImport: Schema.optionalKey(Schema.Boolean),
+  connect: Schema.optionalKey(Schema.Boolean),
 };
 
 /**
@@ -81,8 +82,6 @@ export const ManagedPolicyLimits = Schema.Struct({
   maxRuntimeMode: Schema.optionalKey(RuntimeMode),
   /** Clients the server accepts. Without `remote`, nothing off this machine can pair. */
   clients: Schema.optionalKey(Schema.NonEmptyArray(ManagedPolicyClient)),
-  /** `false` turns T3 Connect off and unlinks this machine. */
-  connect: Schema.optionalKey(Schema.Boolean),
   webhookTasks: Schema.optionalKey(Schema.Boolean),
   ...RetiredLimits,
   /** `false` turns the preview tunnel off: no client reaches this machine's loopback ports. */
@@ -98,8 +97,6 @@ export type ManagedPolicyLimits = typeof ManagedPolicyLimits.Type;
 export const ManagedPolicySummaryLimits = Schema.Struct({
   maxRuntimeMode: Schema.optionalKey(RuntimeMode),
   clients: Schema.optionalKey(Schema.NonEmptyArray(ManagedPolicyClient)),
-  /** `false` also when `clients` leaves out `remote`, since Connect is remote access. */
-  connect: Schema.optionalKey(Schema.Boolean),
   webhookTasks: Schema.optionalKey(Schema.Boolean),
   previewTunnel: Schema.optionalKey(Schema.Boolean),
   worktreeLayoutCommands: Schema.optionalKey(Schema.Boolean),
@@ -214,7 +211,6 @@ export function clampManagedRuntimeMode(
 
 const CAPABILITY_LABELS = {
   remoteClients: "connecting from other devices",
-  connect: "T3 Connect",
   webhookTasks: "webhook tasks",
   previewTunnel: "opening this machine's local servers on other devices",
   worktreeLayoutCommands: "project worktree layout commands",

@@ -27,7 +27,6 @@
   "ee9ff58cbf4e181d": "此项目的 Claude 设置关闭了自动模式。",
   "4066a6fa46581d96": "Claude 的设置关闭了自动模式。",
   "38a44e5419e8155a": [["organization"], " 的策略不允许其他设备连接。"],
-  "9f63780fba436eaf": [["organization"], " 的策略不允许使用 T3 Connect。"],
   "ce3cd163937e0408": [["organization"], " 的策略不允许使用 webhook 任务。"],
   "dd955cc248d3f3c2": [["organization"], " 的策略不允许在其他设备上打开此机器的本地服务器。"],
   "dd51c3de69b95eeb": [["organization"], " 的策略不允许使用项目的工作树布局命令。"],

@@ -13,6 +13,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import { BUILT_IN_DRIVERS } from "../provider/builtInDrivers.ts";
 import * as ManagedPolicy from "./ManagedPolicy.ts";
+import * as ManagedLimits from "./managedLimits.ts";
 import { disallowedDriverReason, providerHostEnvironment } from "./managedProviders.ts";
 import * as ManagedSettings from "./managedSettings.ts";
 
@@ -145,6 +146,20 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
         driver: ProviderDriverKind.make("codex"),
         enabled: true,
       });
+    }),
+  );
+
+  it.effect("loads a policy that still sets limits.connect, which restricts nothing", () =>
+    Effect.gen(function* () {
+      const policy = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          limits: { connect: false },
+        }),
+      );
+      assert.deepEqual(policy.summary?.limits ?? {}, {});
+      assert.isTrue(ManagedLimits.allowsRemoteClients(policy));
     }),
   );
 

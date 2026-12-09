@@ -37,7 +37,6 @@
     ["organization"],
     " のポリシーでは、他のデバイスからの接続は許可されていません。"
   ],
-  "9f63780fba436eaf": [["organization"], " のポリシーでは、T3 Connect は許可されていません。"],
   "ce3cd163937e0408": [["organization"], " のポリシーでは、Webhook タスクは許可されていません。"],
   "dd955cc248d3f3c2": [
     ["organization"],
