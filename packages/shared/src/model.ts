@@ -281,7 +281,14 @@ export function getProviderOptionStatedValue(
 }
 
 /** The variant choice that sends no variant; distinct from any variant name a provider defines. */
-export const DEFAULT_VARIANT_CHOICE_ID = "t3:default";
+export const DEFAULT_VARIANT_CHOICE_ID = "orbicient:default";
+
+// Model selections older builds stored name the default choice under its T3 id.
+const LEGACY_DEFAULT_VARIANT_CHOICE_ID = "t3:default";
+
+/** Whether a stored variant is the catalog's Default choice, in either spelling; never sent on. */
+export const isDefaultVariantChoice = (value: string | null | undefined): boolean =>
+  value === DEFAULT_VARIANT_CHOICE_ID || value === LEGACY_DEFAULT_VARIANT_CHOICE_ID;
 
 export function getProviderOptionCurrentValue(
   descriptor: ProviderOptionDescriptor | null | undefined,

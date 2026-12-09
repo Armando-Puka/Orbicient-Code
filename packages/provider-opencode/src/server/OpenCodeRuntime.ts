@@ -46,7 +46,7 @@ import { AgentScope } from "@orbicient/shared/AgentScope";
 import { imageMimeTypeFromBytes } from "@orbicient/shared/image";
 import * as HostProcess from "@orbicient/shared/HostProcess";
 import {
-  DEFAULT_VARIANT_CHOICE_ID,
+  isDefaultVariantChoice,
   getModelSelectionStringOptionValue,
 } from "@orbicient/shared/model";
 import { parseSemver } from "@orbicient/shared/semver";
@@ -407,7 +407,7 @@ export function parseOpenCodeModelSlug(
 
 export function openCodeVariant(selection: ModelSelection): string | undefined {
   const variant = getModelSelectionStringOptionValue(selection, "variant");
-  return variant === DEFAULT_VARIANT_CHOICE_ID ? undefined : variant;
+  return isDefaultVariantChoice(variant) ? undefined : variant;
 }
 
 export function openCodeQuestionId(

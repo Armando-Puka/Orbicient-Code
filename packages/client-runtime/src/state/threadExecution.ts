@@ -33,7 +33,7 @@ import {
   derivePendingBackgroundWork,
 } from "@orbicient/shared/orchestrationV2PendingBackgroundWork";
 import {
-  DEFAULT_VARIANT_CHOICE_ID,
+  isDefaultVariantChoice,
   getModelSelectionStringOptionValue,
   getProviderOptionCurrentLabel,
   getProviderOptionStatedValue,
@@ -401,7 +401,7 @@ export function readSelectedEffortValue(
   return (
     ids
       .map((id) => getModelSelectionStringOptionValue(selection, id))
-      .find((value) => value && value !== DEFAULT_VARIANT_CHOICE_ID) ?? null
+      .find((value) => value && !isDefaultVariantChoice(value)) ?? null
   );
 }
 
