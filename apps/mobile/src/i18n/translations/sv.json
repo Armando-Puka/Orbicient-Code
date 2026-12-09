@@ -2818,7 +2818,6 @@
   "95690dfe04bff138": ["Reläet råkade ut för ett internt fel (", ["reason"], ")."],
   "451052f59781a678": "Reläet fick timeout innan begäran var klar (HTTP 504). Försök igen om några minuter. Om det fortsätter att misslyckas, kopiera spårnings-ID:t när du rapporterar det.",
   "cd1b7f7fe4209f60": ["Reläet returnerade en oväntad HTTP ", ["status"], "."],
-  "9aaa21da01497d8d": "Har varit offline ett tag, så dess T3 Connect-tunnel togs bort. Starta T3 Code på den datorn och uppdatera till den senaste versionen för att återansluta.",
   "9516251633488486": "Tidsgränsen nåddes vid utbyte av reläets DPoP-åtkomsttoken.",
   "1860144bdea16f13": "Tidsgränsen nåddes vid listning av reläets miljöer.",
   "0f01679cbd70c2eb": "Tidsgränsen nåddes vid listning av reläets klientenheter.",
@@ -6626,52 +6625,6 @@
     }
   },
   "d3525873a1d4f72a": "Ny flik",
-  "e6c774f715d65012": "Länkdatumet är inte tillgängligt",
-  "94faa9bf76c95da8": ["Länkad ", ["date"]],
-  "d72c13c30407b66f": "Hanterad tunnel",
-  "e05efae41456075d": "Endast aktivitetspublicering",
-  "9c8411f7f834de25": "Avregistrera servern?",
-  "b6156f7ff674672f": [
-    "”",
-    ["environment"],
-    "” tas bort från det här kontot. Åtkomsten till ",
-    ["product"],
-    " återkallas, en eventuell hanterad tunnel tas bort och en värdplats blir ledig. Lokala anslutningar på dina enheter ändras inte."
-  ],
-  "69ab232e17f6e4b2": "Avregistrera",
-  "899d14ca4313cbfc": "Kunde inte avregistrera servern.",
-  "c99e8d1021a90ea8": "Kunde inte avregistrera servern",
-  "6f56ff5d7cff7b06": [["message"], "\n\nSpårnings-id: ", ["traceId"]],
-  "2ca15ba9ec14d00b": "Kopiera spårnings-ID",
-  "ccea560ea29dcb76": "Registrerade servrar",
-  "db714e2e3e4ef7a4": ["Kunde inte läsa in ", ["product"], "-miljöer"],
-  "303f9e0e53a6ce33": ["Åtgärder för ", ["environment"]],
-  "4c233923f48b1abf": "Inga servrar registrerade",
-  "a82f6e5f21e1a8d8": [
-    "Länka en server från dess lokala inställningar för att nå den via ",
-    ["product"],
-    "."
-  ],
-  "380ac33a4ff9f22e": "Läser in miljöer",
-  "5db99c0d6e154509": "Anslutningar på den här enheten hanteras i Inställningar.",
-  "b5875c7ea9458719": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Kunde inte bevara lokala utkast för ", ["count"], " molnmiljö före utloggningen."],
-        "other": [
-          "Kunde inte bevara lokala utkast för ",
-          ["count"],
-          " molnmiljöer före utloggningen."
-        ]
-      }
-    ]
-  ],
-  "cecfa113874fcc15": "Tillgänglig · Reläet online",
-  "f2435b5aff67d882": "Reläet är offline.",
-  "8c90379238e33099": "Tillgänglig · Kontrollerar reläets status...",
-  "55d3e5896e6959d2": "Tillgänglig · Reläets status okänd",
   "5cdc1ca17324be8e": [["mark"], "  ", ["hop"], " · Misslyckades"],
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Inte kontrollerad"],
   "6f84ddbca3a40eed": "Kopiera diagnostik",
@@ -6695,6 +6648,7 @@
   "2b9745f9017f252d": "Tryck länge för att kopiera spårnings-id:t",
   "ce40c21be0818962": "Kopierar spårnings-id:t",
   "c084c4ddc415080e": ["Kopiera spårnings-id ", ["traceId"]],
+  "2ca15ba9ec14d00b": "Kopiera spårnings-ID",
   "8250168b4848d840": "Kameraåtkomst krävs",
   "9d66c6d090b00f0d": "Kameraåtkomst nekades för den här appen. Öppna Inställningar för att aktivera den.",
   "82d9625338708d43": "Öppna Inställningar",
@@ -9295,8 +9249,6 @@
     " på inloggningssidan."
   ],
   "776b57ff6b80a04d": "Sök i inställningar",
-  "851798a4c85015c2": "Kontrollerar",
-  "e629567149ce1724": "T3-konto",
   "b35682794f0edef1": "Anslutningar",
   "a2e7c3bdcb180f43": ["Inga inställningar matchar ”", ["query"], "”."],
   "3a062e698b951ddc": "Projektet är inte tillgängligt",
@@ -9805,10 +9757,6 @@
     ]
   ],
   "bbc2ccfdd524131e": ["Nästa körning ", ["date"], " kl. ", ["time"]],
-  "d29aa6295b2ed960": "logga in",
-  "15368ca423bc9cd5": "logga ut",
-  "d84e696bb1658803": "inloggning",
-  "ae8f72ec28f47d7e": "anslut",
   "f31a9409e10172ef": "servrar",
   "2dbf1c7e4745f022": "anslutningar",
   "9689e15f797be904": "parkoppla",
@@ -9898,6 +9846,8 @@
   "7ad97e99a67c320a": "återställ",
   "dbe4d4294fc7cffa": "avarkivera",
   "c2e01983b55f8e79": "leverantörskonton",
+  "d29aa6295b2ed960": "logga in",
+  "d84e696bb1658803": "inloggning",
   "7575ab5ac39016f6": "autentisering",
   "4dea9f4f2a3499b3": "pull requests",
   "71f9ecae9e2b676f": "medförfattare",

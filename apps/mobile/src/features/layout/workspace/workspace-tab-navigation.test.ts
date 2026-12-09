@@ -53,7 +53,7 @@ describe("workspace tab selections", () => {
   });
 
   it("doesn't remember pages a Settings row doesn't open", () => {
-    for (const name of ["SettingsEnvironmentNew", "SettingsProjectOverview", "SettingsAuth"]) {
+    for (const name of ["SettingsEnvironmentNew", "SettingsProjectOverview"]) {
       expect(workspaceSelectionsIn([home, settings, { key: name, name }], {}).settings).toBe(
         undefined,
       );
@@ -282,10 +282,5 @@ describe("Settings links", () => {
       { columns: true, check: available },
     );
     expect(again.routes.at(-1)).toEqual(usage);
-  });
-
-  it("opens the sign-in link as a modal over the workspace", () => {
-    const state = { routes: [{ name: "Home" }, { name: "SettingsAuth" }] };
-    expect(restoreSettingsLinkState(state, "SettingsAppearance")).toBe(state);
   });
 });

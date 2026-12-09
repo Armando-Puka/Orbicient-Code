@@ -2763,7 +2763,6 @@
   "95690dfe04bff138": ["Relay encountered an internal error (", ["reason"], ")."],
   "451052f59781a678": "Relay timed out before it finished the request (HTTP 504). Try again in a few minutes. If it keeps failing, copy the trace ID when you report it.",
   "cd1b7f7fe4209f60": ["Relay returned an unexpected HTTP ", ["status"], "."],
-  "9aaa21da01497d8d": "Offline for a while, so its T3 Connect tunnel was removed. Start T3 Code on that computer and update it to the latest version to reconnect.",
   "9516251633488486": "Relay DPoP access token exchange timed out.",
   "1860144bdea16f13": "Relay environment listing timed out.",
   "0f01679cbd70c2eb": "Relay client device listing timed out.",
@@ -6543,51 +6542,6 @@
     }
   },
   "d3525873a1d4f72a": "New tab",
-  "e6c774f715d65012": "Link date unavailable",
-  "94faa9bf76c95da8": ["Linked ", ["date"]],
-  "d72c13c30407b66f": "Managed tunnel",
-  "e05efae41456075d": "Activity publishing only",
-  "9c8411f7f834de25": "Deregister server?",
-  "b6156f7ff674672f": [
-    "“",
-    ["environment"],
-    "” will be removed from this account. ",
-    ["product"],
-    " access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed."
-  ],
-  "69ab232e17f6e4b2": "Deregister",
-  "899d14ca4313cbfc": "Could not deregister the server.",
-  "c99e8d1021a90ea8": "Could not deregister server",
-  "6f56ff5d7cff7b06": [["message"], "\n\nTrace ID: ", ["traceId"]],
-  "2ca15ba9ec14d00b": "Copy trace ID",
-  "ccea560ea29dcb76": "Registered servers",
-  "db714e2e3e4ef7a4": ["Could not load ", ["product"], " environments"],
-  "303f9e0e53a6ce33": ["Actions for ", ["environment"]],
-  "4c233923f48b1abf": "No servers registered",
-  "a82f6e5f21e1a8d8": [
-    "Link a server from its local Settings to reach it through ",
-    ["product"],
-    "."
-  ],
-  "380ac33a4ff9f22e": "Loading environments",
-  "5db99c0d6e154509": "Connections on this device are managed in Settings.",
-  "b5875c7ea9458719": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [
-          "Could not preserve local drafts for ",
-          ["count"],
-          " cloud environments before sign-out."
-        ]
-      }
-    ]
-  ],
-  "cecfa113874fcc15": "Available · Relay online",
-  "f2435b5aff67d882": "Relay is offline.",
-  "8c90379238e33099": "Available · Checking relay status...",
-  "55d3e5896e6959d2": "Available · Relay status unknown",
   "5cdc1ca17324be8e": [["mark"], "  ", ["hop"], " · Failed"],
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Not checked"],
   "6f84ddbca3a40eed": "Copy diagnostics",
@@ -6611,6 +6565,7 @@
   "2b9745f9017f252d": "Long press to copy the trace ID",
   "ce40c21be0818962": "Copies the trace ID",
   "c084c4ddc415080e": ["Copy trace ID ", ["traceId"]],
+  "2ca15ba9ec14d00b": "Copy trace ID",
   "8250168b4848d840": "Camera access needed",
   "9d66c6d090b00f0d": "Camera access was denied for this app. Open Settings to enable it.",
   "82d9625338708d43": "Open Settings",
@@ -9217,8 +9172,6 @@
     " on the sign-in page."
   ],
   "776b57ff6b80a04d": "Search settings",
-  "851798a4c85015c2": "Checking",
-  "e629567149ce1724": "T3 Account",
   "b35682794f0edef1": "Connections",
   "a2e7c3bdcb180f43": ["No settings match “", ["query"], "”."],
   "3a062e698b951ddc": "Unavailable project",
@@ -9723,10 +9676,6 @@
     ]
   ],
   "bbc2ccfdd524131e": ["Next run ", ["date"], " at ", ["time"]],
-  "d29aa6295b2ed960": "sign in",
-  "15368ca423bc9cd5": "sign out",
-  "d84e696bb1658803": "login",
-  "ae8f72ec28f47d7e": "connect",
   "f31a9409e10172ef": "servers",
   "2dbf1c7e4745f022": "connections",
   "9689e15f797be904": "pair",
@@ -9816,6 +9765,8 @@
   "7ad97e99a67c320a": "restore",
   "dbe4d4294fc7cffa": "unarchive",
   "c2e01983b55f8e79": "provider accounts",
+  "d29aa6295b2ed960": "sign in",
+  "d84e696bb1658803": "login",
   "7575ab5ac39016f6": "auth",
   "4dea9f4f2a3499b3": "pull requests",
   "71f9ecae9e2b676f": "co-authors",

@@ -25,7 +25,7 @@ const home = { key: "home", name: "Home" };
 const thread = { key: "thread", name: "Thread", params: { threadId: "draft-thread" } };
 const files = { key: "files", name: "ThreadFiles", params: thread.params };
 const settings = { key: "settings", name: "Settings" };
-const auth = { key: "auth", name: "SettingsAuth" };
+const auth = { key: "usage", name: "SettingsUsage" };
 
 function history(
   routes: StackNavigationState<ParamListBase>["routes"],
@@ -35,7 +35,7 @@ function history(
     type: "stack",
     stale: false,
     index: routes.length - 1,
-    routeNames: ["Home", "Thread", "ThreadFiles", "Settings", "SettingsAuth"],
+    routeNames: ["Home", "Thread", "ThreadFiles", "Settings", "SettingsUsage"],
     routes,
     preloadedRoutes: [],
   };

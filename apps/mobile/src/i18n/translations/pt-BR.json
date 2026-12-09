@@ -2819,7 +2819,6 @@
   "95690dfe04bff138": ["O relay encontrou um erro interno (", ["reason"], ")."],
   "451052f59781a678": "O relay atingiu o tempo limite antes de concluir a solicitação (HTTP 504). Tente novamente em alguns minutos. Se continuar falhando, copie o ID de rastreamento ao relatar o problema.",
   "cd1b7f7fe4209f60": ["O relay retornou um HTTP ", ["status"], " inesperado."],
-  "9aaa21da01497d8d": "Ficou offline por um tempo, então o túnel do T3 Connect foi removido. Inicie o T3 Code naquele computador e atualize-o para a versão mais recente para reconectar.",
   "9516251633488486": "A troca do token de acesso DPoP do relay atingiu o tempo limite.",
   "1860144bdea16f13": "A listagem de ambientes do relay atingiu o tempo limite.",
   "0f01679cbd70c2eb": "A listagem de dispositivos clientes do relay atingiu o tempo limite.",
@@ -6666,56 +6665,6 @@
     }
   },
   "d3525873a1d4f72a": "Nova aba",
-  "e6c774f715d65012": "Data do vínculo indisponível",
-  "94faa9bf76c95da8": ["Vinculado em ", ["date"]],
-  "d72c13c30407b66f": "Túnel gerenciado",
-  "e05efae41456075d": "Só publicação de atividade",
-  "9c8411f7f834de25": "Cancelar o registro do servidor?",
-  "b6156f7ff674672f": [
-    "“",
-    ["environment"],
-    "” será removido desta conta. O acesso ao ",
-    ["product"],
-    " será revogado, qualquer túnel gerenciado será removido e um espaço de host ficará disponível. As conexões locais nos seus dispositivos não são alteradas."
-  ],
-  "69ab232e17f6e4b2": "Cancelar registro",
-  "899d14ca4313cbfc": "Não foi possível cancelar o registro do servidor.",
-  "c99e8d1021a90ea8": "Não foi possível cancelar o registro do servidor",
-  "6f56ff5d7cff7b06": [["message"], "\n\nID do trace: ", ["traceId"]],
-  "2ca15ba9ec14d00b": "Copiar ID de rastreamento",
-  "ccea560ea29dcb76": "Servidores registrados",
-  "db714e2e3e4ef7a4": ["Não foi possível carregar os ambientes do ", ["product"]],
-  "303f9e0e53a6ce33": ["Ações de ", ["environment"]],
-  "4c233923f48b1abf": "Nenhum servidor registrado",
-  "a82f6e5f21e1a8d8": [
-    "Vincule um servidor pelas Configurações locais dele para acessá-lo pelo ",
-    ["product"],
-    "."
-  ],
-  "380ac33a4ff9f22e": "Carregando ambientes",
-  "5db99c0d6e154509": "As conexões deste dispositivo são gerenciadas em Configurações.",
-  "b5875c7ea9458719": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "Não foi possível preservar os rascunhos locais de ",
-          ["count"],
-          " ambiente na nuvem antes de sair."
-        ],
-        "other": [
-          "Não foi possível preservar os rascunhos locais de ",
-          ["count"],
-          " ambientes na nuvem antes de sair."
-        ]
-      }
-    ]
-  ],
-  "cecfa113874fcc15": "Disponível · Relay online",
-  "f2435b5aff67d882": "O relay está offline.",
-  "8c90379238e33099": "Disponível · Verificando o status do relay...",
-  "55d3e5896e6959d2": "Disponível · Status do relay desconhecido",
   "5cdc1ca17324be8e": [["mark"], "  ", ["hop"], " · Falhou"],
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Não verificado"],
   "6f84ddbca3a40eed": "Copiar diagnóstico",
@@ -6739,6 +6688,7 @@
   "2b9745f9017f252d": "Mantenha pressionado para copiar o ID do trace",
   "ce40c21be0818962": "Copia o ID do trace",
   "c084c4ddc415080e": ["Copiar ID do trace ", ["traceId"]],
+  "2ca15ba9ec14d00b": "Copiar ID de rastreamento",
   "8250168b4848d840": "É necessário acesso à câmera",
   "9d66c6d090b00f0d": "O acesso à câmera foi negado para este app. Abra os Ajustes para permitir.",
   "82d9625338708d43": "Abrir Ajustes",
@@ -9371,8 +9321,6 @@
     " na página de login."
   ],
   "776b57ff6b80a04d": "Buscar configurações",
-  "851798a4c85015c2": "Verificando",
-  "e629567149ce1724": "Conta T3",
   "b35682794f0edef1": "Conexões",
   "a2e7c3bdcb180f43": ["Nenhuma configuração encontrada para “", ["query"], "”."],
   "3a062e698b951ddc": "Projeto indisponível",
@@ -9882,10 +9830,6 @@
     ]
   ],
   "bbc2ccfdd524131e": ["Próxima execução em ", ["date"], " às ", ["time"]],
-  "d29aa6295b2ed960": "entrar",
-  "15368ca423bc9cd5": "sair",
-  "d84e696bb1658803": "login",
-  "ae8f72ec28f47d7e": "conectar",
   "f31a9409e10172ef": "servidores",
   "2dbf1c7e4745f022": "conexões",
   "9689e15f797be904": "parear",
@@ -9975,6 +9919,8 @@
   "7ad97e99a67c320a": "restaurar",
   "dbe4d4294fc7cffa": "desarquivar",
   "c2e01983b55f8e79": "contas de provedores",
+  "d29aa6295b2ed960": "entrar",
+  "d84e696bb1658803": "login",
   "7575ab5ac39016f6": "autenticação",
   "4dea9f4f2a3499b3": "pull requests",
   "71f9ecae9e2b676f": "coautores",

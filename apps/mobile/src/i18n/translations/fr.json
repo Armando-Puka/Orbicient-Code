@@ -2854,7 +2854,6 @@
   "95690dfe04bff138": ["Le relais a rencontré une erreur interne (", ["reason"], ")."],
   "451052f59781a678": "Le relais a expiré avant de terminer la requête (HTTP 504). Réessayez dans quelques minutes. Si l’échec persiste, copiez l’ID de trace lorsque vous le signalez.",
   "cd1b7f7fe4209f60": ["Le relais a renvoyé un HTTP ", ["status"], " inattendu."],
-  "9aaa21da01497d8d": "Hors ligne depuis un moment, son tunnel T3 Connect a donc été supprimé. Lancez T3 Code sur cet ordinateur et mettez-le à jour vers la dernière version pour vous reconnecter.",
   "9516251633488486": "Délai dépassé pour l’échange du jeton d’accès DPoP du relais.",
   "1860144bdea16f13": "Délai dépassé pour la liste des environnements du relais.",
   "0f01679cbd70c2eb": "Délai dépassé pour la liste des appareils clients du relais.",
@@ -6708,56 +6707,6 @@
     }
   },
   "d3525873a1d4f72a": "Nouvel onglet",
-  "e6c774f715d65012": "Date d’association indisponible",
-  "94faa9bf76c95da8": ["Associé le ", ["date"]],
-  "d72c13c30407b66f": "Tunnel géré",
-  "e05efae41456075d": "Publication de l’activité uniquement",
-  "9c8411f7f834de25": "Désinscrire le serveur ?",
-  "b6156f7ff674672f": [
-    "« ",
-    ["environment"],
-    " » sera retiré de ce compte. L’accès ",
-    ["product"],
-    " sera révoqué, tout tunnel géré sera supprimé et un emplacement d’hôte sera libéré. Les connexions locales sur vos appareils ne sont pas modifiées."
-  ],
-  "69ab232e17f6e4b2": "Désinscrire",
-  "899d14ca4313cbfc": "Impossible de désinscrire le serveur.",
-  "c99e8d1021a90ea8": "Impossible de désinscrire le serveur",
-  "6f56ff5d7cff7b06": [["message"], "\n\nID de trace : ", ["traceId"]],
-  "2ca15ba9ec14d00b": "Copier l’ID de trace",
-  "ccea560ea29dcb76": "Serveurs inscrits",
-  "db714e2e3e4ef7a4": ["Impossible de charger les environnements ", ["product"]],
-  "303f9e0e53a6ce33": ["Actions pour ", ["environment"]],
-  "4c233923f48b1abf": "Aucun serveur inscrit",
-  "a82f6e5f21e1a8d8": [
-    "Associez un serveur depuis ses Paramètres locaux pour le joindre via ",
-    ["product"],
-    "."
-  ],
-  "380ac33a4ff9f22e": "Chargement des environnements",
-  "5db99c0d6e154509": "Les connexions de cet appareil sont gérées dans les Paramètres.",
-  "b5875c7ea9458719": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "Impossible de conserver les brouillons locaux de ",
-          ["count"],
-          " environnement cloud avant la déconnexion."
-        ],
-        "other": [
-          "Impossible de conserver les brouillons locaux de ",
-          ["count"],
-          " environnements cloud avant la déconnexion."
-        ]
-      }
-    ]
-  ],
-  "cecfa113874fcc15": "Disponible · Relais en ligne",
-  "f2435b5aff67d882": "Le relais est hors ligne.",
-  "8c90379238e33099": "Disponible · Vérification du statut du relais...",
-  "55d3e5896e6959d2": "Disponible · Statut du relais inconnu",
   "5cdc1ca17324be8e": [["mark"], "  ", ["hop"], " · Échec"],
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Non vérifié"],
   "6f84ddbca3a40eed": "Copier les diagnostics",
@@ -6781,6 +6730,7 @@
   "2b9745f9017f252d": "Appuyez longuement pour copier l’ID de trace",
   "ce40c21be0818962": "Copie l’ID de trace",
   "c084c4ddc415080e": ["Copier l’ID de trace ", ["traceId"]],
+  "2ca15ba9ec14d00b": "Copier l’ID de trace",
   "8250168b4848d840": "Accès à l’appareil photo requis",
   "9d66c6d090b00f0d": "L’accès à l’appareil photo a été refusé pour cette app. Ouvrez les Réglages pour l’activer.",
   "82d9625338708d43": "Ouvrir les Réglages",
@@ -9409,8 +9359,6 @@
     " sur la page de connexion."
   ],
   "776b57ff6b80a04d": "Rechercher dans les paramètres",
-  "851798a4c85015c2": "Vérification",
-  "e629567149ce1724": "Compte T3",
   "b35682794f0edef1": "Connexions",
   "a2e7c3bdcb180f43": ["Aucun paramètre ne correspond à « ", ["query"], " »."],
   "3a062e698b951ddc": "Projet indisponible",
@@ -9927,10 +9875,6 @@
     ]
   ],
   "bbc2ccfdd524131e": ["Prochaine exécution le ", ["date"], " à ", ["time"]],
-  "d29aa6295b2ed960": "se connecter",
-  "15368ca423bc9cd5": "se déconnecter",
-  "d84e696bb1658803": "identifiant",
-  "ae8f72ec28f47d7e": "connexion",
   "f31a9409e10172ef": "serveurs",
   "2dbf1c7e4745f022": "connexions",
   "9689e15f797be904": "appairer",
@@ -10020,6 +9964,8 @@
   "7ad97e99a67c320a": "restaurer",
   "dbe4d4294fc7cffa": "désarchiver",
   "c2e01983b55f8e79": "comptes des fournisseurs",
+  "d29aa6295b2ed960": "se connecter",
+  "d84e696bb1658803": "identifiant",
   "7575ab5ac39016f6": "authentification",
   "4dea9f4f2a3499b3": "pull requests",
   "71f9ecae9e2b676f": "co-auteurs",

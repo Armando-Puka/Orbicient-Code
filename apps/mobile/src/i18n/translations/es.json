@@ -2825,7 +2825,6 @@
   "95690dfe04bff138": ["El relay encontró un error interno (", ["reason"], ")."],
   "451052f59781a678": "Se agotó el tiempo de espera del relay antes de terminar la solicitud (HTTP 504). Vuelve a intentarlo en unos minutos. Si sigue fallando, copia el ID de traza cuando lo informes.",
   "cd1b7f7fe4209f60": ["El relay devolvió un HTTP ", ["status"], " inesperado."],
-  "9aaa21da01497d8d": "Estuvo sin conexión un tiempo, así que se eliminó su túnel de T3 Connect. Inicia T3 Code en ese equipo y actualízalo a la última versión para volver a conectar.",
   "9516251633488486": "Se agotó el tiempo del intercambio del token de acceso DPoP del relay.",
   "1860144bdea16f13": "Se agotó el tiempo al listar los entornos del relay.",
   "0f01679cbd70c2eb": "Se agotó el tiempo al listar los dispositivos cliente del relay.",
@@ -6670,56 +6669,6 @@
     }
   },
   "d3525873a1d4f72a": "Nueva pestaña",
-  "e6c774f715d65012": "Fecha de vinculación no disponible",
-  "94faa9bf76c95da8": ["Vinculado el ", ["date"]],
-  "d72c13c30407b66f": "Túnel gestionado",
-  "e05efae41456075d": "Solo publicación de actividad",
-  "9c8411f7f834de25": "¿Dar de baja el servidor?",
-  "b6156f7ff674672f": [
-    "«",
-    ["environment"],
-    "» se quitará de esta cuenta. Se revocará el acceso a ",
-    ["product"],
-    ", se quitará cualquier túnel gestionado y quedará libre un espacio de host. Las conexiones locales de tus dispositivos no cambian."
-  ],
-  "69ab232e17f6e4b2": "Dar de baja",
-  "899d14ca4313cbfc": "No se pudo dar de baja el servidor.",
-  "c99e8d1021a90ea8": "No se pudo dar de baja el servidor",
-  "6f56ff5d7cff7b06": [["message"], "\n\nID de traza: ", ["traceId"]],
-  "2ca15ba9ec14d00b": "Copiar ID de traza",
-  "ccea560ea29dcb76": "Servidores registrados",
-  "db714e2e3e4ef7a4": ["No se pudieron cargar los entornos de ", ["product"]],
-  "303f9e0e53a6ce33": ["Acciones de ", ["environment"]],
-  "4c233923f48b1abf": "No hay servidores registrados",
-  "a82f6e5f21e1a8d8": [
-    "Vincula un servidor desde sus ajustes locales para acceder a él a través de ",
-    ["product"],
-    "."
-  ],
-  "380ac33a4ff9f22e": "Cargando entornos",
-  "5db99c0d6e154509": "Las conexiones de este dispositivo se gestionan en Ajustes.",
-  "b5875c7ea9458719": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "No se pudieron conservar los borradores locales de ",
-          ["count"],
-          " entorno en la nube antes de cerrar sesión."
-        ],
-        "other": [
-          "No se pudieron conservar los borradores locales de ",
-          ["count"],
-          " entornos en la nube antes de cerrar sesión."
-        ]
-      }
-    ]
-  ],
-  "cecfa113874fcc15": "Disponible · Relay en línea",
-  "f2435b5aff67d882": "El relay está sin conexión.",
-  "8c90379238e33099": "Disponible · Comprobando el estado del relay...",
-  "55d3e5896e6959d2": "Disponible · Estado del relay desconocido",
   "5cdc1ca17324be8e": [["mark"], "  ", ["hop"], " · Falló"],
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Sin comprobar"],
   "6f84ddbca3a40eed": "Copiar diagnóstico",
@@ -6743,6 +6692,7 @@
   "2b9745f9017f252d": "Mantén pulsado para copiar el ID de traza",
   "ce40c21be0818962": "Copia el ID de traza",
   "c084c4ddc415080e": ["Copiar ID de traza ", ["traceId"]],
+  "2ca15ba9ec14d00b": "Copiar ID de traza",
   "8250168b4848d840": "Se necesita acceso a la cámara",
   "9d66c6d090b00f0d": "Se denegó el acceso a la cámara para esta app. Abre Ajustes para activarlo.",
   "82d9625338708d43": "Abrir Ajustes",
@@ -9368,8 +9318,6 @@
     " en la página de inicio de sesión."
   ],
   "776b57ff6b80a04d": "Buscar ajustes",
-  "851798a4c85015c2": "Comprobando",
-  "e629567149ce1724": "Cuenta de T3",
   "b35682794f0edef1": "Conexiones",
   "a2e7c3bdcb180f43": ["Ningún ajuste coincide con «", ["query"], "»."],
   "3a062e698b951ddc": "Proyecto no disponible",
@@ -9882,10 +9830,6 @@
     ]
   ],
   "bbc2ccfdd524131e": ["Próxima ejecución el ", ["date"], " a las ", ["time"]],
-  "d29aa6295b2ed960": "iniciar sesión",
-  "15368ca423bc9cd5": "cerrar sesión",
-  "d84e696bb1658803": "login",
-  "ae8f72ec28f47d7e": "conectar",
   "f31a9409e10172ef": "servidores",
   "2dbf1c7e4745f022": "conexiones",
   "9689e15f797be904": "emparejar",
@@ -9975,6 +9919,8 @@
   "7ad97e99a67c320a": "restaurar",
   "dbe4d4294fc7cffa": "desarchivar",
   "c2e01983b55f8e79": "cuentas de proveedores",
+  "d29aa6295b2ed960": "iniciar sesión",
+  "d84e696bb1658803": "login",
   "7575ab5ac39016f6": "autenticación",
   "4dea9f4f2a3499b3": "pull requests",
   "71f9ecae9e2b676f": "coautores",
