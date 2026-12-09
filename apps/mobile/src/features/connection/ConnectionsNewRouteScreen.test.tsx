@@ -104,10 +104,6 @@ vi.mock("../layout/workspace/workspace-selection-store", () => ({
   workspaceHasColumns: () => false,
 }));
 vi.mock("../cloud/publicConfig", () => ({ hasCloudPublicConfig: () => false }));
-vi.mock("./CloudEnvironmentRows", () => ({ CloudEnvironmentRows: () => null }));
-vi.mock("./environmentSections", () => ({
-  splitEnvironmentSections: () => ({ connectedCloudEnvironments: [] }),
-}));
 vi.mock("./devAutoConnect", () => ({
   autoConnectReport: () => ({ connecting: false, error: null }),
   devAutoConnectAttemptAtom: {},

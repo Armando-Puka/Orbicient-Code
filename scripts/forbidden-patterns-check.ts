@@ -543,10 +543,9 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts",
     category: "t3-fetch",
-    pattern:
-      /"https:\/\/suspense-vps\.hel1\.t3\.sh\/",$|^\s*(httpBaseUrl|wsBaseUrl): "(https|wss):\/\/pocket-pi\.t3\.sh",$|^\s*displayUrl: "https:\/\/aurora-gpu\.t3\.sh",$/,
+    pattern: /"https:\/\/suspense-vps\.hel1\.t3\.sh\/",$/,
     reason:
-      "made-up environment URLs shown only in screenshot builds (EXPO_PUBLIC_SHOWCASE=1); the relay rows they fill go in PR 2",
+      "a made-up environment address shown only in screenshot builds (EXPO_PUBLIC_SHOWCASE=1); nothing connects to it",
   },
   {
     path: "apps/server/src/cli/install.ts",
