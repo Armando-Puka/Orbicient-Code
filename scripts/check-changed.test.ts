@@ -38,7 +38,12 @@ describe("check:changed", () => {
   });
 
   it("routes a server change to the server, its dependents and its own test job", () => {
-    const server = JSON.parse(NodeFS.readFileSync("apps/server/package.json", "utf8")).name;
+    const server = JSON.parse(
+      NodeFS.readFileSync(
+        NodePath.join(import.meta.dirname, "../apps/server/package.json"),
+        "utf8",
+      ),
+    ).name;
     const result = decide(["apps/server/src/server.ts"], readWorkspace(), false);
 
     assert.strictEqual(SERVER_PACKAGE, server);
