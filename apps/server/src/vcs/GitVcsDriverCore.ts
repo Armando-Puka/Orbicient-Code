@@ -31,7 +31,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import {
   GitCommandError,
   type GitCommandFailureReason,
-  T3_PROJECT_FILE_NAME,
+  PROJECT_FILE_NAMES,
   type ReviewBranchCommitsInput,
   type ReviewDiffChangeType,
   type ReviewDiffFileContentsInput,
@@ -6767,23 +6767,34 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     },
   );
 
-  // A new worktree has no files yet, so t3.json and its pattern file come from the ref itself.
+  const showProjectFile = Effect.fn("showProjectFile")(function* (cwd: string, ref: string) {
+    for (const fileName of PROJECT_FILE_NAMES) {
+      const result = yield* executeGit(
+        "GitVcsDriver.createWorktree.readProjectFile",
+        cwd,
+        ["show", `${ref}:${fileName}`],
+        { allowNonZeroExit: true },
+      );
+      if (result.exitCode === 0) return result.stdout;
+    }
+    return null;
+  });
+
+  // A new worktree has no files yet, so the project file and its pattern file come from the ref itself.
   const readWorktreeSparsePatterns = Effect.fn("readWorktreeSparsePatterns")(function* (
     cwd: string,
     refName: string,
   ) {
     // `git show` does not read a lone - as the previous checkout either.
     const ref = refName === "-" ? "@{-1}" : refName;
-    const projectFile = yield* executeGit(
-      "GitVcsDriver.createWorktree.readProjectFile",
-      cwd,
-      ["show", `${ref}:${T3_PROJECT_FILE_NAME}`],
-      { allowNonZeroExit: true },
-    );
-    if (projectFile.exitCode !== 0) return null;
-    const file = parseT3ProjectFile(projectFile.stdout);
+    const projectFile = yield* showProjectFile(cwd, ref);
+    if (projectFile === null) return null;
+    const file = parseT3ProjectFile(projectFile);
     if (file === null) {
-      yield* Effect.logWarning("t3.json is invalid; checking out the full worktree", { cwd, ref });
+      yield* Effect.logWarning("The project file is invalid; checking out the full worktree", {
+        cwd,
+        ref,
+      });
       return null;
     }
     if (file.worktreeSparsePatternsPath === undefined) return null;
@@ -6802,7 +6813,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         operation: "GitVcsDriver.createWorktree",
         command: "git worktree add",
         cwd,
-        detail: `t3.json names the sparse-checkout pattern file "${file.worktreeSparsePatternsPath}", which is not a file in ${refName}.`,
+        detail: `The project file names the sparse-checkout pattern file "${file.worktreeSparsePatternsPath}", which is not a file in ${refName}.`,
       });
     }
     return patterns.stdout;
@@ -6964,20 +6975,16 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           options?.submodules ?? null,
           options?.submodules != null
             ? null
-            : // Read HEAD for the same reason: sparse patterns can leave t3.json out too.
-              yield* executeGit(
-                "GitVcsDriver.createWorktree.readProjectFile",
-                worktreePath,
-                ["show", `HEAD:${T3_PROJECT_FILE_NAME}`],
-                { allowNonZeroExit: true },
-              ).pipe(
-                Effect.flatMap((result) => {
-                  if (result.exitCode !== 0) return Effect.succeed(null);
-                  const file = parseT3ProjectFile(result.stdout);
+            : // Read HEAD for the same reason: sparse patterns can leave the project file out too.
+              yield* showProjectFile(worktreePath, "HEAD").pipe(
+                Effect.flatMap((text) => {
+                  if (text === null) return Effect.succeed(null);
+                  const file = parseT3ProjectFile(text);
                   return file === null
-                    ? Effect.logWarning("t3.json is invalid; initializing submodules recursively", {
-                        worktreePath,
-                      }).pipe(Effect.as(null))
+                    ? Effect.logWarning(
+                        "The project file is invalid; initializing submodules recursively",
+                        { worktreePath },
+                      ).pipe(Effect.as(null))
                     : Effect.succeed(file);
                 }),
                 Effect.orElseSucceed(() => null),

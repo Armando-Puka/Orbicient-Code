@@ -1,7 +1,11 @@
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
-import { parseT3ProjectFile, T3ProjectFileFromJson } from "./t3ProjectFile.ts";
+import {
+  parseT3ProjectFile,
+  readsLegacyProjectFile,
+  T3ProjectFileFromJson,
+} from "./t3ProjectFile.ts";
 
 const decodeJson = Schema.decodeUnknownSync(T3ProjectFileFromJson);
 
@@ -28,5 +32,17 @@ describe("parseT3ProjectFile", () => {
         "defaultThreadEnvMode": "worktree"
       }`),
     ).toEqual({ defaultThreadEnvMode: "worktree" });
+  });
+});
+
+describe("readsLegacyProjectFile", () => {
+  it("reads orbicient.json first and t3.json when it is absent", () => {
+    expect(readsLegacyProjectFile({ exists: false })).toBe(true);
+    expect(readsLegacyProjectFile({ exists: true })).toBe(false);
+    // Older servers omit `exists`; a file they returned is there.
+    expect(readsLegacyProjectFile({})).toBe(false);
+    // A pending or failed read of orbicient.json never falls back.
+    expect(readsLegacyProjectFile(undefined)).toBe(false);
+    expect(readsLegacyProjectFile(null)).toBe(false);
   });
 });

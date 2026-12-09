@@ -61,6 +61,8 @@ vi.mock(import("~/components/files/projectFilesQueryState"), async (importOrigin
         readError: null,
         isNotFile: false,
         isFile: data !== null,
+        // The checkout carries only the old t3.json, so orbicient.json comes back absent.
+        isMissing: relativePath === "orbicient.json",
         refresh,
       };
     }) as never,

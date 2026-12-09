@@ -6,7 +6,7 @@ import {
   type ProjectListEntriesResult,
   ProjectReadFileError,
   type ProjectReadFileResult,
-  T3_PROJECT_FILE_NAME,
+  PROJECT_FILE_NAMES,
 } from "@orbicient/contracts";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
@@ -55,6 +55,8 @@ interface ProjectFileQueryState extends ProjectQueryState<ProjectReadFileResult>
   readonly readError: ProjectReadFileError | null;
   readonly isNotFile: boolean;
   readonly isFile: boolean;
+  /** An optional file the host reported absent. */
+  readonly isMissing: boolean;
 }
 
 function getProjectEntriesQueryAtom(
@@ -78,7 +80,7 @@ export function getProjectFileQueryAtom(
     input: {
       cwd,
       relativePath: relativePath ?? EMPTY_PROJECT_FILE_PATH,
-      ...(relativePath === T3_PROJECT_FILE_NAME ? { allowMissing: true } : {}),
+      ...(PROJECT_FILE_NAMES.some((name) => name === relativePath) ? { allowMissing: true } : {}),
     },
   });
 }
@@ -288,6 +290,7 @@ export function useProjectFileQuery(
     isNotFile,
     // A folder error overrides cached contents retained across failed refreshes.
     isFile: !isNotFile && (data !== null || readError?.failure === "binary_file"),
+    isMissing: canReadFiles && isMissing && !optimisticFile,
     refresh,
   };
 }

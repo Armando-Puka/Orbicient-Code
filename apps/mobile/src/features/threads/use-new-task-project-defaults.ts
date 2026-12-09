@@ -2,9 +2,13 @@ import { resolveFilesystemReadAccess } from "@orbicient/client-runtime/state/fil
 import { isScratchProject } from "@orbicient/client-runtime/state/projects";
 import type { EnvironmentProject } from "@orbicient/client-runtime/state/shell";
 import type { ProjectReadFileResult } from "@orbicient/contracts";
-import { DEFAULT_SERVER_SETTINGS, T3_PROJECT_FILE_NAME } from "@orbicient/contracts";
+import {
+  DEFAULT_SERVER_SETTINGS,
+  LEGACY_PROJECT_FILE_NAME,
+  PROJECT_FILE_NAME,
+} from "@orbicient/contracts";
 import { resolveNewThreadEnvMode, resolveProjectSettings } from "@orbicient/shared/projectSettings";
-import { parseT3ProjectFile } from "@orbicient/shared/t3ProjectFile";
+import { parseT3ProjectFile, readsLegacyProjectFile } from "@orbicient/shared/t3ProjectFile";
 
 import { m } from "../../i18n/messages";
 import { useEnvironmentServerConfig } from "../../state/entities";
@@ -15,7 +19,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { environmentSession } from "../../state/session";
 
 /**
- * A project's new-task defaults: server settings merged with its t3.json. The
+ * A project's new-task defaults: server settings merged with its project file. The
  * new-task flow and the home pending-drafts list both read the default
  * workspace mode here, so a draft that never picked one shows what it sends.
  * Every read is a shared per-environment or per-project atom.
@@ -39,18 +43,19 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
     m,
   );
   const fileAccessPending = hasWorkspace && fileAccess.isPending;
-  const t3ProjectFileQuery = useEnvironmentQuery(
+  const readProjectFile = (relativePath: string) =>
     fileAccess.canReadFiles && hasWorkspace
       ? projectEnvironment.readFile({
           environmentId: project.environmentId,
-          input: {
-            cwd: project.workspaceRoot,
-            relativePath: T3_PROJECT_FILE_NAME,
-            allowMissing: true,
-          },
+          input: { cwd: project.workspaceRoot, relativePath, allowMissing: true },
         })
-      : null,
+      : null;
+  const primaryQuery = useEnvironmentQuery(readProjectFile(PROJECT_FILE_NAME));
+  const readsLegacy = readsLegacyProjectFile(primaryQuery.data as ProjectReadFileResult | null);
+  const legacyQuery = useEnvironmentQuery(
+    readsLegacy ? readProjectFile(LEGACY_PROJECT_FILE_NAME) : null,
   );
+  const t3ProjectFileQuery = readsLegacy ? legacyQuery : primaryQuery;
   const t3ProjectFileData = t3ProjectFileQuery.data as ProjectReadFileResult | null;
   const t3ProjectFile =
     t3ProjectFileData === null || t3ProjectFileData.exists === false || t3ProjectFileData.truncated
@@ -71,7 +76,7 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
         newProjectsRoot: serverConfig?.newProjectsRoot,
         projectHasThreads,
       });
-  // While t3.json loads, the environment default is provisional; t3.json may replace it.
+  // While the project file loads, the environment default is provisional; the file may replace it.
   const defaultWorkspaceModeSettled =
     projectSettings.sources.defaultThreadEnvMode !== "environment" ||
     (!t3ProjectFileQuery.isPending && !fileAccessPending);

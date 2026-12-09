@@ -1,5 +1,6 @@
 import {
-  T3_PROJECT_FILE_NAME,
+  LEGACY_PROJECT_FILE_NAME,
+  PROJECT_FILE_NAME,
   type EnvironmentId,
   type T3ProjectFile,
   type T3ProjectFileScript,
@@ -21,10 +22,21 @@ export function useT3ProjectFileState(
   environmentId: EnvironmentId,
   cwd: string | null,
 ): T3ProjectFileState {
-  const query = useProjectFileQuery(environmentId, cwd ?? "", T3_PROJECT_FILE_NAME, cwd !== null);
+  const primary = useProjectFileQuery(environmentId, cwd ?? "", PROJECT_FILE_NAME, cwd !== null);
+  // t3.json is read only once orbicient.json came back absent (readsLegacyProjectFile).
+  const legacy = useProjectFileQuery(
+    environmentId,
+    cwd ?? "",
+    LEGACY_PROJECT_FILE_NAME,
+    cwd !== null && primary.isMissing,
+  );
+  const query = primary.isMissing ? legacy : primary;
   const contents = query.data && !query.data.truncated ? query.data.contents : null;
   const isPending = query.isPending;
-  const refresh = query.refresh;
+  const refresh = () => {
+    primary.refresh();
+    legacy.refresh();
+  };
   if (contents === null) {
     return {
       status: isPending ? "loading" : "missing",

@@ -8584,8 +8584,12 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         const driver = yield* GitVcsDriver.GitVcsDriver;
         const worktrees = yield* makeTmpDir("git-worktrees-");
 
-        const createSparse = Effect.fn(function* (projectFile: string, branch: string) {
-          yield* writeTextFile(cwd, "t3.json", projectFile);
+        const createSparse = Effect.fn(function* (
+          projectFile: string,
+          branch: string,
+          fileName = "t3.json",
+        ) {
+          yield* writeTextFile(cwd, fileName, projectFile);
           yield* git(cwd, ["add", "."]);
           yield* git(cwd, ["commit", "-m", branch]);
           const sparsePath = pathService.join(worktrees, branch);
@@ -8597,7 +8601,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             newRefName: branch,
           });
           assert.isFalse(yield* fileSystem.exists(pathService.join(sparsePath, ".gitmodules")));
-          assert.isFalse(yield* fileSystem.exists(pathService.join(sparsePath, "t3.json")));
+          assert.isFalse(yield* fileSystem.exists(pathService.join(sparsePath, fileName)));
           return yield* fileSystem.exists(pathService.join(sparsePath, "shared", "SHARED.md"));
         });
 
@@ -8608,6 +8612,14 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           yield* createSparse(
             `{ "worktreeSparsePatternsPath": "sparse-patterns.txt", "worktreeSubmodules": "none" }`,
             "sparse-none",
+          ),
+        );
+        // orbicient.json wins over the t3.json left from before, which still says "none".
+        assert.isTrue(
+          yield* createSparse(
+            `{ "worktreeSparsePatternsPath": "sparse-patterns.txt" }`,
+            "sparse-orbicient",
+            "orbicient.json",
           ),
         );
       }).pipe(withGitFileProtocol),

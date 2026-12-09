@@ -9,12 +9,12 @@ import {
   type TaskFolderError,
   type Project as ProjectRecord,
   type ServerProvider,
-  T3_PROJECT_FILE_NAME,
 } from "@orbicient/contracts";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { OrchestratorRuntimeModeAboveCeilingError } from "../../../orchestration-v2/Orchestrator.ts";
@@ -39,7 +39,7 @@ import {
   resolveProjectSettings,
 } from "@orbicient/shared/projectSettings";
 import { resolveProjectScripts } from "@orbicient/shared/projectScripts";
-import { parseT3ProjectFile } from "@orbicient/shared/t3ProjectFile";
+import { parseT3ProjectFile, readProjectFileText } from "@orbicient/shared/t3ProjectFile";
 import {
   providerOptionDescriptors,
   refuseAgentModePick,
@@ -120,14 +120,16 @@ const projectWorktreePath = Effect.fn("mcp.assertProjectWorktree")(function* (
   });
 });
 
-/** The composer falls back to the project's t3.json when no setting picks the mode. */
+/** The composer falls back to the project file when no setting picks the mode. */
 const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(function* (
   workspaceRoot: string,
 ) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const contents = yield* fileSystem
-    .readFileString(`${workspaceRoot}/${T3_PROJECT_FILE_NAME}`)
-    .pipe(Effect.orElseSucceed(() => null));
+  const contents = yield* readProjectFileText(workspaceRoot).pipe(
+    Effect.map(Option.match({ onNone: () => null, onSome: (found) => found.text })),
+    Effect.orElseSucceed(() => null),
+    // MCP handlers carry no Path service; Node accepts / joins on every platform.
+    Effect.provide(Path.layer),
+  );
   return resolveProjectFileBackedSetting(
     "defaultThreadEnvMode",
     null,

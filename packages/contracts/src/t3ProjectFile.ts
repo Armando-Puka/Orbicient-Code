@@ -5,7 +5,12 @@ import { ThreadEnvMode, WorktreeSubmodules } from "./environment.ts";
 import { ProjectScriptIcon } from "./project.ts";
 import type { ProjectScopedServerSettingKey, ServerSettings } from "./settings.ts";
 
-export const T3_PROJECT_FILE_NAME = "t3.json";
+/** The project file, read from the workspace root. */
+export const PROJECT_FILE_NAME = "orbicient.json";
+// Projects set up under T3 Code carry t3.json; it is read when orbicient.json is absent.
+export const LEGACY_PROJECT_FILE_NAME = "t3.json";
+/** Project file names in the order they are read: the first that exists is the project's. */
+export const PROJECT_FILE_NAMES = [PROJECT_FILE_NAME, LEGACY_PROJECT_FILE_NAME] as const;
 
 const T3_PROJECT_FILE_PATH_MAX_LENGTH = 512;
 const T3_PROJECT_FILE_COMMAND_MAX_LENGTH = 4096;

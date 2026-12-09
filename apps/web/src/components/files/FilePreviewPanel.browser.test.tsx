@@ -177,6 +177,7 @@ vi.mock(import("./projectFilesQueryState"), async (original) => ({
     readError: state.readError,
     isNotFile: false,
     isFile: true,
+    isMissing: false,
     refresh: state.fileRefresh,
   }),
   getOptimisticProjectFileQueryData: () => state.optimistic,
