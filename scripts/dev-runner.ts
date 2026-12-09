@@ -78,11 +78,11 @@ const MODE_ARGS = {
     "run",
     "--filter=@orbicient/contracts",
     "--filter=@orbicient/web",
-    "--filter=t3",
+    "--filter=orbicient",
     "--parallel",
     "dev",
   ],
-  "dev:server": ["run", "--filter=t3", "dev"],
+  "dev:server": ["run", "--filter=orbicient", "dev"],
   "dev:web": ["run", "--filter=@orbicient/web", "dev"],
   "dev:desktop": ["run", "--filter=@orbicient/desktop", "--filter=@orbicient/web", "dev"],
 } as const satisfies Record<string, ReadonlyArray<string>>;
@@ -92,7 +92,7 @@ const MODE_ARGS = {
 const BUILT_DEV_ARGS = [
   "run",
   "--filter=@orbicient/web",
-  "--filter=t3",
+  "--filter=orbicient",
   "--parallel",
   "dev:built",
 ] as const;

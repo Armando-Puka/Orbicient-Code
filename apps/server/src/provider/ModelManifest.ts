@@ -148,7 +148,7 @@ export class ModelManifest extends Context.Service<
     readonly refreshOnDemand: Effect.Effect<ModelManifestData>;
     readonly refreshInBackground: Effect.Effect<void>;
   }
->()("t3/provider/ModelManifest") {}
+>()("orbicient/provider/ModelManifest") {}
 
 /** Only the copy bundled with the server: Orbicient never downloads a model manifest. */
 export const layer = Layer.succeed(ModelManifest, {

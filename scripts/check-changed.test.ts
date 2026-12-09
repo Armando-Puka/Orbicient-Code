@@ -24,7 +24,7 @@ import {
   splitTests,
   type Step,
 } from "./check-changed.ts";
-import { decide, readWorkspace } from "../.github/scripts/ci-changes.cjs";
+import { SERVER_PACKAGE, decide, readWorkspace } from "../.github/scripts/ci-changes.cjs";
 
 const GiB = 1024 ** 3;
 
@@ -35,6 +35,16 @@ describe("check:changed", () => {
     assert.strictEqual(defaultConcurrency(4, 15 * GiB), 2);
     assert.strictEqual(defaultConcurrency(4, 2 * GiB), 1);
     assert.strictEqual(defaultConcurrency(1, 64 * GiB), 1);
+  });
+
+  it("routes a server change to the server, its dependents and its own test job", () => {
+    const server = JSON.parse(NodeFS.readFileSync("apps/server/package.json", "utf8")).name;
+    const result = decide(["apps/server/src/server.ts"], readWorkspace(), false);
+
+    assert.strictEqual(SERVER_PACKAGE, server);
+    assert.ok(result.affected.includes(server));
+    assert.ok(result.affected.includes("@orbicient/evals"));
+    assert.strictEqual(result.outputs.test_server, true);
   });
 
   it("leaves docs inert", () => {

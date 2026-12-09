@@ -143,7 +143,7 @@ export class WorkspaceFileSystem extends Context.Service<
       | KnownWorkspaces.UnknownWorkspaceError
     >;
   }
->()("t3/workspace/WorkspaceFileSystem") {}
+>()("orbicient/workspace/WorkspaceFileSystem") {}
 
 const UTF8_BOM = "\uFEFF";
 
