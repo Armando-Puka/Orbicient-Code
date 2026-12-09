@@ -139,6 +139,18 @@ const withDescriptorServer = <A, E, R>(
     (server) => Effect.sync(() => server.close()),
   );
 
+describe("t3 auth", () => {
+  it.effect("has no connect-device command", () =>
+    Effect.gen(function* () {
+      const baseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-auth-test-"));
+      const exit = yield* provideCliTestLayers(
+        runCli(["auth", "connect-device", "list", "--base-dir", baseDir]).pipe(Effect.exit),
+      );
+      expect(exit._tag).toBe("Failure");
+    }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+});
+
 describe("t3 pair without a running server", () => {
   it("points to starting the server, not to T3 Connect", () => {
     const error = new NoRunningServerError({
