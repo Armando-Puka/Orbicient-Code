@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 
-import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
+import { layerRemoteHttpClient } from "@orbicient/client-runtime/rpc";
 
 import * as DpopProofKey from "../connection/dpopProofKey";
 import * as NativeWebSocket from "../native/nativeWebSocket";

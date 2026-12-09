@@ -6,16 +6,16 @@ import {
   ThreadId,
   type OrchestrationMessageContext,
   type ServerProviderSkill,
-} from "@t3tools/contracts";
-import { collectComposerInlineTokens } from "@t3tools/shared/composerInlineTokens";
-import { markdownMathRanges } from "@t3tools/shared/markdownMath";
-import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
+} from "@orbicient/contracts";
+import { collectComposerInlineTokens } from "@orbicient/shared/composerInlineTokens";
+import { markdownMathRanges } from "@orbicient/shared/markdownMath";
+import { serializeAssistantCitation } from "@orbicient/shared/assistantCitations";
 import {
   ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
   collectComposerContextReferences,
   formatComposerContextReference,
   projectComposerContextForProvider,
-} from "@t3tools/shared/composerContextReferences";
+} from "@orbicient/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 import {
   assistantCitationDraftWithinLimit,

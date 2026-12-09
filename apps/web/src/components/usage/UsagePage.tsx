@@ -1,14 +1,14 @@
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { useAtomValue } from "@effect/atom-react";
 import type { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@orbicient/contracts";
 import { ChevronDownIcon } from "lucide-react";
 import { T, useGT, plural, part } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { settlePromise } from "@t3tools/client-runtime/state/runtime";
+import { settlePromise } from "@orbicient/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
-import { environmentIdsKey, refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
+import { environmentIdsKey, refreshUsageLimits } from "@orbicient/client-runtime/state/usage";
 
 import { environmentPresentations } from "../../state/presentation";
 import { primaryServerKeybindingsAtom, serverEnvironment } from "../../state/server";

@@ -6,8 +6,8 @@ import {
   connectionDiagnosisText,
   presentConnectionDiagnosis,
   type EnvironmentPresentation,
-} from "@t3tools/client-runtime/connection";
-import type { EnvironmentId } from "@t3tools/contracts";
+} from "@orbicient/client-runtime/connection";
+import type { EnvironmentId } from "@orbicient/contracts";
 import Constants from "expo-constants";
 import { AsyncResult } from "effect/reactivity";
 import { View } from "react-native";

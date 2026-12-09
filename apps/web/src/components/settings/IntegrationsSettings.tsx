@@ -32,9 +32,9 @@ import {
   resolveBrowserProfiles,
   type PreviewAppearancePreference,
   type PreviewViewportSetting,
-} from "@t3tools/contracts";
-import { isValidSearchUrlTemplate } from "@t3tools/shared/preview";
-import { PREVIEW_VIEWPORT_PRESETS } from "@t3tools/shared/previewViewport";
+} from "@orbicient/contracts";
+import { isValidSearchUrlTemplate } from "@orbicient/shared/preview";
+import { PREVIEW_VIEWPORT_PRESETS } from "@orbicient/shared/previewViewport";
 import { MoreVertical, Plus as PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
@@ -50,7 +50,7 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { formatEnvironmentQueryError } from "~/state/query";
 import { previewEnvironment } from "~/state/preview";
 import { useServerConfigs } from "~/state/entities";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { squashAtomCommandFailure } from "@orbicient/client-runtime/state/runtime";
 import {
   AgentDeviceSetupStatus,
   DeviceHubSetupStatus,

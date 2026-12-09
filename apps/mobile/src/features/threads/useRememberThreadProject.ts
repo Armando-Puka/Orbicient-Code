@@ -1,7 +1,7 @@
 import { useFocusEffect } from "@react-navigation/native";
-import { isScratchProject } from "@t3tools/client-runtime/state/projects";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import { isScratchProject } from "@orbicient/client-runtime/state/projects";
+import { runAtomCommand } from "@orbicient/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@orbicient/client-runtime/state/shell";
 import { AsyncResult } from "effect/reactivity";
 import { useCallback } from "react";
 

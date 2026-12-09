@@ -10,8 +10,8 @@ import { msg } from "gt-react-native";
 
 import { m } from "../i18n/messages";
 import * as SecureStore from "expo-secure-store";
-import { Dpop } from "@t3tools/client-runtime/authorization";
-import { DpopPublicJwk } from "@t3tools/shared/dpopCommon";
+import { Dpop } from "@orbicient/client-runtime/authorization";
+import { DpopPublicJwk } from "@orbicient/shared/dpopCommon";
 import * as Layer from "effect/Layer";
 
 export class DpopProofKeyError extends Schema.TaggedError<DpopProofKeyError>()(

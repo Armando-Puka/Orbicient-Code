@@ -45,7 +45,7 @@ import {
   type RunId,
   type RuntimeRequestId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import type * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -64,49 +64,49 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
-import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import * as ProviderHost from "@orbicient/provider-core/server/ProviderHost";
 import * as OpenCode2Client from "./OpenCode2Client.ts";
 import * as OpenCode2Server from "./OpenCode2Server.ts";
 import * as OpenCodeRuntime from "../OpenCodeRuntime.ts";
 import { readableProviderErrorMessage } from "../providerErrorMessage.ts";
-import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
-import { t3OrchestrationSystemPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
-import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
-import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
+import * as McpProviderSession from "@orbicient/provider-core/server/mcpSession";
+import * as McpProviderSessions from "@orbicient/provider-core/server/McpProviderSessions";
+import { buildRuntimeInstructions } from "@orbicient/provider-core/server/runtimeInstructions";
+import { t3OrchestrationSystemPrompt } from "@orbicient/provider-core/server/orchestrationInstructions";
+import { splitsSurrogatePair } from "@orbicient/shared/assistantCitations";
+import { SKILL_MENTION_PATTERN } from "@orbicient/shared/composerInlineTokens";
+import { HTML_RENDER_TOOL_NAME } from "@orbicient/shared/htmlRender";
 import {
   htmlRenderFromToolItem,
   SEND_TO_USER_TOOL_NAME,
   sentMessageFromToolItem,
-} from "@t3tools/shared/toolOutput";
-import { compareSemverVersions } from "@t3tools/shared/semver";
-import * as KeyedLock from "@t3tools/shared/KeyedLock";
-import { modelSelectionsEqual } from "@t3tools/shared/model";
-import { causeErrorTag } from "@t3tools/shared/observability";
+} from "@orbicient/shared/toolOutput";
+import { compareSemverVersions } from "@orbicient/shared/semver";
+import * as KeyedLock from "@orbicient/shared/KeyedLock";
+import { modelSelectionsEqual } from "@orbicient/shared/model";
+import { causeErrorTag } from "@orbicient/shared/observability";
 
 import {
   isProviderNativeImageAttachment,
   providerMessageTextWithAttachmentPaths,
-} from "@t3tools/provider-core/server/attachmentPrompt";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+} from "@orbicient/provider-core/server/attachmentPrompt";
+import * as IdAllocator from "@orbicient/provider-core/server/IdAllocator";
 import {
   backgroundWorkNotification,
   type BackgroundWorkReport,
-} from "@t3tools/provider-core/server/notification";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
+} from "@orbicient/provider-core/server/notification";
+import * as ProviderContinuationRequests from "@orbicient/provider-core/server/ProviderContinuationRequests";
 import {
   makeProviderFailure,
   makeProviderRetryTurnItem,
-} from "@t3tools/provider-core/server/failure";
+} from "@orbicient/provider-core/server/failure";
 import {
   makeSubagentChildThread,
   makeSubagentConversationArtifacts,
   subagentThreadTitle,
-} from "@t3tools/provider-core/server/subagentProjection";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import { turnScopedSelectionTransition } from "@t3tools/provider-core/server/selectionTransition";
+} from "@orbicient/provider-core/server/subagentProjection";
+import * as ProviderAdapter from "@orbicient/provider-core/server/ProviderAdapter";
+import { turnScopedSelectionTransition } from "@orbicient/provider-core/server/selectionTransition";
 import { OPENCODE_PROVIDER, openCodePermissionRequestKind } from "../adapter.ts";
 import {
   openCodeCodeModeHtmlRenders,
@@ -1884,7 +1884,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
     });
 
     const syncRoster = Effect.fnUntraced(function* (state: ThreadState) {
-      const roster: Array<import("@t3tools/contracts").OrchestrationV2PendingBackgroundTask> =
+      const roster: Array<import("@orbicient/contracts").OrchestrationV2PendingBackgroundTask> =
         runningCalls(state)
           .filter((call) => call.background)
           .map((call) => ({

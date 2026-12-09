@@ -6,28 +6,28 @@ import {
   getQuestionTextPreview,
   hasQuestionAnswer,
   userInputRequestQuestions,
-} from "@t3tools/client-runtime/work-log/user-input";
+} from "@orbicient/client-runtime/work-log/user-input";
 import {
   ORCHESTRATION_V2_WORKSPACE_PREPARATION_FAILURE_CODE,
   type EnvironmentId,
   type ThreadId,
-} from "@t3tools/contracts";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+} from "@orbicient/contracts";
+import { scopeThreadRef } from "@orbicient/client-runtime/environment";
 import { useSyncLayout } from "@legendapp/list/react";
 import { Link } from "@tanstack/react-router";
-import { notificationChildThreadId } from "@t3tools/client-runtime/state/thread-execution";
+import { notificationChildThreadId } from "@orbicient/client-runtime/state/thread-execution";
 import {
   resolveViewedImageAsset,
   resolveWorkEntryToolPresentation,
   toolGroupAction,
   workEntryViewedImagePath,
-} from "@t3tools/client-runtime/work-log/presentation";
-import { t3ToolResultIndicatesFailure } from "@t3tools/client-runtime/t3ToolSummary";
+} from "@orbicient/client-runtime/work-log/presentation";
+import { t3ToolResultIndicatesFailure } from "@orbicient/client-runtime/t3ToolSummary";
 import {
   threadReadTarget,
   turnItemNeedsDetailFetch,
-} from "@t3tools/client-runtime/work-log/item-detail";
-import { claudeSkillInvocation } from "@t3tools/shared/toolActivity";
+} from "@orbicient/client-runtime/work-log/item-detail";
+import { claudeSkillInvocation } from "@orbicient/shared/toolActivity";
 import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
 import { memo, use, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -837,7 +837,7 @@ function QuestionAnswerHistory({
   answer,
   questions,
 }: {
-  answer: import("@t3tools/contracts").UserInputAttachmentAnswerPayload;
+  answer: import("@orbicient/contracts").UserInputAttachmentAnswerPayload;
   questions: ReturnType<typeof userInputRequestQuestions>;
 }) {
   const { activeThreadEnvironmentId } = use(TimelineRowCtx);

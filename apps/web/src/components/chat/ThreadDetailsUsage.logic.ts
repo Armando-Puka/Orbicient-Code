@@ -3,8 +3,8 @@ import {
   type ServerProvider,
   type ServerProviderUsageLimits,
   type UsageLimitSourceSnapshots,
-} from "@t3tools/contracts";
-import { collectProviderUsageLimits } from "@t3tools/shared/usageLimits";
+} from "@orbicient/contracts";
+import { collectProviderUsageLimits } from "@orbicient/shared/usageLimits";
 
 export type ThreadDetailsLimits = {
   readonly kind: "instance";

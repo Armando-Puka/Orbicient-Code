@@ -1,10 +1,10 @@
 import { mFallback, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
-import type { ChatAttachment } from "@t3tools/contracts";
-import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
-import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
-import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
-import { truncate } from "@t3tools/shared/String";
+import type { ChatAttachment } from "@orbicient/contracts";
+import { assistantCitationsToPlainText } from "@orbicient/shared/assistantCitations";
+import { replaceComposerContextReferences } from "@orbicient/shared/composerContextReferences";
+import { composerFileLinksToPlainText } from "@orbicient/shared/composerInlineTokens";
+import { truncate } from "@orbicient/shared/String";
 
 import { collectComposerModelMentions } from "../composerModelMentions.ts";
 

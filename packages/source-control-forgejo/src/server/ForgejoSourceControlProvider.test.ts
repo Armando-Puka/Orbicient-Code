@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@t3tools/contracts";
+import { SourceControlProviderKind } from "@orbicient/contracts";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -8,12 +8,12 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as TestClock from "effect/testing/TestClock";
-import { VcsProcessExitError, VcsProcessTimeoutError } from "@t3tools/contracts";
-import { firstNonEmptyLine } from "@t3tools/source-control-core/server/discovery";
-import { SpawnExecutableResolution } from "@t3tools/shared/shell";
-import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
+import { VcsProcessExitError, VcsProcessTimeoutError } from "@orbicient/contracts";
+import { firstNonEmptyLine } from "@orbicient/source-control-core/server/discovery";
+import { SpawnExecutableResolution } from "@orbicient/shared/shell";
+import * as TestSourceControlHost from "@orbicient/source-control-testing/TestSourceControlHost";
 
-import { userFacingSourceControlDetail } from "@t3tools/source-control-core/server/SourceControlProvider";
+import { userFacingSourceControlDetail } from "@orbicient/source-control-core/server/SourceControlProvider";
 
 import * as ForgejoCli from "./ForgejoCli.ts";
 import * as ForgejoPullRequestProvider from "./ForgejoPullRequestProvider.ts";

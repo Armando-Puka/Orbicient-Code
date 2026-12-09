@@ -19,10 +19,10 @@ import {
   EnvironmentAuthenticatedAuth,
   EnvironmentAuthenticatedPrincipal,
   mcpClientScopes,
-} from "@t3tools/contracts";
-import type { AuthEnvironmentScope, DpopFailureReason } from "@t3tools/contracts";
-import { parseOAuthScope } from "@t3tools/shared/oauthScope";
-import { causeErrorTag } from "@t3tools/shared/observability";
+} from "@orbicient/contracts";
+import type { AuthEnvironmentScope, DpopFailureReason } from "@orbicient/contracts";
+import { parseOAuthScope } from "@orbicient/shared/oauthScope";
+import { causeErrorTag } from "@orbicient/shared/observability";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@orbicient/contracts";
 import { msg } from "gt-i18n";
 import { dpopFailureText } from "../errors/dpop.ts";
 import type { RemoteEnvironmentAuthError } from "../authorization/remote.ts";

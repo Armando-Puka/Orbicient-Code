@@ -1,22 +1,22 @@
-import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
-import { filterComposerPullRequestMatches } from "@t3tools/shared/composerPullRequestMatches";
+import { threadPullRequestKeyOf } from "@orbicient/client-runtime/thread-pull-requests";
+import { filterComposerPullRequestMatches } from "@orbicient/shared/composerPullRequestMatches";
 import {
   EnvironmentId,
   MessageId,
   ProviderDriverKind,
   ThreadId,
   type AssistantCitation,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import {
   collectAssistantCitations,
   expandAssistantCitationsForProvider,
   serializeAssistantCitation,
-} from "@t3tools/shared/assistantCitations";
+} from "@orbicient/shared/assistantCitations";
 import {
   DEFAULT_RESOLVED_KEYBINDINGS,
   compileResolvedKeybindingsConfig,
   mergeWithDefaultKeybindings,
-} from "@t3tools/shared/keybindings";
+} from "@orbicient/shared/keybindings";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

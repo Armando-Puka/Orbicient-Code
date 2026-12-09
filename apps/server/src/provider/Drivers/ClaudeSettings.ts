@@ -1,7 +1,7 @@
 import { resolveSettings, type SettingSource } from "@anthropic-ai/claude-agent-sdk";
-import type { ClaudeSettings } from "@t3tools/contracts";
+import type { ClaudeSettings } from "@orbicient/contracts";
 import * as Effect from "effect/Effect";
-import { tokenizeCliArgs } from "@t3tools/shared/cliArgs";
+import { tokenizeCliArgs } from "@orbicient/shared/cliArgs";
 
 /**
  * Whether an instance runs Claude with a home other than the server's own. Claude's SDK resolves

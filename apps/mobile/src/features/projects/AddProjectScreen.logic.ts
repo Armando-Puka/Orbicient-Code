@@ -1,6 +1,6 @@
-import { canCreateProjectInEnvironment } from "@t3tools/client-runtime/operations/projects";
-import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
-import { type EnvironmentId, FilesystemBrowseError } from "@t3tools/contracts";
+import { canCreateProjectInEnvironment } from "@orbicient/client-runtime/operations/projects";
+import type { EnvironmentConnectionPhase } from "@orbicient/client-runtime/connection";
+import { type EnvironmentId, FilesystemBrowseError } from "@orbicient/contracts";
 import * as Schema from "effect/Schema";
 
 import { newTaskFlowKey } from "../threads/new-task-flow-state";

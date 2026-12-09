@@ -2,11 +2,11 @@ import {
   ProjectId,
   type ThreadPullRequestLink,
   type ThreadPullRequestSnapshot,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { foldSearchQuery, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
-import { threadSearchPullRequests } from "@t3tools/shared/threadPullRequests";
+import { foldSearchQuery, scoreThreadSearch } from "@orbicient/shared/paletteSearch";
+import { threadSearchPullRequests } from "@orbicient/shared/threadPullRequests";
 
 import {
   legacyThreadPullRequestKey,

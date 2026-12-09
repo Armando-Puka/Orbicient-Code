@@ -5,7 +5,7 @@ import {
   ThreadId,
   TurnItemId,
   type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as DateTime from "effect/DateTime";
 
 import {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { ComposerContextId, ScheduledTaskId } from "@t3tools/contracts";
-import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@t3tools/shared/composerContextReferences";
+import { ComposerContextId, ScheduledTaskId } from "@orbicient/contracts";
+import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@orbicient/shared/composerContextReferences";
 
 import {
   resolveUserMessageFileCards,

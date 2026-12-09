@@ -12,8 +12,8 @@ import {
   EnvironmentId,
   PreviewAutomationUnavailableError,
   ThreadId,
-} from "@t3tools/contracts";
-import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
+} from "@orbicient/contracts";
+import { projectComposerContextForProvider } from "@orbicient/shared/composerContextReferences";
 
 import {
   answerToolCall,

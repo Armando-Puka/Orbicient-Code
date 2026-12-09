@@ -1,5 +1,5 @@
-import { deadlineAfter } from "@t3tools/client-runtime/clock";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { deadlineAfter } from "@orbicient/client-runtime/clock";
+import type { EnvironmentId } from "@orbicient/contracts";
 import { useState } from "react";
 
 import { useDeadlinePassed } from "./useDeadline";

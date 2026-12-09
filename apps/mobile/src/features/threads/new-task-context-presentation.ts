@@ -1,7 +1,7 @@
-import { sanitizeNewRefName } from "@t3tools/shared/git";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { sanitizeNewRefName } from "@orbicient/shared/git";
+import { sourceControlClients } from "@orbicient/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
-import { resolveSendEnvMode } from "@t3tools/shared/projectSettings";
+import { resolveSendEnvMode } from "@orbicient/shared/projectSettings";
 import { msg, select, part } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";

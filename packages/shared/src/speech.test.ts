@@ -3,7 +3,7 @@ import {
   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
   SPEECH_MAX_OPTIONS_BYTES,
   SpeechTranscriptionOptions,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { Schema } from "effect";
 
 import {

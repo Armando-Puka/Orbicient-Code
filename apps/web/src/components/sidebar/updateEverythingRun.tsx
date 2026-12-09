@@ -1,12 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
-import { AVAILABLE_CONNECTION_STATE } from "@t3tools/client-runtime/connection";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { AVAILABLE_CONNECTION_STATE } from "@orbicient/client-runtime/connection";
+import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
 import {
   ServerUpdateTerminalError,
   nudgeReconnectDuringUpdateRestart,
   serverUpdateStateAtom,
-} from "@t3tools/client-runtime/state/server";
-import { EnvironmentId, type ServerConfig } from "@t3tools/contracts";
+} from "@orbicient/client-runtime/state/server";
+import { EnvironmentId, type ServerConfig } from "@orbicient/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

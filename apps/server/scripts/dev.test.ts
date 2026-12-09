@@ -7,7 +7,7 @@ import * as NodeReadline from "node:readline";
 import * as NodeURL from "node:url";
 
 import { afterEach, expect, it } from "@effect/vitest";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 
 const cleanups: Array<() => Promise<void>> = [];
 afterEach(async () => {

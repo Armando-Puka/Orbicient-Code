@@ -7,19 +7,19 @@ import {
 import wordsWasm from "@pierre/words/wasm";
 import { decodeHTML, decodeHTMLAttribute } from "entities";
 import { find, html as htmlSchema, svg as svgSchema } from "property-information";
-import { resolveCodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
-import { resolveCodexFileCitationLink } from "@t3tools/shared/codexFileCitations";
-import type { ReferenceAutolink } from "@t3tools/client-runtime/source-control-clients";
-import { expandGithubEmojiAliases } from "@t3tools/client-runtime/pull-request-markdown";
-import { resolveChangeRequestMediaUrl } from "@t3tools/client-runtime/pull-request-references";
-import { expandIndentedCodeTabs } from "@t3tools/shared/markdownListIndentation";
-import { GITHUB_ALERT_MARKER } from "@t3tools/shared/markdownGithubAlerts";
-import { absoluteFilePathMatches } from "@t3tools/shared/markdownLinks";
+import { resolveCodexArtifactTemplate } from "@orbicient/shared/codexArtifactTemplates";
+import { resolveCodexFileCitationLink } from "@orbicient/shared/codexFileCitations";
+import type { ReferenceAutolink } from "@orbicient/client-runtime/source-control-clients";
+import { expandGithubEmojiAliases } from "@orbicient/client-runtime/pull-request-markdown";
+import { resolveChangeRequestMediaUrl } from "@orbicient/client-runtime/pull-request-references";
+import { expandIndentedCodeTabs } from "@orbicient/shared/markdownListIndentation";
+import { GITHUB_ALERT_MARKER } from "@orbicient/shared/markdownGithubAlerts";
+import { absoluteFilePathMatches } from "@orbicient/shared/markdownLinks";
 import {
   rehypeNormalizeLocalFileLinks,
   rehypePreserveImageSourceMeta,
   sanitizeChatHast,
-} from "@t3tools/shared/markdownHast";
+} from "@orbicient/shared/markdownHast";
 
 import { rehypeChipPunctuation } from "../components/chat/markdownChipPunctuation";
 import { rehypeHeadingIds } from "../components/chat/markdownFragments";

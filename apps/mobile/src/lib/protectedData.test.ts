@@ -45,7 +45,7 @@ vi.mock("../connection/dpopProofKey", async () => {
   const Layer = await import("effect/Layer");
   return { layerExpoCrypto: Layer.empty, layerSigner: Layer.empty };
 });
-vi.mock("@t3tools/client-runtime/rpc", async () => {
+vi.mock("@orbicient/client-runtime/rpc", async () => {
   const Layer = await import("effect/Layer");
   return { layerRemoteHttpClient: () => Layer.empty };
 });

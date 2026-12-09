@@ -1,4 +1,4 @@
-import { DEFAULT_BASE_DIR_NAME } from "@t3tools/shared/dataFolder";
+import { DEFAULT_BASE_DIR_NAME } from "@orbicient/shared/dataFolder";
 import * as Option from "effect/Option";
 
 export type JoinPath = (first: string, ...segments: string[]) => string;

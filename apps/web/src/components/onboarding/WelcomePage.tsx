@@ -4,20 +4,20 @@ import type {
   ProviderInstanceId,
   ServerConfig,
   ServerProvider,
-} from "@t3tools/contracts";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { resolveProviderInstanceDisplayName as agentName } from "@t3tools/client-runtime/state/provider-instance-display";
+} from "@orbicient/contracts";
+import { scopeThreadRef } from "@orbicient/client-runtime/environment";
+import { resolveProviderInstanceDisplayName as agentName } from "@orbicient/client-runtime/state/provider-instance-display";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@orbicient/client-runtime/state/runtime";
 import {
   AuthProvidersManageScope,
   AuthTerminalOperateScope,
   isManagedDriverAllowed,
   ProviderDriverKind,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { Link, useBlocker } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { CheckIcon, ChevronDownIcon, PlusIcon, TerminalIcon } from "lucide-react";

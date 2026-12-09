@@ -7,9 +7,9 @@ import type {
   PreviewAnnotationPayload,
   PreviewAnnotationRect,
   PreviewForwardedShortcut,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { parseKeybindingShortcut } from "@t3tools/shared/keybindings";
+} from "@orbicient/contracts";
+import * as HostProcess from "@orbicient/shared/HostProcess";
+import { parseKeybindingShortcut } from "@orbicient/shared/keybindings";
 import { app, shell } from "electron";
 import * as Cause from "effect/Cause";
 import * as ChildProcess from "effect/process/ChildProcess";

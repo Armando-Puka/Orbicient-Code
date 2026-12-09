@@ -1,5 +1,5 @@
 import { FilePasswordPrompt } from "./FilePasswordPrompt";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
 import {
   useEffect,
   useEffectEvent,

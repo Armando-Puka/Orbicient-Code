@@ -13,7 +13,7 @@ import {
   type ServerProviderUsageLimits,
   type ServerProviderUsageWindow,
   type UsageLimitSourceSnapshots,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 
 import * as DateTime from "effect/DateTime";
 

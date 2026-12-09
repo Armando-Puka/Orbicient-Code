@@ -6,8 +6,8 @@ import {
   type ServerSelfUpdateProgressEvent,
   type ServerSelfUpdateProgressStage,
   type ServerSelfUpdateResult,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@orbicient/contracts";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -25,7 +25,7 @@ import {
   cliReleaseChannelOf,
   crossesReleaseTrack,
   NO_RELEASE_SOURCE_MESSAGE,
-} from "@t3tools/shared/cliRelease";
+} from "@orbicient/shared/cliRelease";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";

@@ -1,10 +1,10 @@
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { errorDisplayMessage } from "@orbicient/client-runtime/errors";
+import { scopeProjectRef } from "@orbicient/client-runtime/environment";
+import { threadCanStartHandoff } from "@orbicient/client-runtime/state/peerLinks";
+import type { EnvironmentThreadShell } from "@orbicient/client-runtime/state/shell";
+import { squashAtomCommandFailure } from "@orbicient/client-runtime/state/runtime";
+import type { EnvironmentId, ProjectId, ThreadId } from "@orbicient/contracts";
 import { T, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";

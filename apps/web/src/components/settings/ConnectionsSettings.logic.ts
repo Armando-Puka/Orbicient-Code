@@ -1,6 +1,6 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
 import * as DateTime from "effect/DateTime";
-import type { TimestampFormat } from "@t3tools/contracts/settings";
+import type { TimestampFormat } from "@orbicient/contracts/settings";
 import { msg, plural, part as gtPart } from "gt-react";
 
 import { resolveDesktopPairingUrl } from "./pairingUrls";
@@ -8,7 +8,7 @@ import {
   getPairingTokenFromUrl,
   readHostedPairingRequest,
   setPairingTokenOnUrl,
-} from "@t3tools/shared/remote";
+} from "@orbicient/shared/remote";
 import { m, type MessageResolver } from "../../i18n/messages";
 import { formatDateTimeTimestamp } from "../../timestampFormat";
 import {
@@ -31,7 +31,7 @@ import {
   type EnvironmentId,
   type ServerAuthPolicy,
   type ServerDirectEndpoint,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import {
   getDesktopUpdateDownloadedVersion,
   resolveDesktopUpdateButtonAction,

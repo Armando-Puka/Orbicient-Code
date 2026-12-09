@@ -2,7 +2,7 @@ import {
   PreviewReportStatusInput,
   ThreadId,
   type DesktopPreviewTabState,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

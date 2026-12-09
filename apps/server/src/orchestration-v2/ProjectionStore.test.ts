@@ -32,7 +32,7 @@ import {
   type ThreadPullRequestLink,
   isLiveSubagentShell,
   OrchestrationV2DomainEventJson,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";
@@ -47,8 +47,8 @@ import * as Statement from "effect/sql/Statement";
 import {
   backgroundWorkHoldsCompletion,
   monitorHoldsWakeCompletion,
-} from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import { MCP_APP_OUTPUT_KEY } from "@t3tools/shared/mcpApp";
+} from "@orbicient/shared/orchestrationV2PendingBackgroundWork";
+import { MCP_APP_OUTPUT_KEY } from "@orbicient/shared/mcpApp";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";

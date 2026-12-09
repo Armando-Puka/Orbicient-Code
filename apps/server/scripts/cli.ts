@@ -14,8 +14,8 @@ import { cliAssets } from "../../../scripts/lib/cli-assets.ts";
 import { findEsmImportsOfExternalPackages } from "../../../scripts/lib/cli-executable-imports.ts";
 import { injectLinuxArm64Sea } from "../../../scripts/lib/linux-arm64-sea.ts";
 import rootPackageJson from "../../../package.json" with { type: "json" };
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { resolveSpawnCommand } from "@t3tools/shared/shell";
+import * as HostProcess from "@orbicient/shared/HostProcess";
+import { resolveSpawnCommand } from "@orbicient/shared/shell";
 import {
   ServerCliBootstrapTooLargeError,
   ServerCliCommandExitError,

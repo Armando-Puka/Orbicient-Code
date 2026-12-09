@@ -10,7 +10,7 @@ import * as Schema from "effect/Schema";
 
 import { sweepStalePendingAttachments } from "./attachmentStore.ts";
 import { markNoCopyOnWrite } from "./noCopyOnWrite.ts";
-import { type ReleaseChannel } from "@t3tools/shared/releaseResource";
+import { type ReleaseChannel } from "@orbicient/shared/releaseResource";
 
 // Release workflows set this channel; other builds report dev.
 // Unlike __T3CODE_BUILD_CHANNEL__, this is not the sign-in page's latest/nightly channel.

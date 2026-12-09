@@ -1,4 +1,4 @@
-import { EnvironmentAuthInvalidError } from "@t3tools/contracts";
+import { EnvironmentAuthInvalidError } from "@orbicient/contracts";
 import { describe, expect, it } from "@effect/vitest";
 
 import { connectionDiagnosisText, presentConnectionDiagnosis } from "./diagnosis.ts";

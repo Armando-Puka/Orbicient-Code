@@ -4,11 +4,11 @@ import * as NodeCrypto from "node:crypto";
 
 import { vi } from "vite-plus/test";
 import { describe, expect, it } from "@effect/vitest";
-import { verifyDpopProof } from "@t3tools/shared/dpop";
+import { verifyDpopProof } from "@orbicient/shared/dpop";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 
-import { Dpop as DpopSigning } from "@t3tools/client-runtime/authorization";
+import { Dpop as DpopSigning } from "@orbicient/client-runtime/authorization";
 import { loadOrCreateDpopProofKeyPair, loadOrCreateProofKey } from "./dpopProofKey";
 import * as DpopProofKey from "./dpopProofKey";
 

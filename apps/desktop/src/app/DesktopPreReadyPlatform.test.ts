@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -255,7 +255,7 @@ describe("DesktopPreReadyPlatform", () => {
   it.effect("acquires a synchronous pre-ready layer before an asynchronous startup layer", () =>
     Effect.gen(function* () {
       class StartupShaped extends Context.Service<StartupShaped, { readonly ready: true }>()(
-        "@t3tools/desktop/app/DesktopPreReadyPlatform.test/StartupShaped",
+        "@orbicient/desktop/app/DesktopPreReadyPlatform.test/StartupShaped",
       ) {}
 
       const events: Array<string> = [];

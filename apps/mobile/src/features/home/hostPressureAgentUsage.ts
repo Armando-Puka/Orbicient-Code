@@ -1,4 +1,4 @@
-import type { HostPressureAgent } from "@t3tools/contracts";
+import type { HostPressureAgent } from "@orbicient/contracts";
 import { part, plural, type useGT } from "gt-react-native";
 
 import { formatBytes } from "../../lib/formatBytes";

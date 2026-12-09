@@ -2,22 +2,22 @@ import type {
   AssetResource,
   OrchestrationV2FileSearchResult,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { commandItemOutput } from "@t3tools/shared/commandOutput";
-import { MCP_APP_OUTPUT_KEY } from "@t3tools/shared/mcpApp";
+} from "@orbicient/contracts";
+import { EnvironmentId, ThreadId } from "@orbicient/contracts";
+import { commandItemOutput } from "@orbicient/shared/commandOutput";
+import { MCP_APP_OUTPUT_KEY } from "@orbicient/shared/mcpApp";
 import {
   isJavaScriptReplTool,
   truncatedCommandNotificationPrefix,
-} from "@t3tools/shared/toolActivity";
+} from "@orbicient/shared/toolActivity";
 import {
   compactDynamicToolOutput,
   mcpToolResultOutput,
   toolOutputImageBlocks,
   toolOutputImages,
-} from "@t3tools/shared/toolOutput";
-import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
-import { replaceThreadLinks, threadLinkCandidates } from "@t3tools/shared/threadLinks";
+} from "@orbicient/shared/toolOutput";
+import { resolveT3McpToolId } from "@orbicient/shared/t3McpToolPresentation";
+import { replaceThreadLinks, threadLinkCandidates } from "@orbicient/shared/threadLinks";
 import * as DateTime from "effect/DateTime";
 
 const MAX_TEXT_BLOCK_DEPTH = 4;

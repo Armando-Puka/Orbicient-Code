@@ -1,5 +1,5 @@
-import { EnvironmentId } from "@t3tools/contracts";
-import { isPrivateNetworkHost } from "@t3tools/shared/hostClassification";
+import { EnvironmentId } from "@orbicient/contracts";
+import { isPrivateNetworkHost } from "@orbicient/shared/hostClassification";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const readPreparedConnection = vi.fn();

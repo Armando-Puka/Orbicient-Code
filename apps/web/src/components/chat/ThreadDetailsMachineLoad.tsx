@@ -3,7 +3,7 @@ import {
   type EnvironmentId,
   type HostPressureLevel,
   worstHostPressureLevel,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { useGT, plural, part } from "gt-react";
 import { useState } from "react";
 

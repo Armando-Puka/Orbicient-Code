@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@orbicient/contracts";
 import { mFallback } from "gt-i18n";
 import type { M } from "gt-i18n";
 import remarkParse from "remark-parse";

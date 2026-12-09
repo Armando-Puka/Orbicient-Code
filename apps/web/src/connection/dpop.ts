@@ -1,7 +1,7 @@
 import { msg } from "gt-react";
 import { m } from "../i18n/messages";
-import { Dpop } from "@t3tools/client-runtime/authorization";
-import { computeDpopJwkThumbprint, DpopPublicJwk } from "@t3tools/shared/dpop";
+import { Dpop } from "@orbicient/client-runtime/authorization";
+import { computeDpopJwkThumbprint, DpopPublicJwk } from "@orbicient/shared/dpop";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Signature from "effect/crypto/Signature";

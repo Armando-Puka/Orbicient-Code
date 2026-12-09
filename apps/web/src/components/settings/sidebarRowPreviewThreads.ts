@@ -1,4 +1,7 @@
-import { presentThreadShell, type EnvironmentProject } from "@t3tools/client-runtime/state/models";
+import {
+  presentThreadShell,
+  type EnvironmentProject,
+} from "@orbicient/client-runtime/state/models";
 import {
   type EnvironmentId,
   IssueTrackerKind,
@@ -8,7 +11,7 @@ import {
   RunId,
   RuntimeRequestId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as DateTime from "effect/DateTime";
 import { msg } from "gt-react";
 

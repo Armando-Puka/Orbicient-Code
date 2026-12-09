@@ -28,11 +28,11 @@ import type {
   VcsStatusResult,
   VcsStatusStreamEvent,
   VcsStatusSubscriptionInput,
-} from "@t3tools/contracts";
-import { DEFAULT_AUTOMATIC_GIT_FETCH_INTERVAL } from "@t3tools/contracts";
-import { mergeGitStatusParts } from "@t3tools/shared/git";
-import * as KeyedLock from "@t3tools/shared/KeyedLock";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+} from "@orbicient/contracts";
+import { DEFAULT_AUTOMATIC_GIT_FETCH_INTERVAL } from "@orbicient/contracts";
+import { mergeGitStatusParts } from "@orbicient/shared/git";
+import * as KeyedLock from "@orbicient/shared/KeyedLock";
+import { resolveProjectSettings } from "@orbicient/shared/projectSettings";
 
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";

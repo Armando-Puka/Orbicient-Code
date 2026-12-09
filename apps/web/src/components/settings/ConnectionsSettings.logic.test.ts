@@ -1,5 +1,5 @@
-import { type DesktopWslState, EnvironmentId } from "@t3tools/contracts";
-import { createAdvertisedEndpoint } from "@t3tools/shared/advertisedEndpoint";
+import { type DesktopWslState, EnvironmentId } from "@orbicient/contracts";
+import { createAdvertisedEndpoint } from "@orbicient/shared/advertisedEndpoint";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   applyWslEnableSelection,

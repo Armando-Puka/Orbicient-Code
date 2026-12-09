@@ -6,10 +6,10 @@ import {
   ThreadId,
   TurnItemId,
   type PreviewAnnotationPayload,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as Schema from "effect/Schema";
-import { decodeComposerContextFragment } from "@t3tools/shared/composerContextClipboard";
-import { upgradeLegacyContextMessage } from "@t3tools/shared/composerContextLegacy";
+import { decodeComposerContextFragment } from "@orbicient/shared/composerContextClipboard";
+import { upgradeLegacyContextMessage } from "@orbicient/shared/composerContextLegacy";
 
 import {
   formatInlineContextReference,

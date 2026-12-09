@@ -7,7 +7,7 @@ import {
   type ProjectId,
   type SecretRef,
   type ServerSettings,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Environment from "../../../environment/ServerEnvironment.ts";

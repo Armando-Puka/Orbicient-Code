@@ -1,5 +1,5 @@
-import type { PullRequestListFilters } from "@t3tools/contracts";
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
+import type { PullRequestListFilters } from "@orbicient/contracts";
+import { splitsSurrogatePair } from "@orbicient/shared/assistantCitations";
 
 const REVIEW_VALUES: Record<string, PullRequestListFilters["review"]> = {
   approved: "approved",

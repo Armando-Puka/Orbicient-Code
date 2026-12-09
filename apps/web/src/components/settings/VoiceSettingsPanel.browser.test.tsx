@@ -2,13 +2,13 @@ import {
   BearerConnectionTarget,
   PrimaryConnectionTarget,
   type PreparedConnection,
-} from "@t3tools/client-runtime/connection";
+} from "@orbicient/client-runtime/connection";
 import type * as Effect from "effect/Effect";
 import {
   EnvironmentId,
   type EnvironmentSpeechModel,
   type EnvironmentSpeechStatus,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../test/render";
@@ -33,14 +33,14 @@ vi.mock(import("../../state/session"), { spy: true });
 // The real connection runtime renews DPoP tokens with the credential saved for the host.
 vi.mock("../../connection/runtime", async () => {
   const [{ Dpop }, rpc, { Atom }, Context, Effect, Layer] = await Promise.all([
-    import("@t3tools/client-runtime/authorization"),
-    import("@t3tools/client-runtime/rpc"),
+    import("@orbicient/client-runtime/authorization"),
+    import("@orbicient/client-runtime/rpc"),
     import("effect/reactivity"),
     import("effect/Context"),
     import("effect/Effect"),
     import("effect/Layer"),
   ]);
-  type Connection = import("@t3tools/client-runtime/connection").DirectDpopConnection;
+  type Connection = import("@orbicient/client-runtime/connection").DirectDpopConnection;
   // Services resolve by key, and client-runtime does not export this one.
   class RemoteEnvironmentAuthorization extends Context.Service<
     RemoteEnvironmentAuthorization,
@@ -53,7 +53,7 @@ vi.mock("../../connection/runtime", async () => {
       }>;
     }
     // @effect-diagnostics-next-line deterministicKeys:off
-  >()("@t3tools/client-runtime/authorization/service/RemoteEnvironmentAuthorization") {}
+  >()("@orbicient/client-runtime/authorization/service/RemoteEnvironmentAuthorization") {}
   return {
     connectionAtomRuntime: Atom.runtime(
       Layer.mergeAll(

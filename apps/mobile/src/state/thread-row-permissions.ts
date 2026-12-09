@@ -1,12 +1,12 @@
-import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
-import { sessionDeniesScope } from "@t3tools/client-runtime/state/session";
+import { offersLinkedEnvironments } from "@orbicient/client-runtime/link-request";
+import { sessionDeniesScope } from "@orbicient/client-runtime/state/session";
 import {
   AuthOrchestrationOperateScope,
   type AuthSessionState,
   type EnvironmentId,
   type ServerConfig,
   sessionGrantsScope,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 export interface ThreadRowPermissions {

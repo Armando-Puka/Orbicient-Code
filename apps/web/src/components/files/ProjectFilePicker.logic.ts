@@ -1,5 +1,5 @@
-import type { ProjectEntry } from "@t3tools/contracts";
-import { normalizeSearchQuery, PATH_QUERY_PREFIX_PATTERN } from "@t3tools/shared/searchRanking";
+import type { ProjectEntry } from "@orbicient/contracts";
+import { normalizeSearchQuery, PATH_QUERY_PREFIX_PATTERN } from "@orbicient/shared/searchRanking";
 
 export const PROJECT_FILE_PICKER_RESULT_LIMIT = 200;
 

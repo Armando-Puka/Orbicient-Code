@@ -12,7 +12,7 @@ import {
   type IssueListEntry,
   type IssueListResult,
   WS_METHODS,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

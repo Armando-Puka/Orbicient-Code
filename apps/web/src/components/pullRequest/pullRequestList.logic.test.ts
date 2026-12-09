@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@t3tools/contracts";
+import { SourceControlProviderKind } from "@orbicient/contracts";
 import type {
   EnvironmentId,
   ProjectId,
@@ -6,7 +6,7 @@ import type {
   PullRequestListEntry,
   PullRequestSummary,
   ThreadPullRequestSnapshot,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

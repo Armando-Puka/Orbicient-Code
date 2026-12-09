@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@orbicient/contracts";
 import * as Cause from "effect/Cause";
 import { mFallback, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
