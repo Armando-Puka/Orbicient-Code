@@ -161,13 +161,15 @@ describe("the T3 Connect category", () => {
     reason: "",
   });
 
-  it("counts Connect hits without failing while the category is report only", () => {
-    const hits = [hitIn("connect"), hitIn("connect")];
-
-    expect(checkFails({ hits, unusedAllowances: [], reportOnly: REPORT_ONLY_CATEGORIES })).toBe(
-      false,
-    );
-    expect(checkFails({ hits, unusedAllowances: [], reportOnly: new Set() })).toBe(true);
+  it("fails on a Connect hit", () => {
+    expect(REPORT_ONLY_CATEGORIES.has("connect")).toBe(false);
+    expect(
+      checkFails({
+        hits: [hitIn("connect")],
+        unusedAllowances: [],
+        reportOnly: REPORT_ONLY_CATEGORIES,
+      }),
+    ).toBe(true);
   });
 
   it("still fails on another category's hit or an unused allowance", () => {

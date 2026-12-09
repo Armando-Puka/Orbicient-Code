@@ -53,7 +53,7 @@ const CATEGORY_TITLES: Record<ForbiddenCategory, string> = {
 };
 
 /** Categories still being removed: their hits are listed but do not fail the check. */
-export const REPORT_ONLY_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set(["connect"]);
+export const REPORT_ONLY_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set();
 
 export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   {
@@ -303,6 +303,24 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "connect",
     pattern: /"t3-connect"/,
     reason: "recognizes learned routes older builds saved, to drop them on load",
+  },
+  {
+    path: "apps/desktop/src/settings/DesktopSavedEnvironments.ts",
+    category: "connect",
+    pattern: /Written by builds that had T3 Connect/,
+    reason: "says why saved environments older builds wrote are skipped on read",
+  },
+  {
+    path: "apps/server/src/policy/policyTemplates.ts",
+    category: "connect",
+    pattern: /Allow T3 Connect \(no effect\)|no longer includes T3 Connect/,
+    reason: "the retired Connect policy toggle, kept inert so existing policies still load",
+  },
+  {
+    path: "packages/contracts/src/auth.ts",
+    category: "connect",
+    pattern: /issued while T3 Connect existed/,
+    reason: "says why the retired relay scopes still decode on stored credentials",
   },
   {
     path: "scripts/mobile-native-static-check.ts",
