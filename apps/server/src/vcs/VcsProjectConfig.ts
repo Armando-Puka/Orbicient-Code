@@ -50,6 +50,9 @@ export class VcsProjectConfig extends Context.Service<
   }
 >()("orbicient/vcs/VcsProjectConfig") {}
 
+// Repos set up under T3 Code carry .t3code/vcs.json; .orbicient wins in the same folder.
+const CONFIG_FOLDERS = [".orbicient", ".t3code"] as const;
+
 function configuredKind(config: ProjectVcsConfigFile): VcsDriverKindType | "auto" {
   return config.vcs?.kind ?? config.vcsKind ?? "auto";
 }
@@ -72,23 +75,26 @@ export const make = Effect.gen(function* () {
   const findConfigPath = Effect.fn("VcsProjectConfig.findConfigPath")(function* (cwd: string) {
     let current = cwd;
     while (true) {
-      const candidate = path.join(current, ".t3code", "vcs.json");
-      const exists = yield* fileSystem.exists(candidate).pipe(
-        Effect.mapError(
-          (cause) =>
-            new VcsProjectConfigError({
-              operation: "inspect",
-              cwd,
-              configPath: candidate,
-              cause,
-            }),
-        ),
-        Effect.catchTags({
-          VcsProjectConfigError: (error) => logVcsProjectConfigError(error).pipe(Effect.as(false)),
-        }),
-      );
-      if (exists) {
-        return Option.some(candidate);
+      for (const folder of CONFIG_FOLDERS) {
+        const candidate = path.join(current, folder, "vcs.json");
+        const exists = yield* fileSystem.exists(candidate).pipe(
+          Effect.mapError(
+            (cause) =>
+              new VcsProjectConfigError({
+                operation: "inspect",
+                cwd,
+                configPath: candidate,
+                cause,
+              }),
+          ),
+          Effect.catchTags({
+            VcsProjectConfigError: (error) =>
+              logVcsProjectConfigError(error).pipe(Effect.as(false)),
+          }),
+        );
+        if (exists) {
+          return Option.some(candidate);
+        }
       }
 
       const parent = path.dirname(current);
