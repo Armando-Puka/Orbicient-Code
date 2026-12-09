@@ -320,6 +320,18 @@ describe("the T3-name category", () => {
       'const host = "suspense-vps.hel1.t3.sh";',
       'const tag = "t3/auth/EnvironmentAuth";',
       'const prefix = "refs/t3/checkpoints/";',
+      "Run `t3 --help` to see every command.",
+      '"5a1": ["The t3@", ["version"], " update failed."],',
+      'const KEY = "t3:paste-as-text";',
+      'const grant = "urn:t3:params:oauth:grant-type:device";',
+      'const method = "$t3:jsonrpc:cancel";',
+      'dependsOn: ["t3#build"],',
+      'message: "Install the t3 command first.",',
+      'title: "Remove t3 from this machine?",',
+      "yield* logInfo(`Installed t3 ${version}`);",
+      "package com.t3tools.t3highlights",
+      'const NO_PROVIDER = "t3code_no_provider";',
+      'import { run } from "./t3.ts";',
     ];
     for (const line of positives) {
       expect(t3NameHits(line), line).not.toEqual([]);
@@ -370,6 +382,23 @@ describe("the T3-name category", () => {
     expect(isProsePath(".repos/effect/README.md")).toBe(false);
     expect(isProsePath("apps/web/src/__fixtures__/notes.md")).toBe(false);
     expect(isScannedPath("docs/user/guide.md")).toBe(false);
+  });
+
+  it("flags a T3 name in the path of a file it does not read", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        { path: "assets/prod/t3-black-windows.ico", text: "", pathOnly: true },
+        { path: "packages/shared/src/t3ProjectFile.test.ts", text: "T3 Code", pathOnly: true },
+      ],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+      pathCategories: PATH_CATEGORIES,
+    });
+
+    expect(hits.map((hit) => [hit.path, hit.line])).toEqual([
+      ["assets/prod/t3-black-windows.ico", 0],
+      ["packages/shared/src/t3ProjectFile.test.ts", 0],
+    ]);
   });
 
   it("flags a T3 name in a file path", () => {

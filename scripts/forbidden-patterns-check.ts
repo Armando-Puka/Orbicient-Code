@@ -312,7 +312,7 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   { category: "t3-name", pattern: /\bT3 Code\b/i, reason: "the product name T3 Code" },
   {
     category: "t3-name",
-    pattern: /t3code(?!_)/i,
+    pattern: /[tT]3[cC]ode|T3CODE(?!_)/,
     reason: "the t3code name (scheme, storage keys, lint prefix, IDs)",
   },
   { category: "t3-name", pattern: /T3CODE_/, reason: "a T3CODE_ environment variable" },
@@ -331,8 +331,19 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   {
     category: "t3-name",
     pattern:
-      /(?<![\w@./-])t3(?:\.cmd|\.exe|\.mjs)?(?:(?=["'`])|(?= (?:serve|start|up|status|pair|auth|service|update|install|uninstall|doctor|policy|environment|app|thread|project|workflow|theme|trace|browser|checkpoint|help|-{1,2}[a-z])\b)|(?=@(?:nightly|preview|latest|\$|\d)))/,
+      /(?<![\w@./-])t3(?:\.cmd|\.exe|\.mjs)?(?:(?=["'`#])|(?= (?:serve|start|up|status|pair|auth|service|update|install|uninstall|doctor|policy|environment|app|thread|project|workflow|theme|trace|browser|checkpoint|help)\b)|(?= -{1,2}[a-z])|(?=@(?:nightly|preview|latest|\$|\d|["'`])))/,
     reason: "the t3 command or the bare name t3",
+  },
+  {
+    category: "t3-name",
+    pattern:
+      /\b(?:the|[Ii]nstall(?:ed|ing)?|[Rr]emov(?:e|ed|ing)|[Uu]ninstall(?:ed|ing)?|[Uu]pdat(?:e|ed|ing)|[Rr]un|[Rr]estart|named|called) t3\b|\bt3 (?:command|binary|launcher|CLI|cli|from|is|isn't|was|v\d)/,
+    reason: "the t3 command named in a sentence",
+  },
+  {
+    category: "t3-name",
+    pattern: /(?<![\w-])t3:(?=[a-z$])/,
+    reason: "a t3: key, id or method name",
   },
   {
     category: "t3-name",
@@ -346,8 +357,8 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   },
   {
     category: "t3-name",
-    pattern: /\bt3(?=[A-Z])(?![Cc]ode)/,
-    reason: "t3 at the start of an identifier",
+    pattern: /\bt3(?=[A-Za-z])(?![Cc]ode|tools)/,
+    reason: "t3 at the start of a name",
   },
   {
     category: "t3-name",
@@ -356,6 +367,11 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   },
   { category: "t3-name", pattern: /(?<![\w-])\.t3\b(?!\.)/, reason: "the .t3 folder name" },
   { category: "t3-name", pattern: /\bt3\.json\b/, reason: "the t3.json project file" },
+  {
+    category: "t3-name",
+    pattern: /(?<![\w.-])t3\.[cm]?[jt]sx?\b/,
+    reason: "a source file named t3",
+  },
   { category: "t3-name", pattern: /\bt3\.(?:codes|tools|gg|chat|sh)\b/, reason: "a T3 domain" },
   {
     category: "t3-name",
@@ -794,12 +810,17 @@ export function isProsePath(path: string): boolean {
   return isReadPath(path) && isProse(path);
 }
 
-function isReadPath(path: string): boolean {
+/** Whether a path's own name is checked: every file outside vendored and skipped folders. */
+export function isNamedPath(path: string): boolean {
   if (path === CHECK_FILE) return false;
   for (const folder of SKIPPED_FOLDERS) {
     if (path.startsWith(folder)) return false;
   }
-  if (path.includes("node_modules/")) return false;
+  return !path.includes("node_modules/");
+}
+
+function isReadPath(path: string): boolean {
+  if (!isNamedPath(path)) return false;
   // The evals' cases are example prompts; their code is scanned.
   if (path.startsWith("evals/") && (path.includes("/cases/") || path.endsWith("/cases.ts"))) {
     return false;
@@ -822,13 +843,14 @@ const matches = (pattern: RegExp, text: string): boolean => text.search(pattern)
 /**
  * Finds every line that matches a forbidden rule and is not allowed, plus allowances nothing used.
  * Prose files are checked only for `proseCategories`; `pathCategories` also check each file's path,
- * reported as line 0.
+ * reported as line 0. A `pathOnly` file (binary, or a test) has only its path checked.
  */
 export function findForbiddenHits(input: {
   readonly files: ReadonlyArray<{
     readonly path: string;
     readonly text: string;
     readonly prose?: boolean;
+    readonly pathOnly?: boolean;
   }>;
   readonly rules: ReadonlyArray<ForbiddenRule>;
   readonly allowed: ReadonlyArray<AllowedHit>;
@@ -844,7 +866,7 @@ export function findForbiddenHits(input: {
         ? input.rules.filter((rule) => input.proseCategories?.has(rule.category) === true)
         : input.rules;
     const pathRules = rules.filter((rule) => input.pathCategories?.has(rule.category) === true);
-    const lines = [file.path, ...file.text.split("\n")];
+    const lines = file.pathOnly === true ? [file.path] : [file.path, ...file.text.split("\n")];
 
     for (let index = 0; index < lines.length; index++) {
       const lineText = lines[index] ?? "";
@@ -996,18 +1018,30 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
     return;
   }
 
-  const files: Array<{ path: string; text: string; prose: boolean }> = [];
-  for (const relativePath of listing.paths.filter(
-    (candidate) => isScannedPath(candidate) || isProsePath(candidate),
-  )) {
+  const files: Array<{ path: string; text: string; prose: boolean; pathOnly: boolean }> = [];
+  for (const relativePath of listing.paths.filter(isNamedPath)) {
+    const pathOnly = { path: relativePath, text: "", prose: false, pathOnly: true };
+    if (!isScannedPath(relativePath) && !isProsePath(relativePath)) {
+      files.push(pathOnly);
+      continue;
+    }
     const read = yield* fs.readFileString(path.join(repoRoot, relativePath)).pipe(Effect.option);
     // Deleted files and folders cannot be read; they hold nothing to check.
     if (read._tag === "None") continue;
     // Binary files (images, fonts) hold NUL bytes; they cannot contain these patterns.
-    if (read.value.includes("\u0000")) continue;
-    files.push({ path: relativePath, text: read.value, prose: isProsePath(relativePath) });
+    if (read.value.includes("\u0000")) {
+      files.push(pathOnly);
+      continue;
+    }
+    files.push({
+      path: relativePath,
+      text: read.value,
+      prose: isProsePath(relativePath),
+      pathOnly: false,
+    });
   }
-  if (files.length === 0) {
+  const filesRead = files.filter((file) => !file.pathOnly).length;
+  if (filesRead === 0) {
     yield* Console.error("No files were scanned; nothing was checked.");
     yield* Effect.sync(() => (process.exitCode = 1));
     return;
@@ -1025,7 +1059,7 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
     hits,
     unusedAllowances,
     reportOnly: REPORT_ONLY_CATEGORIES,
-    filesScanned: files.length,
+    filesScanned: filesRead,
   });
   for (const line of report.lines) yield* Console.log(line);
   if (report.fails) {
