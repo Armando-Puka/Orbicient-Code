@@ -19,8 +19,8 @@ import * as DesktopUserData from "./DesktopUserData.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopWebLinks from "./DesktopWebLinks.ts";
 
-export class DesktopClerk extends Context.Service<
-  DesktopClerk,
+export class DesktopSingleInstance extends Context.Service<
+  DesktopSingleInstance,
   {
     readonly configure: Effect.Effect<
       void,
@@ -31,7 +31,7 @@ export class DesktopClerk extends Context.Service<
       | Scope.Scope
     >;
   }
->()("@t3tools/desktop/app/DesktopClerk") {}
+>()("@t3tools/desktop/app/DesktopSingleInstance") {}
 
 /** @public */
 export const make = Effect.gen(function* () {
@@ -71,7 +71,7 @@ export const make = Effect.gen(function* () {
     if (handleOpenUrl(url)) event.preventDefault();
   });
 
-  return DesktopClerk.of({
+  return DesktopSingleInstance.of({
     configure: Effect.gen(function* () {
       const electronApp = yield* ElectronApp.ElectronApp;
       const electronWindow = yield* ElectronWindow.ElectronWindow;
@@ -164,8 +164,8 @@ export const make = Effect.gen(function* () {
         );
       };
       for (const argv of pendingSecondInstances.splice(0)) handleSecondInstance(argv);
-    }).pipe(Effect.withSpan("desktop.clerk.configure")),
+    }).pipe(Effect.withSpan("desktop.singleInstance.configure")),
   });
 });
 
-export const layer = Layer.effect(DesktopClerk, make);
+export const layer = Layer.effect(DesktopSingleInstance, make);
