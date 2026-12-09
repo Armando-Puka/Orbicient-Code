@@ -26,9 +26,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as ConnectionCredentialStore from "./credentialStore.ts";
-import * as TokenStore from "../authorization/tokenStore.ts";
 import * as ClientCapabilities from "../platform/capabilities.ts";
-import * as ManagedRelay from "../relay/managedRelay.ts";
 import * as Dpop from "../authorization/dpop.ts";
 import * as RpcHttp from "../rpc/http.ts";
 import type { WsRpcProtocolClient } from "../rpc/protocol.ts";
@@ -36,7 +34,7 @@ import { fetchEnvironmentSessionState } from "../state/session.ts";
 import type { ConnectionCatalogEntry, ConnectionRoute } from "./catalog.ts";
 import * as Connectivity from "./connectivity.ts";
 import * as ConnectionDriver from "./driver.ts";
-import { BearerConnectionProfile } from "./catalog.ts";
+import { BearerConnectionProfile, DpopConnectionCredential } from "./catalog.ts";
 import {
   BearerConnectionTarget,
   ConnectionBlockedError,
@@ -61,6 +59,12 @@ const TARGET = new PrimaryConnectionTarget({
   label: "Test environment",
   httpBaseUrl: "https://environment.example.test",
   wsBaseUrl: "wss://environment.example.test",
+});
+
+const DPOP_TARGET = new BearerConnectionTarget({
+  environmentId: TARGET.environmentId,
+  label: TARGET.label,
+  connectionId: "dpop:direct",
 });
 
 const RELAY_TARGET = new RelayConnectionTarget({
@@ -2108,28 +2112,9 @@ describe("EnvironmentSupervisor", () => {
     }),
   );
 
-  it.effect("refreshes HTTP authorization without replacing the active relay session", () =>
+  it.effect("refreshes HTTP authorization without replacing the active direct DPoP session", () =>
     Effect.gen(function* () {
-      const endpoint = {
-        httpBaseUrl: TARGET.httpBaseUrl,
-        wsBaseUrl: TARGET.wsBaseUrl,
-        providerKind: "cloudflare_tunnel" as const,
-      };
-      const token = yield* Ref.make(
-        Option.some(
-          new TokenStore.RemoteDpopAccessToken({
-            environmentId: TARGET.environmentId,
-            accountId: "test-account",
-            label: TARGET.label,
-            endpoint,
-            accessToken: "access-token-1",
-            expiresAtEpochMs: 3_600_000,
-            dpopThumbprint: "test-thumbprint",
-          }),
-        ),
-      );
-      const bootstrapFails = yield* Ref.make(false);
-      const bootstrapCalls = yield* Ref.make(0);
+      let renewalFails = false;
       const httpPaths: Array<string> = [];
       const sessionAuthorizations: Array<string | null> = [];
       const fetchFn = ((input, init) => {
@@ -2148,15 +2133,17 @@ describe("EnvironmentSupervisor", () => {
               }),
             );
           case "/oauth/token":
-            return Promise.resolve(
-              Response.json({
-                access_token: "access-token-2",
-                issued_token_type: "urn:ietf:params:oauth:token-type:access_token",
-                token_type: "DPoP",
-                expires_in: 3_600,
-                scope: AuthStandardClientScopes.join(" "),
-              }),
-            );
+            return renewalFails
+              ? Promise.reject(new TypeError("network down"))
+              : Promise.resolve(
+                  Response.json({
+                    access_token: "access-token-2",
+                    issued_token_type: "urn:ietf:params:oauth:token-type:access_token",
+                    token_type: "DPoP",
+                    expires_in: 3_600,
+                    scope: AuthStandardClientScopes.join(" "),
+                  }),
+                );
           case "/api/auth/websocket-ticket/rpc":
             return Promise.resolve(
               Response.json({
@@ -2188,75 +2175,42 @@ describe("EnvironmentSupervisor", () => {
         thumbprint: Effect.succeed("test-thumbprint"),
         createProof: () => Effect.succeed("test-proof"),
       });
-      const unused = () => Effect.die("Unexpected relay operation.");
-      const relay = ManagedRelay.ManagedRelayClient.of({
-        relayUrl: "https://relay.example.test",
-        listEnvironments: unused,
-        listDevices: unused,
-        createEnvironmentLinkChallenge: unused,
-        linkEnvironment: unused,
-        unlinkEnvironment: unused,
-        getT3ChatLink: unused,
-        createT3ChatLinkRequest: unused,
-        unlinkT3Chat: unused,
-        getEnvironmentStatus: unused,
-        connectEnvironment: Effect.fn("TestConnectionHttp.connectEnvironment")(function* () {
-          yield* Ref.update(bootstrapCalls, (count) => count + 1);
-          if (yield* Ref.get(bootstrapFails)) {
-            return yield* new ManagedRelay.ManagedRelayRequestTimeoutError({
-              activity: "Relay environment connection",
-              timeoutMs: 6_000,
-              traceId: null,
-            });
-          }
-          return {
-            environmentId: TARGET.environmentId,
-            endpoint,
-            credential: "relay-bootstrap",
-            expiresAt: "2026-09-04T01:00:00.000Z",
-          };
-        }),
-        registerDevice: unused,
-        unregisterDevice: unused,
-        registerLiveActivity: unused,
-        getAgentActivitySnapshot: unused,
-        resetTokenCache: Effect.void,
-      });
       const layerHttp = RpcHttp.layerRemoteHttpClient(fetchFn);
       const remoteAuthorization = yield* RemoteEnvironmentAuthorization.make.pipe(
         Effect.provide(
           Layer.mergeAll(
             layerHttp,
             Layer.succeed(Dpop.DpopSigner, signer),
-            Layer.succeed(ManagedRelay.ManagedRelayClient, relay),
-            Layer.succeed(ClientCapabilities.CloudSession, {
-              identity: Effect.succeedSome({ accountId: "test-account" }),
-              clerkToken: Effect.succeed("clerk-token"),
-            }),
-            Layer.succeed(ClientCapabilities.RelayDeviceIdentity, {
-              deviceId: Effect.succeedNone,
-            }),
-            Layer.succeed(TokenStore.RemoteDpopAccessTokenStore, {
-              get: () => Ref.get(token),
-              put: (value) => Ref.set(token, Option.some(value)),
-              remove: () => Ref.set(token, Option.none()),
-            }),
             Layer.succeed(ClientCapabilities.ClientPresentation, {
               metadata: { label: "Test client", deviceType: "desktop" },
             }),
-            ConnectionCredentialStore.layerMemory(),
+            ConnectionCredentialStore.layerMemory([
+              [
+                DPOP_TARGET.connectionId,
+                new DpopConnectionCredential({
+                  accessToken: "access-token-1",
+                  expiresAtEpochMs: 3_600_000,
+                }),
+              ],
+            ]),
           ),
         ),
       );
       const harness = yield* makeHarness({
         prepare: () =>
           remoteAuthorization
-            .authorizeDpop({ expectedEnvironmentId: TARGET.environmentId })
-            .pipe(Effect.map((prepared) => ({ ...prepared, target: RELAY_TARGET }))),
+            .authorizeDirectDpop({
+              expectedEnvironmentId: TARGET.environmentId,
+              connectionId: DPOP_TARGET.connectionId,
+              httpBaseUrl: TARGET.httpBaseUrl,
+              wsBaseUrl: TARGET.wsBaseUrl,
+            })
+            .pipe(Effect.map((prepared) => ({ ...prepared, target: DPOP_TARGET }))),
       });
-      const supervisor = yield* EnvironmentSupervisor.make(RELAY_ENTRY, {
-        initiallyDesired: true,
-      }).pipe(Effect.provide(harness.dependencies));
+      const supervisor = yield* EnvironmentSupervisor.make(
+        { target: DPOP_TARGET, profile: Option.none(), enabled: true },
+        { initiallyDesired: true },
+      ).pipe(Effect.provide(harness.dependencies));
       yield* awaitState(supervisor.state, (state) => state.phase === "connected");
       const session = Option.getOrThrow(yield* SubscriptionRef.get(supervisor.session));
       const prepared = Option.getOrThrow(yield* SubscriptionRef.get(supervisor.prepared));
@@ -2269,7 +2223,7 @@ describe("EnvironmentSupervisor", () => {
       yield* TestClock.adjust("2 hours");
       expect((yield* readSession).authenticated).toBe(true);
       expect(sessionAuthorizations).toEqual(["DPoP access-token-2"]);
-      expect(yield* Ref.get(bootstrapCalls)).toBe(1);
+      expect(httpPaths.filter((path) => path === "/oauth/token")).toHaveLength(1);
       expect(Option.getOrThrow(yield* SubscriptionRef.get(supervisor.session))).toBe(session);
       expect(yield* Ref.get(harness.releaseCount)).toBe(0);
       expect(yield* SubscriptionRef.get(supervisor.state)).toMatchObject({
@@ -2278,13 +2232,12 @@ describe("EnvironmentSupervisor", () => {
       });
 
       yield* TestClock.adjust("2 hours");
-      yield* Ref.set(bootstrapFails, true);
+      renewalFails = true;
       const failure = yield* readSession.pipe(Effect.flip);
       expect(failure._tag).toBe("RemoteEnvironmentAuthFetchError");
-      expect(yield* Ref.get(bootstrapCalls)).toBe(2);
+      expect(httpPaths.filter((path) => path === "/oauth/token")).toHaveLength(2);
       expect(sessionAuthorizations).toEqual(["DPoP access-token-2"]);
       expect(httpPaths.filter((path) => path === "/api/auth/websocket-ticket/rpc")).toHaveLength(1);
-      expect(httpPaths.filter((path) => path === "/oauth/token")).toHaveLength(1);
       expect(yield* Ref.get(harness.sessionCount)).toBe(1);
       expect(yield* Ref.get(harness.releaseCount)).toBe(0);
       expect(Option.getOrThrow(yield* SubscriptionRef.get(supervisor.session))).toBe(session);

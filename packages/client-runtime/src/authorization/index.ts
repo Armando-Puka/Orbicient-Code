@@ -1,7 +1,4 @@
 export * as Dpop from "./dpop.ts";
 export * from "./remote.ts";
-export {
-  type AuthorizedRemoteEnvironment,
-  type AuthorizedRemoteHttpEnvironment,
-} from "./service.ts";
+export { type AuthorizedRemoteEnvironment } from "./service.ts";
 export * as TokenStore from "./tokenStore.ts";

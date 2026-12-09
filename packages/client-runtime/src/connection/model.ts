@@ -153,8 +153,7 @@ export type PreparedHttpAuthorization =
       readonly _tag: "Dpop";
       readonly accessToken: string;
       readonly expiresAtEpochMs: number;
-      /** Set when the token renews directly with the host instead of through T3 Connect. */
-      readonly directConnection?: DirectDpopConnection;
+      readonly directConnection: DirectDpopConnection;
     };
 
 export interface DirectDpopConnection {
