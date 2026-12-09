@@ -104,7 +104,7 @@ function commandArgs(command: ChildProcess.Command): ReadonlyArray<string> {
 
 const ARCHIVE = { archiveVersion: "1.2.3-preview.20260911.4" } as const;
 
-// Emulates `t3 serve`: it takes the home owner lock at startup, then binds
+// Emulates `orbicient serve`: it takes the home owner lock at startup, then binds
 // once a second server has tried the same home (or after 2s), so a concurrent
 // launch always sees the home still unclaimed. Like the real server, it
 // publishes server-runtime.json after it starts answering HTTP, if at all.
@@ -335,7 +335,7 @@ describe("ssh tunnel scripts", () => {
           "#!/bin/sh\necho 'download attempt' >&2\necho 'curl: (6) Could not resolve host: github.com' >&2\nexit 6\n",
           { mode: 0o755 },
         );
-        const runner = NodePath.join(root, "run-t3.sh");
+        const runner = NodePath.join(root, "run-orbicient.sh");
         NodeFS.writeFileSync(
           runner,
           SshTunnel.buildRemoteT3RunnerScript({
@@ -350,12 +350,12 @@ describe("ssh tunnel scripts", () => {
         assert.notEqual(result.status, 0);
         if (downloads) {
           assert.include(result.stderr, "download attempt");
-          // A bare curl error does not tell the user that t3 itself could not be downloaded.
+          // A bare curl error does not tell the user that orbicient itself could not be downloaded.
           assert.include(result.stderr, ARCHIVE.archiveVersion);
           assert.include(result.stderr, "https://releases.example.test/download");
         } else {
           assert.notInclude(result.stderr, "download attempt");
-          assert.include(result.stderr, "has no t3 release archive.");
+          assert.include(result.stderr, "has no orbicient release archive.");
         }
       } finally {
         NodeFS.rmSync(root, { recursive: true, force: true });
@@ -379,7 +379,7 @@ describe("ssh tunnel scripts", () => {
         "#!/bin/sh\necho 'download attempt' >&2\nexit 6\n",
         { mode: 0o755 },
       );
-      const runner = NodePath.join(root, "run-t3.sh");
+      const runner = NodePath.join(root, "run-orbicient.sh");
       NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
       const result = NodeChildProcess.spawnSync("sh", [runner, "--version"], {
         encoding: "utf8",
@@ -394,47 +394,58 @@ describe("ssh tunnel scripts", () => {
     }
   });
 
+  const runRunnerWithHostCommand = (command: string, versionOutput: string, status: number) => {
+    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "orbicient-ssh-runner-"));
+    try {
+      const bin = NodePath.join(root, "bin");
+      NodeFS.mkdirSync(bin);
+      NodeFS.mkdirSync(NodePath.join(root, "home"));
+      // A host the release archive cannot run on, so only reuse can succeed.
+      NodeFS.writeFileSync(
+        NodePath.join(bin, "uname"),
+        `#!/bin/sh\ncase "$1" in -s) echo Darwin ;; -m) echo x86_64 ;; esac\n`,
+        { mode: 0o755 },
+      );
+      NodeFS.writeFileSync(
+        NodePath.join(bin, command),
+        `#!/bin/sh\ncase "$1" in --version) echo "${versionOutput}"; exit ${status} ;; *) echo "host ${command} $*" ;; esac\n`,
+        { mode: 0o755 },
+      );
+      const runner = NodePath.join(root, "run-orbicient.sh");
+      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
+      return NodeChildProcess.spawnSync("sh", [runner, "serve"], {
+        encoding: "utf8",
+        env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
+      });
+    } finally {
+      NodeFS.rmSync(root, { recursive: true, force: true });
+    }
+  };
+
   it.each([
     { installed: ARCHIVE.archiveVersion, status: 0, reuses: true },
     { installed: ARCHIVE.archiveVersion, status: 1, reuses: false },
     { installed: "9.9.9", status: 0, reuses: false },
   ])(
-    "reuses a host t3 only at exactly the requested version: installed $installed, status $status",
+    "reuses a host orbicient only at exactly the requested version: installed $installed, status $status",
     ({ installed, status, reuses }) => {
-      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
-      try {
-        const bin = NodePath.join(root, "bin");
-        NodeFS.mkdirSync(bin);
-        NodeFS.mkdirSync(NodePath.join(root, "home"));
-        // A host the release archive cannot run on, so only reuse can succeed.
-        NodeFS.writeFileSync(
-          NodePath.join(bin, "uname"),
-          `#!/bin/sh\ncase "$1" in -s) echo Darwin ;; -m) echo x86_64 ;; esac\n`,
-          { mode: 0o755 },
-        );
-        NodeFS.writeFileSync(
-          NodePath.join(bin, "t3"),
-          `#!/bin/sh\ncase "$1" in --version) echo "t3 v${installed}"; exit ${status} ;; *) echo "host t3 $*" ;; esac\n`,
-          { mode: 0o755 },
-        );
-        const runner = NodePath.join(root, "run-t3.sh");
-        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
-        const result = NodeChildProcess.spawnSync("sh", [runner, "serve"], {
-          encoding: "utf8",
-          env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
-        });
-        if (reuses) {
-          assert.equal(result.status, 0);
-          assert.equal(result.stdout, "host t3 serve\n");
-        } else {
-          assert.notEqual(result.status, 0);
-          assert.include(result.stderr, "has no t3 release archive.");
-        }
-      } finally {
-        NodeFS.rmSync(root, { recursive: true, force: true });
+      const result = runRunnerWithHostCommand("orbicient", `orbicient v${installed}`, status);
+      if (reuses) {
+        assert.equal(result.status, 0);
+        assert.equal(result.stdout, "host orbicient serve\n");
+      } else {
+        assert.notEqual(result.status, 0);
+        assert.include(result.stderr, "has no orbicient release archive.");
       }
     },
   );
+
+  it("never runs a host t3, even at the same version", () => {
+    const result = runRunnerWithHostCommand("t3", `t3 v${ARCHIVE.archiveVersion}`, 0);
+    assert.notEqual(result.status, 0);
+    assert.notInclude(result.stdout, "host t3");
+    assert.include(result.stderr, "has no orbicient release archive.");
+  });
 
   // sha256sum and shasum escape a newline in a file name they print, so the home path has one.
   const checksumTools =
@@ -450,11 +461,15 @@ describe("ssh tunnel scripts", () => {
       const archive = `t3-${ARCHIVE.archiveVersion}-linux-x64.tar.gz`;
       NodeFS.mkdirSync(bin);
       NodeFS.mkdirSync(home);
-      NodeFS.mkdirSync(NodePath.join(release, "t3"), { recursive: true });
-      NodeFS.writeFileSync(NodePath.join(release, "t3", "t3"), "#!/bin/sh\necho ok\n", {
-        mode: 0o755,
-      });
-      NodeChildProcess.execFileSync("tar", ["-czf", archive, "t3"], { cwd: release });
+      NodeFS.mkdirSync(NodePath.join(release, "orbicient"), { recursive: true });
+      NodeFS.writeFileSync(
+        NodePath.join(release, "orbicient", "orbicient"),
+        "#!/bin/sh\necho ok\n",
+        {
+          mode: 0o755,
+        },
+      );
+      NodeChildProcess.execFileSync("tar", ["-czf", archive, "orbicient"], { cwd: release });
       NodeChildProcess.execFileSync("sh", ["-c", `sha256sum ${archive} > SHA256SUMS`], {
         cwd: release,
       });
@@ -487,7 +502,7 @@ describe("ssh tunnel scripts", () => {
         `#!/bin/sh\nfor last; do :; done\nfor a; do case "$a" in http*) src="${release}/\${a##*/}" ;; esac; done\nexec cat "$src" > "$last"\n`,
         { mode: 0o755 },
       );
-      const runner = NodePath.join(root, "run-t3.sh");
+      const runner = NodePath.join(root, "run-orbicient.sh");
       NodeFS.writeFileSync(
         runner,
         SshTunnel.buildRemoteT3RunnerScript({
@@ -532,7 +547,7 @@ describe("ssh tunnel scripts", () => {
         '#!/bin/sh\necho "download attempt" >&2\nexit 1\n',
         { mode: 0o755 },
       );
-      const runner = NodePath.join(root, "run-t3.sh");
+      const runner = NodePath.join(root, "run-orbicient.sh");
       NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
       const result = NodeChildProcess.spawnSync(NodePath.join(bin, "sh"), [runner, "--version"], {
         encoding: "utf8",
@@ -1830,7 +1845,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
 
 // Reuse decisions live in generated shell, so drive the real launch script in
 // a temporary HOME. Each archive version gets a pre-installed fake runtime
-// whose server writes the default runtime file the way `t3 serve` does.
+// whose server writes the default runtime file the way `orbicient serve` does.
 describe("archive launch script", () => {
   const windowsHost = HostProcess.Platform.defaultValue() === "win32";
   const FAKE_T3 = `const fs = require("node:fs");
@@ -1955,10 +1970,10 @@ const canBind = (port) =>
         yield* fs.makeDirectory(runtimeDir, { recursive: true });
         // The runner gets only HOME, so `node` would resolve on sh's default PATH, which may not have it.
         yield* fs.writeFileString(
-          `${runtimeDir}/t3`,
+          `${runtimeDir}/orbicient`,
           `#!/bin/sh\nexec '${process.execPath}' '${fakeT3}' '${version}' "$@"\n`,
         );
-        yield* fs.chmod(`${runtimeDir}/t3`, 0o755);
+        yield* fs.chmod(`${runtimeDir}/orbicient`, 0o755);
         yield* fs.writeFileString(`${runtimeDir}/.install-complete`, `${version}\n`);
       }
       const readManagedPid = fs
@@ -2019,7 +2034,7 @@ const canBind = (port) =>
         const fs = yield* FileSystem.FileSystem;
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-dangling-home-" });
         const home = `${root}/home`;
-        const target = `${root}/shared/t3`;
+        const target = `${root}/shared/orbicient`;
         yield* fs.makeDirectory(home, { recursive: true });
         yield* fs.symlink(target, `${home}/.orbicient`);
         const launch = `${root}/launch.sh`;

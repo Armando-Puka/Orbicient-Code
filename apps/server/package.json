@@ -3,7 +3,7 @@
   "version": "0.1.13",
   "license": "MIT",
   "bin": {
-    "t3": "./dist/bin.mjs"
+    "orbicient": "./dist/bin.mjs"
   },
   "files": [
     "dist"

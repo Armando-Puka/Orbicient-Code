@@ -692,12 +692,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "a made-up environment address shown only in screenshot builds (EXPO_PUBLIC_SHOWCASE=1); nothing connects to it",
   },
   {
-    path: "apps/server/src/cli/install.ts",
-    category: "t3-fetch",
-    pattern: /^ \* A background job \(`npx t3 serve &`\) that reads the terminal is stopped/,
-    reason: "a comment explaining why a background job may not prompt",
-  },
-  {
     path: "apps/web/src/components/onboarding/FirstRunGate.tsx",
     category: "t3-fetch",
     pattern:

@@ -27,11 +27,11 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
   const reason = result.status === "blocked" ? result.reason : "";
   expect(reason).toMatch(new RegExp(`\\b${launcherProtocol}\\b`));
   expect(reason).toMatch(new RegExp(`\\b${SERVICE_LAUNCHER_PROTOCOL}\\b`));
-  expect(reason).toContain("install t3 9.8.7");
-  expect(reason).toContain("then run `t3 service install`");
+  expect(reason).toContain("install orbicient 9.8.7");
+  expect(reason).toContain("then run `orbicient service install`");
   expect(reason).not.toContain("t3.codes");
-  expect(reason).toContain("t3 --version");
-  expect(reason).toContain("which -a t3");
+  expect(reason).toContain("orbicient --version");
+  expect(reason).toContain("which -an orbicient");
 });
 
 // regression: #34502 every installed launcher was protocol 3, so protocol 4 blocked every remote update
