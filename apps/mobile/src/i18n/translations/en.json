@@ -5527,7 +5527,6 @@
   "a98430e73239726f": "Add project",
   "e80ac53c256085a3": "Files",
   "bbf9a49fb1803539": "Run",
-  "7ab6ee084822c3f4": ["Set up ", ["product"]],
   "2fbd421139ce3c29": "Go back",
   "534ca1f3a56c84db": "Open settings",
   "515074fe681f38bb": "Return home",
@@ -6565,9 +6564,6 @@
     }
   },
   "d3525873a1d4f72a": "New tab",
-  "a7ddc2e3231f2462": "Refresh environments",
-  "b7a9f45c51f95881": ["Sign in to your T3 account to set up ", ["product"], "."],
-  "ec88a8212d95fe67": "Don't show this again",
   "e6c774f715d65012": "Link date unavailable",
   "94faa9bf76c95da8": ["Linked ", ["date"]],
   "d72c13c30407b66f": "Managed tunnel",

@@ -5633,7 +5633,6 @@
   "a98430e73239726f": "Añadir proyecto",
   "e80ac53c256085a3": "Archivos",
   "bbf9a49fb1803539": "Ejecución",
-  "7ab6ee084822c3f4": ["Configurar ", ["product"]],
   "2fbd421139ce3c29": "Atrás",
   "534ca1f3a56c84db": "Abrir ajustes",
   "515074fe681f38bb": "Volver al inicio",
@@ -6692,9 +6691,6 @@
     }
   },
   "d3525873a1d4f72a": "Nueva pestaña",
-  "a7ddc2e3231f2462": "Actualizar entornos",
-  "b7a9f45c51f95881": ["Inicia sesión en tu cuenta de T3 para configurar ", ["product"], "."],
-  "ec88a8212d95fe67": "No volver a mostrar",
   "e6c774f715d65012": "Fecha de vinculación no disponible",
   "94faa9bf76c95da8": ["Vinculado el ", ["date"]],
   "d72c13c30407b66f": "Túnel gestionado",

@@ -5662,7 +5662,6 @@
   "a98430e73239726f": "Ajouter un projet",
   "e80ac53c256085a3": "Fichiers",
   "bbf9a49fb1803539": "Exécution",
-  "7ab6ee084822c3f4": ["Configurer ", ["product"]],
   "2fbd421139ce3c29": "Revenir en arrière",
   "534ca1f3a56c84db": "Ouvrir les paramètres",
   "515074fe681f38bb": "Retour à l’accueil",
@@ -6730,9 +6729,6 @@
     }
   },
   "d3525873a1d4f72a": "Nouvel onglet",
-  "a7ddc2e3231f2462": "Actualiser les environnements",
-  "b7a9f45c51f95881": ["Connectez-vous à votre compte T3 pour configurer ", ["product"], "."],
-  "ec88a8212d95fe67": "Ne plus afficher",
   "e6c774f715d65012": "Date d’association indisponible",
   "94faa9bf76c95da8": ["Associé le ", ["date"]],
   "d72c13c30407b66f": "Tunnel géré",

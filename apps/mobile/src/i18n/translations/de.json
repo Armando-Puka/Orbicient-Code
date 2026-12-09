@@ -5691,7 +5691,6 @@
   "a98430e73239726f": "Projekt hinzufügen",
   "e80ac53c256085a3": "Dateien",
   "bbf9a49fb1803539": "Ausführung",
-  "7ab6ee084822c3f4": [["product"], " einrichten"],
   "2fbd421139ce3c29": "Zurück",
   "534ca1f3a56c84db": "Einstellungen öffnen",
   "515074fe681f38bb": "Zur Startseite",
@@ -6754,9 +6753,6 @@
     }
   },
   "d3525873a1d4f72a": "Neuer Tab",
-  "a7ddc2e3231f2462": "Umgebungen aktualisieren",
-  "b7a9f45c51f95881": ["Melde dich bei deinem T3-Konto an, um ", ["product"], " einzurichten."],
-  "ec88a8212d95fe67": "Nicht mehr anzeigen",
   "e6c774f715d65012": "Verknüpfungsdatum nicht verfügbar",
   "94faa9bf76c95da8": ["Verknüpft ", ["date"]],
   "d72c13c30407b66f": "Verwalteter Tunnel",

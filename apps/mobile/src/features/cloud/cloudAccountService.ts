@@ -19,7 +19,6 @@ import {
   restoreCloudComposerDrafts,
 } from "../../state/use-composer-drafts";
 import { removeCloudEnvironments } from "./cloud-drafts";
-import { clearConnectOnboardingRequest, requestConnectOnboarding } from "./connectOnboarding";
 import { resolveRelayClerkTokenOptions } from "./publicConfig";
 
 type ClerkInstance = ReturnType<typeof getClerkInstance>;
@@ -62,8 +61,6 @@ export const cloudAccountService = createCloudAccountService<ClerkInstance>({
   detach: () => {
     setManagedRelaySession(appAtomRegistry, null);
   },
-  // A not-yet-presented onboarding request belongs to the account that left.
-  onSignOutTransition: clearConnectOnboardingRequest,
   cleanUp: ({ accountId }) => cleanUpCloudAccount(accountId),
   prepare: async ({ accountId, isCurrent }) => {
     const storedAccount = await getComposerCloudAccountId();
@@ -73,9 +70,7 @@ export const cloudAccountService = createCloudAccountService<ClerkInstance>({
     if (!isCurrent()) return;
     await restoreCloudComposerDrafts(accountId);
   },
-  activate: ({ source, accountId, isAccountTransition }) => {
+  activate: ({ source, accountId }) => {
     activateCloudRelayAccount(accountId, clerkTokenReader(source));
-    // Issued after cleanup so the sheet never lists the previous account's environments.
-    if (isAccountTransition) requestConnectOnboarding(accountId);
   },
 });

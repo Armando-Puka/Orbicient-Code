@@ -7,7 +7,6 @@ import {
   cloudAccountService,
   deactivateCloudRelayAccount,
 } from "./cloudAccountService";
-import { requestConnectOnboarding } from "./connectOnboarding";
 import { restoreCloudComposerDrafts } from "../../state/use-composer-drafts";
 
 vi.mock("@clerk/expo", () => ({
@@ -32,10 +31,6 @@ vi.mock("../../connection/catalog", () => ({
 }));
 
 vi.mock("./cloud-drafts", () => ({ removeCloudEnvironments: {} }));
-vi.mock("./connectOnboarding", () => ({
-  clearConnectOnboardingRequest: vi.fn(),
-  requestConnectOnboarding: vi.fn(),
-}));
 vi.mock("../../state/use-composer-drafts", () => ({
   getComposerCloudAccountId: vi.fn(async () => null),
   restoreCloudComposerDrafts: vi.fn(async () => undefined),
@@ -98,7 +93,6 @@ describe("cloudAccountService", () => {
     );
     expect(vi.mocked(restoreCloudComposerDrafts)).toHaveBeenCalledWith("account-1");
     // Clerk already had this account on its first emission, so this is not a fresh sign-in.
-    expect(vi.mocked(requestConnectOnboarding)).not.toHaveBeenCalled();
   });
 
   it("retries an activation whose draft restore failed on the next emission", async () => {

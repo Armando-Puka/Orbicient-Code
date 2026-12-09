@@ -206,7 +206,7 @@ describe("opening a workspace tab", () => {
   });
 
   it("keeps an open sheet on top", () => {
-    const sheet = { key: "sheet", name: "ConnectOnboarding" };
+    const sheet = { key: "sheet", name: "Connections" };
     const next = workspaceTabNavigationState(
       { routes: [home] },
       "threads",
@@ -216,7 +216,7 @@ describe("opening a workspace tab", () => {
         overlays: [sheet],
       },
     );
-    expect(names(next)).toEqual(["Home", "Thread", "ConnectOnboarding"]);
+    expect(names(next)).toEqual(["Home", "Thread", "Connections"]);
     expect(next.index).toBe(2);
   });
 });

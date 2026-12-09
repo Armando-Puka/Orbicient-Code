@@ -6256,7 +6256,6 @@
   "a98430e73239726f": "Dodaj projekt",
   "e80ac53c256085a3": "Pliki",
   "bbf9a49fb1803539": "Uruchom",
-  "7ab6ee084822c3f4": ["Skonfiguruj ", ["product"]],
   "2fbd421139ce3c29": "Wróć",
   "534ca1f3a56c84db": "Otwórz ustawienia",
   "515074fe681f38bb": "Wróć na stronę główną",
@@ -7521,9 +7520,6 @@
     }
   },
   "d3525873a1d4f72a": "Nowa karta",
-  "a7ddc2e3231f2462": "Odśwież środowiska",
-  "b7a9f45c51f95881": ["Zaloguj się do swojego konta T3, aby skonfigurować ", ["product"], "."],
-  "ec88a8212d95fe67": "Nie pokazuj tego ponownie",
   "e6c774f715d65012": "Data połączenia niedostępna",
   "94faa9bf76c95da8": ["Połączono ", ["date"]],
   "d72c13c30407b66f": "Zarządzany tunel",

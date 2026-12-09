@@ -5596,7 +5596,6 @@
   "a98430e73239726f": "Lägg till projekt",
   "e80ac53c256085a3": "Filer",
   "bbf9a49fb1803539": "Körning",
-  "7ab6ee084822c3f4": ["Konfigurera ", ["product"]],
   "2fbd421139ce3c29": "Gå tillbaka",
   "534ca1f3a56c84db": "Öppna inställningar",
   "515074fe681f38bb": "Gå till start",
@@ -6648,9 +6647,6 @@
     }
   },
   "d3525873a1d4f72a": "Ny flik",
-  "a7ddc2e3231f2462": "Uppdatera miljöer",
-  "b7a9f45c51f95881": ["Logga in på ditt T3-konto för att konfigurera ", ["product"], "."],
-  "ec88a8212d95fe67": "Visa inte det här igen",
   "e6c774f715d65012": "Länkdatumet är inte tillgängligt",
   "94faa9bf76c95da8": ["Länkad ", ["date"]],
   "d72c13c30407b66f": "Hanterad tunnel",
