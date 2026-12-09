@@ -176,11 +176,6 @@ overrides:
   vite: "catalog:"
   vite-plus: "catalog:"
   yaml: "catalog:"
-  # @vercel/routing-utils pins exactly 6.1.0, which has a ReDoS advisory (GHSA-9wv6-86v2-598j).
-  "@vercel/routing-utils>path-to-regexp": 6.3.0
-  # zod 3 has a high advisory (GHSA-mrhx-c7xc-m3w5) fixed only in 4.6.6. @vercel/config only
-  # builds a z.object of z.string().regex() and calls parse, which zod 4 keeps unchanged.
-  "@vercel/config>zod": 4.6.7
 
 packageExtensions:
   # Our patch makes @effect/vitest import vite-plus/test. A catalog: spec here
@@ -285,8 +280,6 @@ peerDependencyRules:
     "@react-navigation/native-stack>react-native-screens": "*"
     # ws 7 (React Native dev tooling) only calls isValidUTF8, unchanged in v6.
     "ws@7>utf-8-validate": "6"
-    # blume 2.2.7 pins oxc-transform-react 0.145 beside a plugin-react that asks for 0.152+.
-    "@vitejs/plugin-react>oxc-transform-react": "0.145"
 
 # pnpm 12 links agent skills that dependencies ship into .claude/skills once
 # approved. We curate our own skills, so deny these to keep installs quiet.

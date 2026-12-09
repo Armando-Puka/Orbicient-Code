@@ -6,7 +6,6 @@ node_modules
 *.tsbuildinfo
 apps/*/dist
 apps/*/dist-exe
-.astro
 packages/*/dist
 .env
 .env.local
@@ -23,7 +22,6 @@ apps/web/src/components/__screenshots__
 __screenshots__/
 .tanstack
 squashfs-root/
-.vercel
 .gstack/
 .plans/
 /audits/

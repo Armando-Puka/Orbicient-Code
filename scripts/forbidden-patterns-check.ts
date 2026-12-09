@@ -710,13 +710,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       /^\s*\/\/ The server's sole cwd-bootstrap project\/thread still counts as fresh so npx t3 /,
     reason: "a comment about first-run onboarding",
   },
-  {
-    path: "packages/contracts/src/t3ProjectFile.ts",
-    category: "t3-fetch",
-    pattern: /^export const T3_PROJECT_FILE_SCHEMA_URL = "https:\/\/t3\.codes\/schema\/t3\.json";$/,
-    reason:
-      "the t3.json schema's own $id and the text of its $schema field's description; nothing fetches it or writes it into a file",
-  },
   ...[
     "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditor.podspec",
     "apps/mobile/modules/t3-highlights/T3HighlightsNative.podspec",
@@ -790,8 +783,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   })),
 ];
 
-// The marketing and docs sites are not part of the app.
-const SKIPPED_FOLDERS = [".repos/", "apps/marketing/", "apps/docs/"];
+const SKIPPED_FOLDERS = [".repos/"];
 
 const CHECK_FILE = "scripts/forbidden-patterns-check.ts";
 
