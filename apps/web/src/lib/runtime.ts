@@ -8,7 +8,6 @@ import * as PrimaryEnvironmentHttpClient from "../environments/primary/httpClien
 import * as PrimaryEnvironmentHttpLayer from "../environments/primary/httpLayer";
 
 import * as Dpop from "../connection/dpop";
-import * as ManagedRelayLayer from "../cloud/managedRelayLayer";
 import * as ClientTracer from "../observability/clientTracer";
 
 const layerHttpClient = layerRemoteHttpClient((input, init) => globalThis.fetch(input, init));
@@ -18,8 +17,7 @@ type RuntimeLayerSource =
   | typeof Dpop.layer
   | typeof Dpop.layerSigner
   | typeof Socket.layerWebSocketConstructorGlobal
-  | typeof ClientTracer.layer
-  | ReturnType<typeof ManagedRelayLayer.layer>;
+  | typeof ClientTracer.layer;
 
 const primaryHttpRuntime = ManagedRuntime.make(
   PrimaryEnvironmentHttpClient.layer.pipe(Layer.provide(PrimaryEnvironmentHttpLayer.layer)),
@@ -48,10 +46,6 @@ const layerRuntime = Layer.mergeAll(
   Dpop.layerSigner,
   Socket.layerWebSocketConstructorGlobal,
   ClientTracer.layer,
-  // The client runtime still requires a relay client until its relay code goes; nothing calls it.
-  ManagedRelayLayer.layer("http://relay.invalid").pipe(
-    Layer.provide(Layer.mergeAll(layerHttpClient, Dpop.layer, Dpop.layerSigner)),
-  ),
 );
 
 const runtime: ManagedRuntime.ManagedRuntime<

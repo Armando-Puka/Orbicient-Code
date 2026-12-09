@@ -16,9 +16,6 @@ vi.mock("./protectedData", () => ({ whenProtectedDataAvailable: () => Promise.re
 vi.mock("../persistence/layer", async () => ({
   layer: (await import("effect/Layer")).empty,
 }));
-vi.mock("../features/cloud/publicConfig", () => ({
-  resolveCloudPublicConfig: () => ({ relay: { url: null } }),
-}));
 vi.mock("expo-crypto", () => ({
   CryptoDigestAlgorithm: { SHA256: "SHA-256" },
   getRandomBytes: (byteCount: number) => new Uint8Array(NodeCrypto.randomBytes(byteCount)),
@@ -41,5 +38,16 @@ it.effect("the mobile runtime provides the DPoP signer direct pairing uses", () 
     const context = yield* Layer.build(layer);
 
     assert.isTrue(Option.isSome(Context.getOption(context, Dpop.DpopSigner)));
+  }).pipe(Effect.scoped),
+);
+
+it.effect("the mobile runtime builds no relay service", () =>
+  Effect.gen(function* () {
+    const context = yield* Layer.build(layer);
+
+    assert.deepStrictEqual(
+      [...context.mapUnsafe.keys()].filter((key) => key.toLowerCase().includes("relay")),
+      [],
+    );
   }).pipe(Effect.scoped),
 );

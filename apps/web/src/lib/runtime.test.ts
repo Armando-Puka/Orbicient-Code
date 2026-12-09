@@ -15,3 +15,14 @@ it.effect("the web runtime provides the DPoP signer direct pairing uses", () =>
     assert.isTrue(Option.isSome(Context.getOption(context, Dpop.DpopSigner)));
   }).pipe(Effect.scoped),
 );
+
+it.effect("the web runtime builds no relay service", () =>
+  Effect.gen(function* () {
+    const context = yield* Layer.build(layer);
+
+    assert.deepStrictEqual(
+      [...context.mapUnsafe.keys()].filter((key) => key.toLowerCase().includes("relay")),
+      [],
+    );
+  }).pipe(Effect.scoped),
+);
