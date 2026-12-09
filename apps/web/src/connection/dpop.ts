@@ -22,10 +22,10 @@ export class BrowserDpopError extends Schema.TaggedError<BrowserDpopError>()("Br
 
 const isBrowserDpopError = Schema.is(BrowserDpopError);
 
-const DPOP_DATABASE_NAME = "t3code:cloud-auth";
+const DPOP_DATABASE_NAME = "orbicient:device-key";
 const DPOP_DATABASE_VERSION = 1;
 const DPOP_KEY_STORE_NAME = "keys";
-const DPOP_KEY_ID = "relay-dpop-proof-key";
+const DPOP_KEY_ID = "dpop-proof-key";
 const decodeDpopPublicJwk = Schema.decodeUnknownEffect(DpopPublicJwk);
 
 export const layer = Layer.mergeAll(Digest.layerWebCrypto, Signature.layerWebCrypto).pipe(
