@@ -541,7 +541,14 @@ const OrchestrationV2LastTitleRegeneration = Schema.Struct({
   completedAt: Schema.DateTimeUtc,
 });
 
-export const WORKSPACE_MISSING_ERROR_CODE = "t3_workspace_missing";
+export const WORKSPACE_MISSING_ERROR_CODE = "orbicient_workspace_missing";
+
+// Stored runtime state from older builds holds the code under its T3 name.
+const LEGACY_WORKSPACE_MISSING_ERROR_CODE = "t3_workspace_missing";
+
+/** Whether a stored error code says the thread's workspace folder is gone, in either spelling. */
+export const isWorkspaceMissingErrorCode = (code: string | null | undefined): boolean =>
+  code === WORKSPACE_MISSING_ERROR_CODE || code === LEGACY_WORKSPACE_MISSING_ERROR_CODE;
 
 const MISSING_WORKSPACE_MESSAGE_PREFIX =
   "This thread's workspace folder no longer exists or is not a directory: ";

@@ -12,7 +12,9 @@ import {
   TrimmedNonEmptyString,
 } from "./index.ts";
 import {
+  isWorkspaceMissingErrorCode,
   latestProviderTurnForAttempt,
+  WORKSPACE_MISSING_ERROR_CODE,
   OrchestrationV2CheckpointFileSummary,
   OrchestrationV2FileSearchResult,
   repositoryRewindCheckpoint,
@@ -48,6 +50,14 @@ const decodeOrchestrationV2ProviderCapabilities = Schema.decodeUnknownSync(
 );
 
 describe("orchestration V2 contracts", () => {
+  it("writes the workspace-missing code as Orbicient's and still reads the stored old one", () => {
+    expect(WORKSPACE_MISSING_ERROR_CODE).toBe("orbicient_workspace_missing");
+    expect(isWorkspaceMissingErrorCode("orbicient_workspace_missing")).toBe(true);
+    expect(isWorkspaceMissingErrorCode("t3_workspace_missing")).toBe(true);
+    expect(isWorkspaceMissingErrorCode("provider_failed")).toBe(false);
+    expect(isWorkspaceMissingErrorCode(null)).toBe(false);
+  });
+
   it("preserves trailing spaces in file search result paths on the wire", () => {
     const codec = Schema.toCodecJson(OrchestrationV2FileSearchResult);
     const result = { fileName: "docs/Release notes.md ", line: 3 };

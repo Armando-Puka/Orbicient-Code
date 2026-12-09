@@ -79,7 +79,7 @@ import {
   AuthPreviewOperateScope,
   AuthTerminalOperateScope,
   missingWorkspacePath,
-  WORKSPACE_MISSING_ERROR_CODE,
+  isWorkspaceMissingErrorCode,
   type AssistantCitation,
   type ResponseContextRecord,
   type ChatFileAttachment,
@@ -1319,7 +1319,7 @@ export default function ChatView(props: ChatViewProps) {
   const workspacePath = activeThread?.worktreePath ?? activeProject?.workspaceRoot;
   const missingPath = missingWorkspacePath(serverRuntime?.lastError);
   const workspaceError =
-    missingPath !== undefined || serverRuntime?.lastErrorCode === WORKSPACE_MISSING_ERROR_CODE;
+    missingPath !== undefined || isWorkspaceMissingErrorCode(serverRuntime?.lastErrorCode);
   const workspaceRecovery = useEnvironmentQuery(
     isServerThread && workspacePath !== undefined && missingPath === workspacePath
       ? filesystemEnvironment.workspaceRecovery({
