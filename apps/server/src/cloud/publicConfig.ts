@@ -58,8 +58,6 @@ export function makeRelayUrlConfig(fallback = buildTimeRelayUrl) {
   );
 }
 
-export const relayUrlConfig = makeRelayUrlConfig();
-
 export const hostedAppUrlConfig = makePublicValueConfig(
   "T3CODE_HOSTED_APP_URL",
   DEFAULT_HOSTED_APP_URL,
@@ -152,5 +150,3 @@ export function makeCloudCliOAuthConfig({
     ),
   );
 }
-
-export const cloudCliOAuthConfig = makeCloudCliOAuthConfig();

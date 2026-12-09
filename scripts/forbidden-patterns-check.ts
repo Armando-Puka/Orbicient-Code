@@ -599,19 +599,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
         "Expo's or Linear's published GraphQL schema, read only to generate typed queries; no query reads or sets its PostHog fields",
     }),
   ),
-  {
-    path: "packages/contracts/src/environmentHttp.ts",
-    category: "t3-fetch",
-    pattern: /t3-connect-troubleshooting\.md/,
-    reason: "a T3 Connect help link shown only by Connect, which PR 2 removes",
-  },
-  {
-    path: "packages/contracts/src/relay.ts",
-    category: "telemetry",
-    pattern: /expo-observe/,
-    reason:
-      "the T3 relay server's endpoint contract for phone telemetry; nothing sends to it any more, and it goes with the relay in PR 2",
-  },
   // The web client's spans travel to its own server in OTLP's JSON shape and land in the local
   // trace file; nothing is exported off the machine.
   {
