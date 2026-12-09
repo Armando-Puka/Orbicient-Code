@@ -33,8 +33,7 @@ New to T3 Code? Start with the **[User Guide & Index](./user/README.md)** for ho
 
 ## Working on T3 Code
 
-Start with the [development runbook](./operations/00_development.md),
-[contribution policy](../CONTRIBUTING.md), and [trademark policy](../TRADEMARK.md).
+Start with the [development runbook](./operations/00_development.md).
 
 Internal docs preserve architectural decisions, trust boundaries, conventions, and cross-cutting
 traps that the source alone does not explain. Most code changes do not need an internal

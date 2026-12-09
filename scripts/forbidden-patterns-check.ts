@@ -443,12 +443,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "describes the secret paths the grader matches in transcripts captured under T3 Code",
   },
   {
-    path: "scripts/seed-issue-21397.py",
-    category: "other-app-folders",
-    pattern: /must not be under the live ~\/\.t3/,
-    reason: "a T3 maintenance script's refusal to touch T3 Code's folder; deleted with it in CP2",
-  },
-  {
     path: "patches/@cursor__sdk@1.5.4.patch",
     category: "other-app-folders",
     pattern: /./,
