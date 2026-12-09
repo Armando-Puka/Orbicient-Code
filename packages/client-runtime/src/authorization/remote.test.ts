@@ -11,7 +11,6 @@ import {
   resolveRemoteDpopWebSocketConnectionUrl,
   resolveRemoteWebSocketConnectionUrl,
 } from "./remote.ts";
-import * as ClientCapabilities from "../platform/capabilities.ts";
 import * as RpcHttp from "../rpc/http.ts";
 
 const isEnvironmentAuthInvalidError = Schema.is(EnvironmentAuthInvalidError);
@@ -310,16 +309,7 @@ describe("remote environment authorization", () => {
           wsBaseUrl: "wss://remote.example.com/",
           httpBaseUrl: "https://remote.example.com/",
           bearerToken: "bearer-token",
-        }).pipe(
-          provideRemoteHttp(fetch.fetchFn),
-          Effect.provideService(
-            ClientCapabilities.CloudSession,
-            ClientCapabilities.CloudSession.of({
-              identity: Effect.succeedSome({ accountId: "user_connect" }),
-              clerkToken: Effect.succeed("clerk-token"),
-            }),
-          ),
-        ),
+        }).pipe(provideRemoteHttp(fetch.fetchFn)),
       );
 
       expect(url.toString()).toBe("wss://remote.example.com/ws?wsTicket=ws-ticket");

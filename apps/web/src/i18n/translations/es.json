@@ -8139,8 +8139,6 @@
     ["appVersion"],
     " y vuelve a intentarlo."
   ],
-  "c491de1edb2de01a": "Inicia sesión en T3 Connect para conectar este entorno.",
-  "1ffd2114f5398807": "La sesión de T3 Connect no está disponible.",
   "584160a2f4e6cbc8": ["No se pudo cargar la credencial principal del escritorio: ", ["cause"]],
   "a35015b99f6767d7": "Los entornos SSH solo están disponibles en la app de escritorio.",
   "56bf3393b6277ba5": ["No se pudo desconectar el entorno SSH: ", ["cause"]],

@@ -8098,8 +8098,6 @@
     ["appVersion"],
     " och försök sedan igen."
   ],
-  "c491de1edb2de01a": "Logga in på T3 Connect för att ansluta den här miljön.",
-  "1ffd2114f5398807": "T3 Connect-sessionen är inte tillgänglig.",
   "584160a2f4e6cbc8": [
     "Kunde inte läsa in skrivbordsappens primära autentiseringsuppgift: ",
     ["cause"]

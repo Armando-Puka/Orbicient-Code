@@ -8006,8 +8006,6 @@
     ["appVersion"],
     ", then retry."
   ],
-  "c491de1edb2de01a": "Sign in to T3 Connect to connect this environment.",
-  "1ffd2114f5398807": "The T3 Connect session is unavailable.",
   "584160a2f4e6cbc8": ["Could not load the desktop primary credential: ", ["cause"]],
   "a35015b99f6767d7": "SSH environments are only available in the desktop app.",
   "56bf3393b6277ba5": ["Could not disconnect the SSH environment: ", ["cause"]],
