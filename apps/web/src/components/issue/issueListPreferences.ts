@@ -33,7 +33,7 @@ const DEFAULT_ISSUE_LIST_PREFERENCES = {
   status: "open",
 } as const satisfies IssueListPreferences;
 
-const STORAGE_KEY = "t3.issues.preferences";
+const STORAGE_KEY = "orbicient.issues.preferences";
 
 const TEXT_MAX = 200;
 const LABELS_MAX = 20;

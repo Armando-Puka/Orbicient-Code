@@ -1,6 +1,6 @@
 import type { DesktopBridge, DesktopUpdateState } from "@orbicient/contracts";
 
-const LAST_FAILURE_KEY = "t3code:boot-failed-at";
+const LAST_FAILURE_KEY = "orbicient:boot-failed-at";
 const REPEAT_FAILURE_MS = 5 * 60_000;
 const MAX_CAUSES = 3;
 const MAX_ERROR_CHARS = 6_000;

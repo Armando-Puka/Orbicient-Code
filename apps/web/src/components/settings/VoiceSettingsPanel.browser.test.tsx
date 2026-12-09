@@ -694,7 +694,7 @@ it.each([
 it("tells an unchosen destination apart from a saved Off", async () => {
   using cleanup = new DisposableStack();
   cleanup.defer(() => chooseAudioDestination(null));
-  window.localStorage.removeItem("t3code:voice-audio-grant:v1");
+  window.localStorage.removeItem("orbicient:voice-audio-grant:v1");
   await using screen = await render(
     <SettingsScopeProvider search={{}} onChange={() => {}}>
       <VoiceSettingsPanel />
@@ -705,7 +705,7 @@ it("tells an unchosen destination apart from a saved Off", async () => {
   await userEvent.click(destination);
   await userEvent.click(screen.getByRole("option", { name: "Off" }));
   await vi.waitFor(() =>
-    expect(window.localStorage.getItem("t3code:voice-audio-grant:v1")).toBe('"off"'),
+    expect(window.localStorage.getItem("orbicient:voice-audio-grant:v1")).toBe('"off"'),
   );
   await expect.element(destination).toHaveTextContent("Off");
 });
