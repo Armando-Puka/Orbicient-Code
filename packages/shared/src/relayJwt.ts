@@ -49,7 +49,7 @@ function normalizePem(value: string): string {
 }
 
 /** Parses a PKCS#8 PEM relay signing key once, for callers that sign repeatedly. */
-export const importRelayPrivateKey = (pem: string) =>
+const importRelayPrivateKey = (pem: string) =>
   Jwk.importPkcs8(Redacted.make(normalizePem(pem)), "EdDSA");
 
 /** Parses an SPKI PEM relay verification key once, for callers that verify repeatedly. */

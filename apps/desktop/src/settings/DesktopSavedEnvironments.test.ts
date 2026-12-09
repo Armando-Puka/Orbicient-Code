@@ -189,6 +189,49 @@ describe("DesktopSavedEnvironments", () => {
     ),
   );
 
+  it.effect("leaves out saved environments that were T3 Connect relays", () =>
+    withSavedEnvironments(
+      Effect.gen(function* () {
+        const environment = yield* DesktopEnvironment.DesktopEnvironment;
+        const fileSystem = yield* FileSystem.FileSystem;
+        const savedEnvironments = yield* DesktopSavedEnvironments.DesktopSavedEnvironments;
+        yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
+        yield* fileSystem.writeFileString(
+          environment.savedEnvironmentRegistryPath,
+          JSON.stringify({
+            version: 1,
+            records: [
+              {
+                environmentId: "relay-environment",
+                label: "Relay",
+                httpBaseUrl: "https://relay.example.com/",
+                wsBaseUrl: "wss://relay.example.com/",
+                createdAt: "2026-06-01T00:00:00.000Z",
+                lastConnectedAt: null,
+                relayManaged: { relayUrl: "https://relay-control.example.com/" },
+              },
+              {
+                environmentId: "bearer-environment",
+                label: "Bearer",
+                httpBaseUrl: "https://bearer.example.com/",
+                wsBaseUrl: "wss://bearer.example.com/",
+                createdAt: "2026-06-03T00:00:00.000Z",
+                lastConnectedAt: null,
+              },
+            ],
+          }),
+        );
+
+        const registry = yield* savedEnvironments.getRegistry;
+        assert.deepEqual(
+          registry.map((record) => record.environmentId),
+          ["bearer-environment"],
+        );
+        assert.notProperty(registry[0], "relayManaged");
+      }),
+    ),
+  );
+
   it.effect("reads encrypted saved environment secrets when encryption is available", () =>
     withSavedEnvironments(
       Effect.gen(function* () {
