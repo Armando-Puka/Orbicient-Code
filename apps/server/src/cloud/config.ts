@@ -40,10 +40,6 @@ export const decodeConfirmedOrigin = Schema.decodeUnknownOption(
   Schema.fromJsonString(ManagedEndpointConfirmedOrigin),
 );
 
-export function isAgentActivityPublishingEnabledValue(value: string | null): boolean {
-  return value === "true";
-}
-
 const readSecretString = (name: string) =>
   ServerSecretStore.ServerSecretStore.pipe(
     Effect.flatMap((secrets) => secrets.get(name)),

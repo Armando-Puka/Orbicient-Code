@@ -40,6 +40,7 @@ import {
 import { resolveHostCliCommand } from "./invocation.ts";
 import {
   DevServerNotProxiableError,
+  NoRunningServerError,
   resolveTailscaleLocalTarget,
   ServePortOccupiedError,
   TailscaleServeTargetRefusedError,
@@ -137,6 +138,18 @@ const withDescriptorServer = <A, E, R>(
     },
     (server) => Effect.sync(() => server.close()),
   );
+
+describe("t3 pair without a running server", () => {
+  it("points to starting the server, not to T3 Connect", () => {
+    const error = new NoRunningServerError({
+      checkedStatePaths: ["/home/me/.orbicient/userdata/server-runtime.json"],
+      inLinkedWorktree: false,
+      serveCommand: "t3 serve",
+    });
+    expect(error.message).toContain("Start one with `t3 serve`.");
+    expect(error.message).not.toContain("T3 Connect");
+  });
+});
 
 describe("t3 pair", () => {
   it.effect("publishes an IPv6-only server through Tailscale Serve when pairing", () =>
@@ -439,10 +452,9 @@ describe("t3 pair", () => {
           typeof error === "object" && error !== null && "cause" in error ? error.cause : error,
         );
         assert.include(rendered, "No running T3 Code server found.");
-        for (const subcommand of ["serve", "connect"]) {
-          const { command } = yield* resolveHostCliCommand(subcommand, ["--base-dir", baseDir]);
-          assert.include(rendered, `\`${command}\``);
-        }
+        const { command } = yield* resolveHostCliCommand("serve", ["--base-dir", baseDir]);
+        assert.include(rendered, `\`${command}\``);
+        assert.notInclude(rendered, "T3 Connect");
       }),
     ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
