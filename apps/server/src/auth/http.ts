@@ -237,6 +237,19 @@ const appendSessionCookie = (
     ),
   );
 
+/** Expires a cookie an older build set, once its session lives on under the current name. */
+const expireSessionCookie = (request: HttpServerRequest.HttpServerRequest, cookieName: string) =>
+  Effect.fromResult(
+    Cookies.expireCookie(Cookies.empty, cookieName, sessionCookieOptions(request)),
+  ).pipe(
+    Effect.catch(() => failEnvironmentInternal("browser_session_cookie_failed")),
+    Effect.flatMap((cookies) =>
+      HttpEffect.appendPreResponseHandler((_request, response) =>
+        Effect.succeed(HttpServerResponse.mergeCookies(response, cookies)),
+      ),
+    ),
+  );
+
 export const requireEnvironmentScope = Effect.fn("environment.auth.requireScope")(function* (
   scope: AuthEnvironmentScope,
 ) {
@@ -294,7 +307,7 @@ export const layer = HttpApiBuilder.group(
             const credential = EnvironmentAuth.selectRequestCredential(
               request,
               sessions.cookieName,
-              sessions.legacyCookieName,
+              sessions.legacyCookieNames,
             );
             if (
               credential?.source === "legacy-cookie" &&
@@ -308,6 +321,7 @@ export const layer = HttpApiBuilder.group(
                 credential.token,
                 result.expiresAt,
               );
+              yield* expireSessionCookie(request, credential.cookieName);
               yield* appendCredentialResponseHeaders;
             }
             return result;
@@ -326,7 +340,7 @@ export const layer = HttpApiBuilder.group(
             const previousCredential = EnvironmentAuth.selectRequestCredential(
               request,
               sessions.cookieName,
-              sessions.legacyCookieName,
+              sessions.legacyCookieNames,
             );
             const result = yield* serverAuth.createBrowserSession(
               args.payload.credential,
@@ -356,6 +370,9 @@ export const layer = HttpApiBuilder.group(
             yield* HttpEffect.appendPreResponseHandler((_request, response) =>
               Effect.succeed(HttpServerResponse.mergeCookies(response, sessionCookies)),
             );
+            if (previousCredential?.source === "legacy-cookie") {
+              yield* expireSessionCookie(request, previousCredential.cookieName);
+            }
             yield* appendCredentialResponseHeaders;
             return result.response;
           },

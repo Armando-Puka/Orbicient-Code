@@ -49,7 +49,7 @@ it.effect("preserves binary input and admission frames through the real socket p
         Layer.provide(
           Layer.mock(SessionStore.SessionStore, {
             cookieName: "test",
-            legacyCookieName: undefined,
+            legacyCookieNames: [],
             awaitInvalidation: () => Deferred.await(invalidated),
           }),
         ),

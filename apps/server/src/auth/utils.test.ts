@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { deriveAuthClientMetadata, resolveSessionCookieName } from "./utils.ts";
+import {
+  deriveAuthClientMetadata,
+  resolveLegacySessionCookieNames,
+  resolveSessionCookieName,
+} from "./utils.ts";
 
 describe("deriveAuthClientMetadata", () => {
   it("labels Electron user agents as Electron instead of Chrome", () => {
@@ -124,8 +128,8 @@ describe("session cookie isolation", () => {
       development: true,
     });
 
-    expect(first).toMatch(/^t3_session_5775_[a-f0-9]{12}$/);
-    expect(second).toMatch(/^t3_session_5775_[a-f0-9]{12}$/);
+    expect(first).toMatch(/^orbicient_session_5775_[a-f0-9]{12}$/);
+    expect(second).toMatch(/^orbicient_session_5775_[a-f0-9]{12}$/);
     expect(first).not.toBe(second);
   });
 
@@ -148,8 +152,8 @@ describe("session cookie isolation", () => {
       development: false,
     });
 
-    expect(first).toMatch(/^t3_session_[a-f0-9]{12}$/);
-    expect(second).toMatch(/^t3_session_[a-f0-9]{12}$/);
+    expect(first).toMatch(/^orbicient_session_[a-f0-9]{12}$/);
+    expect(second).toMatch(/^orbicient_session_[a-f0-9]{12}$/);
     expect(first).not.toBe(second);
   });
 
@@ -172,5 +176,29 @@ describe("session cookie isolation", () => {
     });
 
     expect(first).toBe(second);
+  });
+});
+
+describe("session cookie names after the rebrand", () => {
+  const desktop = {
+    mode: "desktop" as const,
+    port: 3773,
+    host: undefined,
+    instanceKey: "/state",
+    environmentId: "env-1",
+    development: false,
+  };
+  const remoteWeb = { ...desktop, mode: "web" as const, host: "0.0.0.0" };
+
+  it("names session cookies after Orbicient and lists T3's old names to carry over", () => {
+    expect(resolveSessionCookieName(desktop)).toBe("orbicient_session_3773");
+    expect(resolveLegacySessionCookieNames(desktop)).toEqual(["t3_session_3773"]);
+
+    const current = resolveSessionCookieName(remoteWeb);
+    expect(current).toMatch(/^orbicient_session_[0-9a-f]{12}$/);
+    expect(resolveLegacySessionCookieNames(remoteWeb)).toEqual([
+      current.replace("orbicient_session", "t3_session"),
+      "t3_session",
+    ]);
   });
 });

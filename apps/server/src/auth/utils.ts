@@ -12,19 +12,27 @@ import * as Mac from "effect/crypto/Mac";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Result from "effect/Result";
 
-const SESSION_COOKIE_NAME = "t3_session";
+const SESSION_COOKIE_NAME = "orbicient_session";
+// Cookies older builds set; still accepted, re-issued under the new name and expired.
+const T3_SESSION_COOKIE_NAME = "t3_session";
 
-/** Cookies span ports; use separate names for servers sharing a hostname. */
-export function resolveSessionCookieName(input: {
+interface SessionCookieInput {
   readonly mode: "web" | "desktop";
   readonly port: number;
   readonly host: string | undefined;
   readonly instanceKey: string;
   readonly environmentId: string;
   readonly development: boolean;
-}): string {
+}
+
+/** Cookies span ports; use separate names for servers sharing a hostname. */
+export function resolveSessionCookieName(input: SessionCookieInput): string {
+  return sessionCookieName(input, SESSION_COOKIE_NAME);
+}
+
+function sessionCookieName(input: SessionCookieInput, base: string): string {
   if (input.mode === "desktop") {
-    return `${SESSION_COOKIE_NAME}_${input.port}`;
+    return `${base}_${input.port}`;
   }
 
   const instanceHash = NodeCrypto.createHash("sha256")
@@ -37,20 +45,19 @@ export function resolveSessionCookieName(input: {
     .slice(0, 12);
 
   if (!input.development && isRemoteReachableHost(input.host)) {
-    return `${SESSION_COOKIE_NAME}_${instanceHash}`;
+    return `${base}_${instanceHash}`;
   }
 
-  return `${SESSION_COOKIE_NAME}_${input.port}_${instanceHash}`;
+  return `${base}_${input.port}_${instanceHash}`;
 }
 
-export function resolveLegacySessionCookieName(input: {
-  readonly mode: "web" | "desktop";
-  readonly host: string | undefined;
-  readonly development: boolean;
-}): string | undefined {
-  return input.mode === "web" && !input.development && isRemoteReachableHost(input.host)
-    ? SESSION_COOKIE_NAME
-    : undefined;
+/** The session cookie names older builds set for this server, newest form first. */
+export function resolveLegacySessionCookieNames(input: SessionCookieInput): ReadonlyArray<string> {
+  const bare =
+    input.mode === "web" && !input.development && isRemoteReachableHost(input.host)
+      ? [T3_SESSION_COOKIE_NAME]
+      : [];
+  return [sessionCookieName(input, T3_SESSION_COOKIE_NAME), ...bare];
 }
 
 /**

@@ -110,7 +110,7 @@ const fixture = (
       Layer.provideMerge(
         Layer.mock(SessionStore.SessionStore, {
           cookieName: "test",
-          legacyCookieName: undefined,
+          legacyCookieNames: [],
           awaitInvalidation: () => (invalidated ? Effect.promise(() => invalidated) : Effect.never),
         }),
       ),

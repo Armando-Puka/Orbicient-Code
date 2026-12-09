@@ -1034,7 +1034,7 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(ServerLifecycleEvents.ServerLifecycleEvents)({}),
   Layer.mock(ServerRuntimeStartup.ServerRuntimeStartup)({}),
   Layer.mock(ServerSelfUpdate.ServerSelfUpdate)({}),
-  Layer.mock(SessionStore.SessionStore)({ cookieName: "config-test", legacyCookieName: undefined }),
+  Layer.mock(SessionStore.SessionStore)({ cookieName: "config-test", legacyCookieNames: [] }),
   Layer.mock(SourceControlDiscovery.SourceControlDiscovery)({}),
   Layer.mock(SourceControlRepositoryService.SourceControlRepositoryService)({}),
   Layer.mock(SourceControlSignIn.SourceControlSignIn)({}),
@@ -1097,7 +1097,7 @@ it.live.each([
         }),
         Layer.mock(SessionStore.SessionStore)({
           cookieName: "compression-test",
-          legacyCookieName: undefined,
+          legacyCookieNames: [],
           markConnected: () => Effect.void,
           markDisconnected: () => Effect.void,
           awaitInvalidation: () => Effect.never,
@@ -1502,7 +1502,7 @@ it.effect("access changes made while the snapshot loads reach the client after i
               }),
               Layer.mock(SessionStore.SessionStore)({
                 cookieName: "auth-access-test",
-                legacyCookieName: undefined,
+                legacyCookieNames: [],
                 streamChanges: subscribe(sessionChanges),
               }),
             ),

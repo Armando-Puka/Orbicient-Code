@@ -26,7 +26,9 @@ export function resolveReusableDevAuth(
   return {
     credential: Redacted.value(token),
     sessionId: AuthSessionId.make(`${REUSABLE_DEV_SESSION_PREFIX}${tokenId}`),
-    cookieName: `t3_dev_session_${tokenId}`,
+    cookieName: `orbicient_dev_session_${tokenId}`,
+    // The name older builds set; still accepted until the next browser session replaces it.
+    legacyCookieName: `t3_dev_session_${tokenId}`,
     matches: (credential: string) =>
       Mac.timingSafeEqual(hash, NodeCrypto.createHash("sha256").update(credential).digest()),
   };
