@@ -10,6 +10,17 @@ import {
 const decodeSchedule = Schema.decodeUnknownSync(ScheduledTaskSchedule);
 const decodeUpsertSchedule = Schema.decodeUnknownSync(ScheduledTaskUpsertSchedule);
 
+describe("webhook schedules saved with a max delivery age", () => {
+  it("still decode, without the retired field", () => {
+    const schedule = decodeSchedule({
+      type: "webhook",
+      signature: null,
+      maxDeliveryAgeMinutes: 30,
+    });
+    expect(schedule).toEqual({ type: "webhook", signature: null });
+  });
+});
+
 describe("ScheduledTaskSchedule", () => {
   it("keeps legacy sub-minute persisted schedules readable", () => {
     expect(

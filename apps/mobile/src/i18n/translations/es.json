@@ -9147,8 +9147,6 @@
   "a96c8598ac960564": "Descartar cambios",
   "ca125bcb6f054c11": "Conecta un entorno para crear una tarea programada.",
   "6736b8861264ef69": "Ningún entorno coincide con los filtros actuales. Cambia los filtros para crear una tarea.",
-  "cc10e21581cfcf1b": "Límite de antigüedad no válido",
-  "7e3fe38a53ce718a": ["Introduce minutos enteros del 1 al ", ["max"], ", o déjalo en blanco."],
   "5e234c337a1af33b": "Una vez no está disponible aquí",
   "68c10cbbb0399ed2": [
     "Este entorno ejecuta una versión antigua de ",
@@ -9198,8 +9196,6 @@
   ],
   "cc181225a24c3e9a": ["Fecha, ", ["date"]],
   "65acb2ad23d2a8eb": "Fecha",
-  "91f00ce131649230": "Omitir solicitudes con más de (minutos)",
-  "731eb6db78ec1eeb": "Ejecutar todas las solicitudes",
   "80d426b3ede86087": "Clave de solicitud duplicada",
   "098016eeb5240d42": "Plantilla de la clave de agrupación",
   "5984e018661f9cab": "Ventana de agrupación (segundos, 10–3600)",
