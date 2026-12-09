@@ -1,6 +1,12 @@
-export const BUILT_IN_THEME_IDS = ["t3-chat", "grove", "ocean", "ember", "iris"] as const;
+export const BUILT_IN_THEME_IDS = ["orbicient", "grove", "ocean", "ember", "iris"] as const;
 
-export const MOBILE_DEFAULT_THEME_ID = "t3-code";
+export const MOBILE_DEFAULT_THEME_ID = "orbicient-code";
+
+/** Built-in theme ids older builds saved under T3 names, and the ids they have now. */
+export const RENAMED_THEME_IDS: Readonly<Record<string, string>> = {
+  "t3-chat": "orbicient",
+  "t3-code": "orbicient-code",
+};
 
 export const MOBILE_THEME_IDS = [MOBILE_DEFAULT_THEME_ID, ...BUILT_IN_THEME_IDS] as const;
 
@@ -10,6 +16,7 @@ export const RESERVED_THEME_IDS: ReadonlySet<string> = new Set([
   "light",
   "dark",
   ...BUILT_IN_THEME_IDS,
+  ...Object.keys(RENAMED_THEME_IDS),
   "t3-chat-dark",
   "t3-grove",
   "t3-ocean",
@@ -244,8 +251,8 @@ export const T3_CODE_DARK_THEME_COLORS: ThemeColors = {
 };
 
 export const T3_CHAT_THEME: ThemeDefinition = {
-  id: "t3-chat",
-  label: "T3 Chat",
+  id: "orbicient",
+  label: "Orbicient",
   appearance: "light",
   colors: {
     canvas: "oklch(0.982446 0.010114 325.653)",

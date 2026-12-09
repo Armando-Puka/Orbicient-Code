@@ -16,6 +16,7 @@ import { fromJsonStringPretty } from "@orbicient/shared/schemaJson";
 import { themeCssLoadsRemoteFiles } from "@orbicient/shared/themeCss";
 import {
   MOBILE_DEFAULT_THEME_ID,
+  RENAMED_THEME_IDS,
   MOBILE_THEME_IDS,
   UNPUBLISHABLE_THEME_IDS,
 } from "@orbicient/shared/themePalettes";
@@ -500,7 +501,8 @@ const make = Effect.gen(function* () {
     // Timestamps make clients apply a set again when its value did not change. Theme and
     // appearance have one each, so setting one does not undo a later local choice of the other.
     // The stock theme is an empty default with a set time, which clients adopt as stock.
-    const defaultTheme = themeId === MOBILE_DEFAULT_THEME_ID ? "" : themeId;
+    const current = themeId === undefined ? undefined : (RENAMED_THEME_IDS[themeId] ?? themeId);
+    const defaultTheme = current === MOBILE_DEFAULT_THEME_ID ? "" : current;
     const select = Effect.gen(function* () {
       const setAt = DateTime.formatIso(yield* DateTime.now);
       yield* settings

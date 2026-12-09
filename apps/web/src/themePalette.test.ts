@@ -759,6 +759,8 @@ describe("stored theme preferences", () => {
 
       expect(getThemeDefinition("constructor")).toEqual(publishedTheme);
       expect(canonicalThemePreference("constructor")).toBe("constructor");
+      // Older builds saved the built-in theme under its T3 name.
+      expect(canonicalThemePreference("t3-chat")).toBe("orbicient");
       const publishedHalves = parseThemeHalves(JSON.stringify({ dark: "constructor" }));
       expect(publishedHalves).toEqual({ dark: "constructor" });
       expect(resolveThemeAppearance("paper", true, true, undefined, publishedHalves)).toBe("dark");

@@ -5,6 +5,7 @@ import {
   T3_CODE_DARK_THEME_COLORS,
   getThemeColorsForAppearance,
   MOBILE_DEFAULT_THEME_ID,
+  RENAMED_THEME_IDS,
   MOBILE_THEME_IDS as SHARED_MOBILE_THEME_IDS,
   type MobileThemeId as SharedMobileThemeId,
   type ThemeAppearance,
@@ -35,8 +36,9 @@ export type MobileThemeVariable = keyof ReturnType<typeof createMobileThemeVaria
 export type MobileThemeVariables = Readonly<Record<MobileThemeVariable, string>>;
 
 function normalizeMobileThemeId(value: unknown): MobileThemeId {
-  return typeof value === "string" && (MOBILE_THEME_IDS as readonly string[]).includes(value)
-    ? (value as MobileThemeId)
+  const id = typeof value === "string" ? (RENAMED_THEME_IDS[value] ?? value) : value;
+  return typeof id === "string" && (MOBILE_THEME_IDS as readonly string[]).includes(id)
+    ? (id as MobileThemeId)
     : DEFAULT_MOBILE_THEME_ID;
 }
 
@@ -470,7 +472,7 @@ export function getMobileThemeVariables(
       ? appearance === "light"
         ? colors.toolbarControlHover
         : colors.sidebarRowActive
-      : themeId === "t3-chat"
+      : themeId === "orbicient"
         ? appearance === "light"
           ? colors.toolbarControl
           : colors.surface
@@ -492,9 +494,9 @@ export function getMobileThemeVariables(
     mobileColors,
     appearance,
     groupedCard,
-    themeId === "t3-chat" && appearance === "dark"
+    themeId === "orbicient" && appearance === "dark"
       ? [colors.messageActionForeground, colors.messageAction]
-      : themeId !== DEFAULT_MOBILE_THEME_ID && themeId !== "t3-chat"
+      : themeId !== DEFAULT_MOBILE_THEME_ID && themeId !== "orbicient"
         ? [colors.messageAction, colors.messageActionForeground]
         : undefined,
   );

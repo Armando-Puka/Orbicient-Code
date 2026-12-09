@@ -53,6 +53,7 @@ function boot(local: Record<string, string>, session: Record<string, string> = {
     local: Object.fromEntries(localStorage.entries),
     session: Object.fromEntries(sessionStorage.entries),
     isDark: classes.has("dark"),
+    themeId: documentElement.dataset.themeId,
   };
 }
 
@@ -103,6 +104,10 @@ describe("browser storage carry-over", () => {
     });
 
     expect(result.local).toEqual({ "orbicient.pullRequests.savedViews": "kept" });
+  });
+
+  it("reads a theme saved under its T3 name as Orbicient's", () => {
+    expect(boot({ "orbicient:theme": "t3-chat" }).themeId).toBe("orbicient");
   });
 
   it("carries the theme before the boot script reads it", () => {
