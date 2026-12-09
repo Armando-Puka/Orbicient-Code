@@ -41,10 +41,14 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
   });
 }
 
-const projectRoot = process.env.ORBICIENT_PROJECT_ROOT;
-if (!projectRoot) {
-  throw new Error("ORBICIENT_PROJECT_ROOT is not set. Run this through the t3.json setup action.");
-}
+// The main checkout, asked of Git itself, so setup reads no variable from whichever app ran it.
+const projectRoot = NodePath.dirname(
+  NodeChildProcess.execFileSync(
+    "git",
+    ["rev-parse", "--path-format=absolute", "--git-common-dir"],
+    { cwd: worktree, encoding: "utf8" },
+  ).trim(),
+);
 
 // Use the shell for Windows vp shims. Unattended installs need pnpm's confirmation
 // flag and closed stdin so other prompts fail. A stale lockfile must fail, not be rewritten.

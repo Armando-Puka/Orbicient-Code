@@ -540,6 +540,13 @@ const make = Effect.gen(function* () {
               ORBICIENT_WORKTREE_BRANCH: branch,
               ORBICIENT_WORKTREE_BASE: baseBranch ?? "",
               ORBICIENT_WORKTREE_REPOSITORIES: repositories.join("\n"),
+              // Layout commands live in users' repos and may still read the names T3 Code set.
+              T3_PROJECT_ROOT: taskFolder.projectRoot,
+              T3_WORKTREE_ROOT: taskFolder.root,
+              T3_WORKTREE_PROJECT_PATH: taskFolder.projectPath,
+              T3_WORKTREE_BRANCH: branch,
+              T3_WORKTREE_BASE: baseBranch ?? "",
+              T3_WORKTREE_REPOSITORIES: repositories.join("\n"),
             },
             timeoutMs: LAYOUT_COMMAND_TIMEOUT_MS,
           })

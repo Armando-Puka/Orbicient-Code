@@ -40,11 +40,14 @@ export function projectScriptCwd(input: {
 export function projectScriptRuntimeEnv(
   input: ProjectScriptRuntimeEnvInput,
 ): Record<string, string> {
+  // Scripts live in users' repos and may still read the names T3 Code set, so both are set.
   const env: Record<string, string> = {
     ORBICIENT_PROJECT_ROOT: input.project.cwd,
+    T3CODE_PROJECT_ROOT: input.project.cwd,
   };
   if (input.worktreePath) {
     env.ORBICIENT_WORKTREE_PATH = input.worktreePath;
+    env.T3CODE_WORKTREE_PATH = input.worktreePath;
   }
   if (input.extraEnv) {
     return { ...env, ...input.extraEnv };

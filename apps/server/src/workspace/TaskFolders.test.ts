@@ -594,6 +594,36 @@ it.live("adopts the checkouts a project's own layout command makes, and runs its
   ),
 );
 
+it.live("gives layout commands Orbicient's variable names and the old ones", () =>
+  withState((state) =>
+    Effect.gen(function* () {
+      const { fileSystem, path, tmp, repository } = yield* fixture;
+      const shop = path.join(tmp, "shop");
+      const api = yield* repository("shop/api");
+      const ran = path.join(tmp, "ran");
+      yield* fileSystem.writeFileString(
+        path.join(shop, "t3.json"),
+        JSON.stringify({
+          worktreeLayout: {
+            create: `printf '%s\\n' "$ORBICIENT_PROJECT_ROOT" "$T3_PROJECT_ROOT" "$ORBICIENT_WORKTREE_ROOT" "$T3_WORKTREE_ROOT" "$ORBICIENT_WORKTREE_PROJECT_PATH" "$T3_WORKTREE_PROJECT_PATH" "$ORBICIENT_WORKTREE_BRANCH" "$T3_WORKTREE_BRANCH" > "${ran}" && mkdir -p "$ORBICIENT_WORKTREE_PROJECT_PATH" && git -C "$ORBICIENT_PROJECT_ROOT/api" worktree add -q -b "$ORBICIENT_WORKTREE_BRANCH" "$ORBICIENT_WORKTREE_PROJECT_PATH/api"`,
+          },
+        }),
+      );
+      state.workspaceRoot = shop;
+      state.trackedFolders = tracked(api);
+      yield* approveLayoutCommands;
+      yield* create("first");
+
+      const lines = (yield* fileSystem.readFileString(ran)).trimEnd().split("\n");
+      assert.equal(lines.length, 8);
+      for (let index = 0; index < lines.length; index += 2) {
+        assert.notEqual(lines[index], "");
+        assert.equal(lines[index + 1], lines[index]);
+      }
+    }),
+  ),
+);
+
 it.live("keeps a checkout that gained work while its folder's remove command waited its turn", () =>
   withState((state) =>
     Effect.gen(function* () {
