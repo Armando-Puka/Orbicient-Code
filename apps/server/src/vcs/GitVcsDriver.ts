@@ -752,8 +752,9 @@ const gitCommand = Effect.fn("GitVcsDriver.gitCommand")(
 );
 
 const HEAD_MOVES_SCAN_LIMIT = 512;
-const HEAD_MARK_TRAILER = "T3-Head-Moved-At";
-const HEAD_MARK_TRAILER_PATTERN = new RegExp(`^${HEAD_MARK_TRAILER}: (\\d+) (\\d+)$`, "m");
+const HEAD_MARK_TRAILER = "Orbicient-Head-Moved-At";
+// Checkpoints older builds wrote carry the mark as T3-Head-Moved-At.
+const HEAD_MARK_TRAILER_PATTERN = /^(?:Orbicient|T3)-Head-Moved-At: (\d+) (\d+)$/m;
 
 // Parses "git version 2.34.1" or "git version 2.45.1.windows.1".
 const gitSupportsRemergeDiff = (versionOutput: string): boolean => {

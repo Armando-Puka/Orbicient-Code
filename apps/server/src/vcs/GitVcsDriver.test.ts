@@ -2511,6 +2511,92 @@ it.effect.each([{ snapshot: "before the switch" }, { snapshot: "after the switch
     }).pipe(Effect.scoped, Effect.provide(layerGitContract)),
 );
 
+it.effect("a head checkpoint marks where HEAD's reflog stood as Orbicient-Head-Moved-At", () =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const driver = yield* GitVcsDriver.makeVcsDriverShape();
+    const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-checkpoint-head-mark-" });
+    const { git, checkpointRef } = yield* makeCheckpointFixture(driver, cwd);
+    yield* git(["commit", "-am", "baseline"]);
+    const head = (yield* git(["rev-parse", "HEAD"])).stdout.trim();
+
+    yield* driver.checkpoints.captureHeadCheckpoint({ cwd, checkpointRef, head });
+
+    assert.match(
+      (yield* git(["log", "-1", "--format=%B", checkpointRef])).stdout,
+      /^Orbicient-Head-Moved-At: \d+ \d+$/m,
+    );
+  }).pipe(Effect.scoped, Effect.provide(layerGitContract)),
+);
+
+// Checkpoints older builds wrote carry the mark as T3-Head-Moved-At.
+it.effect.each([{ trailer: "Orbicient-Head-Moved-At" }, { trailer: "T3-Head-Moved-At" }])(
+  "a branch switch is placed from a checkpoint marked $trailer",
+  ({ trailer }) =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const liveProcess = yield* VcsProcess.VcsProcess;
+      const driver = yield* GitVcsDriver.makeVcsDriverShape();
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-checkpoint-head-mark-",
+      });
+      const git = (args: ReadonlyArray<string>, at = 1_700_000_000) =>
+        driver.execute({
+          operation: "checkpoint-test",
+          cwd,
+          args,
+          env: { ...process.env, GIT_COMMITTER_DATE: `@${at} +0000` },
+        });
+      yield* git(["init"]);
+      yield* git(["config", "user.name", "Test"]);
+      yield* git(["config", "user.email", "test@test.com"]);
+      yield* fileSystem.writeFileString(path.join(cwd, "f.txt"), "base\n");
+      yield* git(["add", "."]);
+      yield* git(["commit", "-m", "base"]);
+      yield* git(["branch", "b"]);
+      yield* git(["checkout", "-b", "a"]);
+      yield* fileSystem.writeFileString(path.join(cwd, "a.txt"), "a\n");
+      yield* git(["add", "."]);
+      yield* git(["commit", "-m", "a"]);
+      const head = (yield* git(["rev-parse", "HEAD"])).stdout.trim();
+      const [first, second] = ["1", "2"].map((turn) =>
+        CheckpointRef.make(`refs/t3/checkpoints/head-mark/${turn}`),
+      ) as [CheckpointRef, CheckpointRef];
+      const refs = { cwd, fromCheckpointRef: first, toCheckpointRef: second };
+
+      yield* driver.checkpoints.captureHeadCheckpoint({ cwd, checkpointRef: first, head });
+      yield* git(["checkout", "b"], 1_700_002_000);
+      yield* fileSystem.writeFileString(path.join(cwd, "b.txt"), "b\n");
+      // Reads the first checkpoint's message as if it carried `trailer`.
+      const markedDriver = yield* GitVcsDriver.makeVcsDriverShape().pipe(
+        Effect.provideService(VcsProcess.VcsProcess, {
+          run: (input) =>
+            liveProcess.run(input).pipe(
+              Effect.map((result) =>
+                input.args.includes("--no-walk")
+                  ? {
+                      ...result,
+                      stdout: result.stdout.replace(/^[\w-]+-Head-Moved-At:/m, `${trailer}:`),
+                    }
+                  : result,
+              ),
+            ),
+        }),
+      );
+      yield* markedDriver.checkpoints.captureCheckpoint({
+        cwd,
+        checkpointRef: second,
+        previousCheckpointRef: first,
+      });
+
+      const patch = yield* driver.checkpoints.diffCheckpoints({ ...refs, ignoreWhitespace: false });
+      assert.notInclude(patch, "a.txt");
+      assert.include(patch, "b/b.txt");
+      assert.isNull(yield* driver.checkpoints.listAuthoredPaths(refs));
+    }).pipe(Effect.scoped, Effect.provide(layerGitContract)),
+);
+
 it.effect("checkpoint capture preserves racy edits made after resetting the index", () =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
