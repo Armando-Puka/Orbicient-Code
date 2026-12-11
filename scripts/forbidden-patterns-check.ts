@@ -29,7 +29,10 @@ export interface ForbiddenRule {
   readonly reason: string;
 }
 
-/** A line in one file that may match one category on purpose, and the decision that allows it. */
+/**
+ * A line that may match one category on purpose, and the decision that allows it. A path ending
+ * in "/" covers every file in that folder.
+ */
 export interface AllowedHit {
   readonly path: string;
   readonly category: ForbiddenCategory;
@@ -843,7 +846,9 @@ export function findForbiddenHits(input: {
 
         const allowance = input.allowed.find(
           (entry) =>
-            entry.path === file.path &&
+            (entry.path.endsWith("/")
+              ? file.path.startsWith(entry.path)
+              : entry.path === file.path) &&
             entry.category === rule.category &&
             matches(entry.pattern, lineText),
         );

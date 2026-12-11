@@ -107,6 +107,33 @@ describe("findForbiddenHits", () => {
     expect(hits).toEqual([]);
   });
 
+  it("lets an allowance whose path ends in a slash excuse every file in that folder, and nothing beside it", () => {
+    const text = 'join(home, ".claude/x")\n';
+    const folder = {
+      path: "apps/mobile/modules/native-thing/",
+      category: "other-app-folders" as const,
+      pattern: /\.claude\//,
+      reason: "The whole folder is excused",
+    };
+
+    const { hits, unusedAllowances } = findForbiddenHits({
+      files: [
+        { path: "apps/mobile/modules/native-thing/ios/Module.swift", text },
+        { path: "apps/mobile/modules/native-thing/index.ts", text },
+        { path: "apps/mobile/modules/native-thing-extra/index.ts", text },
+        { path: "apps/mobile/src/native-thing.ts", text },
+      ],
+      rules: [claudeFolderRule],
+      allowed: [folder],
+    });
+
+    expect(hits.map((hit) => hit.path)).toEqual([
+      "apps/mobile/modules/native-thing-extra/index.ts",
+      "apps/mobile/src/native-thing.ts",
+    ]);
+    expect(unusedAllowances).toEqual([]);
+  });
+
   it("reports an allowance that no longer matches anything, so it cannot hide a comeback", () => {
     const stale = {
       path: "apps/server/src/gone.ts",
