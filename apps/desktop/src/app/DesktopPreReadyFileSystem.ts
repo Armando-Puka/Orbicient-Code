@@ -60,6 +60,12 @@ export const make = FileSystem.makeNoop({
     syncFs("writeFileString", path, () =>
       NodeFS.writeFileSync(path, data, { flag: options?.flag ?? "w" }),
     ),
+  readDirectory: (path, options) =>
+    syncFs("readDirectory", path, () =>
+      NodeFS.readdirSync(path, { recursive: options?.recursive ?? false, encoding: "utf8" }),
+    ),
+  rename: (oldPath, newPath) =>
+    syncFs("rename", oldPath, () => NodeFS.renameSync(oldPath, newPath)),
 });
 
 export const layer = Layer.succeed(FileSystem.FileSystem, make);

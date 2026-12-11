@@ -5,6 +5,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 
+import * as DesktopPreReadyFileSystem from "./DesktopPreReadyFileSystem.ts";
 import {
   clearStaleGpuCaches,
   movePreviewPartitions,
@@ -203,4 +204,28 @@ it.effect("leaves a profile without a Partitions folder alone", () =>
 
     assert.isFalse(yield* fs.exists(path.join(userDataPath, "Partitions")));
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.effect(
+  "moves preview partitions through the synchronous file system the desktop start uses",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const userDataPath = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-partitions-" });
+      const legacy = path.join(userDataPath, "Partitions", "t3code-preview-f051bb2c68cb7b2fe969");
+      yield* fs.makeDirectory(legacy, { recursive: true });
+      yield* fs.writeFileString(path.join(legacy, "t3code-certificate-approvals.json"), "[]");
+
+      yield* movePreviewPartitions({ userDataPath }).pipe(
+        Effect.provide(DesktopPreReadyFileSystem.layer),
+      );
+
+      const moved = path.join(userDataPath, "Partitions", "orbicient-preview-f051bb2c68cb7b2fe969");
+      assert.equal(
+        yield* fs.readFileString(path.join(moved, "orbicient-certificate-approvals.json")),
+        "[]",
+      );
+      assert.isFalse(yield* fs.exists(legacy));
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
