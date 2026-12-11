@@ -12,7 +12,7 @@ import type * as Effect from "effect/Effect";
  * keeps a fixed core set plus `tool_search` (with schemas) and `tool_call` (for clients that
  * freeze their toolbox per turn).
  */
-export const MCP_TOOL_EXPOSURE_HEADER = "t3-tool-exposure";
+export const MCP_TOOL_EXPOSURE_HEADER = "orbicient-tool-exposure";
 
 /** The app's own MCP server, under the name every provider session registers it. */
 export const APP_MCP_SERVER_NAME = "orbicient";
