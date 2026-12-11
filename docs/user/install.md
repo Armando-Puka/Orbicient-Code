@@ -1,17 +1,17 @@
-# Install T3 Code
+# Install Orbicient Code
 
-T3 Code runs coding agents on your computer (or server) and lets you control them from the desktop app, web app, or mobile app. Install T3 Code on the machine where your agents will run first.
+Orbicient Code runs coding agents on your computer (or server) and lets you control them from the desktop app, web app, or mobile app. Install Orbicient Code on the machine where your agents will run first.
 
 ## Requirements
 
-You need at least one installed, authenticated coding agent (provider) before starting a thread. You can launch T3 Code first and set up providers from the [Welcome page](./welcome-page.md) or **Settings → Providers**.
+You need at least one installed, authenticated coding agent (provider) before starting a thread. You can launch Orbicient Code first and set up providers from the [Welcome page](./welcome-page.md) or **Settings → Providers**.
 
 ## Run from source
 
-There are no published builds yet, so T3 Code runs from a checkout of this repository. Follow [First checkout](../operations/00_development.md#first-checkout) to install the toolchain, then start the server and web app with `vp run dev`, or the desktop app with `vp run dev:desktop`.
+There are no published builds yet, so Orbicient Code runs from a checkout of this repository. Follow [First checkout](../operations/00_development.md#first-checkout) to install the toolchain, then start the server and web app with `vp run dev`, or the desktop app with `vp run dev:desktop`.
 
-- **Background service, SSH hosts and WSL**: these install T3 Code from release archives, so they need a [release source](./updating.md#release-source).
-- **Open a folder in the running desktop app**: Run `t3 app` (or `t3 app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
+- **Background service, SSH hosts and WSL**: these install Orbicient Code from release archives, so they need a [release source](./updating.md#release-source).
+- **Open a folder in the running desktop app**: Run `orbicient app` (or `orbicient app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
 
 ## Providers
 
@@ -36,10 +36,10 @@ Open **Settings → Providers** (web or desktop), select the environment, and en
 
 ### Provider check timeouts
 
-If a working CLI times out during T3 Code's readiness check, increase its probe deadline (in milliseconds) in the server's environment (or systemd override / `service.env`) and restart:
+If a working CLI times out during Orbicient Code's readiness check, increase its probe deadline (in milliseconds) in the server's environment (or systemd override / `service.env`) and restart:
 
 ```bash
-ORBICIENT_CODEX_PROBE_TIMEOUT_MS=60000 ORBICIENT_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
+ORBICIENT_CODEX_PROBE_TIMEOUT_MS=60000 ORBICIENT_CLAUDE_PROBE_TIMEOUT_MS=60000 orbicient serve
 ```
 
 | Provider     | Environment variable                      |
@@ -57,8 +57,8 @@ ORBICIENT_CODEX_PROBE_TIMEOUT_MS=60000 ORBICIENT_CLAUDE_PROBE_TIMEOUT_MS=60000 t
 
 ## Next steps
 
-- [User guide index](./README.md): overview of how T3 Code works.
+- [User guide index](./README.md): overview of how Orbicient Code works.
 - [Working with threads](./thread-sidebar.md): start tasks and organize parallel work.
 - [Permission modes](./permission-modes.md): control when agents ask before acting.
 - [Remote access](./remote-access.md): connect from another device.
-- [Updating T3 Code](./updating.md): keep apps, servers, and providers up to date.
+- [Updating Orbicient Code](./updating.md): keep apps, servers, and providers up to date.

@@ -1,6 +1,6 @@
 # Telemetry and diagnostics
 
-T3 Code sends no telemetry. No usage events, install or device IDs, crash reports, connection traces, or agent feedback leave your machine, and there is no exporter to configure.
+Orbicient Code sends no telemetry. No usage events, install or device IDs, crash reports, connection traces, or agent feedback leave your machine, and there is no exporter to configure.
 
 ## What stays on your machine
 

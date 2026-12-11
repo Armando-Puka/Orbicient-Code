@@ -1,14 +1,16 @@
-# Project configuration (`t3.json`) and actions
+# Project configuration (`orbicient.json`) and actions
 
-Check a `t3.json` file into your repository root to share project actions (setup, dev, test, and cleanup scripts), worktree defaults, icons, and multi-repo settings with everyone opening the repo in T3 Code.
+Check an `orbicient.json` file into your repository root to share project actions (setup, dev, test, and cleanup scripts), worktree defaults, icons, and multi-repo settings with everyone opening the repo in Orbicient Code.
+
+A repository without `orbicient.json` can keep an older `t3.json` with the same fields: Orbicient Code reads it when `orbicient.json` is absent. When both exist, only `orbicient.json` is read.
 
 ## Inheritance order
 
-Settings that `t3.json` can declare resolve in this order (first non-inherited value wins):
+Settings that `orbicient.json` can declare resolve in this order (first non-inherited value wins):
 
 1. **Project override** in Settings
 2. **Environment setting** in Settings
-3. **`t3.json`** in the repository
+3. **`orbicient.json`** in the repository
 4. **Built-in default**
 
 ## Schema reference
@@ -20,7 +22,7 @@ Example:
   "iconPath": "assets/logo.svg",
   "defaultThreadEnvMode": "worktree",
   "worktreeSubmodules": "top-level",
-  "worktreeSparsePatternsPath": ".t3/sparse-checkout",
+  "worktreeSparsePatternsPath": "config/sparse-checkout",
   "ignoreRepositories": ["vendor/big"],
   "scripts": [
     {
@@ -62,12 +64,12 @@ Example:
 
 ## Project actions (`scripts`)
 
-Import `t3.json` scripts or define local actions in **Settings → Projects → Actions** (run them from the thread details panel, command palette, or [keybindings](./keybindings.md) via `script.<id>.run`).
+Import `orbicient.json` scripts or define local actions in **Settings → Projects → Actions** (run them from the thread details panel, command palette, or [keybindings](./keybindings.md) via `script.<id>.run`).
 
 | Field                 | Description                                                                                                                                                                                   |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`                | Display name in the actions menu.                                                                                                                                                             |
-| `command`             | Shell command run in a T3 terminal at the project root.                                                                                                                                       |
+| `command`             | Shell command run in an Orbicient Code terminal at the project root.                                                                                                                          |
 | `icon`                | `"play"` (default), `"test"`, `"lint"`, `"configure"`, `"build"`, or `"debug"`.                                                                                                               |
 | `runOnWorktreeCreate` | Runs automatically when a new worktree is created. Skipped for agent-initiated worktrees below **Full access**.                                                                               |
 | `async`               | For `runOnWorktreeCreate` only: `true` (default) starts the agent immediately; `false` waits for the script to finish first.                                                                  |
@@ -76,4 +78,4 @@ Import `t3.json` scripts or define local actions in **Settings → Projects → 
 | `previewUrl`          | Opens this URL in the in-app browser when the script runs (desktop only).                                                                                                                     |
 | `autoOpenPreview`     | Automatically opens the browser panel at `previewUrl` on script start.                                                                                                                        |
 
-> Note: In multi-repo projects, only the project folder's `t3.json` is read—nested repo `t3.json` files are ignored.
+> Note: In multi-repo projects, only the project folder's `orbicient.json` is read—nested repo `orbicient.json` files are ignored.
