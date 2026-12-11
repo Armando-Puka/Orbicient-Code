@@ -7146,7 +7146,7 @@
     ["serverLabel"],
     " und starte es dann mit `",
     ["command"],
-    "` und demselben Unterbefehl und denselben Optionen neu. Ein installierter t3-Befehl wird dadurch nicht aktualisiert."
+    "` und demselben Unterbefehl und denselben Optionen neu. Ein installierter orbicient-Befehl wird dadurch nicht aktualisiert."
   ],
   "bb3c0629dd10fa7b": "Update-Befehl konnte nicht kopiert werden",
   "5caf13da7c0ee9f5": [
@@ -8475,8 +8475,8 @@
   "1b97c33e42a717f1": "Die Umgebung des Entwurfs ist für die Transkriptbereinigung nicht verfügbar.",
   "1db011556ef33d67": "Das ursprüngliche Transkript wurde eingefügt.",
   "6efe47ed9a984825": "Transkriptbereinigung fehlgeschlagen",
-  "8831095ed5dc31be": "Der t3-Befehl ist nicht verfügbar.",
-  "15bef5f9554e9811": "Der Status des t3-Befehls konnte nicht geladen werden.",
+  "8831095ed5dc31be": "Der orbicient-Befehl ist nicht verfügbar.",
+  "15bef5f9554e9811": "Der Status des orbicient-Befehls konnte nicht geladen werden.",
   "9b0bc9933df21dd0": "Netzwerkzugriff des Desktops ist nicht verfügbar.",
   "cd762e21e23327b2": "Der Freigabestatus des Desktop-Servers konnte nicht geladen werden.",
   "fdc822182cb2f080": "Die angebotenen Desktop-Endpunkte konnten nicht geladen werden.",
@@ -19248,7 +19248,7 @@
   "d503b7b5c884e329": "generierte thread-titel prompt benutzerdefiniert stil benennung umbenennen neu generieren",
   "4a586e2689f2d497": "info nach updates suchen herunterladen installieren upgrade version",
   "44d8a71d6a8af6ff": "release-kanal stabil latest nightly vorabversion",
-  "55b8cd2b81173198": "t3-Befehl",
+  "55b8cd2b81173198": "orbicient-Befehl",
   "53950e7deed2d40e": "cli terminal shell pfad installieren kommandozeile",
   "85f5f7c3376675f8": "Willkommensseite",
   "52cc0414cbdbfbcf": "onboarding einrichtung erster start erste schritte agenten import projekte",
