@@ -243,8 +243,8 @@ export function scopedSettingsSource(
     ? "mixed"
     : sources.has("project")
       ? "project"
-      : sources.has("t3.json")
-        ? "t3.json"
+      : sources.has("orbicient.json")
+        ? "orbicient.json"
         : "environment";
 }
 
