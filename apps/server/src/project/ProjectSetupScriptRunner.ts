@@ -250,10 +250,10 @@ function wrapCommandForCompletion(
       // Nu resolves imports before running cd; source a file rooted in the worktree.
       return [
         "$env.LAST_EXIT_CODE = 0",
-        "let __t3f = try { mktemp --tmpdir-path $env.ORBICIENT_WORKTREE_PATH --suffix .nu .t3-setup-XXXXXXXX } catch {|e| print -e $e.msg; null }",
-        `if $__t3f == null { $env.LAST_EXIT_CODE = 1 } else { try { [$"rm --permanent ($__t3f | to nuon)" "${escaped}"] | str join (char newline) | save --force --raw $__t3f; ^$nu.current-exe --login --commands $"cd $env.ORBICIENT_WORKTREE_PATH; source ($__t3f | to nuon)" } catch {|e| if $e != null and $e.exit_code? == null { print -e $e.msg }; if $env.LAST_EXIT_CODE == 0 { $env.LAST_EXIT_CODE = 1 } } }`,
+        "let __orbicientf = try { mktemp --tmpdir-path $env.ORBICIENT_WORKTREE_PATH --suffix .nu .orbicient-setup-XXXXXXXX } catch {|e| print -e $e.msg; null }",
+        `if $__orbicientf == null { $env.LAST_EXIT_CODE = 1 } else { try { [$"rm --permanent ($__orbicientf | to nuon)" "${escaped}"] | str join (char newline) | save --force --raw $__orbicientf; ^$nu.current-exe --login --commands $"cd $env.ORBICIENT_WORKTREE_PATH; source ($__orbicientf | to nuon)" } catch {|e| if $e != null and $e.exit_code? == null { print -e $e.msg }; if $env.LAST_EXIT_CODE == 0 { $env.LAST_EXIT_CODE = 1 } } }`,
         "let __t3c = $env.LAST_EXIT_CODE",
-        "try { if $__t3f != null and ($__t3f | path exists) { rm --permanent $__t3f } } catch {|e| print -e $e.msg }",
+        "try { if $__orbicientf != null and ($__orbicientf | path exists) { rm --permanent $__orbicientf } } catch {|e| print -e $e.msg }",
         `print $"\\n${sentinel}($__t3c)"`,
       ].join("; ");
     }

@@ -451,7 +451,7 @@ it.effect.each([
       // A recreated checkout's set-aside folder is gone once the session opens.
       assert.isFalse(
         (yield* fileSystem.readDirectory(path.dirname(worktreePath))).some((entry) =>
-          entry.startsWith(".t3-replaced-"),
+          entry.startsWith(".orbicient-replaced-"),
         ),
       );
     }).pipe(Effect.provide(testLayer));

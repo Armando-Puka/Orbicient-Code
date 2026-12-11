@@ -364,7 +364,9 @@ describe("orbicient theme", () => {
 
       const outcome = yield* Effect.acquireUseRelease(
         Effect.promise(() =>
-          lock(themesDir, { lockfilePath: NodePath.join(themesDir, ".t3-theme-publish.lock") }),
+          lock(themesDir, {
+            lockfilePath: NodePath.join(themesDir, ".orbicient-theme-publish.lock"),
+          }),
         ),
         () =>
           runCli(["theme", "set", themeFile, "--base-dir", baseDir]).pipe(
