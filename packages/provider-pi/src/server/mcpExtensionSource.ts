@@ -1,4 +1,4 @@
-// No T3 imports inside the string; resolve Pi and typebox from the user's Pi install.
+// No Orbicient imports inside the string; resolve Pi and typebox from the user's Pi install.
 import { ORBICIENT_ORCHESTRATION_INSTRUCTIONS } from "@orbicient/provider-core/server/orchestrationInstructions";
 import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@orbicient/provider-core/server/runtimeInstructions";
 
@@ -64,7 +64,7 @@ function runtimeMode(): RuntimeMode {
     : "full-access";
 }
 
-// T3 keys "Always allow this session" on this text, so a cut summary ends with the
+// Orbicient keys "Always allow this session" on this text, so a cut summary ends with the
 // full input's hash: calls that differ only past the cut get separate grants.
 function toolInputSummary(input: unknown): string {
   let text: string;
@@ -254,7 +254,7 @@ function createMcpClient(endpoint: string, token: string) {
 
 export default async function orbicientMcpExtension(pi: ExtensionAPI) {
   // RPC has no trust prompt, so Pi skips an untrusted folder's protected resources. Session
-  // replacement reruns this factory without project_trust, and T3 drops notices outside a turn,
+  // replacement reruns this factory without project_trust, and Orbicient drops notices outside a turn,
   // so check each session's first turn. An explicit --no-approve is deliberate and stays quiet.
   let projectTrustChecked = false;
   pi.on("before_agent_start", (_event, ctx) => {
@@ -299,7 +299,7 @@ export default async function orbicientMcpExtension(pi: ExtensionAPI) {
     };
   });
 
-  // Pi has no service tier setting, so T3 sets one through this command before each turn.
+  // Pi has no service tier setting, so Orbicient sets one through this command before each turn.
   // Only a tier the active model advertises is sent; Standard sends none.
   let serviceTier: string | undefined;
   pi.registerCommand(SERVICE_TIER_COMMAND, {
@@ -373,7 +373,7 @@ export default async function orbicientMcpExtension(pi: ExtensionAPI) {
     if (changed) return replacement;
   });
 
-  // Pi deliberately leaves permission policy to extensions. T3's injected
+  // Pi deliberately leaves permission policy to extensions. Orbicient's injected
   // bridge uses Pi's public blocking tool hook so the shared runtime modes
   // keep their normal meaning without replacing or shadowing Pi's runtime.
   // Only Pi's own search is known to be read-only. An extension that replaces
@@ -389,7 +389,7 @@ export default async function orbicientMcpExtension(pi: ExtensionAPI) {
     const extensionPath = env(EXTENSION_PATH_ENV);
     if (extensionPath === undefined || !readOnlyMcpTools.has(name) || typeof pi.getAllTools !== "function") return false;
     // A user extension may own the same name. Only our registered HTTP bridge
-    // may inherit the canonical T3 server's read-only annotation.
+    // may inherit the canonical Orbicient server's read-only annotation.
     return pi.getAllTools().some((tool) => tool.name === name &&
       typeof tool.sourceInfo?.path === "string" &&
       NodePath.resolve(tool.sourceInfo.path) === NodePath.resolve(extensionPath));
@@ -489,7 +489,7 @@ export default async function orbicientMcpExtension(pi: ExtensionAPI) {
   };
 
   // CLI extensions load before builtins, and Pi keeps the first registration
-  // of a tool name. Register now so the bridge owns the T3 namespace even when
+  // of a tool name. Register now so the bridge owns the Orbicient namespace even when
   // mcp.json configures it; retry a failed connection at session_start.
   await ensureStarted().catch(() => undefined);
 
@@ -501,7 +501,7 @@ export default async function orbicientMcpExtension(pi: ExtensionAPI) {
     deferOptionalTools = hasToolSearch;
     if (exposureChanged) registerTools();
     // Completion gateways can silently drop calls to undeclared tools named
-    // in history or guidance. Eagerly load T3 schemas, including after tree
+    // in history or guidance. Eagerly load Orbicient schemas, including after tree
     // restores, while retaining deferred exposure for Pi's allowlist rules.
     // Pi still applies --tools/--exclude-tools to this active loadout.
     const eagerSchemas = ctx.model?.api === "openai-completions";

@@ -79,7 +79,7 @@ function shouldPreserveOriginHeader(policy: MainWindowRequestHeaderPolicy, url: 
 
 /**
  * Strips Electron's synthetic `Origin` (`orbicient://app`) and `Sec-Fetch-*` headers on outbound
- * main-window requests so origin-checking reverse proxies treat Desktop like native T3 clients.
+ * main-window requests so origin-checking reverse proxies treat Desktop like native Orbicient clients.
  */
 export function stripDesktopOriginHeaders(
   policy: MainWindowRequestHeaderPolicy,

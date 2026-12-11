@@ -18,7 +18,7 @@ export interface ConnectionDiagnosisHop {
 }
 
 export interface ConnectionDiagnosis {
-  /** Names the part that failed, e.g. "T3 Code on Mac mini did not answer". */
+  /** Names the part that failed, e.g. "Orbicient Code on Mac mini did not answer". */
   readonly headline: string;
   readonly hops: ReadonlyArray<ConnectionDiagnosisHop>;
   readonly steps: ReadonlyArray<string>;

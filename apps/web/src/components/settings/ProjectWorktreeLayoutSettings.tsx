@@ -26,7 +26,7 @@ const COMMAND_TITLES: Record<WorktreeLayoutCommandKind, string> = {
   remove: msg("Remove command"),
 };
 
-/** The `worktreeLayout` commands each checkout's `t3.json` declares, and whether they may run. */
+/** The `worktreeLayout` commands each checkout's project file declares, and whether they may run. */
 export function ProjectWorktreeLayoutSettings({
   members,
 }: {

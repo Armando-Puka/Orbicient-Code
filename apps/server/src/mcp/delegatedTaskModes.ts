@@ -100,7 +100,7 @@ const isAgentModePick = (
   descriptors.some((descriptor) => descriptor.id === selection.id && descriptor.role === "mode");
 
 /**
- * An agent's own session mode can skip the approvals a runtime mode asks for, and T3 cannot rank
+ * An agent's own session mode can skip the approvals a runtime mode asks for, and Orbicient cannot rank
  * it against one. So only a full-access caller may pick one. `held` is the selection the caller
  * already runs with or the thread already has; repeating it grants nothing new.
  */

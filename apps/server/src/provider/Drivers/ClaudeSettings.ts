@@ -19,7 +19,7 @@ export function claudeUsesCustomHome(
 }
 
 /**
- * Claude Code's settings as its own SDK resolves them; T3 never opens Claude's settings files.
+ * Claude Code's settings as its own SDK resolves them; Orbicient never opens Claude's settings files.
  * Undefined when the SDK cannot resolve them.
  */
 export const resolveClaudeEffectiveSettings = (input: {

@@ -345,7 +345,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
     delete output.ORBICIENT_HOME;
   }
 
-  // Managed T3 service shells leak launcher variables that make dev servers fail version checks.
+  // Managed Orbicient service shells leak launcher variables that make dev servers fail version checks.
   // Dev-runner servers are never launcher-managed (serviceLauncherClient.ts resolveStartup).
   delete output.ORBICIENT_SERVICE_LAUNCHER_CONTEXT;
   delete output.ORBICIENT_BOOT_SERVICE_UNIT;
@@ -383,7 +383,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
     delete output.ORBICIENT_DEV_AUTH_TOKEN;
   }
 
-  // Agent shells inherit the parent T3 server's bind settings; only --host widens the dev server.
+  // Agent shells inherit the parent Orbicient server's bind settings; only --host widens the dev server.
   delete output.ORBICIENT_LAN;
   if (!isDesktopMode && host !== undefined) {
     output.ORBICIENT_HOST = host;

@@ -1129,7 +1129,7 @@ function acpMcpFallbackInput(value: string | undefined): Record<string, unknown>
   return undefined;
 }
 
-// Known T3 inventory gates matches, so server-name separators can stay loose. Kiro titles "@orbicient/<tool>".
+// Known Orbicient inventory gates matches, so server-name separators can stay loose. Kiro titles "@orbicient/<tool>".
 const ORBICIENT_MCP_TITLE_CALL =
   /^(?:@|mcp[-_]{1,2})?(?:orbicient|t3[-_ ]?code)[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
 

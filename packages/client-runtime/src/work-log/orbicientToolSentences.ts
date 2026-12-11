@@ -1,7 +1,7 @@
 import { msg, select, part, type Msg } from "gt-i18n";
 
 /**
- * Whole sentences for each T3 MCP tool row, keyed by the tool's labels from
+ * Whole sentences for each Orbicient MCP tool row, keyed by the tool's labels from
  * `@orbicient/shared/orbicientMcpToolPresentation`.
  */
 export interface OrbicientToolSentence {

@@ -83,7 +83,7 @@ export function WelcomePage({
     environments.find((environment) => environment.environmentId === environmentId)?.label ??
     gt`this computer`;
   const agentReady = useWelcomeAgents(environmentId).readyCount > 0;
-  // `t3` on PATH belongs to the primary computer, so only it offers it.
+  // `orbicient` on PATH belongs to the primary computer, so only it offers it.
   const isPrimary = usePrimaryEnvironmentId() === environmentId;
   // True from Start until the landing; leaving earlier would drop the landing.
   const holdPageRef = useRef(false);
@@ -947,7 +947,7 @@ function AgentInstallTerminal({
   );
 }
 
-/** The desktop app links `t3` on a fresh install; this puts its folder on PATH when it is not. */
+/** The desktop app links `orbicient` on a fresh install; this puts its folder on PATH when it is not. */
 function CliPathSetup() {
   const { state, busy, run } = useDesktopCliCommand();
   const setup = state?.pathSetup;

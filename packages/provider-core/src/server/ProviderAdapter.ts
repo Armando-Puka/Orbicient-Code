@@ -498,9 +498,9 @@ export class ProviderAdapterEventStreamError extends Schema.TaggedError<Provider
   {
     driver: ProviderDriverKind,
     providerSessionId: ProviderSessionId,
-    /** Set when T3 closed the session because this thread detached from it, not the provider. */
+    /** Set when Orbicient closed the session because this thread detached from it, not the provider. */
     detachedThreadId: Schema.optional(ThreadId),
-    /** Set when T3 raised this itself; unset when the adapter reported its runtime failing. */
+    /** Set when Orbicient raised this itself; unset when the adapter reported its runtime failing. */
     raisedByOrbicient: Schema.optional(Schema.Boolean),
     cause: Schema.optional(Schema.Defect()),
   },
