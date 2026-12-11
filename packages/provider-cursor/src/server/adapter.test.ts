@@ -1176,6 +1176,12 @@ describe("CursorAdapterV2", () => {
         told(true, true, true),
         "compaction drops what the conversation was told",
       );
+      assert.include(sentMessages.at(-1)!, "`orbicient_background_wait`");
+      assert.notMatch(
+        sentMessages.at(-1)!,
+        /\bT3\b/,
+        "what the conversation is told names Orbicient",
+      );
       yield* setDeviceAccess(false);
       assert.deepEqual(yield* send(), told(false, false, false));
       yield* setDeviceAccess(true);

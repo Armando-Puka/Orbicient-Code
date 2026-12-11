@@ -116,6 +116,7 @@ import {
 } from "./runtimeModel.ts";
 import {
   acpClientExecuteDisposition,
+  acpClientPolicyDenialMessage,
   acpMcpToolApprovalElicitationDisposition,
   acpChangedPathsOfToolCall,
   acpPermissionDisposition,
@@ -8659,9 +8660,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             Effect.andThen(
               Effect.fail(
                 EffectAcpErrors.AcpRequestError.internalError(
-                  disposition === "ask"
-                    ? `The active T3 runtime policy requires approval for ${operation}. Request permission with session/request_permission before retrying.`
-                    : `The active T3 runtime policy does not allow ${operation}.`,
+                  acpClientPolicyDenialMessage(operation, disposition),
                 ),
               ),
             ),

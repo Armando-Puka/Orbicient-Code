@@ -119,6 +119,7 @@ describe("T3 device instructions", () => {
       "`orbicient_thread_*`, `orbicient_project_*`, `orbicient_worktree_*`",
     );
     assert.notMatch(withProxy, /\bt3_[a-z]/);
+    assert.notMatch(withProxy, /\bT3\b/);
     assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "tool_call(");
   });
 });

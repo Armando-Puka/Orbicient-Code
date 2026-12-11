@@ -156,6 +156,23 @@ it.effect(
     }).pipe(Effect.provide(layerAdvertisedTools)),
 );
 
+it.effect("agents hear Orbicient's name and only tool names they can call", () =>
+  Effect.gen(function* () {
+    const mcp = yield* McpServer.McpServer;
+    const toolList = JSON.stringify(
+      mcp.tools.map(({ tool }) => ({ name: tool.name, description: tool.description })),
+    );
+    for (const [where, text] of [
+      ["Claude system prompt", claudeSystemAppend()],
+      ["Codex context", codexAdditionalContext()],
+      ["tool list", toolList],
+    ] as const) {
+      expect(text, where).not.toMatch(/\bT3\b/);
+      expect(text, where).not.toMatch(/\bt3_[a-z]/);
+    }
+  }).pipe(Effect.provide(layerAdvertisedTools)),
+);
+
 // CI rejects a PR that raises any value above main's agentContextBudget.json, so growth
 // needs the agent-context-increase label. Lower the values when the text shrinks.
 it.effect("agent context matches the committed budget", () =>

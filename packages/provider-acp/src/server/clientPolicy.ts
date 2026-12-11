@@ -338,6 +338,16 @@ export function acpClientExecuteDisposition(
   return acpOperationDisposition(runtimePolicy, { kind: "execute", changedPaths: [] });
 }
 
+/** What the agent hears when the runtime policy stops a client-mediated operation. */
+export function acpClientPolicyDenialMessage(
+  operation: string,
+  disposition: "ask" | "deny",
+): string {
+  return disposition === "ask"
+    ? `The active Orbicient runtime policy requires approval for ${operation}. Request permission with session/request_permission before retrying.`
+    : `The active Orbicient runtime policy does not allow ${operation}.`;
+}
+
 export interface AcpApprovalGrantInput {
   /** The approved request's ACP tool kind, after ID-only requests take their tracked call's kind. */
   readonly toolKind: string;

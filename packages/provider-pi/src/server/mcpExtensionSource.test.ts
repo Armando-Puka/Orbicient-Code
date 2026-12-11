@@ -418,10 +418,10 @@ describe("Pi tool discovery permissions", () => {
         assert.isUndefined(
           await hook({ toolName: prefix + "orchestrator_capabilities", input: {} }, ctx),
         );
-        assert.equal(
-          (await hook({ toolName: prefix + "delegate_task", input: {} }, ctx))?.block,
-          true,
-        );
+        assert.deepEqual(await hook({ toolName: prefix + "delegate_task", input: {} }, ctx), {
+          block: true,
+          reason: `${prefix}delegate_task was declined in Orbicient Code.`,
+        });
         assert.equal(
           (await hook({ toolName: prefix + "task_status", input: {} }, ctx))?.block,
           true,
