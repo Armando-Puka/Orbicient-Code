@@ -46,7 +46,7 @@ import * as AcpRegistrySupport from "@orbicient/provider-acp-registry/server/Acp
 import * as AcpRegistryRuntimeCoordinator from "@orbicient/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
 import { ACP_SESSION_MODE_OPTION_ID } from "@orbicient/provider-acp/server/sessionConfig";
 import * as AcpSessionRuntime from "@orbicient/provider-acp/server/AcpSessionRuntime";
-import { t3AcpPromptWithInstructions } from "@orbicient/provider-core/server/orchestrationInstructions";
+import { orbicientAcpPromptWithInstructions } from "@orbicient/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@orbicient/provider-core/server/runtimeInstructions";
 import * as IdAllocator from "@orbicient/provider-core/server/IdAllocator";
 import {
@@ -1850,9 +1850,13 @@ describe("AcpRegistryAdapterV2", () => {
             type: "text",
             text:
               ordinal === 1
-                ? t3AcpPromptWithInstructions({
+                ? orbicientAcpPromptWithInstructions({
                     prompt: "test prompt",
-                    state: { interactionMode: "default", hasT3Mcp: false, hasDeviceTools: false },
+                    state: {
+                      interactionMode: "default",
+                      hasOrbicientMcp: false,
+                      hasDeviceTools: false,
+                    },
                   })
                 : "test prompt",
           },

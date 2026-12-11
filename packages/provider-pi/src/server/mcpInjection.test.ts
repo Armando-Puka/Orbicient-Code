@@ -2,10 +2,10 @@ import { assert, describe, expect, it } from "@effect/vitest";
 import { EnvironmentId, ProviderInstanceId, ThreadId } from "@orbicient/contracts";
 
 import {
-  T3_MCP_BEARER_ENV,
-  T3_MCP_URL_ENV,
-  T3_PI_RUNTIME_MODE_ENV,
-  T3_PI_MCP_EXTENSION_PATH_ENV,
+  ORBICIENT_MCP_BEARER_ENV,
+  ORBICIENT_MCP_URL_ENV,
+  ORBICIENT_PI_RUNTIME_MODE_ENV,
+  ORBICIENT_PI_MCP_EXTENSION_PATH_ENV,
 } from "./mcpExtensionSource.ts";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -16,10 +16,10 @@ import * as NodeFS from "effect/FileSystem";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   buildPiRpcLaunch,
-  materializePiT3McpExtension,
+  materializePiOrbicientMcpExtension,
   resolvePiLaunchArgs,
 } from "./mcpInjection.ts";
-import { PI_T3_MCP_EXTENSION_SOURCE } from "./mcpExtensionSource.ts";
+import { PI_ORBICIENT_MCP_EXTENSION_SOURCE } from "./mcpExtensionSource.ts";
 import { PiSettings } from "../settings.ts";
 
 const decodePiSettings = Schema.decodeSync(PiSettings);
@@ -69,17 +69,20 @@ describe("pi Orbicient MCP injection", () => {
       "/tmp/cache/pi-t3-mcp-extension.ts",
     ]);
     assert.notInclude(launch.args, "--no-extensions");
-    assert.equal(launch.env[T3_MCP_URL_ENV], "http://127.0.0.1:43123/mcp");
-    assert.equal(launch.env[T3_MCP_BEARER_ENV], "secret-pi-token");
-    assert.equal(launch.env[T3_PI_RUNTIME_MODE_ENV], "approval-required");
-    assert.equal(launch.env[T3_PI_MCP_EXTENSION_PATH_ENV], "/tmp/cache/pi-t3-mcp-extension.ts");
+    assert.equal(launch.env[ORBICIENT_MCP_URL_ENV], "http://127.0.0.1:43123/mcp");
+    assert.equal(launch.env[ORBICIENT_MCP_BEARER_ENV], "secret-pi-token");
+    assert.equal(launch.env[ORBICIENT_PI_RUNTIME_MODE_ENV], "approval-required");
+    assert.equal(
+      launch.env[ORBICIENT_PI_MCP_EXTENSION_PATH_ENV],
+      "/tmp/cache/pi-t3-mcp-extension.ts",
+    );
 
     const permissionOnly = buildPiRpcLaunch({
       launchArgs: [],
       environment: {
-        [T3_MCP_URL_ENV]: "http://127.0.0.1:9999/stale",
-        [T3_MCP_BEARER_ENV]: "stale-token",
-        [T3_PI_MCP_EXTENSION_PATH_ENV]: "/stale/extension.ts",
+        [ORBICIENT_MCP_URL_ENV]: "http://127.0.0.1:9999/stale",
+        [ORBICIENT_MCP_BEARER_ENV]: "stale-token",
+        [ORBICIENT_PI_MCP_EXTENSION_PATH_ENV]: "/stale/extension.ts",
       },
       mcpSession: undefined,
       extensionPath: "/tmp/cache/pi-t3-mcp-extension.ts",
@@ -91,11 +94,11 @@ describe("pi Orbicient MCP injection", () => {
       "--extension",
       "/tmp/cache/pi-t3-mcp-extension.ts",
     ]);
-    assert.isUndefined(permissionOnly.env[T3_MCP_URL_ENV]);
-    assert.isUndefined(permissionOnly.env[T3_MCP_BEARER_ENV]);
-    assert.equal(permissionOnly.env[T3_PI_RUNTIME_MODE_ENV], "auto-accept-edits");
+    assert.isUndefined(permissionOnly.env[ORBICIENT_MCP_URL_ENV]);
+    assert.isUndefined(permissionOnly.env[ORBICIENT_MCP_BEARER_ENV]);
+    assert.equal(permissionOnly.env[ORBICIENT_PI_RUNTIME_MODE_ENV], "auto-accept-edits");
     assert.equal(
-      permissionOnly.env[T3_PI_MCP_EXTENSION_PATH_ENV],
+      permissionOnly.env[ORBICIENT_PI_MCP_EXTENSION_PATH_ENV],
       "/tmp/cache/pi-t3-mcp-extension.ts",
     );
   });
@@ -172,7 +175,7 @@ describe("pi Orbicient MCP injection", () => {
   });
 });
 
-describe("materializePiT3McpExtension", () => {
+describe("materializePiOrbicientMcpExtension", () => {
   // A pi launch concurrent with the materialize reads the extension file from
   // disk; a truncate-then-write exposes an empty or partial file mid-write and
   // the launch loads a broken extension.
@@ -190,7 +193,10 @@ describe("materializePiT3McpExtension", () => {
               .remove(path.join(directory, "pi-t3-mcp-extension.ts"), { force: true })
               .pipe(Effect.ignore);
             yield* Effect.all(
-              [materializePiT3McpExtension(directory), materializePiT3McpExtension(directory)],
+              [
+                materializePiOrbicientMcpExtension(directory),
+                materializePiOrbicientMcpExtension(directory),
+              ],
               { concurrency: "unbounded" },
             );
           }
@@ -207,9 +213,9 @@ describe("materializePiT3McpExtension", () => {
             // partial read means the writer truncated the file mid-write.
             if (text.value.length === 0) {
               anomalies.push("empty: truncated mid-write");
-            } else if (text.value.length !== PI_T3_MCP_EXTENSION_SOURCE.length) {
+            } else if (text.value.length !== PI_ORBICIENT_MCP_EXTENSION_SOURCE.length) {
               anomalies.push(
-                `partial: ${text.value.length} of ${PI_T3_MCP_EXTENSION_SOURCE.length} chars`,
+                `partial: ${text.value.length} of ${PI_ORBICIENT_MCP_EXTENSION_SOURCE.length} chars`,
               );
             }
           }),

@@ -25,13 +25,13 @@ import { ProviderInstanceId } from "./providerInstance.ts";
 const MCP_SERVER_NAME_PATTERN = /^[a-z][a-z0-9_-]*$/;
 const MCP_SERVER_NAME_MAX_CHARS = 48;
 /** T3's own server, which every session already gets. */
-const T3_MCP_SERVER_NAME = "orbicient";
+const ORBICIENT_MCP_SERVER_NAME = "orbicient";
 /**
  * Reserved for the app's own servers: Codex also gets a direct-only `<server>-direct`, which some
  * providers spell with `_`. The t3 names stay reserved because history labels their tools as ours.
  */
 const RESERVED_MCP_SERVER_NAMES: ReadonlySet<string> = new Set([
-  T3_MCP_SERVER_NAME,
+  ORBICIENT_MCP_SERVER_NAME,
   "orbicient-direct",
   "orbicient_direct",
   "t3-code",

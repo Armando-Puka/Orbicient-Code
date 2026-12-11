@@ -236,8 +236,8 @@ import {
 } from "../../provider/claudeUsageLimits.ts";
 import type { ManagedServerProvider } from "@orbicient/provider-core/server/snapshot";
 import {
-  T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
-  T3_CODE_ORCHESTRATION_INSTRUCTIONS,
+  ORBICIENT_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+  ORBICIENT_ORCHESTRATION_INSTRUCTIONS,
 } from "@orbicient/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@orbicient/provider-core/server/runtimeInstructions";
 import {
@@ -2680,7 +2680,7 @@ const subagentDeviceInstructions: HookCallback = () =>
   Promise.resolve({
     hookSpecificOutput: {
       hookEventName: "SubagentStart",
-      additionalContext: T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+      additionalContext: ORBICIENT_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
     },
   });
 
@@ -2863,13 +2863,13 @@ export function makeClaudeQueryOptions(input: {
           harness: "Claude Code",
           runtimePolicy: { cwd: input.cwd, workspace: input.workspace },
         }) +
-          (input.mcpServers?.[CLAUDE_T3_MCP_SERVER] === undefined
+          (input.mcpServers?.[CLAUDE_ORBICIENT_MCP_SERVER] === undefined
             ? ""
-            : T3_CODE_ORCHESTRATION_INSTRUCTIONS +
+            : ORBICIENT_ORCHESTRATION_INSTRUCTIONS +
               CLAUDE_BACKGROUND_WAIT_INSTRUCTIONS +
               CLAUDE_SEND_TO_USER_INSTRUCTIONS +
               (deviceInstructions
-                ? `\n${T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH}\n`
+                ? `\n${ORBICIENT_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH}\n`
                 : "")),
         ...launchAppendSystemPrompt,
       ].join("\n\n"),
@@ -2984,10 +2984,10 @@ export const readClaudeLaunchArgSettings = Effect.fn("ClaudeAdapterV2.readLaunch
   },
 );
 
-export const CLAUDE_T3_MCP_TOOL_WILDCARD = "mcp__orbicient__*";
+export const CLAUDE_ORBICIENT_MCP_TOOL_WILDCARD = "mcp__orbicient__*";
 
 // Keep in sync with OrchestratorToolkit Tool.Readonly annotations; ClaudeAdapterV2.test.ts checks this.
-export const CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
+export const CLAUDE_READ_ONLY_ORBICIENT_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
   "mcp__orbicient__orchestrator_capabilities",
   "mcp__orbicient__list_scheduled_tasks",
   "mcp__orbicient__orbicient_background_wait",
@@ -3010,10 +3010,10 @@ export const CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
 ];
 
 // The name this adapter registers T3's MCP server under, and so the one Claude gives for it.
-const CLAUDE_T3_MCP_SERVER = "orbicient";
+const CLAUDE_ORBICIENT_MCP_SERVER = "orbicient";
 
 // request_secret can wait an hour; exceed Claude's default 60 s timeout.
-export const CLAUDE_T3_MCP_TOOL_TIMEOUT_MS = 65 * 60 * 1_000;
+export const CLAUDE_ORBICIENT_MCP_TOOL_TIMEOUT_MS = 65 * 60 * 1_000;
 
 // allowedTools pre-approves calls; tools controls availability. Pre-approve T3 tools for headless modes,
 // limited to annotated read-only tools in read-only sandboxes.
@@ -3033,21 +3033,21 @@ export function claudeMcpQueryOverrides(input: {
   }
   const tools = session.tools ?? McpProviderSession.EMPTY_MCP_PROVIDER_SESSION_TOOLS;
   const mcpAllowedTools = input.readOnlySandbox
-    ? CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS
-    : [CLAUDE_T3_MCP_TOOL_WILDCARD];
+    ? CLAUDE_READ_ONLY_ORBICIENT_MCP_ALLOWED_TOOLS
+    : [CLAUDE_ORBICIENT_MCP_TOOL_WILDCARD];
   // The user's servers are not pre-approved: full access already skips the
   // prompt, so an allow rule would only bypass the modes that ask to approve.
   return {
     allowedTools: Array.from(new Set([...(input.allowedTools ?? []), ...mcpAllowedTools])),
     mcpServers: {
       ...claudeUserMcpServers(tools.servers),
-      [CLAUDE_T3_MCP_SERVER]: {
+      [CLAUDE_ORBICIENT_MCP_SERVER]: {
         type: "http",
         url: session.endpoint,
         headers: {
           Authorization: session.authorizationHeader,
         },
-        timeout: CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
+        timeout: CLAUDE_ORBICIENT_MCP_TOOL_TIMEOUT_MS,
       },
     },
     ...(tools.disabledSkills.length === 0
@@ -13884,7 +13884,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           // T3's own tools leave what they ask with the thread's MCP session while they wait.
           // A request is T3's when it is one of those, whatever a server calls itself.
           const ownRequest =
-            request.serverName === CLAUDE_T3_MCP_SERVER
+            request.serverName === CLAUDE_ORBICIENT_MCP_SERVER
               ? yield* mcpSessions.findApprovalRequest(context.input.threadId, request.message)
               : undefined;
           const grantKey = `${request.serverName}\u0000${request.message}`;

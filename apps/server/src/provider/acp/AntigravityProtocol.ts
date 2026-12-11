@@ -4,7 +4,7 @@ import type {
   UserInputQuestion,
 } from "@orbicient/contracts";
 import { isWorkspaceImagePreviewPath } from "@orbicient/shared/filePreview";
-import { resolveT3McpToolId } from "@orbicient/shared/t3McpToolPresentation";
+import { resolveOrbicientMcpToolId } from "@orbicient/shared/orbicientMcpToolPresentation";
 import {
   MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH,
   MAX_TOOL_OUTPUT_IMAGES,
@@ -521,7 +521,7 @@ function stripAntigravityToolSummary(value: unknown): unknown {
  * arguments it received, so the summary is dropped before the shared adapter matches them.
  * Untitled updates cannot be identified and are stripped too; titled non-T3 calls keep it.
  */
-function withoutT3McpToolSummary(
+function withoutOrbicientMcpToolSummary(
   update: Extract<
     EffectAcpSchema.SessionNotification["update"],
     { readonly sessionUpdate: "tool_call" | "tool_call_update" }
@@ -541,7 +541,7 @@ function withoutT3McpToolSummary(
     });
     if (
       identity === undefined ||
-      resolveT3McpToolId(`${identity.server}.${identity.tool}`) === null
+      resolveOrbicientMcpToolId(`${identity.server}.${identity.tool}`) === null
     ) {
       return rawInput;
     }
@@ -605,7 +605,7 @@ export function normalizeAntigravitySessionUpdate(
         ? {
             rawInput: withSentRawInputPaths(
               update.rawInput,
-              sanitizeAntigravityToolPayload(withoutT3McpToolSummary(update)),
+              sanitizeAntigravityToolPayload(withoutOrbicientMcpToolSummary(update)),
             ),
           }
         : {}),

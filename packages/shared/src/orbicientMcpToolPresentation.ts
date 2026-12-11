@@ -1,11 +1,11 @@
-export type T3McpToolLogo = "t3-code";
+export type OrbicientMcpToolLogo = "t3-code";
 
-export interface T3McpToolPresentation {
+export interface OrbicientMcpToolPresentation {
   readonly displayName: string;
-  readonly logo: T3McpToolLogo;
+  readonly logo: OrbicientMcpToolLogo;
 }
 
-export type T3McpToolSummaryAction =
+export type OrbicientMcpToolSummaryAction =
   | "capabilities"
   | "delegate"
   | "task-status"
@@ -91,25 +91,25 @@ export type T3McpToolSummaryAction =
   | "html-render"
   | "send-to-user";
 
-export interface T3McpToolDefinition {
+export interface OrbicientMcpToolDefinition {
   readonly displayName: string;
   readonly labels: readonly [action: string, running: string, completed: string, detail: string];
   readonly icon: "t3-code" | "browser" | "device" | "pull-request";
-  readonly summaryAction: T3McpToolSummaryAction;
+  readonly summaryAction: OrbicientMcpToolSummaryAction;
 }
 
 function tool(
-  labels: T3McpToolDefinition["labels"],
-  summaryAction: T3McpToolSummaryAction,
-  icon: T3McpToolDefinition["icon"] = "t3-code",
+  labels: OrbicientMcpToolDefinition["labels"],
+  summaryAction: OrbicientMcpToolSummaryAction,
+  icon: OrbicientMcpToolDefinition["icon"] = "t3-code",
   displayName = `${labels[0]} ${labels[3]}`,
-): T3McpToolDefinition {
+): OrbicientMcpToolDefinition {
   return { displayName, labels, icon, summaryAction };
 }
 
 // Codex registers "<server>-direct" for tools kept out of Code Mode. The t3 forms are in
 // stored history from before the rename.
-const T3_MCP_SERVER_ALIASES = new Set([
+const ORBICIENT_MCP_SERVER_ALIASES = new Set([
   "orbicient",
   "orbicient-direct",
   "orbicient_direct",
@@ -126,7 +126,7 @@ const PULL_REQUEST_SEARCH = tool(
   "pull-request",
 );
 
-const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
+const ORBICIENT_MCP_TOOLS: Readonly<Record<string, OrbicientMcpToolDefinition>> = {
   link_pull_request: tool(
     ["Link", "Linking", "Linked", "a pull request"],
     "link-pr",
@@ -511,9 +511,11 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
 };
 
-export const T3_MCP_TOOL_NAMES: ReadonlySet<string> = new Set(Object.keys(T3_MCP_TOOLS));
+export const ORBICIENT_MCP_TOOL_NAMES: ReadonlySet<string> = new Set(
+  Object.keys(ORBICIENT_MCP_TOOLS),
+);
 
-function normalizeT3McpToolLabel(value: string): string {
+function normalizeOrbicientMcpToolLabel(value: string): string {
   return value.replace(/\s+(?:complete|completed)\s*$/i, "").trim();
 }
 
@@ -523,11 +525,11 @@ const toolNameCache = new Map<string, string | null>();
 const TOOL_NAME_CACHE_LIMIT = 10_000;
 const TOOL_NAME_CACHE_MAX_KEY_LENGTH = 256;
 
-function resolveT3McpToolName(value: string): string | null {
-  if (value.length > TOOL_NAME_CACHE_MAX_KEY_LENGTH) return parseT3McpToolName(value);
+function resolveOrbicientMcpToolName(value: string): string | null {
+  if (value.length > TOOL_NAME_CACHE_MAX_KEY_LENGTH) return parseOrbicientMcpToolName(value);
   const cached = toolNameCache.get(value);
   if (cached !== undefined) return cached;
-  const name = parseT3McpToolName(value);
+  const name = parseOrbicientMcpToolName(value);
   if (toolNameCache.size >= TOOL_NAME_CACHE_LIMIT) toolNameCache.clear();
   toolNameCache.set(value, name);
   return name;
@@ -546,22 +548,22 @@ function otherToolSpelling(name: string): string | null {
   return null;
 }
 
-function knownT3McpToolName(name: string): string | null {
-  if (Object.hasOwn(T3_MCP_TOOLS, name)) return name;
+function knownOrbicientMcpToolName(name: string): string | null {
+  if (Object.hasOwn(ORBICIENT_MCP_TOOLS, name)) return name;
   const other = otherToolSpelling(name);
-  return other !== null && Object.hasOwn(T3_MCP_TOOLS, other) ? other : null;
+  return other !== null && Object.hasOwn(ORBICIENT_MCP_TOOLS, other) ? other : null;
 }
 
 // ACP tool prefixes vary; match loosely but require a known display-name entry.
-function parseT3McpToolName(value: string): string | null {
-  const label = normalizeT3McpToolLabel(value);
+function parseOrbicientMcpToolName(value: string): string | null {
+  const label = normalizeOrbicientMcpToolLabel(value);
   const mcpMatch = /^mcp__(?<server>.+?)__(?<tool>.+)$/i.exec(label);
   if (mcpMatch?.groups) {
     const { server, tool } = mcpMatch.groups;
     return server !== undefined &&
       tool !== undefined &&
-      T3_MCP_SERVER_ALIASES.has(server.toLowerCase())
-      ? (knownT3McpToolName(tool) ?? tool)
+      ORBICIENT_MCP_SERVER_ALIASES.has(server.toLowerCase())
+      ? (knownOrbicientMcpToolName(tool) ?? tool)
       : null;
   }
 
@@ -571,21 +573,21 @@ function parseT3McpToolName(value: string): string | null {
     );
   if (namespaceMatch?.groups) {
     const tool = namespaceMatch.groups.tool;
-    return tool === undefined ? null : (knownT3McpToolName(tool) ?? tool);
+    return tool === undefined ? null : (knownOrbicientMcpToolName(tool) ?? tool);
   }
 
-  const bare = knownT3McpToolName(label);
+  const bare = knownOrbicientMcpToolName(label);
   if (bare !== null) return bare;
   const prefixed = /^(?:mcp[-_]{1,2})?(?:t3[-_ ]?code|orbicient)(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(
     label,
   );
   const candidate = prefixed?.groups?.tool;
-  const known = candidate === undefined ? null : knownT3McpToolName(candidate);
+  const known = candidate === undefined ? null : knownOrbicientMcpToolName(candidate);
   if (known !== null) return known;
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.
   if (!/^(?:t3-code|orbicient)-/i.test(label)) return null;
   let longest: string | null = null;
-  for (const tool of Object.keys(T3_MCP_TOOLS)) {
+  for (const tool of Object.keys(ORBICIENT_MCP_TOOLS)) {
     const other = otherToolSpelling(tool);
     const matches = label.endsWith(`_${tool}`) || (other !== null && label.endsWith(`_${other}`));
     if (matches && tool.length > (longest?.length ?? 0)) longest = tool;
@@ -593,9 +595,9 @@ function parseT3McpToolName(value: string): string | null {
   return longest;
 }
 
-export function resolveT3McpToolId(toolName: string | null | undefined): string | null {
-  const name = toolName == null ? null : resolveT3McpToolName(toolName);
-  return name !== null && Object.hasOwn(T3_MCP_TOOLS, name) ? name : null;
+export function resolveOrbicientMcpToolId(toolName: string | null | undefined): string | null {
+  const name = toolName == null ? null : resolveOrbicientMcpToolName(toolName);
+  return name !== null && Object.hasOwn(ORBICIENT_MCP_TOOLS, name) ? name : null;
 }
 
 type SummaryInput = Readonly<Record<string, unknown>>;
@@ -617,12 +619,12 @@ const ACTION_TOOLS: Readonly<Record<string, (action: string) => string | undefin
 };
 
 /** Pass the call's input so an action tool resolves to the labels and summary of its action. */
-export function resolveT3McpToolDefinition(
+export function resolveOrbicientMcpToolDefinition(
   toolName: string | null | undefined,
   input?: unknown,
-): T3McpToolDefinition | null {
-  const name = toolName == null ? null : resolveT3McpToolName(toolName);
-  if (name === null || !Object.hasOwn(T3_MCP_TOOLS, name)) return null;
+): OrbicientMcpToolDefinition | null {
+  const name = toolName == null ? null : resolveOrbicientMcpToolName(toolName);
+  if (name === null || !Object.hasOwn(ORBICIENT_MCP_TOOLS, name)) return null;
   const fields = asSummaryInput(input);
   if (name === "pull_request_list") {
     const query = fields?.query ?? asSummaryInput(fields?.args)?.query;
@@ -630,14 +632,14 @@ export function resolveT3McpToolDefinition(
   }
   const action = fields?.action;
   const actionTool = typeof action === "string" ? ACTION_TOOLS[name]?.(action) : undefined;
-  return actionTool !== undefined && Object.hasOwn(T3_MCP_TOOLS, actionTool)
-    ? T3_MCP_TOOLS[actionTool]!
-    : T3_MCP_TOOLS[name]!;
+  return actionTool !== undefined && Object.hasOwn(ORBICIENT_MCP_TOOLS, actionTool)
+    ? ORBICIENT_MCP_TOOLS[actionTool]!
+    : ORBICIENT_MCP_TOOLS[name]!;
 }
 
 /** Tools whose summary depends on which fields a call sets. */
 const ACTION_SUMMARIES: Readonly<
-  Record<string, (input: SummaryInput) => T3McpToolSummaryAction | undefined>
+  Record<string, (input: SummaryInput) => OrbicientMcpToolSummaryAction | undefined>
 > = {
   orbicient_thread_configure: ({ modelSelection }) =>
     modelSelection === undefined ? "thread-configuration" : "thread-configure",
@@ -645,21 +647,21 @@ const ACTION_SUMMARIES: Readonly<
     scheduledTaskId === undefined ? "schedule-create" : "schedule-update",
 };
 
-export function resolveT3McpSummaryAction(
+export function resolveOrbicientMcpSummaryAction(
   toolName: string | null | undefined,
   input: unknown,
-): T3McpToolSummaryAction | null {
-  const definition = resolveT3McpToolDefinition(toolName, input);
+): OrbicientMcpToolSummaryAction | null {
+  const definition = resolveOrbicientMcpToolDefinition(toolName, input);
   if (definition === null) return null;
-  const summarize = ACTION_SUMMARIES[resolveT3McpToolName(toolName!) ?? ""];
+  const summarize = ACTION_SUMMARIES[resolveOrbicientMcpToolName(toolName!) ?? ""];
   const fields = asSummaryInput(input);
   return (fields && summarize?.(fields)) ?? definition.summaryAction;
 }
 
-export function resolveT3McpToolPresentation(
+export function resolveOrbicientMcpToolPresentation(
   toolName: string | null | undefined,
   input?: unknown,
-): T3McpToolPresentation | null {
-  const definition = resolveT3McpToolDefinition(toolName, input);
+): OrbicientMcpToolPresentation | null {
+  const definition = resolveOrbicientMcpToolDefinition(toolName, input);
   return definition === null ? null : { displayName: definition.displayName, logo: "t3-code" };
 }

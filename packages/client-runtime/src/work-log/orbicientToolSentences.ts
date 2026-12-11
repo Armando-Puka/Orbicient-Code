@@ -2,9 +2,9 @@ import { msg, select, part, type Msg } from "gt-i18n";
 
 /**
  * Whole sentences for each T3 MCP tool row, keyed by the tool's labels from
- * `@orbicient/shared/t3McpToolPresentation`.
+ * `@orbicient/shared/orbicientMcpToolPresentation`.
  */
-export interface T3ToolSentence {
+export interface OrbicientToolSentence {
   readonly detail: (values: { status: string }) => string | Msg;
   readonly changeRequest?: (values: {
     status: string;
@@ -13,11 +13,16 @@ export interface T3ToolSentence {
   }) => string | Msg;
 }
 
-export function t3ToolSentence(labels: ReadonlyArray<string>): T3ToolSentence | undefined {
-  return T3_TOOL_SENTENCES.get(labels.join("\n"));
+export function orbicientToolSentence(
+  labels: ReadonlyArray<string>,
+): OrbicientToolSentence | undefined {
+  return ORBICIENT_TOOL_SENTENCES.get(labels.join("\n"));
 }
 
-const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T3ToolSentence>([
+const ORBICIENT_TOOL_SENTENCES: ReadonlyMap<string, OrbicientToolSentence> = new Map<
+  string,
+  OrbicientToolSentence
+>([
   [
     "Link\nLinking\nLinked\na pull request",
     {

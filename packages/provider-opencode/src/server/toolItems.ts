@@ -2,7 +2,7 @@ import type { OrchestrationV2TurnItem } from "@orbicient/contracts";
 import { splitsSurrogatePair } from "@orbicient/shared/assistantCitations";
 import { parseGrepOutput } from "@orbicient/shared/grepOutput";
 import { HTML_RENDER_TOOL_NAME } from "@orbicient/shared/htmlRender";
-import { resolveT3McpToolId } from "@orbicient/shared/t3McpToolPresentation";
+import { resolveOrbicientMcpToolId } from "@orbicient/shared/orbicientMcpToolPresentation";
 import { formatReadToolLabel, formatSearchToolLabel } from "@orbicient/shared/toolActivity";
 import {
   MAX_TOOL_OUTPUT_IMAGES,
@@ -49,7 +49,8 @@ type ToolItemBase = Omit<
 function openCodeToolProjectionKind(
   toolName: string,
 ): "command_execution" | "file_change" | "file_search" | "web_search" | "dynamic_tool" {
-  if (toolName.startsWith("mcp__") || resolveT3McpToolId(toolName) !== null) return "dynamic_tool";
+  if (toolName.startsWith("mcp__") || resolveOrbicientMcpToolId(toolName) !== null)
+    return "dynamic_tool";
   const normalized = toolName.toLowerCase();
   if (normalized === "todowrite") {
     return "dynamic_tool";

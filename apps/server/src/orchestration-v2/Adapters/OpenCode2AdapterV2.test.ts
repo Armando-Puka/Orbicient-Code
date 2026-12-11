@@ -1,6 +1,6 @@
 import * as NodeURL from "node:url";
 import { toolOutputImages } from "@orbicient/shared/toolOutput";
-import { T3_MCP_TOOL_NAMES } from "@orbicient/shared/t3McpToolPresentation";
+import { ORBICIENT_MCP_TOOL_NAMES } from "@orbicient/shared/orbicientMcpToolPresentation";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
@@ -50,7 +50,7 @@ import * as ProviderContinuationRequests from "@orbicient/provider-core/server/P
 import {
   OPENCODE_2_STILL_STOPPING,
   OPENCODE_PROVIDER,
-  t3McpServerName,
+  orbicientMcpServerName,
 } from "@orbicient/provider-opencode/testing";
 import { resolveAttachmentPath } from "../../attachmentStore.ts";
 import { openCode2ReplayRuntime } from "./OpenCode2AdapterV2.testkit.ts";
@@ -101,12 +101,12 @@ const mcpRules = [
   { action: "orbicient-c26f2f1fb6fb_*", resource: "*", effect: "allow" },
   { action: "t3u-*", resource: "*", effect: "deny" },
 ];
-const t3Rules = [{ action: "*", resource: "*", effect: "allow" }, ...mcpRules];
+const orbicientRules = [{ action: "*", resource: "*", effect: "allow" }, ...mcpRules];
 const TITLE = "Prime check";
 const sessionInfo = (overrides: Record<string, unknown> = {}) => ({
   id: SESSION,
   title: TITLE,
-  permissions: t3Rules,
+  permissions: orbicientRules,
   projectID: "global",
   model: { id: "big-pickle", providerID: "opencode", variant: "default" },
   cost: 0,
@@ -3017,7 +3017,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
         [
           ...backgroundLaunch(CHILD),
           event("session.execution.succeeded", { sessionID: SESSION }),
-          out("session.update", { sessionID: CHILD, permissions: t3Rules }),
+          out("session.update", { sessionID: CHILD, permissions: orbicientRules }),
           reply("session.update", null),
           out("session.prompt", { sessionID: SESSION, text: "<any>" }),
           reply("session.prompt", {
@@ -3158,7 +3158,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
           }),
         ),
         ...noOpenRequests,
-        out("session.update", { sessionID: SESSION, permissions: t3Rules }),
+        out("session.update", { sessionID: SESSION, permissions: orbicientRules }),
         reply("session.update", null),
       ]);
       yield* runtime.resumeThread({
@@ -6056,7 +6056,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
     out("session.update", {
       sessionID: SESSION,
       permissions: [
-        ...t3Rules,
+        ...orbicientRules,
         ...[
           ...servers.map((name) => ({
             action: `${userMcpName(name)}_*`,
@@ -6261,10 +6261,10 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
         // A plain UUID thread ID: its unhashed server name leaves no room for a long tool name.
         "d4ecfe87-382d-47a5-80cc-e86859fc985e",
       ];
-      const names = yield* Effect.forEach(ids, t3McpServerName);
+      const names = yield* Effect.forEach(ids, orbicientMcpServerName);
       for (const name of names) {
         assert.match(name, /^orbicient-[0-9a-f]{12}$/);
-        for (const tool of T3_MCP_TOOL_NAMES) {
+        for (const tool of ORBICIENT_MCP_TOOL_NAMES) {
           // Also the orbicient_ names the tools take, the longest being 39 characters.
           for (const fullTool of [tool, tool.replace(/^t3_/, "orbicient_")]) {
             assert.isAtMost(`${name}_${fullTool}`.length, 64);
@@ -6272,9 +6272,9 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
         }
       }
       assert.equal(new Set(names).size, ids.length);
-      assert.deepEqual(yield* Effect.forEach(ids, t3McpServerName), names);
+      assert.deepEqual(yield* Effect.forEach(ids, orbicientMcpServerName), names);
       assert.equal(names[0], "orbicient-63abb5df2b18");
-      assert.equal(yield* t3McpServerName(threadId), "orbicient-c26f2f1fb6fb");
+      assert.equal(yield* orbicientMcpServerName(threadId), "orbicient-c26f2f1fb6fb");
     }).pipe(Effect.provide(NodeCrypto.layer)),
   );
 
@@ -6958,7 +6958,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
         out("session.create", {
           location: { directory: custom },
           model: { providerID: "opencode", id: "big-pickle" },
-          permissions: t3Rules,
+          permissions: orbicientRules,
         }),
         replyData("session.create", sessionInfo({ location: { directory: custom } })),
         out("session.prompt", { sessionID: SESSION, text: "<any>" }),

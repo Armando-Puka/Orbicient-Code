@@ -51,11 +51,11 @@ import * as McpToolExposure from "./McpToolExposure.ts";
 import * as McpWebhookTransport from "./McpWebhookTransport.ts";
 import { HTML_RENDER_TOOL_NAME } from "@orbicient/shared/htmlRender";
 import {
-  compactT3McpToolOutput,
+  compactOrbicientMcpToolOutput,
   MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH,
   MAX_TOOL_OUTPUT_IMAGES,
 } from "@orbicient/shared/toolOutput";
-import { resolveT3McpToolId } from "@orbicient/shared/t3McpToolPresentation";
+import { resolveOrbicientMcpToolId } from "@orbicient/shared/orbicientMcpToolPresentation";
 import * as McpProviderSessions from "@orbicient/provider-core/server/McpProviderSessions";
 import {
   fitsMcpToolNameLimit,
@@ -1109,13 +1109,13 @@ const withToolResultCapture = Effect.fn("McpHttpServer.withToolResultCapture")(f
                 }
                 const screenshot =
                   exit._tag === "Success" &&
-                  SCREENSHOT_TOOLS.has(resolveT3McpToolId(toolName) ?? toolName) &&
+                  SCREENSHOT_TOOLS.has(resolveOrbicientMcpToolId(toolName) ?? toolName) &&
                   (yield* mcpSessions.value.areToolResultImagesRecovered(thread.providerInstanceId))
                     ? screenshotToolOutput(exit.value)
                     : undefined;
                 const output =
                   exit._tag === "Success"
-                    ? (screenshot ?? compactT3McpToolOutput(toolName, exit.value))
+                    ? (screenshot ?? compactOrbicientMcpToolOutput(toolName, exit.value))
                     : { isError: true };
                 if (output === undefined) return;
                 yield* mcpSessions.value.recordToolResult(

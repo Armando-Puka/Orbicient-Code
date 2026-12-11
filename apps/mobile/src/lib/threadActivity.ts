@@ -47,11 +47,11 @@ import {
 } from "@orbicient/client-runtime/work-log/presentation";
 import type { ToolCallVisibility } from "@orbicient/contracts/settings";
 import {
-  resolveT3McpToolDefinition,
-  type T3McpToolLogo,
-  type T3McpToolPresentation,
-} from "@orbicient/shared/t3McpToolPresentation";
-import { resolveT3McpToolPresentation } from "@orbicient/shared/t3McpToolPresentationCopy";
+  resolveOrbicientMcpToolDefinition,
+  type OrbicientMcpToolLogo,
+  type OrbicientMcpToolPresentation,
+} from "@orbicient/shared/orbicientMcpToolPresentation";
+import { resolveOrbicientMcpToolPresentation } from "@orbicient/shared/orbicientMcpToolPresentationCopy";
 import type {
   ChatAttachment,
   MessageId,
@@ -137,7 +137,7 @@ export interface ThreadFeedActivity {
     | "warning"
     | "wrench"
     | "zap";
-  readonly logo: T3McpToolLogo | null;
+  readonly logo: OrbicientMcpToolLogo | null;
   readonly toolLike: boolean;
   readonly prominent: boolean;
   readonly status: "success" | "failure" | "neutral" | null;
@@ -662,19 +662,19 @@ function itemIcon(item: OrchestrationV2TurnItem): ThreadFeedActivity["icon"] {
 function itemToolPresentation(
   item: OrchestrationV2TurnItem,
   resolve: MessageResolver,
-): T3McpToolPresentation | null {
+): OrbicientMcpToolPresentation | null {
   if (item.type !== "dynamic_tool") {
     return null;
   }
   return (
-    resolveT3McpToolPresentation(item.toolName, item.input, resolve) ??
-    resolveT3McpToolPresentation(item.title, item.input, resolve)
+    resolveOrbicientMcpToolPresentation(item.toolName, item.input, resolve) ??
+    resolveOrbicientMcpToolPresentation(item.title, item.input, resolve)
   );
 }
 
 function itemSummary(
   item: OrchestrationV2TurnItem,
-  toolPresentation: T3McpToolPresentation | null,
+  toolPresentation: OrbicientMcpToolPresentation | null,
   resolve: MessageResolver,
 ): string {
   if (item.type === "notification") return item.summary;
@@ -1058,7 +1058,7 @@ function groupAdjacentActivities(
         item.type === "dynamic_tool" &&
         item.runId !== null &&
         (item.status === "running" || item.status === "completed") &&
-        resolveT3McpToolDefinition(item.toolName)?.summaryAction === "delegate" &&
+        resolveOrbicientMcpToolDefinition(item.toolName)?.summaryAction === "delegate" &&
         !workEntryDisplayIndicatesToolFailure(entry.activity.workEntry)
       ) {
         const output = compactDynamicToolOutput(item.output);

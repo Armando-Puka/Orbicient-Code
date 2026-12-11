@@ -90,7 +90,7 @@ import { attachmentRelativePath } from "../../attachmentStore.ts";
 import { WorkflowAgentTranscriptReadObserver } from "../workflowAgentTranscript.ts";
 import * as ServerConfig from "../../config.ts";
 import * as McpProviderSession from "@orbicient/provider-core/server/mcpSession";
-import { T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH } from "@orbicient/provider-core/server/orchestrationInstructions";
+import { ORBICIENT_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH } from "@orbicient/provider-core/server/orchestrationInstructions";
 import * as McpProviderSessions from "@orbicient/provider-core/server/McpProviderSessions";
 import { PreviewControlsToolkit } from "../../mcp/toolkits/previewControls/tools.ts";
 import { HtmlToolkit } from "../../mcp/toolkits/html/tools.ts";
@@ -749,14 +749,14 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
 });
 
 describe("ClaudeAdapterV2 MCP query overrides", () => {
-  const T3_MCP_SERVERS = {
+  const ORBICIENT_MCP_SERVERS = {
     orbicient: {
       type: "http",
       url: "http://127.0.0.1:43123/mcp",
       headers: {
         Authorization: "Bearer secret-claude-token",
       },
-      timeout: ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
+      timeout: ClaudeAdapterV2.CLAUDE_ORBICIENT_MCP_TOOL_TIMEOUT_MS,
     },
   } as const;
 
@@ -785,11 +785,13 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
     assert.deepEqual(overrides, {
       allowedTools: [
         ...ClaudeAdapterV2.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
-        ...ClaudeAdapterV2.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS,
+        ...ClaudeAdapterV2.CLAUDE_READ_ONLY_ORBICIENT_MCP_ALLOWED_TOOLS,
       ],
-      mcpServers: T3_MCP_SERVERS,
+      mcpServers: ORBICIENT_MCP_SERVERS,
     });
-    assert.isFalse(overrides.allowedTools?.includes(ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_WILDCARD));
+    assert.isFalse(
+      overrides.allowedTools?.includes(ClaudeAdapterV2.CLAUDE_ORBICIENT_MCP_TOOL_WILDCARD),
+    );
   });
 
   it("invalidates live-query reuse when MCP credentials rotate or tracked folders change", () => {
@@ -889,7 +891,7 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
     };
     assert.deepEqual(overrides, {
       // Its tools go through the session's approval like any other tool.
-      allowedTools: [ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_WILDCARD],
+      allowedTools: [ClaudeAdapterV2.CLAUDE_ORBICIENT_MCP_TOOL_WILDCARD],
       mcpServers: {
         supabase: {
           type: "stdio",
@@ -898,7 +900,7 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
           env: { SUPABASE_ACCESS_TOKEN: "token" },
         },
         gmail,
-        ...T3_MCP_SERVERS,
+        ...ORBICIENT_MCP_SERVERS,
       },
       sdkSettings: { skillOverrides: { "grill-me": "off" } },
     });
@@ -933,7 +935,7 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
     // regression: #32022 Claude Plan mode asks before every non-read-only MCP call
     assert.include(readOnlyToolNames, "mcp__orbicient__orbicient_background_wait");
     assert.deepEqual(
-      [...ClaudeAdapterV2.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS].sort(),
+      [...ClaudeAdapterV2.CLAUDE_READ_ONLY_ORBICIENT_MCP_ALLOWED_TOOLS].sort(),
       readOnlyToolNames,
     );
   });
@@ -943,7 +945,10 @@ describe("ClaudeAdapterV2 SDK warnings", () => {
   it("drops only the SDK's canUseTool shadowing warning while opening a query", async () => {
     using emitWarning = vi.spyOn(process, "emitWarning").mockImplementation(() => {});
     for (const options of [
-      { permissionMode: "default", allowedTools: [ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_WILDCARD] },
+      {
+        permissionMode: "default",
+        allowedTools: [ClaudeAdapterV2.CLAUDE_ORBICIENT_MCP_TOOL_WILDCARD],
+      },
       { permissionMode: "bypassPermissions", allowDangerouslySkipPermissions: true },
     ] satisfies ReadonlyArray<ClaudeSdk.Options>) {
       const query = ClaudeAdapterV2.withoutClaudeCanUseToolShadowedWarning(() =>
@@ -999,7 +1004,7 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
           headers: {
             Authorization: "Bearer secret-claude-token",
           },
-          timeout: ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
+          timeout: ClaudeAdapterV2.CLAUDE_ORBICIENT_MCP_TOOL_TIMEOUT_MS,
         },
       },
     });
@@ -1067,7 +1072,7 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
 
   it("gives a session with device access the device block and the ToolSearch line to load it", () => {
     const text = append({ mcp: true, deviceToolsAvailable: true });
-    assert.include(text, T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH);
+    assert.include(text, ORBICIENT_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH);
     assert.include(text, "Use `delegate_task`");
   });
 
@@ -1101,7 +1106,7 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
       {
         hookSpecificOutput: {
           hookEventName: "SubagentStart",
-          additionalContext: T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+          additionalContext: ORBICIENT_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
         },
       },
     ]);
@@ -3571,7 +3576,7 @@ function makeFakeClaudeCli(answerSetServers = true) {
 }
 
 describe("ClaudeAdapterV2 MCP credential channel", () => {
-  const t3McpServer = {
+  const orbicientMcpServer = {
     type: "http" as const,
     url: "http://127.0.0.1:43123/mcp",
     headers: { Authorization: "Bearer dummy-mcp-credential" },
@@ -3593,7 +3598,7 @@ describe("ClaudeAdapterV2 MCP credential channel", () => {
             resume: false,
             cwd: null,
             environment: { PATH: "/usr/bin" },
-            mcpServers: { orbicient: t3McpServer },
+            mcpServers: { orbicient: orbicientMcpServer },
           }),
           pathToClaudeCodeExecutable: "/opt/claude/cli.js",
           spawnClaudeCodeProcess: cli.spawn,
@@ -3642,7 +3647,7 @@ describe("ClaudeAdapterV2 MCP credential channel", () => {
 
       assert.deepInclude(cli.controlRequests, {
         subtype: "mcp_set_servers",
-        servers: { orbicient: t3McpServer },
+        servers: { orbicient: orbicientMcpServer },
       });
       assert.deepInclude(
         cli.controlRequests.find((request) => Reflect.get(request, "subtype") === "initialize"),
@@ -12431,7 +12436,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       content: unknown,
       extra?: object,
     ) => line({ type, uuid, parentUuid, message: { role: type, content }, ...extra });
-    const t3Turn = (promptUuid: string) =>
+    const orbicientTurn = (promptUuid: string) =>
       entry("user", promptUuid, null, "Request 1") +
       entry("assistant", firstReply, promptUuid, [{ type: "text", text: "Working." }]) +
       entry("assistant", secondReply, firstReply, [{ type: "text", text: "Done." }]);
@@ -12542,13 +12547,13 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     it.effect.each([
       {
         name: "the session transcript gained messages outside T3",
-        transcript: (promptUuid: string) => t3Turn(promptUuid) + terminalExchange,
+        transcript: (promptUuid: string) => orbicientTurn(promptUuid) + terminalExchange,
       },
       {
         // The terminal's rows alone are longer than the tail T3 reads first.
         name: "a long terminal exchange followed its last message",
         transcript: (promptUuid: string) =>
-          t3Turn(promptUuid) +
+          orbicientTurn(promptUuid) +
           entry("user", terminalPrompt, secondReply, "x".repeat(1_200_000)) +
           entry("assistant", terminalReply, terminalPrompt, [
             { type: "text", text: "y".repeat(1_200_000) },
@@ -12573,7 +12578,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       {
         name: "only bookkeeping follows T3's reply",
         transcript: (promptUuid: string) =>
-          t3Turn(promptUuid) +
+          orbicientTurn(promptUuid) +
           line({
             type: "system",
             subtype: "turn_duration",
@@ -12594,27 +12599,27 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       { name: "there is no transcript", transcript: null },
       {
         name: "a pinned head decides where to resume",
-        transcript: (promptUuid: string) => t3Turn(promptUuid) + terminalExchange,
+        transcript: (promptUuid: string) => orbicientTurn(promptUuid) + terminalExchange,
         pinnedHead: firstReply,
       },
       {
         name: "replacing it would end background work",
-        transcript: (promptUuid: string) => t3Turn(promptUuid) + terminalExchange,
+        transcript: (promptUuid: string) => orbicientTurn(promptUuid) + terminalExchange,
         backgroundShell: true,
       },
       {
         name: "replacing it would cancel a scheduled wakeup",
-        transcript: (promptUuid: string) => t3Turn(promptUuid) + terminalExchange,
+        transcript: (promptUuid: string) => orbicientTurn(promptUuid) + terminalExchange,
         scheduledWakeup: true,
       },
       {
         name: "its scheduled wakeup fires while the transcript is read",
-        transcript: (promptUuid: string) => t3Turn(promptUuid) + terminalExchange,
+        transcript: (promptUuid: string) => orbicientTurn(promptUuid) + terminalExchange,
         wakeFiresDuringRead: true,
       },
       {
         name: "Claude reported no transcript path",
-        transcript: (promptUuid: string) => t3Turn(promptUuid) + terminalExchange,
+        transcript: (promptUuid: string) => orbicientTurn(promptUuid) + terminalExchange,
         unreportedTranscript: true,
       },
       {

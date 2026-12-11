@@ -62,7 +62,7 @@ import {
   hasCursorSkillMention,
   rewriteCursorSkillMentions,
 } from "./skills.ts";
-import { t3OrchestrationPrompt } from "@orbicient/provider-core/server/orchestrationInstructions";
+import { orbicientOrchestrationPrompt } from "@orbicient/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@orbicient/provider-core/server/runtimeInstructions";
 import * as IdAllocator from "@orbicient/provider-core/server/IdAllocator";
 import { makeProviderFailure } from "@orbicient/provider-core/server/failure";
@@ -215,7 +215,7 @@ export function cursorRuntimeAgentPolicy(
   };
 }
 
-const T3_MCP_SERVER = "orbicient";
+const ORBICIENT_MCP_SERVER = "orbicient";
 
 export function cursorMcpServers(
   session: McpProviderSession.McpProviderSessionConfig | undefined,
@@ -242,7 +242,7 @@ export function cursorMcpServers(
             },
       ]),
     ),
-    [T3_MCP_SERVER]: {
+    [ORBICIENT_MCP_SERVER]: {
       type: "http",
       url: session.endpoint,
       headers: {
@@ -387,11 +387,11 @@ class CursorModelUnavailableError extends Schema.TaggedError<CursorModelUnavaila
 }
 
 function cursorBlockedMcpServersNotice(servers: ReadonlyArray<string>): string {
-  const others = servers.filter((server) => server !== T3_MCP_SERVER);
+  const others = servers.filter((server) => server !== ORBICIENT_MCP_SERVER);
   return [
-    ...(servers.includes(T3_MCP_SERVER)
+    ...(servers.includes(ORBICIENT_MCP_SERVER)
       ? [
-          `Your Grok Build team's MCP policy blocks Orbicient Code's MCP server, so Grok Build runs in this thread without Orbicient Code tools such as delegation, thread tools, and device control. A Grok Build team admin can allow the ${T3_MCP_SERVER} server.`,
+          `Your Grok Build team's MCP policy blocks Orbicient Code's MCP server, so Grok Build runs in this thread without Orbicient Code tools such as delegation, thread tools, and device control. A Grok Build team admin can allow the ${ORBICIENT_MCP_SERVER} server.`,
         ]
       : []),
     ...(others.length === 0
@@ -2960,7 +2960,7 @@ export const makeCursorAdapterV2 = Effect.fn("makeCursorAdapterV2")(function* (
           if (rawText.trim() === "/compress" && turnInput.message.attachments.length === 0) {
             return { message: "/compress", prompt: undefined, runtimeInstructions: undefined };
           }
-          const newText = t3OrchestrationPrompt({
+          const newText = orbicientOrchestrationPrompt({
             prompt: yield* providerMessageTextWithAttachmentPaths({
               text: yield* resolveCursorSkillText(
                 rawText,
@@ -2970,7 +2970,7 @@ export const makeCursorAdapterV2 = Effect.fn("makeCursorAdapterV2")(function* (
               resolveAttachmentPath: host.resolveAttachmentPath,
               resolveExtractedTextPath: host.resolveExtractedTextPath,
             }),
-            hasT3Mcp: mcpServers !== undefined,
+            hasOrbicientMcp: mcpServers !== undefined,
             hasDeviceTools,
             orchestrationDelivered: delivered.orchestration,
             deviceInstructionsDelivered: delivered.device,
@@ -3098,7 +3098,7 @@ export const makeCursorAdapterV2 = Effect.fn("makeCursorAdapterV2")(function* (
             let starting = true;
             // The message depends on which servers run, so a retry without blocked servers rebuilds it.
             const sendWithout = Effect.fnUntraced(function* (blocked: ReadonlySet<string>) {
-              const mcpServers = blocked.has(T3_MCP_SERVER)
+              const mcpServers = blocked.has(ORBICIENT_MCP_SERVER)
                 ? undefined
                 : cursorMcpServers(mcpSession);
               const hasDeviceTools =

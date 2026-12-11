@@ -3614,7 +3614,7 @@ it.effect("fails the run when a released session's interrupt exits interrupted",
               new ProviderAdapter.ProviderAdapterEventStreamError({
                 driver,
                 providerSessionId: ProviderSessionId.make(`session:${key}`),
-                raisedByT3: true,
+                raisedByOrbicient: true,
                 cause: "Provider sign-in changed.",
               }),
             ),
@@ -3660,12 +3660,12 @@ it.effect("keeps a running root command open when a write fails under a live pro
 it.effect.each([
   { ended: true },
   // T3 ending the stream proves no dead runtime; Stop settles the work it releases.
-  { ended: false, raisedByT3: true },
+  { ended: false, raisedByOrbicient: true },
   // A Stop that already settled the subagent keeps its result.
   { ended: false, stopped: true },
 ] as const)(
   "ends a subagent that outlived its root when the provider stream fails (%o)",
-  ({ ended, raisedByT3, stopped }) =>
+  ({ ended, raisedByOrbicient, stopped }) =>
     Effect.gen(function* () {
       const providerInstanceId = ProviderInstanceId.make("codex");
       const { finalEvents } = yield* captureRootRunTermination({
@@ -3704,7 +3704,7 @@ it.effect.each([
                   providerSessionId: ProviderSessionId.make(
                     "session:stream-error-outlived-subagent",
                   ),
-                  ...(raisedByT3 === undefined ? {} : { raisedByT3 }),
+                  ...(raisedByOrbicient === undefined ? {} : { raisedByOrbicient }),
                   cause: "provider process exited",
                 }),
               ),

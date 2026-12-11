@@ -16,7 +16,7 @@ import {
   toolOutputImageBlocks,
   toolOutputImages,
 } from "@orbicient/shared/toolOutput";
-import { resolveT3McpToolId } from "@orbicient/shared/t3McpToolPresentation";
+import { resolveOrbicientMcpToolId } from "@orbicient/shared/orbicientMcpToolPresentation";
 import { replaceThreadLinks, threadLinkCandidates } from "@orbicient/shared/threadLinks";
 import * as DateTime from "effect/DateTime";
 
@@ -28,7 +28,7 @@ export function threadReadTarget(
 ) {
   if (
     item?.type !== "dynamic_tool" ||
-    resolveT3McpToolId(item.toolName) !== "orbicient_thread_read"
+    resolveOrbicientMcpToolId(item.toolName) !== "orbicient_thread_read"
   ) {
     return null;
   }

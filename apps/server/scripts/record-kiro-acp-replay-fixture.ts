@@ -154,13 +154,13 @@ function wireToEntries(wire: ReadonlyArray<WireMessage>): {
   readonly droppedFrames: number;
 } {
   const entries: Array<ProviderReplayEntry> = [];
-  const t3Requests = new Map<string, string>();
+  const orbicientRequests = new Map<string, string>();
   const agentRequests = new Map<string, string>();
   let droppedFrames = 0;
   for (const wireMessage of wire) {
     if (wireMessage.direction === "respawn") {
       // JSON-RPC ids restart with the process.
-      t3Requests.clear();
+      orbicientRequests.clear();
       agentRequests.clear();
       entries.push({ type: "runtime_exit", status: "success" });
       continue;
@@ -174,7 +174,7 @@ function wireToEntries(wire: ReadonlyArray<WireMessage>): {
       }
       const isRequest = message.id !== undefined && message.id !== null;
       if (isRequest) {
-        (direction === "outgoing" ? t3Requests : agentRequests).set(
+        (direction === "outgoing" ? orbicientRequests : agentRequests).set(
           String(message.id),
           message.method,
         );
@@ -191,7 +191,7 @@ function wireToEntries(wire: ReadonlyArray<WireMessage>): {
       });
       continue;
     }
-    const pending = direction === "outgoing" ? agentRequests : t3Requests;
+    const pending = direction === "outgoing" ? agentRequests : orbicientRequests;
     const method = pending.get(String(message.id));
     if (method === undefined) {
       // A response to a request T3 never saw; T3's protocol drops it, so replay
@@ -214,7 +214,8 @@ function wireToEntries(wire: ReadonlyArray<WireMessage>): {
   return { entries, droppedFrames };
 }
 
-const T3_INSTRUCTIONS_BODY = /<orbicient_instructions>\n[\s\S]*?\n<\/orbicient_instructions>/u;
+const ORBICIENT_INSTRUCTIONS_BODY =
+  /<orbicient_instructions>\n[\s\S]*?\n<\/orbicient_instructions>/u;
 // A turn on another model sends its own runtime info, which the filter below
 // keeps; its model stays pinned and the linking guidance does not.
 const PULL_REQUEST_LINKING_BODY = /<pull_request_linking>\n[\s\S]*?\n<\/pull_request_linking>/u;
@@ -257,7 +258,7 @@ function normalizeOutboundFrame(frame: Record<string, unknown>, runtimeInstructi
                   ...part,
                   text: part.text
                     .replace(
-                      T3_INSTRUCTIONS_BODY,
+                      ORBICIENT_INSTRUCTIONS_BODY,
                       "<orbicient_instructions>\n<any>\n</orbicient_instructions>",
                     )
                     .replace(

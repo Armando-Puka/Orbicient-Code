@@ -22,7 +22,7 @@ import {
   toolGroupAction,
   workEntryViewedImagePath,
 } from "@orbicient/client-runtime/work-log/presentation";
-import { t3ToolResultIndicatesFailure } from "@orbicient/client-runtime/t3ToolSummary";
+import { orbicientToolResultIndicatesFailure } from "@orbicient/client-runtime/orbicientToolSummary";
 import {
   threadReadTarget,
   turnItemNeedsDetailFetch,
@@ -145,7 +145,7 @@ function threadReadStatus(
 ): ThreadReadStatus | null {
   const payload = entry.structuredPayload;
   if (payload?.type !== "dynamic_tool") return null;
-  if (t3ToolResultIndicatesFailure(payload.output)) return "failed";
+  if (orbicientToolResultIndicatesFailure(payload.output)) return "failed";
   for (const resolver of [resolve, undefined]) {
     for (const status of THREAD_READ_STATUSES) {
       const presentation = resolveWorkEntryToolPresentation(

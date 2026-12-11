@@ -73,7 +73,7 @@ import {
 import type { ThreadRunSummary } from "@orbicient/client-runtime/state/shell";
 import type { ThreadHistoryGapSeam } from "@orbicient/client-runtime/state/threads";
 import type { ToolCallVisibility } from "@orbicient/contracts/settings";
-import { resolveT3McpToolDefinition } from "@orbicient/shared/t3McpToolPresentation";
+import { resolveOrbicientMcpToolDefinition } from "@orbicient/shared/orbicientMcpToolPresentation";
 import { compactDynamicToolOutput } from "@orbicient/shared/toolOutput";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@orbicient/shared/htmlRender";
 import { mcpAppReferencesEqual, type McpAppReference } from "@orbicient/shared/mcpApp";
@@ -1549,7 +1549,7 @@ function withoutSubagentDelegationRows(entries: ReadonlyArray<TimelineEntry>) {
       item?.type !== "dynamic_tool" ||
       item.runId === null ||
       (item.status !== "running" && item.status !== "completed") ||
-      resolveT3McpToolDefinition(item.toolName)?.summaryAction !== "delegate"
+      resolveOrbicientMcpToolDefinition(item.toolName)?.summaryAction !== "delegate"
     )
       return true;
     const output = compactDynamicToolOutput(item.output);

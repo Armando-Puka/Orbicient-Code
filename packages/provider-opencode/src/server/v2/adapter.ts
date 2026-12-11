@@ -72,7 +72,7 @@ import { readableProviderErrorMessage } from "../providerErrorMessage.ts";
 import * as McpProviderSession from "@orbicient/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@orbicient/provider-core/server/McpProviderSessions";
 import { buildRuntimeInstructions } from "@orbicient/provider-core/server/runtimeInstructions";
-import { t3OrchestrationSystemPrompt } from "@orbicient/provider-core/server/orchestrationInstructions";
+import { orbicientOrchestrationSystemPrompt } from "@orbicient/provider-core/server/orchestrationInstructions";
 import { splitsSurrogatePair } from "@orbicient/shared/assistantCitations";
 import { SKILL_MENTION_PATTERN } from "@orbicient/shared/composerInlineTokens";
 import { HTML_RENDER_TOOL_NAME } from "@orbicient/shared/htmlRender";
@@ -441,7 +441,9 @@ const rule = (action: string, effect: Rule["effect"]): Rule => ({ action, resour
 
 /** OpenCode names tools `<server>_<tool>` and models reject names over 64 chars; a short hashed
  * server name leaves room for the longest tool name (12 hex: 22 + 1 + 39 = 62). */
-export const t3McpServerName = Effect.fn("t3McpServerName")(function* (threadId: string) {
+export const orbicientMcpServerName = Effect.fn("orbicientMcpServerName")(function* (
+  threadId: string,
+) {
   const crypto = yield* Digest.Digest;
   const digest = yield* crypto
     .digest(Digest.sha256, new TextEncoder().encode(threadId))
@@ -881,7 +883,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
   const driver = OPENCODE_PROVIDER;
   let nativeGoalSupport: boolean | undefined;
   const mcpServerNameFor = (threadId: string) =>
-    t3McpServerName(threadId).pipe(Effect.provideService(Digest.Digest, crypto));
+    orbicientMcpServerName(threadId).pipe(Effect.provideService(Digest.Digest, crypto));
   const userMcpPrefixFor = (threadId: string) =>
     userMcpServerPrefix(threadId).pipe(Effect.provideService(Digest.Digest, crypto));
 
@@ -4732,7 +4734,10 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           model: turnInput.modelSelection.model,
           runtimePolicy: turnInput.runtimePolicy,
         }),
-        t3OrchestrationSystemPrompt(mcpAvailable, mcpSession?.capabilities?.has("device") === true),
+        orbicientOrchestrationSystemPrompt(
+          mcpAvailable,
+          mcpSession?.capabilities?.has("device") === true,
+        ),
         mcpAvailable
           ? 'To wait for a background shell you started (tests, a build), call `orbicient_background_wait` with `taskIds: ["<shellId>"]` before you end your turn. Do not mark work you leave running, or PRs.'
           : undefined,

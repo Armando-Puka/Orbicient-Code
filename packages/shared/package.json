@@ -443,13 +443,13 @@
       "types": "./src/orchestrationV2Timeline.ts",
       "import": "./src/orchestrationV2Timeline.ts"
     },
-    "./t3McpToolPresentation": {
-      "types": "./src/t3McpToolPresentation.ts",
-      "import": "./src/t3McpToolPresentation.ts"
+    "./orbicientMcpToolPresentation": {
+      "types": "./src/orbicientMcpToolPresentation.ts",
+      "import": "./src/orbicientMcpToolPresentation.ts"
     },
-    "./t3McpToolPresentationCopy": {
-      "types": "./src/t3McpToolPresentationCopy.ts",
-      "import": "./src/t3McpToolPresentationCopy.ts"
+    "./orbicientMcpToolPresentationCopy": {
+      "types": "./src/orbicientMcpToolPresentationCopy.ts",
+      "import": "./src/orbicientMcpToolPresentationCopy.ts"
     },
     "./Array": {
       "types": "./src/Array.ts",

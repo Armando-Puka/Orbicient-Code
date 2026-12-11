@@ -57,7 +57,7 @@ import {
 } from "../antigravityAuthSupport.ts";
 import {
   antigravityModelOptions,
-  antigravityServesT3Code,
+  antigravityServesOrbicient,
   antigravitySessionMode,
   antigravityThinkingConfig,
   makeAntigravityAcpRuntime,
@@ -410,7 +410,7 @@ export const AntigravityDriver: ProviderDriver<AntigravitySettings, AntigravityD
         action,
       });
       if (refused) return refused;
-      if (!antigravityServesT3Code(version)) {
+      if (!antigravityServesOrbicient(version)) {
         return new ProviderSetupError({
           instanceId,
           operation: "runtime",
