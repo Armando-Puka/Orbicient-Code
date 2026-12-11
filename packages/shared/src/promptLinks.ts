@@ -193,7 +193,7 @@ export function withoutPromptLinkParams(search: string): string {
 /** A new-thread link in the app's own scheme; chat keeps its address. */
 export const isAppNewThreadLink = (value: string): boolean => value.startsWith("orbicient://new?");
 
-const APP_SCHEME = /^t3code(?:-[a-z]+)?:$/;
+const APP_SCHEME = /^orbicient(?:-[a-z]+)?:$/;
 const THREAD_PATH = /^\/([^/]+)\/([^/]+)\/?$/;
 
 export function promptLinkAppPath(value: string): string | null {

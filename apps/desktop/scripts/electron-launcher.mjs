@@ -18,7 +18,7 @@ const APP_DISPLAY_NAME = isDevelopment ? "Orbicient Code (Dev)" : "Orbicient Cod
 const APP_BUNDLE_ID = isDevelopment
   ? `com.orbicient.code.dev.${devBundleIdSuffix || "local"}`
   : "com.orbicient.code";
-const APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];
+const APP_PROTOCOL_SCHEMES = isDevelopment ? ["orbicient-dev"] : ["orbicient"];
 const LAUNCHER_VERSION = 22;
 const developmentMacIconPngPath = NodePath.join(
   repoRoot,

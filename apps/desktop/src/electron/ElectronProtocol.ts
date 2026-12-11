@@ -15,8 +15,8 @@ import * as Electron from "electron";
 import { HANDOVER_PATH, serveHandoverPage } from "./DesktopHandoverPage.ts";
 
 const DESKTOP_HOST = "app";
-const DESKTOP_PRODUCTION_SCHEME = "t3code";
-const DESKTOP_DEVELOPMENT_SCHEME = "t3code-dev";
+const DESKTOP_PRODUCTION_SCHEME = "orbicient";
+const DESKTOP_DEVELOPMENT_SCHEME = "orbicient-dev";
 // The window's storage lives under T3 Code's old address until it is handed over.
 const LEGACY_DESKTOP_PRODUCTION_SCHEME = "t3code";
 const LEGACY_DESKTOP_DEVELOPMENT_SCHEME = "t3code-dev";

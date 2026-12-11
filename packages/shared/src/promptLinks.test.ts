@@ -105,25 +105,30 @@ describe("thread links", () => {
 
 describe("app links", () => {
   it("maps app scheme links to in-app paths, and nothing else", () => {
-    expect(promptLinkAppPath("t3code://new?prompt=hi")).toBe("/new?prompt=hi");
-    expect(promptLinkAppPath("t3code://new/?prompt=hi")).toBe("/new?prompt=hi");
-    expect(promptLinkAppPath("t3code-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
-    expect(promptLinkAppPath("t3code://threads/env-1/thread-1?prompt=go")).toBe(
+    expect(promptLinkAppPath("orbicient://new?prompt=hi")).toBe("/new?prompt=hi");
+    expect(promptLinkAppPath("orbicient://new/?prompt=hi")).toBe("/new?prompt=hi");
+    expect(promptLinkAppPath("orbicient-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
+    expect(promptLinkAppPath("orbicient://threads/env-1/thread-1?prompt=go")).toBe(
       "/env-1/thread-1?prompt=go",
     );
-    expect(promptLinkAppPath("t3code://threads/env-1")).toBeNull();
-    expect(promptLinkAppPath("t3code://app/index.html")).toBeNull();
+    expect(promptLinkAppPath("orbicient://threads/env-1")).toBeNull();
+    expect(promptLinkAppPath("orbicient://app/index.html")).toBeNull();
     // Links to T3's hosted app are web links, not app links.
     expect(promptLinkAppPath("https://app.t3.codes/new?prompt=hi")).toBeNull();
     expect(promptLinkAppPath("https://app.t3.codes/threads/env-1/thread-1")).toBeNull();
     expect(promptLinkAppPath("https://evil.test/new?prompt=hi")).toBeNull();
   });
 
+  it("a deep link with the t3code scheme is ignored", () => {
+    expect(promptLinkAppPath("t3code://new?prompt=hi")).toBeNull();
+    expect(promptLinkAppPath("t3code-dev://threads/env-1/thread-1")).toBeNull();
+  });
+
   it("maps links in browsers without URL.canParse, such as Safari before 17", () => {
     const canParse = URL.canParse;
     Reflect.deleteProperty(URL, "canParse");
     try {
-      expect(promptLinkAppPath("t3code://new?prompt=hi")).toBe("/new?prompt=hi");
+      expect(promptLinkAppPath("orbicient://new?prompt=hi")).toBe("/new?prompt=hi");
       expect(promptLinkAppPath("not a url")).toBeNull();
     } finally {
       URL.canParse = canParse;

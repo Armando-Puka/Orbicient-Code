@@ -73,7 +73,6 @@ delete childEnv.ELECTRON_RUN_AS_NODE;
 const devProtocolClient = resolveDevProtocolClient();
 if (devProtocolClient) {
   childEnv.ORBICIENT_DESKTOP_APP_USER_MODEL_ID = devProtocolClient.appBundleId;
-  childEnv.ORBICIENT_DESKTOP_PROTOCOL_REGISTRATION_MANAGED = "1";
 }
 
 let shuttingDown = false;

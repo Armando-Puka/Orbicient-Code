@@ -31,9 +31,9 @@ describe("legacy scheme hand-over page", () => {
     }
   });
 
-  it("stays dormant while the window still uses T3's scheme", () => {
-    expect(getDesktopHandoverUrl(false)).toBeNull();
-    expect(getDesktopHandoverUrl(true)).toBeNull();
+  it("opens the hand-over page on T3's old scheme now that the window has its own", () => {
+    expect(getDesktopHandoverUrl(false)).toBe("t3code://app/handover");
+    expect(getDesktopHandoverUrl(true)).toBe("t3code-dev://app/handover");
   });
 
   it("the window-open handler allows only the exact hand-over URL, hidden and without preload", () => {
