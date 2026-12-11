@@ -310,7 +310,7 @@ describe("ssh tunnel scripts", () => {
     }
     assert.include(
       SshTunnel.buildRemoteOrbicientRunnerScript(ARCHIVE),
-      "T3_ARCHIVE_VERSION='1.2.3-preview.20260911.4'",
+      "ORBICIENT_ARCHIVE_VERSION='1.2.3-preview.20260911.4'",
     );
   });
 
@@ -443,7 +443,7 @@ describe("ssh tunnel scripts", () => {
   it("downloads the orbicient release archive", () => {
     assert.include(
       SshTunnel.buildRemoteOrbicientRunnerScript(ARCHIVE),
-      'T3_ARCHIVE="orbicient-$T3_ARCHIVE_VERSION-$T3_PLATFORM_KEY.tar.gz"',
+      'ORBICIENT_ARCHIVE="orbicient-$ORBICIENT_ARCHIVE_VERSION-$ORBICIENT_PLATFORM_KEY.tar.gz"',
     );
   });
 
