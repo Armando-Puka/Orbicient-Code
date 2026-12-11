@@ -28,7 +28,10 @@ import {
 import * as HostProcess from "@orbicient/shared/HostProcess";
 import { windowsSystem32Path } from "@orbicient/shared/windowsSystem";
 import * as KeyedLock from "@orbicient/shared/KeyedLock";
-import { parseT3ProjectFile, readProjectFileText } from "@orbicient/shared/t3ProjectFile";
+import {
+  parseOrbicientProjectFile,
+  readProjectFileText,
+} from "@orbicient/shared/orbicientProjectFile";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -432,7 +435,10 @@ const make = Effect.gen(function* () {
   const projectFile = (projectRoot: string) =>
     readProjectFileText(projectRoot).pipe(
       Effect.map(
-        Option.match({ onNone: () => null, onSome: (found) => parseT3ProjectFile(found.text) }),
+        Option.match({
+          onNone: () => null,
+          onSome: (found) => parseOrbicientProjectFile(found.text),
+        }),
       ),
       Effect.orElseSucceed(() => null),
       Effect.provideService(FileSystem.FileSystem, fileSystem),

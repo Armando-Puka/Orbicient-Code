@@ -2,9 +2,12 @@ import {
   type EnvironmentId,
   LEGACY_PROJECT_FILE_NAME,
   PROJECT_FILE_NAME,
-  type T3ProjectFile,
+  type OrbicientProjectFile,
 } from "@orbicient/contracts";
-import { parseT3ProjectFile, readsLegacyProjectFile } from "@orbicient/shared/t3ProjectFile";
+import {
+  parseOrbicientProjectFile,
+  readsLegacyProjectFile,
+} from "@orbicient/shared/orbicientProjectFile";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useMessages } from "gt-react";
@@ -31,7 +34,7 @@ type ProjectFileMember = readonly [
 const memberProjectFilesAtom = Atom.family((membersKey: string) => {
   const members = JSON.parse(membersKey) as ReadonlyArray<ProjectFileMember>;
   return Atom.make((get) => {
-    const files = new Map<string, T3ProjectFile | null>();
+    const files = new Map<string, OrbicientProjectFile | null>();
     for (const [environmentId, workspaceRoot, physicalProjectKey] of members) {
       const read = (fileName: string) => {
         const result = get(getProjectFileQueryAtom(environmentId, workspaceRoot, fileName));
@@ -48,7 +51,7 @@ const memberProjectFilesAtom = Atom.family((membersKey: string) => {
         physicalProjectKey,
         data === null || data.exists === false || data.truncated
           ? null
-          : parseT3ProjectFile(data.contents),
+          : parseOrbicientProjectFile(data.contents),
       );
     }
     return files;

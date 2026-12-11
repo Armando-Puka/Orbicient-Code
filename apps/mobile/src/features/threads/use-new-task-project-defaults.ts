@@ -8,7 +8,10 @@ import {
   PROJECT_FILE_NAME,
 } from "@orbicient/contracts";
 import { resolveNewThreadEnvMode, resolveProjectSettings } from "@orbicient/shared/projectSettings";
-import { parseT3ProjectFile, readsLegacyProjectFile } from "@orbicient/shared/t3ProjectFile";
+import {
+  parseOrbicientProjectFile,
+  readsLegacyProjectFile,
+} from "@orbicient/shared/orbicientProjectFile";
 
 import { m } from "../../i18n/messages";
 import { useEnvironmentServerConfig } from "../../state/entities";
@@ -55,17 +58,19 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
   const legacyQuery = useEnvironmentQuery(
     readsLegacy ? readProjectFile(LEGACY_PROJECT_FILE_NAME) : null,
   );
-  const t3ProjectFileQuery = readsLegacy ? legacyQuery : primaryQuery;
-  const t3ProjectFileData = t3ProjectFileQuery.data as ProjectReadFileResult | null;
-  const t3ProjectFile =
-    t3ProjectFileData === null || t3ProjectFileData.exists === false || t3ProjectFileData.truncated
+  const orbicientProjectFileQuery = readsLegacy ? legacyQuery : primaryQuery;
+  const orbicientProjectFileData = orbicientProjectFileQuery.data as ProjectReadFileResult | null;
+  const orbicientProjectFile =
+    orbicientProjectFileData === null ||
+    orbicientProjectFileData.exists === false ||
+    orbicientProjectFileData.truncated
       ? null
-      : parseT3ProjectFile(t3ProjectFileData.contents);
+      : parseOrbicientProjectFile(orbicientProjectFileData.contents);
   const projectSettings = resolveProjectSettings(
     serverConfig?.settings ?? DEFAULT_SERVER_SETTINGS,
     project?.id ?? null,
     project,
-    t3ProjectFile,
+    orbicientProjectFile,
   );
   const projectHasThreads = useProjectHasThreads(project);
   const defaultWorkspaceMode = isScratch
@@ -79,7 +84,7 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
   // While the project file loads, the environment default is provisional; the file may replace it.
   const defaultWorkspaceModeSettled =
     projectSettings.sources.defaultThreadEnvMode !== "environment" ||
-    (!t3ProjectFileQuery.isPending && !fileAccessPending);
+    (!orbicientProjectFileQuery.isPending && !fileAccessPending);
   return {
     serverConfig,
     isScratch,

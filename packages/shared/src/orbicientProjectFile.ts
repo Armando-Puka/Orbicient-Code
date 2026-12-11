@@ -5,16 +5,16 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
-import { PROJECT_FILE_NAMES, T3ProjectFile } from "@orbicient/contracts";
+import { PROJECT_FILE_NAMES, OrbicientProjectFile } from "@orbicient/contracts";
 
 import { fromLenientJson } from "./schemaJson.ts";
 
-export const T3ProjectFileFromJson = fromLenientJson(T3ProjectFile);
+export const OrbicientProjectFileFromJson = fromLenientJson(OrbicientProjectFile);
 
-const decodeT3ProjectFile = Schema.decodeExit(T3ProjectFileFromJson);
+const decodeOrbicientProjectFile = Schema.decodeExit(OrbicientProjectFileFromJson);
 
-export function parseT3ProjectFile(contents: string): T3ProjectFile | null {
-  const decoded = decodeT3ProjectFile(contents);
+export function parseOrbicientProjectFile(contents: string): OrbicientProjectFile | null {
+  const decoded = decodeOrbicientProjectFile(contents);
   return Exit.isSuccess(decoded) ? decoded.value : null;
 }
 

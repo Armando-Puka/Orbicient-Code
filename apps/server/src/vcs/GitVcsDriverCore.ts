@@ -47,7 +47,7 @@ import * as HostProcess from "@orbicient/shared/HostProcess";
 import { compactTraceAttributes } from "@orbicient/shared/observability";
 import { decodeJsonResult } from "@orbicient/shared/schemaJson";
 import { resolveSpawnCommand, runsGitWithoutConsole } from "@orbicient/shared/shell";
-import { parseT3ProjectFile } from "@orbicient/shared/t3ProjectFile";
+import { parseOrbicientProjectFile } from "@orbicient/shared/orbicientProjectFile";
 import { resolveProjectFileBackedSetting } from "@orbicient/shared/projectSettings";
 import { gitCommandDuration, gitCommandsTotal, withMetrics } from "../observability/Metrics.ts";
 import { branchNameFromHeadRef } from "./gitRefs.ts";
@@ -6807,7 +6807,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     const ref = refName === "-" ? "@{-1}" : refName;
     const projectFile = yield* showProjectFile(cwd, ref);
     if (projectFile === null) return null;
-    const file = parseT3ProjectFile(projectFile);
+    const file = parseOrbicientProjectFile(projectFile);
     if (file === null) {
       yield* Effect.logWarning("The project file is invalid; checking out the full worktree", {
         cwd,
@@ -6997,7 +6997,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
               yield* showProjectFile(worktreePath, "HEAD").pipe(
                 Effect.flatMap((text) => {
                   if (text === null) return Effect.succeed(null);
-                  const file = parseT3ProjectFile(text);
+                  const file = parseOrbicientProjectFile(text);
                   return file === null
                     ? Effect.logWarning(
                         "The project file is invalid; initializing submodules recursively",

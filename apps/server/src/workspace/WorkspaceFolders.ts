@@ -14,7 +14,10 @@ import { expandHomePath } from "@orbicient/provider-core/server/pathExpansion";
 import { splitsSurrogatePair } from "@orbicient/shared/assistantCitations";
 import * as HostProcess from "@orbicient/shared/HostProcess";
 import { fromLenientJson } from "@orbicient/shared/schemaJson";
-import { parseT3ProjectFile, readProjectFileText } from "@orbicient/shared/t3ProjectFile";
+import {
+  parseOrbicientProjectFile,
+  readProjectFileText,
+} from "@orbicient/shared/orbicientProjectFile";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -340,7 +343,7 @@ export const discoverFolders = Effect.fn("WorkspaceFolders.discover")(function* 
   const { realPath, ownsHistory } = yield* folderProbes;
   const root = path.resolve(expandHomePath(workspaceRoot.trim(), yield* HostProcess.HomeDirectory));
   const ignored = (
-    parseT3ProjectFile(
+    parseOrbicientProjectFile(
       yield* readProjectFileText(root).pipe(
         Effect.map(Option.match({ onNone: () => "", onSome: (found) => found.text })),
         Effect.orElseSucceed(() => ""),

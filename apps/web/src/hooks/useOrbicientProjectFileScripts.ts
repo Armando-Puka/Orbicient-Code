@@ -2,26 +2,26 @@ import {
   LEGACY_PROJECT_FILE_NAME,
   PROJECT_FILE_NAME,
   type EnvironmentId,
-  type T3ProjectFile,
-  type T3ProjectFileScript,
+  type OrbicientProjectFile,
+  type OrbicientProjectFileScript,
 } from "@orbicient/contracts";
-import { parseT3ProjectFile } from "@orbicient/shared/t3ProjectFile";
+import { parseOrbicientProjectFile } from "@orbicient/shared/orbicientProjectFile";
 
 import { useProjectFileQuery } from "~/components/files/projectFilesQueryState";
 
-const NO_SCRIPTS: ReadonlyArray<T3ProjectFileScript> = [];
+const NO_SCRIPTS: ReadonlyArray<OrbicientProjectFileScript> = [];
 
-export interface T3ProjectFileState {
+export interface OrbicientProjectFileState {
   status: "loading" | "missing" | "invalid" | "valid";
-  file: T3ProjectFile | null;
-  scripts: ReadonlyArray<T3ProjectFileScript>;
+  file: OrbicientProjectFile | null;
+  scripts: ReadonlyArray<OrbicientProjectFileScript>;
   refresh: () => void;
 }
 
-export function useT3ProjectFileState(
+export function useOrbicientProjectFileState(
   environmentId: EnvironmentId,
   cwd: string | null,
-): T3ProjectFileState {
+): OrbicientProjectFileState {
   const primary = useProjectFileQuery(environmentId, cwd ?? "", PROJECT_FILE_NAME, cwd !== null);
   // t3.json is read only once orbicient.json came back absent (readsLegacyProjectFile).
   const legacy = useProjectFileQuery(
@@ -45,7 +45,7 @@ export function useT3ProjectFileState(
       refresh,
     } as const;
   }
-  const file = parseT3ProjectFile(contents);
+  const file = parseOrbicientProjectFile(contents);
   if (file === null) {
     return { status: "invalid", file: null, scripts: NO_SCRIPTS, refresh } as const;
   }

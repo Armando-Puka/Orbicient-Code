@@ -3,7 +3,7 @@ import { m } from "~/i18n/messages";
 import { useScopedSettingsWriteAllowed } from "./useScopedSettings";
 import { scopedSettingsTargetMember } from "./scopedSettings";
 import { AuthSettingsWriteScope } from "@orbicient/contracts";
-import { EnvironmentId, type T3ProjectFileScript } from "@orbicient/contracts";
+import { EnvironmentId, type OrbicientProjectFileScript } from "@orbicient/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -12,7 +12,7 @@ import { DEFAULT_RESOLVED_KEYBINDINGS } from "@orbicient/shared/keybindings";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
-import { useT3ProjectFileState } from "../../hooks/useT3ProjectFileScripts";
+import { useOrbicientProjectFileState } from "../../hooks/useOrbicientProjectFileScripts";
 import { useEnvironments } from "../../state/environments";
 import {
   EMPTY_PROJECT_SCRIPT_INPUT,
@@ -72,11 +72,11 @@ export function ProjectActionsSettings() {
   );
 
   const representativeMember = target ? scopedSettingsTargetMember(scope, target) : undefined;
-  const t3File = useT3ProjectFileState(
+  const orbicientFile = useOrbicientProjectFileState(
     representativeMember?.environmentId ?? EnvironmentId.make("none"),
     representativeMember?.workspaceRoot ?? null,
   );
-  const importableScripts = t3File.scripts.filter(
+  const importableScripts = orbicientFile.scripts.filter(
     (fileScript) =>
       !scripts.some(
         (script) =>
@@ -84,7 +84,7 @@ export function ProjectActionsSettings() {
           script.name.toLowerCase() === fileScript.name.toLowerCase(),
       ),
   );
-  const importFileScript = async (fileScript: T3ProjectFileScript) => {
+  const importFileScript = async (fileScript: OrbicientProjectFileScript) => {
     const payload: NewProjectScriptInput = {
       name: fileScript.name,
       command: fileScript.command,
@@ -194,7 +194,7 @@ export function ProjectActionsSettings() {
           onEdit={(script) => setRequest(editorRequestForScript(script, keybindings))}
         />
       )}
-      {t3File.status === "invalid" ? (
+      {orbicientFile.status === "invalid" ? (
         <SettingsRow
           title={gt`orbicient.json is invalid`}
           description={gt`An orbicient.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.`}

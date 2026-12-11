@@ -27,7 +27,7 @@ const state = vi.hoisted(() => ({
 }));
 
 // The read of t3.json is a cache: a re-read is the only way to see what is on disk now.
-const t3File = vi.hoisted(() => ({
+const orbicientFile = vi.hoisted(() => ({
   disk: "",
   cached: "",
   listeners: new Set<() => void>(),
@@ -41,14 +41,14 @@ vi.mock(import("~/components/files/projectFilesQueryState"), async (importOrigin
     useProjectFileQuery: ((_environmentId: unknown, _cwd: string, relativePath: string | null) => {
       const contents = useSyncExternalStore(
         (listener) => {
-          t3File.listeners.add(listener);
-          return () => t3File.listeners.delete(listener);
+          orbicientFile.listeners.add(listener);
+          return () => orbicientFile.listeners.delete(listener);
         },
-        () => t3File.cached,
+        () => orbicientFile.cached,
       );
       const refresh = () => {
-        t3File.cached = t3File.disk;
-        for (const listener of t3File.listeners) listener();
+        orbicientFile.cached = orbicientFile.disk;
+        for (const listener of orbicientFile.listeners) listener();
       };
       const data =
         relativePath === "t3.json" && contents !== ""
@@ -401,10 +401,10 @@ it("offers no Initialize Git before the server config says where No project live
 
 it("lists the t3.json actions on disk when the actions menu opens again after the file changed", async () => {
   using fixture = setup({ workspaceRoot: "/work/plain", folder: "/work/plain" });
-  const t3Json = (name: string) =>
+  const orbicientJson = (name: string) =>
     JSON.stringify({ scripts: [{ name, command: `npm run dev -- --port ${name.slice(-4)}` }] });
-  t3File.disk = t3Json("Dev 4100");
-  t3File.cached = t3File.disk;
+  orbicientFile.disk = orbicientJson("Dev 4100");
+  orbicientFile.cached = orbicientFile.disk;
   await using _screen = await render(<Panel fixture={fixture} withScripts />);
 
   const chooser = page.getByRole("button", { name: "Choose project action" });
@@ -414,7 +414,7 @@ it("lists the t3.json actions on disk when the actions menu opens again after th
   await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
 
   // A setup hook rewrites this checkout's t3.json outside T3 Code.
-  t3File.disk = t3Json("Dev 4200");
+  orbicientFile.disk = orbicientJson("Dev 4200");
 
   await chooser.click();
   await expect.element(page.getByRole("menuitem", { name: /Dev 4200/ })).toBeVisible();

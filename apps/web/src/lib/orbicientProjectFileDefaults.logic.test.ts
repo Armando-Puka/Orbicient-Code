@@ -24,34 +24,34 @@ vi.mock("~/state/projects", async () => {
 });
 
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { peekT3ProjectFile, readT3ProjectFile } from "./t3ProjectFileDefaults";
+import { peekOrbicientProjectFile, readOrbicientProjectFile } from "./orbicientProjectFileDefaults";
 
 const environmentId = EnvironmentId.make("environment-1");
 
-function t3Json(contents: string): ProjectReadFileResult {
+function orbicientJson(contents: string): ProjectReadFileResult {
   return { relativePath: "t3.json", contents, byteLength: contents.length, truncated: false };
 }
 
-describe("peekT3ProjectFile", () => {
+describe("peekOrbicientProjectFile", () => {
   it.each([
     [
       "after a read",
-      AsyncResult.success(t3Json('{"defaultThreadEnvMode":"local"}')),
+      AsyncResult.success(orbicientJson('{"defaultThreadEnvMode":"local"}')),
       { defaultThreadEnvMode: "local" },
     ],
     [
       "while a refresh is in flight",
-      AsyncResult.waiting(AsyncResult.success(t3Json('{"defaultThreadEnvMode":"local"}'))),
+      AsyncResult.waiting(AsyncResult.success(orbicientJson('{"defaultThreadEnvMode":"local"}'))),
       undefined,
     ],
   ])("returns the cached file %s", async (_, result, expected) => {
     appAtomRegistry.set((await projectFile).query, result);
-    expect(peekT3ProjectFile(environmentId, "/repo")).toEqual(expected);
+    expect(peekOrbicientProjectFile(environmentId, "/repo")).toEqual(expected);
   });
 });
 
-describe("readT3ProjectFile", () => {
-  const cached = t3Json('{"defaultThreadEnvMode":"worktree"}');
+describe("readOrbicientProjectFile", () => {
+  const cached = orbicientJson('{"defaultThreadEnvMode":"worktree"}');
 
   it.each([
     [
@@ -69,7 +69,7 @@ describe("readT3ProjectFile", () => {
   ])("%s", async (_, settled, expected) => {
     const { query } = await projectFile;
     appAtomRegistry.set(query, AsyncResult.waiting(AsyncResult.success(cached)));
-    const read = readT3ProjectFile(environmentId, "/repo");
+    const read = readOrbicientProjectFile(environmentId, "/repo");
     appAtomRegistry.set(query, settled);
     await expect(read).resolves.toEqual(expected);
   });
@@ -81,7 +81,7 @@ describe("readT3ProjectFile", () => {
         (await projectFile).query,
         AsyncResult.waiting(AsyncResult.success(cached)),
       );
-      const read = readT3ProjectFile(environmentId, "/repo");
+      const read = readOrbicientProjectFile(environmentId, "/repo");
       await vi.advanceTimersByTimeAsync(5_000);
       await expect(read).resolves.toEqual({ defaultThreadEnvMode: "worktree" });
     } finally {

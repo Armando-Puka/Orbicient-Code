@@ -6,10 +6,10 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
-import * as T3ProjectFileLoader from "./T3ProjectFileLoader.ts";
+import * as OrbicientProjectFileLoader from "./OrbicientProjectFileLoader.ts";
 
 const layerTest = Layer.empty.pipe(
-  Layer.provideMerge(T3ProjectFileLoader.layer),
+  Layer.provideMerge(OrbicientProjectFileLoader.layer),
   Layer.provideMerge(NodeServices.layer),
 );
 
@@ -30,11 +30,11 @@ const writeProjectFile = Effect.fn("writeProjectFile")(function* (
   yield* fileSystem.writeFileString(path.join(cwd, fileName), contents).pipe(Effect.orDie);
 });
 
-it.layer(layerTest)("T3ProjectFileLoader", (it) => {
+it.layer(layerTest)("OrbicientProjectFileLoader", (it) => {
   describe("load", () => {
     it.effect("reads orbicient.json first and t3.json when it is absent", () =>
       Effect.gen(function* () {
-        const loader = yield* T3ProjectFileLoader.T3ProjectFileLoader;
+        const loader = yield* OrbicientProjectFileLoader.OrbicientProjectFileLoader;
         const cwd = yield* makeTempDir;
         const scripts = (name: string) => JSON.stringify({ scripts: [{ name, command: "echo" }] });
         yield* writeProjectFile(cwd, scripts("from t3.json"));
@@ -50,7 +50,7 @@ it.layer(layerTest)("T3ProjectFileLoader", (it) => {
 
     it.effect("returns none for malformed JSON without failing", () =>
       Effect.gen(function* () {
-        const loader = yield* T3ProjectFileLoader.T3ProjectFileLoader;
+        const loader = yield* OrbicientProjectFileLoader.OrbicientProjectFileLoader;
         const cwd = yield* makeTempDir;
         yield* writeProjectFile(cwd, "{ not json");
 

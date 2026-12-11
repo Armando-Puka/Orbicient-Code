@@ -39,7 +39,10 @@ import {
   resolveProjectSettings,
 } from "@orbicient/shared/projectSettings";
 import { resolveProjectScripts } from "@orbicient/shared/projectScripts";
-import { parseT3ProjectFile, readProjectFileText } from "@orbicient/shared/t3ProjectFile";
+import {
+  parseOrbicientProjectFile,
+  readProjectFileText,
+} from "@orbicient/shared/orbicientProjectFile";
 import {
   providerOptionDescriptors,
   refuseAgentModePick,
@@ -133,7 +136,7 @@ const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(funct
   return resolveProjectFileBackedSetting(
     "defaultThreadEnvMode",
     null,
-    contents === null ? null : parseT3ProjectFile(contents),
+    contents === null ? null : parseOrbicientProjectFile(contents),
   ).value;
 });
 

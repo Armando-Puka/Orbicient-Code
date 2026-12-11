@@ -3,9 +3,12 @@ import {
   PROJECT_FILE_NAME,
   type EnvironmentId,
   type ProjectReadFileResult,
-  type T3ProjectFile,
+  type OrbicientProjectFile,
 } from "@orbicient/contracts";
-import { parseT3ProjectFile, readsLegacyProjectFile } from "@orbicient/shared/t3ProjectFile";
+import {
+  parseOrbicientProjectFile,
+  readsLegacyProjectFile,
+} from "@orbicient/shared/orbicientProjectFile";
 import { executeAtomQuery } from "@orbicient/client-runtime/state/runtime";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
@@ -16,9 +19,9 @@ import {
 } from "~/components/files/projectFilesQueryState";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 
-function toT3ProjectFile(data: ProjectReadFileResult | null): T3ProjectFile | null {
+function toOrbicientProjectFile(data: ProjectReadFileResult | null): OrbicientProjectFile | null {
   if (data === null || data.exists === false || data.truncated) return null;
-  return parseT3ProjectFile(data.contents);
+  return parseOrbicientProjectFile(data.contents);
 }
 
 // Matches the destination read bound used when a draft changes project or machine.
@@ -48,18 +51,18 @@ async function readProjectFileQuery(
   );
 }
 
-export async function readT3ProjectFile(
+export async function readOrbicientProjectFile(
   environmentId: EnvironmentId,
   workspaceRoot: string,
   signal?: AbortSignal,
-): Promise<T3ProjectFile | null> {
+): Promise<OrbicientProjectFile | null> {
   const primary = await readProjectFileQuery(
     environmentId,
     workspaceRoot,
     PROJECT_FILE_NAME,
     signal,
   );
-  return toT3ProjectFile(
+  return toOrbicientProjectFile(
     readsLegacyProjectFile(primary)
       ? await readProjectFileQuery(environmentId, workspaceRoot, LEGACY_PROJECT_FILE_NAME, signal)
       : primary,
@@ -80,13 +83,13 @@ function peekProjectFileQuery(
 }
 
 /** The project's settled file, or `undefined` while none has loaded or a refresh is in flight. */
-export function peekT3ProjectFile(
+export function peekOrbicientProjectFile(
   environmentId: EnvironmentId,
   workspaceRoot: string,
-): T3ProjectFile | null | undefined {
+): OrbicientProjectFile | null | undefined {
   const primary = peekProjectFileQuery(environmentId, workspaceRoot, PROJECT_FILE_NAME);
   const data = readsLegacyProjectFile(primary)
     ? peekProjectFileQuery(environmentId, workspaceRoot, LEGACY_PROJECT_FILE_NAME)
     : primary;
-  return data === undefined ? undefined : toT3ProjectFile(data);
+  return data === undefined ? undefined : toOrbicientProjectFile(data);
 }
