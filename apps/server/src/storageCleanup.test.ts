@@ -816,6 +816,31 @@ describe("checkpoint ref cleanup", () => {
     ),
   );
 
+  // Refs written by older builds under both layouts, by their exact names.
+  it.live("cleanup protects and prunes both old and new prefixes", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        const { service, repo, command, addThread, listRefs } = yield* checkpointCleanupFixture();
+        yield* addThread("deleted", { deleted: true });
+        const active = yield* addThread("active");
+        const stored = "refs/t3/orchestration-v2/checkpoints";
+        const deletedRefs = [
+          "refs/t3/checkpoints/ZGVsZXRlZA/turn/3",
+          `${stored}/MmY1ZTI2NWE4YmI1MzE5NjVlMTA5MGZjMjI2MDI2ODQ/ordinal/4`,
+        ];
+        const activeRefs = [
+          "refs/t3/checkpoints/YWN0aXZl/turn/3",
+          `${stored}/ZGIxY2UzMGQ2NDJhYjVkNWQ3OTFhOWExMzJjOGY0Njc/ordinal/4`,
+        ];
+        for (const ref of [...deletedRefs, ...activeRefs]) {
+          yield* command(repo, ["update-ref", ref, "HEAD"]);
+        }
+        yield* service.runNow;
+        expect(yield* listRefs()).toEqual([...active, ...activeRefs].sort());
+      }).pipe(Effect.provide(Sqlite.layerMemory)),
+    ),
+  );
+
   it.live("keeps deleted fork ancestry while a live or archived descendant needs it", () =>
     runCleanupTest(
       Effect.gen(function* () {
