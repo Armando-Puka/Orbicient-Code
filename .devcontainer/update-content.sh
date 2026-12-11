@@ -12,7 +12,7 @@ for dir in "$HOME/.cache" "$HOME/.cache/pnpm" node_modules; do
 done
 
 CI=true vp i
-# Repairs electron's path.txt and exec bits after install, same as CI.
+# Repairs electron's path.txt and exec bits after install.
 vp run --filter @orbicient/desktop ensure:electron
 # Pre-warms Vite's dep optimizer (cache is keyed on the absolute path, which
 # is stable inside the container).
