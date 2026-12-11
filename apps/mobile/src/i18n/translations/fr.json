@@ -16,10 +16,10 @@
   "ece7c59acc26a52f": "Résolution des deltas",
   "72ff7998c0bc5796": "Extraction des fichiers",
   "f999afca00c8768e": "Bloqué",
-  "66e1646d5df88e84": [["organization"], " gère les mises à jour de Orbicient Code."],
+  "66e1646d5df88e84": [["organization"], " gère les mises à jour d’Orbicient Code."],
   "e55b80f96e4784fd": [
     ["organization"],
-    " gère les mises à jour de Orbicient Code. Seules les versions stables peuvent être installées."
+    " gère les mises à jour d’Orbicient Code. Seules les versions stables peuvent être installées."
   ],
   "78f24f0bffc911e5": [["organization"], " limite les fils au mode Supervisé."],
   "3d01047596ba4f86": [
@@ -2525,7 +2525,7 @@
     " pour vous connecter."
   ],
   "061db4286660c980": "Cet appareil est hors ligne",
-  "d8572851d26da209": [["host"], " utilise une ancienne version de Orbicient Code"],
+  "d8572851d26da209": [["host"], " utilise une ancienne version d’Orbicient Code"],
   "1264a8595d7f54c0": "L’horloge de cet appareil est décalée",
   "0e7c41f9168ff3d4": "Cet appareil n’a pas pu préparer la connexion",
   "34336122132fa6ed": ["Orbicient Code sur ", ["host"], " n’a pas accepté cet appareil"],
@@ -2550,7 +2550,7 @@
     ["host"],
     "."
   ],
-  "985d2b16462ff251": ["Vérifiez que Orbicient Code est lancé sur ", ["host"], "."],
+  "985d2b16462ff251": ["Vérifiez qu’Orbicient Code est lancé sur ", ["host"], "."],
   "908211dc25baaa25": "Réessayez. Si l’échec persiste, copiez les diagnostics.",
   "d794ec1b0592d85a": "Cet appareil",
   "89352b8ef6abcd37": ["Orbicient Code sur ", ["host"]],
@@ -2569,7 +2569,7 @@
     " ne sont pas disponibles."
   ],
   "224421c863006bcd": [
-    "Cette adresse exécute désormais une autre installation de Orbicient Code (",
+    "Cette adresse exécute désormais une autre installation d’Orbicient Code (",
     ["actual"],
     ", et non ",
     ["expected"],
@@ -2611,7 +2611,7 @@
     ["host"],
     " manuellement ; il ne peut pas se mettre à jour seul."
   ],
-  "b78cfb11919d1ddb": [["host"], " n’est pas revenu sur une version compatible de Orbicient Code."],
+  "b78cfb11919d1ddb": [["host"], " n’est pas revenu sur une version compatible d’Orbicient Code."],
   "967e098b5f1cd486": "Disponible",
   "7ca97056e5a14fad": "Hors ligne",
   "e5178e2feb17b236": "Connexion...",
@@ -3033,8 +3033,8 @@
   "94e485621988ab44": ["Chemin : ", ["path"]],
   "ff56417bdb195448": ["Environnement : ", ["environment"]],
   "d4c2ae84e841347e": ["Cela retire ", ["count"], " entrées de projet regroupées."],
-  "522cfc66bcace552": "Ces fils et tous les fils archivés sont supprimés de Orbicient Code. Les sessions du fournisseur sont conservées.",
-  "42a66da28d1715fc": "Tous les fils archivés sont supprimés de Orbicient Code. Les sessions du fournisseur sont conservées.",
+  "522cfc66bcace552": "Ces fils et tous les fils archivés sont supprimés d’Orbicient Code. Les sessions du fournisseur sont conservées.",
+  "42a66da28d1715fc": "Tous les fils archivés sont supprimés d’Orbicient Code. Les sessions du fournisseur sont conservées.",
   "bebcd316dae945d9": "Cela retire uniquement les entrées de projet, pas les fichiers sur le disque.",
   "35dbd4fa0d95b57e": "Les autres entrées de ce projet regroupé ne sont pas affectées.",
   "0e54bead1984a4c7": "Cette action est irréversible.",
@@ -5205,9 +5205,9 @@
     " caractères, Orbicient Code ne l’a donc pas ouvert."
   ],
   "489f9915d7de3961": "Ce prompt ne contenait que des caractères masqués, il est peut-être malveillant. Orbicient Code ne l’a pas ouvert.",
-  "ef5541e8765cfa32": "Ce lien désigne une pull request que Orbicient Code ne peut pas lire.",
+  "ef5541e8765cfa32": "Ce lien désigne une pull request qu’Orbicient Code ne peut pas lire.",
   "7e2a2a42f64ae9aa": "Ce lien ne contient aucun prompt.",
-  "d139ee514ae16941": "Ce lien désigne un dépôt que Orbicient Code ne peut pas lire.",
+  "d139ee514ae16941": "Ce lien désigne un dépôt qu’Orbicient Code ne peut pas lire.",
   "939a984d8d6b4c0d": [
     "Une fois l’enregistrement arrêté, ",
     ["environment"],
@@ -6411,7 +6411,7 @@
   "ef0966762e0bc8a2": ["Impossible d’atteindre ", ["host"]],
   "6f16d03390710869": [
     ["environment"],
-    " exécute une version de Orbicient Code qui ne peut pas ouvrir ses pages localhost sur cet appareil. Mettez-la à jour là-bas, puis réessayez."
+    " exécute une version d’Orbicient Code qui ne peut pas ouvrir ses pages localhost sur cet appareil. Mettez-la à jour là-bas, puis réessayez."
   ],
   "e0024a2eaf9b5531": [
     "Les pages du localhost de ",
@@ -9293,14 +9293,14 @@
   ],
   "ad3fe30b154b130f": "Conversations",
   "e6535d88f90039cc": "Hériter",
-  "73f864d6799676eb": "Utilise le orbicient.json du dépôt, ou initialise de façon récursive.",
+  "73f864d6799676eb": "Utilise l’orbicient.json du dépôt, ou initialise de façon récursive.",
   "4f2415e4e64f745b": "Récursif",
   "ce56f2b3158d3b23": "Initialise aussi les sous-modules imbriqués.",
   "6da640c1bb806b85": "Niveau supérieur uniquement",
   "8049865375899930": "Ignore les sous-modules déclarés dans d’autres sous-modules.",
   "09df30a74c408235": "Ignorer",
   "e414418592c89ec9": "Laisse les sous-modules vides pour un script de configuration.",
-  "27f742c8de5f5eaa": "Utilise le orbicient.json du dépôt, ou le checkout actuel.",
+  "27f742c8de5f5eaa": "Utilise l’orbicient.json du dépôt, ou le checkout actuel.",
   "83a00a8b00f571db": "Checkout actuel",
   "5d846b3658d199c0": "Démarre les nouveaux fils dans l’espace de travail existant.",
   "8026905e4e0749c4": "Donne à chaque nouveau fil un checkout distinct.",

@@ -1,5 +1,5 @@
 {
-  "0ddc213b207d734c": "Échec du démarrage de Orbicient Code",
+  "0ddc213b207d734c": "Échec du démarrage d’Orbicient Code",
   "df98c8ffd8692e71": "Ce home Orbicient n’est pas disponible",
   "0d4569fb5cff90e0": "Recherche d’une version plus récente…",
   "be924a534cb8ecc5": [
@@ -39,10 +39,10 @@
   "4f12f349194f1c68": "Le backend WSL est toujours indisponible",
   "e660ba787e8c82f4": "Orbicient Code utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app.",
   "1d2cdba7f33a334f": "Le backend WSL n’a pas pu démarrer",
-  "3e874875a3bd4434": "Retour au backend Windows pour que Orbicient Code puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Partage et accès une fois la distribution WSL réparée.",
+  "3e874875a3bd4434": "Retour au backend Windows pour qu’Orbicient Code puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Partage et accès une fois la distribution WSL réparée.",
   "41a7f2ef7615b5eb": "Un autre serveur Orbicient Code, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `orbicient update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `orbicient service uninstall` puis, si besoin, réinstallez avec `orbicient service install` depuis une CLI à jour. Passez `--base-dir` avec le home Orbicient du service à chaque commande. Rouvrez ensuite Orbicient Code. Vous pouvez aussi définir un ORBICIENT_HOME distinct et vous appairer avec le serveur en cours d’exécution.",
   "8a4ceb1494bd3de6": [
-    "Le service en arrière-plan de Orbicient Code utilise ce home Orbicient (PID ",
+    "Le service en arrière-plan d’Orbicient Code utilise ce home Orbicient (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -51,7 +51,7 @@
     "). Arrêtez-le avec `orbicient service uninstall` en passant `--base-dir` avec ce home Orbicient, puis rouvrez Orbicient Code. Vous pouvez aussi définir un ORBICIENT_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
   "81e67a7ca2baf6e8": [
-    "Le service en arrière-plan de Orbicient Code utilise ce home Orbicient (PID ",
+    "Le service en arrière-plan d’Orbicient Code utilise ce home Orbicient (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -122,16 +122,16 @@
     " est actuellement la version la plus récente."
   ],
   "bc180ba81f137d59": "Mise à jour disponible",
-  "b983356a7fabe275": "Une nouvelle version de Orbicient Code est disponible.",
+  "b983356a7fabe275": "Une nouvelle version d’Orbicient Code est disponible.",
   "68e9ec6877832984": ["Orbicient Code ", ["version"], " est disponible."],
   "d0f217729c080932": ["Vous utilisez Orbicient Code ", ["version"], "."],
   "716c7a6c7bba40ad": "Télécharger",
   "e821adbeb7085e2f": "Plus tard",
   "6b1b0f96f8c91702": "Téléchargement de la mise à jour",
-  "f613c0bdc8a76755": "Une nouvelle version de Orbicient Code est déjà en cours de téléchargement.",
+  "f613c0bdc8a76755": "Une nouvelle version d’Orbicient Code est déjà en cours de téléchargement.",
   "e48079fb87e42ff1": ["Orbicient Code ", ["version"], " est déjà en cours de téléchargement."],
   "e53efea34895f488": "Mise à jour prête",
-  "b6d9ddf76f639bea": "Une nouvelle version de Orbicient Code est prête à être installée.",
+  "b6d9ddf76f639bea": "Une nouvelle version d’Orbicient Code est prête à être installée.",
   "58c3fb5d179574df": ["Orbicient Code ", ["version"], " est prêt à être installé."],
   "f9bfe92bb7287394": "Orbicient Code va redémarrer pour l’installer. Les tâches en cours seront interrompues.",
   "2a756fa33474e953": "Redémarrer",

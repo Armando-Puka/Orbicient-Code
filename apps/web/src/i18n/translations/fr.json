@@ -16,10 +16,10 @@
   "ece7c59acc26a52f": "Résolution des deltas",
   "72ff7998c0bc5796": "Extraction des fichiers",
   "f999afca00c8768e": "Bloqué",
-  "66e1646d5df88e84": [["organization"], " gère les mises à jour de Orbicient Code."],
+  "66e1646d5df88e84": [["organization"], " gère les mises à jour d’Orbicient Code."],
   "e55b80f96e4784fd": [
     ["organization"],
-    " gère les mises à jour de Orbicient Code. Seules les versions stables peuvent être installées."
+    " gère les mises à jour d’Orbicient Code. Seules les versions stables peuvent être installées."
   ],
   "78f24f0bffc911e5": [["organization"], " limite les fils au mode Supervisé."],
   "3d01047596ba4f86": [
@@ -2525,7 +2525,7 @@
     " pour vous connecter."
   ],
   "061db4286660c980": "Cet appareil est hors ligne",
-  "d8572851d26da209": [["host"], " utilise une ancienne version de Orbicient Code"],
+  "d8572851d26da209": [["host"], " utilise une ancienne version d’Orbicient Code"],
   "1264a8595d7f54c0": "L’horloge de cet appareil est décalée",
   "0e7c41f9168ff3d4": "Cet appareil n’a pas pu préparer la connexion",
   "34336122132fa6ed": ["Orbicient Code sur ", ["host"], " n’a pas accepté cet appareil"],
@@ -2550,7 +2550,7 @@
     ["host"],
     "."
   ],
-  "985d2b16462ff251": ["Vérifiez que Orbicient Code est lancé sur ", ["host"], "."],
+  "985d2b16462ff251": ["Vérifiez qu’Orbicient Code est lancé sur ", ["host"], "."],
   "908211dc25baaa25": "Réessayez. Si l’échec persiste, copiez les diagnostics.",
   "d794ec1b0592d85a": "Cet appareil",
   "89352b8ef6abcd37": ["Orbicient Code sur ", ["host"]],
@@ -2569,7 +2569,7 @@
     " ne sont pas disponibles."
   ],
   "224421c863006bcd": [
-    "Cette adresse exécute désormais une autre installation de Orbicient Code (",
+    "Cette adresse exécute désormais une autre installation d’Orbicient Code (",
     ["actual"],
     ", et non ",
     ["expected"],
@@ -2611,7 +2611,7 @@
     ["host"],
     " manuellement ; il ne peut pas se mettre à jour seul."
   ],
-  "b78cfb11919d1ddb": [["host"], " n’est pas revenu sur une version compatible de Orbicient Code."],
+  "b78cfb11919d1ddb": [["host"], " n’est pas revenu sur une version compatible d’Orbicient Code."],
   "967e098b5f1cd486": "Disponible",
   "7ca97056e5a14fad": "Hors ligne",
   "e5178e2feb17b236": "Connexion...",
@@ -3033,8 +3033,8 @@
   "94e485621988ab44": ["Chemin : ", ["path"]],
   "ff56417bdb195448": ["Environnement : ", ["environment"]],
   "d4c2ae84e841347e": ["Cela retire ", ["count"], " entrées de projet regroupées."],
-  "522cfc66bcace552": "Ces fils et tous les fils archivés sont supprimés de Orbicient Code. Les sessions du fournisseur sont conservées.",
-  "42a66da28d1715fc": "Tous les fils archivés sont supprimés de Orbicient Code. Les sessions du fournisseur sont conservées.",
+  "522cfc66bcace552": "Ces fils et tous les fils archivés sont supprimés d’Orbicient Code. Les sessions du fournisseur sont conservées.",
+  "42a66da28d1715fc": "Tous les fils archivés sont supprimés d’Orbicient Code. Les sessions du fournisseur sont conservées.",
   "bebcd316dae945d9": "Cela retire uniquement les entrées de projet, pas les fichiers sur le disque.",
   "35dbd4fa0d95b57e": "Les autres entrées de ce projet regroupé ne sont pas affectées.",
   "0e54bead1984a4c7": "Cette action est irréversible.",
@@ -5205,9 +5205,9 @@
     " caractères, Orbicient Code ne l’a donc pas ouvert."
   ],
   "489f9915d7de3961": "Ce prompt ne contenait que des caractères masqués, il est peut-être malveillant. Orbicient Code ne l’a pas ouvert.",
-  "ef5541e8765cfa32": "Ce lien désigne une pull request que Orbicient Code ne peut pas lire.",
+  "ef5541e8765cfa32": "Ce lien désigne une pull request qu’Orbicient Code ne peut pas lire.",
   "7e2a2a42f64ae9aa": "Ce lien ne contient aucun prompt.",
-  "d139ee514ae16941": "Ce lien désigne un dépôt que Orbicient Code ne peut pas lire.",
+  "d139ee514ae16941": "Ce lien désigne un dépôt qu’Orbicient Code ne peut pas lire.",
   "939a984d8d6b4c0d": [
     "Une fois l’enregistrement arrêté, ",
     ["environment"],
@@ -5658,7 +5658,7 @@
   "6d29eb163aa86dc7": ["Expire dans ", ["duration"]],
   "33097b99f6ffff3b": "Le fichier n’est pas disponible sur cet ordinateur.",
   "5e082ee6394012c0": "Impossible de faire glisser le fichier",
-  "bbbf5c9eba02e187": "Versions incompatibles. Essayez d’aligner le client et le serveur sur la même version de Orbicient Code.",
+  "bbbf5c9eba02e187": "Versions incompatibles. Essayez d’aligner le client et le serveur sur la même version d’Orbicient Code.",
   "5a9071da109c45cb": "Ce fichier de thème n’est pas un JSON valide.",
   "891e0ec4c7b45484": "Thème VS Code",
   "a7bcc4ed3e4e3383": "Ce thème VS Code n’a pas de couleur « editor.background » ; impossible d’en dériver une palette.",
@@ -14617,9 +14617,9 @@
   "2e4fd41fe9a977ba": [
     "Un autre orbicient situé à ",
     ["path"],
-    " passe en premier dans un nouveau terminal. Supprimez-le pour utiliser celui de Orbicient Code."
+    " passe en premier dans un nouveau terminal. Supprimez-le pour utiliser celui d’Orbicient Code."
   ],
-  "109a90bbdf5dc3c4": "Exécutez la CLI de Orbicient Code sous le nom `orbicient` depuis n’importe quel terminal.",
+  "109a90bbdf5dc3c4": "Exécutez la CLI d’Orbicient Code sous le nom `orbicient` depuis n’importe quel terminal.",
   "497204e7b2dfae2d": ["Installé dans ", ["path"], ". Ouvrez un nouveau terminal pour l’utiliser."],
   "08a21c563e58a6e1": [
     "Installé dans ",
@@ -16068,7 +16068,7 @@
     },
     " dans Orbicient Code."
   ],
-  "455eb568c5eb8d2e": "Alertes système quand un fil se termine, échoue ou attend une réponse ou une approbation. S’applique à cet appareil tant que Orbicient Code est ouvert.",
+  "455eb568c5eb8d2e": "Alertes système quand un fil se termine, échoue ou attend une réponse ou une approbation. S’applique à cet appareil tant qu’Orbicient Code est ouvert.",
   "8f3543ce0f2efc8f": "Les notifications nécessitent un navigateur compatible via HTTPS, ou l’app de bureau. Le son seul reste disponible.",
   "ef17f1556922239b": "Les notifications ne sont pas disponibles dans ce navigateur. Le son seul reste disponible.",
   "9ee6f063bf6f5ed6": "Autorisez les notifications dans les paramètres de votre navigateur ou de votre système, puis choisissez à nouveau cette option. Le son seul reste disponible.",
@@ -16527,7 +16527,7 @@
   "49c842ce00271970": "Chemin du binaire de la CLI Kiro.",
   "8c50f508a32ef536": "Chemin du binaire Muse Code sur cet environnement. Connectez-vous avec muse login sur cet hôte.",
   "55c5e772a15a272b": "Chemin du binaire OpenCode.",
-  "579cf5f50cb8deab": "Laissez vide pour que Orbicient Code lance le serveur quand nécessaire.",
+  "579cf5f50cb8deab": "Laissez vide pour qu’Orbicient Code lance le serveur quand nécessaire.",
   "85ed7d87f9d82e97": "Stocké séparément sur l’hôte.",
   "05100e67460b0231": "Chemin du binaire de l’agent de code Pi.",
   "0cd1d572e8d4d0de": "Arguments CLI supplémentaires passés à pi --mode rpc au démarrage de la session.",
@@ -16819,7 +16819,7 @@
   "cd6fd6913adfa373": "Nombre",
   "4d05417a58dd4fc2": "Aucune E/S applicative instrumentée n’a encore été enregistrée.",
   "ca04162de1fbce83": "Actualiser l’instantané de télémétrie",
-  "307d00e419a6f3b2": "Empreinte système de Orbicient",
+  "307d00e419a6f3b2": "Empreinte système d’Orbicient",
   "68adbf70a881158a": "Compteurs natifs en direct pour le serveur, les fournisseurs, les terminaux, les processus de bureau et le moniteur lui-même.",
   "d8aa38c63052c605": "Relancer le moniteur",
   "1486685f8451aff4": "État de l’hôte",
@@ -16972,7 +16972,7 @@
   "4f24fa4f183c947d": "Intervalle non valide",
   "20ff7cde5d7004c3": "Saisissez un intervalle d’au moins une minute.",
   "5e234c337a1af33b": "Une fois n’est pas disponible ici",
-  "0c3aa4c8b02b60c1": "Cet environnement exécute une ancienne version de Orbicient Code. Mettez-le à jour pour planifier une tâche ponctuelle, ou choisissez une autre planification.",
+  "0c3aa4c8b02b60c1": "Cet environnement exécute une ancienne version d’Orbicient Code. Mettez-le à jour pour planifier une tâche ponctuelle, ou choisissez une autre planification.",
   "99799e968e7056d2": "Le chemin du checkout est requis",
   "cab08d42617e77cc": "Saisissez le chemin du checkout où exécuter la tâche.",
   "e9cb2528597b7ea5": "Impossible d’enregistrer la tâche planifiée",
@@ -17831,7 +17831,7 @@
   "2d192f49e02b8859": "Accès",
   "17c269657b2c23a1": "Raccourci",
   "1815b62081d354ef": "Installer l’extension",
-  "5a55945f41222189": "L’extension GNOME de Orbicient Code vous permet de capturer d’autres fenêtres et de les ajouter à votre brouillon. Déconnectez-vous une fois après l’installation.",
+  "5a55945f41222189": "L’extension GNOME d’Orbicient Code vous permet de capturer d’autres fenêtres et de les ajouter à votre brouillon. Déconnectez-vous une fois après l’installation.",
   "08a52827eb121ee5": "Extension installée",
   "82803d4b15897dd5": "Enregistrez votre travail, puis déconnectez-vous et reconnectez-vous. Votre configuration vous attendra ici.",
   "7fa9827113b721e0": "Mettre à jour l’extension",
@@ -17854,7 +17854,7 @@
   "0cc7fef8947a1735": "Essayez de réinstaller l’assistant de capture, puis vérifiez à nouveau.",
   "09b4a36d585552d2": "Mettre à jour l’assistant de capture",
   "b360e6afc4560223": "Autoriser les captures",
-  "1a40b41d10454c48": "L’assistant de capture de Orbicient Code vous permet de capturer d’autres apps et de revenir à votre brouillon. Il est inclus avec Orbicient Code.",
+  "1a40b41d10454c48": "L’assistant de capture d’Orbicient Code vous permet de capturer d’autres apps et de revenir à votre brouillon. Il est inclus avec Orbicient Code.",
   "1c17416799e52ded": "Choisir une fenêtre à chaque fois",
   "83c414f0c86928ae": "Votre bureau ne prend pas en charge la capture automatique. Vous choisirez plutôt la fenêtre à capturer.",
   "f23678ed61f02362": "Votre bureau peut demander une autorisation lors de votre première capture.",
@@ -19165,7 +19165,7 @@
   "ef28651b439c7ef2": "Enregistré sur cet appareil. Sélectionnez Tous les projets pour le modifier.",
   "4bec371d2bc40155": "Varie selon les environnements sélectionnés",
   "3e5dfaef8d5cc08a": "Remplacé pour ce projet",
-  "dc536901ba34f218": "Hérité du orbicient.json du dépôt",
+  "dc536901ba34f218": "Hérité de l’orbicient.json du dépôt",
   "c4477849dc0359c1": "Hérité de l’environnement",
   "84fa83b8efce4497": ["Hérité de ", ["environment"]],
   "c57cf74f4032f4ac": "Défini sur l’environnement",
