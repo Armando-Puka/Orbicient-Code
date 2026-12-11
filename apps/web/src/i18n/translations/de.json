@@ -6076,6 +6076,8 @@
   "571ffaa4bc0b1432": "Neuer Thread ohne Projekt",
   "f6386ab1adfc0f0a": "Im aktuellen Thread suchen",
   "0a11016604287688": "Auf der Seite im Browser suchen",
+  "1e4799a24780496c": "Prompt-Link kopieren",
+  "e7c030ee935e6eff": "Prompt-Link mit Repo und Modell kopieren",
   "39314babd17a059d": "PR-Link kopieren",
   "646a8bc95b317f8c": "Thread kopieren",
   "a9d175e987c826db": "Pull Request mit Thread verknüpfen",
@@ -12149,6 +12151,7 @@
   "904fe8fd1930af4f": "Erneut öffnen",
   "7e9bfc5116140d9e": "Ohne Projekt verwenden",
   "27642c7640321f3b": "Der verlinkte Prompt konnte nicht geöffnet werden",
+  "261991dd979b4b5a": "Der Prompt-Link konnte nicht kopiert werden",
   "c677c4eeee78cf78": "Dieser Prompt enthielt versteckte Zeichen und ist möglicherweise bösartig",
   "69ece49dd9a80d0f": [
     [

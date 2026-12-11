@@ -5919,6 +5919,8 @@
   "571ffaa4bc0b1432": "New thread without a project",
   "f6386ab1adfc0f0a": "Find in current thread",
   "0a11016604287688": "Find on page in browser",
+  "1e4799a24780496c": "Copy prompt link",
+  "e7c030ee935e6eff": "Copy prompt link with repo and model",
   "39314babd17a059d": "Copy PR link",
   "646a8bc95b317f8c": "Copy thread",
   "a9d175e987c826db": "Link pull request to thread",
@@ -11875,6 +11877,7 @@
   "904fe8fd1930af4f": "Open it again",
   "7e9bfc5116140d9e": "Use without project",
   "27642c7640321f3b": "Could not open the linked prompt",
+  "261991dd979b4b5a": "Could not copy the prompt link",
   "c677c4eeee78cf78": "This prompt had hidden characters, it may be malicious",
   "69ece49dd9a80d0f": [
     [

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  buildNewThreadLink,
+  isAppNewThreadLink,
   parseNewThreadLink,
   parseThreadLinkPrompt,
   promptLinkAppPath,
@@ -100,6 +102,27 @@ describe("thread links", () => {
     });
     expect(parseThreadLinkPrompt("?panel=diff")).toEqual({ ok: true, value: null });
     expect(withoutPromptLinkParams("?prompt=x&panel=diff")).toBe("?panel=diff");
+  });
+});
+
+describe("link round trips", () => {
+  it("builds an orbicient://new link that parses back to the same prompt", () => {
+    const link = buildNewThreadLink({
+      prompt: "Swear count & rating?",
+      repository: { owner: "pingdotgg", name: "t3code" },
+      provider: "claudeAgent",
+      model: "opus",
+    });
+    expect(link).toBe(
+      "orbicient://new?prompt=Swear+count+%26+rating%3F&repo=pingdotgg%2Ft3code&provider=claudeAgent&model=opus",
+    );
+    expect(isAppNewThreadLink(link)).toBe(true);
+    const path = promptLinkAppPath(link);
+    expect(path).toBe(`/new${new URL(link).search}`);
+    const parsed = parseNewThreadLink(new URL(link).search);
+    expect(parsed.ok && parsed.value.kind === "new" && parsed.value.prompt.text).toBe(
+      "Swear count & rating?",
+    );
   });
 });
 

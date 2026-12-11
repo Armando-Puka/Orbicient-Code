@@ -6054,6 +6054,8 @@
   "571ffaa4bc0b1432": "Nouveau fil sans projet",
   "f6386ab1adfc0f0a": "Rechercher dans le fil actuel",
   "0a11016604287688": "Rechercher dans la page du navigateur",
+  "1e4799a24780496c": "Copier le lien du prompt",
+  "e7c030ee935e6eff": "Copier le lien du prompt avec le dépôt et le modèle",
   "39314babd17a059d": "Copier le lien de la PR",
   "646a8bc95b317f8c": "Copier le fil",
   "a9d175e987c826db": "Associer une pull request au fil",
@@ -12101,6 +12103,7 @@
   "904fe8fd1930af4f": "L’ouvrir à nouveau",
   "7e9bfc5116140d9e": "Utiliser sans projet",
   "27642c7640321f3b": "Impossible d’ouvrir le prompt lié",
+  "261991dd979b4b5a": "Impossible de copier le lien du prompt",
   "c677c4eeee78cf78": "Ce prompt contenait des caractères cachés, il est peut-être malveillant",
   "69ece49dd9a80d0f": [
     [

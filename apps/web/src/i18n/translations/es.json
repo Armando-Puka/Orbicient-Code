@@ -6026,6 +6026,8 @@
   "571ffaa4bc0b1432": "Nuevo hilo sin proyecto",
   "f6386ab1adfc0f0a": "Buscar en el hilo actual",
   "0a11016604287688": "Buscar en la página del navegador",
+  "1e4799a24780496c": "Copiar enlace del prompt",
+  "e7c030ee935e6eff": "Copiar enlace del prompt con repositorio y modelo",
   "39314babd17a059d": "Copiar enlace de la PR",
   "646a8bc95b317f8c": "Copiar hilo",
   "a9d175e987c826db": "Vincular una pull request al hilo",
@@ -12041,6 +12043,7 @@
   "904fe8fd1930af4f": "Volver a abrirlo",
   "7e9bfc5116140d9e": "Usar sin proyecto",
   "27642c7640321f3b": "No se pudo abrir el prompt enlazado",
+  "261991dd979b4b5a": "No se pudo copiar el enlace del prompt",
   "c677c4eeee78cf78": "Este prompt tenía caracteres ocultos; puede ser malicioso",
   "69ece49dd9a80d0f": [
     [

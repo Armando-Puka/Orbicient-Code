@@ -6729,6 +6729,8 @@
   "571ffaa4bc0b1432": "Nowy wątek bez projektu",
   "f6386ab1adfc0f0a": "Znajdź w bieżącym wątku",
   "0a11016604287688": "Znajdź na stronie w przeglądarce",
+  "1e4799a24780496c": "Skopiuj link do promptu",
+  "e7c030ee935e6eff": "Skopiuj link do promptu z repo i modelem",
   "39314babd17a059d": "Skopiuj link do PR",
   "646a8bc95b317f8c": "Skopiuj wątek",
   "a9d175e987c826db": "Powiąż pull request z wątkiem",
@@ -13089,6 +13091,7 @@
   "904fe8fd1930af4f": "Otwórz ponownie",
   "7e9bfc5116140d9e": "Użyj bez projektu",
   "27642c7640321f3b": "Nie udało się otworzyć podlinkowanego promptu",
+  "261991dd979b4b5a": "Nie udało się skopiować linku do promptu",
   "c677c4eeee78cf78": "Ten prompt zawierał ukryte znaki, może być złośliwy",
   "69ece49dd9a80d0f": [
     [

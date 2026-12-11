@@ -75,7 +75,7 @@ function repositoryOf(owner: string, name: string): PromptLinkRepository | null 
   return { owner, name: trimmedName };
 }
 
-function parsePromptLinkRepository(value: string): PromptLinkRepository | null {
+export function parsePromptLinkRepository(value: string): PromptLinkRepository | null {
   const trimmed = value.trim();
   const url = /^https?:\/\/(?:www\.)?github\.com\/([^/?#]+)\/([^/?#]+)\/?(?:[?#].*)?$/i.exec(
     trimmed,
@@ -190,8 +190,28 @@ export function withoutPromptLinkParams(search: string): string {
   return rest ? `?${rest}` : "";
 }
 
+const NEW_THREAD_LINK_BASE = "orbicient://new";
+
+/** A link that opens a new thread with this prompt in the app, on any machine that has it. */
+export function buildNewThreadLink(input: {
+  readonly prompt: string;
+  readonly repository?: PromptLinkRepository | null;
+  readonly provider?: string | null;
+  readonly model?: string | null;
+}): string {
+  const url = new URL(NEW_THREAD_LINK_BASE);
+  url.searchParams.set("prompt", input.prompt);
+  if (input.repository) {
+    url.searchParams.set("repo", `${input.repository.owner}/${input.repository.name}`);
+  }
+  if (input.provider) url.searchParams.set("provider", input.provider);
+  if (input.provider && input.model) url.searchParams.set("model", input.model);
+  return url.toString();
+}
+
 /** A new-thread link in the app's own scheme; chat keeps its address. */
-export const isAppNewThreadLink = (value: string): boolean => value.startsWith("orbicient://new?");
+export const isAppNewThreadLink = (value: string): boolean =>
+  value.startsWith(`${NEW_THREAD_LINK_BASE}?`);
 
 const APP_SCHEME = /^orbicient(?:-[a-z]+)?:$/;
 const THREAD_PATH = /^\/([^/]+)\/([^/]+)\/?$/;

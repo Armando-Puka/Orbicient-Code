@@ -5978,6 +5978,8 @@
   "571ffaa4bc0b1432": "Ny tråd utan projekt",
   "f6386ab1adfc0f0a": "Sök i aktuell tråd",
   "0a11016604287688": "Sök på sidan i webbläsaren",
+  "1e4799a24780496c": "Kopiera promptlänk",
+  "e7c030ee935e6eff": "Kopiera promptlänk med repo och modell",
   "39314babd17a059d": "Kopiera PR-länk",
   "646a8bc95b317f8c": "Kopiera tråd",
   "a9d175e987c826db": "Länka pull request till tråd",
@@ -12008,6 +12010,7 @@
   "904fe8fd1930af4f": "Öppna den igen",
   "7e9bfc5116140d9e": "Använd utan projekt",
   "27642c7640321f3b": "Kunde inte öppna den länkade prompten",
+  "261991dd979b4b5a": "Kunde inte kopiera promptlänken",
   "c677c4eeee78cf78": "Den här prompten hade dolda tecken och kan vara skadlig",
   "69ece49dd9a80d0f": [
     [
