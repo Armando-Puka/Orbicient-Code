@@ -1,8 +1,9 @@
 # Security policy
 
-Report security vulnerabilities affecting T3 Code or T3 Tools-operated infrastructure to
-[security@t3.codes](mailto:security@t3.codes). Please do not disclose them publicly until we have had
-a reasonable opportunity to investigate and remediate them.
+Report security vulnerabilities affecting Orbicient Code privately through GitHub's private
+vulnerability reporting: on this repository's **Security** tab, choose **Report a vulnerability**.
+Please do not disclose them publicly until there has been a reasonable opportunity to investigate
+and fix them.
 
-See the [full security policy](https://t3.codes/security-policy) for reporting details, scope,
-and safe harbor terms for good-faith research.
+[SECURITY.md](../SECURITY.md) describes the security model: who is trusted with what, which
+boundaries a real finding crosses, and what is intended.
