@@ -6,7 +6,7 @@ import {
   WINDOWS_POLICY_VALUES,
 } from "@orbicient/shared/managedPolicyFile";
 
-import { macosProfile, windowsAdmx } from "./policyTemplates.ts";
+import { macosProfile, windowsAdml, windowsAdmx } from "./policyTemplates.ts";
 
 it("gives every registry value the Windows reader accepts a Group Policy control", () => {
   const admx = windowsAdmx();
@@ -74,4 +74,5 @@ it("names Orbicient's policy namespace and payloads in the templates", () => {
   assert.include(profile.profile, "<string>com.orbicient.code.policy</string>");
   assert.include(profile.profile, "<string>com.orbicient.code.policy.payload-uuid</string>");
   assert.notMatch(profile.profile, /t3tools/);
+  assert.notMatch(windowsAdml(), /\bt3 policy\b/);
 });
