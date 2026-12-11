@@ -703,13 +703,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /^\s*\/\/ Shared opencode\.db locks are transient/,
     reason: "a comment about OpenCode's own lock errors",
   },
-  {
-    path: "apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts",
-    category: "t3-fetch",
-    pattern: /"https:\/\/suspense-vps\.hel1\.t3\.sh\/",$/,
-    reason:
-      "a made-up environment address shown only in screenshot builds (EXPO_PUBLIC_SHOWCASE=1); nothing connects to it",
-  },
   ...[
     "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditor.podspec",
     "apps/mobile/modules/t3-highlights/T3HighlightsNative.podspec",
