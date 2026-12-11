@@ -3309,6 +3309,16 @@ describe("CursorAdapterV2", () => {
     );
   });
 
+  it("names each Grok Build agent after Orbicient Code and its thread", () => {
+    const options = makeCursorAgentOptions({
+      modelSelection: { instanceId: ProviderInstanceId.make("cursor"), model: "composer-2.5" },
+      runtimePolicy: { runtimeMode: "full-access", interactionMode: "default", cwd: "/workspace" },
+      threadId: ThreadId.make("cursor-agent-name"),
+      platform: "linux",
+    });
+    assert.equal(options.name, "Orbicient Code cursor-agent-name");
+  });
+
   it("loads project settings only when runtime policy permits unrestricted execution", () => {
     const input = {
       modelSelection: { instanceId: ProviderInstanceId.make("cursor"), model: "composer-2.5" },
