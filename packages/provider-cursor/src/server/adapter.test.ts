@@ -1105,6 +1105,7 @@ describe("CursorAdapterV2", () => {
       let runOrdinal = 4;
       let lastProviderTurn: OrchestrationV2ProviderTurn | undefined;
       let notices = 0;
+      let noticeTexts: Array<string> = [];
       const send = Effect.fnUntraced(function* (
         compact = false,
         nativeThreadHasTurns?: boolean,
@@ -1147,9 +1148,12 @@ describe("CursorAdapterV2", () => {
         const providerTurn = events.findLast((event) => event.type === "provider_turn.updated");
         if (providerTurn?.type === "provider_turn.updated")
           lastProviderTurn = providerTurn.providerTurn;
-        notices = events.filter(
-          (event) => event.type === "turn_item.updated" && event.turnItem.type === "system_notice",
-        ).length;
+        noticeTexts = events.flatMap((event) =>
+          event.type === "turn_item.updated" && event.turnItem.type === "system_notice"
+            ? [event.turnItem.message]
+            : [],
+        );
+        notices = noticeTexts.length;
         const sent = sentMessages.at(-1)!;
         return {
           orchestration: sent.includes("## Orbicient Code orchestration"),
@@ -1304,6 +1308,7 @@ describe("CursorAdapterV2", () => {
       assert.isUndefined(sentServers.at(-1));
       assert.property(sentServers.at(-2), "orbicient");
       assert.equal(notices, 1);
+      assert.include(noticeTexts[0], "A Grok Build team admin can allow the orbicient server.");
       assert.deepEqual(yield* send(), told(false, false, false));
       assert.isUndefined(sentServers.at(-1));
       assert.equal(notices, 0, "later turns skip the blocked server without another notice");
