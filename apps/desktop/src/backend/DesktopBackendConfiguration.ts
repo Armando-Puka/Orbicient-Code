@@ -107,7 +107,7 @@ const mergeWslEnv = (
 };
 
 function resourceMonitorBinaryName(platform: NodeJS.Platform): string {
-  return platform === "win32" ? "t3-resource-monitor.exe" : "t3-resource-monitor";
+  return platform === "win32" ? "orbicient-resource-monitor.exe" : "orbicient-resource-monitor";
 }
 
 const resolveResourceMonitorPath = Effect.fn(
