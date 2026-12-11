@@ -1,3 +1,6 @@
+// @effect-diagnostics nodeBuiltinImport:off - Reads the dev scripts to check the schemes they open.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 
 // Keep config parsing independent of local env files and build credentials.
@@ -37,3 +40,25 @@ it.each([
     expect(config.slug).toBe("orbicient-code");
   },
 );
+
+it("starts and opens the dev client with Orbicient's schemes in every phone dev script", () => {
+  const repo = NodePath.join(import.meta.dirname, "../..");
+  const files = [
+    "apps/mobile/package.json",
+    "scripts/mobile-behavior/device.ts",
+    "scripts/mobile-e2e.ts",
+    "scripts/mobile-showcase.ts",
+    "scripts/mobile-native-client.ts",
+    "scripts/scenarios/start-app.ts",
+    "scripts/scenarios/t3-mobile.ts",
+    ".agents/skills/test-t3-mobile/scripts/pair-client.sh",
+  ];
+  const offenders = files.flatMap((file) =>
+    [
+      ...NodeFS.readFileSync(NodePath.join(repo, file), "utf8").matchAll(
+        /(?:--scheme\s+|["'`])t3code(?:-dev|-preview)?(?:["'`\s]|:\/\/)/g,
+      ),
+    ].map((match) => `${file}: ${match[0]}`),
+  );
+  expect(offenders).toEqual([]);
+});

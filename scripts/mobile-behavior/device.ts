@@ -31,7 +31,7 @@ export class DeviceError extends Schema.TaggedError<DeviceError>()("DeviceError"
 }) {}
 
 export const APP_ID = "com.orbicient.code.dev";
-export const SCHEME = "t3code-dev";
+export const SCHEME = "orbicient-dev";
 
 export interface ProbeState {
   readonly route: {
