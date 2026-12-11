@@ -98,6 +98,17 @@ describe("turnFoldReplies", () => {
       ).toEqual(["answer"]);
     });
 
+    it("keeps the answer when an old thread's housekeeping used T3's tool names", () => {
+      for (const toolName of [
+        "mcp__t3-code__t3_background_wait",
+        "mcp__t3-code__t3_thread_organize",
+        "mcp__t3-code__t3_preview_close",
+        "mcp__orbicient__orbicient_background_wait",
+      ]) {
+        expect(retained(answer, { kind: "work", toolName }), toolName).toEqual(["answer"]);
+      }
+    });
+
     it("leaves the answer folded when the sign-off is not what hid it", () => {
       const cases: Record<string, TurnFoldReplyEntry[]> = {
         "real work ran in between": [answer, { kind: "work" }],
