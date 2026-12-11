@@ -704,6 +704,26 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /^\s*s\.(homepage|author)\s*= /,
     reason: "the homepage and author fields of a local CocoaPods spec; nothing fetches them",
   })),
+  // The phone cannot be built here, so its native modules keep their folder, module, package and
+  // generated names until the first phone build can prove a rename (D82).
+  ...[
+    "t3-composer-editor",
+    "t3-highlights",
+    "t3-native-controls",
+    "t3-preview-tunnel",
+    "t3-review-diff",
+    "t3-source-text",
+    "t3-subscription-widget",
+    "t3-terminal",
+    "t3-voice-transcription",
+    "t3-web-socket",
+    "t3-widget-expiry",
+  ].map((folder) => ({
+    path: `apps/mobile/modules/${folder}/`,
+    category: "t3-name" as const,
+    pattern: /t3/i,
+    reason: "renamed at the first phone build (F11)",
+  })),
   {
     path: "apps/mobile/src/features/pull-requests/botBadgeImages.ts",
     category: "telemetry",
