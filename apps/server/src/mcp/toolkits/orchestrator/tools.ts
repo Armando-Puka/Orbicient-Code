@@ -263,7 +263,7 @@ const ThreadReadTool = Tool.make("orbicient_thread_read", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Read a Orbicient thread")
+  .annotate(Tool.Title, "Read an Orbicient thread")
   .annotate(Tool.Strict, true)
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
@@ -295,7 +295,7 @@ const ThreadSendTool = Tool.make("orbicient_thread_send", {
   failureMode: "return",
   dependencies: sendDependencies,
 })
-  .annotate(Tool.Title, "Send to a Orbicient thread")
+  .annotate(Tool.Title, "Send to an Orbicient thread")
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, true);
 
@@ -308,7 +308,7 @@ const ThreadWaitTool = Tool.make("orbicient_thread_wait", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Wait for a Orbicient thread")
+  .annotate(Tool.Title, "Wait for an Orbicient thread")
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true);
@@ -322,7 +322,7 @@ const ThreadInterruptTool = Tool.make("orbicient_thread_interrupt", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Interrupt a Orbicient thread")
+  .annotate(Tool.Title, "Interrupt an Orbicient thread")
   .annotate(Tool.Destructive, true);
 
 const ThreadHandoffTool = Tool.make("orbicient_thread_handoff", {

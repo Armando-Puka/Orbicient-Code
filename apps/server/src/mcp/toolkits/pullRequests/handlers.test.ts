@@ -49,7 +49,11 @@ import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as McpToolAccessTestkit from "../../McpToolAccess.testkit.ts";
 import { listThreadPullRequests } from "./handlers.ts";
 import * as PullRequestsHandlers from "./handlers.ts";
-import { CHILD_PULL_REQUEST_REPORT_NEXT, PullRequestsToolkit } from "./tools.ts";
+import {
+  CHILD_PULL_REQUEST_REPORT_NEXT,
+  PullRequestThreadRequiredError,
+  PullRequestsToolkit,
+} from "./tools.ts";
 
 const PROJECT_ID = ProjectId.make("project-1");
 const THREAD_ID = ThreadId.make("thread-1");
@@ -2485,5 +2489,11 @@ describe("source control tools", () => {
         .pipe(Effect.flip);
       expect(unknown.message).toContain("No reviewer named nobody");
     }),
+  );
+});
+
+it("tells an agent outside an Orbicient thread to pass threadId", () => {
+  expect(new PullRequestThreadRequiredError().message).toBe(
+    "Pass threadId: this MCP client is not running inside an Orbicient thread.",
   );
 });
