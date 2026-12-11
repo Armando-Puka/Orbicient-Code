@@ -184,4 +184,28 @@ describe("storage key names in the source", () => {
 
     expect(offenders).toEqual([]);
   });
+
+  it("leaves no T3-named storage key in the real-app scenarios and their fixtures", () => {
+    const offenders: Array<string> = [];
+    const walk = (directory: string) => {
+      for (const entry of NodeFS.readdirSync(directory, { withFileTypes: true })) {
+        const full = NodePath.join(directory, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+          continue;
+        }
+        if (!/\.(?:ts|js)$/.test(entry.name)) continue;
+        const text = NodeFS.readFileSync(full, "utf8");
+        for (const match of text.matchAll(/["'](t3code[:.]|t3[:.](?=[A-Za-z]))(\S*)/g)) {
+          if (/^json\b/.test(match[2] ?? "")) continue;
+          offenders.push(`${NodePath.relative(process.cwd(), full)}: ${match[0]}`);
+        }
+      }
+    };
+    for (const root of ["scripts/scenarios", "scripts/fixtures"]) {
+      walk(NodePath.join(import.meta.dirname, "../../..", root));
+    }
+
+    expect(offenders).toEqual([]);
+  });
 });

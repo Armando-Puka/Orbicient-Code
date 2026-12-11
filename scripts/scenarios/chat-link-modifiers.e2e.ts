@@ -12,7 +12,7 @@ test(
     // The setting's control is desktop-only, so seed the stored web preference.
     await browser.addInitScript(() => {
       localStorage.setItem(
-        "t3code:client-settings:v1",
+        "orbicient:client-settings:v1",
         JSON.stringify({ browserLinkTarget: "app" }),
       );
     });
