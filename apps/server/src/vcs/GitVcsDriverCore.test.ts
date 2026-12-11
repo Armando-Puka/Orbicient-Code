@@ -2258,6 +2258,26 @@ describe("pullCurrentBranch", () => {
       }).pipe(Effect.provide(layerTest)),
   );
 
+  it.effect("keeps the commit a rewritten head resets away at refs/orbicient/pre-refresh", () =>
+    Effect.gen(function* () {
+      const { cwd, initialBranch, remoteHead } = yield* cloneBehindRemote;
+      yield* git(cwd, ["fetch", "origin"]);
+      yield* git(cwd, ["commit", "--allow-empty", "-m", "reset away"]);
+      const resetAway = yield* git(cwd, ["rev-parse", "HEAD"]);
+      const driver = yield* GitVcsDriver.GitVcsDriver;
+
+      const refreshed = yield* driver.refreshCheckedOutBranch({
+        cwd,
+        branch: initialBranch,
+        targetCommit: remoteHead,
+        resetWhenHeadCommit: resetAway,
+      });
+
+      assert.isTrue(refreshed.moved);
+      assert.equal(yield* git(cwd, ["rev-parse", "refs/orbicient/pre-refresh"]), resetAway);
+    }).pipe(Effect.provide(layerTest)),
+  );
+
   it.effect("reports another branch already at the target commit as off target", () =>
     Effect.gen(function* () {
       const { cwd, initialBranch, remoteHead } = yield* cloneBehindRemote;

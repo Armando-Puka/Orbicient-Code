@@ -818,6 +818,22 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /^\s*"64c54bc5fecc68d1": /,
     reason: "the translated description of what a Claude home holds",
   })),
+  // D81: ref names are rebuilt from this prefix, so a new one would cut old threads off.
+  ...[
+    "apps/server/src/orchestration-v2/CheckpointService.ts",
+    "apps/server/integration/TransferBudgetV2Fixture.integration.ts",
+  ].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /refs\/t3\/orchestration-v2\/checkpoints/,
+    reason: "the checkpoint ref prefix, kept so old threads still find their checkpoints (D81)",
+  })),
+  {
+    path: "apps/server/src/storageCleanup.ts",
+    category: "t3-name",
+    pattern: /refs\/t3\//,
+    reason: "ref prefixes older builds wrote in users' repos, still pruned and still skipped",
+  },
 ];
 
 const SKIPPED_FOLDERS = [".repos/"];

@@ -1529,6 +1529,38 @@ it.live("keeps unpushed submodule history after checkout and deinitialization", 
   ),
 );
 
+// Snapshots and fetched bases are not work a user could lose; a commit a refresh reset away is.
+it.live("counts a pre-refresh commit, not checkpoint or review-guide refs, as unpushed", () =>
+  runCleanupTest(
+    Effect.gen(function* () {
+      const { service, worktree, submodule, command } = yield* submoduleCleanupFixture();
+      const outcome = Effect.map(
+        service.runNow,
+        (report) => report.entries.find((entry) => entry.path === worktree)?.outcome,
+      );
+      const snapshot = (yield* command(submodule, [
+        "commit-tree",
+        "HEAD^{tree}",
+        "-p",
+        "HEAD",
+        "-m",
+        "snapshot",
+      ])).stdout.trim();
+      yield* command(submodule, ["update-ref", "refs/orbicient/pre-refresh", snapshot]);
+      expect(yield* outcome).toBe("kept");
+      yield* command(submodule, ["update-ref", "-d", "refs/orbicient/pre-refresh"]);
+      for (const ref of [
+        "refs/t3/orchestration-v2/checkpoints/test/ordinal/1",
+        "refs/t3/review-guide/run/base",
+        "refs/orbicient/review-guide/run/base",
+      ]) {
+        yield* command(submodule, ["update-ref", ref, snapshot]);
+      }
+      expect(yield* outcome).toBe("removed");
+    }),
+  ),
+);
+
 it.live("keeps submodules when stored repository metadata is malformed", () =>
   runCleanupTest(
     Effect.gen(function* () {

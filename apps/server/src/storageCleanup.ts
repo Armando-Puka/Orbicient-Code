@@ -1048,8 +1048,10 @@ const make = Effect.gen(function* () {
             "rev-list",
             "--max-count=1",
             "HEAD",
-            // Checkpoint refs hold workspace snapshots, not commits a user could lose.
+            // Checkpoint snapshots and fetched review bases are not commits a user could lose;
+            // refs/t3/ also holds older builds' review bases. A pre-refresh commit still counts.
             "--exclude=refs/t3/*",
+            "--exclude=refs/orbicient/review-guide/*",
             "--all",
             "--reflog",
             "--not",

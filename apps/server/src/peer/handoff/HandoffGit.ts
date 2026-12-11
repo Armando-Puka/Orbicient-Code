@@ -143,7 +143,8 @@ const IDENTITY = {
   GIT_COMMITTER_EMAIL: "t3code@users.noreply.github.com",
 };
 
-const handoffRef = (handoffId: string, name: string) => `refs/t3code/handoff/${handoffId}/${name}`;
+const handoffRef = (handoffId: string, name: string) =>
+  `refs/orbicient/handoff/${handoffId}/${name}`;
 
 /**
  * The checkout holds what another machine sent, and a repository can keep its hooks in the
