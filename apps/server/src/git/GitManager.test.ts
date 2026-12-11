@@ -3294,6 +3294,9 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       yield* runGit(repoDir, ["branch", "--track", "t3code/new-thread", "origin/main"]);
       yield* runGit(repoDir, ["branch", "--track", "feature/published", "origin/main"]);
       yield* runGit(repoDir, ["branch", "--track", "orbicient/pr-300/main", "origin/main"]);
+      yield* runGit(repoDir, ["branch", "--track", "orbicient-pr-300-main", "origin/main"]);
+      // A thread branch under the default prefix whose title starts with "PR 42".
+      yield* runGit(repoDir, ["branch", "--track", "orbicient/pr-42-fix-login", "origin/main"]);
       // Older builds named pull request branches t3code/pr-<n>/….
       yield* runGit(repoDir, ["branch", "--track", "t3code/pr-300/main", "origin/main"]);
       yield* runGit(repoDir, ["branch", "--track", "feature/fork-merged", "origin/main"]);
@@ -3383,13 +3386,23 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       expect(unpublished).toBeNull();
       expect(listedSelectors(calls)).toEqual([]);
 
+      const threadNamedLikePullRequest = yield* manager.branchPullRequest({
+        cwd: repoDir,
+        branch: "orbicient/pr-42-fix-login",
+      });
+      expect(threadNamedLikePullRequest).toBeNull();
+
       const published = yield* manager.branchPullRequest({
         cwd: repoDir,
         branch: "feature/published",
       });
       expect(published?.number).toBe(224);
 
-      for (const branch of ["orbicient/pr-300/main", "t3code/pr-300/main"]) {
+      for (const branch of [
+        "orbicient/pr-300/main",
+        "orbicient-pr-300-main",
+        "t3code/pr-300/main",
+      ]) {
         const pullRequestWorktree = yield* manager.branchPullRequest({ cwd: repoDir, branch });
         expect(pullRequestWorktree?.number, branch).toBe(300);
       }
