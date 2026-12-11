@@ -220,7 +220,7 @@ const startSeededApp = Effect.fn("clientMetrics.startSeededApp")(function* (
   const forge = yield* serveFakeGitHub({ detail: pullRequestDetail() });
   const project = path.join(home, "project");
   const git = (args: ReadonlyArray<string>) => run("git", args, { cwd: project });
-  const author = ["-c", "user.email=bench@t3.codes", "-c", "user.name=bench"];
+  const author = ["-c", "user.email=bench@example.com", "-c", "user.name=bench"];
   yield* fs.makeDirectory(path.join(project, "src"), { recursive: true });
   yield* fs.writeFileString(path.join(project, "README.md"), "# bench\n");
   for (let index = 0; index < DIFF_FILES; index++) {
@@ -1563,7 +1563,7 @@ const workRoot = Effect.gen(function* () {
   const environment = yield* HostProcess.Environment;
   const home = environment.HOME ?? environment.USERPROFILE;
   if (home === undefined) return yield* new MetricsError({ message: "HOME is not set" });
-  const root = path.join(home, ".cache", "t3-client-metrics");
+  const root = path.join(home, ".cache", "orbicient-client-metrics");
   yield* fs.makeDirectory(root, { recursive: true });
   return root;
 });

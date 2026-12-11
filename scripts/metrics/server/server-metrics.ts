@@ -663,7 +663,7 @@ const seedBaseDir = Effect.fn("serverMetrics.seedBaseDir")(function* (
       pathRewrites(prefix, path.join(gone, `root-${index}`)).map(([from, to], spelling) => ({
         from,
         to,
-        marker: `«t3-bench-gone-${index}-${spelling}»`,
+        marker: `«orbicient-bench-gone-${index}-${spelling}»`,
       })),
     );
     for (const { table, column } of columns) {
@@ -787,7 +787,7 @@ const startServer = Effect.fn("serverMetrics.startServer")(function* (
     // Loose refs on purpose: the soak writes them as files, which a reftable store would ignore.
     ["-c", "init.defaultRefFormat=files", "init", "-q", "-b", "main"],
     ["add", "."],
-    ["-c", "user.email=bench@t3.codes", "-c", "user.name=bench", "commit", "-qm", "init"],
+    ["-c", "user.email=bench@example.com", "-c", "user.name=bench", "commit", "-qm", "init"],
   ]) {
     yield* run("git", args, { cwd: project });
   }
