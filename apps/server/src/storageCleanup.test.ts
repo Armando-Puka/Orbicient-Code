@@ -2705,8 +2705,9 @@ describe("orphan worktree reports", () => {
   );
 
   it.live.each([
-    { home: "an installed", worktreeHome: false, customFolderOutcome: "removed" },
-    { home: "a git worktree's dev", worktreeHome: true, customFolderOutcome: "kept" },
+    { home: "an installed", worktreeHome: undefined, customFolderOutcome: "removed" },
+    { home: "a git worktree's dev", worktreeHome: ".orbicient-dev", customFolderOutcome: "kept" },
+    { home: "an older git worktree's .t3 dev", worktreeHome: ".t3", customFolderOutcome: "kept" },
   ] as const)(
     "on $home home, a custom worktrees folder ends $customFolderOutcome",
     ({ worktreeHome, customFolderOutcome }) =>
@@ -2716,7 +2717,7 @@ describe("orphan worktree reports", () => {
           const config = yield* ServerConfig.ServerConfig;
           const checkout = yield* fs.makeTempDirectoryScoped({ prefix: "cleanup-dev-checkout-" });
           yield* fs.writeFileString(`${checkout}/.git`, "gitdir: /repo/.git/worktrees/dev\n");
-          const baseDir = worktreeHome ? `${checkout}/.t3` : config.baseDir;
+          const baseDir = worktreeHome ? `${checkout}/${worktreeHome}` : config.baseDir;
           const fixture = yield* cleanupFixture().pipe(
             Effect.provideService(ServerConfig.ServerConfig, {
               ...config,

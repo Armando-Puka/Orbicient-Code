@@ -21,9 +21,9 @@
     "storage": "32gb"
   },
   "containerEnv": {
-    // Keep all runtime state inside the (gitignored) workspace .t3, matching
+    // Keep all runtime state inside the (gitignored) workspace .orbicient-dev, matching
     // the worktree default. An explicit --home-dir still wins.
-    "ORBICIENT_HOME": "${containerWorkspaceFolder}/.t3"
+    "ORBICIENT_HOME": "${containerWorkspaceFolder}/.orbicient-dev"
   },
   "mounts": [
     // vp keeps the pnpm content-addressable store and metadata cache under
@@ -61,6 +61,7 @@
         // burns CPU and file handles.
         "files.watcherExclude": {
           "**/.repos/**": true,
+          "**/.orbicient-dev/**": true,
           "**/.t3/**": true
         },
         "search.exclude": {

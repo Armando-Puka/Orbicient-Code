@@ -464,6 +464,28 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "Cursor's own SDK reading its own saved login, quoted inside this patch to it",
   },
   {
+    path: ".gitignore",
+    category: "t3-name",
+    pattern: /^\.t3$/,
+    reason: "worktrees made before the rename still hold a .t3 dev folder",
+  },
+  ...[
+    { path: "vite.config.ts", pattern: /^\s*"\*\*\/\.t3\/\*\*",$/ },
+    { path: ".devcontainer/devcontainer.json", pattern: /^\s*"\*\*\/\.t3\/\*\*": true$/ },
+  ].map((entry) => ({
+    ...entry,
+    category: "t3-name" as const,
+    reason:
+      "an old worktree's .t3 dev folder can hold whole checkouts; tests and editor watchers skip it",
+  })),
+  {
+    path: "packages/shared/src/devHome.ts",
+    category: "t3-name",
+    pattern:
+      /^\/\/ Worktrees made before the rename keep|^const LEGACY_WORKTREE_DEV_HOME = "\.t3";$/,
+    reason: "a worktree's old .t3 dev folder still counts as a dev home, so cleanup spares it",
+  },
+  {
     path: "patches/@cursor__sdk@1.5.4.patch",
     category: "t3-name",
     pattern: /./,

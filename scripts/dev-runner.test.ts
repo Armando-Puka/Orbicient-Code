@@ -882,11 +882,11 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             cwd: root,
             ambientHome: path.join(root, "ambient-home"),
           });
-          assert.equal(home, path.join(path.resolve(root), ".t3"));
+          assert.equal(home, path.join(path.resolve(root), ".orbicient-dev"));
         }).pipe(Effect.scoped),
       );
 
-      it.effect("prefers the worktree .t3 over an ambient ORBICIENT_HOME", () =>
+      it.effect("prefers the worktree .orbicient-dev over an ambient ORBICIENT_HOME", () =>
         Effect.gen(function* () {
           const path = yield* Path.Path;
           const root = yield* makeWorktree;
@@ -895,8 +895,26 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             cwd: root,
             ambientHome: path.join(root, "ambient-home"),
           });
-          assert.equal(home, path.join(path.resolve(root), ".t3"));
+          assert.equal(home, path.join(path.resolve(root), ".orbicient-dev"));
         }).pipe(Effect.scoped),
+      );
+
+      it.effect.each([undefined, ".orbicient", ".t3"])(
+        "inside a worktree defaults to a folder of its own, never the home folder's (ORBICIENT_HOME=~/%s)",
+        (ambientName) =>
+          Effect.gen(function* () {
+            const path = yield* Path.Path;
+            const root = path.resolve(yield* makeWorktree);
+            const homeDirectory = path.join(root, "home");
+            const home = yield* spawnedHome({
+              t3Home: undefined,
+              cwd: root,
+              ambientHome:
+                ambientName === undefined ? undefined : path.join(homeDirectory, ambientName),
+            });
+            assert.equal(path.dirname(home ?? ""), root);
+            assert.isFalse((home ?? "").startsWith(homeDirectory));
+          }).pipe(Effect.scoped),
       );
 
       it.effect("seeds a worktree database from ~/.orbicient only when it has none", () =>
@@ -935,11 +953,14 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
 
           assert.deepStrictEqual(yield* spawnedArgs(false), []);
           const [seedArgs] = yield* spawnedArgs(undefined);
-          assert.includeMembers([...(seedArgs ?? [])], ["--base-dir", path.join(root, ".t3")]);
+          assert.includeMembers(
+            [...(seedArgs ?? [])],
+            ["--base-dir", path.join(root, ".orbicient-dev")],
+          );
 
           // Either database means the worktree already has data.
           for (const name of ["state.sqlite", "statev2.sqlite"]) {
-            const file = path.join(root, ".t3", "userdata", name);
+            const file = path.join(root, ".orbicient-dev", "userdata", name);
             NodeFS.mkdirSync(path.dirname(file), { recursive: true });
             NodeFS.writeFileSync(file, "");
             assert.deepStrictEqual(yield* spawnedArgs(undefined), []);

@@ -6,7 +6,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as Effect from "effect/Effect";
 
-import { resolveGitWorktreePath, resolveWorktreeT3Home } from "./devHome.ts";
+import { isWorktreeDevHome, resolveGitWorktreePath, resolveWorktreeT3Home } from "./devHome.ts";
 
 const makeRepo = (
   kind:
@@ -72,12 +72,34 @@ describe("resolveGitWorktreePath", () => {
 });
 
 describe("resolveWorktreeT3Home", () => {
-  it.effect("answers with .t3 before the dev runner creates it", () =>
+  it.effect("answers with .orbicient-dev before the dev runner creates it", () =>
     Effect.gen(function* () {
       const { root, nested } = yield* makeRepo("worktree");
       const home = yield* resolveWorktreeT3Home(nested);
-      assert.equal(home, NodePath.join(NodePath.resolve(root), ".t3"));
+      assert.equal(home, NodePath.join(NodePath.resolve(root), ".orbicient-dev"));
       assert.isFalse(NodeFS.existsSync(home ?? ""));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+});
+
+describe("isWorktreeDevHome", () => {
+  it.effect(
+    "counts a worktree's dev home under its current and its old name, and nothing else",
+    () =>
+      Effect.gen(function* () {
+        const worktree = NodePath.resolve((yield* makeRepo("worktree")).root);
+        const checkout = NodePath.resolve((yield* makeRepo("checkout")).root);
+        for (const [baseDir, expected] of [
+          [NodePath.join(worktree, ".orbicient-dev"), true],
+          [NodePath.join(worktree, ".t3"), true],
+          [NodePath.join(worktree, ".orbicient-dev", "userdata"), false],
+          [NodePath.join(worktree, "other-home"), false],
+          [worktree, false],
+          [NodePath.join(checkout, ".orbicient-dev"), false],
+          [NodePath.join(checkout, ".t3"), false],
+        ] as const) {
+          assert.equal(yield* isWorktreeDevHome(baseDir), expected, baseDir);
+        }
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 });

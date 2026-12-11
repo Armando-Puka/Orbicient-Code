@@ -6,6 +6,7 @@ import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
 
 const TEST_EXCLUDE = [
   "**/.repos/**",
+  "**/.orbicient-dev/**",
   "**/.t3/**",
   "**/node_modules/**",
   "**/dist/**",

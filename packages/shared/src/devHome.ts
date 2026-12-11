@@ -1,9 +1,13 @@
-/** Worktrees use isolated .t3 state; ambient ORBICIENT_HOME could otherwise select the live userdata database. */
+/** Worktrees use isolated .orbicient-dev state; ambient ORBICIENT_HOME could otherwise select the live userdata database. */
 
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+
+const WORKTREE_DEV_HOME = ".orbicient-dev";
+// Worktrees made before the rename keep their dev state in `.t3`; it is still a dev home.
+const LEGACY_WORKTREE_DEV_HOME = ".t3";
 
 // Match worktrees/<name>; bare repos and GIT_COMMON_DIR need not use a directory named .git.
 const pointsAtLinkedWorktree = (gitFileContents: string, path: Path.Path): boolean => {
@@ -62,5 +66,20 @@ export const resolveWorktreeT3Home = Effect.fn("devHome.resolveWorktreeT3Home")(
     return undefined;
   }
   const path = yield* Path.Path;
-  return path.join(worktreePath, ".t3");
+  return path.join(worktreePath, WORKTREE_DEV_HOME);
+});
+
+/** Whether `baseDir` is a linked worktree's own dev home, under its current or its old name. */
+export const isWorktreeDevHome = Effect.fn("devHome.isWorktreeDevHome")(function* (
+  baseDir: string,
+): Effect.fn.Return<boolean, never, FileSystem.FileSystem | Path.Path> {
+  const path = yield* Path.Path;
+  const resolved = path.resolve(baseDir);
+  const worktreePath = yield* resolveGitWorktreePath(resolved);
+  return (
+    worktreePath !== undefined &&
+    [WORKTREE_DEV_HOME, LEGACY_WORKTREE_DEV_HOME].some(
+      (name) => path.join(worktreePath, name) === resolved,
+    )
+  );
 });

@@ -23,7 +23,7 @@ import type {
 } from "@orbicient/contracts";
 import { writeFileStringAtomically } from "@orbicient/shared/atomicWrite";
 import { resolveWorktreeCleanup } from "@orbicient/shared/projectSettings";
-import { resolveWorktreeT3Home } from "@orbicient/shared/devHome";
+import { isWorktreeDevHome } from "@orbicient/shared/devHome";
 import { makeDrainableWorker } from "@orbicient/shared/DrainableWorker";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -1244,9 +1244,8 @@ const make = Effect.gen(function* () {
     const roots: Array<string> = [];
     // A git worktree's dev home is seeded from real data, so its threads and any
     // copied settings can point at the developer's real worktrees.
-    const isWorktreeDevHome =
-      (yield* resolveWorktreeT3Home(config.baseDir)) === path.resolve(config.baseDir);
-    for (const directory of isWorktreeDevHome
+    const onWorktreeDevHome = yield* isWorktreeDevHome(config.baseDir);
+    for (const directory of onWorktreeDevHome
       ? [config.worktreesDir]
       : managedWorktreesDirectories(
           serverSettings,

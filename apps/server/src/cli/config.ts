@@ -321,7 +321,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
       (runtime.value.ownerId === undefined ||
         isServerOwnershipHeld(derivedPaths.serverRuntimeStatePath))
     ) {
-      // Bare `orbicient pair` prefers a linked worktree's `.t3`, so always name this home.
+      // Bare `orbicient pair` prefers a linked worktree's `.orbicient-dev`, so always name this home.
       const { command: pairCommand } = yield* resolveHostCliCommand("pair", [
         "--base-dir",
         baseDir,
