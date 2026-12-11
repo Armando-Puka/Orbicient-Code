@@ -187,9 +187,9 @@ describe("ProjectSetupScriptRunner", () => {
           "$env.LAST_EXIT_CODE = 0",
           "let __orbicientf = try { mktemp --tmpdir-path $env.ORBICIENT_WORKTREE_PATH --suffix .nu .orbicient-setup-XXXXXXXX } catch {|e| print -e $e.msg; null }",
           `if $__orbicientf == null { $env.LAST_EXIT_CODE = 1 } else { try { [$"rm --permanent ($__orbicientf | to nuon)" "${escaped}"] | str join (char newline) | save --force --raw $__orbicientf; ^$nu.current-exe --login --commands $"cd $env.ORBICIENT_WORKTREE_PATH; source ($__orbicientf | to nuon)" } catch {|e| if $e != null and $e.exit_code? == null { print -e $e.msg }; if $env.LAST_EXIT_CODE == 0 { $env.LAST_EXIT_CODE = 1 } } }`,
-          "let __t3c = $env.LAST_EXIT_CODE",
+          "let __orbicient_exit = $env.LAST_EXIT_CODE",
           "try { if $__orbicientf != null and ($__orbicientf | path exists) { rm --permanent $__orbicientf } } catch {|e| print -e $e.msg }",
-          `print $"\\n${sentinel}($__t3c)"`,
+          `print $"\\n${sentinel}($__orbicient_exit)"`,
         ].join("; ")}\r`,
       );
     }),

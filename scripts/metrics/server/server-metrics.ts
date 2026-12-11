@@ -435,7 +435,7 @@ const inspect = Effect.fn("serverMetrics.inspect")(function* (url: string) {
     loopStart: send("Runtime.evaluate", {
       awaitPromise: true,
       expression: `(async () => {
-        const bench = (globalThis.__t3ServerMetrics ??= (() => {
+        const bench = (globalThis.__orbicientServerMetrics ??= (() => {
           const { monitorEventLoopDelay, PerformanceObserver } = process.getBuiltinModule("node:perf_hooks");
           const state = { delay: monitorEventLoopDelay({ resolution: ${LOOP_RESOLUTION_MS} }), gcCount: 0, gcMs: 0 };
           state.count = (entries) => {
@@ -457,7 +457,7 @@ const inspect = Effect.fn("serverMetrics.inspect")(function* (url: string) {
     loopRead: send("Runtime.evaluate", {
       awaitPromise: true,
       expression: `(async () => {
-        const bench = globalThis.__t3ServerMetrics;
+        const bench = globalThis.__orbicientServerMetrics;
         bench.delay.disable();
         await new Promise((resolve) => setImmediate(resolve));
         await new Promise((resolve) => setImmediate(resolve));
@@ -480,7 +480,7 @@ const inspect = Effect.fn("serverMetrics.inspect")(function* (url: string) {
     // Off-heap and touched, so it adds RSS (and page tables to copy on fork) but no GC work.
     ballast: (mb: number) =>
       send("Runtime.evaluate", {
-        expression: `globalThis.__t3ServerMetricsBallast = Array.from({ length: ${mb} }, () => new Uint8Array(1 << 20).fill(1)), 0`,
+        expression: `globalThis.__orbicientServerMetricsBallast = Array.from({ length: ${mb} }, () => new Uint8Array(1 << 20).fill(1)), 0`,
       }).pipe(Effect.asVoid),
     heapAfterGc: Effect.gen(function* () {
       yield* send("HeapProfiler.collectGarbage");

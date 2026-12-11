@@ -119,7 +119,7 @@ export const makeBackgroundWait = Effect.fn("evaluateMcpToolUse.makeBackgroundWa
   const tools = Context.get(context, McpServer.McpServer).tools as ReadonlyArray<Entry>;
   const entry = tools.find((tool) => tool.tool.name === "orbicient_background_wait");
   if (entry === undefined)
-    return yield* Effect.die(new Error("T3 has no orbicient_background_wait."));
+    return yield* Effect.die(new Error("Orbicient has no orbicient_background_wait."));
   const scope: McpInvocationContext.McpThreadInvocationScope = {
     environmentId: EnvironmentId.make("00000000-0000-4000-8000-0000000000e0"),
     requestNamespace: "mcp-tool-use-eval",
@@ -154,7 +154,7 @@ export const makeBackgroundWait = Effect.fn("evaluateMcpToolUse.makeBackgroundWa
       .join("\n");
     if (text === "Tool execution failed due to an internal server error.") {
       return yield* Effect.die(
-        new Error("orbicient_background_wait hit a defect in T3 or the eval."),
+        new Error("orbicient_background_wait hit a defect in Orbicient or the eval."),
       );
     }
     return { text, isError: result.isError === true };

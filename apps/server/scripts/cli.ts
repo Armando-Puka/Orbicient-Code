@@ -186,7 +186,7 @@ const buildExeCmd = Command.make(
 );
 
 const cli = Command.make("cli").pipe(
-  Command.withDescription("T3 server build CLI."),
+  Command.withDescription("Orbicient server build CLI."),
   Command.withSubcommands([buildCmd, buildExeCmd]),
 );
 

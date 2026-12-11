@@ -1151,17 +1151,17 @@ describe("server browser recording encoder", () => {
         const canvas = document.createElement("canvas");
         canvas.width = 8;
         canvas.height = 8;
-        return __t3Recorder.frame(canvas.toDataURL("image/jpeg").split(",")[1], 8);
+        return __orbicientRecorder.frame(canvas.toDataURL("image/jpeg").split(",")[1], 8);
       })()`);
 
       const result = await page.evaluate(async () => {
         const MiB = 1024 * 1024;
-        const { stub, __t3Recorder } = globalThis as unknown as {
+        const { stub, __orbicientRecorder } = globalThis as unknown as {
           stub: { ondataavailable: (event: { data: { size: number } }) => void };
-          __t3Recorder: { stop: () => Promise<unknown> };
+          __orbicientRecorder: { stop: () => Promise<unknown> };
         };
         for (const size of [20 * MiB, 20 * MiB, 20 * MiB]) stub.ondataavailable({ data: { size } });
-        return __t3Recorder.stop();
+        return __orbicientRecorder.stop();
       });
 
       expect(result).toEqual({ mimeType: "video/webm", count: 2, bytes: 40 * 1024 * 1024 });

@@ -78,7 +78,7 @@ describe("buildEnvironmentCaptureCommand", () => {
     vi.stubEnv("PATH", "/opt/a\\b'c\\");
     try {
       expect(buildEnvironmentCaptureCommand("/usr/bin/fish", ["PATH"])).toContain(
-        " t3 '/opt/a\\\\b\\'c\\\\'); ",
+        " orbicient '/opt/a\\\\b\\'c\\\\'); ",
       );
     } finally {
       vi.unstubAllEnvs();

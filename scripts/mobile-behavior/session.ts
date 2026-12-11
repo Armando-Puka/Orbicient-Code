@@ -178,7 +178,7 @@ export const startSession = Effect.fn("session.start")(function* (options: Sessi
     .pipe(Effect.retry({ times: 2 }));
   for (let attempt = 0; ; attempt++) {
     const loaded = yield* device
-      .evaluate("typeof __t3Behavior")
+      .evaluate("typeof __orbicientBehavior")
       .pipe(Effect.orElseSucceed(() => ""));
     if (loaded === "object") break;
     // iOS asks before a URL opens another app; busy hosts can miss the first accept.
@@ -195,7 +195,7 @@ export const startSession = Effect.fn("session.start")(function* (options: Sessi
   if (options.fold) yield* device.fold(options.fold);
   const forget = (ids: ReadonlyArray<string>) =>
     device
-      .evaluate(`__t3Behavior.forgetEnvironments(${JSON.stringify(ids)})`)
+      .evaluate(`__orbicientBehavior.forgetEnvironments(${JSON.stringify(ids)})`)
       .pipe(Effect.andThen(Effect.sleep("3 seconds")));
   const pair = Effect.gen(function* () {
     const pairing = yield* env.pairingUrl();

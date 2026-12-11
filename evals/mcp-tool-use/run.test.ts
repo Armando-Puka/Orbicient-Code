@@ -724,7 +724,7 @@ it("rebuilds the template from this checkout and sends a child T3's task prompt"
   });
   assert.notInclude(String(child.system[2]?.text), "mcp__orbicient__watch_pull_request");
   assert.notInclude(
-    child.t3.map((tool) => tool.name),
+    child.ownTools.map((tool) => tool.name),
     "mcp__orbicient__unwatch_pull_request",
   );
   const reminders = buildMessages(makeSample(childCase, base))[0]?.content.map((b) => b.text);
@@ -745,11 +745,11 @@ it("lists link tools only while a case turns the beta on, and sends chips as T3 
     links: true,
   });
   assert.notInclude(
-    off.t3.map((tool) => tool.name),
+    off.ownTools.map((tool) => tool.name),
     "mcp__orbicient__orbicient_environment_link",
   );
   assert.include(
-    on.t3.map((tool) => tool.name),
+    on.ownTools.map((tool) => tool.name),
     "mcp__orbicient__orbicient_environment_link",
   );
 
@@ -1283,7 +1283,7 @@ it.effect("reads the branch's PR only once the agent has opened it", () =>
     const [machine] =
       shellRequest(sample, { tool: "Bash", input: { command: "gh pr list" } }, "claude-haiku-5-5")
         .messages[0]?.content ?? [];
-    assert.include(machine?.text, "made these changes through T3's tools");
+    assert.include(machine?.text, "made these changes through Orbicient's tools");
     assert.include(machine?.text, "pull_request_create");
 
     // A case that mocks the create still opens the PR it names.
@@ -1516,7 +1516,7 @@ it.effect("the raw arm drops T3's forge tools and text; both arms meet T3's refu
       keepUserInstructions: false,
       arm: "raw",
     });
-    const names = (base: typeof tools) => base.t3.map((tool) => tool.name);
+    const names = (base: typeof tools) => base.ownTools.map((tool) => tool.name);
     assert.include(names(tools), "mcp__orbicient__pull_request_read");
     assert.notInclude(names(raw), "mcp__orbicient__pull_request_read");
     assert.notInclude(names(raw), "mcp__orbicient__link_issue");

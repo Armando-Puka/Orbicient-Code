@@ -103,7 +103,7 @@ function QueuedRunSender(props: {
             icon: "bubble.left.and.bubble.right" as const,
             label: senderShell?.title.trim() || linkedSender?.title.trim() || gt`Agent`,
           }
-        : attribution === "t3code"
+        : attribution === "orbicient"
           ? { icon: null, label: gt`Sent by Orbicient Code` }
           : null;
   if (sender === null) return null;

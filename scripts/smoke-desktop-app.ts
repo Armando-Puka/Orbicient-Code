@@ -33,7 +33,7 @@ if (!executable)
 const artifactsDir = NodePath.resolve(values["artifacts-dir"] ?? "desktop-launch-check");
 
 const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "orbicient-desktop-launch-"));
-const orbicientHome = NodePath.join(home, "t3");
+const orbicientHome = NodePath.join(home, "orbicient");
 NodeFS.mkdirSync(NodePath.join(orbicientHome, "userdata"), { recursive: true });
 NodeFS.copyFileSync(FIXTURE_DB, NodePath.join(orbicientHome, "userdata/statev2.sqlite"));
 
