@@ -106,6 +106,8 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     readonly installState?: ProviderInstallState;
     /** The states an install started by `start` passes through, the first one included. */
     readonly installSteps?: ReadonlyArray<ProviderInstallState>;
+    /** Permission modes an earlier server run saved in the profile, by file name. */
+    readonly savedRuntimeModes?: { readonly fileName: string; readonly contents: string };
   } = {},
 ) {
   const fs = yield* FileSystem.FileSystem;
@@ -279,6 +281,13 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
       return handle;
     }),
   );
+  if (options.savedRuntimeModes) {
+    yield* fs.makeDirectory(profileDirectory, { recursive: true });
+    yield* fs.writeFileString(
+      path.join(profileDirectory, options.savedRuntimeModes.fileName),
+      options.savedRuntimeModes.contents,
+    );
+  }
   if (options.statusCache) {
     yield* writeProviderStatusCache({
       filePath: path.join(config.providerStatusCacheDir, `${instanceId}.json`),
@@ -372,6 +381,23 @@ const layerTest = ProviderHostLive.layer.pipe(
 );
 
 it.layer(layerTest)("AntigravityDriver", (it) => {
+  it.effect("offers the permission modes saved under its file name or an older build's", () =>
+    Effect.gen(function* () {
+      const withAuto = ["approval-required", "auto-accept-edits", "auto", "full-access"];
+      for (const fileName of ["orbicient-runtime-modes.json", "t3-runtime-modes.json"]) {
+        const h = yield* makeHarness({
+          savedRuntimeModes: {
+            fileName,
+            contents: JSON.stringify({ authMethod: "oauth-personal", modes: withAuto }),
+          },
+        });
+        expect(yield* h.instance.snapshot.getSnapshot).toMatchObject({
+          supportedRuntimeModes: withAuto,
+        });
+      }
+    }),
+  );
+
   it.effect("starts a PATH agy from the version and commands in the saved provider status", () =>
     Effect.gen(function* () {
       const saved = (instanceId: ProviderInstanceId, type = "oauth-personal") =>

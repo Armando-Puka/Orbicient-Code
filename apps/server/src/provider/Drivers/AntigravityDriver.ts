@@ -234,8 +234,11 @@ export const AntigravityDriver: ProviderDriver<AntigravitySettings, AntigravityD
     );
     const profileDirectory = directories.profile;
     // Only a session reports whether agy offers Auto, so keep the last answer across restarts.
-    const runtimeModesPath = path.join(profileDirectory, "t3-runtime-modes.json");
+    const runtimeModesPath = path.join(profileDirectory, "orbicient-runtime-modes.json");
+    // Builds before the rename saved the answer here; it is read until a session saves anew.
+    const legacyRuntimeModesPath = path.join(profileDirectory, "t3-runtime-modes.json");
     const rememberedRuntimeModes = yield* fileSystem.readFileString(runtimeModesPath).pipe(
+      Effect.catch(() => fileSystem.readFileString(legacyRuntimeModesPath)),
       Effect.map((contents) =>
         decodeRememberedRuntimeModes(contents).pipe(
           Option.filter((saved) => saved.authMethod === auth.authMethod),
