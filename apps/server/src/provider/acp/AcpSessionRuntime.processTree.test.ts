@@ -82,7 +82,7 @@ describe("terminatePosixOwnedProcessTree", () => {
     ).toHaveLength(2);
   });
 
-  it.live("sweeps empty t3-acp sibling leases owned by dead pids only", () =>
+  it.live("sweeps empty ACP sibling leases owned by dead pids only, old names included", () =>
     Effect.sync(() => {
       const scratchRoot = NodePath.join(process.cwd(), "tmp");
       NodeFS.mkdirSync(scratchRoot, { recursive: true });
@@ -97,10 +97,12 @@ describe("terminatePosixOwnedProcessTree", () => {
       };
       const deadPid = 2_147_483_646;
       const liveForeignPid = 2_147_483_645;
-      const staleEmpty = writeSibling(`t3-acp-${deadPid}-aaaa`, "0");
-      const currentPidSibling = writeSibling(`t3-acp-${process.pid}-bbbb`, "0");
-      const liveForeignSibling = writeSibling(`t3-acp-${liveForeignPid}-cccc`, "0");
-      const stalePopulated = writeSibling(`t3-acp-${deadPid}-dddd`, "1");
+      const staleEmpty = writeSibling(`orbicient-acp-${deadPid}-aaaa`, "0");
+      const currentPidSibling = writeSibling(`orbicient-acp-${process.pid}-bbbb`, "0");
+      const liveForeignSibling = writeSibling(`orbicient-acp-${liveForeignPid}-cccc`, "0");
+      const stalePopulated = writeSibling(`orbicient-acp-${deadPid}-dddd`, "1");
+      // An older build named its leases t3-acp-<pid>-….
+      const legacyStaleEmpty = writeSibling(`t3-acp-${deadPid}-ffff`, "0");
       const unrelated = writeSibling("other-lease", "0");
       const isProcessAlive = (pid: number) => pid === process.pid || pid === liveForeignPid;
       try {
@@ -113,11 +115,12 @@ describe("terminatePosixOwnedProcessTree", () => {
           },
         });
         expect(NodeFS.existsSync(staleEmpty)).toBe(false);
+        expect(NodeFS.existsSync(legacyStaleEmpty)).toBe(false);
         expect(NodeFS.existsSync(currentPidSibling)).toBe(true);
         expect(NodeFS.existsSync(liveForeignSibling)).toBe(true);
         expect(NodeFS.existsSync(stalePopulated)).toBe(true);
         expect(NodeFS.existsSync(unrelated)).toBe(true);
-        writeSibling(`t3-acp-${deadPid}-eeee`, null);
+        writeSibling(`orbicient-acp-${deadPid}-eeee`, null);
         AcpSessionRuntime.sweepStaleLinuxCgroupSiblings(parent, {
           isProcessAlive,
           readPopulated: (path) => populatedByPath.get(path),
@@ -126,7 +129,9 @@ describe("terminatePosixOwnedProcessTree", () => {
             NodeFS.rmdirSync(path);
           },
         });
-        expect(NodeFS.existsSync(NodePath.join(parent, `t3-acp-${deadPid}-eeee`))).toBe(true);
+        expect(NodeFS.existsSync(NodePath.join(parent, `orbicient-acp-${deadPid}-eeee`))).toBe(
+          true,
+        );
         expect(NodeFS.existsSync(currentPidSibling)).toBe(true);
       } finally {
         NodeFS.rmSync(parent, { recursive: true, force: true });
@@ -277,7 +282,7 @@ describe("terminatePosixOwnedProcessTree", () => {
 
       const missingTarget = AcpSessionRuntime.wrapCommandForLinuxCgroup(
         lease,
-        "/nonexistent-t3-probe",
+        "/nonexistent-orbicient-probe",
         [],
       );
       const missingTargetResult = NodeChildProcess.spawnSync(
@@ -294,7 +299,7 @@ describe("terminatePosixOwnedProcessTree", () => {
       });
       if ((missingTargetBash.error as NodeJS.ErrnoException | undefined)?.code !== "ENOENT") {
         expect(missingTargetBash.status, missingTargetBash.stderr).toBe(125);
-        expect(missingTargetBash.stderr).toContain("/nonexistent-t3-probe");
+        expect(missingTargetBash.stderr).toContain("/nonexistent-orbicient-probe");
       }
     } finally {
       packagedExecPath.mockRestore();
@@ -318,8 +323,8 @@ describe("terminatePosixOwnedProcessTree", () => {
     const lease: AcpSessionRuntime.AcpLinuxCgroupLease = {
       contains: () => true,
       exists: () => true,
-      path: "/test/t3-acp-root",
-      relativePath: "/test/t3-acp-root",
+      path: "/test/orbicient-acp-root",
+      relativePath: "/test/orbicient-acp-root",
       kill: () => undefined,
       populated: () => true,
       remove: () => undefined,
