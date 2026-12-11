@@ -68,13 +68,17 @@ import * as ServerConfig from "../config.ts";
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
-/** T3's record of the branch, named as on the host, that a branch was cut from. */
-const branchBaseConfigKey = (branch: string) => `branch.${branch}.t3-merge-base`;
+/** Orbicient's record of the branch, named as on the host, that a branch was cut from. */
+const branchBaseConfigKey = (branch: string) => `branch.${branch}.orbicient-merge-base`;
+/** The exact ref that base names, kept when it is a remote's. */
+const branchBaseRefConfigKey = (branch: string) => `branch.${branch}.orbicient-merge-base-ref`;
 /**
- * Where T3 kept that record before it had a key of its own, for every host alike: the GitHub
- * CLI's key, which branches cut before then still carry instead.
+ * Earlier records of the base, read when Orbicient's is unset and never written: T3 Code's key,
+ * then the GitHub CLI's, which branches cut before T3 had a key of its own still carry.
  */
-const legacyBranchBaseConfigKey = (branch: string) => `branch.${branch}.gh-merge-base`;
+const legacyBranchBaseConfigKeys = (branch: string) =>
+  [`branch.${branch}.t3-merge-base`, `branch.${branch}.gh-merge-base`] as const;
+const legacyBranchBaseRefConfigKey = (branch: string) => `branch.${branch}.t3-merge-base-ref`;
 // Differently named upstreams are bases, not publish targets; pushing HEAD there would write features to shared branches.
 const isAliasOfUpstreamHead = (branch: string, upstreamBranch: string, upstreamRef: string) =>
   branch === upstreamBranch ||
@@ -2797,7 +2801,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     options?: { readonly allowRemoteOfCurrent?: boolean },
     trace?: { dependsOnRemoteOfCurrent: boolean; degraded: boolean },
   ) {
-    const configuredBaseRef = yield* readConfigValue(cwd, `branch.${refName}.t3-merge-base-ref`);
+    const configuredBaseRef = yield* readBranchBaseRef(cwd, refName);
     if (
       configuredBaseRef?.startsWith("refs/heads/") ||
       configuredBaseRef?.startsWith("refs/remotes/")
@@ -3299,10 +3303,13 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       });
       const branchConfig = new Map(configRows.filter(([key]) => isCurrentBranchKey(key)));
       const configValue = (key: string) => trimAsciiWhitespace(branchConfig.get(key) ?? "");
-      const configuredBaseRef = configValue(`${branchPrefix}t3-merge-base-ref`);
-      const configuredBase =
-        configValue(branchBaseConfigKey(branch ?? "")) ||
-        configValue(legacyBranchBaseConfigKey(branch ?? ""));
+      const configuredBaseRef =
+        configValue(branchBaseRefConfigKey(branch ?? "")) ||
+        configValue(legacyBranchBaseRefConfigKey(branch ?? ""));
+      const configuredBase = [
+        branchBaseConfigKey(branch ?? ""),
+        ...legacyBranchBaseConfigKeys(branch ?? ""),
+      ].reduce((found, key) => found || configValue(key), "");
       const explicitBase = configuredBaseRef || configuredBase || null;
       const isBranchRef = (ref: string) =>
         /^refs\/(?:heads|remotes)\/[^\s*?[\\\ufffd]+$/u.test(ref);
@@ -4868,10 +4875,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           key: branchBaseConfigKey(branch),
           value: upstream.branchName,
         });
-        if (!(yield* readConfigValue(cwd, `branch.${branch}.t3-merge-base-ref`))) {
+        if ((yield* readBranchBaseRef(cwd, branch)) === null) {
           yield* writeConfigValue({
             cwd,
-            key: `branch.${branch}.t3-merge-base-ref`,
+            key: branchBaseRefConfigKey(branch),
             value:
               upstream.remoteName === "."
                 ? `refs/heads/${upstream.branchName}`
@@ -6254,6 +6261,14 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       Effect.map((trimmed) => (trimmed.length > 0 ? trimmed : null)),
     );
 
+  const readBranchBaseRef = (cwd: string, branch: string) =>
+    readConfigValue(cwd, branchBaseRefConfigKey(branch)).pipe(
+      Effect.filterOrElse(
+        (ref) => ref !== null,
+        () => readConfigValue(cwd, legacyBranchBaseRefConfigKey(branch)),
+      ),
+    );
+
   // Git never waits for .git/config.lock, and git run outside T3, such as an agent's, can hold it.
   // Only writes that are safe to repeat retry.
   const retryWhileConfigLocked = <A>(effect: Effect.Effect<A, GitCommandError>) =>
@@ -6323,8 +6338,11 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
   const readBranchBase: GitVcsDriver.GitVcsDriver["Service"]["readBranchBase"] = Effect.fn(
     "GitVcsDriver.readBranchBase",
   )(function* (cwd, branch) {
-    const base = yield* readConfigValue(cwd, branchBaseConfigKey(branch));
-    return base ?? (yield* readConfigValue(cwd, legacyBranchBaseConfigKey(branch)));
+    for (const key of [branchBaseConfigKey(branch), ...legacyBranchBaseConfigKeys(branch)]) {
+      const base = yield* readConfigValue(cwd, key);
+      if (base !== null) return base;
+    }
+    return null;
   });
 
   const resolveBranchBase = Effect.fn("GitVcsDriver.resolveBranchBase")(function* (
@@ -7463,7 +7481,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           // The base key names a branch on the host; this one keeps the remote it came from.
           yield* writeConfigValue({
             cwd: input.cwd,
-            key: `branch.${newRefName}.t3-merge-base-ref`,
+            key: branchBaseRefConfigKey(newRefName),
             value: base.baseRef,
           });
         }

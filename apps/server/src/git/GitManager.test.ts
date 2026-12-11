@@ -7686,8 +7686,32 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           "keep me\n",
         );
         expect(
-          (yield* runGit(repoDir, ["config", "branch.feature/pr-safe.t3-pull-request"])).stdout,
+          (yield* runGit(repoDir, ["config", "branch.feature/pr-safe.orbicient-pull-request"]))
+            .stdout,
         ).toBe("https://github.com/pingdotgg/codething-mvp/pull/91\n");
+        expect(
+          (yield* runGit(repoDir, ["config", "branch.feature/pr-safe.t3-pull-request"], true))
+            .exitCode,
+        ).toBe(1);
+      }),
+  );
+
+  it.effect(
+    "reads branch.<b>.orbicient-pull-request, then the old t3-pull-request, and writes only the new key",
+    () =>
+      Effect.gen(function* () {
+        const { repoDir, manager } = yield* setUpLocalCheckoutPullRequest();
+        const url = "https://github.com/pingdotgg/codething-mvp/pull/91";
+        const read = () =>
+          manager.checkedOutPullRequest({ cwd: repoDir, branch: "feature/pr-safe", url });
+        yield* runGit(repoDir, ["config", "branch.feature/pr-safe.t3-pull-request", url]);
+        expect(yield* read()).toBe(true);
+        yield* runGit(repoDir, [
+          "config",
+          "branch.feature/pr-safe.orbicient-pull-request",
+          "https://github.com/pingdotgg/codething-mvp/pull/92",
+        ]);
+        expect(yield* read()).toBe(false);
       }),
   );
 

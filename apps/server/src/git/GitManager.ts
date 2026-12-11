@@ -2668,7 +2668,9 @@ export const make = Effect.gen(function* () {
     upstreamRef: string | null,
     headContext: Pick<BranchHeadContext, "isCrossRepository" | "remoteName">,
   ) {
-    const configuredRef = yield* gitCore.readConfigValue(cwd, `branch.${branch}.t3-merge-base-ref`);
+    const configuredRef =
+      (yield* gitCore.readConfigValue(cwd, `branch.${branch}.orbicient-merge-base-ref`)) ??
+      (yield* gitCore.readConfigValue(cwd, `branch.${branch}.t3-merge-base-ref`));
     if (configuredRef?.startsWith("refs/heads/") || configuredRef?.startsWith("refs/remotes/")) {
       const configuredBranch = yield* gitCore.resolveBranchName(cwd, configuredRef);
       if (configuredBranch) return { baseBranch: configuredBranch, baseRef: configuredRef };
@@ -3867,7 +3869,9 @@ export const make = Effect.gen(function* () {
     };
   }, withBranchPullRequestGitReads);
 
-  const checkedOutPullRequestKey = (branch: string) => `branch.${branch}.t3-pull-request`;
+  const checkedOutPullRequestKey = (branch: string) => `branch.${branch}.orbicient-pull-request`;
+  // Branches checked out under T3 Code carry the old key; it is read, never written.
+  const legacyCheckedOutPullRequestKey = (branch: string) => `branch.${branch}.t3-pull-request`;
 
   const branchPullRequest: GitManager["Service"]["branchPullRequest"] = Effect.fn(
     "branchPullRequest",
@@ -3929,7 +3933,13 @@ export const make = Effect.gen(function* () {
   )(function* ({ cwd, branch, url }) {
     const checkedOutUrl = yield* gitCore
       .readConfigValue(cwd, checkedOutPullRequestKey(branch))
-      .pipe(Effect.orElseSucceed(() => null));
+      .pipe(
+        Effect.filterOrElse(
+          (value) => value !== null,
+          () => gitCore.readConfigValue(cwd, legacyCheckedOutPullRequestKey(branch)),
+        ),
+        Effect.orElseSucceed(() => null),
+      );
     return checkedOutUrl === url;
   });
 
