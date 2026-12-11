@@ -8,8 +8,11 @@ import {
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-const CITATION_PROTOCOL = "t3-citation:";
+const CITATION_PROTOCOL = "orbicient-citation:";
+// Messages written under T3 Code carry t3-citation links; they still read.
+const CITATION_PROTOCOLS = [CITATION_PROTOCOL, "t3-citation:"] as const;
 const CITATION_HREF_PREFIX = `${CITATION_PROTOCOL}//v1/`;
+const CITATION_HREF_PREFIXES = CITATION_PROTOCOLS.map((protocol) => `${protocol}//v1/`);
 // Percent encoding needs up to nine characters per UTF-16 code unit; 1k covers keys and offsets.
 const MAX_CITATION_HREF_LENGTH =
   9 *
@@ -19,7 +22,7 @@ const MAX_CITATION_HREF_LENGTH =
       2 * ASSISTANT_CITATION_CONTEXT_LENGTH) +
   1_000;
 const CITATION_LINK = new RegExp(
-  String.raw`\[Assistant quote\]\((${CITATION_HREF_PREFIX}[^\s)]{1,${MAX_CITATION_HREF_LENGTH - CITATION_HREF_PREFIX.length}})\)`,
+  String.raw`\[Assistant quote\]\(((?:${CITATION_HREF_PREFIXES.join("|")})[^\s)]{1,${MAX_CITATION_HREF_LENGTH - Math.min(...CITATION_HREF_PREFIXES.map((prefix) => prefix.length))}})\)`,
   "g",
 );
 const decodeCitation = Schema.decodeUnknownOption(AssistantCitation);
@@ -56,15 +59,14 @@ export function formatAssistantCitationHref(citation: AssistantCitation): string
 }
 
 export function parseAssistantCitationHref(href: string): AssistantCitation | null {
-  if (!href.startsWith(CITATION_HREF_PREFIX) || href.length > MAX_CITATION_HREF_LENGTH) {
-    return null;
-  }
+  const protocol = CITATION_PROTOCOLS.find((candidate) => href.startsWith(`${candidate}//v1/`));
+  if (protocol === undefined || href.length > MAX_CITATION_HREF_LENGTH) return null;
   try {
     const url = new URL(href);
     // URL canonicalizes "." and ".." path segments, which are valid IDs.
-    const parts = href.slice(CITATION_HREF_PREFIX.length).split("?", 1)[0]!.split("/");
+    const parts = href.slice(`${protocol}//v1/`.length).split("?", 1)[0]!.split("/");
     if (
-      url.protocol !== CITATION_PROTOCOL ||
+      url.protocol !== protocol ||
       url.hostname !== "v1" ||
       parts.length !== 3 ||
       url.username ||

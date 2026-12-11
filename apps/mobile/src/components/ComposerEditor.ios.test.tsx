@@ -335,7 +335,7 @@ it("translates the unavailable suffix on a missing context chip in the active la
     ),
   );
 
-  await act(async () => emit("[Notes](t3-context://v1/file/missing-id)"));
+  await act(async () => emit("[Notes](orbicient-context://v1/file/missing-id)"));
   const documentPayload = JSON.parse(native.props!.controlledDocumentJson) as {
     tokensJson: string;
   };

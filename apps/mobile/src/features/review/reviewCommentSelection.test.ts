@@ -145,7 +145,7 @@ describe("review comment serialization", () => {
   });
 
   it("keeps closing-tag text inside a chip label within a real review body", () => {
-    const body = "Before [</review_comment>](t3-context://v1/mention/context-1) after";
+    const body = "Before [</review_comment>](orbicient-context://v1/mention/context-1) after";
     const serialized = `<review_comment sectionId="s" filePath="app.ts" startIndex="0" endIndex="0">${body}</review_comment>`;
     const segments = parseReviewCommentMessageSegments(`${serialized} tail`);
     expect(segments).toEqual([
@@ -156,7 +156,7 @@ describe("review comment serialization", () => {
 
   it("treats legacy markup inside a context label as opaque text", () => {
     const text =
-      '[<review_comment sectionId="s" filePath="app.ts" startIndex="0" endIndex="0">Review this</review_comment>](t3-context://v1/mention/context-1)';
+      '[<review_comment sectionId="s" filePath="app.ts" startIndex="0" endIndex="0">Review this</review_comment>](orbicient-context://v1/mention/context-1)';
     expect(parseReviewCommentMessageSegments(text)).toEqual([
       { kind: "text", id: "review-comment-text:0", text },
     ]);

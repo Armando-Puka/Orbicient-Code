@@ -724,7 +724,7 @@ describe("thread outbox recovery rollback", () => {
       }));
       return {
         text: records
-          .map((record) => `[Skill](t3-context://v1/skill/${record.contextId})`)
+          .map((record) => `[Skill](orbicient-context://v1/skill/${record.contextId})`)
           .join(" "),
         context: { version: 1 as const, records },
         attachments: [],

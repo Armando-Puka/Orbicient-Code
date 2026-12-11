@@ -337,7 +337,9 @@ function contextDraft(start: number, count: number): ComposerDraft {
     name: "skill",
   }));
   return {
-    text: records.map((record) => `[Skill](t3-context://v1/skill/${record.contextId})`).join(" "),
+    text: records
+      .map((record) => `[Skill](orbicient-context://v1/skill/${record.contextId})`)
+      .join(" "),
     context: { version: 1, records },
     attachments: [],
   };
@@ -466,7 +468,9 @@ describe("mobile composer drafts", () => {
     const legacy = { text: "Review these", attachments: [file, image, video] };
     const decoded = decodePersistedComposerState({ schemaVersion: 1, drafts: { thread: legacy } });
     const restored = decoded.drafts.thread;
-    expect(restored?.text).toBe("Review these [notes.txt](t3-context://v1/file/legacy-file) ");
+    expect(restored?.text).toBe(
+      "Review these [notes.txt](orbicient-context://v1/file/legacy-file) ",
+    );
     expect(restored?.attachments).toEqual(legacy.attachments);
     expect(restored?.context?.records).toEqual([
       expect.objectContaining({ kind: "file", attachmentId: file.id }),
@@ -511,7 +515,7 @@ describe("mobile composer drafts", () => {
       expect(restored?.context?.records).toHaveLength(2);
       expect(restored?.context?.records).toContainEqual(skill);
       expect(restored?.text).toBe(
-        `[notes.txt](t3-context://v1/file/${records.length === 2 ? "original" : "file_2"}) `,
+        `[notes.txt](orbicient-context://v1/file/${records.length === 2 ? "original" : "file_2"}) `,
       );
     }
   });
@@ -722,9 +726,9 @@ describe("mobile composer drafts", () => {
     const existing = contextDraft(0, 2);
     const incoming = contextDraft(2, 2);
     const merged = mergeComposerDraftContentState(
-      { key: { ...existing, text: "[Skill](t3-context://v1/skill/skill-0)" } },
+      { key: { ...existing, text: "[Skill](orbicient-context://v1/skill/skill-0)" } },
       "key",
-      { ...incoming, text: "[Skill](t3-context://v1/skill/skill-2)" },
+      { ...incoming, text: "[Skill](orbicient-context://v1/skill/skill-2)" },
     );
     expect(merged.key?.context?.records.map((record) => record.contextId)).toEqual([
       "skill-0",
@@ -802,7 +806,7 @@ describe("mobile composer drafts", () => {
     appAtomRegistry.set(composerDraftsAtom, {
       [key]: {
         text: records
-          .map((record) => `[Skill](t3-context://v1/skill/${record.contextId})`)
+          .map((record) => `[Skill](orbicient-context://v1/skill/${record.contextId})`)
           .join(" "),
         context: { version: 1, records },
         attachments: [],
@@ -850,7 +854,7 @@ describe("mobile composer drafts", () => {
       write.resolve(file);
       expect(await pending).toBe(0);
       const draft = getComposerDraftSnapshot(key);
-      expect(draft.text).toBe("before [pasted-text.txt](t3-context://v1/file/paste) after");
+      expect(draft.text).toBe("before [pasted-text.txt](orbicient-context://v1/file/paste) after");
       expect(draft.attachments).toEqual([file]);
     },
   );
@@ -887,7 +891,7 @@ describe("mobile composer drafts", () => {
     rememberComposerDraftSelection(key, "Before yaz", { start: 10, end: 10 });
     write.resolve();
     expect(await pending).toBe(0);
-    const link = "[picture.png](t3-context://v1/file/image)";
+    const link = "[picture.png](orbicient-context://v1/file/image)";
     expect(getComposerDraftSnapshot(key).text).toBe(`Before ${link} yaz`);
     const caret = `Before ${link} yaz`.length;
     expect(captureComposerDraftInsertion(key)).toMatchObject({ start: caret, end: caret });
@@ -936,7 +940,7 @@ describe("mobile composer drafts", () => {
       );
       const empty = getComposerDraftSnapshot(key);
       expect(empty.text).toBe(
-        "[clip.mp4](t3-context://v1/file/clip) [notes.txt](t3-context://v1/file/notes) ",
+        "[clip.mp4](orbicient-context://v1/file/clip) [notes.txt](orbicient-context://v1/file/notes) ",
       );
       expect(empty.attachments).toEqual([image, pickedImage, video, notes]);
 
@@ -945,7 +949,7 @@ describe("mobile composer drafts", () => {
       const insertion = captureComposerDraftInsertion(textKey, { start: 8, end: 8 });
       expect(appendComposerDraftAttachments(textKey, [image], { ...options, insertion })).toBe(0);
       expect(getComposerDraftSnapshot(textKey).text).toBe(
-        "Look at ![photo.png](t3-context://v1/image/photo) ",
+        "Look at ![photo.png](orbicient-context://v1/image/photo) ",
       );
     });
 
@@ -970,7 +974,7 @@ describe("mobile composer drafts", () => {
       const key = "environment-1:duplicate-file-with-image-draft";
       appendComposerDraftAttachments(key, [notes, video], options);
       const before = getComposerDraftSnapshot(key);
-      const notesChip = "[notes.txt](t3-context://v1/file/notes)";
+      const notesChip = "[notes.txt](orbicient-context://v1/file/notes)";
       const start = before.text.indexOf(notesChip);
       const insertion = captureComposerDraftInsertion(key, {
         start,
@@ -1009,7 +1013,7 @@ describe("mobile composer drafts", () => {
         fileUri: `file:///notes-${index}.txt`,
       }));
       appendComposerDraftAttachments(key, files, { appendReference: true });
-      const firstLink = "[notes-0.txt](t3-context://v1/file/file-0)";
+      const firstLink = "[notes-0.txt](orbicient-context://v1/file/file-0)";
       const insertion = captureComposerDraftInsertion(key, { start: 0, end: firstLink.length });
       expect(countComposerDraftAttachmentsAfterSelection(key, insertion)).toBe(99);
       expect(getComposerDraftAfterSelection(key, insertion).context?.records).toHaveLength(99);
@@ -1079,7 +1083,7 @@ describe("mobile composer drafts", () => {
       fileUri: `file:///notes-${index}.txt`,
     }));
     appendComposerDraftAttachments(key, files, { appendReference: true });
-    const firstLink = "[notes-0.txt](t3-context://v1/file/existing-0)";
+    const firstLink = "[notes-0.txt](orbicient-context://v1/file/existing-0)";
     const insertion = captureComposerDraftInsertion(key, { start: 0, end: firstLink.length });
     setComposerDraftText(key, `New edit ${insertion.text}`);
     const edited = getComposerDraftSnapshot(key);
@@ -1147,7 +1151,7 @@ describe("mobile composer drafts", () => {
       lineEnd: 1,
       text: "Build failed",
     };
-    const reference = "[Build output](t3-context://v1/terminal/context-terminal)";
+    const reference = "[Build output](orbicient-context://v1/terminal/context-terminal)";
     setComposerDraftText(draftKey, "Fix this next");
     rememberComposerDraftSelection(draftKey, "Fix this next", { start: 4, end: 8 });
     insertComposerDraftContext(draftKey, {
@@ -1180,7 +1184,7 @@ describe("mobile composer drafts", () => {
     rememberComposerDraftSelection(threadKey, "Fix this next", { start: 4, end: 8 });
     rememberComposerDraftSelection(newTaskKey, "Another task", { start: 2, end: 2 });
     insertComposerDraftContext(threadKey, {
-      text: "[Build output](t3-context://v1/terminal/caret-terminal)",
+      text: "[Build output](orbicient-context://v1/terminal/caret-terminal)",
       context: {
         version: 1,
         records: [
@@ -1199,7 +1203,7 @@ describe("mobile composer drafts", () => {
       },
     });
     expect(getComposerDraftSnapshot(threadKey).text).toBe(
-      "Fix [Build output](t3-context://v1/terminal/caret-terminal) next",
+      "Fix [Build output](orbicient-context://v1/terminal/caret-terminal) next",
     );
   });
 
@@ -2901,7 +2905,7 @@ describe("mobile composer drafts", () => {
 
     expect(freshRegistry.get(fresh.composerDraftsAtom)).toEqual({
       "environment-1:thread-1": {
-        text: "Persisted draft [report.pdf](t3-context://v1/file/file-cold-start) ",
+        text: "Persisted draft [report.pdf](orbicient-context://v1/file/file-cold-start) ",
         attachments: [file],
         context: {
           version: 1,

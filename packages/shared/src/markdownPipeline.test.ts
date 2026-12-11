@@ -442,6 +442,46 @@ it("preserves in-app thread links through the shared Markdown sanitizer", () => 
   expect(JSON.stringify(tree)).not.toContain("javascript:");
 });
 
+it("keeps context and citation links in their Orbicient and old T3 spellings", () => {
+  const processor = unified()
+    .use(remarkParse)
+    .use(CHAT_MARKDOWN_REMARK_PLUGINS)
+    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(CHAT_MARKDOWN_REHYPE_PLUGINS);
+  const urls = [
+    "orbicient-context://v1/file/file_1",
+    "t3-context://v1/file/file_1",
+    "orbicient-citation://v1/a/b/c?text=x",
+    "t3-citation://v1/a/b/c?text=x",
+  ];
+  const tree = processor.runSync(
+    processor.parse(
+      `${urls.map((url, index) => `[link ${index}](${url})`).join(" ")}\n\n![shot](orbicient-context://v1/image/image_1) ![old](t3-context://v1/image/image_1)`,
+    ),
+  );
+  const found: string[] = [];
+  const visit = (node: {
+    tagName?: string;
+    properties?: Record<string, unknown>;
+    children?: unknown[];
+  }) => {
+    const url =
+      node.tagName === "a"
+        ? node.properties?.href
+        : node.tagName === "img"
+          ? node.properties?.src
+          : undefined;
+    if (typeof url === "string") found.push(url);
+    for (const child of node.children ?? []) visit(child as typeof node);
+  };
+  visit(tree);
+  expect(found).toEqual([
+    ...urls,
+    "orbicient-context://v1/image/image_1",
+    "t3-context://v1/image/image_1",
+  ]);
+});
+
 it("builds the tree rehype-raw builds for markdown without HTML", () => {
   type Node = {
     type: string;

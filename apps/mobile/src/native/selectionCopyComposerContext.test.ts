@@ -27,9 +27,9 @@ describe("writeCopiedSelectionComposerContext", () => {
   it("attaches context metadata and canonicalizes matched record labels for plain and markdown copies", () => {
     const attach = vi.fn().mockResolvedValue(undefined);
     const copied =
-      "Check [short](t3-context://v1/file/file_1) and [other](t3-context://v1/file/unknown_id)";
+      "Check [short](orbicient-context://v1/file/file_1) and [other](orbicient-context://v1/file/unknown_id)";
     const canonical =
-      "Check [index.ts](t3-context://v1/file/file_1) and [other](t3-context://v1/file/unknown_id)";
+      "Check [index.ts](orbicient-context://v1/file/file_1) and [other](orbicient-context://v1/file/unknown_id)";
 
     expect(
       writeCopiedSelectionComposerContext({ format: "plain", text: copied }, fragment, attach),
@@ -47,7 +47,7 @@ describe("writeCopiedSelectionComposerContext", () => {
 
     expect(
       writeCopiedSelectionComposerContext(
-        { format: "imageUrls", text: "[index.ts](t3-context://v1/file/file_1)" },
+        { format: "imageUrls", text: "[index.ts](orbicient-context://v1/file/file_1)" },
         fragment,
         attach,
       ),
@@ -61,7 +61,7 @@ describe("writeCopiedSelectionComposerContext", () => {
     ).toBe(false);
     expect(
       writeCopiedSelectionComposerContext(
-        { format: "plain", text: "Unknown [other.ts](t3-context://v1/file/other_id)" },
+        { format: "plain", text: "Unknown [other.ts](orbicient-context://v1/file/other_id)" },
         fragment,
         attach,
       ),
