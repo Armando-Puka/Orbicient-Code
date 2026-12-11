@@ -603,7 +603,7 @@ const ORBICIENT_TOOL_SENTENCES: ReadonlyMap<string, OrbicientToolSentence> = new
     },
   ],
   [
-    "Create\nCreating\nCreated\nT3 threads",
+    "Create\nCreating\nCreated\nOrbicient threads",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
@@ -637,7 +637,7 @@ const ORBICIENT_TOOL_SENTENCES: ReadonlyMap<string, OrbicientToolSentence> = new
     },
   ],
   [
-    "List\nListing\nListed\nT3 threads",
+    "List\nListing\nListed\nOrbicient threads",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
@@ -1538,7 +1538,7 @@ const ORBICIENT_TOOL_SENTENCES: ReadonlyMap<string, OrbicientToolSentence> = new
     },
   ],
   [
-    "Update\nUpdating\nUpdated\nT3 thread metadata",
+    "Update\nUpdating\nUpdated\nOrbicient thread metadata",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
