@@ -53,21 +53,21 @@
     ["port"],
     "). Stop it with `orbicient service uninstall`, passing `--base-dir` with this Orbicient home, and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ],
-  "279bd54e2957753a": [
+  "c1fba0f35ed81fa9": [
     "Another Orbicient Code server (for example `orbicient serve`, or one started over SSH) is using this Orbicient home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). If a Orbicient Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
+    "). If an Orbicient Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ],
-  "f33c05631b276fbd": [
+  "6996b67ee5721692": [
     "Another Orbicient Code server (for example `orbicient serve`, or one started over SSH) is using this Orbicient home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). If a Orbicient Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
+    "). If an Orbicient Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ],
   "90ccaf218f2b1927": "Set up Screen Recording",
   "bec9cd92b8557fb9": "Set up Accessibility",

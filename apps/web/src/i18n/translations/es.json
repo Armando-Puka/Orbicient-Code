@@ -16047,7 +16047,7 @@
   "ad1f1aefc728e522": "Acciones distintas entre checkouts",
   "05cca2c86b13b183": "Limita la selección de arriba a un checkout para editar su lista. Añadir una acción aquí la añade a todos los checkouts seleccionados.",
   "aaeb85364394c3a3": "orbicient.json no es válido",
-  "33b04f130fc31af8": "Existe un orbicient.json en este checkout, pero no se puede analizar, así que se ignoran todas las acciones e iconos que declara. Revisa la sintaxis JSON y los valores de los iconos.",
+  "c605cad8f8cd3d16": "Existe un orbicient.json en este checkout, pero no se puede analizar, así que se ignoran todas las acciones e iconos que declara. Revisa la sintaxis JSON y los valores de los iconos.",
   "df4cf566c6d08a4b": "Importar scripts",
   "fcf0da2367fb7528": "Importar de orbicient.json",
   "84f1752d64c3152e": "Añade las acciones que declara este checkout sin editarlas antes.",

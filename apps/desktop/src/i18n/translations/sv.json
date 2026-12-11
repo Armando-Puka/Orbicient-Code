@@ -57,7 +57,7 @@
     ["port"],
     "). Stoppa den med `orbicient service uninstall`, med `--base-dir` satt till den här Orbicient-hemkatalogen, och öppna Orbicient Code igen. Du kan också ange en separat ORBICIENT_HOME och parkoppla med servern som körs."
   ],
-  "279bd54e2957753a": [
+  "c1fba0f35ed81fa9": [
     "En annan Orbicient Code-server (till exempel `orbicient serve` eller en som startats över SSH) använder den här Orbicient-hemkatalogen (PID ",
     ["pid"],
     ", port ",
@@ -66,7 +66,7 @@
     ["version"],
     "). Om en Orbicient Code-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna Orbicient Code igen. Du kan också ange en separat ORBICIENT_HOME och parkoppla med servern som körs."
   ],
-  "f33c05631b276fbd": [
+  "6996b67ee5721692": [
     "En annan Orbicient Code-server (till exempel `orbicient serve` eller en som startats över SSH) använder den här Orbicient-hemkatalogen (PID ",
     ["pid"],
     ", port ",

@@ -40,7 +40,7 @@
     ["port"],
     "）。请使用 `orbicient service uninstall` 停止它，并通过 `--base-dir` 传入此 Orbicient 主目录，然后重新打开 Orbicient Code。你也可以设置单独的 ORBICIENT_HOME 并与正在运行的服务器配对。"
   ],
-  "279bd54e2957753a": [
+  "c1fba0f35ed81fa9": [
     "另一个 Orbicient Code 服务器（例如 `orbicient serve`，或通过 SSH 启动的服务器）正在使用此 Orbicient 主目录（PID ",
     ["pid"],
     "，端口 ",
@@ -49,7 +49,7 @@
     ["version"],
     "）。如果是另一台机器上的 Orbicient Code 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 Orbicient Code。你也可以设置单独的 ORBICIENT_HOME 并与正在运行的服务器配对。"
   ],
-  "f33c05631b276fbd": [
+  "6996b67ee5721692": [
     "另一个 Orbicient Code 服务器（例如 `orbicient serve`，或通过 SSH 启动的服务器）正在使用此 Orbicient 主目录（PID ",
     ["pid"],
     "，端口 ",

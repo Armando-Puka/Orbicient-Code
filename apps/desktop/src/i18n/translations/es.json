@@ -57,7 +57,7 @@
     ["port"],
     "). Detenlo con `orbicient service uninstall`, pasando `--base-dir` con este directorio de Orbicient, y vuelve a abrir Orbicient Code. También puedes definir otro ORBICIENT_HOME y emparejarte con el servidor en ejecución."
   ],
-  "279bd54e2957753a": [
+  "c1fba0f35ed81fa9": [
     "Otro servidor de Orbicient Code (por ejemplo, `orbicient serve` o uno iniciado por SSH) está usando este directorio de Orbicient (PID ",
     ["pid"],
     ", puerto ",
@@ -66,7 +66,7 @@
     ["version"],
     "). Si lo inició por SSH una app de Orbicient Code en otra máquina, esa app lo reinicia: quita o desconecta allí ese entorno SSH, o cierra esa app. Después detén el servidor y vuelve a abrir Orbicient Code. También puedes definir otro ORBICIENT_HOME y emparejarte con el servidor en ejecución."
   ],
-  "f33c05631b276fbd": [
+  "6996b67ee5721692": [
     "Otro servidor de Orbicient Code (por ejemplo, `orbicient serve` o uno iniciado por SSH) está usando este directorio de Orbicient (PID ",
     ["pid"],
     ", puerto ",

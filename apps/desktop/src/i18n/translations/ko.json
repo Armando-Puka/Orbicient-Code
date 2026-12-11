@@ -55,7 +55,7 @@
     ["port"],
     "). 이 Orbicient 홈과 함께 `--base-dir`을 전달해 `orbicient service uninstall`로 중지한 후 Orbicient Code를 다시 여세요. 별도의 ORBICIENT_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
   ],
-  "279bd54e2957753a": [
+  "c1fba0f35ed81fa9": [
     "다른 Orbicient Code 서버(예: `orbicient serve` 또는 SSH로 시작한 서버)가 이 Orbicient 홈을 사용 중입니다(PID ",
     ["pid"],
     ", 포트 ",
@@ -64,7 +64,7 @@
     ["version"],
     "). 다른 머신의 Orbicient Code 앱이 SSH로 시작했다면 그 앱이 서버를 다시 시작합니다. 그 앱에서 해당 SSH 환경을 제거하거나 연결을 끊거나, 앱을 종료하세요. 그런 다음 서버를 중지하고 Orbicient Code를 다시 여세요. 별도의 ORBICIENT_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
   ],
-  "f33c05631b276fbd": [
+  "6996b67ee5721692": [
     "다른 Orbicient Code 서버(예: `orbicient serve` 또는 SSH로 시작한 서버)가 이 Orbicient 홈을 사용 중입니다(PID ",
     ["pid"],
     ", 포트 ",

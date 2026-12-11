@@ -96,6 +96,17 @@ describe("DesktopHomeOwner.readLiveHomeOwner", () => {
   );
 });
 
+describe("DesktopHomeOwner.homeOwnedMessage", () => {
+  it("names the other machine's app with an article that fits Orbicient", () => {
+    for (const serverVersion of ["1.2.3", undefined]) {
+      assert.include(
+        DesktopHomeOwner.homeOwnedMessage(Option.some({ pid: 4242, port: 3790, serverVersion })),
+        "If an Orbicient Code app on another machine started it over SSH",
+      );
+    }
+  });
+});
+
 describe("DesktopHomeOwner.awaitHomeOwnershipRelease", () => {
   it.effect("waits for a shutting-down owner to release the lock, then gives up", () =>
     withTempHome((userdata) =>
