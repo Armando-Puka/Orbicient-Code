@@ -1,16 +1,16 @@
 !include "StrFunc.nsh"
 !ifdef BUILD_UNINSTALLER
   ${UnStrRep}
-  !define T3StrRep '${UnStrRep}'
+  !define OrbicientStrRep '${UnStrRep}'
 !else
   ${StrRep}
-  !define T3StrRep '${StrRep}'
-  Var t3AppWasRunning
+  !define OrbicientStrRep '${StrRep}'
+  Var orbicientAppWasRunning
 !endif
 
 !macro customAppRunningMessages
   !ifndef BUILD_UNINSTALLER
-    StrCpy $t3AppWasRunning 1
+    StrCpy $orbicientAppWasRunning 1
   !endif
   Push $0
   Push $1
@@ -23,9 +23,9 @@
     ${If} $0 == 0
       ${If} $1 == "Orbicient Code"
       ${OrIf} $1 == "Orbicient Code (Nightly)"
-        ${T3StrRep} $appRunningMessage $appRunningMessage "${PRODUCT_NAME}" $1
-        ${T3StrRep} $appClosingMessage $appClosingMessage "${PRODUCT_NAME}" $1
-        ${T3StrRep} $appCannotBeClosedMessage $appCannotBeClosedMessage "${PRODUCT_NAME}" $1
+        ${OrbicientStrRep} $appRunningMessage $appRunningMessage "${PRODUCT_NAME}" $1
+        ${OrbicientStrRep} $appClosingMessage $appClosingMessage "${PRODUCT_NAME}" $1
+        ${OrbicientStrRep} $appCannotBeClosedMessage $appCannotBeClosedMessage "${PRODUCT_NAME}" $1
       ${EndIf}
     ${EndIf}
   ${EndIf}
@@ -46,7 +46,7 @@
   # The template relaunches after a silent install only with --force-run, which WinGet does not pass.
   ${If} ${Silent}
   ${AndIfNot} ${isForceRun}
-  ${AndIf} $t3AppWasRunning == 1
+  ${AndIf} $orbicientAppWasRunning == 1
     HideWindow
     ${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" ""
   ${EndIf}

@@ -108,7 +108,7 @@ const ARCHIVE = { archiveVersion: "1.2.3-preview.20260911.4" } as const;
 // once a second server has tried the same home (or after 2s), so a concurrent
 // launch always sees the home still unclaimed. Like the real server, it
 // publishes server-runtime.json after it starts answering HTTP, if at all.
-const fakeT3Serve = (publishDelayMs: number | null) => `const fs = require("node:fs");
+const fakeOrbicientServe = (publishDelayMs: number | null) => `const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const args = process.argv.slice(2);
@@ -302,14 +302,14 @@ describe("ssh tunnel scripts", () => {
       "v1.2.3",
     ]) {
       assert.throws(
-        () => SshTunnel.buildRemoteT3RunnerScript({ archiveVersion }),
+        () => SshTunnel.buildRemoteOrbicientRunnerScript({ archiveVersion }),
         SshTunnel.SshInvalidArchiveVersionError,
         undefined,
         archiveVersion,
       );
     }
     assert.include(
-      SshTunnel.buildRemoteT3RunnerScript(ARCHIVE),
+      SshTunnel.buildRemoteOrbicientRunnerScript(ARCHIVE),
       "T3_ARCHIVE_VERSION='1.2.3-preview.20260911.4'",
     );
   });
@@ -338,7 +338,7 @@ describe("ssh tunnel scripts", () => {
         const runner = NodePath.join(root, "run-orbicient.sh");
         NodeFS.writeFileSync(
           runner,
-          SshTunnel.buildRemoteT3RunnerScript({
+          SshTunnel.buildRemoteOrbicientRunnerScript({
             ...ARCHIVE,
             releaseBaseUrl: "https://releases.example.test/download",
           }),
@@ -380,7 +380,7 @@ describe("ssh tunnel scripts", () => {
         { mode: 0o755 },
       );
       const runner = NodePath.join(root, "run-orbicient.sh");
-      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
+      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteOrbicientRunnerScript(ARCHIVE));
       const result = NodeChildProcess.spawnSync("sh", [runner, "--version"], {
         encoding: "utf8",
         env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
@@ -412,7 +412,7 @@ describe("ssh tunnel scripts", () => {
         { mode: 0o755 },
       );
       const runner = NodePath.join(root, "run-orbicient.sh");
-      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
+      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteOrbicientRunnerScript(ARCHIVE));
       return NodeChildProcess.spawnSync("sh", [runner, "serve"], {
         encoding: "utf8",
         env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
@@ -442,7 +442,7 @@ describe("ssh tunnel scripts", () => {
 
   it("downloads the orbicient release archive", () => {
     assert.include(
-      SshTunnel.buildRemoteT3RunnerScript(ARCHIVE),
+      SshTunnel.buildRemoteOrbicientRunnerScript(ARCHIVE),
       'T3_ARCHIVE="orbicient-$T3_ARCHIVE_VERSION-$T3_PLATFORM_KEY.tar.gz"',
     );
   });
@@ -512,7 +512,7 @@ describe("ssh tunnel scripts", () => {
       const runner = NodePath.join(root, "run-orbicient.sh");
       NodeFS.writeFileSync(
         runner,
-        SshTunnel.buildRemoteT3RunnerScript({
+        SshTunnel.buildRemoteOrbicientRunnerScript({
           ...ARCHIVE,
           releaseBaseUrl: "https://releases.example.test/download",
         }),
@@ -555,7 +555,7 @@ describe("ssh tunnel scripts", () => {
         { mode: 0o755 },
       );
       const runner = NodePath.join(root, "run-orbicient.sh");
-      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
+      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteOrbicientRunnerScript(ARCHIVE));
       const result = NodeChildProcess.spawnSync(NodePath.join(bin, "sh"), [runner, "--version"], {
         encoding: "utf8",
         env: { HOME: home, PATH: bin },
@@ -1461,7 +1461,7 @@ describe("ssh tunnel scripts", () => {
           ),
         );
         const serverScript = path.join(home, "fake-t3.cjs");
-        yield* fs.writeFileString(serverScript, fakeT3Serve(publishDelayMs));
+        yield* fs.writeFileString(serverScript, fakeOrbicientServe(publishDelayMs));
         const wrapperScript = path.join(home, "wrapper.cjs");
         yield* fs.writeFileString(
           wrapperScript,
@@ -1855,7 +1855,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
 // whose server writes the default runtime file the way `orbicient serve` does.
 describe("archive launch script", () => {
   const windowsHost = HostProcess.Platform.defaultValue() === "win32";
-  const FAKE_T3 = `const fs = require("node:fs");
+  const FAKE_ORBICIENT = `const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
@@ -1968,17 +1968,17 @@ const canBind = (port) =>
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-archive-launch-" });
       const home = `${root}/home`;
       const stateDir = `${home}/.orbicient/ssh-launch/test-state`;
-      const fakeT3 = `${root}/fake-t3.cjs`;
+      const fakeOrbicient = `${root}/fake-t3.cjs`;
       yield* fs.makeDirectory(stateDir, { recursive: true });
       yield* fs.writeFileString(`${stateDir}/port`, `${yield* freeLoopbackPort}\n`);
-      yield* fs.writeFileString(fakeT3, FAKE_T3);
+      yield* fs.writeFileString(fakeOrbicient, FAKE_ORBICIENT);
       for (const version of versions) {
         const runtimeDir = `${home}/.orbicient/runtime/versions/${version}`;
         yield* fs.makeDirectory(runtimeDir, { recursive: true });
         // The runner gets only HOME, so `node` would resolve on sh's default PATH, which may not have it.
         yield* fs.writeFileString(
           `${runtimeDir}/orbicient`,
-          `#!/bin/sh\nexec '${process.execPath}' '${fakeT3}' '${version}' "$@"\n`,
+          `#!/bin/sh\nexec '${process.execPath}' '${fakeOrbicient}' '${version}' "$@"\n`,
         );
         yield* fs.chmod(`${runtimeDir}/orbicient`, 0o755);
         yield* fs.writeFileString(`${runtimeDir}/.install-complete`, `${version}\n`);

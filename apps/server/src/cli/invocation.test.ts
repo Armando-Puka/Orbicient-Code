@@ -31,7 +31,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
       Effect.provideService(HostProcess.Environment, { PATH: input.path ?? "", ...input.env }),
     );
 
-  const pathWithT3 = Effect.gen(function* () {
+  const pathWithOrbicient = Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const bin = yield* fs.makeTempDirectoryScoped();
@@ -66,7 +66,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
         yield* rootCommand({
           node: "/home/theo/.local/node/bin/node",
           entry: "/home/theo/.local/lib/node_modules/orbicient/dist/bin.mjs",
-          path: yield* pathWithT3,
+          path: yield* pathWithOrbicient,
         }),
       ).toBe('sudo env "PATH=$PATH" orbicient browser setup');
     }),
@@ -79,7 +79,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
         yield* rootCommand({
           node: "/home/theo/.local/node/bin/node",
           entry: "/home/theo/.local/lib/node_modules/orbicient/dist/bin.mjs",
-          path: yield* pathWithT3,
+          path: yield* pathWithOrbicient,
           args,
         }),
       ).toBe(`sudo env "PATH=$PATH" orbicient browser setup --base-dir '/srv/orbicient home'`);
@@ -132,7 +132,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
       expect(yield* rootCommand(desktop)).toBe(`sudo '${shim}' browser setup`);
 
       // An unrelated `orbicient` on PATH, such as an older npm global, is another install's CLI.
-      expect(yield* rootCommand({ ...desktop, path: yield* pathWithT3 })).toBe(
+      expect(yield* rootCommand({ ...desktop, path: yield* pathWithOrbicient })).toBe(
         `sudo '${shim}' browser setup`,
       );
 
@@ -157,7 +157,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
           node: "/opt/t3/orbicient",
           entry: "/opt/t3/orbicient",
           executable: true,
-          path: yield* pathWithT3,
+          path: yield* pathWithOrbicient,
         }),
       ).toBe("sudo /opt/t3/orbicient browser setup");
 
