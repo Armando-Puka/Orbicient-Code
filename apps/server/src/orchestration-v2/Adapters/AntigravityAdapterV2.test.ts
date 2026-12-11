@@ -576,7 +576,12 @@ describe("AntigravityAdapterV2 client file system", () => {
         readTextFile: true,
         writeTextFile: false,
       });
-      assert.equal(initialize?.params?.clientInfo?.name, "t3-code");
+      // ACP agents get clientInfo orbicient / Orbicient Code.
+      assert.equal(initialize?.params?.clientInfo?.name, "orbicient");
+      assert.equal(
+        (initialize?.params?.clientInfo as { title?: string } | undefined)?.title,
+        "Orbicient Code",
+      );
       assert.isUndefined(writeTextFile);
       if (readTextFile === undefined) {
         return yield* Effect.die("Antigravity sessions must serve client file reads");
