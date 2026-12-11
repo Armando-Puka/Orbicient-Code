@@ -5,7 +5,7 @@ import {
   ORCHESTRATION_PROTOCOL_VERSION,
   PortSchema,
 } from "@orbicient/contracts";
-import { resolveWorktreeT3Home } from "@orbicient/shared/devHome";
+import { resolveWorktreeOrbicientHome } from "@orbicient/shared/devHome";
 import * as HostProcess from "@orbicient/shared/HostProcess";
 import { formatHostForUrl, isWildcardHost } from "@orbicient/shared/hostClassification";
 import { buildPairingAppLink } from "@orbicient/shared/remote";
@@ -279,7 +279,7 @@ const discoverPairTarget = Effect.fn("pair.discoverPairTarget")(function* (
     // `.orbicient-dev` counts. Minting opens the target database with this checkout's
     // migrations, so falling back to the shared home could migrate the live
     // install with unreleased schema.
-    const worktreeHome = yield* resolveWorktreeT3Home(yield* HostProcess.WorkingDirectory);
+    const worktreeHome = yield* resolveWorktreeOrbicientHome(yield* HostProcess.WorkingDirectory);
     if (worktreeHome !== undefined) {
       bases.push(worktreeHome);
       inLinkedWorktree = true;

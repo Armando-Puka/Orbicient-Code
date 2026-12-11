@@ -10,15 +10,15 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import { T3_HOME } from "../e2e.config.ts";
+import { ORBICIENT_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { environmentId, makeState, runPromise, test, WEB } from "./t3.ts";
+import { environmentId, makeState, runPromise, test, WEB } from "./orbicient.ts";
 
 test(
   "An earlier pull request lookup leaves the newer link selected",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const workspace = await t3.project("Release");
+  async ({ orbicient, app, browser, screen }) => {
+    const workspace = await orbicient.project("Release");
     await runPromise(
       run("git", ["remote", "add", "origin", "https://github.com/scenario/release.git"], {
         cwd: workspace,
@@ -28,7 +28,12 @@ test(
     const environment = await runPromise(environmentId(origin));
     const project = await runPromise(
       Effect.gen(function* () {
-        const issued = yield* makeState(T3_HOME).cli(["auth", "session", "issue", "--token-only"]);
+        const issued = yield* makeState(ORBICIENT_HOME).cli([
+          "auth",
+          "session",
+          "issue",
+          "--token-only",
+        ]);
         const { projects } = yield* HttpClient.execute(
           HttpClientRequest.get(`${origin}/api/projects`).pipe(
             HttpClientRequest.bearerToken(issued.stdout.trim()),
@@ -157,7 +162,7 @@ test(
       selectedEnvironmentId: environment,
       selectedHost: new URL(detail.url).host,
     });
-    await t3.open(`/pull-requests?${query}`);
+    await orbicient.open(`/pull-requests?${query}`);
     await screen.getByRole("link", "#41", { exact: true }).tap();
     await browser.locator('html[data-first-pull-request-lookup="pending"]').waitFor();
     await screen.getByRole("link", "#42", { exact: true }).tap();

@@ -1,4 +1,4 @@
-// `test` for iOS scenarios: e2e's mobile test plus `t3`, which seeds state like the web one and
+// `test` for iOS scenarios: e2e's mobile test plus `orbicient`, which seeds state like the web one and
 // opens the dev client paired with the scenario's server.
 import { test as base } from "@e2e-dev/mobile";
 import * as HostProcess from "@orbicient/shared/HostProcess";
@@ -7,14 +7,14 @@ import * as Effect from "effect/Effect";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
-import { APP_DIR, MOBILE, MOBILE_T3_HOME } from "../e2e.config.ts";
+import { APP_DIR, MOBILE, MOBILE_ORBICIENT_HOME } from "../e2e.config.ts";
 import { run, ScenarioError } from "./shell.ts";
-import { makeState, runPromise, type T3State } from "./t3.ts";
+import { makeState, runPromise, type OrbicientState } from "./orbicient.ts";
 
 const APP_ID = "com.orbicient.code.dev";
 const SCHEME = "orbicient-dev";
 
-export interface MobileT3 extends T3State {
+export interface MobileOrbicient extends OrbicientState {
   /** Installs the dev client if the device lacks it, loads it from Metro, and pairs it. */
   readonly open: () => Promise<void>;
 }
@@ -44,9 +44,9 @@ const devClientPath = Effect.gen(function* () {
 let installed = false;
 let paired = false;
 
-export const test = base.extend<{ t3: MobileT3 }>({
-  t3: async ({ device, screen }, use) => {
-    const { state, cli, cleanup } = makeState(MOBILE_T3_HOME, {
+export const test = base.extend<{ orbicient: MobileOrbicient }>({
+  orbicient: async ({ device, screen }, use) => {
+    const { state, cli, cleanup } = makeState(MOBILE_ORBICIENT_HOME, {
       ORBICIENT_PORT: String(MOBILE.serverPort),
     });
     const pairingUrl = Effect.gen(function* () {

@@ -6,7 +6,7 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NetService from "@orbicient/shared/Net";
 import { DEFAULT_BASE_DIR_NAME, T3_CODE_DATA_FOLDER_NAME } from "@orbicient/shared/dataFolder";
-import { resolveGitWorktreePath, resolveWorktreeT3Home } from "@orbicient/shared/devHome";
+import { resolveGitWorktreePath, resolveWorktreeOrbicientHome } from "@orbicient/shared/devHome";
 import * as HostProcess from "@orbicient/shared/HostProcess";
 import { resolveSpawnCommand } from "@orbicient/shared/shell";
 import * as Config from "effect/Config";
@@ -69,7 +69,7 @@ function sharedBackendTargetHost(host: string | undefined): string {
   return "127.0.0.1";
 }
 
-export const DEFAULT_T3_HOME = Effect.map(Effect.service(Path.Path), (path) =>
+export const DEFAULT_ORBICIENT_HOME = Effect.map(Effect.service(Path.Path), (path) =>
   path.join(NodeOS.homedir(), DEFAULT_BASE_DIR_NAME),
 );
 
@@ -287,7 +287,7 @@ const resolveBaseDir = Effect.fn("dev-runner.resolveBaseDir")(function* (
     return path.resolve(configured);
   }
 
-  return yield* DEFAULT_T3_HOME;
+  return yield* DEFAULT_ORBICIENT_HOME;
 });
 
 interface CreateDevRunnerEnvInput {
@@ -295,7 +295,7 @@ interface CreateDevRunnerEnvInput {
   readonly baseEnv: NodeJS.ProcessEnv;
   readonly serverOffset: number;
   readonly webOffset: number;
-  readonly t3Home: string | undefined;
+  readonly orbicientHome: string | undefined;
   readonly browser: boolean | undefined;
   readonly autoBootstrapProjectFromCwd: boolean | undefined;
   readonly logWebSocketEvents: boolean | undefined;
@@ -309,7 +309,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
   baseEnv,
   serverOffset,
   webOffset,
-  t3Home,
+  orbicientHome,
   browser,
   autoBootstrapProjectFromCwd,
   logWebSocketEvents,
@@ -319,7 +319,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
 }: CreateDevRunnerEnvInput): Effect.fn.Return<NodeJS.ProcessEnv, never, Path.Path> {
   const serverPort = port ?? BASE_SERVER_PORT + serverOffset;
   const webPort = BASE_WEB_PORT + webOffset;
-  const configuredBaseDir = t3Home?.trim() || undefined;
+  const configuredBaseDir = orbicientHome?.trim() || undefined;
   const resolvedBaseDir = yield* resolveBaseDir(configuredBaseDir);
   const isDesktopMode = mode === "dev:desktop";
 
@@ -749,7 +749,7 @@ const prepareFirstStart = Effect.fn("dev-runner.prepareFirstStart")(function* (i
 
 interface DevRunnerCliInput {
   readonly mode: DevMode;
-  readonly t3Home: string | undefined;
+  readonly orbicientHome: string | undefined;
   readonly browser: boolean | undefined;
   readonly autoBootstrapProjectFromCwd: boolean | undefined;
   readonly logWebSocketEvents: boolean | undefined;
@@ -809,12 +809,12 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
   // A dev server started inside a worktree defaults to that worktree's own
   // (gitignored) `.orbicient-dev` — see @orbicient/shared/devHome for why this must
   // outrank an ambient ORBICIENT_HOME. `--home-dir` still wins.
-  const worktreeHome = yield* resolveWorktreeT3Home(yield* HostProcess.WorkingDirectory);
+  const worktreeHome = yield* resolveWorktreeOrbicientHome(yield* HostProcess.WorkingDirectory);
   // Trim before choosing: `--home-dir ""` is not a selection, and treating it
   // as one would skip the worktree default and land on the shared home —
   // exactly the outcome this precedence exists to prevent.
-  const resolvedT3Home =
-    (input.t3Home?.trim() || undefined) ??
+  const resolvedOrbicientHome =
+    (input.orbicientHome?.trim() || undefined) ??
     worktreeHome ??
     (hostEnvironment.ORBICIENT_HOME?.trim() || undefined);
   const env = yield* createDevRunnerEnv({
@@ -822,7 +822,7 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
     baseEnv: hostEnvironment,
     serverOffset,
     webOffset,
-    t3Home: resolvedT3Home,
+    orbicientHome: resolvedOrbicientHome,
     browser: input.browser,
     autoBootstrapProjectFromCwd: input.autoBootstrapProjectFromCwd,
     logWebSocketEvents: input.logWebSocketEvents,
@@ -835,7 +835,7 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
     serverOffset !== offset || webOffset !== offset
       ? ` selectedOffset(server=${serverOffset},web=${webOffset})`
       : "";
-  const baseDir = env.ORBICIENT_HOME ?? (yield* DEFAULT_T3_HOME);
+  const baseDir = env.ORBICIENT_HOME ?? (yield* DEFAULT_ORBICIENT_HOME);
 
   yield* Effect.logInfo(
     `[dev-runner] mode=${input.mode} source=${source}${selectionSuffix} serverPort=${String(env.ORBICIENT_PORT)} webPort=${String(env.PORT)} baseDir=${baseDir}`,
@@ -1011,7 +1011,7 @@ const devRunnerCli = Command.make("dev-runner", {
   mode: Argument.Literals("mode", DEV_RUNNER_MODES).pipe(
     Argument.withDescription("Development mode to run."),
   ),
-  t3Home: Flag.String("home-dir").pipe(
+  orbicientHome: Flag.String("home-dir").pipe(
     Flag.withDescription(
       "Explicit Orbicient Code data directory; runtime state is stored under userdata (equivalent to ORBICIENT_HOME). Inside a git worktree this defaults to that worktree's own .orbicient-dev so dev state stays off the shared home.",
     ),

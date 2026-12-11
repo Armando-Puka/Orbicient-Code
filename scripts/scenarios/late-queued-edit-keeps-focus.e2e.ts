@@ -3,8 +3,8 @@ import type { RuntimeMode } from "@orbicient/contracts";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 
-import { T3_HOME } from "../e2e.config.ts";
-import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { makeState, rpcClient, runPromise, test, WEB } from "./orbicient.ts";
 
 declare global {
   interface Window {
@@ -18,12 +18,12 @@ declare global {
 test(
   "Saving a queued edit leaves keyboard focus in the thread just opened",
   WEB,
-  async ({ t3, app, browser, screen }) => {
+  async ({ orbicient, app, browser, screen }) => {
     // Returns the previous mode so the shared scenario server can be put back afterwards.
     const setRuntimeMode = (mode: RuntimeMode) =>
       runPromise(
         Effect.gen(function* () {
-          const client = yield* rpcClient(T3_HOME, app.baseUrl ?? "");
+          const client = yield* rpcClient(ORBICIENT_HOME, app.baseUrl ?? "");
           const previous = (yield* client["server.getSettings"]({})).defaultRuntimeMode;
           yield* client["server.updateSettings"]({ patch: { defaultRuntimeMode: mode } });
           return previous;
@@ -32,15 +32,15 @@ test(
     // Supervised mode makes the approval recording wait for an answer, which keeps the run queued.
     const previousMode = await setRuntimeMode("approval-required");
     try {
-      const project = await t3.project("demo");
-      const source = await t3.thread({
+      const project = await orbicient.project("demo");
+      const source = await orbicient.thread({
         project,
         title: "Queued work",
         messages: ["Change the file"],
         model: "approval",
       });
-      await t3.thread({ project, title: "Other work", messages: ["Second thread prompt"] });
-      const { cli } = makeState(T3_HOME);
+      await orbicient.thread({ project, title: "Other work", messages: ["Second thread prompt"] });
+      const { cli } = makeState(ORBICIENT_HOME);
       await runPromise(cli(["thread", "send", source.threadId, "Queued message"]));
 
       await browser.addInitScript(() => {
@@ -80,7 +80,7 @@ test(
         };
       });
 
-      await t3.open(source);
+      await orbicient.open(source);
       const editQueued = screen.getByRole("button", "Edit queued message");
       await expect(editQueued).toBeEnabled({ timeout: 60_000 });
       await editQueued.tap();

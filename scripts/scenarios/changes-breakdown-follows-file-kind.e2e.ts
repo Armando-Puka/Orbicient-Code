@@ -2,14 +2,18 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import { runPromise, test, WEB } from "./t3.ts";
+import { runPromise, test, WEB } from "./orbicient.ts";
 
 test(
   "Changes updates its breakdown when an edit moves from code to docs",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo", { "app.ts": "export {};\n" });
-    const thread = await t3.thread({ project, title: "Review changes", messages: ["Start"] });
+  async ({ orbicient, app, browser, screen }) => {
+    const project = await orbicient.project("demo", { "app.ts": "export {};\n" });
+    const thread = await orbicient.thread({
+      project,
+      title: "Review changes",
+      messages: ["Start"],
+    });
     const write = (file: string, contents: string) =>
       runPromise(
         Effect.flatMap(FileSystem.FileSystem, (fs) =>
@@ -17,7 +21,7 @@ test(
         ),
       );
     await write("app.ts", "export {};\n// Changed\n");
-    await t3.open(thread);
+    await orbicient.open(thread);
 
     const changes = screen.getByRole("button", /^Changes\b/);
     const changesLabel = changes.getByText("Changes", { exact: true });

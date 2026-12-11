@@ -5,8 +5,8 @@ import { ProviderDriverKind, ProviderInstanceId } from "@orbicient/contracts";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 
-import { T3_HOME } from "../e2e.config.ts";
-import { rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { rpcClient, runPromise, test, WEB } from "./orbicient.ts";
 
 const SESSION_TITLE = "Native session to recover";
 const ACP = `
@@ -41,12 +41,12 @@ createInterface({ input: process.stdin }).on("line", (line) => {
 test(
   "A failed history import protects the native session once its T3 thread exists",
   WEB,
-  async ({ t3, app, screen }) => {
+  async ({ orbicient, app, screen }) => {
     const instanceId = ProviderInstanceId.make("scenario-failed-import-agent");
-    const project = await t3.project("demo", { "session-agent.mjs": ACP });
+    const project = await orbicient.project("demo", { "session-agent.mjs": ACP });
     await runPromise(
       Effect.gen(function* () {
-        const client = yield* rpcClient(T3_HOME, app.baseUrl ?? "");
+        const client = yield* rpcClient(ORBICIENT_HOME, app.baseUrl ?? "");
         yield* client["server.updateSettings"]({
           patch: {},
           providerInstanceMutation: {
@@ -67,7 +67,7 @@ test(
       }).pipe(Effect.scoped),
     );
 
-    await t3.open(`/settings/providers?instanceId=${instanceId}`);
+    await orbicient.open(`/settings/providers?instanceId=${instanceId}`);
     await screen.getByRole("button", "List sessions", { exact: true }).tap({ timeout: 60_000 });
     await screen.getByText(SESSION_TITLE, { exact: true }).waitFor();
     const remove = screen.getByRole("button", "Delete", { exact: true });

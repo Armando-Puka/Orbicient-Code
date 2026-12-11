@@ -47,9 +47,9 @@ const resolved = await Effect.gen(function* () {
 }).pipe(Effect.provide(NodeServices.layer), Effect.runPromise);
 
 export const APP_DIR = resolved.appDir;
-/** T3 homes only scenarios use, recreated on every run. `.orbicient-dev` is gitignored. */
-export const T3_HOME = resolved.home;
-export const MOBILE_T3_HOME = `${T3_HOME}-mobile`;
+/** Orbicient homes only scenarios use, recreated on every run. `.orbicient-dev` is gitignored. */
+export const ORBICIENT_HOME = resolved.home;
+export const MOBILE_ORBICIENT_HOME = `${ORBICIENT_HOME}-mobile`;
 export const MOBILE = resolved.mobile;
 const startApp = resolved.startApp;
 /**
@@ -161,7 +161,7 @@ export default {
         readyUrl: `http://${LOOPBACK}:{port}/.well-known/orbicient/environment`,
         command: {
           executable: resolved.node,
-          args: [startApp, "web", T3_HOME, LOOPBACK, "{port}"],
+          args: [startApp, "web", ORBICIENT_HOME, LOOPBACK, "{port}"],
           cwd: APP_DIR,
           inheritEnv: resolved.inheritEnv,
           startupTimeout: 300_000,
@@ -185,7 +185,7 @@ export default {
           args: [
             startApp,
             "mobile",
-            MOBILE_T3_HOME,
+            MOBILE_ORBICIENT_HOME,
             String(MOBILE.serverPort),
             String(MOBILE.metroPort),
             MOBILE.host,

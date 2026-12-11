@@ -3,8 +3,8 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { T3_HOME } from "../e2e.config.ts";
-import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { makeState, rpcClient, runPromise, test, WEB } from "./orbicient.ts";
 
 const DEFINITION = `export default Orbicient.workflow("report", { version: 1, payload: Schema.Struct({}) },
   Effect.fn(function* () {
@@ -15,14 +15,14 @@ const DEFINITION = `export default Orbicient.workflow("report", { version: 1, pa
 test(
   "A narrow window reopens the last workflow run on the first toggle",
   WEB,
-  async ({ t3, app, browser, screen }) => {
+  async ({ orbicient, app, browser, screen }) => {
     const definition = await runPromise(
-      Effect.map(Path.Path, (path) => path.join(T3_HOME, "workflows/report.ts")),
+      Effect.map(Path.Path, (path) => path.join(ORBICIENT_HOME, "workflows/report.ts")),
     );
     const workflowsOn = (on: boolean) =>
       runPromise(
         Effect.gen(function* () {
-          const client = yield* rpcClient(T3_HOME, app.baseUrl ?? "");
+          const client = yield* rpcClient(ORBICIENT_HOME, app.baseUrl ?? "");
           yield* client["server.updateSettings"]({ patch: { workflowsEnabled: on } });
         }).pipe(Effect.scoped),
       );
@@ -35,12 +35,14 @@ test(
           yield* fs.writeFileString(definition, DEFINITION);
         }),
       );
-      await t3.project("demo");
+      await orbicient.project("demo");
       await workflowsOn(true);
-      await runPromise(makeState(T3_HOME).cli(["workflow", "start", "report", "--key", "one"]));
+      await runPromise(
+        makeState(ORBICIENT_HOME).cli(["workflow", "start", "report", "--key", "one"]),
+      );
 
       await browser.setViewport({ width: 640, height: 800 });
-      await t3.open("/workflows");
+      await orbicient.open("/workflows");
       const run = screen.getByRole("button", /Weekly report/);
       await run.tap();
       await screen.getByRole("button", "Back to the list of runs").tap();

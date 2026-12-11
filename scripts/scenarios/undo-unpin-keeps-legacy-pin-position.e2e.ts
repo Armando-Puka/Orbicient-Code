@@ -3,21 +3,21 @@ import { CommandId, ThreadId } from "@orbicient/contracts";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 
-import { T3_HOME } from "../e2e.config.ts";
-import { rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { rpcClient, runPromise, test, WEB } from "./orbicient.ts";
 
 test(
   "Undo returns an older pin to its place in the sidebar",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo");
+  async ({ orbicient, app, browser, screen }) => {
+    const project = await orbicient.project("demo");
     const startThread = (title: string) => {
       const input = { project, title, messages: ["Start"] };
-      return t3.thread({ ...input, model: "default" }).catch((error: unknown) => {
+      return orbicient.thread({ ...input, model: "default" }).catch((error: unknown) => {
         if (!String(error).includes("Model default is not advertised by provider devReplay.")) {
           throw error;
         }
-        return t3.thread(input);
+        return orbicient.thread(input);
       });
     };
     const older = await startThread("Older pin");
@@ -25,7 +25,7 @@ test(
 
     await runPromise(
       Effect.gen(function* () {
-        const client = yield* rpcClient(T3_HOME, app.baseUrl ?? "");
+        const client = yield* rpcClient(ORBICIENT_HOME, app.baseUrl ?? "");
         // Older versions saved pins without a manual order key.
         yield* client["orchestration.dispatchCommand"]({
           type: "thread.pin",
@@ -41,7 +41,7 @@ test(
       }).pipe(Effect.scoped),
     );
 
-    await t3.open(arranged);
+    await orbicient.open(arranged);
     const olderRow = browser.locator(`li[data-thread-item$=":${older.threadId}"]`);
     const unpin = olderRow.getByRole("button", "Unpin thread", { exact: true });
     await unpin.tap();
@@ -49,7 +49,7 @@ test(
     await screen.getByRole("button", /undo/i).tap();
     await unpin.waitFor();
     // Reload so the order comes from the server, not the optimistic restore.
-    await t3.open(arranged);
+    await orbicient.open(arranged);
     await unpin.waitFor();
 
     await app.screenshot("pinned-order-after-undo");

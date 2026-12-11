@@ -5,15 +5,15 @@ import * as FileSystem from "effect/FileSystem";
 import { FetchHttpClient } from "effect/http";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
-import { T3_HOME } from "../e2e.config.ts";
+import { ORBICIENT_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { makeState, runPromise, test, WEB } from "./t3.ts";
+import { makeState, runPromise, test, WEB } from "./orbicient.ts";
 
 test(
   "A file inside the workspace opens in the right panel from a tracked repository diff",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo", { ".gitignore": "/api/\n" });
+  async ({ orbicient, app, browser, screen }) => {
+    const project = await orbicient.project("demo", { ".gitignore": "/api/\n" });
     const repository = `${project}/api`;
     const file = "api-notes.txt";
     await runPromise(
@@ -36,11 +36,11 @@ test(
         yield* fs.writeFileString(`${repository}/${file}`, "Updated API notes\n");
       }),
     );
-    await t3.open("/");
+    await orbicient.open("/");
     await screen.getByRole("textbox").waitFor();
     await runPromise(
       Effect.gen(function* () {
-        const { stdout } = yield* makeState(T3_HOME).cli([
+        const { stdout } = yield* makeState(ORBICIENT_HOME).cli([
           "auth",
           "session",
           "issue",
@@ -62,8 +62,12 @@ test(
         });
       }).pipe(Effect.provide(FetchHttpClient.layer)),
     );
-    const thread = await t3.thread({ project, title: "Inspect API changes", messages: ["first"] });
-    await t3.open(thread);
+    const thread = await orbicient.thread({
+      project,
+      title: "Inspect API changes",
+      messages: ["first"],
+    });
+    await orbicient.open(thread);
 
     await screen.getByRole("button", "Toggle right panel", { exact: true }).tap();
     await screen.getByText("Diff", { exact: true }).tap();

@@ -112,7 +112,10 @@ const EnvServerConfig = Config.all({
   ),
   port: Config.Port("ORBICIENT_PORT").pipe(Config.option, Config.map(Option.getOrUndefined)),
   host: Config.String("ORBICIENT_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  t3Home: Config.String("ORBICIENT_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  orbicientHome: Config.String("ORBICIENT_HOME").pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
   devUrl: Config.URL("VITE_DEV_SERVER_URL").pipe(Config.option, Config.map(Option.getOrUndefined)),
   devAllowedOrigins: Config.String("ORBICIENT_DEV_ALLOWED_ORIGINS").pipe(
     Config.withDefault(""),
@@ -293,11 +296,11 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     mode === "web" && devUrl !== undefined ? yield* DevAuthTokenConfig : undefined;
   const explicitBaseDir = resolveOptionPrecedence(
     normalizedFlags.baseDir,
-    Option.fromUndefinedOr(env.t3Home),
+    Option.fromUndefinedOr(env.orbicientHome),
   ).pipe(Option.filter((value) => value.trim().length > 0));
   const baseDir = yield* resolveBaseDir(
     Option.getOrUndefined(
-      resolveOptionPrecedence(explicitBaseDir, Option.fromUndefinedOr(bootstrap?.t3Home)),
+      resolveOptionPrecedence(explicitBaseDir, Option.fromUndefinedOr(bootstrap?.orbicientHome)),
     ),
   );
   const rawCwd = Option.isSome(normalizedFlags.cwd)

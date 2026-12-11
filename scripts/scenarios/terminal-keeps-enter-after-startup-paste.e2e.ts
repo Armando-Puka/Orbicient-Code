@@ -4,8 +4,8 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import { T3_HOME } from "../e2e.config.ts";
-import { rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { rpcClient, runPromise, test, WEB } from "./orbicient.ts";
 
 const LINE = `echo ${"x".repeat(5_000)}`;
 
@@ -60,9 +60,13 @@ watchFile(file("start-line-editor"), { interval: 50 }, (current) => {
 test(
   "Enter submits a command pasted while the terminal is starting its line editor",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const cwd = await t3.project("demo", { "startup.mjs": PROBE });
-    const thread = await t3.thread({ project: cwd, title: "Startup paste", messages: ["hello"] });
+  async ({ orbicient, app, browser, screen }) => {
+    const cwd = await orbicient.project("demo", { "startup.mjs": PROBE });
+    const thread = await orbicient.thread({
+      project: cwd,
+      title: "Startup paste",
+      messages: ["hello"],
+    });
     const withFs = <A, E>(use: (fs: FileSystem.FileSystem) => Effect.Effect<A, E>) =>
       runPromise(Effect.flatMap(FileSystem.FileSystem, use));
     const read = (name: string) =>
@@ -77,7 +81,7 @@ test(
         .pipe(Effect.andThen(fs.chmod(shell, 0o755))),
     );
     await runPromise(
-      rpcClient(T3_HOME, app.baseUrl ?? "").pipe(
+      rpcClient(ORBICIENT_HOME, app.baseUrl ?? "").pipe(
         Effect.flatMap((client) =>
           client["terminal.open"]({
             threadId: ThreadId.make(thread.threadId),
@@ -89,7 +93,7 @@ test(
         Effect.scoped,
       ),
     );
-    await t3.open(thread);
+    await orbicient.open(thread);
     await screen.getByRole("button", "Toggle terminal drawer").tap();
     const terminal = screen.getByLabel("Terminal input");
     await expect

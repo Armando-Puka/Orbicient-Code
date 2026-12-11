@@ -1,11 +1,11 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./orbicient.ts";
 
 test(
   "A Markdown footnote can use a definition in a later blockquote",
   WEB,
-  async ({ t3, app, browser, screen }) => {
+  async ({ orbicient, app, browser, screen }) => {
     const markdown = [
       "See the source[^source].",
       "",
@@ -16,13 +16,13 @@ test(
       "> [^source]: Quoted source note.",
       "",
     ].join("\n");
-    const project = await t3.project("documentation", { "sources.md": markdown });
-    const thread = await t3.thread({
+    const project = await orbicient.project("documentation", { "sources.md": markdown });
+    const thread = await orbicient.thread({
       project,
       title: "Source notes",
       messages: ['See :codex-file-citation{path="sources.md"}'],
     });
-    await t3.open(thread);
+    await orbicient.open(thread);
 
     await screen.getByRole("button", /^Agent See/).tap();
     await screen.getByRole("link", /^sources\.md/).tap();

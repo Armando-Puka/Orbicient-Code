@@ -6,8 +6,8 @@ import { ProviderDriverKind, ProviderInstanceId } from "@orbicient/contracts";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 
-import { T3_HOME } from "../e2e.config.ts";
-import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { makeState, rpcClient, runPromise, test, WEB } from "./orbicient.ts";
 
 const answer = "Let me be clear: no files were changed, and the original data is intact.";
 const followUp =
@@ -41,19 +41,19 @@ const transcript = [
 test(
   "An ACP answer still shows after the agent continues and the turn collapses",
   WEB,
-  async ({ t3, app, screen }) => {
+  async ({ orbicient, app, screen }) => {
     const replayAgent = await NodeFSP.readFile(
       new URL("../../apps/server/scripts/dev-replay-agent.ts", import.meta.url),
       "utf8",
     );
-    const project = await t3.project("demo", {
+    const project = await orbicient.project("demo", {
       "replay/dev-replay-agent.ts": replayAgent,
       "replay/dev-replay/showcase_transcript.ndjson": transcript,
     });
     const instanceId = ProviderInstanceId.make("scenario-short-answer-agent");
     await runPromise(
       Effect.gen(function* () {
-        const client = yield* rpcClient(T3_HOME, app.baseUrl ?? "");
+        const client = yield* rpcClient(ORBICIENT_HOME, app.baseUrl ?? "");
         yield* client["server.updateSettings"]({
           patch: {},
           providerInstanceMutation: {
@@ -73,7 +73,7 @@ test(
         });
       }).pipe(Effect.scoped),
     );
-    const { cli } = makeState(T3_HOME);
+    const { cli } = makeState(ORBICIENT_HOME);
     const started = await runPromise(
       cli([
         "thread",
@@ -91,7 +91,7 @@ test(
       ]),
     );
     const { threadId } = JSON.parse(started.stdout) as { threadId: string };
-    await t3.open({ threadId });
+    await orbicient.open({ threadId });
 
     await screen.getByText(followUp, { exact: true }).waitFor();
     const fold = screen.getByRole("button", /^Worked/);

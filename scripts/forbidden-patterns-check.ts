@@ -434,7 +434,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "the dev script's refusal to touch a live database, T3 Code's included",
   },
   {
-    path: "apps/server/scripts/t3-sqlite-state.ts",
+    path: "apps/server/scripts/orbicient-sqlite-state.ts",
     category: "other-app-folders",
     pattern: /Refusing to mutate a live database \(~\/\.orbicient, or T3 Code's ~\/\.t3\)/,
     reason: "the dev script's refusal to touch a live database, T3 Code's included",

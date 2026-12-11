@@ -1,6 +1,6 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./orbicient.ts";
 
 const notebook = JSON.stringify({
   nbformat: 4,
@@ -27,9 +27,9 @@ const notebook = JSON.stringify({
 test(
   "A notebook preview shows saved display text without terminal title controls",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    await t3.project("demo", { "analysis.ipynb": notebook });
-    await t3.open();
+  async ({ orbicient, app, browser, screen }) => {
+    await orbicient.project("demo", { "analysis.ipynb": notebook });
+    await orbicient.open();
     await screen.getByRole("button", "New thread in demo", { exact: true }).tap();
 
     await browser.keyboard.press("Control+p");

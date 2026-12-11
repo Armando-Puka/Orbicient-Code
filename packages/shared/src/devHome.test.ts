@@ -6,7 +6,11 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as Effect from "effect/Effect";
 
-import { isWorktreeDevHome, resolveGitWorktreePath, resolveWorktreeT3Home } from "./devHome.ts";
+import {
+  isWorktreeDevHome,
+  resolveGitWorktreePath,
+  resolveWorktreeOrbicientHome,
+} from "./devHome.ts";
 
 const makeRepo = (
   kind:
@@ -71,11 +75,11 @@ describe("resolveGitWorktreePath", () => {
   );
 });
 
-describe("resolveWorktreeT3Home", () => {
+describe("resolveWorktreeOrbicientHome", () => {
   it.effect("answers with .orbicient-dev before the dev runner creates it", () =>
     Effect.gen(function* () {
       const { root, nested } = yield* makeRepo("worktree");
-      const home = yield* resolveWorktreeT3Home(nested);
+      const home = yield* resolveWorktreeOrbicientHome(nested);
       assert.equal(home, NodePath.join(NodePath.resolve(root), ".orbicient-dev"));
       assert.isFalse(NodeFS.existsSync(home ?? ""));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

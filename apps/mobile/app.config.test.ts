@@ -50,7 +50,7 @@ it("starts and opens the dev client with Orbicient's schemes in every phone dev 
     "scripts/mobile-showcase.ts",
     "scripts/mobile-native-client.ts",
     "scripts/scenarios/start-app.ts",
-    "scripts/scenarios/t3-mobile.ts",
+    "scripts/scenarios/orbicient-mobile.ts",
     ".agents/skills/test-t3-mobile/scripts/pair-client.sh",
   ];
   const offenders = files.flatMap((file) =>

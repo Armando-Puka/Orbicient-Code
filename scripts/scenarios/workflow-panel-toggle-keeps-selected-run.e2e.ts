@@ -3,19 +3,19 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { Exit, Path, Schema, Scope } from "effect";
 
-import { T3_HOME } from "../e2e.config.ts";
-import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { makeState, rpcClient, runPromise, test, WEB } from "./orbicient.ts";
 
 const encodeInput = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
-test("Showing the panel keeps its run", WEB, async ({ t3, app, browser, screen }) => {
-  await t3.project("demo");
+test("Showing the panel keeps its run", WEB, async ({ orbicient, app, browser, screen }) => {
+  await orbicient.project("demo");
   const scope = await runPromise(Scope.make());
   await using _fixture = { [Symbol.asyncDispose]: () => runPromise(Scope.close(scope, Exit.void)) };
   await runPromise(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = path.join(T3_HOME, "workflows");
+      const directory = path.join(ORBICIENT_HOME, "workflows");
       yield* fs.makeDirectory(directory, { recursive: true });
       yield* Effect.addFinalizer(() =>
         fs.remove(path.join(directory, "monthly-report.ts"), { force: true }).pipe(Effect.orDie),
@@ -25,7 +25,7 @@ test("Showing the panel keeps its run", WEB, async ({ t3, app, browser, screen }
         `export default Orbicient.workflow("monthly-report", { version: 1, payload: Schema.Struct({ title: Schema.String }) },
           Effect.fn(function* ({ title }) { yield* Orbicient.title(title); }));`,
       );
-      const client = yield* rpcClient(T3_HOME, app.baseUrl ?? "");
+      const client = yield* rpcClient(ORBICIENT_HOME, app.baseUrl ?? "");
       const { workflowsEnabled } = yield* client["server.getSettings"]({});
       const restore = client["server.updateSettings"]({ patch: { workflowsEnabled } });
       yield* Effect.addFinalizer(() => Effect.orDie(restore));
@@ -34,7 +34,7 @@ test("Showing the panel keeps its run", WEB, async ({ t3, app, browser, screen }
         ["june", "June report"],
         ["july", "July report"],
       ] as const) {
-        yield* makeState(T3_HOME).cli([
+        yield* makeState(ORBICIENT_HOME).cli([
           "workflow",
           "start",
           "monthly-report",
@@ -47,7 +47,7 @@ test("Showing the panel keeps its run", WEB, async ({ t3, app, browser, screen }
     }).pipe(Effect.provideService(Scope.Scope, scope)),
   );
 
-  await t3.open("/workflows");
+  await orbicient.open("/workflows");
   await screen.getByRole("heading", "July report", { exact: true }).waitFor();
   await screen
     .getByRole("navigation", "Workflow runs")
