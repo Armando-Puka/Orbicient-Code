@@ -440,13 +440,13 @@ interface PendingRequest {
 const rule = (action: string, effect: Rule["effect"]): Rule => ({ action, resource: "*", effect });
 
 /** OpenCode names tools `<server>_<tool>` and models reject names over 64 chars; a short hashed
- * server name leaves room for the longest T3 tool name. */
+ * server name leaves room for the longest tool name (12 hex: 22 + 1 + 39 = 62). */
 export const t3McpServerName = Effect.fn("t3McpServerName")(function* (threadId: string) {
   const crypto = yield* Digest.Digest;
   const digest = yield* crypto
     .digest(Digest.sha256, new TextEncoder().encode(threadId))
     .pipe(Effect.orDie);
-  return `t3-code-${Hex.encode(digest).slice(0, 16)}`;
+  return `orbicient-${Hex.encode(digest).slice(0, 12)}`;
 });
 
 /**
@@ -476,6 +476,8 @@ const mcpRules = (
   ...(mcpServerName === null
     ? []
     : [
+        { action: "orbicient-*", resource: "*", effect: "deny" as const },
+        // Servers older builds registered for other threads stay in the directory's config.
         { action: "t3-code-*", resource: "*", effect: "deny" as const },
         { action: `${mcpServerName}_*`, resource: "*", effect: "allow" as const },
       ]),

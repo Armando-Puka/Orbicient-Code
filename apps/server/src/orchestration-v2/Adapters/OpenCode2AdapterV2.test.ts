@@ -96,8 +96,9 @@ const event = (
 const durable = { durable: { aggregateID: SESSION, seq: 1, version: 1 } };
 
 const mcpRules = [
+  { action: "orbicient-*", resource: "*", effect: "deny" },
   { action: "t3-code-*", resource: "*", effect: "deny" },
-  { action: "t3-code-c26f2f1fb6fbbcc2_*", resource: "*", effect: "allow" },
+  { action: "orbicient-c26f2f1fb6fb_*", resource: "*", effect: "allow" },
   { action: "t3u-*", resource: "*", effect: "deny" },
 ];
 const t3Rules = [{ action: "*", resource: "*", effect: "allow" }, ...mcpRules];
@@ -5530,7 +5531,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
     Effect.gen(function* () {
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcpSessions.clear(threadId));
-      const server = "t3-code-c26f2f1fb6fbbcc2";
+      const server = "orbicient-c26f2f1fb6fb";
       const pages = [
         { html: "<p>orbits</p>", title: "Orbits", height: 480 },
         { html: "<p>scale</p>", title: "Scale", height: 1490 },
@@ -5595,7 +5596,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
     Effect.gen(function* () {
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcpSessions.clear(threadId));
-      const server = "t3-code-c26f2f1fb6fbbcc2";
+      const server = "orbicient-c26f2f1fb6fb";
       const messages = ["First mid-turn note", "Second mid-turn note"];
       yield* Effect.forEach(messages, (message) =>
         mcpSessions.recordToolResult(
@@ -5699,7 +5700,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcpSessions.clear(threadId));
       // Subagent sessions call the root thread's server, which records under the root thread.
-      const server = "t3-code-c26f2f1fb6fbbcc2";
+      const server = "orbicient-c26f2f1fb6fb";
       const message = "Subagent mid-turn note";
       yield* mcpSessions.recordToolResult(
         threadId,
@@ -5789,7 +5790,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
       const metadata = {
         toolCalls: [
           {
-            tool: "t3-code-c26f2f1fb6fbbcc2.html_render",
+            tool: "orbicient-c26f2f1fb6fb.html_render",
             status: "completed",
             input: page,
           },
@@ -5965,7 +5966,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
         browserToolsAvailable: false,
       });
       yield* Effect.addFinalizer(() => mcpSessions.clear(threadId));
-      const server = "t3-code-c26f2f1fb6fbbcc2";
+      const server = "orbicient-c26f2f1fb6fb";
       const add = out("mcp.add", {
         server,
         "location[directory]": WORK,
@@ -6178,7 +6179,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
       const child = ThreadId.make(
         "thread:delegated-task:command%3Amcp%3A48bef2bf-6d0e-4f7a-9c3b-2e5d8a1f7c40%3Adelegate-task%3Asubproject-b-round1",
       );
-      const server = "t3-code-aa73fa1e03099934";
+      const server = "orbicient-aa73fa1e0309";
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       yield* mcpSessions.set({
         environmentId: EnvironmentId.make("environment:opencode2-adapter"),
@@ -6198,6 +6199,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
           sessionInfo({
             permissions: [
               { action: "*", resource: "*", effect: "allow" },
+              { action: "orbicient-*", resource: "*", effect: "deny" },
               { action: "t3-code-*", resource: "*", effect: "deny" },
               { action: `${server}_*`, resource: "*", effect: "allow" },
               { action: "t3u-*", resource: "*", effect: "deny" },
@@ -6253,13 +6255,18 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
       ];
       const names = yield* Effect.forEach(ids, t3McpServerName);
       for (const name of names) {
-        assert.match(name, /^t3-code-[0-9a-f]{16}$/);
-        for (const tool of T3_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
+        assert.match(name, /^orbicient-[0-9a-f]{12}$/);
+        for (const tool of T3_MCP_TOOL_NAMES) {
+          // Also the orbicient_ names the tools take, the longest being 39 characters.
+          for (const fullTool of [tool, tool.replace(/^t3_/, "orbicient_")]) {
+            assert.isAtMost(`${name}_${fullTool}`.length, 64);
+          }
+        }
       }
       assert.equal(new Set(names).size, ids.length);
       assert.deepEqual(yield* Effect.forEach(ids, t3McpServerName), names);
-      assert.equal(names[0], "t3-code-63abb5df2b188bdd");
-      assert.equal(yield* t3McpServerName(threadId), "t3-code-c26f2f1fb6fbbcc2");
+      assert.equal(names[0], "orbicient-63abb5df2b18");
+      assert.equal(yield* t3McpServerName(threadId), "orbicient-c26f2f1fb6fb");
     }).pipe(Effect.provide(NodeCrypto.layer)),
   );
 
@@ -7973,8 +7980,9 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
           sessionID: FORK,
           permissions: [
             { action: "*", resource: "*", effect: "allow" },
+            { action: "orbicient-*", resource: "*", effect: "deny" },
             { action: "t3-code-*", resource: "*", effect: "deny" },
-            { action: "t3-code-7c81f4ba96860743_*", resource: "*", effect: "allow" },
+            { action: "orbicient-7c81f4ba9686_*", resource: "*", effect: "allow" },
             { action: "t3u-*", resource: "*", effect: "deny" },
           ],
         }),
