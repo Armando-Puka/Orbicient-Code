@@ -12,8 +12,10 @@ const bootScript = (() => {
   return match[1];
 })();
 
-function memoryStorage(initial: Record<string, string>) {
+function memoryStorage(initial: Record<string, string>, quota = Number.POSITIVE_INFINITY) {
   const entries = new Map(Object.entries(initial));
+  const used = () =>
+    [...entries].reduce((total, [key, value]) => total + key.length + value.length, 0);
   return {
     entries,
     get length() {
@@ -21,13 +23,26 @@ function memoryStorage(initial: Record<string, string>) {
     },
     key: (index: number) => [...entries.keys()][index] ?? null,
     getItem: (key: string) => entries.get(key) ?? null,
-    setItem: (key: string, value: string) => void entries.set(key, value),
+    setItem: (key: string, value: string) => {
+      const previous = entries.get(key);
+      const growth =
+        key.length + value.length - (previous === undefined ? 0 : key.length + previous.length);
+      if (used() + growth > quota) throw new DOMException("full", "QuotaExceededError");
+      entries.set(key, value);
+    },
     removeItem: (key: string) => void entries.delete(key),
   };
 }
 
-function boot(local: Record<string, string>, session: Record<string, string> = {}) {
-  const localStorage = memoryStorage(local);
+const storageSize = (entries: Record<string, string>) =>
+  Object.entries(entries).reduce((total, [key, value]) => total + key.length + value.length, 0);
+
+function boot(
+  local: Record<string, string>,
+  session: Record<string, string> = {},
+  localQuota = Number.POSITIVE_INFINITY,
+) {
+  const localStorage = memoryStorage(local, localQuota);
   const sessionStorage = memoryStorage(session);
   const classes = new Set<string>();
   const documentElement = {
@@ -58,6 +73,28 @@ function boot(local: Record<string, string>, session: Record<string, string> = {
 }
 
 describe("browser storage carry-over", () => {
+  it("moves a value too big to hold twice, and every key after it, when storage is nearly full", () => {
+    const local = {
+      "t3code:composer-drafts:v1": "x".repeat(600),
+      "t3code:ui-state:v1": "layout",
+      "t3code.fileExplorerOpen": "true",
+    };
+
+    const result = boot(local, {}, storageSize(local) + 20);
+
+    expect(result.local).toEqual({
+      "orbicient:composer-drafts:v1": "x".repeat(600),
+      "orbicient:ui-state:v1": "layout",
+      "orbicient.fileExplorerOpen": "true",
+    });
+  });
+
+  it("keeps a value under its old name when even its new name does not fit", () => {
+    const local = { "t3code:composer-drafts:v1": "x".repeat(600) };
+
+    expect(boot(local, {}, storageSize(local)).local).toEqual(local);
+  });
+
   it("moves every old key to its new name and removes the old one", () => {
     const result = boot(
       {

@@ -28,22 +28,42 @@
           "t3.pullRequests.listScope:",
           "t3.pullRequests.list:",
         ];
+        const moveValue = (storage, key, renamed, value) => {
+          try {
+            storage.setItem(renamed, value);
+          } catch (error) {
+            // Copying holds the value twice; near the quota, free the old copy first and put it
+            // back if the new name still does not fit.
+            storage.removeItem(key);
+            try {
+              storage.setItem(renamed, value);
+            } catch {
+              storage.setItem(key, value);
+              throw error;
+            }
+          }
+        };
         const carryStorageNames = (storage) => {
           const keys = [];
           for (let index = 0; index < storage.length; index++) keys.push(storage.key(index));
           for (const key of keys) {
             if (key === null) continue;
-            if (DROPPED_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+            try {
+              if (DROPPED_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+                storage.removeItem(key);
+                continue;
+              }
+              const rule = STORAGE_PREFIX_RULES.find(([oldPrefix]) => key.startsWith(oldPrefix));
+              if (!rule) continue;
+              const renamed = rule[1] + key.slice(rule[0].length);
+              const value = storage.getItem(key);
+              if (storage.getItem(renamed) === null && value !== null) {
+                moveValue(storage, key, renamed, value);
+              }
               storage.removeItem(key);
-              continue;
+            } catch {
+              // This key keeps its old name until the next start; the others still move.
             }
-            const rule = STORAGE_PREFIX_RULES.find(([oldPrefix]) => key.startsWith(oldPrefix));
-            if (!rule) continue;
-            const renamed = rule[1] + key.slice(rule[0].length);
-            const value = storage.getItem(key);
-            if (storage.getItem(renamed) === null && value !== null)
-              storage.setItem(renamed, value);
-            storage.removeItem(key);
           }
         };
         for (const storageName of ["localStorage", "sessionStorage"]) {
