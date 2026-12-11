@@ -251,18 +251,23 @@ export function guessThreadLinkRef(
   return null;
 }
 
-// A Markdown destination cannot hold these verbatim. v2 ids are written unescaped, so those links
-// fall back to v1, whose ids may be escaped because its readers also try decoding.
+// A Markdown destination cannot hold these verbatim. A v1 id may be escaped because its readers
+// also try decoding.
 const UNSAFE_HREF = /[\s<>\\\p{Cc}]/u;
 
+// Escapes even URL-safe punctuation, so a sentence's closing period never reads as part of an id.
+const appSegment = (id: string) =>
+  encodeURIComponent(id).replace(
+    /[.!~*'()]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+
+/** The app's own link; a thread with no known machine keeps the old v1 form. */
 function threadLinkHref({ environmentId, threadId }: ThreadLink): string {
   if (environmentId === null) {
     return V1_PREFIX + (UNSAFE_HREF.test(threadId) ? encodeURIComponent(threadId) : threadId);
   }
-  // A v2 link splits at its first slash, so an environment id holding one cannot be written there.
-  return environmentId.includes("/") || UNSAFE_HREF.test(environmentId + threadId)
-    ? threadLinkHref({ environmentId: null, threadId })
-    : `${V2_PREFIX}${environmentId}/${threadId}`;
+  return `${APP_THREAD_PREFIX}${appSegment(environmentId)}/${appSegment(threadId)}`;
 }
 
 const linkLabel = (label: string | undefined) =>

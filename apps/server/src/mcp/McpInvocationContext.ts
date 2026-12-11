@@ -169,7 +169,7 @@ export interface McpInvocationScope {
 }
 
 /**
- * A `t3-thread://` link, which T3 Code renders as a thread chip. A known `title` labels the chip
+ * An `orbicient://threads/` link, which the app renders as a thread chip. A known `title` labels the chip
  * for clients that cannot load this environment's threads.
  */
 export const threadLinkFor = (
