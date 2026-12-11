@@ -1119,7 +1119,7 @@ describe("buildThreadFeed", () => {
     const watchTool: OrchestrationV2TurnItem = {
       ...base("item-watch", "2026-06-20T00:00:03.000Z", 3),
       type: "dynamic_tool",
-      toolName: "mcp__t3-code__watch_pull_request",
+      toolName: "mcp__orbicient__watch_pull_request",
       input: { number: 25632 },
       output: { watching: true },
     };

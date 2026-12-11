@@ -3674,8 +3674,8 @@ describe("AcpAdapterV2", () => {
                         title: "Wait for the child",
                         status: "in_progress",
                         rawInput: {
-                          server: "t3-code",
-                          tool: "t3_thread_wait",
+                          server: "orbicient",
+                          tool: "orbicient_thread_wait",
                           arguments: { threadId: "child" },
                         },
                         _meta: { is_mcp_tool_call: true },
@@ -4974,7 +4974,7 @@ describe("AcpAdapterV2", () => {
           (item) =>
             item.threadId === task?.childThreadId &&
             item.type === "dynamic_tool" &&
-            item.toolName === "t3-code.task_status",
+            item.toolName === "orbicient.task_status",
         ),
       );
       const childMcp = items.find(
@@ -7032,7 +7032,7 @@ describe("AcpAdapterV2", () => {
         Stream.filter((event) => trackedToolStatus(event) !== undefined),
         Stream.runHead,
       );
-      // t3_worktree_handoff releases the live session while its own tool call is open.
+      // orbicient_worktree_handoff releases the live session while its own tool call is open.
       yield* Scope.close(sessionScope, Exit.void);
       // The event queue outlives the session; only events emitted by the close remain.
       const after = yield* harness.runtime.events.pipe(
@@ -7264,7 +7264,7 @@ describe("AcpAdapterV2", () => {
         mcpServers: [
           {
             type: "stdio",
-            name: "t3-code",
+            name: "orbicient",
             command: process.execPath,
             args: [
               process.argv[1] === undefined ? "t3" : NodePath.resolve(process.argv[1]),
@@ -7664,7 +7664,7 @@ describe("AcpAdapterV2", () => {
         return yield* Effect.die("ACP runtime must register MCP-over-ACP handlers");
       }
       const { connectionId } = yield* mcpConnect(
-        { serverId: "t3-code" },
+        { serverId: "orbicient" },
         { requestId: "stop-mcp-connect", method: "mcp/connect" },
       );
       const call = yield* mcpMessage(

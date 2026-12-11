@@ -750,7 +750,7 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
 
 describe("ClaudeAdapterV2 MCP query overrides", () => {
   const T3_MCP_SERVERS = {
-    "t3-code": {
+    orbicient: {
       type: "http",
       url: "http://127.0.0.1:43123/mcp",
       headers: {
@@ -927,11 +927,11 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
       ...Object.values(MessageToolkit.tools),
     ]
       .filter((tool) => Context.get(tool.annotations, Tool.Readonly))
-      .map((tool) => `mcp__t3-code__${tool.name}`)
+      .map((tool) => `mcp__orbicient__${tool.name}`)
       .sort();
 
     // regression: #32022 Claude Plan mode asks before every non-read-only MCP call
-    assert.include(readOnlyToolNames, "mcp__t3-code__t3_background_wait");
+    assert.include(readOnlyToolNames, "mcp__orbicient__orbicient_background_wait");
     assert.deepEqual(
       [...ClaudeAdapterV2.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS].sort(),
       readOnlyToolNames,
@@ -991,9 +991,9 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
       allowedTools: ["Read"],
     });
     assert.deepEqual(overrides, {
-      allowedTools: ["Read", "mcp__t3-code__*"],
+      allowedTools: ["Read", "mcp__orbicient__*"],
       mcpServers: {
-        "t3-code": {
+        orbicient: {
           type: "http",
           url: "http://127.0.0.1:43123/mcp",
           headers: {
@@ -1025,7 +1025,7 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
     assert.equal(systemPrompt.type, "preset");
     assert.equal(systemPrompt.preset, "claude_code");
     assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
-    assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
+    assert.include(systemPrompt.append ?? "", "call `orbicient_background_wait`");
     assert.notInclude(systemPrompt.append ?? "", "## T3 Code devices");
     const logged = ClaudeAdapterV2.loggedClaudeQueryOptions(options);
     assert.equal(logged.hasMcpServers, true);
@@ -1057,7 +1057,7 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
       resume: false,
       cwd: "/workspace",
       ...(input.mcp
-        ? { mcpServers: { "t3-code": { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
+        ? { mcpServers: { orbicient: { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
         : {}),
       deviceToolsAvailable: input.deviceToolsAvailable,
       environment: {},
@@ -3593,7 +3593,7 @@ describe("ClaudeAdapterV2 MCP credential channel", () => {
             resume: false,
             cwd: null,
             environment: { PATH: "/usr/bin" },
-            mcpServers: { "t3-code": t3McpServer },
+            mcpServers: { orbicient: t3McpServer },
           }),
           pathToClaudeCodeExecutable: "/opt/claude/cli.js",
           spawnClaudeCodeProcess: cli.spawn,
@@ -3642,7 +3642,7 @@ describe("ClaudeAdapterV2 MCP credential channel", () => {
 
       assert.deepInclude(cli.controlRequests, {
         subtype: "mcp_set_servers",
-        servers: { "t3-code": t3McpServer },
+        servers: { orbicient: t3McpServer },
       });
       assert.deepInclude(
         cli.controlRequests.find((request) => Reflect.get(request, "subtype") === "initialize"),
@@ -8590,7 +8590,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
               : [],
           );
         const own: ElicitationRequest = {
-          serverName: "t3-code",
+          serverName: "orbicient",
           message,
           mode: "form",
           requestedSchema: { type: "object", properties: {} },
@@ -8610,7 +8610,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         // Under T3 Code's name, but nothing T3 Code asked this thread.
         yield* elicit({ ...own, message: "Push tools?" });
         yield* awaitCard(3);
-        assert.deepInclude(cards().at(-1), { prompt: "Push tools?", appName: "t3-code" });
+        assert.deepInclude(cards().at(-1), { prompt: "Push tools?", appName: "orbicient" });
         assert.notProperty(cards().at(-1), "pushHooks");
       }).pipe(Effect.scoped, Effect.provide(testLayer)),
     );
@@ -8622,7 +8622,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         const message = "Push tools and run this repository's hook file .husky/pre-push?";
         const pushHooks = { branch: "tools", files: [".husky/pre-push"], commands: [] };
         const own: ElicitationRequest = {
-          serverName: "t3-code",
+          serverName: "orbicient",
           message,
           mode: "form",
           requestedSchema: { type: "object", properties: {} },
@@ -22981,7 +22981,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
 
       const routing = subagentRouting(harness.events, ["toolu-early-bash"]);
       assert.isDefined(routing.childThreadId);
-      // Agents quote this id back to t3_thread_send/t3_thread_read.
+      // Agents quote this id back to orbicient_thread_send/orbicient_thread_read.
       const childThreadId = routing.childThreadId ?? "";
       assert.notInclude(childThreadId, "%");
       assert.isAtMost(childThreadId.length, 64);

@@ -15,7 +15,7 @@ import type * as Effect from "effect/Effect";
 export const MCP_TOOL_EXPOSURE_HEADER = "t3-tool-exposure";
 
 /** The app's own MCP server, under the name every provider session registers it. */
-export const APP_MCP_SERVER_NAME = "t3-code";
+export const APP_MCP_SERVER_NAME = "orbicient";
 
 export type McpToolExposureMode = "deferred" | "deferred-proxy";
 
@@ -54,7 +54,7 @@ export function parseMcpToolExposureMode(
 
 /**
  * The user's tools for one thread, resolved from settings and the thread's overrides when the
- * session is prepared. Adapters add the servers next to `t3-code` and hide
+ * session is prepared. Adapters add the servers next to `orbicient` and hide
  * the skills where their provider can.
  */
 export interface McpProviderSessionTools {

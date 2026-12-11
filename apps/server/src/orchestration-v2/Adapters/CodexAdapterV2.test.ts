@@ -1980,11 +1980,11 @@ describe("CodexAdapterV2 post-settle continuation", () => {
     });
 
   it.effect.each([
-    { serverName: "t3-code", asked: true, expected: { own: true } },
-    { serverName: "t3-code-direct", asked: true, expected: { own: true } },
+    { serverName: "orbicient", asked: true, expected: { own: true } },
+    { serverName: "orbicient-direct", asked: true, expected: { own: true } },
     // A server T3 Code did not register, or a request T3 Code did not make: named as ever.
     { serverName: "deploys", asked: true, expected: { own: false } },
-    { serverName: "t3-code", asked: false, expected: { own: false } },
+    { serverName: "orbicient", asked: false, expected: { own: false } },
   ] as const)(
     "shows an approval from $serverName (asked by T3 Code: $asked) as T3 Code's own: $expected.own",
     ({ serverName, asked, expected }) =>
@@ -2127,7 +2127,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
                   params: {
                     threadId: nativeThreadId,
                     turnId: nativeTurnId,
-                    serverName: "t3-code",
+                    serverName: "orbicient",
                     mode: "form",
                     message,
                     requestedSchema: { type: "object", properties: {} },
@@ -3342,17 +3342,17 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             "features.concurrent_reasoning_summaries": true,
             "shell_environment_policy.set.ORBICIENT_THREAD_ID": `thread-${scenario}`,
             "mcp_servers.envprobe.env.ORBICIENT_THREAD_ID": `thread-${scenario}`,
-            "mcp_servers.t3-code": {
+            "mcp_servers.orbicient": {
               url: "http://127.0.0.1:43123/mcp",
               tool_timeout_sec: 3_900,
               http_headers: { Authorization: "Bearer secret-codex-token" },
-              disabled_tools: ["t3_thread_wait", "delegate_task"],
+              disabled_tools: ["orbicient_thread_wait", "delegate_task"],
             },
-            "mcp_servers.t3-code-direct": {
+            "mcp_servers.orbicient-direct": {
               url: "http://127.0.0.1:43123/mcp",
               tool_timeout_sec: 3_900,
               http_headers: { Authorization: "Bearer secret-codex-token" },
-              enabled_tools: ["t3_thread_wait", "delegate_task"],
+              enabled_tools: ["orbicient_thread_wait", "delegate_task"],
               omit_tools_from: ["code_mode", "deferred"],
             },
           },
@@ -3723,15 +3723,15 @@ describe("CodexAdapterV2 post-settle continuation", () => {
       };
       const currentConfig = {
         "tools.update_plan.enabled": true,
-        "mcp_servers.t3-code": {
+        "mcp_servers.orbicient": {
           url: "http://127.0.0.1:42000/mcp",
           http_headers: { Authorization: "Bearer current-token" },
         },
         "mcp_servers.extra.command": "cat",
       };
       for (const recordedMcp of [
-        { mcp_servers: { "t3-code": recordedServer } },
-        { "mcp_servers.t3-code": recordedServer, "mcp_servers.extra.command": "echo" },
+        { mcp_servers: { orbicient: recordedServer } },
+        { "mcp_servers.orbicient": recordedServer, "mcp_servers.extra.command": "echo" },
       ]) {
         const entries = codexReplayPreamble({
           nativeThreadId: "replayed-mcp-thread",
@@ -12035,8 +12035,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             item: {
               type: "mcpToolCall",
               id: COMPLETED_WAIT_ITEM,
-              server: "t3-code",
-              tool: "t3_thread_wait",
+              server: "orbicient",
+              tool: "orbicient_thread_wait",
               status: "inProgress",
               arguments: { threadId: "thread:completed-wait", timeoutMs: 30000 },
             },
@@ -12055,8 +12055,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             item: {
               type: "mcpToolCall",
               id: COMPLETED_WAIT_ITEM,
-              server: "t3-code",
-              tool: "t3_thread_wait",
+              server: "orbicient",
+              tool: "orbicient_thread_wait",
               status: "completed",
               arguments: { threadId: "thread:completed-wait", timeoutMs: 30000 },
               result: { content: [{ type: "text", text: "idle" }] },
@@ -12076,8 +12076,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             item: {
               type: "mcpToolCall",
               id: ORPHAN_WAIT_ITEM,
-              server: "t3-code",
-              tool: "t3_thread_wait",
+              server: "orbicient",
+              tool: "orbicient_thread_wait",
               status: "inProgress",
               arguments: {
                 threadId:

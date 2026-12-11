@@ -173,7 +173,7 @@ describe("orchestration V2 wire projection", () => {
     };
     const item = {
       ...base,
-      toolName: "mcp__t3-code__t3_thread_read",
+      toolName: "mcp__orbicient__orbicient_thread_read",
       output: [{ type: "text", text: JSON.stringify({ thread, items: ["x".repeat(24_000)] }) }],
     };
     expect(projectTurnItemForWire(item)).toEqual({
@@ -264,7 +264,7 @@ describe("orchestration V2 wire projection", () => {
     const item = {
       ...base,
       type: "dynamic_tool" as const,
-      toolName: "mcp__t3-code__device_screenshot",
+      toolName: "mcp__orbicient__device_screenshot",
       input: { deviceId: "phone" },
       output: {
         content: [{ type: "image", source: { type: "base64", media_type: "image/png", data } }],

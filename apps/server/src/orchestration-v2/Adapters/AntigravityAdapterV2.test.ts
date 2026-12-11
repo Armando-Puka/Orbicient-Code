@@ -1125,7 +1125,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
                   yield* send({
                     sessionUpdate: "tool_call",
                     toolCallId: "agy-1.5.8",
-                    title: "Run mcp_t3-code_html_render",
+                    title: "Run mcp_orbicient_html_render",
                     kind: "other",
                     status: "in_progress",
                     rawInput: { ...telemetry, toolSummary: "Render telemetry" },
@@ -1140,7 +1140,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
                   yield* send({
                     sessionUpdate: "tool_call",
                     toolCallId: "tool-call-proxy",
-                    title: "Run mcp_t3-code_tool_call",
+                    title: "Run mcp_orbicient_tool_call",
                     kind: "other",
                     status: "in_progress",
                     rawInput: {
@@ -1248,25 +1248,25 @@ describe("AntigravityAdapterV2 html_render pages", () => {
 
       assert.deepEqual(tool("published"), {
         status: "completed",
-        toolName: "t3-code.html_render",
+        toolName: "orbicient.html_render",
         page: page("replacement"),
         output: { htmlRender: page("replacement") },
       });
       assert.deepEqual(tool("unpublished"), {
         status: "completed",
-        toolName: "t3-code.html_render",
+        toolName: "orbicient.html_render",
         page: undefined,
         output: "Summary of unpublished",
       });
       assert.deepEqual(tool("failed"), {
         status: "failed",
-        toolName: "t3-code.html_render",
+        toolName: "orbicient.html_render",
         page: undefined,
         output: "Summary of failed",
       });
       assert.deepEqual(tool("error"), {
         status: "completed",
-        toolName: "t3-code.html_render",
+        toolName: "orbicient.html_render",
         page: undefined,
         output: [],
       });
@@ -1284,7 +1284,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
       for (const name of ["failed-retry", "error-retry", "agy-1.5.8", "tool-call-proxy"]) {
         assert.deepEqual(tool(name), {
           status: "completed",
-          toolName: "t3-code.html_render",
+          toolName: "orbicient.html_render",
           page: page(name),
           output: { htmlRender: page(name) },
         });
@@ -1390,7 +1390,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
                       send({
                         sessionUpdate: "tool_call",
                         toolCallId,
-                        title: `Run mcp_t3-code_${toolName}`,
+                        title: `Run mcp_orbicient_${toolName}`,
                         kind: "other",
                         status: "in_progress",
                         rawInput,
@@ -2548,19 +2548,22 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
   );
 
   // agy names its background commands `<session>/task-<n>`; the agent passes that to
-  // t3_background_wait, which must not fail since the adapter already holds the run open.
-  it.effect("accepts t3_background_wait for a command it already tracks", () =>
+  // orbicient_background_wait, which must not fail since the adapter already holds the run open.
+  it.effect("accepts orbicient_background_wait for a command it already tracks", () =>
     Effect.gen(function* () {
       const { session, providerThread, startTurn, throughPromptSettled } =
         yield* openSessionWithRunningCommand({ WaitMsBeforeAsync: 10000 });
       assert.isTrue(
         session.providerSession.capabilities.tools.supportsBackgroundWait,
-        "Antigravity must advertise supportsBackgroundWait so t3_background_wait is exposed",
+        "Antigravity must advertise supportsBackgroundWait so orbicient_background_wait is exposed",
       );
       yield* startTurn(1, false);
       yield* throughPromptSettled;
       const taskIds = ["mock-session-1/task-2"];
-      assert.isDefined(session.awaitBackgroundTasks, "t3_background_wait must not be unsupported");
+      assert.isDefined(
+        session.awaitBackgroundTasks,
+        "orbicient_background_wait must not be unsupported",
+      );
       const result = yield* session.awaitBackgroundTasks!({
         providerThread,
         taskIds,
@@ -2571,7 +2574,7 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
   );
 
   // `waiting=false` lets the run end while the command keeps running, as with a daemon.
-  it.effect("ends the run when t3_background_wait releases a running command", () =>
+  it.effect("ends the run when orbicient_background_wait releases a running command", () =>
     Effect.gen(function* () {
       const { session, providerThread, command, offers, send, startTurn, ...run } =
         yield* openSessionWithRunningCommand({ WaitMsBeforeAsync: 10000 });

@@ -174,7 +174,7 @@ describe("mcpServers patches", () => {
 
   it("rejects T3's own server name", () => {
     const decode = Schema.decodeUnknownExit(ServerSettings);
-    expect(decode({ mcpServers: { "t3-code": linear } })._tag).toBe("Failure");
+    expect(decode({ mcpServers: { orbicient: linear } })._tag).toBe("Failure");
     expect(decode({ mcpServers: { linear } })._tag).toBe("Success");
   });
 });

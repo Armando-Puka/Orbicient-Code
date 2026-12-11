@@ -4,8 +4,8 @@ import { withMcpToolNameLimit } from "./AcpSessionRuntime.ts";
 
 describe("withMcpToolNameLimit", () => {
   it("adds the tool-name limit to the app's own stdio and http entries only", () => {
-    const stdio = { name: "t3-code", command: "node", args: ["bridge"], env: [] };
-    const http = { type: "http" as const, name: "t3-code", url: "http://x/mcp", headers: [] };
+    const stdio = { name: "orbicient", command: "node", args: ["bridge"], env: [] };
+    const http = { type: "http" as const, name: "orbicient", url: "http://x/mcp", headers: [] };
     const user = { name: "docs", command: "docs-mcp", args: [], env: [] };
 
     expect(withMcpToolNameLimit(stdio, 32)).toEqual({

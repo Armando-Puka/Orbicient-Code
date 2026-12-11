@@ -328,7 +328,7 @@ describe("MessagesTimeline work rows", () => {
       });
       const projectedItem = v2Item("dynamic_tool", {
         runId: null,
-        toolName: "mcp__t3-code__t3_thread_read",
+        toolName: "mcp__orbicient__orbicient_thread_read",
         input: { threadId: "older-thread" },
         output: {
           thread: {
@@ -3699,7 +3699,7 @@ it("shows T3 Code's push hooks approval as its own question and another server's
       requestKind: "mcp-elicitation",
       createdAt: fixture.time(6),
       detail: "Deploy web to production?",
-      appName: "t3-code",
+      appName: "orbicient",
       options,
       responseCapability: "live",
     },
@@ -3746,7 +3746,7 @@ it("shows T3 Code's push hooks approval as its own question and another server's
   await expect
     .element(other.getByLabelText("App access request", { exact: true }))
     .toHaveTextContent("Deploy web to production?");
-  await expect.element(other.getByText("t3-code", { exact: true })).toBeVisible();
+  await expect.element(other.getByText("orbicient", { exact: true })).toBeVisible();
   expect(other.element().querySelector('[data-approval-detail="push-hooks"]')).toBeNull();
   await other.getByRole("button", { name: "Decline", exact: true }).click();
   expect(onRespondToApproval).toHaveBeenLastCalledWith(otherRequest, "decline");

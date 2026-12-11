@@ -249,14 +249,14 @@ describe("CursorAgentSdkWorkerProtocol", () => {
       new Error("Inline mcpServers were rejected by team MCP policy and were not started"),
       {
         name: "InlineMcpServersBlockedError",
-        servers: [{ name: "t3-code", reason: "teamPolicy", message: "Blocked by team policy" }],
+        servers: [{ name: "orbicient", reason: "teamPolicy", message: "Blocked by team policy" }],
       },
     );
     const wrapped = Object.assign(new Error(blocked.message, { cause: blocked }), {
       name: "UnknownAgentError",
     });
     const restored = deserializeWorkerError(serializeWorkerError(wrapped));
-    assert.deepEqual(CursorAgentSdk.blockedInlineMcpServers(restored), ["t3-code"]);
+    assert.deepEqual(CursorAgentSdk.blockedInlineMcpServers(restored), ["orbicient"]);
   });
 });
 

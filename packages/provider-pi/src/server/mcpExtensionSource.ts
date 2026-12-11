@@ -419,7 +419,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
   if (endpoint === undefined || token === undefined) {
     pi.on("session_start", async (_event, ctx) => {
       ctx.ui.notify(
-        "t3-code MCP unavailable: ORBICIENT_MCP_URL or ORBICIENT_MCP_BEARER_TOKEN is missing.",
+        "orbicient MCP unavailable: ORBICIENT_MCP_URL or ORBICIENT_MCP_BEARER_TOKEN is missing.",
         "warning",
       );
     });
@@ -442,7 +442,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
     readOnlyMcpTools.clear();
     for (const tool of catalog) {
       const name = tool.name;
-      const toolName = "mcp__t3-code__" + name;
+      const toolName = "mcp__orbicient__" + name;
       if (tool.annotations?.readOnlyHint === true) readOnlyMcpTools.add(toolName);
       const exposure = isDeferred(name) ? "deferred" : "direct";
       pi.registerTool({
@@ -460,12 +460,12 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
           );
           const content = mcpModelContent(result);
           if (isMcpToolError(result) && !content.some((part) => part.type === "text" && part.text.length > 0)) {
-            content.push({ type: "text", text: "MCP tool t3-code/" + name + " returned an error" });
+            content.push({ type: "text", text: "MCP tool orbicient/" + name + " returned an error" });
           }
           return {
             content,
             structuredContent: mcpScriptResult(result),
-            details: { server: "t3-code", tool: name },
+            details: { server: "orbicient", tool: name },
             ...(isMcpToolError(result) ? { isError: true } : {}),
           };
         },
@@ -507,7 +507,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
     const eagerSchemas = ctx.model?.api === "openai-completions";
     const required = [
       ...(hasToolSearch ? ["tool_search"] : []),
-      ...(eagerSchemas ? catalog.map((tool) => "mcp__t3-code__" + tool.name) : []),
+      ...(eagerSchemas ? catalog.map((tool) => "mcp__orbicient__" + tool.name) : []),
     ];
     const current = pi.getActiveTools();
     const missing = required.filter((name) => !current.includes(name));
@@ -523,7 +523,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
       await ensureStarted();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      ctx.ui.notify(\`t3-code MCP unavailable: \${message}\`, "warning");
+      ctx.ui.notify(\`orbicient MCP unavailable: \${message}\`, "warning");
     }
   });
 

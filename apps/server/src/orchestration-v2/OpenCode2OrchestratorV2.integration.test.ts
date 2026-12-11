@@ -67,9 +67,10 @@ const labelled = (entry: ProviderReplayEntry, label: string): ProviderReplayEntr
  * No thread's own MCP servers are allowed, since these threads have none.
  */
 const mcpRules = (name: string) => [
+  { action: "orbicient-*", resource: "*", effect: "deny" },
   { action: "t3-code-*", resource: "*", effect: "deny" },
   {
-    action: `t3-code-${NodeCrypto.createHash("sha256").update(`thread:${name}`).digest("hex").slice(0, 16)}_*`,
+    action: `orbicient-${NodeCrypto.createHash("sha256").update(`thread:${name}`).digest("hex").slice(0, 12)}_*`,
     resource: "*",
     effect: "allow",
   },

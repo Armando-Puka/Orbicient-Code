@@ -355,7 +355,7 @@ const resumedMcpQueryInput = {
     tools: [],
     permissionMode: "default",
     mcpServers: {
-      "t3-code": {
+      orbicient: {
         type: "http",
         url: "http://localhost:3773/mcp",
         headers: { Authorization: "Bearer test-mcp-credential" },
@@ -406,7 +406,7 @@ it.effect("reopens a stalled MCP registration before delivering the resumed prom
       return new Promise<ClaudeSdk.McpSetServersResult>(() => {});
     });
     const secondRegistration = vi.fn(async () => ({
-      added: ["t3-code"],
+      added: ["orbicient"],
       removed: [],
       errors: {},
     }));
@@ -523,7 +523,7 @@ it.effect.each([true, false])("only retries after confirmed process exit: %s", (
           registrationStarted.resolve();
           return first
             ? new Promise<ClaudeSdk.McpSetServersResult>(() => {})
-            : Promise.resolve({ added: ["t3-code"], removed: [], errors: {} });
+            : Promise.resolve({ added: ["orbicient"], removed: [], errors: {} });
         },
         close: vi.fn(),
         [Symbol.asyncDispose]: disposed,
@@ -638,7 +638,7 @@ it.effect("reports MCP startup after the CLI boots, while it registers the serve
           },
           setMcpServers: async () => {
             steps.push("registered");
-            return { added: ["t3-code"], removed: [], errors: {} };
+            return { added: ["orbicient"], removed: [], errors: {} };
           },
           close: vi.fn(),
           [Symbol.asyncDispose]: async () => {},
@@ -670,7 +670,7 @@ it.effect("retries a fresh session once after MCP registration times out", () =>
           registrationStarted.resolve();
           return first
             ? new Promise<ClaudeSdk.McpSetServersResult>(() => {})
-            : Promise.resolve({ added: ["t3-code"], removed: [], errors: {} });
+            : Promise.resolve({ added: ["orbicient"], removed: [], errors: {} });
         },
         close: vi.fn(),
         [Symbol.asyncDispose]: disposed,
@@ -721,7 +721,7 @@ it.effect.each([
         setMcpServers: async () => {
           waiting.resolve();
           await booted.promise;
-          return { added: ["t3-code"], removed: [], errors: {} };
+          return { added: ["orbicient"], removed: [], errors: {} };
         },
         close: vi.fn(),
         [Symbol.asyncDispose]: async () => {},
