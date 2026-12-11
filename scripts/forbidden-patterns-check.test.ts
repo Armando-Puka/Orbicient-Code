@@ -7,12 +7,9 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   FORBIDDEN_RULES,
   PATH_CATEGORIES,
-  PROSE_CATEGORIES,
-  REPORT_ONLY_CATEGORIES,
   checkFails,
   findForbiddenHits,
   formatCheckReport,
-  isProsePath,
   isScannedPath,
   type ForbiddenHit,
   type ForbiddenRule,
@@ -193,26 +190,13 @@ describe("the T3 Connect category", () => {
   });
 
   it("fails on a Connect hit", () => {
-    expect(REPORT_ONLY_CATEGORIES.has("connect")).toBe(false);
-    expect(
-      checkFails({
-        hits: [hitIn("connect")],
-        unusedAllowances: [],
-        reportOnly: REPORT_ONLY_CATEGORIES,
-      }),
-    ).toBe(true);
+    expect(checkFails({ hits: [hitIn("connect")], unusedAllowances: [] })).toBe(true);
   });
 
   it("still fails on another category's hit or an unused allowance", () => {
-    const reportOnly = REPORT_ONLY_CATEGORIES;
-
-    expect(
-      checkFails({
-        hits: [hitIn("connect"), hitIn("telemetry")],
-        unusedAllowances: [],
-        reportOnly,
-      }),
-    ).toBe(true);
+    expect(checkFails({ hits: [hitIn("connect"), hitIn("telemetry")], unusedAllowances: [] })).toBe(
+      true,
+    );
     expect(
       checkFails({
         hits: [],
@@ -224,10 +208,9 @@ describe("the T3 Connect category", () => {
             reason: "The code it excused was deleted",
           },
         ],
-        reportOnly,
       }),
     ).toBe(true);
-    expect(checkFails({ hits: [], unusedAllowances: [], reportOnly })).toBe(false);
+    expect(checkFails({ hits: [], unusedAllowances: [] })).toBe(false);
   });
 
   it("catches each piece of T3 Connect, and none of its look-alikes", () => {
@@ -302,15 +285,13 @@ describe("the T3-name category", () => {
       allowed: [],
     }).hits.filter((hit) => hit.category === "t3-name");
 
-  it("counts T3 names without failing while the category is report only", () => {
-    expect(REPORT_ONLY_CATEGORIES.has("t3-name")).toBe(true);
+  it("fails on a T3 name", () => {
     expect(
       checkFails({
         hits: [{ category: "t3-name", path: "apps/web/src/a.ts", line: 1, text: "", reason: "" }],
         unusedAllowances: [],
-        reportOnly: REPORT_ONLY_CATEGORIES,
       }),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("catches each kind of T3 name", () => {
@@ -387,28 +368,25 @@ describe("the T3-name category", () => {
     }
   });
 
-  it("reads prose for the T3-name category only", () => {
+  it("every category reads prose", () => {
     const { hits } = findForbiddenHits({
       files: [
         {
           path: "docs/user/guide.md",
           text: "Open T3 Code, then read ~/.claude/settings.json",
-          prose: true,
         },
       ],
       rules: FORBIDDEN_RULES,
       allowed: [],
-      proseCategories: PROSE_CATEGORIES,
     });
 
-    expect(new Set(hits.map((hit) => hit.category))).toEqual(new Set(["t3-name"]));
-    expect(isProsePath("docs/user/guide.md")).toBe(true);
-    expect(isProsePath("README.md")).toBe(true);
-    expect(isProsePath(".agents/skills/test-app/SKILL.md")).toBe(true);
-    expect(isProsePath("apps/web/src/App.tsx")).toBe(false);
-    expect(isProsePath(".repos/effect/README.md")).toBe(false);
-    expect(isProsePath("apps/web/src/__fixtures__/notes.md")).toBe(false);
-    expect(isScannedPath("docs/user/guide.md")).toBe(false);
+    expect(new Set(hits.map((hit) => hit.category))).toEqual(
+      new Set(["t3-name", "other-app-folders"]),
+    );
+    expect(isScannedPath("docs/user/guide.md")).toBe(true);
+    expect(isScannedPath("README.md")).toBe(true);
+    expect(isScannedPath(".repos/effect/README.md")).toBe(false);
+    expect(isScannedPath("apps/web/src/__fixtures__/notes.md")).toBe(false);
   });
 
   it("flags a T3 name in the path of a file it does not read", () => {
@@ -451,58 +429,22 @@ describe("formatCheckReport", () => {
     reason: "a reason",
   });
 
-  it("sums report-only hits per folder, and lists only failing hits line by line, last", () => {
+  it("lists every hit line by line under its category, then the total", () => {
     const report = formatCheckReport({
-      hits: [
-        hit("connect", "apps/web/b.ts", 1),
-        hit("connect", "apps/web/a.ts", 4),
-        hit("connect", "apps/web/b.ts", 9),
-        hit("connect", "scripts/c.ts", 2),
-        hit("connect", "README.md", 3),
-        hit("telemetry", "apps/server/c.ts", 7),
-      ],
+      hits: [hit("connect", "apps/web/b.ts", 1), hit("telemetry", "apps/server/c.ts", 7)],
       unusedAllowances: [],
-      reportOnly: new Set(["connect"]),
       filesScanned: 50,
     });
 
     const text = report.lines.join("\n");
-    expect(text).toContain(
-      "  (root)  1 hits — README.md 1\n  apps/web  3 hits — apps/web/b.ts 2, apps/web/a.ts 1\n  scripts  1 hits — scripts/c.ts 1",
-    );
-    expect(text).not.toContain("text on line 9");
+    expect(text).toContain("connect (1)");
+    expect(text).toContain("  apps/web/b.ts:1  [a reason]  text on line 1");
     expect(text).toContain("  apps/server/c.ts:7  [a reason]  text on line 7");
-    expect(text.indexOf("apps/web/a.ts")).toBeLessThan(text.indexOf("apps/server/c.ts:7"));
-    expect(report.lines.at(-2)).toBe("\n1 forbidden hits in 1 files (50 files scanned).");
-    expect(report.lines.at(-1)).toBe("5 report-only hits in 4 files (connect), not failing yet.");
+    expect(report.lines.at(-1)).toBe("\n2 forbidden hits in 2 files (50 files scanned).");
     expect(report.fails).toBe(true);
   });
 
-  it("names only the three largest files of a folder", () => {
-    const report = formatCheckReport({
-      hits: [
-        hit("connect", "apps/web/a.ts", 1),
-        hit("connect", "apps/web/b.ts", 1),
-        hit("connect", "apps/web/b.ts", 2),
-        hit("connect", "apps/web/c.ts", 1),
-        hit("connect", "apps/web/c.ts", 2),
-        hit("connect", "apps/web/c.ts", 3),
-        hit("connect", "apps/web/d.ts", 1),
-        hit("connect", "apps/web/d.ts", 2),
-        hit("connect", "apps/web/d.ts", 3),
-        hit("connect", "apps/web/d.ts", 4),
-      ],
-      unusedAllowances: [],
-      reportOnly: new Set(["connect"]),
-      filesScanned: 4,
-    });
-
-    expect(report.lines).toContain(
-      "  apps/web  10 hits — apps/web/d.ts 4, apps/web/c.ts 3, apps/web/b.ts 2",
-    );
-  });
-
-  it("passes with only report-only hits, and fails on an unused allowance", () => {
+  it("passes with no hits, and fails on an unused allowance", () => {
     const allowance = {
       path: "apps/server/src/gone.ts",
       category: "telemetry" as const,
@@ -510,20 +452,10 @@ describe("formatCheckReport", () => {
       reason: "The code it excused was deleted",
     };
 
-    const reportOnlyOnly = formatCheckReport({
-      hits: [hit("connect", "apps/web/a.ts", 1)],
-      unusedAllowances: [],
-      reportOnly: new Set(["connect"]),
-      filesScanned: 5,
-    });
-    const stale = formatCheckReport({
-      hits: [],
-      unusedAllowances: [allowance],
-      reportOnly: new Set(["connect"]),
-      filesScanned: 5,
-    });
+    const clean = formatCheckReport({ hits: [], unusedAllowances: [], filesScanned: 5 });
+    const stale = formatCheckReport({ hits: [], unusedAllowances: [allowance], filesScanned: 5 });
 
-    expect(reportOnlyOnly.fails).toBe(false);
+    expect(clean.fails).toBe(false);
     expect(stale.fails).toBe(true);
     expect(stale.lines.join("\n")).toContain(
       "Unused allowance (delete it): apps/server/src/gone.ts telemetry /posthog/",
@@ -535,10 +467,9 @@ describe("T3 Code's home folder", () => {
   it("flags a ~/.t3 path in shipped text", () => {
     const path = "skills/orbicient-workflows/SKILL.md";
     const { hits } = findForbiddenHits({
-      files: [{ path, text: "Put a `.ts` file in `~/.t3/workflows/`.", prose: isProsePath(path) }],
+      files: [{ path, text: "Put a `.ts` file in `~/.t3/workflows/`." }],
       rules: FORBIDDEN_RULES,
       allowed: [],
-      proseCategories: PROSE_CATEGORIES,
     });
 
     expect(isScannedPath(path)).toBe(true);
@@ -562,7 +493,7 @@ describe("T3 Code's home folder", () => {
 });
 
 describe("isScannedPath", () => {
-  it("scans code and config, and skips tests, fixtures, prose and vendored code", () => {
+  it("scans code, config and docs, and skips tests, fixtures and vendored code", () => {
     expect(isScannedPath("apps/server/src/telemetry/AnalyticsService.ts")).toBe(true);
     expect(isScannedPath(".github/workflows/release.yml")).toBe(true);
     expect(isScannedPath("apps/mobile/app.config.ts")).toBe(true);
@@ -577,7 +508,7 @@ describe("isScannedPath", () => {
     );
     expect(isScannedPath("packages/shared/src/testing/providerEnv.ts")).toBe(false);
     expect(isScannedPath("apps/web/src/__fixtures__/thread.json")).toBe(false);
-    expect(isScannedPath("docs/user/telemetry.md")).toBe(false);
+    expect(isScannedPath("docs/user/telemetry.md")).toBe(true);
     expect(isScannedPath(".repos/effect/packages/effect/src/index.ts")).toBe(false);
     expect(isScannedPath("scripts/forbidden-patterns-check.ts")).toBe(false);
   });

@@ -30,7 +30,7 @@ vp run dev:client
 The device argument can be omitted when exactly one device is booted or connected. The helper
 compares this checkout's Expo fingerprint and the installed binary with its last install record,
 and reuses a matching client. Otherwise it installs the build for that fingerprint from
-`~/.cache/t3code/native-clients/artifacts`, and builds it on this machine only when it is not
+`~/.cache/orbicient/native-clients/artifacts`, and builds it on this machine only when it is not
 there. One iOS simulator build serves every iPhone and iPad simulator, and one APK per ABI
 (x86_64 or arm64-v8a) serves every emulator and phone of that ABI. Build output goes to the log
 file it prints (`ORBICIENT_NATIVE_CLIENT_VERBOSE=1` streams it instead). Physical iPhones still use
