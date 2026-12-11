@@ -4,6 +4,7 @@ import {
   HANDOVER_DATABASE_NAMES,
   handoverPageScript,
   handoverWindowOpenResponse,
+  makeHandoverWindowOpenGate,
   serveHandoverPage,
 } from "./DesktopHandoverPage.ts";
 import { getDesktopHandoverUrl } from "./ElectronProtocol.ts";
@@ -56,6 +57,17 @@ describe("legacy scheme hand-over page", () => {
       expect(handoverWindowOpenResponse(other, url)).toBeNull();
     }
     expect(handoverWindowOpenResponse(url, null)).toBeNull();
+  });
+});
+
+describe("hand-over popup gate", () => {
+  it("allows the hand-over popup once per start, so no frame can keep opening hidden windows", () => {
+    const url = "t3code://app/handover";
+    const gate = makeHandoverWindowOpenGate(url);
+    expect(gate("https://example.com/")).toBeNull();
+    expect(gate(url)).toEqual(handoverWindowOpenResponse(url, url));
+    expect(gate(url)).toBeNull();
+    expect(makeHandoverWindowOpenGate(null)(url)).toBeNull();
   });
 });
 

@@ -94,3 +94,16 @@ export function handoverWindowOpenResponse(
     },
   };
 }
+
+/** Allows the hand-over popup once per main window: the app opens it before any frame exists. */
+export function makeHandoverWindowOpenGate(
+  handoverUrl: string | null,
+): (url: string) => WindowOpenHandlerResponse | null {
+  let opened = false;
+  return (url) => {
+    if (opened) return null;
+    const response = handoverWindowOpenResponse(url, handoverUrl);
+    if (response !== null) opened = true;
+    return response;
+  };
+}

@@ -26,7 +26,7 @@ import * as DesktopState from "../app/DesktopState.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
 import {
   HANDOVER_URL_ARGUMENT,
-  handoverWindowOpenResponse,
+  makeHandoverWindowOpenGate,
 } from "../electron/DesktopHandoverPage.ts";
 import {
   getDesktopHandoverUrl,
@@ -804,8 +804,9 @@ export const make = Effect.gen(function* () {
 
     // Popups from every frame in this window arrive here without a caller, so only web links
     // pass. The app opens editors and other applications over IPC.
+    const handoverGate = makeHandoverWindowOpenGate(handoverUrl);
     window.webContents.setWindowOpenHandler(({ url }) => {
-      const handover = handoverWindowOpenResponse(url, handoverUrl);
+      const handover = handoverGate(url);
       if (handover !== null) return handover;
       if (Option.isSome(ElectronShell.parseWebExternalUrl(url))) {
         void runPromise(electronShell.openExternal(url));
