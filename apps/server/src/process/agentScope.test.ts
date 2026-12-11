@@ -1,4 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off -- fake systemd binaries live in a temp dir.
+import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -69,6 +70,7 @@ const withFakeSystemd = <A, E>(
     oomPolicy = true,
     stopFails = false,
     leftovers = false,
+    legacyLeftovers = false,
     liveOwner = false,
     noBinSh = false,
     noScopes = false,
@@ -77,6 +79,8 @@ const withFakeSystemd = <A, E>(
     readonly oomPolicy?: boolean;
     readonly stopFails?: boolean;
     readonly leftovers?: boolean;
+    /** Agents an older build left in its owned slice, named before the rename. */
+    readonly legacyLeftovers?: boolean;
     readonly liveOwner?: boolean;
     readonly noBinSh?: boolean;
     readonly noScopes?: boolean;
@@ -84,7 +88,7 @@ const withFakeSystemd = <A, E>(
   } = {},
 ) =>
   Effect.gen(function* () {
-    const bin = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-agent-scope-"));
+    const bin = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "orbicient-agent-scope-"));
     for (const name of ["systemd-run", "systemctl", "agent", "sh"]) {
       NodeFS.writeFileSync(NodePath.join(bin, name), "", { mode: 0o755 });
     }
@@ -135,6 +139,9 @@ const withFakeSystemd = <A, E>(
     if (leftovers) {
       units.set(ownedAgentSlice(stateDir), { activeState: "active", result: "success" });
     }
+    if (legacyLeftovers) {
+      units.set(legacyOwnedAgentSlice(stateDir), { activeState: "active", result: "success" });
+    }
     const scope = yield* make.pipe(
       Effect.provideService(ProviderProcesses.ProviderProcesses, { hasOtherLiveOwner: liveOwner }),
       Effect.provideService(ProcessRunner.ProcessRunner, runner),
@@ -163,7 +170,7 @@ const withFakeSystemd = <A, E>(
   }).pipe(
     Effect.scoped,
     Effect.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3-agent-scope-" }).pipe(
+      ServerConfig.layerTest(process.cwd(), { prefix: "orbicient-agent-scope-" }).pipe(
         Layer.provideMerge(NodeServices.layer),
       ),
     ),
@@ -208,6 +215,9 @@ const exitedAgent = (
   }
   units.set(unit, { activeState: "active", result: "success", oomPolicy, controlGroup });
 };
+
+const legacyOwnedAgentSlice = (stateDir: string) =>
+  `app-t3code-agents-${NodeCrypto.createHash("sha256").update(stateDir).digest("hex").slice(0, 12)}.slice`;
 
 const stopsOf = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
   calls.filter(([, verb]) => verb === "stop");
@@ -363,7 +373,7 @@ describe("AgentScope service", () => {
     withFakeSystemd(({ scope, units, cgroupRoot, stateDir }) =>
       Effect.gen(function* () {
         expect(yield* scope.controlGroups).toBeUndefined();
-        units.set("app-t3code-agents.slice", {
+        units.set("app-orbicient-agents.slice", {
           activeState: "active",
           result: "success",
           controlGroup: "/agents",
@@ -432,7 +442,7 @@ describe("AgentScope service", () => {
             "--user",
             "set-property",
             "--runtime",
-            "app-t3code-agents.slice",
+            "app-orbicient-agents.slice",
             expect.stringMatching(/^MemoryHigh=\d+$/),
             expect.stringMatching(/^MemoryMax=\d+$/),
           ],
@@ -440,7 +450,7 @@ describe("AgentScope service", () => {
             "--user",
             "set-property",
             "--runtime",
-            "app-t3code.slice",
+            "app-orbicient.slice",
             "CPUWeight=10",
             "IOWeight=10",
             "TasksMax=25%",
@@ -459,7 +469,8 @@ describe("AgentScope service", () => {
         const memoryLimits = () =>
           calls
             .filter(
-              ([, verb, , slice]) => verb === "set-property" && slice === "app-t3code-agents.slice",
+              ([, verb, , slice]) =>
+                verb === "set-property" && slice === "app-orbicient-agents.slice",
             )
             .map((args) => args.slice(4));
         yield* launch;
@@ -505,10 +516,20 @@ describe("AgentScope service", () => {
             name: "terminal",
             survivesRestart: true,
           });
-          expect(sliceOf(terminal)).toBe("app-t3code-agents.slice");
+          expect(sliceOf(terminal)).toBe("app-orbicient-agents.slice");
           expect(stopsOf(calls)).toHaveLength(1);
         }),
       { leftovers: true },
+    ),
+  );
+
+  it.effect("stops agents an older build left in its slice's old name", () =>
+    withFakeSystemd(
+      ({ calls, stateDir }) =>
+        Effect.sync(() =>
+          expect(stopsOf(calls)).toEqual([["--user", "stop", legacyOwnedAgentSlice(stateDir)]]),
+        ),
+      { legacyLeftovers: true },
     ),
   );
 
