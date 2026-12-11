@@ -53,6 +53,7 @@ export const make = Effect.gen(function* () {
     userDataPath,
     electronVersion: process.versions.electron,
   });
+  yield* DesktopUserData.movePreviewPartitions({ userDataPath });
 
   const pendingSecondInstances: Array<readonly string[]> = [];
   let handleSecondInstance = (argv: readonly string[]) => {

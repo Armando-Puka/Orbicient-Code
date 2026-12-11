@@ -50,3 +50,65 @@ export const clearStaleGpuCaches = Effect.fn("desktop.userData.clearStaleGpuCach
       ),
     ),
 );
+
+const LEGACY_PREVIEW_PARTITION_PREFIX = "t3code-preview-";
+const PREVIEW_PARTITION_PREFIX = "orbicient-preview-";
+const LEGACY_CERTIFICATE_APPROVALS_FILE = "t3code-certificate-approvals.json";
+/** Kept beside a preview profile's cookies, so it lives and dies with them. */
+export const CERTIFICATE_APPROVALS_FILE = "orbicient-certificate-approvals.json";
+
+const moveIfFree = Effect.fn("desktop.userData.moveIfFree")(
+  function* (from: string, to: string) {
+    const fs = yield* FileSystem.FileSystem;
+    if (!(yield* fs.exists(from)) || (yield* fs.exists(to))) return;
+    yield* fs.rename(from, to);
+  },
+  (effect, from) =>
+    effect.pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("could not move a preview partition file", {
+          from,
+          error: error.message,
+        }),
+      ),
+    ),
+);
+
+/**
+ * Preview sign-ins and certificate approvals live in persist:t3code-preview-* partitions in
+ * profiles that predate the rename; move them before any preview session opens. A name
+ * that is already taken keeps the old folder or file where it is.
+ */
+export const movePreviewPartitions = Effect.fn("desktop.userData.movePreviewPartitions")(
+  function* (input: { readonly userDataPath: string }) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const partitionsPath = path.join(input.userDataPath, "Partitions");
+    const names = yield* fs.readDirectory(partitionsPath).pipe(
+      Effect.catchIf(
+        (error) => error.reason._tag === "NotFound",
+        () => Effect.succeed([]),
+      ),
+    );
+    for (const name of names) {
+      const folder = name.startsWith(LEGACY_PREVIEW_PARTITION_PREFIX)
+        ? `${PREVIEW_PARTITION_PREFIX}${name.slice(LEGACY_PREVIEW_PARTITION_PREFIX.length)}`
+        : name;
+      if (!folder.startsWith(PREVIEW_PARTITION_PREFIX)) continue;
+      yield* moveIfFree(path.join(partitionsPath, name), path.join(partitionsPath, folder));
+      yield* moveIfFree(
+        path.join(partitionsPath, folder, LEGACY_CERTIFICATE_APPROVALS_FILE),
+        path.join(partitionsPath, folder, CERTIFICATE_APPROVALS_FILE),
+      );
+    }
+  },
+  (effect, input) =>
+    effect.pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("could not move preview partitions", {
+          userDataPath: input.userDataPath,
+          error: error.message,
+        }),
+      ),
+    ),
+);
