@@ -12,7 +12,7 @@ export const isSupportedLauncherProtocol = (
 ): protocol is SupportedLauncherProtocol =>
   protocol === 3 || protocol === SERVICE_LAUNCHER_PROTOCOL;
 /** Names the service's unit, task and task folder. None may match T3 Code's, or installing this
-    service would replace T3 Code's. */
+    service would replace Orbicient Code's. */
 export const SERVICE_NAME = "orbicient";
 export const SERVICE_LAUNCHER_CONTEXT_ENV = "ORBICIENT_SERVICE_LAUNCHER_CONTEXT";
 export const SERVICE_ENV_FILE = "service.env";

@@ -98,7 +98,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   options: {
     readonly config?: Partial<AntigravitySettings>;
     readonly enabled?: boolean;
-    /** Extra instance variables, such as ones a parent T3 turn already exported. */
+    /** Extra instance variables, such as ones a parent Orbicient turn already exported. */
     readonly environment?: ReadonlyArray<{ readonly name: string; readonly value: string }>;
     /** Provider status saved by an earlier server run. */
     readonly statusCache?: (instanceId: ProviderInstanceId) => ServerProvider;
@@ -535,7 +535,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           },
         ]);
 
-        // The agy CLI rejects `yolo` and `auto_edit`; it stays in `default` and T3 answers its requests.
+        // The agy CLI rejects `yolo` and `auto_edit`; it stays in `default` and Orbicient answers its requests.
         h.controls.selected = yield* h.makeExecutable("runtime cli", { initialMode: "auto_edit" });
         for (const runtimeMode of ["full-access", "auto-accept-edits"] as const) {
           const requestsBefore = (yield* h.readRequests).length;
@@ -653,7 +653,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
   for (const [agentVersion, expected] of [
     ["1.4.5", "does not work with this Orbicient Code release"],
     // 1.5.0 offers Claude and GPT only to allowlisted editors such as Zed.
-    ["1.5.0", "only serves allowlisted editors, not T3 Code"],
+    ["1.5.0", "only serves allowlisted editors, not Orbicient Code"],
   ] as const) {
     it.effect.skipIf(windowsHost)(
       `refuses to open a session on a PATH executable at ${agentVersion}`,

@@ -391,7 +391,7 @@ function cursorBlockedMcpServersNotice(servers: ReadonlyArray<string>): string {
   return [
     ...(servers.includes(T3_MCP_SERVER)
       ? [
-          `Your Grok Build team's MCP policy blocks T3 Code's MCP server, so Grok Build runs in this thread without T3 Code tools such as delegation, thread tools, and device control. A Grok Build team admin can allow the ${T3_MCP_SERVER} server.`,
+          `Your Grok Build team's MCP policy blocks Orbicient Code's MCP server, so Grok Build runs in this thread without Orbicient Code tools such as delegation, thread tools, and device control. A Grok Build team admin can allow the ${T3_MCP_SERVER} server.`,
         ]
       : []),
     ...(others.length === 0

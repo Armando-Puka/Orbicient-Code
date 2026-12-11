@@ -149,7 +149,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
       },
       {
         label: "a route turns off with no service to run",
-        prints: ["Run `orbicient --base-dir <baseDir>` to use T3 Code here."],
+        prints: ["Run `orbicient --base-dir <baseDir>` to use Orbicient Code here."],
         installed: false,
         env: "ORBICIENT_LAN=true\n",
         args: ["--no-lan"],

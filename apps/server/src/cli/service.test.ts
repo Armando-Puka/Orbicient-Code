@@ -185,12 +185,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
           ),
         ),
       );
-      expect(output).toContain("T3 home could not be determined, so it was not restarted");
+      expect(output).toContain("Orbicient home could not be determined, so it was not restarted");
       expect(output).toContain(status.unitPath);
     }),
   );
 
-  it.effect("protect refuses root before creating any T3 directories", () =>
+  it.effect("protect refuses root before creating any Orbicient directories", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-cli-test-" });

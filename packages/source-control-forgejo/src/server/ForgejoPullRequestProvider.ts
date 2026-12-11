@@ -86,7 +86,7 @@ const UNAVAILABLE_REQUIREMENT = {
   missing:
     "Install Gitea CLI (`gt` 2.0 or later) from https://gitea.com/gitea/cli to browse Forgejo pull requests.",
   unauthenticated:
-    "Authenticate your Forgejo or Gitea server with `gt auth login --host <server-url>` on the T3 Code server.",
+    "Authenticate your Forgejo or Gitea server with `gt auth login --host <server-url>` on the Orbicient Code server.",
 };
 
 const repoPath = (input: ProviderRepositoryRef) =>

@@ -45,7 +45,7 @@ const layerCliRuntime = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, Net
 export const makeCli = () =>
   Command.make("orbicient", { ...sharedServerCommandFlags }).pipe(
     Command.withDescription(
-      "Run T3 Code in this terminal and open it in your browser. To use it from your other devices, run `orbicient up`.",
+      "Run Orbicient Code in this terminal and open it in your browser. To use it from your other devices, run `orbicient up`.",
     ),
     Command.withHandler(runDefaultServerCommand),
     Command.withSubcommands([

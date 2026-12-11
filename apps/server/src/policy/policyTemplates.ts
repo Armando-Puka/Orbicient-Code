@@ -104,7 +104,7 @@ const policies = (): ReadonlyArray<Policy> => [
   {
     id: "Connect",
     title: "Allow T3 Connect (no effect)",
-    help: "Has no effect: T3 Code no longer includes T3 Connect. Kept so existing policies that set it still load.",
+    help: "Has no effect: Orbicient Code no longer includes T3 Connect. Kept so existing policies that set it still load.",
     toggle: "Connect",
   },
   {

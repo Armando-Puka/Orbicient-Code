@@ -82,8 +82,8 @@ describe("diagnoseLaunchFailure", () => {
         ldd: "",
       });
       expect(error).toBeInstanceOf(PreviewBrowserHost.PreviewBrowserRootError);
-      expect(error?.message).toContain("T3 server is running as root");
-      expect(error?.message).toContain("T3 server's environment and restart the server");
+      expect(error?.message).toContain("Orbicient server is running as root");
+      expect(error?.message).toContain("Orbicient server's environment and restart the server");
       expect(error?.message).toContain("ORBICIENT_SERVER_BROWSER_SANDBOX=0 orbicient serve");
       expect(error?.message).toContain("Environment=ORBICIENT_SERVER_BROWSER_SANDBOX=0");
       expect(error?.message).toContain("this disables Chrome's sandbox");

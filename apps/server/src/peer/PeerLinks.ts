@@ -85,7 +85,17 @@ export interface ResolvedPeerLink {
 }
 
 /** What a link's session is called in the peer's Connections, before this environment's label. */
-export const LINK_CLIENT_NAME_PREFIX = "T3 Code · ";
+export const LINK_CLIENT_NAME_PREFIX = "Orbicient Code · ";
+// Links made before the rename carry T3 Code's prefix in the label stored on the peer.
+const LEGACY_LINK_CLIENT_NAME_PREFIX = "T3 Code · ";
+
+/** The linking machine's own label, from the client name a link signed in with. */
+export const linkingMachineLabel = (label: string) => {
+  for (const prefix of [LINK_CLIENT_NAME_PREFIX, LEGACY_LINK_CLIENT_NAME_PREFIX]) {
+    if (label.startsWith(prefix)) return label.slice(prefix.length);
+  }
+  return label;
+};
 
 export const LINKED_ENVIRONMENTS_OFF =
   "Linked environments is off on this machine. Turn it on in Settings → Labs.";

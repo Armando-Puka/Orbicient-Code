@@ -131,7 +131,7 @@ it.layer(NodeServices.layer)("orbicient update under a managed policy", (it) => 
   it.effect("refuses to update when updates are off", () =>
     Effect.gen(function* () {
       const error = yield* runWithPolicy({ mode: "off" });
-      assert.equal(error.message, "Example Corp manages T3 Code updates.");
+      assert.equal(error.message, "Example Corp manages Orbicient Code updates.");
     }),
   );
 
@@ -148,7 +148,7 @@ it.layer(NodeServices.layer)("orbicient update under a managed policy", (it) => 
       for (const error of [byChannel, byVersion]) {
         assert.equal(
           error.message,
-          "Example Corp manages T3 Code updates. Only stable releases can be installed.",
+          "Example Corp manages Orbicient Code updates. Only stable releases can be installed.",
         );
       }
     }),
@@ -325,7 +325,7 @@ it.layer(NodeServices.layer)("orbicient update launcher", (it) => {
       if (recorded !== undefined) {
         yield* fs.writeFileString(path.join(root, "runtime/launchers"), recorded);
       }
-      // A launcher in the T3 home itself, which neither PATH nor the default bin dir reaches.
+      // A launcher in the Orbicient home itself, which neither PATH nor the default bin dir reaches.
       const launcher = path.join(root, "orbicient");
       yield* fs.symlink(path.join(root, "runtime/versions/1.0.0/orbicient"), launcher);
 
@@ -633,7 +633,7 @@ it.layer(NodeServices.layer)("orbicient update with a service whose home it cann
       yield* fs.writeFileString(runtime.entryPath, "");
       yield* fs.writeFileString(runtime.sentinelPath, `${targetVersion}\n`);
       const unitPath = path.join(baseDir, "orbicient.service");
-      // A unit that names no home T3 Code can read, such as a quoted Environment= line.
+      // A unit that names no home Orbicient Code can read, such as a quoted Environment= line.
       const service = Layer.mock(BootService.BootService, {
         status: Effect.succeed<BootService.BootServiceStatus>({
           supported: true,
@@ -686,10 +686,10 @@ it.layer(NodeServices.layer)("orbicient update with a service whose home it cann
         ),
       );
 
-      assert.notInclude(output, "another T3 home");
+      assert.notInclude(output, "another Orbicient home");
       assert.include(
         output,
-        `A background service definition was found, but its T3 home could not be determined, so it was left unchanged. Check ${unitPath}.`,
+        `A background service definition was found, but its Orbicient home could not be determined, so it was left unchanged. Check ${unitPath}.`,
       );
     }).pipe(
       Effect.provideService(HostProcess.Platform, "linux"),

@@ -120,16 +120,16 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))(
         installedBaseDir: "/home/me/.t3",
         otherFromRead: 2,
         removed: [],
-        output: "Left the background service: it now serves another T3 home.",
+        output: "Left the background service: it now serves another Orbicient home.",
       },
       {
-        // A unit that names no home T3 Code can read, such as a quoted Environment= line.
+        // A unit that names no home Orbicient Code can read, such as a quoted Environment= line.
         label: "names a service whose home it cannot read instead of saying nothing is installed",
         installedBaseDir: undefined,
         otherFromRead: Infinity,
         removed: [],
         output:
-          "A T3 Code service definition was found, but its T3 home could not be determined, so it was not removed. Check /home/me/.config/systemd/user/orbicient.service.",
+          "An Orbicient Code service definition was found, but its Orbicient home could not be determined, so it was not removed. Check /home/me/.config/systemd/user/orbicient.service.",
       },
     ])("$label", (input) =>
       Effect.gen(function* () {
