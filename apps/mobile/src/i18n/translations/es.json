@@ -6502,10 +6502,10 @@
   "85a52700c61c0ced": "Dirección",
   "0c883e0c85fa0dc2": "Código",
   "1beaf4a85c14844b": "Código de emparejamiento",
-  "063bcb497a48e505": [
+  "c61aea6090532d72": [
     "Crea un código de emparejamiento en ",
     ["environment"],
-    ", en sus Ajustes → Compartir y acceso o con `t3 auth pairing create`, e introdúcelo aquí."
+    ", en sus Ajustes → Compartir y acceso o con `orbicient auth pairing create`, e introdúcelo aquí."
   ],
   "db241d2806290873": "Para máquinas de tu red local o tailnet. La máquina conserva sus propias credenciales de proveedores.",
   "7faad0b047fe4aa9": "Escanear código QR",
@@ -9268,14 +9268,14 @@
   ],
   "ad3fe30b154b130f": "Hilos",
   "e6535d88f90039cc": "Heredar",
-  "daf7725a67ee91fe": "Usa el t3.json del repositorio o inicializa de forma recursiva.",
+  "73f864d6799676eb": "Usa el orbicient.json del repositorio o inicializa de forma recursiva.",
   "4f2415e4e64f745b": "Recursivo",
   "ce56f2b3158d3b23": "Inicializa también los submódulos anidados.",
   "6da640c1bb806b85": "Solo el nivel superior",
   "8049865375899930": "Omite los submódulos declarados dentro de otros submódulos.",
   "09df30a74c408235": "Omitir",
   "e414418592c89ec9": "Deja los submódulos vacíos para un script de configuración.",
-  "750644884d474a34": "Usa el t3.json del repositorio o el checkout actual.",
+  "27f742c8de5f5eaa": "Usa el orbicient.json del repositorio o el checkout actual.",
   "83a00a8b00f571db": "Checkout actual",
   "5d846b3658d199c0": "Inicia los hilos nuevos en el espacio de trabajo existente.",
   "8026905e4e0749c4": "Da a cada hilo nuevo un checkout propio.",

@@ -8,6 +8,7 @@ const { Children, harness } = vi.hoisted(() => ({
   harness: {
     // The app-wide error slot other features (composer sends, branch refreshes) write to.
     pendingConnectionError: null as string | null,
+    linkedPrefill: null as { environmentId: string; label: string; host: string | null } | null,
     connectPress: vi.fn(),
     isFocused: true,
     navigation: {
@@ -41,7 +42,10 @@ vi.mock("@react-navigation/native", () => ({
   useNavigation: () => harness.navigation,
   useRoute: () => ({ name: "ConnectionsNew" }),
 }));
-vi.mock("@effect/atom-react", () => ({ useAtomValue: () => null }));
+vi.mock("./linkedEnvironmentPrefill", () => ({ linkedEnvironmentPrefillAtom: "linked-prefill" }));
+vi.mock("@effect/atom-react", () => ({
+  useAtomValue: (atom: unknown) => (atom === "linked-prefill" ? harness.linkedPrefill : null),
+}));
 vi.mock("expo-camera", () => ({
   CameraView: () => null,
   useCameraPermissions: () => [null, vi.fn()],
@@ -138,6 +142,25 @@ it("does not show another feature's error as a pairing failure", () => {
   act(() => root.unmount());
   // Leaving the form must not wipe an error that belongs to another screen.
   expect(harness.pendingConnectionError).toBe("Could not send the message.");
+});
+
+it("tells the user to make a pairing code with the orbicient command", () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("__DEV__", false);
+  harness.pendingConnectionError = null;
+  harness.linkedPrefill = { environmentId: "environment-studio", label: "Studio", host: null };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  act(() =>
+    root.render(<ConnectionsNewRouteScreen route={{ params: { linked: "environment-studio" } }} />),
+  );
+
+  expect(container.textContent).toContain(
+    "Create a pairing code on Studio, in its Settings → Sharing & access or with `orbicient auth pairing create`, and enter it here.",
+  );
+
+  act(() => root.unmount());
+  harness.linkedPrefill = null;
 });
 
 it("splits a pasted pairing link and preserves the code during address edits", () => {

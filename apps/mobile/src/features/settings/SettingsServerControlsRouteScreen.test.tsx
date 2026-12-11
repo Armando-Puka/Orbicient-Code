@@ -96,7 +96,13 @@ vi.mock("./components/SettingsEnvironmentFilterHeader", () => ({
 }));
 vi.mock("./components/DatabaseStorageNotice", () => ({ DatabaseStorageNotice: () => null }));
 vi.mock("./components/SettingsSection", () => ({ SettingsSection: Children }));
-vi.mock("../../components/ui/ListChoiceRow", () => ({ ListChoiceRow: () => null }));
+vi.mock("../../components/ui/ListChoiceRow", () => ({
+  ListChoiceRow: ({ label, description }: { label: string; description: string }) => (
+    <p>
+      {label}: {description}
+    </p>
+  ),
+}));
 vi.mock("./components/SettingsSwitchRow", () => ({
   SettingsSwitchRow: ({
     label,
@@ -221,6 +227,18 @@ describe("SettingsServerControlsRouteScreen", () => {
     // Both rewrite the whole project override, so a second write planned now would drop the first.
     expect(mocks.updateSettings).toHaveBeenCalledOnce();
     await act(async () => pending.resolve(AsyncResult.success(undefined)));
+  });
+
+  it("names orbicient.json as the source of an inherited workspace or submodule choice", () => {
+    act(() => root.render(<SettingsThreadsRouteScreen />));
+    expect(container.textContent).toContain(
+      "Inherit: Use the repository's orbicient.json, or the current checkout.",
+    );
+
+    act(() => root.render(<SettingsWorktreesRouteScreen />));
+    expect(container.textContent).toContain(
+      "Inherit: Use the repository's orbicient.json, or initialize recursively.",
+    );
   });
 
   it("disables auto-settle when a selected environment cannot save settings", () => {

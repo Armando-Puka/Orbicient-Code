@@ -6524,10 +6524,10 @@
   "85a52700c61c0ced": "Adresse",
   "0c883e0c85fa0dc2": "Code",
   "1beaf4a85c14844b": "Code d’appairage",
-  "063bcb497a48e505": [
+  "c61aea6090532d72": [
     "Créez un code d’appairage sur ",
     ["environment"],
-    ", dans ses Paramètres → Partage et accès ou avec `t3 auth pairing create`, puis saisissez-le ici."
+    ", dans ses Paramètres → Partage et accès ou avec `orbicient auth pairing create`, puis saisissez-le ici."
   ],
   "db241d2806290873": "Pour les machines de votre réseau local ou de votre tailnet. La machine garde ses propres identifiants de fournisseur.",
   "7faad0b047fe4aa9": "Scanner un code QR",
@@ -9293,14 +9293,14 @@
   ],
   "ad3fe30b154b130f": "Conversations",
   "e6535d88f90039cc": "Hériter",
-  "daf7725a67ee91fe": "Utilise le t3.json du dépôt, ou initialise de façon récursive.",
+  "73f864d6799676eb": "Utilise le orbicient.json du dépôt, ou initialise de façon récursive.",
   "4f2415e4e64f745b": "Récursif",
   "ce56f2b3158d3b23": "Initialise aussi les sous-modules imbriqués.",
   "6da640c1bb806b85": "Niveau supérieur uniquement",
   "8049865375899930": "Ignore les sous-modules déclarés dans d’autres sous-modules.",
   "09df30a74c408235": "Ignorer",
   "e414418592c89ec9": "Laisse les sous-modules vides pour un script de configuration.",
-  "750644884d474a34": "Utilise le t3.json du dépôt, ou le checkout actuel.",
+  "27f742c8de5f5eaa": "Utilise le orbicient.json du dépôt, ou le checkout actuel.",
   "83a00a8b00f571db": "Checkout actuel",
   "5d846b3658d199c0": "Démarre les nouveaux fils dans l’espace de travail existant.",
   "8026905e4e0749c4": "Donne à chaque nouveau fil un checkout distinct.",

@@ -6458,10 +6458,10 @@
   "85a52700c61c0ced": "Adress",
   "0c883e0c85fa0dc2": "Kod",
   "1beaf4a85c14844b": "Parkopplingskod",
-  "063bcb497a48e505": [
+  "c61aea6090532d72": [
     "Skapa en parkopplingskod på ",
     ["environment"],
-    ", i dess Inställningar → Delning och åtkomst eller med `t3 auth pairing create`, och ange den här."
+    ", i dess Inställningar → Delning och åtkomst eller med `orbicient auth pairing create`, och ange den här."
   ],
   "db241d2806290873": "För datorer i ditt lokala nätverk eller tailnet. Datorn behåller sina egna leverantörsuppgifter.",
   "7faad0b047fe4aa9": "Skanna QR-kod",
@@ -9199,14 +9199,14 @@
   ],
   "ad3fe30b154b130f": "Trådar",
   "e6535d88f90039cc": "Ärv",
-  "daf7725a67ee91fe": "Använd repots t3.json, eller initiera rekursivt.",
+  "73f864d6799676eb": "Använd repots orbicient.json, eller initiera rekursivt.",
   "4f2415e4e64f745b": "Rekursivt",
   "ce56f2b3158d3b23": "Initiera även nästlade submoduler.",
   "6da640c1bb806b85": "Bara översta nivån",
   "8049865375899930": "Hoppa över submoduler som deklareras i andra submoduler.",
   "09df30a74c408235": "Hoppa över",
   "e414418592c89ec9": "Lämna submoduler tomma för ett konfigurationsskript.",
-  "750644884d474a34": "Använd repots t3.json, eller den aktuella utcheckningen.",
+  "27f742c8de5f5eaa": "Använd repots orbicient.json, eller den aktuella utcheckningen.",
   "83a00a8b00f571db": "Aktuell utcheckning",
   "5d846b3658d199c0": "Starta nya trådar i den befintliga arbetsytan.",
   "8026905e4e0749c4": "Ge varje ny tråd en egen utcheckning.",
