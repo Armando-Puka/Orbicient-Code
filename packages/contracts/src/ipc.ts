@@ -1113,6 +1113,8 @@ export interface DesktopBridge {
   getDatabaseMigrationProgress?: () => Promise<DatabaseMigrationProgress | null>;
   getPathForFile: (file: File) => string;
   getClientPlatform: () => string;
+  /** The old window address to hand storage over from, or null when there is none. */
+  getHandoverUrl?: () => string | null;
   restartAudioService?: () => Promise<boolean>;
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;

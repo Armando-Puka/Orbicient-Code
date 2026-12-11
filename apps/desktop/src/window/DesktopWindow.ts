@@ -24,7 +24,15 @@ import * as DesktopPrimaryPaste from "../app/DesktopPrimaryPaste.ts";
 import { makeComponentLogger } from "../app/DesktopObservability.ts";
 import * as DesktopState from "../app/DesktopState.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
-import { getDesktopOrigin, getDesktopUrl } from "../electron/ElectronProtocol.ts";
+import {
+  HANDOVER_URL_ARGUMENT,
+  handoverWindowOpenResponse,
+} from "../electron/DesktopHandoverPage.ts";
+import {
+  getDesktopHandoverUrl,
+  getDesktopOrigin,
+  getDesktopUrl,
+} from "../electron/ElectronProtocol.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -461,6 +469,7 @@ export const make = Effect.gen(function* () {
   > {
     if (yield* Ref.get(desktopState.quitting)) return Option.none();
     yield* previewManager.getBrowserSession();
+    const handoverUrl = getDesktopHandoverUrl(environment.isDevelopment);
     const applicationUrl = getDesktopUrl(environment.isDevelopment);
     const iconPaths = yield* assets.iconPaths;
     const iconOption = getIconOption(iconPaths, environment.platform);
@@ -502,6 +511,9 @@ export const make = Effect.gen(function* () {
       ...getWindowTitleBarOptions(shouldUseDarkColors, environment.platform),
       webPreferences: {
         preload: environment.preloadPath,
+        ...(handoverUrl === null
+          ? {}
+          : { additionalArguments: [`${HANDOVER_URL_ARGUMENT}${handoverUrl}`] }),
         // Hidden-renderer throttling stalls first paint; re-enable it after the first reveal.
         backgroundThrottling: false,
         contextIsolation: true,
@@ -793,6 +805,8 @@ export const make = Effect.gen(function* () {
     // Popups from every frame in this window arrive here without a caller, so only web links
     // pass. The app opens editors and other applications over IPC.
     window.webContents.setWindowOpenHandler(({ url }) => {
+      const handover = handoverWindowOpenResponse(url, handoverUrl);
+      if (handover !== null) return handover;
       if (Option.isSome(ElectronShell.parseWebExternalUrl(url))) {
         void runPromise(electronShell.openExternal(url));
       }

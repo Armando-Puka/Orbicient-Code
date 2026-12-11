@@ -10,6 +10,7 @@ import type {
 } from "@orbicient/contracts";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
+import { HANDOVER_URL_ARGUMENT } from "./electron/DesktopHandoverPage.ts";
 import * as IpcChannels from "./ipc/channels.ts";
 
 const SNAP_SHOT_EVENT_TYPES = new Set([
@@ -31,6 +32,10 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
 
 // oxlint-disable-next-line t3code/no-global-process-runtime -- Electron exposes the client platform in its sandboxed preload process.
 const clientPlatform = process.platform;
+const handoverUrl =
+  process.argv
+    .find((argument) => argument.startsWith(HANDOVER_URL_ARGUMENT))
+    ?.slice(HANDOVER_URL_ARGUMENT.length) ?? null;
 
 if (clientPlatform === "darwin") {
   // Native buttons ignore Chromium zoom; reserve native points even after reload.
@@ -101,6 +106,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   },
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   getClientPlatform: () => clientPlatform,
+  getHandoverUrl: () => handoverUrl,
   restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
   setNotificationBadge: (badge) =>
     ipcRenderer.invoke(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, badge),
