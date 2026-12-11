@@ -1,0 +1,4 @@
+interface:
+  display_name: "Orbicient App Testing"
+  short_description: "Test web and desktop in Orbicient's Browser panel"
+  default_prompt: "Use $test-app to verify the affected web or desktop flow through Orbicient's Browser panel."
