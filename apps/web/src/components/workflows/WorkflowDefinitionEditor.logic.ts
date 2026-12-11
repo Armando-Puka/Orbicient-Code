@@ -21,3 +21,14 @@ export interface DiskChange {
 /** The warning after a save: the change the person saved over is settled, any later one stays. */
 export const staleAfterSave = (now: DiskChange | null, overwrote: DiskChange | null) =>
   now === overwrote ? null : now;
+
+export const NEW_WORKFLOW_FILE = `const { workflow, step, agent, ask, stop } = Orbicient;
+
+workflow(
+  "my-workflow",
+  { version: 1, payload: Schema.Struct({}) },
+  Effect.fn(function* () {
+    // yield* agent("first", { project: "/path/to/project", brief: "What to do." });
+  }),
+);
+`;
