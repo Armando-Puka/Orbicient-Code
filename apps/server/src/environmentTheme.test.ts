@@ -656,6 +656,20 @@ describe("environment theme", () => {
     );
   });
 
+  it.effect("applies a built-in theme named by its old T3 id under its Orbicient id", () => {
+    const selected: Array<{ readonly theme?: string; readonly appearance?: string }> = [];
+    return withEnvironmentThemes(
+      {},
+      Effect.gen(function* () {
+        const themes = yield* EnvironmentTheme.EnvironmentThemeService;
+        yield* themes.apply({ themeId: "t3-chat" });
+        yield* themes.apply({ themeId: "t3-code" });
+        assert.deepEqual(selected, [{ theme: "orbicient" }, { theme: "" }]);
+      }),
+      { selected },
+    );
+  });
+
   it.effect(
     "reports the image beside a theme as its background, with a new revision per file",
     () =>

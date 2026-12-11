@@ -489,6 +489,8 @@ const make = Effect.gen(function* () {
     return yield* new EnvironmentThemeRefusedError({ themeId, problem: NOT_PUBLISHED });
   });
 
+  const currentThemeId = (themeId: string) => RENAMED_THEME_IDS[themeId] ?? themeId;
+
   const apply: EnvironmentThemeService["Service"]["apply"] = Effect.fn(
     "EnvironmentThemeService.apply",
   )(function* (input) {
@@ -501,7 +503,7 @@ const make = Effect.gen(function* () {
     // Timestamps make clients apply a set again when its value did not change. Theme and
     // appearance have one each, so setting one does not undo a later local choice of the other.
     // The stock theme is an empty default with a set time, which clients adopt as stock.
-    const current = themeId === undefined ? undefined : (RENAMED_THEME_IDS[themeId] ?? themeId);
+    const current = themeId === undefined ? undefined : currentThemeId(themeId);
     const defaultTheme = current === MOBILE_DEFAULT_THEME_ID ? "" : current;
     const select = Effect.gen(function* () {
       const setAt = DateTime.formatIso(yield* DateTime.now);
@@ -521,7 +523,7 @@ const make = Effect.gen(function* () {
         if (themeId === undefined) return yield* select;
         if (theme === undefined) {
           const known = [...MOBILE_THEME_IDS, ...(yield* refresh).themes.map(({ id }) => id)];
-          if (!known.includes(themeId)) {
+          if (!known.includes(currentThemeId(themeId))) {
             return yield* new EnvironmentThemeRefusedError({
               themeId,
               problem: "is not a built-in or published theme.",
