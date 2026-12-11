@@ -44,6 +44,7 @@ it("reads without writing, then applies only the approved diff with a backup", a
   const applied = await setup.apply(preview.id, "niri");
   expect(await NodeFSP.readFile(path, "utf8")).toBe(preview.after);
   expect(await NodeFSP.readFile(applied.backupPath!, "utf8")).toBe(before);
+  expect(NodePath.basename(applied.backupPath!)).toMatch(/^config\.kdl\.orbicient-capture-backup-/);
   expect((await NodeFSP.stat(path)).mode & 0o777).toBe(0o640);
   expect(tools.validateNiri).toHaveBeenCalledOnce();
   await expect(setup.apply(preview.id, "niri")).rejects.toThrow("expired");

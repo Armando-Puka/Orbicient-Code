@@ -58,7 +58,7 @@ export async function installGnomeCaptureBundle({ bundle, dataHome }: SetupPaths
         "A newer extension is installed. Update Orbicient Code instead of replacing it.",
       );
   }
-  const staged = await NodeFSP.mkdtemp(NodePath.join(parent, ".t3-capture-install-"));
+  const staged = await NodeFSP.mkdtemp(NodePath.join(parent, ".orbicient-capture-install-"));
   let backup: string | undefined;
   try {
     for (const name of GNOME_CAPTURE_FILES) {
