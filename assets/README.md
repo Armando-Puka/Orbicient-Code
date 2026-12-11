@@ -53,15 +53,15 @@ Do not edit the generated PNG or ICO files directly.
 
 Android masks the central 72dp of a 108dp adaptive canvas, and the Android 12+ splash screen masks
 the central two thirds of a 288dp canvas, so the Icon Composer exports cannot be used directly:
-their rounded-square silhouette gets framed again and the wordmark is cropped. The Android artwork
-is instead rendered from the same Icon Composer SVG sources by `vp run icons:export:android`:
+their rounded-square silhouette gets framed again and the galaxy is cropped. The Android artwork
+is instead rendered from the same sources by `vp run icons:export:android`:
 
-- `apps/mobile/assets/android-icon-foreground.png` and `android-icon-mark.png`: the shared
-  transparent wordmark, sized to stay inside the safe zone for both the adaptive foreground and
-  Android's monochrome themed icon
-- `apps/mobile/assets/android-icon-background-dev.png` and `-nightly.png`: full-bleed variant
-  artwork (blueprint grid and annotations; night sky and clouds). Production uses a solid color.
-- `apps/mobile/assets/android-splash-icon-*.png`: the two layers composed into one 288dp image, so
-  the splash mask reproduces the launcher icon's framing.
+- `apps/mobile/assets/android-icon-foreground-{dev,nightly,prod}.png`: each build's transparent
+  galaxy from its Icon Composer project, sized to stay inside the safe zone. The adaptive
+  background is the shared `#06012B`, set as a colour in `apps/mobile/app.config.ts`.
+- `apps/mobile/assets/android-icon-mark.png`: the white `mark.svg` at the same size, for Android's
+  monochrome themed icon.
+- `apps/mobile/assets/android-splash-icon-*.png`: the galaxy on the background, composed into one
+  288dp image, so the splash mask reproduces the launcher icon's framing.
 
-Rerun the export after changing a layer SVG.
+Rerun the export after changing a galaxy layer or the mark.
