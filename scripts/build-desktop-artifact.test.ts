@@ -41,6 +41,8 @@ import {
   resolveMacSigningEntitlementsConfiguration,
   resolveMergedStageDependencies,
   resolveBuildOptions,
+  resolveResourceMonitorRustTargets,
+  stageLinuxCaptureHelper,
   stageWslRuntimeArchive,
   ancestorNodeModulesPaths,
   copyDirectoryPreservingSymlinks,
@@ -1010,6 +1012,56 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         assert.deepStrictEqual(error.missing, ["python"]);
       }),
     ),
+  );
+
+  it.effect.each(["kde", "hyprland"] as const)(
+    "stages the %s capture helper under the name the desktop app runs",
+    (backend) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const repoRoot = yield* fs.makeTempDirectoryScoped({ prefix: "capture-helper-repo-" });
+          const stageResourcesDir = path.join(repoRoot, "stage");
+          const [rustTarget] = resolveResourceMonitorRustTargets("linux", "x64");
+          const executable = `orbicient-${backend}-snap-shot`;
+          const built = path.join(
+            repoRoot,
+            `native/${backend}-snap-shot/target`,
+            rustTarget!,
+            "release",
+            executable,
+          );
+          yield* fs.makeDirectory(path.dirname(built), { recursive: true });
+          yield* fs.writeFileString(built, "helper");
+          if (backend === "hyprland") {
+            yield* fs.makeDirectory(path.join(repoRoot, "native/hyprland-snap-shot/protocols"));
+          }
+
+          yield* stageLinuxCaptureHelper({
+            backend,
+            repoRoot,
+            stageResourcesDir,
+            arch: "x64",
+            verbose: false,
+          }).pipe(
+            Effect.provide(
+              ConfigProvider.layer(
+                ConfigProvider.fromEnv({
+                  env: { ORBICIENT_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS: "true" },
+                }),
+              ),
+            ),
+          );
+
+          assert.equal(
+            yield* fs.readFileString(
+              path.join(stageResourcesDir, `${backend}-capture`, executable),
+            ),
+            "helper",
+          );
+        }),
+      ),
   );
 
   // The fixture's t3code.exe is a text placeholder, not an executable. These
