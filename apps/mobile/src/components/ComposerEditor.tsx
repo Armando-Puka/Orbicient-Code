@@ -15,8 +15,8 @@ import {
   withAssistantCitationComment,
 } from "@orbicient/shared/assistantCitations";
 import { AssistantCitationSheet } from "./AssistantCitationSheet";
-import { ComposerEditor as NativeComposerEditor } from "../native/T3ComposerEditor";
-import type { ComposerEditorProps as NativeComposerEditorProps } from "../native/T3ComposerEditor";
+import { ComposerEditor as NativeComposerEditor } from "../native/OrbicientComposerEditor";
+import type { ComposerEditorProps as NativeComposerEditorProps } from "../native/OrbicientComposerEditor";
 import {
   appendComposerDraftAttachments,
   composerContextImportsAtom,
@@ -353,4 +353,4 @@ export type {
   ComposerEditorHandle,
   ComposerEditorSelection,
   ComposerTextPaste,
-} from "../native/T3ComposerEditor";
+} from "../native/OrbicientComposerEditor";

@@ -13,7 +13,7 @@ interface NativeKeyboardCommandsProps extends ViewProps {
 
 const NativeKeyboardCommands = requireNativeView<NativeKeyboardCommandsProps>("T3KeyboardCommands");
 
-export function T3KeyboardCommands(
+export function OrbicientKeyboardCommands(
   props: PropsWithChildren<{
     readonly enabledCommands: ReadonlyArray<HardwareKeyboardCommand>;
     readonly onCommand: (command: HardwareKeyboardCommand) => void;

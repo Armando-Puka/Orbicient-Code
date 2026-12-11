@@ -34,7 +34,7 @@ import {
   snoozeWakeLabel,
 } from "@orbicient/client-runtime/state/thread-settled";
 import type { WorktreeSetupCardProps } from "./worktree-setup-card";
-import type { ComposerTextPaste } from "../../native/T3ComposerEditor.types";
+import type { ComposerTextPaste } from "../../native/OrbicientComposerEditor.types";
 import { type EnvironmentConnectionPhase } from "@orbicient/client-runtime/connection";
 import type { EnvironmentThreadShell } from "@orbicient/client-runtime/state/shell";
 import type { HandoffEndpoints } from "@orbicient/client-runtime/handoff";
