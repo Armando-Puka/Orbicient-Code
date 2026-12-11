@@ -319,7 +319,7 @@ describe("the T3-name category", () => {
       'const KEY = "t3code:theme";',
       'scheme: "t3code",',
       "readonly t3codeCommitHash: string;",
-      "// oxlint-disable-next-line orbicient/no-low-value-comments -- reason",
+      "// oxlint-disable-next-line t3code/no-low-value-comments -- reason",
       "process.env.T3CODE_HOME",
       'CUSTOM="first\\nT3CODE_LAN=example"',
       'import * as Git from "@t3tools/shared/git";',
