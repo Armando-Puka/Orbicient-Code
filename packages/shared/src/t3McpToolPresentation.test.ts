@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   T3_MCP_TOOL_NAMES,
   resolveT3McpSummaryAction,
+  resolveT3McpToolId,
   resolveT3McpToolDefinition,
   resolveT3McpToolPresentation,
 } from "./t3McpToolPresentation.ts";
@@ -69,5 +70,39 @@ describe("resolveT3McpSummaryAction", () => {
       "schedule-update",
     );
     expect(resolveT3McpSummaryAction("delegate_task", { task: "x" })).toBe("delegate");
+  });
+});
+
+describe("old and new tool names", () => {
+  it("labels old t3_* calls on every old server form the same as their orbicient_* names", () => {
+    for (const suffix of ["thread_read", "environment_preferences_update", "queue"]) {
+      const forms = [
+        `mcp__t3-code__t3_${suffix}`,
+        `mcp__t3_code__t3_${suffix}`,
+        `t3-code.t3_${suffix}`,
+        `t3-code-direct.t3_${suffix}`,
+        `t3-code-0123456789abcdef_t3_${suffix}`,
+        `t3_${suffix}`,
+        `t3-code · t3_${suffix}`,
+        `mcp__orbicient__orbicient_${suffix}`,
+        `mcp__orbicient_direct__orbicient_${suffix}`,
+        `orbicient.orbicient_${suffix}`,
+        `orbicient-direct.orbicient_${suffix}`,
+        `orbicient-0123456789ab_orbicient_${suffix}`,
+        `orbicient_${suffix}`,
+        `orbicient · orbicient_${suffix}`,
+      ];
+      const ids = forms.map((form) => resolveT3McpToolId(form));
+      expect(
+        ids.every((id) => id !== null && id === ids[0]),
+        JSON.stringify(ids),
+      ).toBe(true);
+      const definitions = forms.map((form) => resolveT3McpToolDefinition(form));
+      for (const definition of definitions) expect(definition).toEqual(definitions[0]);
+    }
+    for (const form of ["mcp__orbicient__delegate_task", "orbicient-0123456789ab_delegate_task"]) {
+      expect(resolveT3McpToolId(form)).toBe("delegate_task");
+    }
+    expect(resolveT3McpToolId("mcp__other__orbicient_thread_read")).toBeNull();
   });
 });

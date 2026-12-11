@@ -58,8 +58,11 @@ import {
 import { resolveT3McpToolId } from "@orbicient/shared/t3McpToolPresentation";
 import * as McpProviderSessions from "@orbicient/provider-core/server/McpProviderSessions";
 import {
+  fitsMcpToolNameLimit,
   MCP_TOOL_EXPOSURE_HEADER,
+  MCP_TOOL_NAME_LIMIT_HEADER,
   parseMcpToolExposureMode,
+  parseMcpToolNameLimit,
 } from "@orbicient/provider-core/server/mcpSession";
 import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
 import { PreviewControlsToolkit } from "./toolkits/previewControls/tools.ts";
@@ -1574,6 +1577,9 @@ const layerDeferredListing = McpServer.visibility(
     // Untraced: it runs once per tool on every list request.
     return Effect.fnUntraced(function* ({ method, target, headers }: McpServer.MiddlewareOptions) {
       if (method !== "tools/list") return true;
+      // A tool whose full name would pass the model's limit could fail the agent's whole request.
+      const nameLimit = parseMcpToolNameLimit(headers[MCP_TOOL_NAME_LIMIT_HEADER]);
+      if (!fitsMcpToolNameLimit(target, nameLimit)) return false;
       const scope = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
       const providerSessionId = Option.getOrUndefined(scope)?.thread?.providerSessionId;
       const mode = parseMcpToolExposureMode(headers[MCP_TOOL_EXPOSURE_HEADER]);

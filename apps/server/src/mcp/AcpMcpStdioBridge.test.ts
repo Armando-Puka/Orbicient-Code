@@ -546,4 +546,27 @@ describe("AcpMcpStdioBridge", () => {
       expect(written).toHaveLength(1);
     }),
   );
+
+  it.effect("forwards the tool-name limit when one is configured on the stdio bridge", () =>
+    Effect.gen(function* () {
+      const seenHeaders: Array<string | null> = [];
+      const input = new NodeStream.PassThrough();
+      const bridge = runAcpMcpStdioBridge({
+        endpoint: "http://127.0.0.1:1/mcp",
+        authorization: "Bearer bridge-test",
+        toolNameLimit: 32,
+        input,
+        output: { write: () => {} },
+        fetchImplementation: async (_url, init) => {
+          seenHeaders.push(
+            new Request("http://127.0.0.1:1/mcp", init).headers.get("orbicient-tool-name-limit"),
+          );
+          return Response.json({ jsonrpc: "2.0", id: 1, result: { tools: [] } });
+        },
+      });
+      input.end(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" })}\n`);
+      yield* bridge;
+      expect(seenHeaders).toEqual(["32"]);
+    }),
+  );
 });

@@ -1254,7 +1254,7 @@ function acpMcpContext(
   return {
     servers: [
       {
-        name: "t3-code",
+        name: McpProviderSession.APP_MCP_SERVER_NAME,
         command: self.command,
         args: [...selfInvocationArgs(self, ["acp-mcp-bridge"])],
         env: [
@@ -1268,13 +1268,20 @@ function acpMcpContext(
       },
       ...userServers,
     ],
-    acpServers: [{ type: "acp", name: "t3-code", serverId: "t3-code" }, ...userServers],
+    acpServers: [
+      {
+        type: "acp",
+        name: McpProviderSession.APP_MCP_SERVER_NAME,
+        serverId: McpProviderSession.APP_MCP_SERVER_NAME,
+      },
+      ...userServers,
+    ],
     httpServers:
       mcpOverHttp === true
         ? [
             {
               type: "http",
-              name: "t3-code",
+              name: McpProviderSession.APP_MCP_SERVER_NAME,
               url: session.endpoint,
               headers: [
                 { name: "Authorization", value: session.authorizationHeader },

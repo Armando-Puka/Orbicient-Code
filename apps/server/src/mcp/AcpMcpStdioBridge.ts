@@ -11,8 +11,11 @@ import { discardResponseBody, responsePayloads } from "@orbicient/shared/mcpResp
 
 import {
   MCP_TOOL_EXPOSURE_HEADER,
+  MCP_TOOL_NAME_LIMIT_ENV,
+  MCP_TOOL_NAME_LIMIT_HEADER,
   type McpToolExposureMode,
   parseMcpToolExposureMode,
+  parseMcpToolNameLimit,
 } from "@orbicient/provider-core/server/mcpSession";
 
 /** ACP mandates stdio MCP support; HTTP/SSE support varies. */
@@ -56,6 +59,7 @@ export interface AcpMcpStdioBridgeOptions {
   readonly endpoint: string;
   readonly authorization: string;
   readonly toolExposure?: McpToolExposureMode | undefined;
+  readonly toolNameLimit?: number | undefined;
   readonly input: NodeJS.ReadableStream;
   readonly output: { write(chunk: string): unknown };
   readonly fetchImplementation?: (url: string, init?: RequestInit) => Promise<Response>;
@@ -257,6 +261,9 @@ export function runAcpMcpStdioBridge(options: AcpMcpStdioBridgeOptions): Effect.
                 ...(options.toolExposure === undefined
                   ? {}
                   : { [MCP_TOOL_EXPOSURE_HEADER]: options.toolExposure }),
+                ...(options.toolNameLimit === undefined
+                  ? {}
+                  : { [MCP_TOOL_NAME_LIMIT_HEADER]: String(options.toolNameLimit) }),
                 ...(sessionId === null ? {} : { "mcp-session-id": sessionId }),
                 ...(protocolVersion === null ? {} : { "mcp-protocol-version": protocolVersion }),
               },
@@ -387,11 +394,13 @@ export async function runAcpMcpCliFastPath(
   }
   if (command === "acp-mcp-bridge") {
     const toolExposure = parseMcpToolExposureMode(process.env.ORBICIENT_ACP_MCP_TOOL_EXPOSURE);
+    const toolNameLimit = parseMcpToolNameLimit(process.env[MCP_TOOL_NAME_LIMIT_ENV]);
     await Effect.runPromise(
       runAcpMcpStdioBridge({
         endpoint,
         authorization,
         ...(toolExposure === undefined ? {} : { toolExposure }),
+        ...(toolNameLimit === undefined ? {} : { toolNameLimit }),
         input: process.stdin,
         output: process.stdout,
       }),

@@ -1,4 +1,8 @@
 import {
+  APP_MCP_SERVER_NAME,
+  hermesMcpToolNameLimit,
+} from "@orbicient/provider-core/server/mcpSession";
+import {
   extractClaudeSubagentUpdate,
   extractClaudeSubagentSessionEvent,
   isClaudeProvisionalSubagentTool,
@@ -170,6 +174,8 @@ function makeAcpRegistryRuntime(
                   env: { ...resolved.spawn.env, ...processEnvironment },
                 },
           ...(options.settings.authMethodId ? { authMethodId: options.settings.authMethodId } : {}),
+          mcpToolNameLimit: (initializeResult) =>
+            isHermes(initializeResult) ? hermesMcpToolNameLimit(APP_MCP_SERVER_NAME) : undefined,
           customModels: readCustomModelEntries(options.settings.customModels).map(
             (entry) => entry.slug,
           ),

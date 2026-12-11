@@ -28,6 +28,11 @@ import * as EffectAcpClient from "effect-acp/client";
 import * as EffectAcpErrors from "effect-acp/errors";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as EffectAcpProtocol from "effect-acp/protocol";
+import {
+  APP_MCP_SERVER_NAME,
+  MCP_TOOL_NAME_LIMIT_ENV,
+  MCP_TOOL_NAME_LIMIT_HEADER,
+} from "@orbicient/provider-core/server/mcpSession";
 import { resolveSpawnCommand } from "@orbicient/shared/shell";
 import { AgentScope, AgentScopeThreadId, RAISE_OOM_SCORE_LINE } from "@orbicient/shared/AgentScope";
 import * as HostProcess from "@orbicient/shared/HostProcess";
@@ -108,6 +113,28 @@ export interface AcpSpawnInput {
 const spawnExtendsEnv = (spawn: AcpSpawnInput): boolean =>
   spawn.extendEnv ?? spawn.env === undefined;
 
+/** The app's own server carries the limit; the server leaves longer tool names out. */
+export function withMcpToolNameLimit(
+  server: EffectAcpSchema.McpServer,
+  limit: number,
+): EffectAcpSchema.McpServer {
+  if (server.name !== APP_MCP_SERVER_NAME) return server;
+  const value = String(limit);
+  if (!("type" in server)) {
+    return { ...server, env: [...(server.env ?? []), { name: MCP_TOOL_NAME_LIMIT_ENV, value }] };
+  }
+  if (server.type === "http") {
+    return {
+      ...server,
+      headers: [
+        ...(Array.isArray(server.headers) ? server.headers : []),
+        { name: MCP_TOOL_NAME_LIMIT_HEADER, value },
+      ],
+    };
+  }
+  return server;
+}
+
 export interface AcpSessionRuntimeOptions {
   readonly spawn: AcpSpawnInput;
   readonly cwd: string;
@@ -164,6 +191,10 @@ export interface AcpSessionRuntimeOptions {
   readonly httpMcpServers?: ReadonlyArray<EffectAcpSchema.McpServer>;
   /** Only for dedicated first-party flavors whose agent takes HTTP MCP servers without advertising them. */
   readonly acceptsUnadvertisedHttpMcp?: boolean;
+  /** The longest tool name the negotiated agent can take, for agents whose prefix is long. */
+  readonly mcpToolNameLimit?: (
+    initializeResult: EffectAcpSchema.InitializeResponse,
+  ) => number | undefined;
   readonly requestLogger?: (event: AcpSessionRequestLogEvent) => Effect.Effect<void, never>;
   readonly protocolLogging?: {
     readonly logIncoming?: boolean;
@@ -2392,9 +2423,14 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
           : (activationOptions?.mcpServers ?? options.mcpServers ?? []);
     // Stdio is the only transport every agent must accept; an agent that
     // does not advertise http rejects the whole session over one entry.
-    return mcpCapabilities?.http === true || options.acceptsUnadvertisedHttpMcp === true
-      ? selected
-      : selected.filter((server) => !("type" in server) || server.type !== "http");
+    const servers =
+      mcpCapabilities?.http === true || options.acceptsUnadvertisedHttpMcp === true
+        ? selected
+        : selected.filter((server) => !("type" in server) || server.type !== "http");
+    const toolNameLimit = options.mcpToolNameLimit?.(initializeResult);
+    return toolNameLimit === undefined
+      ? servers
+      : servers.map((server) => withMcpToolNameLimit(server, toolNameLimit));
   };
 
   const sessionSetupFields = (initializeResult: EffectAcpSchema.InitializeResponse) => {

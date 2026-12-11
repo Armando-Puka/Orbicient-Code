@@ -2352,12 +2352,19 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
         Layer.build,
       );
       const httpClient = yield* HttpClient.HttpClient;
-      const session = (token: string, exposure?: "deferred" | "deferred-proxy") =>
+      const session = (
+        token: string,
+        exposure?: "deferred" | "deferred-proxy",
+        toolNameLimit?: number,
+      ) =>
         Effect.gen(function* () {
           const headers = {
             accept: "application/json, text/event-stream",
             authorization: `Bearer ${token}`,
             ...(exposure === undefined ? {} : { "t3-tool-exposure": exposure }),
+            ...(toolNameLimit === undefined
+              ? {}
+              : { "orbicient-tool-name-limit": String(toolNameLimit) }),
           };
           const initialize = yield* httpClient.post("/mcp", {
             headers,
@@ -2437,6 +2444,16 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
         "preview_open",
         "schedule_task",
         "small_budget_tool",
+      ]);
+      // An agent whose prefix leaves 13 characters gets no tool with a longer name.
+      const limited = yield* session("otherToken", undefined, 13);
+      expect(yield* limited.listed).toEqual([
+        "delegate_task",
+        "device_close",
+        "device_list",
+        "device_open",
+        "preview_open",
+        "schedule_task",
       ]);
       // Unlisted tools stay callable.
       expect((yield* deferring.call("schedule_task", {})).result?.structuredContent).toEqual({

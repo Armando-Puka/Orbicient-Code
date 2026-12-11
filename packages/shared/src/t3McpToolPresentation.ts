@@ -107,8 +107,12 @@ function tool(
   return { displayName, labels, icon, summaryAction };
 }
 
-// Codex registers "t3-code-direct" for T3 tools kept out of Code Mode.
+// Codex registers "<server>-direct" for tools kept out of Code Mode. The t3 forms are in
+// stored history from before the rename.
 const T3_MCP_SERVER_ALIASES = new Set([
+  "orbicient",
+  "orbicient-direct",
+  "orbicient_direct",
   "t3-code",
   "t3_code",
   "t3code",
@@ -480,6 +484,25 @@ function resolveT3McpToolName(value: string): string | null {
   return name;
 }
 
+// The tools' t3_ and orbicient_ spellings name the same tool: history keeps the old one.
+const RENAMED_TOOL_PREFIXES = [
+  ["t3_", "orbicient_"],
+  ["orbicient_", "t3_"],
+] as const;
+
+function otherToolSpelling(name: string): string | null {
+  for (const [from, to] of RENAMED_TOOL_PREFIXES) {
+    if (name.startsWith(from)) return to + name.slice(from.length);
+  }
+  return null;
+}
+
+function knownT3McpToolName(name: string): string | null {
+  if (Object.hasOwn(T3_MCP_TOOLS, name)) return name;
+  const other = otherToolSpelling(name);
+  return other !== null && Object.hasOwn(T3_MCP_TOOLS, other) ? other : null;
+}
+
 // ACP tool prefixes vary; match loosely but require a known display-name entry.
 function parseT3McpToolName(value: string): string | null {
   const label = normalizeT3McpToolLabel(value);
@@ -489,26 +512,34 @@ function parseT3McpToolName(value: string): string | null {
     return server !== undefined &&
       tool !== undefined &&
       T3_MCP_SERVER_ALIASES.has(server.toLowerCase())
-      ? tool
+      ? (knownT3McpToolName(tool) ?? tool)
       : null;
   }
 
   const namespaceMatch =
-    /^(?<server>t3[-_]code[-_]direct|t3-code|t3_code|t3code)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
+    /^(?<server>t3[-_]code[-_]direct|t3-code|t3_code|t3code|orbicient[-_]direct|orbicient)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
       label,
     );
   if (namespaceMatch?.groups) {
-    return namespaceMatch.groups.tool ?? null;
+    const tool = namespaceMatch.groups.tool;
+    return tool === undefined ? null : (knownT3McpToolName(tool) ?? tool);
   }
 
-  const prefixed = /^(?:mcp[-_]{1,2})?t3[-_ ]?code(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
-  const candidate = prefixed?.groups?.tool ?? label;
-  if (Object.hasOwn(T3_MCP_TOOLS, candidate)) return candidate;
+  const bare = knownT3McpToolName(label);
+  if (bare !== null) return bare;
+  const prefixed = /^(?:mcp[-_]{1,2})?(?:t3[-_ ]?code|orbicient)(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(
+    label,
+  );
+  const candidate = prefixed?.groups?.tool;
+  const known = candidate === undefined ? null : knownT3McpToolName(candidate);
+  if (known !== null) return known;
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.
-  if (!/^t3-code-/i.test(label)) return null;
+  if (!/^(?:t3-code|orbicient)-/i.test(label)) return null;
   let longest: string | null = null;
   for (const tool of Object.keys(T3_MCP_TOOLS)) {
-    if (label.endsWith(`_${tool}`) && tool.length > (longest?.length ?? 0)) longest = tool;
+    const other = otherToolSpelling(tool);
+    const matches = label.endsWith(`_${tool}`) || (other !== null && label.endsWith(`_${other}`));
+    if (matches && tool.length > (longest?.length ?? 0)) longest = tool;
   }
   return longest;
 }
