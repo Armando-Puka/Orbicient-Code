@@ -114,6 +114,11 @@ describe("T3 device instructions", () => {
     });
     assert.include(withProxy, "including `delegate_task`");
     assert.include(withProxy, "tool_call({ name, arguments })");
+    assert.include(
+      withProxy,
+      "`orbicient_thread_*`, `orbicient_project_*`, `orbicient_worktree_*`",
+    );
+    assert.notMatch(withProxy, /\bt3_[a-z]/);
     assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "tool_call(");
   });
 });
