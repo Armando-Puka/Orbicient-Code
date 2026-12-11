@@ -120,7 +120,7 @@ function QueuedRunSender(props: {
       ) : null}
       <Text
         numberOfLines={1}
-        className="min-w-0 shrink font-t3-medium text-2xs text-foreground-muted"
+        className="min-w-0 shrink font-orbicient-medium text-2xs text-foreground-muted"
       >
         {sender.label}
       </Text>
@@ -392,7 +392,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
                         size={13}
                         tintColorClassName="accent-primary-foreground"
                       />
-                      <Text className="font-t3-medium text-sm text-primary-foreground">
+                      <Text className="font-orbicient-medium text-sm text-primary-foreground">
                         <T>Send now</T>
                       </Text>
                     </View>
@@ -458,7 +458,7 @@ function QueueRowSwipeable(props: {
           style={{ width: REMOVE_ACTION_WIDTH }}
         >
           <SymbolView name="trash" size={16} tintColorClassName="accent-danger-foreground" />
-          <Text className="pt-1 text-2xs font-t3-medium text-danger-foreground">
+          <Text className="pt-1 text-2xs font-orbicient-medium text-danger-foreground">
             {gt({ context: "verb, menu action" })`Remove`}
           </Text>
         </Pressable>

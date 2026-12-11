@@ -217,7 +217,7 @@ export function FloatingWorkingControl(props: {
           className="h-11 flex-row items-center px-3 active:opacity-70"
         >
           {hasStatus ? <View className="absolute left-0 h-4 w-px bg-border" /> : null}
-          <Text className="shrink font-t3-medium text-xs text-foreground" numberOfLines={1}>
+          <Text className="shrink font-orbicient-medium text-xs text-foreground" numberOfLines={1}>
             {extensionStatus.label}
           </Text>
         </Pressable>
@@ -238,7 +238,7 @@ export function FloatingWorkingControl(props: {
                 onPress={action.onPress}
                 className={`h-11 items-center justify-center px-3 active:opacity-70 ${action.disabled ? "opacity-50" : ""}`}
               >
-                <Text className="font-t3-medium text-xs text-foreground" numberOfLines={1}>
+                <Text className="font-orbicient-medium text-xs text-foreground" numberOfLines={1}>
                   {action.label}
                 </Text>
               </Pressable>
@@ -271,7 +271,7 @@ export function FloatingWorkingControl(props: {
         >
           {hasStatus || hasPreview ? <View className="absolute left-0 h-4 w-px bg-border" /> : null}
           <SymbolView name="person.2" size={13} tintColorClassName="accent-foreground" />
-          <Text className="font-t3-medium text-xs tabular-nums" numberOfLines={1}>
+          <Text className="font-orbicient-medium text-xs tabular-nums" numberOfLines={1}>
             {agents.label}
           </Text>
         </Pressable>
@@ -296,7 +296,7 @@ export function FloatingWorkingControl(props: {
             <View className="absolute left-0 h-4 w-px bg-border" />
           ) : null}
           <SymbolView name="list.number" size={13} tintColorClassName="accent-foreground" />
-          <Text className="shrink font-t3-medium text-xs tabular-nums" numberOfLines={1}>
+          <Text className="shrink font-orbicient-medium text-xs tabular-nums" numberOfLines={1}>
             {gt`${plural(
               { count: props.queuedCount },
               {
@@ -410,7 +410,7 @@ function FloatingStatusLabel(props: {
         className="gap-1.5"
         animated={false}
       >
-        <Text className="shrink font-t3-medium text-xs text-foreground" numberOfLines={1}>
+        <Text className="shrink font-orbicient-medium text-xs text-foreground" numberOfLines={1}>
           {props.status.label}
         </Text>
         <SymbolView name="chevron.down" size={10} tintColorClassName="accent-foreground" />
@@ -428,7 +428,7 @@ function FloatingStatusLabel(props: {
         onPress={props.status.onPress}
       >
         <SymbolView name="text.bubble" size={13} tintColorClassName="accent-foreground" />
-        <Text className="shrink font-t3-medium text-xs text-foreground" numberOfLines={1}>
+        <Text className="shrink font-orbicient-medium text-xs text-foreground" numberOfLines={1}>
           {props.status.label}
         </Text>
       </StatusLabelRow>
@@ -446,7 +446,7 @@ function FloatingStatusLabel(props: {
       >
         <View className="h-2 w-2 rounded-full bg-red-500" />
         <Text
-          className="max-w-[260px] shrink font-t3-medium text-xs text-foreground"
+          className="max-w-[260px] shrink font-orbicient-medium text-xs text-foreground"
           numberOfLines={1}
         >
           {props.status.label}
@@ -472,7 +472,7 @@ function FloatingStatusLabel(props: {
         ) : (
           <AppActivityIndicator size="small" colorClassName="accent-icon-muted" />
         )}
-        <Text className="shrink font-t3-medium text-xs text-foreground" numberOfLines={1}>
+        <Text className="shrink font-orbicient-medium text-xs text-foreground" numberOfLines={1}>
           {props.status.label}
         </Text>
       </StatusLabelRow>
@@ -492,7 +492,7 @@ function FloatingStatusLabel(props: {
           tintColorClassName="accent-foreground"
           type="monochrome"
         />
-        <Text className="shrink font-t3-medium text-xs text-foreground" numberOfLines={1}>
+        <Text className="shrink font-orbicient-medium text-xs text-foreground" numberOfLines={1}>
           {props.status.label}
         </Text>
       </StatusLabelRow>
@@ -513,7 +513,7 @@ function FloatingStatusLabel(props: {
       />
       <ShimmeringWorkContent
         className="flex-none"
-        textClassName="font-t3-medium"
+        textClassName="font-orbicient-medium"
         compact
         icon="arrow.triangle.branch"
         iconSubtleColor="transparent"
