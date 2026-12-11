@@ -70,7 +70,7 @@ const TITLES = [
 ] as const;
 
 const BRANCHES = [
-  "t3/mobile-workflows",
+  "orbicient/mobile-workflows",
   "fix/deploy-check",
   "feature/settings-rename",
   "perf/build-cache",
@@ -233,7 +233,7 @@ function previewProjects(
       updatedAt: "2026-01-01T00:00:00.000Z",
     }) satisfies EnvironmentProject;
   return [
-    project("preview-project-app", "t3code", "T3", "blue"),
+    project("preview-project-app", "orbicient-code", "OC", "blue"),
     project("preview-project-site", "website", "WS", "emerald"),
   ];
 }

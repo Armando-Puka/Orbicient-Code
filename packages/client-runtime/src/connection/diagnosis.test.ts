@@ -37,9 +37,9 @@ describe("presentConnectionDiagnosis", () => {
     expect(diagnose(AVAILABLE_CONNECTION_STATE)).toBeNull();
   });
 
-  it("checks only this device and T3 Code on the host", () => {
+  it("checks only this device and Orbicient Code on the host", () => {
     const diagnosis = diagnose(backoff(unreachable()));
-    expect(diagnosis?.headline).toBe("T3 Code on Mac mini did not answer");
+    expect(diagnosis?.headline).toBe("Orbicient Code on Mac mini did not answer");
     expect(results(backoff(unreachable()))).toEqual(["device:ok", "server:failed"]);
     expect(diagnosis?.facts.map(([label]) => label)).not.toContain("Route");
   });
@@ -62,7 +62,7 @@ describe("presentConnectionDiagnosis", () => {
     expect(diagnose(backoff(failure))?.headline).toBe("This device's clock is off");
   });
 
-  it("tells a host that refused this device's login to sign in again, not to start T3 Code", () => {
+  it("tells a host that refused this device's login to sign in again, not to start Orbicient Code", () => {
     const failure = mapRemoteEnvironmentError(
       new EnvironmentAuthInvalidError({
         code: "auth_invalid",
@@ -71,17 +71,17 @@ describe("presentConnectionDiagnosis", () => {
       }),
     );
     const steps = diagnose(backoff(failure))?.steps.join(" ");
-    expect(steps).not.toContain("Make sure T3 Code is running");
+    expect(steps).not.toContain("Make sure Orbicient Code is running");
     expect(steps).toMatch(/pair|sign in/i);
   });
 
-  it("asks to update a host that runs an older T3 Code", () => {
+  it("asks to update a host that runs an older Orbicient Code", () => {
     const failure = new ConnectionBlockedError({
       reason: "unsupported",
       detail: "Update the server to use this client.",
       serverUpdateRequired: true,
     });
-    expect(diagnose(backoff(failure))?.headline).toBe("Mac mini runs an older T3 Code");
+    expect(diagnose(backoff(failure))?.headline).toBe("Mac mini runs an older Orbicient Code");
   });
 
   it("does not report hops as working when the failure names none", () => {
@@ -95,8 +95,10 @@ describe("presentConnectionDiagnosis", () => {
   it("copies a report with the hops and facts and no outside link", () => {
     const diagnosis = diagnose(backoff(unreachable()))!;
     const text = connectionDiagnosisText("Mac mini", diagnosis);
-    expect(text).toContain("T3 Code connection to Mac mini: T3 Code on Mac mini did not answer");
-    expect(text).toContain("T3 Code on Mac mini: FAILED");
+    expect(text).toContain(
+      "Orbicient Code connection to Mac mini: Orbicient Code on Mac mini did not answer",
+    );
+    expect(text).toContain("Orbicient Code on Mac mini: FAILED");
     expect(text).not.toContain("More info");
     expect(text).not.toContain("T3 Connect");
   });

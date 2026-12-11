@@ -16,8 +16,8 @@
   "ece7c59acc26a52f": "正在解析增量",
   "72ff7998c0bc5796": "正在检出文件",
   "f999afca00c8768e": "已停滞",
-  "1c0b60942485e277": [["organization"], " 管理 T3 Code 更新。"],
-  "3790963245580be2": [["organization"], " 管理 T3 Code 更新。只能安装稳定版。"],
+  "66e1646d5df88e84": [["organization"], " 管理 Orbicient Code 更新。"],
+  "e55b80f96e4784fd": [["organization"], " 管理 Orbicient Code 更新。只能安装稳定版。"],
   "78f24f0bffc911e5": [["organization"], " 将会话权限限制为需审批。"],
   "3d01047596ba4f86": [["organization"], " 将会话权限限制为自动接受编辑。"],
   "82c17aed007413e9": [["organization"], " 将会话权限限制为自动。"],
@@ -2168,17 +2168,21 @@
     ["host"],
     "。"
   ],
-  "c74f5d4944999841": ["此客户端需要更新的服务器。请更新 ", ["host"], " 上的 T3 Code 后再连接。"],
+  "58efcc69da18b9c4": [
+    "此客户端需要更新的服务器。请更新 ",
+    ["host"],
+    " 上的 Orbicient Code 后再连接。"
+  ],
   "061db4286660c980": "此设备离线",
-  "48914c27b7c236c1": [["host"], " 运行的 T3 Code 版本较旧"],
+  "d8572851d26da209": [["host"], " 运行的 Orbicient Code 版本较旧"],
   "1264a8595d7f54c0": "此设备的时钟不准确",
   "0e7c41f9168ff3d4": "此设备无法准备连接",
-  "51ae508ed80acee6": [["host"], " 上的 T3 Code 未接受此设备"],
-  "0bdc021cb93821d7": [["host"], " 上的 T3 Code 没有响应"],
-  "b3fb340aca1c3cf1": "请将此设备连接到互联网。T3 Code 会自动重新连接。",
-  "2cdb53a074eaf3e2": ["请更新 ", ["host"], " 上的 T3 Code。"],
+  "34336122132fa6ed": [["host"], " 上的 Orbicient Code 未接受此设备"],
+  "c747f1b753e04ffa": [["host"], " 上的 Orbicient Code 没有响应"],
+  "822adca581eee63b": "请将此设备连接到互联网。Orbicient Code 会自动重新连接。",
+  "b033796caa77c34d": ["请更新 ", ["host"], " 上的 Orbicient Code。"],
   "1bac9f2b328d0f1a": ["请在此设备和 ", ["host"], " 上开启自动日期与时间，然后重试。"],
-  "66be29976146fa46": "请在此设备上重启 T3 Code。",
+  "c47b8ba927d1126a": "请在此设备上重启 Orbicient Code。",
   "a06bdd94d9a766d7": ["如果仍然失败，请从此设备移除 ", ["host"], "，然后重新添加。"],
   "a13e24621d73dee1": [
     "此设备在 ",
@@ -2187,10 +2191,10 @@
     ["host"],
     " 提供的新配对链接重新配对。"
   ],
-  "af6e26f55b8534f4": ["请确认 ", ["host"], " 上的 T3 Code 正在运行。"],
+  "985d2b16462ff251": ["请确认 ", ["host"], " 上的 Orbicient Code 正在运行。"],
   "908211dc25baaa25": "请重试。如果仍然失败，请复制诊断信息。",
   "d794ec1b0592d85a": "此设备",
-  "77cf0dd437e97fc8": [["host"], " 上的 T3 Code"],
+  "89352b8ef6abcd37": [["host"], " 上的 Orbicient Code"],
   "19525502f7f9d83d": "原因",
   "5097e97ca9105f0b": "尝试次数",
   "5f9328ee267bd6f3": "下次重试",
@@ -2201,8 +2205,8 @@
   "1a0b465bc6ae14a6": [["host"], " 在所有已保存的路由上均无响应。"],
   "f5ab5f07f6647836": ["连接配置 ", ["connectionId"], " 不可用。"],
   "1b71a62f4551088c": ["连接凭据 ", ["connectionId"], " 不可用。"],
-  "14c3786a3f156c23": [
-    "此地址现在运行的是另一个 T3 Code 安装（",
+  "224421c863006bcd": [
+    "此地址现在运行的是另一个 Orbicient Code 安装（",
     ["actual"],
     "，而非 ",
     ["expected"],
@@ -2215,15 +2219,15 @@
   "c168c9fffdde7ad8": "环境无法授权此连接。",
   "306dc7a7b3d1ea18": [["host"], " 卡顿了 ", ["seconds"], " 秒"],
   "3fefb8cc98706b0e": ["其 CPU 过载（", ["cpuCount"], " 核负载 ", ["load"], "）。"],
-  "c8b5aa11f271a13f": [["host"], " 上的 T3 Code 太忙，未能响应。"],
+  "94d740175f19832e": [["host"], " 上的 Orbicient Code 太忙，未能响应。"],
   "8abbb805af80b2a5": "配对信息无效。",
   "f0d1a3ad1f6a872f": ["该地址指向另一台机器 ", ["host"], "。请将其添加为独立环境。"],
   "9e0bfb0117e752dd": "环境 URL 无效。",
   "78b74c9039fcde9a": "只能编辑已保存的 bearer 环境。",
   "3aebd53b885b54da": "已保存的 bearer 凭据不可用。",
   "91944040850cf263": "环境名称不能为空。",
-  "b621c5f18bf15dbe": ["请手动更新 ", ["host"], " 上的 T3 Code；它无法自行更新。"],
-  "eb5348123c451d7e": [["host"], " 重启后未运行兼容的 T3 Code 版本。"],
+  "db0ed5cb65657ce2": ["请手动更新 ", ["host"], " 上的 Orbicient Code；它无法自行更新。"],
+  "b78cfb11919d1ddb": [["host"], " 重启后未运行兼容的 Orbicient Code 版本。"],
   "967e098b5f1cd486": "可用",
   "7ca97056e5a14fad": "离线",
   "e5178e2feb17b236": "正在连接…",
@@ -2340,7 +2344,7 @@
   "805d4132c9755233": "尚未检查版本。请重新连接主机并检查版本。",
   "ee8f10f9673d9aa2": "有待处理的更新。所需工具将在下次使用时自动安装。主机需要网络访问；不会回退使用旧版安装。",
   "97ecf466ac79272d": "所需工具会在需要时自动安装。检查版本不会安装或启动任何内容。",
-  "6f99299bcc321604": "此环境的 T3 服务器为自身及其 SSH 主机选择设备工具版本。更新该服务器才能获得更新的工具版本；仅更新浏览器或移动应用不会更新远程服务器。",
+  "74584e182c34b6b6": "此环境的 Orbicient 服务器为自身及其 SSH 主机选择设备工具版本。更新该服务器才能获得更新的工具版本；仅更新浏览器或移动应用不会更新远程服务器。",
   "eb6ece736b73c30b": "没有可用于授权环境请求的 DPoP 签名器。",
   "1cc3606699b32265": "无法创建环境请求授权证明。",
   "80f2e896f90df81a": "环境未连接。",
@@ -2573,28 +2577,28 @@
   "94e485621988ab44": ["路径：", ["path"]],
   "ff56417bdb195448": ["环境：", ["environment"]],
   "d4c2ae84e841347e": ["将移除 ", ["count"], " 个已分组的项目条目。"],
-  "883dcb0264d65bf1": "这些会话及所有已归档会话将从 T3 Code 中删除。提供方自身保存的对话记录会保留。",
-  "f8991a490732b907": "所有已归档会话将从 T3 Code 中删除。提供方自身保存的对话记录会保留。",
+  "522cfc66bcace552": "这些会话及所有已归档会话将从 Orbicient Code 中删除。提供方自身保存的对话记录会保留。",
+  "42a66da28d1715fc": "所有已归档会话将从 Orbicient Code 中删除。提供方自身保存的对话记录会保留。",
   "bebcd316dae945d9": "仅移除项目条目，磁盘上的文件会保留。",
   "35dbd4fa0d95b57e": "此项目组中的其他条目不受影响。",
   "0e54bead1984a4c7": "此操作无法撤销。",
-  "fc2ffe5f298d89fa": "此环境的登录状态已失效（invalid_credential）。请刷新页面，或退出并重新打开 T3 Code。",
+  "160b1fb3bde72ddd": "此环境的登录状态已失效（invalid_credential）。请刷新页面，或退出并重新打开 Orbicient Code。",
   "f35ed412353e4761": "环境未响应 PR 请求。",
   "fbd8f6c6e68baa18": "环境已被移除。",
   "d08ccb18ce9f350f": "环境 HTTP 连接尚未就绪。",
   "bc5b3e98befaf0e5": ["环境 ", ["environmentId"], " 已离线。"],
   "a73d2c3ed489108b": ["环境 ", ["environmentId"], " 已被阻止。"],
   "c1600e511e771dce": ["环境 ", ["environmentId"], " 未连接。"],
-  "90164b8a5bf68c9f": [
-    "无法确认服务器已在 t3@",
+  "18f23ab973bda925": [
+    "无法确认服务器已在 orbicient@",
     ["version"],
     " 上恢复。请重新连接以查看更新结果。"
   ],
-  "0c081aa150cccda2": ["t3@", ["version"], " 更新在服务器接受重启前结束。"],
+  "74204262693a389e": ["orbicient@", ["version"], " 更新在服务器接受重启前结束。"],
   "a21dc78925a16ea3": "桌面应用已恢复，但未安装准备好的更新。",
-  "a39fc2719a7760d6": ["t3@", ["version"], " 更新已提交。"],
-  "94a4108f41bb9fa7": ["t3@", ["version"], " 更新已回滚。"],
-  "b0e78051d0f50f7d": ["t3@", ["version"], " 更新失败。"],
+  "407159c7e8c3a71e": ["orbicient@", ["version"], " 更新已提交。"],
+  "259a2d7e56df42ea": ["orbicient@", ["version"], " 更新已回滚。"],
+  "c806ce0f351fdb43": ["orbicient@", ["version"], " 更新失败。"],
   "271334d88b8554f9": "服务器更新失败。",
   "65a0c52354e19a48": [
     "此 ",
@@ -2805,7 +2809,7 @@
   "86fd5e56fce46f08": "已配置的钩子",
   "983f531acc51c3c2": "为什么要问我这个？",
   "2f74dfe54d8347e3": "完全访问会跳过审批，但智能体自身设置里有一条“询问”规则匹配了这个操作，所以它仍会询问。删除或缩小这条规则即可不再提示。",
-  "ec72bcb7a2beb08b": "完全访问会跳过审批，但智能体仍会因少数自带的安全检查而暂停，任何设置都无法跳过，例如无法确认路径的删除操作。T3 Code 无法关闭这些检查，请核对请求，符合预期再批准。",
+  "52b7ba397161acf6": "完全访问会跳过审批，但智能体仍会因少数自带的安全检查而暂停，任何设置都无法跳过，例如无法确认路径的删除操作。Orbicient Code 无法关闭这些检查，请核对请求，符合预期再批准。",
   "1c7d050a23500052": [
     [
       "count",
@@ -3517,87 +3521,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "6c0904b4f4dd29dc": [
     [
       "status",
       "select",
       {
-        "completed": "已创建 T3 会话",
-        "declined": "已拒绝创建 T3 会话",
-        "failed": "创建 T3 会话失败",
-        "inProgress": "正在创建 T3 会话",
-        "other": "正在创建 T3 会话",
-        "stopped": "已停止创建 T3 会话"
+        "completed": "已创建 Orbicient 会话",
+        "declined": "已拒绝创建 Orbicient 会话",
+        "failed": "创建 Orbicient 会话失败",
+        "inProgress": "正在创建 Orbicient 会话",
+        "other": "正在创建 Orbicient 会话",
+        "stopped": "已停止创建 Orbicient 会话"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "ccd192afdfc4cf48": [
     [
       "status",
       "select",
       {
-        "completed": "已启动 T3 会话",
-        "declined": "已拒绝启动 T3 会话",
-        "failed": "启动 T3 会话失败",
-        "inProgress": "正在启动 T3 会话",
-        "other": "正在启动 T3 会话",
-        "stopped": "已停止启动 T3 会话"
+        "completed": "已启动 Orbicient 会话",
+        "declined": "已拒绝启动 Orbicient 会话",
+        "failed": "启动 Orbicient 会话失败",
+        "inProgress": "正在启动 Orbicient 会话",
+        "other": "正在启动 Orbicient 会话",
+        "stopped": "已停止启动 Orbicient 会话"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "a3880117e1162ee0": [
     [
       "status",
       "select",
       {
-        "completed": "已列出 T3 会话",
-        "declined": "已拒绝列出 T3 会话",
-        "failed": "列出 T3 会话失败",
-        "inProgress": "正在列出 T3 会话",
-        "other": "正在列出 T3 会话",
-        "stopped": "已停止列出 T3 会话"
+        "completed": "已列出 Orbicient 会话",
+        "declined": "已拒绝列出 Orbicient 会话",
+        "failed": "列出 Orbicient 会话失败",
+        "inProgress": "正在列出 Orbicient 会话",
+        "other": "正在列出 Orbicient 会话",
+        "stopped": "已停止列出 Orbicient 会话"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "bf7eb79357e0ce0b": [
     [
       "status",
       "select",
       {
-        "completed": "已读取 T3 会话",
-        "declined": "已拒绝读取 T3 会话",
-        "failed": "读取 T3 会话失败",
-        "inProgress": "正在读取 T3 会话",
-        "other": "正在读取 T3 会话",
-        "stopped": "已停止读取 T3 会话"
+        "completed": "已读取 Orbicient 会话",
+        "declined": "已拒绝读取 Orbicient 会话",
+        "failed": "读取 Orbicient 会话失败",
+        "inProgress": "正在读取 Orbicient 会话",
+        "other": "正在读取 Orbicient 会话",
+        "stopped": "已停止读取 Orbicient 会话"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "058335e7f7ae1e08": [
     [
       "status",
       "select",
       {
-        "completed": "已发送到 T3 会话",
-        "declined": "已拒绝发送到 T3 会话",
-        "failed": "发送到 T3 会话失败",
-        "inProgress": "正在发送到 T3 会话",
-        "other": "正在发送到 T3 会话",
-        "stopped": "已停止发送到 T3 会话"
+        "completed": "已发送到 Orbicient 会话",
+        "declined": "已拒绝发送到 Orbicient 会话",
+        "failed": "发送到 Orbicient 会话失败",
+        "inProgress": "正在发送到 Orbicient 会话",
+        "other": "正在发送到 Orbicient 会话",
+        "stopped": "已停止发送到 Orbicient 会话"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "3bff57234a86e0ff": [
     [
       "status",
       "select",
       {
-        "completed": "已等待 T3 会话",
-        "declined": "已拒绝等待 T3 会话",
-        "failed": "等待 T3 会话失败",
-        "inProgress": "正在等待 T3 会话",
-        "other": "正在等待 T3 会话",
-        "stopped": "已停止等待 T3 会话"
+        "completed": "已等待 Orbicient 会话",
+        "declined": "已拒绝等待 Orbicient 会话",
+        "failed": "等待 Orbicient 会话失败",
+        "inProgress": "正在等待 Orbicient 会话",
+        "other": "正在等待 Orbicient 会话",
+        "stopped": "已停止等待 Orbicient 会话"
       }
     ]
   ],
@@ -3629,17 +3633,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "aadb2b5ef03f9a8b": [
     [
       "status",
       "select",
       {
-        "completed": "已请求中断 T3 会话",
-        "declined": "已拒绝中断 T3 会话",
-        "failed": "中断 T3 会话失败",
-        "inProgress": "正在中断 T3 会话",
-        "other": "正在中断 T3 会话",
-        "stopped": "已停止中断 T3 会话"
+        "completed": "已请求中断 Orbicient 会话",
+        "declined": "已拒绝中断 Orbicient 会话",
+        "failed": "中断 Orbicient 会话失败",
+        "inProgress": "正在中断 Orbicient 会话",
+        "other": "正在中断 Orbicient 会话",
+        "stopped": "已停止中断 Orbicient 会话"
       }
     ]
   ],
@@ -4287,17 +4291,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "112f9c010d4caef1": [
     [
       "status",
       "select",
       {
-        "completed": "已更新 T3 会话元数据",
-        "declined": "已拒绝更新 T3 会话元数据",
-        "failed": "更新 T3 会话元数据失败",
-        "inProgress": "正在更新 T3 会话元数据",
-        "other": "正在更新 T3 会话元数据",
-        "stopped": "已停止更新 T3 会话元数据"
+        "completed": "已更新 Orbicient 会话元数据",
+        "declined": "已拒绝更新 Orbicient 会话元数据",
+        "failed": "更新 Orbicient 会话元数据失败",
+        "inProgress": "正在更新 Orbicient 会话元数据",
+        "other": "正在更新 Orbicient 会话元数据",
+        "stopped": "已停止更新 Orbicient 会话元数据"
       }
     ]
   ],
@@ -4687,15 +4691,15 @@
   "b6696b946a92478c": [["name"], "（设置，标为已搞定时）"],
   "28876a1af0f91aaf": [["name"], "（设置）"],
   "88cabe9d3d76aa3c": [["name"], "（标为已搞定时）"],
-  "1d532ae8b2574e59": ["此提示词超过 ", ["maxLength"], " 个字符，因此 T3 Code 未打开它。"],
-  "6c259b0d84925fb1": "此提示词只包含隐藏字符，可能是恶意内容。T3 Code 未打开它。",
-  "5ce2e1997e265e92": "此链接指向 T3 Code 无法读取的 pull request。",
+  "a49a536515a60475": ["此提示词超过 ", ["maxLength"], " 个字符，因此 Orbicient Code 未打开它。"],
+  "489f9915d7de3961": "此提示词只包含隐藏字符，可能是恶意内容。Orbicient Code 未打开它。",
+  "ef5541e8765cfa32": "此链接指向 Orbicient Code 无法读取的 pull request。",
   "7e2a2a42f64ae9aa": "此链接不包含提示词。",
-  "a1c2c8fb58478ef7": "此链接指向 T3 Code 无法读取的仓库。",
-  "f6dd82054d2c8b75": [
+  "d139ee514ae16941": "此链接指向 Orbicient Code 无法读取的仓库。",
+  "939a984d8d6b4c0d": [
     "停止录音后，",
     ["environment"],
-    " 会将录音发送至 OpenRouter。OpenRouter 决定由谁运行模型。T3 会请求不保留数据；你的 OpenRouter 账户可能允许出于安全目的保留数据。"
+    " 会将录音发送至 OpenRouter。OpenRouter 决定由谁运行模型。Orbicient 会请求不保留数据；你的 OpenRouter 账户可能允许出于安全目的保留数据。"
   ],
   "3dddfb8a85fbfab9": [
     "停止后，",
@@ -4740,15 +4744,15 @@
   "40c8e225eed10ca7": "更新定时任务",
   "0e50139ae52e8574": "删除定时任务",
   "426e688beafeafb5": "请求凭据",
-  "65c6ae1b8c479bd9": "创建 T3 会话",
-  "0bf893cf81f4d690": "启动 T3 会话",
-  "991645bf3b64de7e": "列出 T3 会话",
-  "fd3ad10da61be23e": "读取 T3 会话",
-  "a4ec28193a956093": "发送到 T3 会话",
-  "aff5dac41c1f2c66": "等待 T3 会话",
+  "8f37dac570164e5f": "创建 Orbicient 会话",
+  "0fbf435584eabc83": "启动 Orbicient 会话",
+  "33e69e1c96f2382e": "列出 Orbicient 会话",
+  "ef4de674490ac0ff": "读取 Orbicient 会话",
+  "abb1a98bce09ff30": "发送到 Orbicient 会话",
+  "e3df4fe13fb5e86f": "等待 Orbicient 会话",
   "6c0f36e93d8e8707": "停止工作流",
   "ad9eee7524568002": "更新后台等待",
-  "19b48fcc52328f1a": "中断 T3 会话",
+  "bae2fbe9743b025e": "中断 Orbicient 会话",
   "c2df5bdda884d8bc": "将会话移交给 Git 工作树",
   "d27ed5407327d529": "获取会话工作树状态",
   "fc504215ae399b8d": "获取预览浏览器状态",
@@ -4795,7 +4799,7 @@
   "b8f026420851a65e": "搜索会话内容",
   "5f92fd5ae0997594": "读取会话传输",
   "51dba0dc3fafe4af": "整理会话",
-  "aabc7679b1936396": "更新 T3 会话元数据",
+  "d2e21d3b30da7c99": "更新 Orbicient 会话元数据",
   "bfe15d7f26aa7012": "列出工作区分支",
   "509b376752a0aaac": "列出预览标签页",
   "289a225a6b746ff3": "关闭预览标签页",

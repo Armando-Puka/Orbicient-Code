@@ -237,12 +237,18 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     "schedule-delete",
   ),
   request_secret: tool(["Ask for", "Asking for", "Asked for", "a secret"], "secret-request"),
-  create_threads: tool(["Create", "Creating", "Created", "T3 threads"], "thread-create"),
-  orbicient_thread_start: tool(["Start", "Starting", "Started", "a T3 thread"], "thread-create"),
-  orbicient_thread_list: tool(["List", "Listing", "Listed", "T3 threads"], "thread-list"),
-  orbicient_thread_read: tool(["Read", "Reading", "Read", "a T3 thread"], "thread-read"),
-  orbicient_thread_send: tool(["Send", "Sending", "Sent", "to a T3 thread"], "thread-send"),
-  orbicient_thread_wait: tool(["Wait", "Waiting", "Waited", "for a T3 thread"], "thread-wait"),
+  create_threads: tool(["Create", "Creating", "Created", "Orbicient threads"], "thread-create"),
+  orbicient_thread_start: tool(
+    ["Start", "Starting", "Started", "an Orbicient thread"],
+    "thread-create",
+  ),
+  orbicient_thread_list: tool(["List", "Listing", "Listed", "Orbicient threads"], "thread-list"),
+  orbicient_thread_read: tool(["Read", "Reading", "Read", "an Orbicient thread"], "thread-read"),
+  orbicient_thread_send: tool(["Send", "Sending", "Sent", "to an Orbicient thread"], "thread-send"),
+  orbicient_thread_wait: tool(
+    ["Wait", "Waiting", "Waited", "for an Orbicient thread"],
+    "thread-wait",
+  ),
   orbicient_workflow_stop: tool(
     ["Stop", "Stopping", "Requested a stop for", "a workflow"],
     "workflow-stop",
@@ -252,7 +258,7 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     "background-wait",
   ),
   orbicient_thread_interrupt: tool(
-    ["Interrupt", "Interrupting", "Requested an interrupt of", "a T3 thread"],
+    ["Interrupt", "Interrupting", "Requested an interrupt of", "an Orbicient thread"],
     "thread-interrupt",
   ),
   orbicient_worktree_handoff: tool(
@@ -432,7 +438,7 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     "thread-organize",
   ),
   orbicient_thread_update: tool(
-    ["Update", "Updating", "Updated", "T3 thread metadata"],
+    ["Update", "Updating", "Updated", "Orbicient thread metadata"],
     "thread-update",
   ),
   orbicient_worktree_list: tool(

@@ -16,10 +16,10 @@
   "ece7c59acc26a52f": "Resolving deltas",
   "72ff7998c0bc5796": "Checking out files",
   "f999afca00c8768e": "Stalled",
-  "1c0b60942485e277": [["organization"], " manages T3 Code updates."],
-  "3790963245580be2": [
+  "66e1646d5df88e84": [["organization"], " manages Orbicient Code updates."],
+  "e55b80f96e4784fd": [
     ["organization"],
-    " manages T3 Code updates. Only stable releases can be installed."
+    " manages Orbicient Code updates. Only stable releases can be installed."
   ],
   "78f24f0bffc911e5": [["organization"], " limits threads to Supervised."],
   "3d01047596ba4f86": [["organization"], " limits threads to Auto-accept edits."],
@@ -2478,25 +2478,25 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "This client requires a newer server. Update T3 Code on ",
+  "58efcc69da18b9c4": [
+    "This client requires a newer server. Update Orbicient Code on ",
     ["host"],
     " to connect."
   ],
   "061db4286660c980": "This device is offline",
-  "48914c27b7c236c1": [["host"], " runs an older T3 Code"],
+  "d8572851d26da209": [["host"], " runs an older Orbicient Code"],
   "1264a8595d7f54c0": "This device's clock is off",
   "0e7c41f9168ff3d4": "This device could not prepare the connection",
-  "51ae508ed80acee6": ["T3 Code on ", ["host"], " did not accept this device"],
-  "0bdc021cb93821d7": ["T3 Code on ", ["host"], " did not answer"],
-  "b3fb340aca1c3cf1": "Connect this device to the internet. T3 Code reconnects on its own.",
-  "2cdb53a074eaf3e2": ["Update T3 Code on ", ["host"], "."],
+  "34336122132fa6ed": ["Orbicient Code on ", ["host"], " did not accept this device"],
+  "c747f1b753e04ffa": ["Orbicient Code on ", ["host"], " did not answer"],
+  "822adca581eee63b": "Connect this device to the internet. Orbicient Code reconnects on its own.",
+  "b033796caa77c34d": ["Update Orbicient Code on ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Turn on automatic date and time on this device and on ",
     ["host"],
     ", then retry."
   ],
-  "66be29976146fa46": "Restart T3 Code on this device.",
+  "c47b8ba927d1126a": "Restart Orbicient Code on this device.",
   "a06bdd94d9a766d7": [
     "If it keeps failing, remove ",
     ["host"],
@@ -2509,10 +2509,10 @@
     ["host"],
     "."
   ],
-  "af6e26f55b8534f4": ["Make sure T3 Code is running on ", ["host"], "."],
+  "985d2b16462ff251": ["Make sure Orbicient Code is running on ", ["host"], "."],
   "908211dc25baaa25": "Retry. If it keeps failing, copy the diagnostics.",
   "d794ec1b0592d85a": "This device",
-  "77cf0dd437e97fc8": ["T3 Code on ", ["host"]],
+  "89352b8ef6abcd37": ["Orbicient Code on ", ["host"]],
   "19525502f7f9d83d": "Cause",
   "5097e97ca9105f0b": "Attempts",
   "5f9328ee267bd6f3": "Next retry",
@@ -2523,8 +2523,8 @@
   "1a0b465bc6ae14a6": [["host"], " did not answer on any saved route."],
   "f5ab5f07f6647836": ["Connection profile ", ["connectionId"], " is unavailable."],
   "1b71a62f4551088c": ["Connection credential ", ["connectionId"], " is unavailable."],
-  "14c3786a3f156c23": [
-    "This address now runs a different T3 Code install (",
+  "224421c863006bcd": [
+    "This address now runs a different Orbicient Code install (",
     ["actual"],
     ", not ",
     ["expected"],
@@ -2550,7 +2550,7 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code on ", ["host"], " was too busy to answer."],
+  "94d740175f19832e": ["Orbicient Code on ", ["host"], " was too busy to answer."],
   "8abbb805af80b2a5": "The pairing details are invalid.",
   "f0d1a3ad1f6a872f": [
     "That address reaches ",
@@ -2561,8 +2561,12 @@
   "78b74c9039fcde9a": "Only saved bearer environments can be edited.",
   "3aebd53b885b54da": "The saved bearer credential is unavailable.",
   "91944040850cf263": "Environment label cannot be empty.",
-  "b621c5f18bf15dbe": ["Update T3 Code on ", ["host"], " manually; it cannot update itself."],
-  "eb5348123c451d7e": [["host"], " did not come back on a compatible T3 Code version."],
+  "db0ed5cb65657ce2": [
+    "Update Orbicient Code on ",
+    ["host"],
+    " manually; it cannot update itself."
+  ],
+  "b78cfb11919d1ddb": [["host"], " did not come back on a compatible Orbicient Code version."],
   "967e098b5f1cd486": "Available",
   "7ca97056e5a14fad": "Offline",
   "e5178e2feb17b236": "Connecting...",
@@ -2709,7 +2713,7 @@
   "805d4132c9755233": "Versions have not been checked. Reconnect the host and check versions.",
   "ee8f10f9673d9aa2": "Update pending. Required tools will install automatically when next used. The host needs network access; an older install is not used as a fallback.",
   "97ecf466ac79272d": "Required tools are installed automatically when needed. Checking versions does not install or start anything.",
-  "6f99299bcc321604": "This environment's T3 server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
+  "74584e182c34b6b6": "This environment's Orbicient server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
   "eb6ece736b73c30b": "No DPoP signer is available to authorize the environment request.",
   "1cc3606699b32265": "Could not create the environment request authorization proof.",
   "80f2e896f90df81a": "The environment is not connected.",
@@ -2953,32 +2957,32 @@
   "94e485621988ab44": ["Path: ", ["path"]],
   "ff56417bdb195448": ["Environment: ", ["environment"]],
   "d4c2ae84e841347e": ["This removes ", ["count"], " grouped project entries."],
-  "883dcb0264d65bf1": "Those threads and any archived threads are deleted from T3 Code. Provider sessions are kept.",
-  "f8991a490732b907": "Any archived threads are deleted from T3 Code. Provider sessions are kept.",
+  "522cfc66bcace552": "Those threads and any archived threads are deleted from Orbicient Code. Provider sessions are kept.",
+  "42a66da28d1715fc": "Any archived threads are deleted from Orbicient Code. Provider sessions are kept.",
   "bebcd316dae945d9": "This removes only the project entries, not the files on disk.",
   "35dbd4fa0d95b57e": "Other entries in this grouped project are unaffected.",
   "0e54bead1984a4c7": "This action cannot be undone.",
-  "fc2ffe5f298d89fa": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen T3 Code.",
+  "160b1fb3bde72ddd": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen Orbicient Code.",
   "f35ed412353e4761": "The environment did not respond to the PR request.",
   "fbd8f6c6e68baa18": "The environment was removed.",
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
   "bc5b3e98befaf0e5": ["Environment ", ["environmentId"], " is offline."],
   "a73d2c3ed489108b": ["Environment ", ["environmentId"], " is blocked."],
   "c1600e511e771dce": ["Environment ", ["environmentId"], " is not connected."],
-  "90164b8a5bf68c9f": [
-    "Could not confirm that the server resumed on t3@",
+  "18f23ab973bda925": [
+    "Could not confirm that the server resumed on orbicient@",
     ["version"],
     ". Reconnect to check the update outcome."
   ],
-  "0c081aa150cccda2": [
-    "The t3@",
+  "74204262693a389e": [
+    "The orbicient@",
     ["version"],
     " update ended before the server accepted the restart."
   ],
   "a21dc78925a16ea3": "The desktop app resumed without installing the prepared update.",
-  "a39fc2719a7760d6": ["The t3@", ["version"], " update committed."],
-  "94a4108f41bb9fa7": ["The t3@", ["version"], " update rolled-back."],
-  "b0e78051d0f50f7d": ["The t3@", ["version"], " update failed."],
+  "407159c7e8c3a71e": ["The orbicient@", ["version"], " update committed."],
+  "259a2d7e56df42ea": ["The orbicient@", ["version"], " update rolled-back."],
+  "c806ce0f351fdb43": ["The orbicient@", ["version"], " update failed."],
   "271334d88b8554f9": "Server update failed.",
   "65a0c52354e19a48": [
     "This ",
@@ -3198,7 +3202,7 @@
   "86fd5e56fce46f08": "Configured hook",
   "983f531acc51c3c2": "Why am I being asked this?",
   "2f74dfe54d8347e3": "Full access skips approvals, but an ask rule in the agent's own settings matches this action, so it still asks. Remove or narrow that rule to stop these prompts.",
-  "ec72bcb7a2beb08b": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. T3 Code can't turn these off, so check the request and approve it if it's what you expect.",
+  "52b7ba397161acf6": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. Orbicient Code can't turn these off, so check the request and approve it if it's what you expect.",
   "1c7d050a23500052": [
     [
       "count",
@@ -3931,87 +3935,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "6c0904b4f4dd29dc": [
     [
       "status",
       "select",
       {
-        "completed": "Created T3 threads",
-        "declined": "Declined to create T3 threads",
-        "failed": "Failed to create T3 threads",
-        "inProgress": "Creating T3 threads",
-        "other": "Creating T3 threads",
-        "stopped": "Stopped creating T3 threads"
+        "completed": "Created Orbicient threads",
+        "declined": "Declined to create Orbicient threads",
+        "failed": "Failed to create Orbicient threads",
+        "inProgress": "Creating Orbicient threads",
+        "other": "Creating Orbicient threads",
+        "stopped": "Stopped creating Orbicient threads"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "ccd192afdfc4cf48": [
     [
       "status",
       "select",
       {
-        "completed": "Started a T3 thread",
-        "declined": "Declined to start a T3 thread",
-        "failed": "Failed to start a T3 thread",
-        "inProgress": "Starting a T3 thread",
-        "other": "Starting a T3 thread",
-        "stopped": "Stopped starting a T3 thread"
+        "completed": "Started an Orbicient thread",
+        "declined": "Declined to start an Orbicient thread",
+        "failed": "Failed to start an Orbicient thread",
+        "inProgress": "Starting an Orbicient thread",
+        "other": "Starting an Orbicient thread",
+        "stopped": "Stopped starting an Orbicient thread"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "a3880117e1162ee0": [
     [
       "status",
       "select",
       {
-        "completed": "Listed T3 threads",
-        "declined": "Declined to list T3 threads",
-        "failed": "Failed to list T3 threads",
-        "inProgress": "Listing T3 threads",
-        "other": "Listing T3 threads",
-        "stopped": "Stopped listing T3 threads"
+        "completed": "Listed Orbicient threads",
+        "declined": "Declined to list Orbicient threads",
+        "failed": "Failed to list Orbicient threads",
+        "inProgress": "Listing Orbicient threads",
+        "other": "Listing Orbicient threads",
+        "stopped": "Stopped listing Orbicient threads"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "bf7eb79357e0ce0b": [
     [
       "status",
       "select",
       {
-        "completed": "Read a T3 thread",
-        "declined": "Declined to read a T3 thread",
-        "failed": "Failed to read a T3 thread",
-        "inProgress": "Reading a T3 thread",
-        "other": "Reading a T3 thread",
-        "stopped": "Stopped reading a T3 thread"
+        "completed": "Read an Orbicient thread",
+        "declined": "Declined to read an Orbicient thread",
+        "failed": "Failed to read an Orbicient thread",
+        "inProgress": "Reading an Orbicient thread",
+        "other": "Reading an Orbicient thread",
+        "stopped": "Stopped reading an Orbicient thread"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "058335e7f7ae1e08": [
     [
       "status",
       "select",
       {
-        "completed": "Sent to a T3 thread",
-        "declined": "Declined to send to a T3 thread",
-        "failed": "Failed to send to a T3 thread",
-        "inProgress": "Sending to a T3 thread",
-        "other": "Sending to a T3 thread",
-        "stopped": "Stopped sending to a T3 thread"
+        "completed": "Sent to an Orbicient thread",
+        "declined": "Declined to send to an Orbicient thread",
+        "failed": "Failed to send to an Orbicient thread",
+        "inProgress": "Sending to an Orbicient thread",
+        "other": "Sending to an Orbicient thread",
+        "stopped": "Stopped sending to an Orbicient thread"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "3bff57234a86e0ff": [
     [
       "status",
       "select",
       {
-        "completed": "Waited for a T3 thread",
-        "declined": "Declined to wait for a T3 thread",
-        "failed": "Failed to wait for a T3 thread",
-        "inProgress": "Waiting for a T3 thread",
-        "other": "Waiting for a T3 thread",
-        "stopped": "Stopped waiting for a T3 thread"
+        "completed": "Waited for an Orbicient thread",
+        "declined": "Declined to wait for an Orbicient thread",
+        "failed": "Failed to wait for an Orbicient thread",
+        "inProgress": "Waiting for an Orbicient thread",
+        "other": "Waiting for an Orbicient thread",
+        "stopped": "Stopped waiting for an Orbicient thread"
       }
     ]
   ],
@@ -4043,17 +4047,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "aadb2b5ef03f9a8b": [
     [
       "status",
       "select",
       {
-        "completed": "Requested an interrupt of a T3 thread",
-        "declined": "Declined to interrupt a T3 thread",
-        "failed": "Failed to interrupt a T3 thread",
-        "inProgress": "Interrupting a T3 thread",
-        "other": "Interrupting a T3 thread",
-        "stopped": "Stopped interrupting a T3 thread"
+        "completed": "Requested an interrupt of an Orbicient thread",
+        "declined": "Declined to interrupt an Orbicient thread",
+        "failed": "Failed to interrupt an Orbicient thread",
+        "inProgress": "Interrupting an Orbicient thread",
+        "other": "Interrupting an Orbicient thread",
+        "stopped": "Stopped interrupting an Orbicient thread"
       }
     ]
   ],
@@ -4701,17 +4705,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "112f9c010d4caef1": [
     [
       "status",
       "select",
       {
-        "completed": "Updated T3 thread metadata",
-        "declined": "Declined to update T3 thread metadata",
-        "failed": "Failed to update T3 thread metadata",
-        "inProgress": "Updating T3 thread metadata",
-        "other": "Updating T3 thread metadata",
-        "stopped": "Stopped updating T3 thread metadata"
+        "completed": "Updated Orbicient thread metadata",
+        "declined": "Declined to update Orbicient thread metadata",
+        "failed": "Failed to update Orbicient thread metadata",
+        "inProgress": "Updating Orbicient thread metadata",
+        "other": "Updating Orbicient thread metadata",
+        "stopped": "Stopped updating Orbicient thread metadata"
       }
     ]
   ],
@@ -5101,19 +5105,19 @@
   "b6696b946a92478c": [["name"], " (setup, on settle)"],
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "88cabe9d3d76aa3c": [["name"], " (on settle)"],
-  "1d532ae8b2574e59": [
+  "a49a536515a60475": [
     "This prompt is longer than ",
     ["maxLength"],
-    " characters, so T3 Code did not open it."
+    " characters, so Orbicient Code did not open it."
   ],
-  "6c259b0d84925fb1": "This prompt had only hidden characters, so it may be malicious. T3 Code did not open it.",
-  "5ce2e1997e265e92": "This link names a pull request T3 Code cannot read.",
+  "489f9915d7de3961": "This prompt had only hidden characters, so it may be malicious. Orbicient Code did not open it.",
+  "ef5541e8765cfa32": "This link names a pull request Orbicient Code cannot read.",
   "7e2a2a42f64ae9aa": "This link has no prompt.",
-  "a1c2c8fb58478ef7": "This link names a repository T3 Code cannot read.",
-  "f6dd82054d2c8b75": [
+  "d139ee514ae16941": "This link names a repository Orbicient Code cannot read.",
+  "939a984d8d6b4c0d": [
     "After you stop, ",
     ["environment"],
-    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. T3 requests zero data retention; your OpenRouter account may allow safety retention."
+    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. Orbicient requests zero data retention; your OpenRouter account may allow safety retention."
   ],
   "3dddfb8a85fbfab9": [
     "After you stop, ",
@@ -5158,15 +5162,15 @@
   "40c8e225eed10ca7": "Update a scheduled task",
   "0e50139ae52e8574": "Delete a scheduled task",
   "426e688beafeafb5": "Ask for a secret",
-  "65c6ae1b8c479bd9": "Create T3 threads",
-  "0bf893cf81f4d690": "Start a T3 thread",
-  "991645bf3b64de7e": "List T3 threads",
-  "fd3ad10da61be23e": "Read a T3 thread",
-  "a4ec28193a956093": "Send to a T3 thread",
-  "aff5dac41c1f2c66": "Wait for a T3 thread",
+  "8f37dac570164e5f": "Create Orbicient threads",
+  "0fbf435584eabc83": "Start an Orbicient thread",
+  "33e69e1c96f2382e": "List Orbicient threads",
+  "ef4de674490ac0ff": "Read an Orbicient thread",
+  "abb1a98bce09ff30": "Send to an Orbicient thread",
+  "e3df4fe13fb5e86f": "Wait for an Orbicient thread",
   "6c0f36e93d8e8707": "Stop a workflow",
   "ad9eee7524568002": "Update background waits",
-  "19b48fcc52328f1a": "Interrupt a T3 thread",
+  "bae2fbe9743b025e": "Interrupt an Orbicient thread",
   "c2df5bdda884d8bc": "Hand off thread to a git worktree",
   "d27ed5407327d529": "Get thread worktree status",
   "fc504215ae399b8d": "Get preview browser status",
@@ -5213,7 +5217,7 @@
   "b8f026420851a65e": "Search thread content",
   "5f92fd5ae0997594": "Read thread transfers",
   "51dba0dc3fafe4af": "Organize a thread",
-  "aabc7679b1936396": "Update T3 thread metadata",
+  "d2e21d3b30da7c99": "Update Orbicient thread metadata",
   "bfe15d7f26aa7012": "List workspace branches",
   "509b376752a0aaac": "List preview tabs",
   "289a225a6b746ff3": "Close a preview tab",

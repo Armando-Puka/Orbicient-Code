@@ -604,29 +604,29 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Creating T3 threads",
-            completed: "Created T3 threads",
-            failed: "Failed to create T3 threads",
-            declined: "Declined to create T3 threads",
-            stopped: "Stopped creating T3 threads",
-            other: "Creating T3 threads",
+            inProgress: "Creating Orbicient threads",
+            completed: "Created Orbicient threads",
+            failed: "Failed to create Orbicient threads",
+            declined: "Declined to create Orbicient threads",
+            stopped: "Stopped creating Orbicient threads",
+            other: "Creating Orbicient threads",
           },
         )}`,
     },
   ],
   [
-    "Start\nStarting\nStarted\na T3 thread",
+    "Start\nStarting\nStarted\na Orbicient thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Starting a T3 thread",
-            completed: "Started a T3 thread",
-            failed: "Failed to start a T3 thread",
-            declined: "Declined to start a T3 thread",
-            stopped: "Stopped starting a T3 thread",
-            other: "Starting a T3 thread",
+            inProgress: "Starting an Orbicient thread",
+            completed: "Started an Orbicient thread",
+            failed: "Failed to start an Orbicient thread",
+            declined: "Declined to start an Orbicient thread",
+            stopped: "Stopped starting an Orbicient thread",
+            other: "Starting an Orbicient thread",
           },
         )}`,
     },
@@ -638,63 +638,63 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Listing T3 threads",
-            completed: "Listed T3 threads",
-            failed: "Failed to list T3 threads",
-            declined: "Declined to list T3 threads",
-            stopped: "Stopped listing T3 threads",
-            other: "Listing T3 threads",
+            inProgress: "Listing Orbicient threads",
+            completed: "Listed Orbicient threads",
+            failed: "Failed to list Orbicient threads",
+            declined: "Declined to list Orbicient threads",
+            stopped: "Stopped listing Orbicient threads",
+            other: "Listing Orbicient threads",
           },
         )}`,
     },
   ],
   [
-    "Read\nReading\nRead\na T3 thread",
+    "Read\nReading\nRead\na Orbicient thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Reading a T3 thread",
-            completed: "Read a T3 thread",
-            failed: "Failed to read a T3 thread",
-            declined: "Declined to read a T3 thread",
-            stopped: "Stopped reading a T3 thread",
-            other: "Reading a T3 thread",
+            inProgress: "Reading an Orbicient thread",
+            completed: "Read an Orbicient thread",
+            failed: "Failed to read an Orbicient thread",
+            declined: "Declined to read an Orbicient thread",
+            stopped: "Stopped reading an Orbicient thread",
+            other: "Reading an Orbicient thread",
           },
         )}`,
     },
   ],
   [
-    "Send\nSending\nSent\nto a T3 thread",
+    "Send\nSending\nSent\nto an Orbicient thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Sending to a T3 thread",
-            completed: "Sent to a T3 thread",
-            failed: "Failed to send to a T3 thread",
-            declined: "Declined to send to a T3 thread",
-            stopped: "Stopped sending to a T3 thread",
-            other: "Sending to a T3 thread",
+            inProgress: "Sending to an Orbicient thread",
+            completed: "Sent to an Orbicient thread",
+            failed: "Failed to send to an Orbicient thread",
+            declined: "Declined to send to an Orbicient thread",
+            stopped: "Stopped sending to an Orbicient thread",
+            other: "Sending to an Orbicient thread",
           },
         )}`,
     },
   ],
   [
-    "Wait\nWaiting\nWaited\nfor a T3 thread",
+    "Wait\nWaiting\nWaited\nfor an Orbicient thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Waiting for a T3 thread",
-            completed: "Waited for a T3 thread",
-            failed: "Failed to wait for a T3 thread",
-            declined: "Declined to wait for a T3 thread",
-            stopped: "Stopped waiting for a T3 thread",
-            other: "Waiting for a T3 thread",
+            inProgress: "Waiting for an Orbicient thread",
+            completed: "Waited for an Orbicient thread",
+            failed: "Failed to wait for an Orbicient thread",
+            declined: "Declined to wait for an Orbicient thread",
+            stopped: "Stopped waiting for an Orbicient thread",
+            other: "Waiting for an Orbicient thread",
           },
         )}`,
     },
@@ -734,18 +734,18 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
-    "Interrupt\nInterrupting\nRequested an interrupt of\na T3 thread",
+    "Interrupt\nInterrupting\nRequested an interrupt of\na Orbicient thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Interrupting a T3 thread",
-            completed: "Requested an interrupt of a T3 thread",
-            failed: "Failed to interrupt a T3 thread",
-            declined: "Declined to interrupt a T3 thread",
-            stopped: "Stopped interrupting a T3 thread",
-            other: "Interrupting a T3 thread",
+            inProgress: "Interrupting an Orbicient thread",
+            completed: "Requested an interrupt of an Orbicient thread",
+            failed: "Failed to interrupt an Orbicient thread",
+            declined: "Declined to interrupt an Orbicient thread",
+            stopped: "Stopped interrupting an Orbicient thread",
+            other: "Interrupting an Orbicient thread",
           },
         )}`,
     },
@@ -1539,12 +1539,12 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Updating T3 thread metadata",
-            completed: "Updated T3 thread metadata",
-            failed: "Failed to update T3 thread metadata",
-            declined: "Declined to update T3 thread metadata",
-            stopped: "Stopped updating T3 thread metadata",
-            other: "Updating T3 thread metadata",
+            inProgress: "Updating Orbicient thread metadata",
+            completed: "Updated Orbicient thread metadata",
+            failed: "Failed to update Orbicient thread metadata",
+            declined: "Declined to update Orbicient thread metadata",
+            stopped: "Stopped updating Orbicient thread metadata",
+            other: "Updating Orbicient thread metadata",
           },
         )}`,
     },
