@@ -2016,7 +2016,7 @@ describe("EnvironmentSupervisor", () => {
         const pathname = new URL(request.url).pathname;
         httpPaths.push(pathname);
         switch (pathname) {
-          case "/.well-known/t3/environment":
+          case "/.well-known/orbicient/environment":
             return Promise.resolve(
               Response.json({
                 environmentId: TARGET.environmentId,
