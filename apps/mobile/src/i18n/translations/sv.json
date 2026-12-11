@@ -5416,7 +5416,7 @@
   "5d4dcc8a1fbee6bf": "Förhandsversion",
   "11d80d67a8861a8c": "Beta",
   "72204cfcf2944f48": "Mobil kontrollyta för dina aktiva kodmiljöer",
-  "4dff75c6cde64b6e": "T3 Code, trådar",
+  "7372a2affc3ba54f": "Orbicient Code, trådar",
   "fef8fba3d31d6e90": ["Försök ladda upp ", ["name"], " igen"],
   "c487d01b5d9e8bf4": ["Laddar upp ", ["name"], ", ", ["percent"], " %"],
   "6958c12e7c5bf16f": "Försök igen",
@@ -6340,12 +6340,12 @@
     ["reason"],
     " Du kan fortfarande använda den strömmade webbläsaren för den här fliken."
   ],
-  "dfeb121b3d5b58c6": ["Uppdatera T3 Code på ", ["environment"]],
+  "fefa12cee09aed60": ["Uppdatera Orbicient Code på ", ["environment"]],
   "75468727bc97f171": ["Inte ansluten till ", ["environment"]],
   "ef0966762e0bc8a2": ["Kan inte nå ", ["host"]],
-  "af5b12bdf2165f3d": [
+  "6f16d03390710869": [
     ["environment"],
-    " kör en version av T3 Code som inte kan öppna sina localhost-sidor på den här enheten. Uppdatera den där och försök sedan igen."
+    " kör en version av Orbicient Code som inte kan öppna sina localhost-sidor på den här enheten. Uppdatera den där och försök sedan igen."
   ],
   "e0024a2eaf9b5531": [
     "Sidor på localhost i ",
@@ -6851,9 +6851,9 @@
   "20de429f218cecde": [["name"], " är överbelastad"],
   "cc68f10e6c5a1150": "Agenterna väntar hela tiden medan systemet frigör minne och kan sluta svara. Att stoppa den största agenten hjälper resten.",
   "86bfd4007360f1b2": "Agenterna misslyckas när disken är full. Ta bort worktrees du inte längre behöver.",
-  "54088d2b7b56b87b": [
+  "e02d1064cea0a28c": [
     ["free"],
-    " kvar där T3 Code sparar sina data och worktrees. Agenterna misslyckas när det är fullt. Ta bort worktrees du inte längre behöver."
+    " kvar där Orbicient Code sparar sina data och worktrees. Agenterna misslyckas när det är fullt. Ta bort worktrees du inte längre behöver."
   ],
   "79c1175191d93fb9": "Arbetet väntar på en ledig processor större delen av tiden, så agenter och byggen går långsamt.",
   "a6932d527b6e3772": "Arbetet väntar på läsningar och skrivningar till disken större delen av tiden, så agenterna går långsamt.",
@@ -7109,7 +7109,7 @@
   "a20baba0c6f9c47f": "Anslut en miljö",
   "ae0851d12d2bdf5d": "Ärenden från dina miljöers projekt visas här.",
   "d499607681259951": "Anslut igen för att läsa in ärenden.",
-  "129754340233135d": "Uppdatera miljöns T3 Code-server för att bläddra bland ärenden.",
+  "5154bf6a114dc0d6": "Uppdatera miljöns Orbicient Code-server för att bläddra bland ärenden.",
   "6302509a41c43566": "Lägg till en miljö i Inställningar för att bläddra bland dess ärenden.",
   "fc6d5dcb13f10325": "Den här enheten får inte ändra versionshantering i den här miljön.",
   "e3637d4c1e914b96": "Anslut igen för att göra ändringar.",
@@ -9370,7 +9370,7 @@
   "1c1929d5704758d3": "Länkade miljöer",
   "c7bf5f50c9f01bd4": "Låt agenter på en dator arbeta på dina andra datorer, och deras på den. Aktivera det på varje dator. När det är av startar inget nytt via en länk; pågående uppgifter slutförs.",
   "eaa192350a5a77de": "Snabb utcheckning av worktree",
-  "852caba091be79ab": "På en Mac klonas nya worktrees från en utcheckning som cachas i T3-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
+  "c7fd94e8c9abf43c": "På en Mac klonas nya worktrees från en utcheckning som cachas i Orbicient-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
   "053874d81eaeaa89": "Användningsgränser",
   "0b9bf3c26e587da8": "Återuppta efter användningsgränser",
   "537b13fd9a0e132a": "Återuppta trådar automatiskt när deras användningsgränser återställs. Du kan avbryta automatisk återupptagning i varje tråd.",
@@ -10362,7 +10362,7 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " token"],
   "a2195e7a986c1341": "Väntar",
   "c2cd1abeed1da46d": "Kontextkomprimering",
-  "202218c66cf95127": "Skickat av T3 Code",
+  "681c6ce249ec0700": "Skickat av Orbicient Code",
   "c37f986818531665": "Redigera väntande meddelande",
   "de5331276861cb54": "Kopiera meddelande",
   "afe99176d9110617": "Forka från det här svaret",
@@ -11248,7 +11248,7 @@
   "3c3a60f7ed588826": "Inspelningen kunde inte läsas. Försök spela in igen.",
   "136e886dfbe5951a": "Röstinspelaren är inte redo. Försök igen.",
   "a10ccb794f8ad2a5": "Installera en transkriberingsmodell för den här miljön under Inställningar → Röst och försök sedan igen.",
-  "8aa3e3ac3bbc5255": "Uppdatera T3 Code för att transkribera i en miljö.",
+  "0086e87c62d84a49": "Uppdatera Orbicient Code för att transkribera i en miljö.",
   "392ddd7038b5cc2b": "Förbereder",
   "357e12a1c75e47a0": ["Spelar in ", ["time"]],
   "ab3942bf93ba68fc": "Transkriberar",

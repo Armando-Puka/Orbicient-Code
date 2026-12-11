@@ -5451,7 +5451,7 @@
   "5d4dcc8a1fbee6bf": "Preview",
   "11d80d67a8861a8c": "Beta",
   "72204cfcf2944f48": "Controle móvel dos seus ambientes de programação ativos",
-  "4dff75c6cde64b6e": "T3 Code, Threads",
+  "7372a2affc3ba54f": "Orbicient Code, Threads",
   "fef8fba3d31d6e90": ["Tentar enviar ", ["name"], " novamente"],
   "c487d01b5d9e8bf4": ["Enviando ", ["name"], ", ", ["percent"], "%"],
   "6958c12e7c5bf16f": "Tentar novamente",
@@ -6376,12 +6376,12 @@
   "82bcca755b3375da": "O túnel de pré-visualização está desativado lá, então seus servidores locais só abrem no navegador transmitido.",
   "02149a5e94cf92b9": "Este dispositivo não consegue abrir páginas de localhost",
   "01e9eeba94f16e47": [["reason"], " Você ainda pode usar o navegador transmitido para esta aba."],
-  "dfeb121b3d5b58c6": ["Atualize o T3 Code em ", ["environment"]],
+  "fefa12cee09aed60": ["Atualize o Orbicient Code em ", ["environment"]],
   "75468727bc97f171": ["Sem conexão com ", ["environment"]],
   "ef0966762e0bc8a2": ["Não é possível acessar ", ["host"]],
-  "af5b12bdf2165f3d": [
+  "6f16d03390710869": [
     ["environment"],
-    " executa uma versão do T3 Code que não consegue abrir as páginas de localhost dele neste dispositivo. Atualize-o lá e tente novamente."
+    " executa uma versão do Orbicient Code que não consegue abrir as páginas de localhost dele neste dispositivo. Atualize-o lá e tente novamente."
   ],
   "e0024a2eaf9b5531": [
     "As páginas do localhost de ",
@@ -6886,10 +6886,10 @@
   "20de429f218cecde": [["name"], " está sobrecarregado"],
   "cc68f10e6c5a1150": "Os agentes ficam esperando enquanto o sistema libera memória, então podem parar de responder. Parar o maior agente ajuda os demais.",
   "86bfd4007360f1b2": "Os agentes falham quando o disco enche. Remova os worktrees de que você não precisa mais.",
-  "54088d2b7b56b87b": [
+  "e02d1064cea0a28c": [
     "Restam ",
     ["free"],
-    " onde o T3 Code guarda seus dados e worktrees. Os agentes falham quando ele enche. Remova os worktrees de que você não precisa mais."
+    " onde o Orbicient Code guarda seus dados e worktrees. Os agentes falham quando ele enche. Remova os worktrees de que você não precisa mais."
   ],
   "79c1175191d93fb9": "O trabalho espera por uma CPU livre a maior parte do tempo, então agentes e builds ficam lentos.",
   "a6932d527b6e3772": "O trabalho espera por leituras e gravações no disco a maior parte do tempo, então os agentes ficam lentos.",
@@ -7149,7 +7149,7 @@
   "a20baba0c6f9c47f": "Conectar um ambiente",
   "ae0851d12d2bdf5d": "As issues dos projetos dos seus ambientes aparecem aqui.",
   "d499607681259951": "Reconecte para carregar as issues.",
-  "129754340233135d": "Atualize o servidor do T3 Code do ambiente para navegar pelas issues.",
+  "5154bf6a114dc0d6": "Atualize o servidor do Orbicient Code do ambiente para navegar pelas issues.",
   "6302509a41c43566": "Adicione um ambiente em Configurações para navegar pelas issues dele.",
   "fc6d5dcb13f10325": "Este dispositivo não tem permissão para alterar o controle de versão neste ambiente.",
   "e3637d4c1e914b96": "Reconecte para fazer alterações.",
@@ -9435,7 +9435,7 @@
   "1c1929d5704758d3": "Ambientes vinculados",
   "c7bf5f50c9f01bd4": "Permite que os agentes de uma máquina trabalhem nas suas outras máquinas, e os delas nela. Ative em cada máquina. Enquanto desativado, nada novo começa por um vínculo; as tarefas em execução terminam.",
   "eaa192350a5a77de": "Checkout rápido de worktree",
-  "852caba091be79ab": "No Mac, clona novos worktrees a partir de um checkout em cache na pasta T3 home em vez de gravar cada arquivo. Usa o checkout normal do Git quando não consegue. Desativar exclui o cache.",
+  "c7fd94e8c9abf43c": "No Mac, clona novos worktrees a partir de um checkout em cache na pasta Orbicient home em vez de gravar cada arquivo. Usa o checkout normal do Git quando não consegue. Desativar exclui o cache.",
   "053874d81eaeaa89": "Limites de uso",
   "0b9bf3c26e587da8": "Retomar após limites de uso",
   "537b13fd9a0e132a": "Retoma as threads automaticamente quando os limites de uso delas forem redefinidos. Você pode cancelar a retomada automática em cada thread.",
@@ -10442,7 +10442,7 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
   "a2195e7a986c1341": "Pendente",
   "c2cd1abeed1da46d": "Compactação do contexto",
-  "202218c66cf95127": "Enviado pelo T3 Code",
+  "681c6ce249ec0700": "Enviado pelo Orbicient Code",
   "c37f986818531665": "Editar mensagem pendente",
   "de5331276861cb54": "Copiar mensagem",
   "afe99176d9110617": "Criar fork a partir desta resposta",
@@ -11339,7 +11339,7 @@
   "3c3a60f7ed588826": "Não foi possível ler esta gravação. Tente gravar novamente.",
   "136e886dfbe5951a": "O gravador de voz não está pronto. Tente novamente.",
   "a10ccb794f8ad2a5": "Instale um modelo de transcrição para este ambiente em Configurações → Voz e tente novamente.",
-  "8aa3e3ac3bbc5255": "Atualize o T3 Code para transcrever em um ambiente.",
+  "0086e87c62d84a49": "Atualize o Orbicient Code para transcrever em um ambiente.",
   "392ddd7038b5cc2b": "Preparando",
   "357e12a1c75e47a0": ["Gravando ", ["time"]],
   "ab3942bf93ba68fc": "Transcrevendo",

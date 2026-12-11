@@ -67,12 +67,12 @@ function useSampleContent() {
     title,
     titleClassName: "text-base font-t3-medium text-foreground",
     project: {
-      title: "t3code",
-      projectIcon: { kind: "monogram", text: "T3", color: "blue" },
+      title: "orbicient-code",
+      projectIcon: { kind: "monogram", text: "OC", color: "blue" },
       workspaceRoot: null,
       faviconPath: null,
     },
-    branch: "t3/mobile-workflows",
+    branch: "orbicient/mobile-workflows",
     issues: [{ displayKey: "#41" }, { displayKey: "#42" }],
     pr: presentThreadPr(
       {
