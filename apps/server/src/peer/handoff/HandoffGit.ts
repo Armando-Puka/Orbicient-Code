@@ -138,9 +138,9 @@ export class HandoffGit extends Context.Service<
 
 const IDENTITY = {
   GIT_AUTHOR_NAME: "Orbicient Code",
-  GIT_AUTHOR_EMAIL: "t3code@users.noreply.github.com",
+  GIT_AUTHOR_EMAIL: "noreply@orbicient.invalid",
   GIT_COMMITTER_NAME: "Orbicient Code",
-  GIT_COMMITTER_EMAIL: "t3code@users.noreply.github.com",
+  GIT_COMMITTER_EMAIL: "noreply@orbicient.invalid",
 };
 
 const handoffRef = (handoffId: string, name: string) =>

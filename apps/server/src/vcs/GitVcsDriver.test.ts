@@ -3296,6 +3296,32 @@ it.effect("copies a checkpoint under another name without making a commit", () =
   }).pipe(Effect.scoped, Effect.provide(layerGitContract)),
 );
 
+it.effect("checkpoint commits name Orbicient as their author and in their subject", () =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const driver = yield* GitVcsDriver.makeVcsDriverShape();
+    const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "checkpoint-identity-" });
+    const { git, checkpointRef } = yield* makeCheckpointFixture(driver, cwd);
+    const workspace = CheckpointRef.make(`${checkpointRef}/workspace`);
+    const head = CheckpointRef.make(`${checkpointRef}/head`);
+    yield* driver.checkpoints.captureCheckpoint({ cwd, checkpointRef: workspace });
+    const headCommit = (yield* git(["rev-parse", "HEAD"])).stdout.trim();
+    yield* driver.checkpoints.captureHeadCheckpoint({ cwd, checkpointRef: head, head: headCommit });
+    const commitSummary = (ref: CheckpointRef) =>
+      git(["log", "-1", "--format=%an <%ae>|%cn <%ce>|%s", ref]).pipe(
+        Effect.map((result) => result.stdout.trim()),
+      );
+
+    const identity = "Orbicient Code <noreply@orbicient.invalid>";
+    for (const ref of [workspace, head]) {
+      assert.strictEqual(
+        yield* commitSummary(ref),
+        `${identity}|${identity}|orbicient checkpoint ref=${ref}`,
+      );
+    }
+  }).pipe(Effect.scoped, Effect.provide(layerGitContract)),
+);
+
 // A turn leaves most of a project's repositories alone, uncommitted work included.
 it.effect("copies a checkpoint only while a capture would record the same files", () =>
   Effect.gen(function* () {

@@ -210,6 +210,10 @@ it.layer(layer)("handing a thread's git work to another checkout", (it) => {
           yield* sh(laptop, ["bundle", "list-heads", packed.bundlePath]),
           `${packed.snapshot} refs/orbicient/handoff/h1/snapshot`,
         );
+        assert.equal(
+          yield* sh(laptop, ["log", "-1", "--format=%an <%ae>|%cn <%ce>", packed.snapshot]),
+          "Orbicient Code <noreply@orbicient.invalid>|Orbicient Code <noreply@orbicient.invalid>",
+        );
 
         const worktree = path.join(root, "box-worktree");
         const applied = yield* handoff.apply({
