@@ -17,7 +17,9 @@ import {
 import { linuxProcessIdentity } from "./LinuxProcessIdentity.ts";
 
 const exec = NodeUtil.promisify(NodeChildProcess.execFile);
-const directoryName = "t3code-backend-recovery";
+const directoryName = "orbicient-backend-recovery";
+// Builds before the rename recorded backends here; recovery still reads it, new records never go there.
+const legacyDirectoryName = "t3code-backend-recovery";
 const maxRecordBytes = 512;
 const isDarwin = NodeProcess.platform === "darwin";
 // Darwin sys/fcntl.h. Node accepts these open flags but does not export them. Linux has no
@@ -195,8 +197,9 @@ export function make(input: {
   readonly onRecovery: (pid: number) => void;
   readonly onError: (operation: string, error: unknown) => void;
 }) {
-  // Use Application Support even when the T3 home or the app lives on removable storage.
+  // Use Application Support even when the Orbicient home or the app lives on removable storage.
   const directory = NodePath.join(input.appDataDirectory, directoryName);
+  const legacyDirectory = NodePath.join(input.appDataDirectory, legacyDirectoryName);
   const scope = async () => {
     const appImage = isDarwin ? undefined : NodeProcess.env.APPIMAGE?.trim();
     const [home, executable, installation] = await Promise.all([
@@ -210,7 +213,7 @@ export function make(input: {
       .digest("hex");
     return { prefix, executable };
   };
-  const privateDirectory = async () => {
+  const privateDirectory = async (directory: string) => {
     const info = await NodeFSP.lstat(directory);
     if (!info.isDirectory() || !ownsPrivateFile(info)) {
       throw new Error("Backend recovery records must be in an owner-only directory");
@@ -241,7 +244,7 @@ export function make(input: {
         await NodeFSP.mkdir(directory, { mode: 0o700 }).catch((error) => {
           if (!isErrorCode(error, "EEXIST")) throw error;
         });
-        await privateDirectory();
+        await privateDirectory(directory);
         const path = NodePath.join(directory, `${prefix}.${NodeCrypto.randomUUID()}.json`);
         const writePath = isDarwin ? path : `${path}.partial`;
         // Take the lock at creation so recovery can distinguish a partial write from a crash.
@@ -266,48 +269,49 @@ export function make(input: {
       }
     },
     async recover(signal: AbortSignal = new AbortController().signal): Promise<void> {
-      try {
-        await privateDirectory();
-        const { prefix } = await scope();
-        const records = (await NodeFSP.readdir(directory)).filter(
-          (name) => name.startsWith(`${prefix}.`) && observedFileName.test(name),
-        );
-        if (records.length === 0) return;
-
-        const [bootId, native] = await Promise.all([readBootId(), loadProcessIdentity()]);
-        await Promise.all(
-          records.map(async (name) => {
-            const path = NodePath.join(directory, name);
-            try {
-              const record = await readRecord(path);
-              if (
-                record === "incomplete" ||
-                (record !== undefined &&
-                  record.scope === prefix &&
-                  (record.bootId !== bootId ||
-                    (await recoverRecord(native, record, {
-                      launcherPid: input.launcherPid,
-                      signal,
-                      onRecovery: input.onRecovery,
-                    }))))
-              ) {
-                await NodeFSP.unlink(path);
-              }
-            } catch (error) {
-              // EAGAIN means the launcher is still writing this record.
-              if (
-                !signal.aborted &&
-                !isErrorCode(error, "ENOENT") &&
-                !isErrorCode(error, "EAGAIN")
-              ) {
-                input.onError("recover backend", error);
-              }
-            }
-          }),
-        );
-      } catch (error) {
-        if (!isErrorCode(error, "ENOENT")) input.onError("read backend records", error);
-      }
+      await recoverIn(directory, signal);
+      await recoverIn(legacyDirectory, signal);
     },
   };
+
+  async function recoverIn(directory: string, signal: AbortSignal): Promise<void> {
+    try {
+      await privateDirectory(directory);
+      const { prefix } = await scope();
+      const records = (await NodeFSP.readdir(directory)).filter(
+        (name) => name.startsWith(`${prefix}.`) && observedFileName.test(name),
+      );
+      if (records.length === 0) return;
+
+      const [bootId, native] = await Promise.all([readBootId(), loadProcessIdentity()]);
+      await Promise.all(
+        records.map(async (name) => {
+          const path = NodePath.join(directory, name);
+          try {
+            const record = await readRecord(path);
+            if (
+              record === "incomplete" ||
+              (record !== undefined &&
+                record.scope === prefix &&
+                (record.bootId !== bootId ||
+                  (await recoverRecord(native, record, {
+                    launcherPid: input.launcherPid,
+                    signal,
+                    onRecovery: input.onRecovery,
+                  }))))
+            ) {
+              await NodeFSP.unlink(path);
+            }
+          } catch (error) {
+            // EAGAIN means the launcher is still writing this record.
+            if (!signal.aborted && !isErrorCode(error, "ENOENT") && !isErrorCode(error, "EAGAIN")) {
+              input.onError("recover backend", error);
+            }
+          }
+        }),
+      );
+    } catch (error) {
+      if (!isErrorCode(error, "ENOENT")) input.onError("read backend records", error);
+    }
+  }
 }
