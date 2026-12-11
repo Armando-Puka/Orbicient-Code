@@ -80,7 +80,7 @@ function useSampleContent() {
         title,
         url: "https://example.com/pull/18642",
         baseRef: "main",
-        headRef: "t3/mobile-workflows",
+        headRef: "orbicient/mobile-workflows",
         state: "merged",
       },
       null,

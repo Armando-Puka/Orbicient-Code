@@ -129,6 +129,13 @@ describe("storage cleanup settings", () => {
   });
 });
 
+describe("branch prefix", () => {
+  it("defaults to orbicient and keeps a saved prefix, the old default included", () => {
+    expect(decodeServerSettings({}).branchNamePrefix).toBe("orbicient");
+    expect(decodeServerSettings({ branchNamePrefix: "t3" }).branchNamePrefix).toBe("t3");
+  });
+});
+
 describe("ClientSettings terminal close confirmation", () => {
   it("keeps confirmation enabled for settings without a saved preference", () => {
     expect(decodeClientSettings({}).confirmTerminalClose).toBe(true);

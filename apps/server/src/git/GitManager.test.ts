@@ -3293,6 +3293,8 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       // What a new worktree thread gets: its start point as upstream, nothing published.
       yield* runGit(repoDir, ["branch", "--track", "t3code/new-thread", "origin/main"]);
       yield* runGit(repoDir, ["branch", "--track", "feature/published", "origin/main"]);
+      yield* runGit(repoDir, ["branch", "--track", "orbicient/pr-300/main", "origin/main"]);
+      // Older builds named pull request branches t3code/pr-<n>/….
       yield* runGit(repoDir, ["branch", "--track", "t3code/pr-300/main", "origin/main"]);
       yield* runGit(repoDir, ["branch", "--track", "feature/fork-merged", "origin/main"]);
       yield* runGit(repoDir, ["branch", "--track", "feature/fork-open", "origin/main"]);
@@ -3387,11 +3389,10 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       });
       expect(published?.number).toBe(224);
 
-      const pullRequestWorktree = yield* manager.branchPullRequest({
-        cwd: repoDir,
-        branch: "t3code/pr-300/main",
-      });
-      expect(pullRequestWorktree?.number).toBe(300);
+      for (const branch of ["orbicient/pr-300/main", "t3code/pr-300/main"]) {
+        const pullRequestWorktree = yield* manager.branchPullRequest({ cwd: repoDir, branch });
+        expect(pullRequestWorktree?.number, branch).toBe(300);
+      }
 
       // Status keeps searching upstream only, so Create PR there stays available.
       expect(
@@ -7986,7 +7987,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
     }),
   );
 
-  it.effect.each([{ blocker: null }, { blocker: "t3code" }, { blocker: "t3code/pr-81" }])(
+  it.effect.each([{ blocker: null }, { blocker: "orbicient" }, { blocker: "orbicient/pr-81" }])(
     "preserves fork upstream tracking when preparing a worktree PR thread (local branch $blocker)",
     ({ blocker }) =>
       Effect.gen(function* () {
@@ -8004,7 +8005,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         yield* runGit(repoDir, ["push", "-u", "fork-seed", "feature/pr-fork"]);
         yield* runGit(repoDir, ["checkout", "main"]);
         const mainHead = (yield* runGit(repoDir, ["rev-parse", "main"])).stdout.trim();
-        // A local branch owning a parent of the generated `t3code/pr-<n>/<head>` ref must not block checkout.
+        // A local branch owning a parent of the generated `orbicient/pr-<n>/<head>` ref must not block checkout.
         if (blocker !== null) yield* runGit(repoDir, ["branch", blocker]);
 
         const { manager } = yield* makeManager({
@@ -8726,7 +8727,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           yield* runGit(repoDir, ["push", "fork-seed", "main:pr-pagination"]);
         }
         const headBranch = "pr-pagination";
-        const localBranch = isCrossRepository ? "t3code/pr-78/pr-pagination" : headBranch;
+        const localBranch = isCrossRepository ? "orbicient/pr-78/pr-pagination" : headBranch;
         yield* runGit(repoDir, ["branch", localBranch]);
         yield* runGit(repoDir, ["push", "origin", `${localBranch}:refs/pull/78/head`]);
         const worktreePath = NodePath.join(repoDir, "existing-pr");
@@ -8969,7 +8970,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       expect((yield* runGit(mainWorktreePath, ["branch", "--show-current"])).stdout.trim()).toBe(
         "main",
       );
-      expect(result.branch).toBe("t3code/pr-94/main");
+      expect(result.branch).toBe("orbicient/pr-94/main");
       expect(result.worktreePath).not.toBeNull();
       const prWorktreePath = result.worktreePath ?? "";
       expect(NodeFS.realpathSync.native(prWorktreePath)).not.toBe(
@@ -8988,75 +8989,78 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
     }),
   );
 
-  it.effect("reuses an existing PR worktree and restores fork upstream tracking", () =>
-    Effect.gen(function* () {
-      const repoDir = yield* makeTempDir("t3code-git-manager-");
-      yield* initRepo(repoDir);
-      const originDir = yield* createBareRemote();
-      const forkDir = yield* createBareRemote();
-      yield* runGit(repoDir, ["remote", "add", "origin", originDir]);
-      yield* runGit(repoDir, ["push", "-u", "origin", "main"]);
-      yield* runGit(repoDir, ["remote", "add", "fork-seed", forkDir]);
-      yield* runGit(repoDir, ["checkout", "-b", "feature/pr-reused-fork"]);
-      NodeFS.writeFileSync(NodePath.join(repoDir, "reused-fork.txt"), "reused fork\n");
-      yield* runGit(repoDir, ["add", "reused-fork.txt"]);
-      yield* runGit(repoDir, ["commit", "-m", "Reused fork PR branch"]);
-      yield* runGit(repoDir, ["push", "-u", "fork-seed", "feature/pr-reused-fork"]);
-      yield* runGit(repoDir, ["checkout", "main"]);
-      const worktreePath = NodePath.join(
-        repoDir,
-        "..",
-        `pr-reused-fork-${NodePath.basename(repoDir)}`,
-      );
-      yield* runGit(repoDir, [
-        "worktree",
-        "add",
-        "-b",
-        "t3code/pr-83/feature/pr-reused-fork",
-        worktreePath,
-        "feature/pr-reused-fork",
-      ]);
-      yield* runGit(worktreePath, ["branch", "--unset-upstream"], true);
+  // Older builds named the branch t3code/pr-<n>/…; their worktrees are reused too.
+  it.effect.each(["orbicient", "t3code"])(
+    "reuses an existing PR worktree and restores fork upstream tracking (%s/pr-N branch)",
+    (prefix) =>
+      Effect.gen(function* () {
+        const repoDir = yield* makeTempDir("t3code-git-manager-");
+        yield* initRepo(repoDir);
+        const originDir = yield* createBareRemote();
+        const forkDir = yield* createBareRemote();
+        yield* runGit(repoDir, ["remote", "add", "origin", originDir]);
+        yield* runGit(repoDir, ["push", "-u", "origin", "main"]);
+        yield* runGit(repoDir, ["remote", "add", "fork-seed", forkDir]);
+        yield* runGit(repoDir, ["checkout", "-b", "feature/pr-reused-fork"]);
+        NodeFS.writeFileSync(NodePath.join(repoDir, "reused-fork.txt"), "reused fork\n");
+        yield* runGit(repoDir, ["add", "reused-fork.txt"]);
+        yield* runGit(repoDir, ["commit", "-m", "Reused fork PR branch"]);
+        yield* runGit(repoDir, ["push", "-u", "fork-seed", "feature/pr-reused-fork"]);
+        yield* runGit(repoDir, ["checkout", "main"]);
+        const worktreePath = NodePath.join(
+          repoDir,
+          "..",
+          `pr-reused-fork-${NodePath.basename(repoDir)}`,
+        );
+        yield* runGit(repoDir, [
+          "worktree",
+          "add",
+          "-b",
+          `${prefix}/pr-83/feature/pr-reused-fork`,
+          worktreePath,
+          "feature/pr-reused-fork",
+        ]);
+        yield* runGit(worktreePath, ["branch", "--unset-upstream"], true);
 
-      const { manager } = yield* makeManager({
-        providerScenario: {
-          pullRequest: {
-            number: 83,
-            title: "Reused Fork PR",
-            url: "https://github.com/pingdotgg/codething-mvp/pull/83",
-            baseRefName: "main",
-            headRefName: "feature/pr-reused-fork",
-            state: "open",
-            isCrossRepository: true,
-            headRepositoryNameWithOwner: "octocat/codething-mvp",
-            headRepositoryOwnerLogin: "octocat",
-          },
-          repositoryCloneUrls: {
-            "octocat/codething-mvp": {
-              url: forkDir,
-              sshUrl: forkDir,
+        const { manager } = yield* makeManager({
+          providerScenario: {
+            pullRequest: {
+              number: 83,
+              title: "Reused Fork PR",
+              url: "https://github.com/pingdotgg/codething-mvp/pull/83",
+              baseRefName: "main",
+              headRefName: "feature/pr-reused-fork",
+              state: "open",
+              isCrossRepository: true,
+              headRepositoryNameWithOwner: "octocat/codething-mvp",
+              headRepositoryOwnerLogin: "octocat",
+            },
+            repositoryCloneUrls: {
+              "octocat/codething-mvp": {
+                url: forkDir,
+                sshUrl: forkDir,
+              },
             },
           },
-        },
-      });
+        });
 
-      const result = yield* preparePullRequestThread(manager, {
-        cwd: repoDir,
-        reference: "83",
-        mode: "worktree",
-      });
+        const result = yield* preparePullRequestThread(manager, {
+          cwd: repoDir,
+          reference: "83",
+          mode: "worktree",
+        });
 
-      expect(result.worktreePath && NodeFS.realpathSync.native(result.worktreePath)).toBe(
-        NodeFS.realpathSync.native(worktreePath),
-      );
-      expect(result.branch).toBe("t3code/pr-83/feature/pr-reused-fork");
-      expect((yield* runGit(worktreePath, ["branch", "--show-current"])).stdout.trim()).toBe(
-        result.branch,
-      );
-      expect(
-        (yield* runGit(worktreePath, ["rev-parse", "--abbrev-ref", "@{upstream}"])).stdout.trim(),
-      ).toBe("fork-seed/feature/pr-reused-fork");
-    }),
+        expect(result.worktreePath && NodeFS.realpathSync.native(result.worktreePath)).toBe(
+          NodeFS.realpathSync.native(worktreePath),
+        );
+        expect(result.branch).toBe(`${prefix}/pr-83/feature/pr-reused-fork`);
+        expect((yield* runGit(worktreePath, ["branch", "--show-current"])).stdout.trim()).toBe(
+          result.branch,
+        );
+        expect(
+          (yield* runGit(worktreePath, ["rev-parse", "--abbrev-ref", "@{upstream}"])).stdout.trim(),
+        ).toBe("fork-seed/feature/pr-reused-fork");
+      }),
   );
 
   it.effect("keeps another branch's upstream when a reused PR worktree switches branches", () =>

@@ -529,12 +529,17 @@ function checkoutBranchName(input: {
   readonly pullRequestId: number;
   readonly headBranch: string;
   readonly isCrossRepository: boolean;
+  readonly localBranchNames: ReadonlyArray<string>;
 }): string {
   if (!input.isCrossRepository) {
     return input.headBranch;
   }
 
-  return `t3code/pr-${input.pullRequestId}/${sanitizeBranchFragment(input.headBranch)}`;
+  const suffix = `pr-${input.pullRequestId}/${sanitizeBranchFragment(input.headBranch)}`;
+  // An older build named it t3code/pr-<n>/…; checking that branch out again keeps its commits.
+  return input.localBranchNames.includes(`t3code/${suffix}`)
+    ? `t3code/${suffix}`
+    : `orbicient/${suffix}`;
 }
 
 function repositoryNameWithOwner(
@@ -1226,12 +1231,13 @@ export const make = Effect.gen(function* () {
           ...(input.context ? { context: input.context } : {}),
         });
         const remoteBranch = pullRequest.source.branch.name;
+        const localBranchNames = yield* git.listLocalBranchNames(input.cwd);
         const localBranch = checkoutBranchName({
           pullRequestId: pullRequest.id,
           headBranch: remoteBranch,
           isCrossRepository,
+          localBranchNames,
         });
-        const localBranchNames = yield* git.listLocalBranchNames(input.cwd);
         const localBranchExists = localBranchNames.includes(localBranch);
 
         if (input.force === true || !localBranchExists) {

@@ -359,6 +359,22 @@ describe("isTemporaryWorktreeBranch", () => {
     );
   });
 
+  it("names temporary worktree branches orbicient/<hex>", () => {
+    expect(buildTemporaryWorktreeBranchName(() => "deadbeef")).toBe("orbicient/deadbeef");
+    expect(flattenTemporaryWorktreeBranchName("orbicient/deadbeef")).toBe("orbicient-deadbeef");
+    expect(isTemporaryWorktreeBranch("orbicient/deadbeef")).toBe(true);
+    expect(isTemporaryWorktreeBranch("orbicient-deadbeef")).toBe(true);
+  });
+
+  it("recognizes old t3/<hex> branches", () => {
+    expect(isTemporaryWorktreeBranch("t3/deadbeef")).toBe(true);
+    expect(isTemporaryWorktreeBranch(" T3/DEADBEEF ")).toBe(true);
+    expect(isTemporaryWorktreeBranch("t3-deadbeef")).toBe(true);
+    expect(isTemporaryWorktreeBranch("t3/feature/demo")).toBe(false);
+    expect(isTemporaryWorktreeBranch("t3/deadbeef-extra")).toBe(false);
+    expect(isTemporaryWorktreeBranch("t3/f4ae4e0e-f971-4d48-b4f2-9cf0aa54ab12")).toBe(false);
+  });
+
   it("matches legacy t3code temporary worktree refs", () => {
     expect(isTemporaryWorktreeBranch("t3code/deadbeef")).toBe(true);
     expect(isTemporaryWorktreeBranch("t3code-deadbeef")).toBe(true);
