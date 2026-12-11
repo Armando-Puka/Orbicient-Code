@@ -435,6 +435,17 @@ describe("ChatMarkdown external link labels", () => {
   });
 });
 
+describe("ChatMarkdown app links", () => {
+  it("keeps an orbicient://new prompt link's address", async () => {
+    setup();
+    await using screen = await renderText("[Start a thread](orbicient://new?prompt=Fix%20it)");
+    await vi.waitFor(() => {
+      const link = screen.container.querySelector("a");
+      expect(link?.getAttribute("href")).toBe("orbicient://new?prompt=Fix%20it");
+    });
+  });
+});
+
 describe("ChatMarkdown link tooltips", () => {
   it("shows each link's address on one shared tooltip as the pointer moves between links", async () => {
     setup();

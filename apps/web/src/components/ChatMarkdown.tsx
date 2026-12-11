@@ -93,6 +93,7 @@ import React, {
 } from "react";
 import { parseAssistantCitationHref } from "@orbicient/shared/assistantCitations";
 import { parseComposerContextHref } from "@orbicient/shared/composerContextReferences";
+import { isAppNewThreadLink } from "@orbicient/shared/promptLinks";
 import { parseThreadLinkHref } from "@orbicient/shared/threadLinks";
 import { AssistantCitationEmbed } from "./chat/AssistantCitationChip";
 import { MarkdownThreadLink } from "./chat/MarkdownThreadLink";
@@ -455,6 +456,7 @@ function markdownUrlTransform(href: string) {
   if (parseAssistantCitationHref(href)) return href;
   if (parseComposerContextHref(href)) return href;
   if (parseThreadLinkHref(href)) return href;
+  if (isAppNewThreadLink(href)) return href;
   if (isWindowsDrivePathHref(href)) return href;
   if (isLocalEditorFileHref(href)) return href;
   if (parseMarkdownSandboxFileLink(href)) return href;

@@ -245,6 +245,8 @@ export const CHAT_MARKDOWN_SANITIZE_SCHEMA = {
       ...(defaultSchema.protocols?.href ?? []),
       "file",
       "sandbox",
+      // The app's own links: orbicient://threads/… and orbicient://new?prompt=….
+      "orbicient",
       "orbicient-citation",
       "orbicient-context",
       // Stored messages written under T3 Code.

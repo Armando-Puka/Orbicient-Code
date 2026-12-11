@@ -171,6 +171,29 @@ describe("Enriched link presentation", () => {
     expect(threadChipTargets(here, "No links here.")).toEqual([]);
   });
 
+  it("finds orbicient:// thread links beside old t3-thread ones", () => {
+    const here = "env-here" as EnvironmentId;
+    expect(
+      threadChipTargets(
+        here,
+        "See [A](orbicient://threads/env-there/thread%3Aa) and [B](<t3-thread://v2/env-here/thread_b>).",
+      ),
+    ).toEqual([
+      {
+        href: "orbicient://threads/env-there/thread%3Aa",
+        environmentId: "env-there",
+        threadId: "thread:a",
+        link: true,
+      },
+      {
+        href: "t3-thread://v2/env-here/thread_b",
+        environmentId: here,
+        threadId: "thread_b",
+        link: true,
+      },
+    ]);
+  });
+
   it("finds thread links with angle-bracketed destinations", () => {
     const here = "env-here" as EnvironmentId;
     expect(threadChipTargets(here, "See [A](<t3-thread://v2/env-here/thread_a>).")).toEqual([

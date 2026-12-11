@@ -442,6 +442,27 @@ it("preserves in-app thread links through the shared Markdown sanitizer", () => 
   expect(JSON.stringify(tree)).not.toContain("javascript:");
 });
 
+it("orbicient://new?prompt=… and orbicient://threads/ links survive the sanitizer", () => {
+  const processor = unified()
+    .use(remarkParse)
+    .use(CHAT_MARKDOWN_REMARK_PLUGINS)
+    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(CHAT_MARKDOWN_REHYPE_PLUGINS);
+  const tree = processor.runSync(
+    processor.parse(
+      "[Start](orbicient://new?prompt=Fix%20the%20build) [Open](orbicient://threads/env/thread-1)",
+    ),
+  );
+  expect(tree.children[0]).toMatchObject({
+    tagName: "p",
+    children: [
+      { tagName: "a", properties: { href: "orbicient://new?prompt=Fix%20the%20build" } },
+      { type: "text", value: " " },
+      { tagName: "a", properties: { href: "orbicient://threads/env/thread-1" } },
+    ],
+  });
+});
+
 it("keeps context and citation links in their Orbicient and old T3 spellings", () => {
   const processor = unified()
     .use(remarkParse)
