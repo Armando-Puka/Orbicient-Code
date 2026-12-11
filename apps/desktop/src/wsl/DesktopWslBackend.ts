@@ -128,7 +128,7 @@ export const layer = Layer.effect(
                 Ref.set(
                   preflightErrorRef,
                   Option.some(
-                    "Another T3 Code server is using this distro's T3 home, or an older background service is set up for it. Stop that server or pair with it, or try `orbicient update` in the distro. If the older launcher cannot update, run `orbicient service uninstall` and optionally reinstall with `orbicient service install` from a current CLI in the distro. Pass `--base-dir` with the service's T3 home to each command.",
+                    "Another Orbicient Code server is using this distro's Orbicient home, or an older background service is set up for it. Stop that server or pair with it, or try `orbicient update` in the distro. If the older launcher cannot update, run `orbicient service uninstall` and optionally reinstall with `orbicient service install` from a current CLI in the distro. Pass `--base-dir` with the service's Orbicient home to each command.",
                   ),
                 ),
               ),
