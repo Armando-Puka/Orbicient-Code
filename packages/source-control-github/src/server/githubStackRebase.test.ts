@@ -92,6 +92,24 @@ it.layer(layer)("cascadeRebaseStack", (it) => {
     }),
   );
 
+  it.effect("commits the rebased layers as Orbicient Code", () =>
+    Effect.gen(function* () {
+      const repo = yield* setup;
+      yield* cascadeRebaseStack({
+        host: "github.com",
+        repository: "acme/web",
+        base: "main",
+        layers: repo.layers,
+        remote: repo.remote,
+      });
+
+      const top = yield* repo.head("feat/answer-doc");
+      expect(yield* repo.git("log", "--format=%cn <%ce>", "-1", top)).toBe(
+        "Orbicient Code <noreply@orbicient.invalid>",
+      );
+    }),
+  );
+
   it.effect("drops a squash-merged lower layer's commits from the layer above it", () =>
     Effect.gen(function* () {
       const repo = yield* setup;
