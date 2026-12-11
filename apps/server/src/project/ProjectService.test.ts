@@ -1201,7 +1201,7 @@ it.effect("only starts one background folder scan per root while discovery is bl
       Effect.provideService(FileSystem.FileSystem, {
         ...fs,
         readFileString: Effect.fnUntraced(function* (file) {
-          if (file === path.join(root, "blocked", "t3.json")) {
+          if (file === path.join(root, "blocked", "orbicient.json")) {
             starts++;
             if (starts > 1) {
               yield* Deferred.succeed(restarted, undefined);
@@ -1209,7 +1209,7 @@ it.effect("only starts one background folder scan per root while discovery is bl
               yield* Deferred.succeed(entered, undefined);
               yield* Deferred.await(release);
             }
-          } else if (file === path.join(root, "healthy", "t3.json")) {
+          } else if (file === path.join(root, "healthy", "orbicient.json")) {
             yield* Deferred.succeed(healthyScan, undefined);
           }
           return '{"ignoreRepositories":["."]}';
