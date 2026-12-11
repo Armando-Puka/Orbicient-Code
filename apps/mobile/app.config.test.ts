@@ -22,12 +22,18 @@ it.each(["prod", ""])("rejects APP_VARIANT=%j before selecting production IDs", 
 });
 
 it.each([
-  [undefined, "com.t3tools.t3code"],
-  ["development", "com.t3tools.t3code.dev"],
-  ["preview", "com.t3tools.t3code.preview"],
-  ["production", "com.t3tools.t3code"],
-])("keeps the iOS and Android identifiers for APP_VARIANT=%j", async (value, identifier) => {
-  const config = await loadConfig(value);
-  expect(config.ios?.bundleIdentifier).toBe(identifier);
-  expect(config.android?.package).toBe(identifier);
-});
+  [undefined, "com.orbicient.code", "orbicient", "Orbicient Code"],
+  ["development", "com.orbicient.code.dev", "orbicient-dev", "Orbicient Code Dev"],
+  ["preview", "com.orbicient.code.preview", "orbicient-preview", "Orbicient Code Preview"],
+  ["production", "com.orbicient.code", "orbicient", "Orbicient Code"],
+])(
+  "uses Orbicient's identifiers, scheme and name for APP_VARIANT=%j",
+  async (value, identifier, scheme, name) => {
+    const config = await loadConfig(value);
+    expect(config.ios?.bundleIdentifier).toBe(identifier);
+    expect(config.android?.package).toBe(identifier);
+    expect(config.scheme).toBe(scheme);
+    expect(config.name).toBe(name);
+    expect(config.slug).toBe("orbicient-code");
+  },
+);
