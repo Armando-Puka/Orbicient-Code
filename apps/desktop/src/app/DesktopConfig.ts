@@ -39,7 +39,7 @@ export const DesktopConfig = Config.all({
   orbicientHome: trimmedString("ORBICIENT_HOME"),
   devServerUrl: Config.URL("VITE_DEV_SERVER_URL").pipe(Config.option),
   appUserModelIdOverride: trimmedString("ORBICIENT_DESKTOP_APP_USER_MODEL_ID"),
-  devRemoteT3ServerEntryPath: trimmedString("ORBICIENT_DEV_REMOTE_T3_SERVER_ENTRY_PATH"),
+  devRemoteServerEntryPath: trimmedString("ORBICIENT_DEV_REMOTE_SERVER_ENTRY_PATH"),
   configuredBackendPort: Config.Port("ORBICIENT_PORT").pipe(Config.option),
   commitHashOverride: trimmedString("ORBICIENT_COMMIT_HASH"),
   desktopLanHostOverride: trimmedString("ORBICIENT_DESKTOP_LAN_HOST"),

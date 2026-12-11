@@ -108,7 +108,7 @@ export default defineConfig({
   run: {
     cache: { scripts: false },
     tasks: {
-      ...cachedTestTasks(process.env.T3_CACHED_TESTS),
+      ...cachedTestTasks(process.env.ORBICIENT_CACHED_TESTS),
     },
   },
   resolve: {
