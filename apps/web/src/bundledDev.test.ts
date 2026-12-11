@@ -29,6 +29,8 @@ it("initializes React refresh before a shared UI chunk runs in bundled dev", asy
     for (const file of [
       "index.html",
       "src/bootstrap.ts",
+      "src/desktopHandover.ts",
+      "src/indexedDbCarryOver.ts",
       "src/lib/bootError.ts",
       "src/lib/chunkReloadGuard.ts",
     ]) {
