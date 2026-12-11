@@ -19,8 +19,8 @@ test(
         yield* fs.makeDirectory(directory, { recursive: true });
         yield* fs.writeFileString(
           path.join(directory, "keyboard-report.ts"),
-          `export default T3.workflow("keyboard-report", { version: 1, payload: Schema.Struct({}) },
-          Effect.fn(function* () { yield* T3.subject("https://example.com/report"); yield* T3.title("Nightly report"); }));`,
+          `export default Orbicient.workflow("keyboard-report", { version: 1, payload: Schema.Struct({}) },
+          Effect.fn(function* () { yield* Orbicient.subject("https://example.com/report"); yield* Orbicient.title("Nightly report"); }));`,
         );
         const client = yield* rpcClient(T3_HOME, app.baseUrl ?? "");
         yield* client["server.updateSettings"]({ patch: { workflowsEnabled: true } });

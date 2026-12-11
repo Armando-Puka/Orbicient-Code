@@ -40,7 +40,7 @@ it.live.each([
       yield* fs.symlink(target, directory);
     }
     const source = (version: number) =>
-      `T3.workflow("greet", { version: ${version}, payload: Schema.Struct({}) }, () => Effect.void);`;
+      `Orbicient.workflow("greet", { version: ${version}, payload: Schema.Struct({}) }, () => Effect.void);`;
     const first = restore ? target : replacement;
     yield* fs.makeDirectory(first);
     yield* fs.writeFileString(path.join(first, "greet.ts"), source(1));

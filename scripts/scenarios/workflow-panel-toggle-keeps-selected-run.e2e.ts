@@ -22,8 +22,8 @@ test("Showing the panel keeps its run", WEB, async ({ t3, app, browser, screen }
       );
       yield* fs.writeFileString(
         path.join(directory, "monthly-report.ts"),
-        `export default T3.workflow("monthly-report", { version: 1, payload: Schema.Struct({ title: Schema.String }) },
-          Effect.fn(function* ({ title }) { yield* T3.title(title); }));`,
+        `export default Orbicient.workflow("monthly-report", { version: 1, payload: Schema.Struct({ title: Schema.String }) },
+          Effect.fn(function* ({ title }) { yield* Orbicient.title(title); }));`,
       );
       const client = yield* rpcClient(T3_HOME, app.baseUrl ?? "");
       const { workflowsEnabled } = yield* client["server.getSettings"]({});

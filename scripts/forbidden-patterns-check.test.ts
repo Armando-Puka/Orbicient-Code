@@ -506,7 +506,7 @@ describe("formatCheckReport", () => {
 
 describe("T3 Code's home folder", () => {
   it("flags a ~/.t3 path in shipped text", () => {
-    const path = "skills/t3-workflows/SKILL.md";
+    const path = "skills/orbicient-workflows/SKILL.md";
     const { hits } = findForbiddenHits({
       files: [{ path, text: "Put a `.ts` file in `~/.t3/workflows/`.", prose: isProsePath(path) }],
       rules: FORBIDDEN_RULES,

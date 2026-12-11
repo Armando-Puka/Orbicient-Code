@@ -7,10 +7,10 @@ import * as Path from "effect/Path";
 import { T3_HOME } from "../e2e.config.ts";
 import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
 
-const DEFINITION = `export default T3.workflow("panel-demo", {
+const DEFINITION = `export default Orbicient.workflow("panel-demo", {
   version: 1, payload: Schema.Struct({}),
 }, Effect.fn(function* () {
-  yield* T3.title("Nightly check");
+  yield* Orbicient.title("Nightly check");
 }));`;
 
 test(
