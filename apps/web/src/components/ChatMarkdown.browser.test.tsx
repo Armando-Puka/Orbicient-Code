@@ -444,6 +444,16 @@ describe("ChatMarkdown app links", () => {
       expect(link?.getAttribute("href")).toBe("orbicient://new?prompt=Fix%20it");
     });
   });
+
+  it("opens a new thread with the prompt when an orbicient://new link is clicked", async () => {
+    setup();
+    await using screen = await renderText("[Start a thread](orbicient://new?prompt=Fix%20it)");
+    await userEvent.click(screen.getByRole("link", { name: "Start a thread" }));
+    await vi.waitFor(() => {
+      expect(screen.router?.state.location.pathname).toBe("/new");
+      expect(screen.router?.state.location.search).toEqual({ prompt: "Fix it" });
+    });
+  });
 });
 
 describe("ChatMarkdown link tooltips", () => {

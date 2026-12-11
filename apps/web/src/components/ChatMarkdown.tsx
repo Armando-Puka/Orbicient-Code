@@ -93,7 +93,8 @@ import React, {
 } from "react";
 import { parseAssistantCitationHref } from "@orbicient/shared/assistantCitations";
 import { parseComposerContextHref } from "@orbicient/shared/composerContextReferences";
-import { isAppNewThreadLink } from "@orbicient/shared/promptLinks";
+import { isAppNewThreadLink, promptLinkAppPath } from "@orbicient/shared/promptLinks";
+import { useRouter } from "@tanstack/react-router";
 import { parseThreadLinkHref } from "@orbicient/shared/threadLinks";
 import { AssistantCitationEmbed } from "./chat/AssistantCitationChip";
 import { MarkdownThreadLink } from "./chat/MarkdownThreadLink";
@@ -1352,6 +1353,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
   },
   a: function MarkdownAnchor({ node, href, children, title: _title, ...props }) {
     const gt = useGT();
+    const router = useRouter();
     const {
       canOperateHost,
       canOperatePreview,
@@ -1496,6 +1498,14 @@ const CHAT_MARKDOWN_COMPONENTS = {
                   ? event.target
                   : event.currentTarget.querySelector("img"),
               );
+              return;
+            }
+            const appPath = href ? promptLinkAppPath(href) : null;
+            if (appPath !== null && !event.defaultPrevented) {
+              // The desktop popup handler passes only web links; the app opens its own here.
+              event.preventDefault();
+              event.stopPropagation();
+              void router.navigate({ href: appPath });
               return;
             }
             if (
