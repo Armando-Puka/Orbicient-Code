@@ -388,7 +388,7 @@ export function ImageAnnotationOverlay({
     if (Object.hasOwn(TOOL_SHORTCUTS, event.key))
       selectTool(TOOL_SHORTCUTS[event.key as keyof typeof TOOL_SHORTCUTS]);
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for drawing keys anywhere in the preview and moves focus to Done so Enter saves
+  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- listens for drawing keys anywhere in the preview and moves focus to Done so Enter saves
   useEffect(() => {
     doneButtonRef.current?.focus({ preventScroll: true });
     const onKeyDown = (event: globalThis.KeyboardEvent) => handleKey(event);

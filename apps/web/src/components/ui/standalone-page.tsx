@@ -28,7 +28,7 @@ export function StandalonePageHeader({
             className="text-lg font-medium tracking-tight text-foreground"
             aria-hidden
           />
-          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
+          {/* oxlint-disable-next-line orbicient/no-untranslated-copy -- product wordmark */}
           <span className="text-lg font-medium tracking-tight">Code</span>
         </span>
         {context ? <span className="text-sm">{context}</span> : null}

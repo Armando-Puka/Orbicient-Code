@@ -71,7 +71,7 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
   const messages = useMessages();
   const noChoice = choices?.length === 0;
   const refreshFolders = useEffectEvent(refresh);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a hidden picker has no menu to open; re-read the folders when it is offered or the user returns, as a repository may have had its first commit since
+  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- a hidden picker has no menu to open; re-read the folders when it is offered or the user returns, as a repository may have had its first commit since
   useEffect(() => {
     if (!noChoice) return;
     refreshFolders();

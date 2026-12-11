@@ -70,7 +70,7 @@ export function useMediaActions(
   const libraryKind = source ? mediaLibraryKind(source.mimeType) : null;
   const controller = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState<"share" | "save-to-library" | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels page-owned work and stops updating busy state on unmount
+  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- cancels page-owned work and stops updating busy state on unmount
   useEffect(() => () => controller.current?.abort(), []);
 
   const run = (

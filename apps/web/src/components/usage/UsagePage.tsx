@@ -95,7 +95,7 @@ export function UsagePage() {
     }
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window capture keydown listener for the usage close shortcut
+  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- window capture keydown listener for the usage close shortcut
   useEffect(() => {
     globalThis.window.addEventListener("keydown", onUsageKeyDown, true);
     return () => globalThis.window.removeEventListener("keydown", onUsageKeyDown, true);
@@ -123,7 +123,7 @@ export function UsagePage() {
   const autoRefreshLimits = useEffectEvent(() => {
     void refreshLimits(true);
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes provider limits from the server when the connected environment set changes
+  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- refreshes provider limits from the server when the connected environment set changes
   useEffect(() => {
     if (connectedLimitsEnvironments) autoRefreshLimits();
   }, [connectedLimitsEnvironments]);
