@@ -65,7 +65,7 @@ export interface SshChildEnvironmentOptions {
   readonly authSecret?: string | null;
 }
 
-const SSH_ASKPASS_DIR_NAME = "t3code-ssh-askpass";
+const SSH_ASKPASS_DIR_NAME = "orbicient-ssh-askpass";
 
 function joinSshAskpassPath(
   directory: string,
@@ -188,7 +188,7 @@ const ensureDefaultSshAskpassHelpers = Effect.fn("ssh/auth.ensureDefaultSshAskpa
       }
     }
     runtimeDirectory ??= yield* fs.realPath(
-      yield* fs.makeTempDirectory({ prefix: "t3code-ssh-runtime-" }),
+      yield* fs.makeTempDirectory({ prefix: "orbicient-ssh-runtime-" }),
     );
     const helperPath = yield* ensureSshAskpassHelpers({
       directory: path.join(runtimeDirectory, SSH_ASKPASS_DIR_NAME),
@@ -271,7 +271,7 @@ export const buildSshChildEnvironment = Effect.fn("ssh/auth.buildSshChildEnviron
     SSH_ASKPASS: helperPath,
     SSH_ASKPASS_REQUIRE: "force",
     ...authSecretEnv,
-    ...(baseEnv.DISPLAY || hostDisplay ? {} : { DISPLAY: "t3code" }),
+    ...(baseEnv.DISPLAY || hostDisplay ? {} : { DISPLAY: "orbicient" }),
   };
 });
 

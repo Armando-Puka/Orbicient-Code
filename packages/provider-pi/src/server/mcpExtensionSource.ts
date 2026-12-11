@@ -2,13 +2,13 @@
 import { ORBICIENT_ORCHESTRATION_INSTRUCTIONS } from "@orbicient/provider-core/server/orchestrationInstructions";
 import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@orbicient/provider-core/server/runtimeInstructions";
 
-export const PI_ORBICIENT_MCP_EXTENSION_FILENAME = "pi-t3-mcp-extension.ts";
+export const PI_ORBICIENT_MCP_EXTENSION_FILENAME = "pi-orbicient-mcp-extension.ts";
 
 export const ORBICIENT_MCP_URL_ENV = "ORBICIENT_MCP_URL";
 export const ORBICIENT_MCP_BEARER_ENV = "ORBICIENT_MCP_BEARER_TOKEN";
 export const ORBICIENT_PI_RUNTIME_MODE_ENV = "ORBICIENT_PI_RUNTIME_MODE";
 export const ORBICIENT_PI_MCP_EXTENSION_PATH_ENV = "ORBICIENT_PI_MCP_EXTENSION_PATH";
-export const PI_ORBICIENT_SERVICE_TIER_COMMAND = "t3-service-tier";
+export const PI_ORBICIENT_SERVICE_TIER_COMMAND = "orbicient-service-tier";
 
 // These tools trigger file-change approvals, bypassed by Auto-accept edits.
 export const PI_FILE_CHANGE_TOOLS = ["edit", "write"] as const;

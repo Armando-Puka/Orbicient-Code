@@ -511,7 +511,7 @@ export const AntigravityDriver: ProviderDriver<AntigravitySettings, AntigravityD
       input: Pick<AntigravityAcpRuntimeInput, "onAuthorizationUrl">,
     ) {
       const cwd = yield* fileSystem
-        .makeTempDirectoryScoped({ prefix: "t3-antigravity-setup-" })
+        .makeTempDirectoryScoped({ prefix: "orbicient-antigravity-setup-" })
         .pipe(
           Effect.mapError(
             () =>
@@ -558,7 +558,7 @@ export const AntigravityDriver: ProviderDriver<AntigravitySettings, AntigravityD
     }) {
       if (auth.authMethod !== "oauth-personal") return undefined;
       const cwd = yield* fileSystem
-        .makeTempDirectoryScoped({ prefix: "t3-antigravity-login-" })
+        .makeTempDirectoryScoped({ prefix: "orbicient-antigravity-login-" })
         .pipe(
           Effect.mapError(
             () =>

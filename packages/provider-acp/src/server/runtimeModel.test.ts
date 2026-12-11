@@ -765,7 +765,10 @@ describe("AcpRuntimeModel", () => {
       { locations: [...inside, {}] },
       { locations: inside, rawInput: { path: 7 } },
       { locations: inside, content: [{ type: "diff", changes: [{ operation: "_swap" }] }] },
-      { locations: inside, content: [{ type: "_t3_unknown", originalType: "_patch", raw: {} }] },
+      {
+        locations: inside,
+        content: [{ type: "_orbicient_unknown", originalType: "_patch", raw: {} }],
+      },
     ]) {
       const tracked = trackedToolCall(update);
       // The card still lists the paths it can show.
@@ -1274,7 +1277,7 @@ describe("AcpRuntimeModel", () => {
   it("turns future ACP content and session updates into explicit placeholders", () => {
     expect(
       acpContentBlockDisplayText({
-        type: "_t3_unknown",
+        type: "_orbicient_unknown",
         originalType: "chart",
         raw: { type: "chart", points: [] },
       }),
@@ -1284,7 +1287,7 @@ describe("AcpRuntimeModel", () => {
       parseSessionUpdateEvent({
         sessionId: "session-1",
         update: {
-          sessionUpdate: "_t3_unknown",
+          sessionUpdate: "_orbicient_unknown",
           originalSessionUpdate: "timeline_update",
           raw: { sessionUpdate: "timeline_update", entries: [] },
         },

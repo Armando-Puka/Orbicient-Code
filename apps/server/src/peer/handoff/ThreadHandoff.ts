@@ -387,15 +387,17 @@ const make = Effect.gen(function* () {
         Effect.orElseSucceed(() => undefined),
       );
       const cwd = thread.worktreePath ?? project?.workspaceRoot;
-      const tempDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-handoff-" }).pipe(
-        Effect.mapError(
-          () =>
-            new ThreadHandoffError({
-              reason: "failed",
-              message: "No temp space for the move.",
-            }),
-        ),
-      );
+      const tempDir = yield* fileSystem
+        .makeTempDirectoryScoped({ prefix: "orbicient-handoff-" })
+        .pipe(
+          Effect.mapError(
+            () =>
+              new ThreadHandoffError({
+                reason: "failed",
+                message: "No temp space for the move.",
+              }),
+          ),
+        );
       const packed =
         cwd === undefined
           ? undefined

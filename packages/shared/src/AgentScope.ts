@@ -125,14 +125,18 @@ export function agentScopeCommand(input: {
 }): AgentScopeCommand {
   const { command, args, scope, shell = DEFAULT_SHELL } = input;
   if (scope === undefined) {
-    return { command: shell, args: ["-c", LAUNCH_SCRIPT, "t3-agent", command, ...args], shell };
+    return {
+      command: shell,
+      args: ["-c", LAUNCH_SCRIPT, "orbicient-agent", command, ...args],
+      shell,
+    };
   }
   return {
     command: shell,
     args: [
       "-c",
       SCOPED_LAUNCH_SCRIPT,
-      "t3-agent",
+      "orbicient-agent",
       scope.runtimeDir,
       scope.systemdRun,
       "--user",

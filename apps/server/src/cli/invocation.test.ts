@@ -401,8 +401,12 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
         );
       const baseDir = path.join(root, ".t3");
 
-      expect(yield* resolve("orbicient")).toEqual({ kind: "t3-launcher", launcher, baseDir });
-      expect(yield* resolve(launcher)).toEqual({ kind: "t3-launcher", launcher, baseDir });
+      expect(yield* resolve("orbicient")).toEqual({
+        kind: "orbicient-launcher",
+        launcher,
+        baseDir,
+      });
+      expect(yield* resolve(launcher)).toEqual({ kind: "orbicient-launcher", launcher, baseDir });
       expect(yield* resolve(executable)).toBeNull();
       expect(yield* resolve(copy)).toBeNull();
 
@@ -414,7 +418,7 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
         { mode: 0o755 },
       );
       expect(yield* resolve(executable, path.join(root, "bin"))).toEqual({
-        kind: "t3-launcher",
+        kind: "orbicient-launcher",
         launcher,
         baseDir,
       });

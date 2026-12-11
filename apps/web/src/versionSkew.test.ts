@@ -35,14 +35,14 @@ describe("versionSkew", () => {
   it("updates only the proven install and safely quotes its paths", () => {
     expect(
       manualServerUpdateCommand("0.0.45", {
-        kind: "t3-launcher",
+        kind: "orbicient-launcher",
         launcher: "t3",
         baseDir: "/home/u/.t3",
       }),
     ).toBe("'t3' update --base-dir '/home/u/.t3' 0.0.45");
     expect(
       manualServerUpdateCommand("0.0.45", {
-        kind: "t3-launcher",
+        kind: "orbicient-launcher",
         launcher: "/opt/maria's bin/t3",
         baseDir: "/data/t3 home",
       }),

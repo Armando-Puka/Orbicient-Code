@@ -72,7 +72,7 @@ export const ServerInstallation = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("npm-global"), prefix: TrimmedNonEmptyString }),
   // A launcher (script, or a legacy symlink) into a downloaded runtime, as the install script and `orbicient update` leave.
   Schema.Struct({
-    kind: Schema.Literal("t3-launcher"),
+    kind: Schema.Literal("orbicient-launcher"),
     launcher: InstalledPath,
     baseDir: InstalledPath,
   }),

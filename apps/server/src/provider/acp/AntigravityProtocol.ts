@@ -550,7 +550,11 @@ function withoutOrbicientMcpToolSummary(
 }
 
 /** Stands in for a content entry the size limits removed or cut, so its paths read as unknown. */
-const UNREAD_TOOL_CONTENT = { type: "_t3_unknown", originalType: "unread", raw: null } as const;
+const UNREAD_TOOL_CONTENT = {
+  type: "_orbicient_unknown",
+  originalType: "unread",
+  raw: null,
+} as const;
 
 function namesSamePaths(
   sent: { readonly content: ReadonlyArray<unknown> },

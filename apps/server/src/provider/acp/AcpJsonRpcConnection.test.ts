@@ -1380,7 +1380,7 @@ describe("AcpSessionRuntime", () => {
         sessionLoadReplayIdleReadiness: true,
         // The mock speaks ACP v2, which has no current_mode_update; decode it as a v1 agent's.
         transformSessionUpdate: (notification) =>
-          notification.update.sessionUpdate === "_t3_unknown" &&
+          notification.update.sessionUpdate === "_orbicient_unknown" &&
           notification.update.originalSessionUpdate === "current_mode_update"
             ? {
                 ...notification,
