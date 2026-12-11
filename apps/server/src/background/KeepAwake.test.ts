@@ -42,4 +42,12 @@ describe("KeepAwake.inhibitorCommand", () => {
         ?.command,
     ).toBe(String.raw`D:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`);
   });
+
+  it("declares its Windows power call in Orbicient's own type namespace", () => {
+    for (const isWsl of [false, true]) {
+      expect(KeepAwake.inhibitorCommand("win32", 1, isWsl, {})?.args.join(" ")).toContain(
+        "-Namespace Orbicient ",
+      );
+    }
+  });
 });
