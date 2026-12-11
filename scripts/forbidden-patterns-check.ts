@@ -746,6 +746,23 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /t3/i,
     reason: "renamed at the first phone build (F11)",
   })),
+  // The app and its config reach those modules by the same unchanged module names and folders.
+  ...[
+    "apps/mobile/src/",
+    "apps/mobile/.swiftlint.yml",
+    "apps/mobile/package.json",
+    "apps/mobile/scripts/generate-highlights.mts",
+    "knip.jsonc",
+    "scripts/release-smoke.ts",
+    "third-party-licenses.config.json",
+    "vite.config.ts",
+  ].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern:
+      /modules\/t3-[a-z-]+|\bT3(?:NativeControls|SecretInput|PreviewTunnel|ReviewDiffSurface|ReviewDiffView|WorkspaceNavigation|TerminalSurface|VoiceTranscription|ComposerEditor|Highlights|FoldPosture|KeyboardCommands|WebSocket|WidgetExpiry)(?![A-Za-z])/,
+    reason: "a phone native module's own name or folder, renamed at the first phone build (F11)",
+  })),
   {
     path: "apps/mobile/src/features/pull-requests/botBadgeImages.ts",
     category: "telemetry",
