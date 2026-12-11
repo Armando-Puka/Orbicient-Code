@@ -111,8 +111,6 @@ const WHOLE_TEXT_NAMES = new Set([
 const PROPER_NOUNS = [
   "Orbicient Code",
   "Orbicient",
-  "T3 Code",
-  "T3 Chat",
   "GitHub",
   "GitLab",
   "Bitbucket",
