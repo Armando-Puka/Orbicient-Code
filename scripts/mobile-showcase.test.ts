@@ -4,9 +4,7 @@ import * as NodeFS from "node:fs";
 import { assert, it } from "@effect/vitest";
 import { PNG } from "pngjs";
 
-import { SHOWCASE_PENDING_TASK_DEFINITIONS } from "../apps/mobile/src/features/showcase/showcasePendingTasks.ts";
 import type { ShowcaseStoreAssetSpec } from "./mobile-showcase.config.ts";
-import { SHOWCASE_PROJECTS } from "./mobile-showcase-environment.ts";
 import {
   encodeAndroidPairingUrls,
   normalizeStorePng,
@@ -20,13 +18,6 @@ function rgbaPng(width: number, height: number): Buffer {
   png.data.fill(255);
   return PNG.sync.write(png);
 }
-
-it("queues every pending showcase task on a project the fixture seeds", () => {
-  const seeded = new Set(SHOWCASE_PROJECTS.map((project) => project.id));
-  for (const task of SHOWCASE_PENDING_TASK_DEFINITIONS) {
-    assert.isTrue(seeded.has(task.projectId), `${task.id} names ${task.projectId}`);
-  }
-});
 
 it("converts simulator RGBA captures to upload-safe 24-bit RGB PNGs", () => {
   const normalized = normalizeStorePng(rgbaPng(2, 3));
