@@ -7,8 +7,8 @@ import {
   type TerminalEvent,
   type TerminalOpenInput,
   type TerminalSessionSnapshot,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@orbicient/contracts";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -154,7 +154,7 @@ describe("ProjectSetupScriptRunner", () => {
   it.effect("keeps setup scripts independent of the interactive shell preference", () =>
     Effect.gen(function* () {
       const { opens } = yield* setup();
-      expect(opens[0]?.env?.T3CODE_TERMINAL_SHELL).toBe("");
+      expect(opens[0]?.env?.ORBICIENT_TERMINAL_SHELL).toBe("");
     }),
   );
 
@@ -180,16 +180,16 @@ describe("ProjectSetupScriptRunner", () => {
       expect(yield* Queue.size(writes)).toBe(0);
       yield* emit({ ...event, type: "output", data: "> \x1b[?2004h" });
       const written = yield* Queue.take(writes);
-      const sentinel = written.match(/__T3_SETUP_DONE___[0-9a-f]{32}:/)?.[0];
+      const sentinel = written.match(/__ORBICIENT_SETUP_DONE___[0-9a-f]{32}:/)?.[0];
       expect(sentinel).toBeDefined();
       expect(written).toBe(
         ` ${[
           "$env.LAST_EXIT_CODE = 0",
-          "let __t3f = try { mktemp --tmpdir-path $env.T3CODE_WORKTREE_PATH --suffix .nu .t3-setup-XXXXXXXX } catch {|e| print -e $e.msg; null }",
-          `if $__t3f == null { $env.LAST_EXIT_CODE = 1 } else { try { [$"rm --permanent ($__t3f | to nuon)" "${escaped}"] | str join (char newline) | save --force --raw $__t3f; ^$nu.current-exe --login --commands $"cd $env.T3CODE_WORKTREE_PATH; source ($__t3f | to nuon)" } catch {|e| if $e != null and $e.exit_code? == null { print -e $e.msg }; if $env.LAST_EXIT_CODE == 0 { $env.LAST_EXIT_CODE = 1 } } }`,
-          "let __t3c = $env.LAST_EXIT_CODE",
-          "try { if $__t3f != null and ($__t3f | path exists) { rm --permanent $__t3f } } catch {|e| print -e $e.msg }",
-          `print $"\\n${sentinel}($__t3c)"`,
+          "let __orbicientf = try { mktemp --tmpdir-path $env.ORBICIENT_WORKTREE_PATH --suffix .nu .orbicient-setup-XXXXXXXX } catch {|e| print -e $e.msg; null }",
+          `if $__orbicientf == null { $env.LAST_EXIT_CODE = 1 } else { try { [$"rm --permanent ($__orbicientf | to nuon)" "${escaped}"] | str join (char newline) | save --force --raw $__orbicientf; ^$nu.current-exe --login --commands $"cd $env.ORBICIENT_WORKTREE_PATH; source ($__orbicientf | to nuon)" } catch {|e| if $e != null and $e.exit_code? == null { print -e $e.msg }; if $env.LAST_EXIT_CODE == 0 { $env.LAST_EXIT_CODE = 1 } } }`,
+          "let __orbicient_exit = $env.LAST_EXIT_CODE",
+          "try { if $__orbicientf != null and ($__orbicientf | path exists) { rm --permanent $__orbicientf } } catch {|e| print -e $e.msg }",
+          `print $"\\n${sentinel}($__orbicient_exit)"`,
         ].join("; ")}\r`,
       );
     }),
@@ -213,7 +213,7 @@ describe("ProjectSetupScriptRunner", () => {
       yield* emit({ ...event, type: "output", data: "\r\n% \x1b[?2004h" });
       const command = yield* Queue.take(writes);
       expect(command).toContain("vp i");
-      const sentinel = command.match(/__T3_SETUP_DONE___[a-f0-9]+:/)?.[0];
+      const sentinel = command.match(/__ORBICIENT_SETUP_DONE___[a-f0-9]+:/)?.[0];
       expect(sentinel).toBeDefined();
       yield* emit({ ...event, type: "output", data: `${sentinel}0\r\n% ` });
       expect(yield* completion).toMatchObject({ exitCode: 0 });
@@ -226,7 +226,9 @@ describe("ProjectSetupScriptRunner", () => {
       if (result.status !== "started") return yield* Effect.die("settle did not start");
       const settleEvent = { ...event, terminalId: result.terminalId };
       yield* emit({ ...settleEvent, type: "output", data: "% \x1b[?2004h" });
-      const sentinel = (yield* Queue.take(writes)).match(/__T3_SETUP_DONE___[a-f0-9]+:/)?.[0];
+      const sentinel = (yield* Queue.take(writes)).match(
+        /__ORBICIENT_SETUP_DONE___[a-f0-9]+:/,
+      )?.[0];
       // No prompt follows: the prompt hook is still running when the wait for it ends.
       yield* emit({ ...settleEvent, type: "output", data: `\r\n${sentinel}0\r\n` });
       const done = yield* completion.pipe(Effect.forkChild({ startImmediately: true }));
@@ -269,7 +271,7 @@ describe("ProjectSetupScriptRunner", () => {
       expect(submitted).not.toContain("\x1b[200~");
 
       // A program the script ran left bracketed paste off; this shell's prompt never turns it on.
-      const sentinel = submitted.match(/__T3_SETUP_DONE___[a-f0-9]+:/)?.[0];
+      const sentinel = submitted.match(/__ORBICIENT_SETUP_DONE___[a-f0-9]+:/)?.[0];
       yield* emit({
         ...event,
         type: "output",

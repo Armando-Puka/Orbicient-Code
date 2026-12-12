@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/source-control-testing",
+  "name": "@orbicient/source-control-testing",
   "private": true,
   "type": "module",
   "exports": {
@@ -17,9 +17,9 @@
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
-    "@t3tools/contracts": "workspace:*",
-    "@t3tools/shared": "workspace:*",
-    "@t3tools/source-control-core": "workspace:*",
+    "@orbicient/contracts": "workspace:*",
+    "@orbicient/shared": "workspace:*",
+    "@orbicient/source-control-core": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

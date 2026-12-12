@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { ThreadId, TurnItemId, type OrchestrationV2TurnItem } from "@t3tools/contracts";
+import { ThreadId, TurnItemId, type OrchestrationV2TurnItem } from "@orbicient/contracts";
 import * as DateTime from "effect/DateTime";
-import { compactT3McpToolOutput } from "@t3tools/shared/toolOutput";
+import { compactOrbicientMcpToolOutput } from "@orbicient/shared/toolOutput";
 
 import {
   liveThoughtLine,
@@ -137,7 +137,7 @@ describe("resolveWorkEntryToolPresentation", () => {
       id: "clone",
       createdAt: "2026-09-19T00:00:00.000Z",
       tone: "tool",
-      label: "T3-code.t3_project_clone",
+      label: "T3-code.orbicient_project_clone",
       toolLifecycleStatus: "inProgress",
       itemType: "dynamic_tool",
       toolData: { output: { isError: true } },
@@ -155,8 +155,8 @@ describe("resolveWorkEntryToolPresentation", () => {
     expect(workEntryDisplayIndicatesToolFailure(childFailure)).toBe(false);
   });
   it.each([
-    "mcp__t3-code__preview_click",
-    "mcp__t3_code__preview_click",
+    "mcp__orbicient__preview_click",
+    "mcp__orbicient__preview_click",
     "mcp__t3code__preview_click",
     "T3-code.preview_click",
     "t3-code · preview_click completed",
@@ -174,7 +174,7 @@ describe("resolveWorkEntryToolPresentation", () => {
       resolveWorkEntryToolPresentation({
         label: "Tool call complete",
         toolTitle: "Inspect the current page",
-        toolData: { server: "t3-code", tool: "preview_snapshot", result: { title: "Example" } },
+        toolData: { server: "orbicient", tool: "preview_snapshot", result: { title: "Example" } },
       }),
     ).toEqual({ displayName: "Taking a snapshot of the preview page", icon: "browser" });
   });
@@ -184,7 +184,7 @@ describe("resolveWorkEntryToolPresentation", () => {
       resolveWorkEntryToolPresentation({
         label: `T3-code.${tool}`,
         toolLifecycleStatus: "completed",
-        toolData: { output: compactT3McpToolOutput(`t3-code.${tool}`, output) },
+        toolData: { output: compactOrbicientMcpToolOutput(`t3-code.${tool}`, output) },
       })?.displayName;
     expect(row("pull_request_create", { number: 470, created: false })).toBe(
       "Found 1 open pull request",

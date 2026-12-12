@@ -4,7 +4,7 @@ import {
   IssueTrackerKind,
   ProjectId,
   TrimmedNonEmptyString,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -1,4 +1,4 @@
-import { resolveRemotePairingTarget } from "@t3tools/shared/remote";
+import { resolveRemotePairingTarget } from "@orbicient/shared/remote";
 import { describe, expect, it } from "vite-plus/test";
 
 import { buildPairingUrl, extractPairingUrlFromQrPayload, parsePairingUrl } from "./pairing";
@@ -41,9 +41,17 @@ describe("extractPairingUrlFromQrPayload", () => {
   it("unwraps mobile deep links that carry an encoded pairing url", () => {
     expect(
       extractPairingUrlFromQrPayload(
-        "t3code://pair?pairingUrl=https%3A%2F%2Fremote.example.com%2Fpair%23token%3Dpairing-token",
+        "orbicient://pair?pairingUrl=https%3A%2F%2Fremote.example.com%2Fpair%23token%3Dpairing-token",
       ),
     ).toBe("https://remote.example.com/pair#token=pairing-token");
+  });
+});
+
+describe("extractPairingUrlFromQrPayload with the old scheme", () => {
+  it("a deep link with the t3code scheme is ignored", () => {
+    const payload =
+      "t3code://pair?pairingUrl=https%3A%2F%2Fremote.example.com%2Fpair%23token%3Dpairing-token";
+    expect(extractPairingUrlFromQrPayload(payload)).toBe(payload);
   });
 });
 

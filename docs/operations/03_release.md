@@ -1,6 +1,6 @@
 # Release Runbook
 
-There is no release pipeline yet. T3 Code's GitHub workflows were removed and GitHub Actions is off, so nothing builds, signs or publishes automatically; release artifacts are built locally with the scripts in `scripts/` until a pipeline of our own exists. Servers, SSH hosts and the background service download releases only from a [release source](../user/updating.md#release-source).
+There is no release pipeline yet. The repository has no GitHub workflows and GitHub Actions is off, so nothing builds, signs or publishes automatically; release artifacts are built locally with the scripts in `scripts/` until a pipeline of our own exists. Servers, SSH hosts and the background service download releases only from a [release source](../user/updating.md#release-source).
 
 ## Build invariants
 
@@ -15,9 +15,10 @@ Windows packages the bundled server and its unpacked native modules in `resource
 
 ### Apple signing and notarization (macOS)
 
-- **Secrets (packager environment):** `CSC_LINK` (base64 `.p12`), `CSC_KEY_PASSWORD`, `APPLE_API_KEY` (raw `.p8`), `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`, `MACOS_PROVISIONING_PROFILE` (base64 profile for `com.t3tools.t3code`).
-- **Variables (packager environment):** `APPLE_TEAM_ID`.
-- The packager only enables the in-app browser's passkey entitlements (`keychain-access-groups`, `com.apple.developer.web-browser.public-key-credential`) present in the provisioning profile; regenerate and re-upload `MACOS_PROVISIONING_PROFILE` after Apple approves managed capabilities.
+- **Turning signing on:** set `ORBICIENT_DESKTOP_SIGNED=true`. Unsigned is the default, and an unsigned build drops the signing variables below.
+- **Secrets (packager environment):** `CSC_LINK` (base64 `.p12`), `CSC_KEY_PASSWORD`, `APPLE_API_KEY` (raw `.p8`), `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`.
+- **Entitlements (environment or the repo's `.env`):** `ORBICIENT_APPLE_TEAM_ID` (10-character team ID) and `ORBICIENT_MACOS_PROVISIONING_PROFILE` (path to the provisioning profile for `com.orbicient.code`). A signed macOS build fails without them.
+- The packager only enables the in-app browser's passkey entitlements (`keychain-access-groups`, `com.apple.developer.web-browser.public-key-credential`) present in the provisioning profile; regenerate the profile after Apple approves managed capabilities.
 
 ### Azure Trusted Signing (Windows)
 

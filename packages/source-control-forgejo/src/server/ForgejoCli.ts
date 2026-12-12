@@ -3,10 +3,10 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import { VcsProcessExitError } from "@t3tools/contracts";
-import { decodeJsonResult } from "@t3tools/shared/schemaJson";
-import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
-import type { SourceControlProviderContext } from "@t3tools/source-control-core/server/SourceControlProvider";
+import { VcsProcessExitError } from "@orbicient/contracts";
+import { decodeJsonResult } from "@orbicient/shared/schemaJson";
+import * as SourceControlHost from "@orbicient/source-control-core/server/SourceControlHost";
+import type { SourceControlProviderContext } from "@orbicient/source-control-core/server/SourceControlProvider";
 
 // A Gitea list page can hold 50 pull request bodies; gt's output is otherwise capped at 1 MB.
 const API_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
@@ -113,7 +113,7 @@ export class ForgejoCli extends Context.Service<
       input: ForgejoApiInput,
     ) => Effect.Effect<SourceControlHost.SourceControlProcessOutput, ForgejoCliError>;
   }
->()("@t3tools/source-control-forgejo/server/ForgejoCli") {}
+>()("@orbicient/source-control-forgejo/server/ForgejoCli") {}
 
 export const NO_DEFAULT_GT_SERVER =
   "Several gt servers are signed in and gt's default server has no account. Choose one with `gt config set default_host <server-url>`.";
@@ -255,7 +255,8 @@ export const make = Effect.gen(function* () {
         return yield* new ForgejoCliError({
           command: "gt",
           cwd: input.cwd,
-          detail: "`gt auth status` failed. Run it on the T3 Code server to see what gt reports.",
+          detail:
+            "`gt auth status` failed. Run it on the Orbicient Code server to see what gt reports.",
         });
       // Only a rejected command says so; a gt that could not be asked fails as it did.
       if (!isVcsProcessExitError(version.failure.cause)) return yield* version.failure;

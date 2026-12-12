@@ -8,7 +8,7 @@ import {
   DEFAULT_SERVER_SETTINGS,
   type ManagedPolicySummary,
   type ServerSettings,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as NodeNet from "node:net";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -95,7 +95,7 @@ const serveTunnel = (
         Layer.provide(
           Layer.mock(SessionStore.SessionStore, {
             cookieName: "t3_session",
-            legacyCookieName: undefined,
+            legacyCookieNames: [],
             awaitInvalidation: () => sessionInvalidated,
           }),
         ),

@@ -41,6 +41,8 @@ import {
   resolveMacSigningEntitlementsConfiguration,
   resolveMergedStageDependencies,
   resolveBuildOptions,
+  resolveResourceMonitorRustTargets,
+  stageLinuxCaptureHelper,
   stageWslRuntimeArchive,
   ancestorNodeModulesPaths,
   copyDirectoryPreservingSymlinks,
@@ -67,8 +69,8 @@ import {
   ReleasePackageManifestError,
   releasePackageFiles,
 } from "./update-release-package-versions.ts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
+import * as HostProcess from "@orbicient/shared/HostProcess";
+import { symlinksSupported } from "@orbicient/shared/testing/symlinks";
 
 const encodeModuleUrl = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 const decodePackageVersion = Schema.decodeUnknownEffect(
@@ -88,7 +90,7 @@ const makeLinuxCliArchiveFixture = Effect.fn("test.makeLinuxCliArchiveFixture")(
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const contentRoot = path.join(input.root, "content");
   const members = [
-    `${input.stem}/t3`,
+    `${input.stem}/orbicient`,
     `${input.stem}/client/index.html`,
     `${input.stem}/node_modules/node-pty/package.json`,
     `${input.stem}/node_modules/node-pty/build/Release/pty.node`,
@@ -168,7 +170,7 @@ const makeWindowsPayloadFixture = Effect.fn("test.makeWindowsPayloadFixture")(fu
     );
   }
   yield* fs.writeFileString(
-    path.join(resourcesDir, "resource-monitor/t3-resource-monitor.exe"),
+    path.join(resourcesDir, "resource-monitor/orbicient-resource-monitor.exe"),
     "monitor",
   );
   const appExecutableName = "t3code.exe";
@@ -182,7 +184,7 @@ const makeWindowsPayloadFixture = Effect.fn("test.makeWindowsPayloadFixture")(fu
         ? yield* makeLinuxCliArchiveFixture({
             root: path.join(tempDir, "wsl-runtime"),
             stem: "apps",
-            omitMembers: ["apps/t3", "apps/client/index.html"],
+            omitMembers: ["apps/orbicient", "apps/client/index.html"],
             extraMembers: ["apps/server/dist/bin.mjs", "node_modules/node-pty/package.json"],
           })
         : yield* makeLinuxCliArchiveFixture({
@@ -595,7 +597,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         undefined,
       );
 
-      assert.nestedPropertyVal(linux, "linux.desktop.entry.StartupWMClass", "com.t3tools.T3Code");
+      assert.nestedPropertyVal(linux, "linux.desktop.entry.StartupWMClass", "com.orbicient.code");
     }),
   );
 
@@ -606,7 +608,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           Effect.map((config) => config.electronFuses),
         );
 
-      // The desktop app starts its server and the `t3` shim by running its own binary as Node.
+      // The desktop app starts its server and the `orbicient` shim by running its own binary as Node.
       assert.deepEqual(yield* fuses("linux", "AppImage", false), {
         enableNodeCliInspectArguments: false,
         resetAdHocDarwinSignature: false,
@@ -952,7 +954,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
                 ConfigProvider.fromEnv({
                   env: {
                     npm_config_python: pythonPath,
-                    T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: "true",
+                    ORBICIENT_DESKTOP_REUSE_RESOURCE_MONITOR: "true",
                   },
                 }),
               ),
@@ -998,7 +1000,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
               spawner,
               ConfigProvider.layer(
                 ConfigProvider.fromEnv({
-                  env: { T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: "true" },
+                  env: { ORBICIENT_DESKTOP_REUSE_RESOURCE_MONITOR: "true" },
                 }),
               ),
             ),
@@ -1010,6 +1012,56 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         assert.deepStrictEqual(error.missing, ["python"]);
       }),
     ),
+  );
+
+  it.effect.each(["kde", "hyprland"] as const)(
+    "stages the %s capture helper under the name the desktop app runs",
+    (backend) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const repoRoot = yield* fs.makeTempDirectoryScoped({ prefix: "capture-helper-repo-" });
+          const stageResourcesDir = path.join(repoRoot, "stage");
+          const [rustTarget] = resolveResourceMonitorRustTargets("linux", "x64");
+          const executable = `orbicient-${backend}-snap-shot`;
+          const built = path.join(
+            repoRoot,
+            `native/${backend}-snap-shot/target`,
+            rustTarget!,
+            "release",
+            executable,
+          );
+          yield* fs.makeDirectory(path.dirname(built), { recursive: true });
+          yield* fs.writeFileString(built, "helper");
+          if (backend === "hyprland") {
+            yield* fs.makeDirectory(path.join(repoRoot, "native/hyprland-snap-shot/protocols"));
+          }
+
+          yield* stageLinuxCaptureHelper({
+            backend,
+            repoRoot,
+            stageResourcesDir,
+            arch: "x64",
+            verbose: false,
+          }).pipe(
+            Effect.provide(
+              ConfigProvider.layer(
+                ConfigProvider.fromEnv({
+                  env: { ORBICIENT_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS: "true" },
+                }),
+              ),
+            ),
+          );
+
+          assert.equal(
+            yield* fs.readFileString(
+              path.join(stageResourcesDir, `${backend}-capture`, executable),
+            ),
+            "helper",
+          );
+        }),
+      ),
   );
 
   // The fixture's t3code.exe is a text placeholder, not an executable. These
@@ -1372,7 +1424,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         yield* fs.writeFileString(nativePath, "native-binary");
         const resourceMonitorPath = path.join(
           fixture.packagedAppDir,
-          "resources/resource-monitor/t3-resource-monitor.exe",
+          "resources/resource-monitor/orbicient-resource-monitor.exe",
         );
         yield* fs.remove(resourceMonitorPath);
         yield* fs.makeDirectory(resourceMonitorPath);
@@ -1386,7 +1438,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         assert.instanceOf(resourceMonitorError, WindowsPackagedPayloadValidationError);
         assert.equal(resourceMonitorError.reason, "resource-monitor-missing");
         assert.deepStrictEqual(resourceMonitorError.missingFiles, [
-          "resource-monitor/t3-resource-monitor.exe",
+          "resource-monitor/orbicient-resource-monitor.exe",
         ]);
       }),
     ),
@@ -1470,7 +1522,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { T3CODE_DESKTOP_UNTRUSTED_BUNDLE: "true" } }),
+          ConfigProvider.fromEnv({ env: { ORBICIENT_DESKTOP_UNTRUSTED_BUNDLE: "true" } }),
         ),
       ),
     ),
@@ -1552,12 +1604,12 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
 
   it("resolves macOS signing from the team id and provisioning profile alone", () => {
     const configuration = resolveMacSigningEntitlementsConfiguration({
-      T3CODE_APPLE_TEAM_ID: "abc1234567",
-      T3CODE_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
+      ORBICIENT_APPLE_TEAM_ID: "abc1234567",
+      ORBICIENT_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
     });
 
     assert.deepStrictEqual(configuration, {
-      appId: "com.t3tools.t3code",
+      appId: "com.orbicient.code",
       teamId: "ABC1234567",
       provisioningProfilePath: "/tmp/t3code.provisionprofile",
     });
@@ -1565,15 +1617,15 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
 
   it("renders the signing entitlements without associated domains", () => {
     const configuration = resolveMacSigningEntitlementsConfiguration({
-      T3CODE_APPLE_TEAM_ID: "ABC1234567",
-      T3CODE_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
+      ORBICIENT_APPLE_TEAM_ID: "ABC1234567",
+      ORBICIENT_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
     });
     const entitlements = renderMacSigningEntitlements(configuration, {
       touchIdKeychainAccessGroup: undefined,
       browserPasskeys: false,
     });
 
-    assert.include(entitlements, "<string>ABC1234567.com.t3tools.t3code</string>");
+    assert.include(entitlements, "<string>ABC1234567.com.orbicient.code</string>");
     assert.notInclude(entitlements, "com.apple.developer.associated-domains");
     assert.notInclude(entitlements, "webcredentials:");
     assert.include(entitlements, "<key>com.apple.security.cs.allow-jit</key>");
@@ -1588,7 +1640,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
   });
 
   it("grants in-app browser passkey entitlements only when the provisioning profile does", () => {
-    const configuration = { appId: "com.t3tools.t3code", teamId: "ABC1234567" };
+    const configuration = { appId: "com.orbicient.code", teamId: "ABC1234567" };
     const profile = (entitlements: string, outside = "") =>
       `0\x82\x1f\x9a\x06\t*\x86H<?xml version="1.0"?><plist version="1.0"><dict>${outside}<key>Entitlements</key><dict>${entitlements}</dict></dict></plist>\x00\x01`;
     const teamWildcardGroups = `<key>keychain-access-groups</key>
@@ -1630,7 +1682,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         configuration,
       ),
       {
-        touchIdKeychainAccessGroup: "ABC1234567.com.t3tools.t3code.webauthn",
+        touchIdKeychainAccessGroup: "ABC1234567.com.orbicient.code.webauthn",
         browserPasskeys: true,
       },
     );
@@ -1646,7 +1698,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     );
     assert.match(
       entitlements,
-      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.com\.t3tools\.t3code\.webauthn<\/string>\s*<\/array>/u,
+      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.com\.orbicient\.code\.webauthn<\/string>\s*<\/array>/u,
     );
     assert.match(
       entitlements,
@@ -1664,11 +1716,11 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       return assert.fail("Expected signing configuration to fail.");
     };
 
-    const missingProfileError = captureError({ T3CODE_APPLE_TEAM_ID: "ABC1234567" });
+    const missingProfileError = captureError({ ORBICIENT_APPLE_TEAM_ID: "ABC1234567" });
     assert.instanceOf(missingProfileError, MissingMacSigningProvisioningProfileError);
     assert.equal(
       missingProfileError.message,
-      "T3CODE_MACOS_PROVISIONING_PROFILE must point to the app's provisioning profile.",
+      "ORBICIENT_MACOS_PROVISIONING_PROFILE must point to the app's provisioning profile.",
     );
   });
 
@@ -1719,8 +1771,10 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
 
   it("parses Windows bsdtar member listings with CRLF line endings", () => {
     assert.deepStrictEqual(
-      parseWslRuntimeArchiveMembers("./t3-1.2.3-linux-x64/t3\r\nt3-1.2.3-linux-x64/client/\r\n"),
-      ["t3-1.2.3-linux-x64/t3", "t3-1.2.3-linux-x64/client"],
+      parseWslRuntimeArchiveMembers(
+        "./orbicient-1.2.3-linux-x64/orbicient\r\norbicient-1.2.3-linux-x64/client/\r\n",
+      ),
+      ["orbicient-1.2.3-linux-x64/orbicient", "orbicient-1.2.3-linux-x64/client"],
     );
   });
 
@@ -1732,7 +1786,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-wsl-runtime-stage-" });
         const sourceArchivePath = yield* makeLinuxCliArchiveFixture({
           root,
-          stem: "t3-1.2.3-linux-x64",
+          stem: "orbicient-1.2.3-linux-x64",
         });
         const stageAppDir = path.join(root, "app");
         const archivePath = path.join(stageAppDir, WSL_RUNTIME_ARCHIVE_EXTRA_RESOURCE.from);
@@ -1797,11 +1851,11 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           ConfigProvider.layer(
             ConfigProvider.fromEnv({
               env: {
-                T3CODE_DESKTOP_SKIP_BUILD: "true",
-                T3CODE_DESKTOP_KEEP_STAGE: "true",
-                T3CODE_DESKTOP_SIGNED: "true",
-                T3CODE_DESKTOP_VERBOSE: "true",
-                T3CODE_DESKTOP_MOCK_UPDATES: "true",
+                ORBICIENT_DESKTOP_SKIP_BUILD: "true",
+                ORBICIENT_DESKTOP_KEEP_STAGE: "true",
+                ORBICIENT_DESKTOP_SIGNED: "true",
+                ORBICIENT_DESKTOP_VERBOSE: "true",
+                ORBICIENT_DESKTOP_MOCK_UPDATES: "true",
               },
             }),
           ),
@@ -1923,3 +1977,7 @@ it.effect.skipIf(!symlinksSupported)("preserves relative links when replacing di
     assert.equal(yield* fs.readFileString(path.join(output, app, "Current")), "rebuilt-app");
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
+
+it("names the WSL runtime archive after orbicient", () => {
+  assert.equal(wslRuntimeArchiveStem("1.2.3", "x64"), "orbicient-1.2.3-linux-x64");
+});

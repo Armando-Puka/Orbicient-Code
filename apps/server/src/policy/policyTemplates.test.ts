@@ -1,12 +1,12 @@
 import { assert, it } from "@effect/vitest";
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@orbicient/contracts";
 import {
   WINDOWS_POLICY_GROUPS,
   WINDOWS_POLICY_LISTS,
   WINDOWS_POLICY_VALUES,
-} from "@t3tools/shared/managedPolicyFile";
+} from "@orbicient/shared/managedPolicyFile";
 
-import { macosProfile, windowsAdmx } from "./policyTemplates.ts";
+import { macosProfile, windowsAdml, windowsAdmx } from "./policyTemplates.ts";
 
 it("gives every registry value the Windows reader accepts a Group Policy control", () => {
   const admx = windowsAdmx();
@@ -14,7 +14,7 @@ it("gives every registry value the Windows reader accepts a Group Policy control
     assert.include(admx, `valueName="${name}"`);
   }
   for (const key of Object.keys(WINDOWS_POLICY_LISTS)) {
-    assert.include(admx, `key="SOFTWARE\\Policies\\T3Tools\\T3Code\\${key}"`);
+    assert.include(admx, `key="SOFTWARE\\Policies\\Orbicient\\OrbicientCode\\${key}"`);
   }
   for (const name of Object.keys(WINDOWS_POLICY_GROUPS)) {
     assert.include(admx, `valueName="${name}"`);
@@ -57,4 +57,22 @@ it("keeps carriage returns in the macOS profile's provider environment strings",
   );
   assert(profile._tag === "Valid");
   assert.include(profile.profile, "<string>first&#13;\nsecond&#13;third\n&lt;&amp;&gt;</string>");
+});
+
+it("names Orbicient's policy namespace and payloads in the templates", () => {
+  assert.include(
+    windowsAdmx(),
+    '<target prefix="orbicient" namespace="Orbicient.Policies.OrbicientCode" />',
+  );
+  const profile = macosProfile(
+    { schemaVersion: 1, organization: "Example Corp" },
+    { profile: "profile-uuid", payload: "payload-uuid" },
+  );
+  assert.strictEqual(profile._tag, "Valid");
+  if (profile._tag !== "Valid") return;
+  assert.include(profile.profile, "<string>com.orbicient.code</string>");
+  assert.include(profile.profile, "<string>com.orbicient.code.policy</string>");
+  assert.include(profile.profile, "<string>com.orbicient.code.policy.payload-uuid</string>");
+  assert.notMatch(profile.profile, /t3tools/);
+  assert.notMatch(windowsAdml(), /\bt3 policy\b/);
 });

@@ -2,7 +2,10 @@ import { getCurrentMessages, initializeGT, msg, part, plural } from "gt-react/te
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { resolveWebLocaleSelection } from "./locales";
+import de from "./translations/de.json";
+import fr from "./translations/fr.json";
 import ru from "./translations/ru.json";
+import sv from "./translations/sv.json";
 
 describe("resolveWebLocaleSelection", () => {
   it.each([
@@ -62,5 +65,53 @@ describe("ru catalog", () => {
         )}`,
       ),
     ).toBe(expected);
+  });
+});
+
+describe("orbicient command in compound words", () => {
+  afterAll(() => initializeGT());
+
+  const serverLabel = "Build box";
+  const command = "orbicient serve";
+  const relaunchHint = () =>
+    getCurrentMessages()(
+      msg`Stop orbicient on ${{ serverLabel }}, then relaunch with \`${{ command }}\` using the same subcommand and options. This does not update an installed orbicient command.`,
+    );
+
+  it("German names the orbicient command", () => {
+    initializeGT({ defaultLocale: "en", locale: "de", translations: { de } });
+    expect(getCurrentMessages()(msg`The orbicient command is unavailable.`)).toBe(
+      "Der orbicient-Befehl ist nicht verfügbar.",
+    );
+    expect(getCurrentMessages()(msg`Failed to load the orbicient command state.`)).toBe(
+      "Der Status des orbicient-Befehls konnte nicht geladen werden.",
+    );
+    expect(getCurrentMessages()(msg`orbicient command`)).toBe("orbicient-Befehl");
+    expect(relaunchHint()).toContain("Ein installierter orbicient-Befehl");
+  });
+
+  it("Swedish names the orbicient command", () => {
+    initializeGT({ defaultLocale: "en", locale: "sv", translations: { sv } });
+    expect(relaunchHint()).toContain("ett installerat orbicient-kommando");
+  });
+});
+
+describe("fr catalog", () => {
+  beforeAll(() => initializeGT({ defaultLocale: "en", locale: "fr", translations: { fr } }));
+  afterAll(() => initializeGT());
+
+  it("elides de and que before Orbicient", () => {
+    const host = "studio.local";
+    const path = "/usr/local/bin/orbicient";
+    expect(getCurrentMessages()(msg`Make sure Orbicient Code is running on ${{ host }}.`)).toBe(
+      "Vérifiez qu’Orbicient Code est lancé sur studio.local.",
+    );
+    expect(
+      getCurrentMessages()(
+        msg`Another orbicient at ${{ path }} runs first in a new terminal. Remove it to use Orbicient Code's.`,
+      ),
+    ).toBe(
+      "Un autre orbicient situé à /usr/local/bin/orbicient passe en premier dans un nouveau terminal. Supprimez-le pour utiliser celui d’Orbicient Code.",
+    );
   });
 });

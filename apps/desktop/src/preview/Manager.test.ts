@@ -7,9 +7,9 @@ import type {
   PreviewAnnotationPayload,
   PreviewAnnotationRect,
   PreviewForwardedShortcut,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { parseKeybindingShortcut } from "@t3tools/shared/keybindings";
+} from "@orbicient/contracts";
+import * as HostProcess from "@orbicient/shared/HostProcess";
+import { parseKeybindingShortcut } from "@orbicient/shared/keybindings";
 import { app, shell } from "electron";
 import * as Cause from "effect/Cause";
 import * as ChildProcess from "effect/process/ChildProcess";
@@ -204,8 +204,8 @@ vi.mock("electron", () => ({
 const layerBrowserSession = Layer.succeed(
   BrowserSession.BrowserSession,
   BrowserSession.BrowserSession.of({
-    getPartition: () => Effect.succeed("persist:t3code-preview-test"),
-    isPartition: (partition) => partition.startsWith("persist:t3code-preview-"),
+    getPartition: () => Effect.succeed("persist:orbicient-preview-test"),
+    isPartition: (partition) => partition.startsWith("persist:orbicient-preview-"),
     getSession: () => Effect.succeed(previewSession as unknown as Electron.Session),
     clearCookies: () => Effect.void,
     cookiesCleared: () => Effect.void,
@@ -2602,7 +2602,7 @@ describe("PreviewManager", () => {
               id,
               method: "Input.insertText",
               params: { text: "x" },
-              sessionId: "t3-preview-page",
+              sessionId: "orbicient-preview-page",
             }),
           }),
         );
@@ -2698,7 +2698,7 @@ describe("PreviewManager", () => {
             message: JSON.stringify({
               id: 1,
               method: "Page.captureScreenshot",
-              sessionId: "t3-preview-page",
+              sessionId: "orbicient-preview-page",
             }),
           }),
         );
@@ -2772,7 +2772,7 @@ describe("PreviewManager", () => {
               id: 1,
               method: "Runtime.evaluate",
               params: { expression: "document.querySelector('a').click()" },
-              sessionId: "t3-preview-page",
+              sessionId: "orbicient-preview-page",
             }),
           }),
         );

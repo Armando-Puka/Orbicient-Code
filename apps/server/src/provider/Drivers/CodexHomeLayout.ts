@@ -1,9 +1,9 @@
-import { ProviderDriverKind, type CodexSettings } from "@t3tools/contracts";
+import { ProviderDriverKind, type CodexSettings } from "@orbicient/contracts";
 import * as Effect from "effect/Effect";
 import * as Path from "effect/Path";
 
-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { expandHomePath } from "@orbicient/provider-core/server/pathExpansion";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 
 export interface CodexHomeLayout {
   /** The CODEX_HOME this instance runs with. */

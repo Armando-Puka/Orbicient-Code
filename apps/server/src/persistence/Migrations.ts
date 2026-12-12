@@ -8,7 +8,7 @@ import {
   DATABASE_MIGRATION_PROGRESS_MESSAGE,
   DATABASE_MIGRATIONS_FINISHED_MESSAGE,
   DATABASE_MIGRATIONS_STARTED_MESSAGE,
-} from "@t3tools/shared/databaseMigrationLog";
+} from "@orbicient/shared/databaseMigrationLog";
 import { reconcileV2PreviewMigration } from "./reconcileV2PreviewMigration.ts";
 
 import Migration0001 from "./Migrations/001_OrchestrationEvents.ts";
@@ -138,6 +138,7 @@ import Migration0124 from "./Migrations/124_PullRequestThreadIndex.ts";
 import Migration0125 from "./Migrations/125_WorkflowRunReferenceLookup.ts";
 import Migration0126 from "./Migrations/126_ScheduledTaskPendingOutcome.ts";
 import Migration0127 from "./Migrations/127_ScheduledRunPromptIndex.ts";
+import Migration0128 from "./Migrations/128_AuthSessionClientLabels.ts";
 
 const migrationEntries = [
   [1, "OrchestrationEvents", Migration0001],
@@ -268,6 +269,7 @@ const migrationEntries = [
   [125, "WorkflowRunReferenceLookup", Migration0125],
   [126, "ScheduledTaskPendingOutcome", Migration0126],
   [127, "ScheduledRunPromptIndex", Migration0127],
+  [128, "AuthSessionClientLabels", Migration0128],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);

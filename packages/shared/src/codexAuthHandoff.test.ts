@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import { EnvironmentId, ProviderInstanceId } from "@orbicient/contracts";
 import {
   codexAuthorizationRequest,
   codexAuthDeliveryUrl,
@@ -44,6 +44,12 @@ describe("Codex desktop handoff", () => {
       returnUrl: input.returnUrl,
     });
   });
+  it("a deep link with the t3code scheme is ignored", () => {
+    const link = codexAuthHandoffUrl(input);
+    expect(link.startsWith("orbicient://auth/codex?")).toBe(true);
+    expect(readCodexAuthHandoff(link.replace("orbicient:", "t3code:"), false)).toBeUndefined();
+  });
+
   it("rejects other handlers, schemes, arbitrary return sites, and non-OpenAI authorization", () => {
     const link = codexAuthHandoffUrl(input);
     expect(readCodexAuthHandoff(link, true)).toBeUndefined();

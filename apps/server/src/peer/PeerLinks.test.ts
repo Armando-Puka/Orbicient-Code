@@ -3,7 +3,7 @@ import * as NodeFS from "node:fs";
 // @effect-diagnostics-next-line nodeBuiltinImport:off - A peer with a certificate this machine does not trust.
 import * as NodeHttps from "node:https";
 import { NodeHttpServer } from "@effect/platform-node";
-import { type ExecutionEnvironmentDescriptor, OrchestratorMcpFailure } from "@t3tools/contracts";
+import { type ExecutionEnvironmentDescriptor, OrchestratorMcpFailure } from "@orbicient/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -191,7 +191,7 @@ it.effect("links with a pairing code, and the peer holds its agents to the limit
       });
       // B lists the link under A's name, where it can be revoked.
       expect((yield* linkedSessions(b)).map((session) => session.client.label)).toEqual([
-        "T3 Code · Laptop",
+        "Orbicient Code · Laptop",
       ]);
       expect(
         (yield* a.links.list).map(({ environmentId, status }) => [environmentId, status]),
@@ -200,8 +200,8 @@ it.effect("links with a pairing code, and the peer holds its agents to the limit
       // The caller's limits narrow the link's access; they never widen it.
       expect(
         yield* probe(a, { runtimeMode: "approval-required", interactionMode: "plan" }),
-      ).toEqual({ caller: "T3 Code · Laptop", modes: "approval-required/plan" });
-      expect(yield* probe(a)).toEqual({ caller: "T3 Code · Laptop", modes: "auto/default" });
+      ).toEqual({ caller: "Orbicient Code · Laptop", modes: "approval-required/plan" });
+      expect(yield* probe(a)).toEqual({ caller: "Orbicient Code · Laptop", modes: "auto/default" });
 
       // A refusal keeps the peer's reason.
       const notFound = yield* probe(a, undefined, "refuse").pipe(Effect.flip);
@@ -256,7 +256,10 @@ it.effect(
         expect(waiting.code).toBe("orchestration_error");
         expect(waiting.message).toContain("has Linked environments turned off");
         yield* b.settings.updateSettings({ linkedEnvironmentsEnabled: true });
-        expect(yield* probe(a)).toEqual({ caller: "T3 Code · Laptop", modes: "auto/default" });
+        expect(yield* probe(a)).toEqual({
+          caller: "Orbicient Code · Laptop",
+          modes: "auto/default",
+        });
       }),
     ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
@@ -358,7 +361,7 @@ it.effect("never follows a peer's redirect with the pairing code", () =>
       );
       // Answers as B, then sends every linking request on to another address.
       const front = yield* serveRaw((request) =>
-        request.url.startsWith("/.well-known/t3/environment")
+        request.url.startsWith("/.well-known/orbicient/environment")
           ? HttpClient.get(`${b.url}${request.url}`).pipe(
               Effect.flatMap((response) => response.text),
               Effect.map((body) =>
@@ -461,7 +464,7 @@ it.effect("lists a peer as reachable at another address while its first one slee
   Effect.scoped(
     Effect.gen(function* () {
       const b = yield* serveB(box);
-      const described = yield* HttpClient.get(`${b.url}/.well-known/t3/environment`).pipe(
+      const described = yield* HttpClient.get(`${b.url}/.well-known/orbicient/environment`).pipe(
         Effect.flatMap((response) => response.text),
         Effect.provide(FetchHttpClient.layer),
       );
@@ -488,7 +491,7 @@ it.effect("resolves a link at its answering address without waiting out a sleepi
   Effect.scoped(
     Effect.gen(function* () {
       const b = yield* serveB(box);
-      const described = yield* HttpClient.get(`${b.url}/.well-known/t3/environment`).pipe(
+      const described = yield* HttpClient.get(`${b.url}/.well-known/orbicient/environment`).pipe(
         Effect.flatMap((response) => response.text),
         Effect.provide(FetchHttpClient.layer),
       );
@@ -527,7 +530,7 @@ it.effect("cancelling a descriptor probe aborts its request and leaves later res
         (httpEffect) =>
           Effect.gen(function* () {
             const request = yield* HttpServerRequest.HttpServerRequest;
-            if (request.url.startsWith("/.well-known/t3/environment")) {
+            if (request.url.startsWith("/.well-known/orbicient/environment")) {
               yield* Ref.update(requests, (count) => count + 1);
               if (yield* Ref.get(hold)) {
                 return yield* Deferred.succeed(entered, undefined).pipe(
@@ -576,7 +579,7 @@ it.live("one dropped descriptor request does not list a live peer as unreachable
           Effect.gen(function* () {
             const request = yield* HttpServerRequest.HttpServerRequest;
             if (
-              request.url.startsWith("/.well-known/t3/environment") &&
+              request.url.startsWith("/.well-known/orbicient/environment") &&
               (yield* Ref.getAndSet(dropNext, false))
             ) {
               return HttpServerResponse.empty({ status: 503 });
@@ -883,7 +886,7 @@ it.live("linking an address with nothing listening says so, unlike one that is n
     Effect.gen(function* () {
       // Any test worker can reuse a closed ephemeral port; port 2 is privileged and outside that range.
       const closed = "http://127.0.0.1:2";
-      const notT3 = yield* serveRaw(() =>
+      const notOrbicient = yield* serveRaw(() =>
         Effect.succeed(
           HttpServerResponse.text("<h1>Not Found</h1>", { status: 404, contentType: "text/html" }),
         ),
@@ -892,8 +895,8 @@ it.live("linking an address with nothing listening says so, unlike one that is n
       const linking = (url: string) =>
         a.links.link({ url, pairingCode: "unused", access: "auto" }).pipe(Effect.flip);
       expect((yield* linking(closed)).message).toBe(`${closed} did not answer (ECONNREFUSED).`);
-      expect((yield* linking(notT3)).message).toBe(
-        `${notT3} answered, but not as a T3 Code environment this version understands.`,
+      expect((yield* linking(notOrbicient)).message).toBe(
+        `${notOrbicient} answered, but not as an Orbicient Code environment this version understands.`,
       );
       expect(yield* a.links.list).toEqual([]);
     }),
@@ -965,4 +968,11 @@ it("reads Node's TLS verification code from anywhere in a cause chain", () => {
   expect(PeerLinks.certificateErrorCode(wrapped)).toBe("INVALID_CA");
   expect(PeerLinks.certificateErrorCode({ cause: { code: "ECONNREFUSED" } })).toBeUndefined();
   expect(PeerLinks.certificateErrorCode(new Error("timed out"))).toBeUndefined();
+});
+
+it("names the linking machine from a link label made before or after the rename", () => {
+  expect(PeerLinks.linkingMachineLabel("Orbicient Code · Laptop")).toBe("Laptop");
+  expect(PeerLinks.linkingMachineLabel("T3 Code · Laptop")).toBe("Laptop");
+  expect(PeerLinks.linkingMachineLabel("Phone")).toBe("Phone");
+  expect(PeerLinks.LINK_CLIENT_NAME_PREFIX).toBe("Orbicient Code · ");
 });

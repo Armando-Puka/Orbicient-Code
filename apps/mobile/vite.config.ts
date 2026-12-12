@@ -29,6 +29,7 @@ const reactTests = [
   "src/features/diffs/nativeReviewDiffSurface.test.tsx",
   "src/features/pull-requests/usePullRequestDiff.test.tsx",
   "src/components/ProjectFavicon.test.tsx",
+  "src/components/OrbicientBrand.test.tsx",
   "src/components/ui/Dialog.android.test.tsx",
   "src/components/ui/ListToggleRow.test.tsx",
   "src/features/pull-requests/usePullRequestList.test.tsx",
@@ -85,7 +86,7 @@ const babel: {
   ) => Promise<{ code?: string | null; map?: object | null } | null>;
 } = require("@babel/core");
 const babelConfig = require("./babel.config.js")({ cache: () => {} });
-const testPlatform = process.env.T3_MOBILE_TEST_PLATFORM === "android" ? "android" : "ios";
+const testPlatform = process.env.ORBICIENT_MOBILE_TEST_PLATFORM === "android" ? "android" : "ios";
 
 export default defineConfig({
   resolve: {

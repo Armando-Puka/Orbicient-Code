@@ -12,13 +12,75 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
       (() => {
+        // Older builds named browser storage after T3. Move each such key to its Orbicient name
+        // before anything reads it; a key already at its new name wins. The pull-request caches
+        // list key names inside their values, so they are dropped rather than moved.
+        const STORAGE_PREFIX_RULES = [
+          ["t3code:", "orbicient:"],
+          ["t3code.", "orbicient."],
+          ["t3:", "orbicient:"],
+          ["t3.", "orbicient."],
+        ];
+        const DROPPED_STORAGE_PREFIXES = [
+          "t3.pullRequests.recentDetails",
+          "t3.pullRequests.detail:",
+          "t3.pullRequests.listScopes",
+          "t3.pullRequests.listScope:",
+          "t3.pullRequests.list:",
+        ];
+        const moveValue = (storage, key, renamed, value) => {
+          try {
+            storage.setItem(renamed, value);
+          } catch (error) {
+            // Copying holds the value twice; near the quota, free the old copy first and put it
+            // back if the new name still does not fit.
+            storage.removeItem(key);
+            try {
+              storage.setItem(renamed, value);
+            } catch {
+              storage.setItem(key, value);
+              throw error;
+            }
+          }
+        };
+        const carryStorageNames = (storage) => {
+          const keys = [];
+          for (let index = 0; index < storage.length; index++) keys.push(storage.key(index));
+          for (const key of keys) {
+            if (key === null) continue;
+            try {
+              if (DROPPED_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+                storage.removeItem(key);
+                continue;
+              }
+              const rule = STORAGE_PREFIX_RULES.find(([oldPrefix]) => key.startsWith(oldPrefix));
+              if (!rule) continue;
+              const renamed = rule[1] + key.slice(rule[0].length);
+              const value = storage.getItem(key);
+              if (storage.getItem(renamed) === null && value !== null) {
+                moveValue(storage, key, renamed, value);
+              }
+              storage.removeItem(key);
+            } catch {
+              // This key keeps its old name until the next start; the others still move.
+            }
+          }
+        };
+        for (const storageName of ["localStorage", "sessionStorage"]) {
+          try {
+            carryStorageNames(window[storageName]);
+          } catch {
+            // Blocked or partial storage: the app starts without the carried values.
+          }
+        }
+
         const LIGHT_BACKGROUND = "#ffffff";
         const DARK_BACKGROUND = "#000000";
-        const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
-        const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
-        const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
-        const THEME_APPEARANCE_MODE_STORAGE_KEY = "t3code:theme-appearance-mode";
-        const THEME_HALVES_STORAGE_KEY = "t3code:theme-halves:v1";
+        const CUSTOM_THEMES_STORAGE_KEY = "orbicient:themes:v1";
+        const ENVIRONMENT_THEMES_STORAGE_KEY = "orbicient:environment-themes:v1";
+        const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "orbicient:theme-follow-system";
+        const THEME_APPEARANCE_MODE_STORAGE_KEY = "orbicient:theme-appearance-mode";
+        const THEME_HALVES_STORAGE_KEY = "orbicient:theme-halves:v1";
         const SPLASH_COLORS = {
           light: {
             background: "#ffffff",
@@ -52,7 +114,7 @@
         // Keep this small boot-time copy in sync with the built-in palettes so
         // the selected theme is visible before the app has mounted.
         const BUILT_IN_THEME_PALETTES = {
-          "t3-chat": {
+          orbicient: {
             light: {
               background: "oklch(0.982446 0.010114 325.653)",
               foreground: "oklch(0.325698 0.116116 325.037)",
@@ -133,7 +195,9 @@
           "system",
           "light",
           "dark",
+          "orbicient",
           "t3-chat",
+          "t3-code",
           "grove",
           "ocean",
           "ember",
@@ -219,10 +283,11 @@
         };
 
         try {
-          const storedTheme = window.localStorage.getItem("t3code:theme");
+          const storedTheme = window.localStorage.getItem("orbicient:theme");
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const LEGACY_THEME_IDS = {
-            "t3-chat-dark": "t3-chat",
+            "t3-chat": "orbicient",
+            "t3-chat-dark": "orbicient",
             "t3-grove": "grove",
             "t3-ocean": "ocean",
             "t3-ember": "ember",
@@ -655,13 +720,13 @@
       if (desktopDisplayName) document.title = desktopDisplayName;
     </script>
     <!-- vite.config.ts stamps the web build's channel into this title. -->
-    <title>T3 Code</title>
+    <title>Orbicient Code</title>
   </head>
   <body>
     <div id="root">
       <div id="boot-shell">
-        <div id="boot-shell-card" aria-label="T3 Code splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />
+        <div id="boot-shell-card" aria-label="Orbicient Code splash screen">
+          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="Orbicient Code" />
           <p id="boot-shell-progress" role="status" aria-live="polite"></p>
         </div>
       </div>

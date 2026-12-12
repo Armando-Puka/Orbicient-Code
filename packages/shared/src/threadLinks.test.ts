@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@orbicient/contracts";
 import { mFallback } from "gt-i18n";
 import type { M } from "gt-i18n";
 import remarkParse from "remark-parse";
@@ -8,6 +8,7 @@ import { unified } from "unified";
 import {
   formatThreadLink,
   guessThreadLinkRef,
+  hasThreadLinks,
   parseThreadLinkHref,
   replaceThreadLinks,
   threadLinkCandidates,
@@ -110,7 +111,7 @@ describe("thread links", () => {
         local,
         title,
       ),
-    ).toBe("[There](t3-thread://v2/there/t1) and [Here](t3-thread://v2/local/t1)");
+    ).toBe("[There](orbicient://threads/there/t1) and [Here](orbicient://threads/local/t1)");
   });
 
   it("reads an angle-bracketed destination as the labeled link, not an autolink", () => {
@@ -121,7 +122,7 @@ describe("thread links", () => {
         local,
         title,
       ),
-    ).toBe("[There](t3-thread://v2/there/t1) and [Here](t3-thread://v2/local/t1)");
+    ).toBe("[There](orbicient://threads/there/t1) and [Here](orbicient://threads/local/t1)");
     expect(
       relabelThreadLinks("[Kept label](<t3-thread://v2/local/t1>)", local, () => undefined),
     ).toBe("Kept label");
@@ -129,19 +130,25 @@ describe("thread links", () => {
     for (const threadId of ["mcp:launch:qa(1)", "mcp:launch:qa)"]) {
       const thread = ref("there", threadId);
       const link = formatThreadLink(thread, "Original");
-      expect(link).toBe(`[Original](<t3-thread://v2/there/${threadId}>)`);
+      const escaped = encodeURIComponent(threadId).replace(/[()]/g, (character) =>
+        character === "(" ? "%28" : "%29",
+      );
+      expect(link).toBe(`[Original](orbicient://threads/there/${escaped})`);
       expect(threadLinkRefs(link, local)).toEqual([thread]);
       expect(relabelThreadLinks(link, local, () => "Renamed")).toBe(
-        `[Renamed](<t3-thread://v2/there/${threadId}>)`,
+        `[Renamed](orbicient://threads/there/${escaped})`,
       );
       expect(relabelThreadLinks(link, local, () => undefined)).toBe("Original");
     }
     for (const threadId of ["mcp:launch:qa(1)", "feature(a(b))"]) {
       const thread = ref("there", threadId);
       const unbracketed = `[Original](t3-thread://v2/there/${threadId})`;
+      const escaped = encodeURIComponent(threadId).replace(/[()]/g, (character) =>
+        character === "(" ? "%28" : "%29",
+      );
       expect(threadLinkRefs(unbracketed, local)).toEqual([thread]);
       expect(relabelThreadLinks(unbracketed, local, () => "Renamed")).toBe(
-        `[Renamed](<t3-thread://v2/there/${threadId}>)`,
+        `[Renamed](orbicient://threads/there/${escaped})`,
       );
       expect(relabelThreadLinks(unbracketed, local, () => undefined)).toBe("Original");
     }
@@ -429,7 +436,7 @@ describe("thread links", () => {
         "```md",
         "<t3-thread://v2/local/t1>",
         "```",
-        "After [New](t3-thread://v2/local/t1)",
+        "After [New](orbicient://threads/local/t1)",
       ].join("\n"),
     );
     const nested = [
@@ -439,7 +446,7 @@ describe("thread links", () => {
       "> > <t3-thread://v2/local/t1>",
     ];
     expect(relabelThreadLinks(nested.join("\n"), local, () => "New")).toBe(
-      [...nested.slice(0, 3), "> > [New](t3-thread://v2/local/t1)"].join("\n"),
+      [...nested.slice(0, 3), "> > [New](orbicient://threads/local/t1)"].join("\n"),
     );
     const deepNested = "> > > > > ```\n> > > > > <t3-thread://v2/local/t1> ```";
     expect(relabelThreadLinks(deepNested, local, () => "New")).toBe(deepNested);
@@ -455,7 +462,7 @@ describe("thread links", () => {
     const indented = "    <t3-thread://v2/local/demo>\n\nSee <t3-thread://v2/local/prose>";
     expect(threadLinkRefs(indented, local)).toEqual([ref("local", "prose")]);
     expect(relabelThreadLinks(indented, local, () => "New")).toBe(
-      "    <t3-thread://v2/local/demo>\n\nSee [New](t3-thread://v2/local/prose)",
+      "    <t3-thread://v2/local/demo>\n\nSee [New](orbicient://threads/local/prose)",
     );
     expect(relabelThreadLinks("\t<t3-thread://v2/local/demo>", local, () => "New")).toBe(
       "\t<t3-thread://v2/local/demo>",
@@ -464,7 +471,7 @@ describe("thread links", () => {
       ">     <t3-thread://v2/local/demo>",
     );
     expect(relabelThreadLinks("Intro\n    <t3-thread://v2/local/prose>", local, () => "New")).toBe(
-      "Intro\n    [New](t3-thread://v2/local/prose)",
+      "Intro\n    [New](orbicient://threads/local/prose)",
     );
   });
 
@@ -542,7 +549,7 @@ describe("thread links", () => {
       const joined = markdown.join("\n");
       expect(threadLinkRefs(joined, local)).toEqual([ref("env-1", "t1")]);
       expect(relabelThreadLinks(joined, local, () => "New")).toBe(
-        joined.replace("<t3-thread://v2/env-1/t1>", "[New](t3-thread://v2/env-1/t1)"),
+        joined.replace("<t3-thread://v2/env-1/t1>", "[New](orbicient://threads/env-1/t1)"),
       );
     }
   });
@@ -586,24 +593,25 @@ describe("thread links", () => {
 
   it("writes a titleless autolink that opens that exact thread", () => {
     const link = formatThreadLink(ref("env-1", "thread:delegated-task:mcp%3A1"));
-    expect(link).toBe("<t3-thread://v2/env-1/thread:delegated-task:mcp%3A1>");
-    expect(parseThreadLinkHref(link.slice(1, -1))).toEqual(
-      ref("env-1", "thread:delegated-task:mcp%3A1"),
-    );
+    expect(link).toBe("<orbicient://threads/env-1/thread%3Adelegated-task%3Amcp%253A1>");
+    expect(parseThreadLinkHref(link.slice(1, -1))).toEqual({
+      ...ref("env-1", "thread:delegated-task:mcp%3A1"),
+      decoded: true,
+    });
   });
 
   it("formats a label that would otherwise break the Markdown link", () => {
     expect(formatThreadLink(ref("e", "t1"), "Fix [ci] \\ build")).toBe(
-      "[Fix ci build](t3-thread://v2/e/t1)",
+      "[Fix ci build](orbicient://threads/e/t1)",
     );
-    expect(formatThreadLink(ref("e", "t1"), " ] ")).toBe("<t3-thread://v2/e/t1>");
+    expect(formatThreadLink(ref("e", "t1"), " ] ")).toBe("<orbicient://threads/e/t1>");
   });
 });
 
 describe("ids a v2 link cannot hold", () => {
-  it("writes an id a v2 link cannot hold as a v1 link, never a hosted one", () => {
+  it("reads a v1 link holding an escaped id, and writes such ids escaped in the app link", () => {
     expect(formatThreadLink(ref("env/1", "has space"), "Title")).toBe(
-      "[Title](t3-thread://v1/has%20space)",
+      "[Title](orbicient://threads/env%2F1/has%20space)",
     );
     const link = parseThreadLinkHref("t3-thread://v1/has%20space");
     expect(link).not.toBeNull();
@@ -657,5 +665,203 @@ describe("thread links in surrounding Markdown", () => {
       ref("local", "work item"),
     ]);
     expect(formatThreadLink(v1("work item"))).toBe("<t3-thread://v1/work%20item>");
+  });
+});
+
+describe("orbicient:// thread links", () => {
+  it("t3-thread://v1 and v2 links still parse as chips", () => {
+    expect(parseThreadLinkHref("t3-thread://v1/abc")).toEqual(v1("abc"));
+    expect(parseThreadLinkHref("t3-thread://v2/there/t1")).toEqual(ref("there", "t1"));
+    expect(
+      replaceThreadLinks(
+        "[a](t3-thread://v1/abc) <t3-thread://v2/there/t1>",
+        (link) => `{${link.threadId}}`,
+      ),
+    ).toBe("{abc} {t1}");
+    expect(hasThreadLinks("see t3-thread://v2/there/t1")).toBe(true);
+  });
+
+  it("reads only a bare thread path under orbicient://threads/", () => {
+    expect(parseThreadLinkHref("orbicient://threads/env-1/thread-1")).toEqual({
+      ...ref("env-1", "thread-1"),
+      decoded: true,
+    });
+    expect(parseThreadLinkHref("orbicient://threads/env.1/task.foo")).toEqual({
+      ...ref("env.1", "task.foo"),
+      decoded: true,
+    });
+    for (const href of [
+      "orbicient://threads/local/task.",
+      "orbicient://threads/env-1/thread-1?prompt=go",
+      "orbicient://threads/env-1/thread-1/extra",
+      "orbicient://threads/env-1",
+      "orbicient://env-1/thread-1",
+      "orbicient://new?prompt=go",
+      "https://evil.test/threads/env-1/thread-1",
+    ]) {
+      expect(parseThreadLinkHref(href)).toBeNull();
+    }
+    expect(hasThreadLinks("Open orbicient://threads/there/t1")).toBe(true);
+  });
+
+  it("decodes escaped ids once, without guessing a second decoding", () => {
+    const thread = ref("env.1", "thread:delegated/mcp%3A1.");
+    const link = parseThreadLinkHref(
+      "orbicient://threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E",
+    );
+    expect(link).toEqual({ ...thread, decoded: true });
+    expect(threadLinkCandidates(link!, local)).toEqual([thread]);
+
+    const literal = ref("local", "task%3A1");
+    const literalUrl = "orbicient://threads/local/task%253A1";
+    expect(threadLinkCandidates(parseThreadLinkHref(literalUrl)!, local)).toEqual([literal]);
+    expect(threadLinkRefs(literalUrl, local)).toEqual([literal]);
+    expect(
+      relabelThreadLinks(
+        literalUrl,
+        local,
+        titlesIn({ local: { "task%3A1": "Literal", "task:1": "Other" } }),
+      ),
+    ).toBe("[Literal](orbicient://threads/local/task%253A1)");
+  });
+
+  it.each(["Release", "Release [draft]"])("keeps titled links with label %j", (label) => {
+    const markdown = `[${label}](orbicient://threads/there/t1 "Title")`;
+    expect(replaceThreadLinks(markdown, () => "linked")).toBe(markdown);
+  });
+
+  it.each([
+    ["(", ")"],
+    ['"', '"'],
+    ["'", "'"],
+  ])("replaces bare thread URLs after a blank line in a %s...%s title", (open, close) => {
+    for (const blankLine of ["\r\r", "\n\n", "\n \t\n", "\r\n\r\n"]) {
+      const markdown = `[x](https://example.com ${open}a${blankLine}orbicient://threads/there/t1${close})`;
+      expect(replaceThreadLinks(markdown, () => "[There](t3-thread://v2/there/t1)")).toBe(
+        `[x](https://example.com ${open}a${blankLine}[There](t3-thread://v2/there/t1)${close})`,
+      );
+    }
+  });
+
+  it.each([
+    ["Release [draft]", String.raw`orbicient://threads/there/task\.foo`, "task.foo"],
+    ["Release [draft]", "orbicient://threads/there/task&#46;foo", "task.foo"],
+    ["Release [draft]", " orbicient://threads/there/t1 ", "t1"],
+    ["Release [draft]", "<orbicient://threads/there/t1>", "t1"],
+  ])("rewrites the whole link with nested label %s and destination %s", (label, href, threadId) => {
+    expect(
+      replaceThreadLinks(`See [${label}](${href}).`, (link, text) => `{${link.threadId}: ${text}}`),
+    ).toBe(`See {${threadId}: ${label}}.`);
+  });
+
+  it("titles orbicient:// links in every Markdown form and writes them back as app links", () => {
+    const title = titlesIn({ there: { t1: "There" }, local: { "task.foo": "Dotted" } });
+    expect(
+      relabelThreadLinks(
+        [
+          "See orbicient://threads/there/t1.",
+          "See orbicient://threads/local/task.foo.",
+          "[old](orbicient://threads/there/t1)",
+          "<orbicient://threads/there/t1>",
+          "`orbicient://threads/there/t1`",
+          "orbicient://threads/there/t1?prompt=go",
+          "orbicient://threads/local/task.foo/extra",
+        ].join("\n"),
+        local,
+        title,
+      ),
+    ).toBe(
+      [
+        "See [There](orbicient://threads/there/t1).",
+        "See [Dotted](orbicient://threads/local/task%2Efoo).",
+        "[There](orbicient://threads/there/t1)",
+        "[There](orbicient://threads/there/t1)",
+        "`orbicient://threads/there/t1`",
+        "orbicient://threads/there/t1?prompt=go",
+        "orbicient://threads/local/task.foo/extra",
+      ].join("\n"),
+    );
+    expect(relabelThreadLinks("orbicient://threads/there/t1", local, () => undefined)).toBe(
+      "Thread on another machine",
+    );
+    expect(threadLinkRefs("Open orbicient://threads/there/t%3A1", local)).toEqual([
+      ref("there", "t:1"),
+    ]);
+  });
+
+  it("leaves an orbicient:// link that is part of another link as written", () => {
+    const app = "orbicient://threads/there/t1";
+    const relabeled = "[There](orbicient://threads/there/t1)";
+    const title = titlesIn({ there: { t1: "There" } });
+    for (const [markdown, expected] of [
+      [`https://example.com/?next=${app}`],
+      [`[Example](https://example.com/?next=${app})`],
+      [`[ ${app} ](https://example.com)`],
+      [`[${app}](<https://example.com/a b> "Title")`],
+      [`[${app}](t3-thread://v2/local/id "Title")`],
+      [`[${app}]( https://example.com) ${app}`, `[${app}]( https://example.com) ${relabeled}`],
+      [`(${app}) **${app}**`, `(${relabeled}) **${relabeled}**`],
+      [`[[[ [old](${app})`, `[[[ ${relabeled}`],
+      [`\\[old](${app})`, `\\[old](${relabeled})`],
+    ] as const) {
+      expect(relabelThreadLinks(markdown, local, title)).toBe(expected ?? markdown);
+      expect(threadLinkRefs(markdown, local)).toEqual(
+        expected === undefined ? [] : [ref("there", "t1")],
+      );
+    }
+  });
+
+  it("keeps reference link definitions naming an orbicient:// link intact", () => {
+    const app = "orbicient://threads/local/demo";
+    for (const markdown of [
+      `[Review][thread]\n\n[thread]: ${app}`,
+      `[Review][thread]\n\n[thread]: <${app}>`,
+      `> [Review][thread]\n>\n> [thread]: ${app}`,
+    ]) {
+      for (const title of [() => "Demo", () => undefined]) {
+        expect(relabelThreadLinks(markdown, local, title)).toBe(markdown);
+      }
+    }
+  });
+});
+
+describe("orbicient:// thread link writer", () => {
+  it("copied, MCP-result and outside-client thread links use orbicient://threads/<env>/<thread>", () => {
+    expect(formatThreadLink(ref("e", "t1"), "Fix [ci]")).toBe("[Fix ci](orbicient://threads/e/t1)");
+    expect(formatThreadLink(ref("e", "t1"))).toBe("<orbicient://threads/e/t1>");
+    expect(formatThreadLink(ref("e", "t1"), " ")).toBe("<orbicient://threads/e/t1>");
+  });
+
+  it("an id needing escaping still round-trips", () => {
+    for (const thread of [
+      ref("env.1", "thread:delegated/mcp%3A1."),
+      ref("env/1", "has space"),
+      ref("local", "task(a)"),
+    ]) {
+      const markdown = formatThreadLink(thread, "Title");
+      expect(markdown).toMatch(/^\[Title\]\(orbicient:\/\/threads\/[^()\s]+\)$/);
+      expect(threadLinkRefs(markdown, local)).toEqual([thread]);
+    }
+    expect(formatThreadLink(ref("env.1", "thread:delegated/mcp%3A1."), "T")).toBe(
+      "[T](orbicient://threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E)",
+    );
+  });
+
+  it("old t3-thread links in stored messages still resolve", () => {
+    expect(threadLinkRefs("[a](t3-thread://v2/there/t1) <t3-thread://v1/abc>", local)).toEqual([
+      ref("there", "t1"),
+      ref("local", "abc"),
+    ]);
+    expect(
+      relabelThreadLinks(
+        "[old](t3-thread://v2/there/t1)",
+        local,
+        titlesIn({ there: { t1: "There" } }),
+      ),
+    ).toBe("[There](orbicient://threads/there/t1)");
+  });
+
+  it("writes a thread with no known machine as a v1 link", () => {
+    expect(formatThreadLink(v1("abc"), "Old")).toBe("[Old](t3-thread://v1/abc)");
   });
 });

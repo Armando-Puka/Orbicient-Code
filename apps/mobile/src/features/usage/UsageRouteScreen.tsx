@@ -1,5 +1,5 @@
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@orbicient/contracts";
 import { useIsFocused } from "@react-navigation/native";
 import { useGT } from "gt-react-native";
 import { use, useState } from "react";

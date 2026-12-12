@@ -144,16 +144,23 @@ describe("remote", () => {
     );
   });
 
+  it("a deep link with the t3code scheme is ignored", () => {
+    const pairingUrl = "https://vps.example.com/pair#token=ABC123";
+    const query = new URLSearchParams([["pairingUrl", pairingUrl]]);
+    expect(readPairingAppLink(`t3code://pair?${query}`)).toBeNull();
+    expect(readPairingAppLink(`t3code-dev://pair?${query}`)).toBeNull();
+  });
+
   it("round-trips pairing urls through app links on every channel scheme", () => {
     const pairingUrl = "https://vps.example.com/pair#token=ABC123";
     const appLink = buildPairingAppLink(pairingUrl);
-    expect(appLink.startsWith("t3code://pair?")).toBe(true);
+    expect(appLink.startsWith("orbicient://pair?")).toBe(true);
     expect(readPairingAppLink(appLink)).toBe(pairingUrl);
-    expect(readPairingAppLink(appLink.replace("t3code:", "t3code-dev:"))).toBe(pairingUrl);
-    expect(readPairingAppLink("t3code://pair")).toBeNull();
+    expect(readPairingAppLink(appLink.replace("orbicient:", "orbicient-dev:"))).toBe(pairingUrl);
+    expect(readPairingAppLink("orbicient://pair")).toBeNull();
     expect(readPairingAppLink(appLink.replace("//pair?", "//pair/other?"))).toBeNull();
     expect(
-      readPairingAppLink(`t3code://threads?pairingUrl=${encodeURIComponent(pairingUrl)}`),
+      readPairingAppLink(`orbicient://threads?pairingUrl=${encodeURIComponent(pairingUrl)}`),
     ).toBeNull();
     expect(
       readPairingAppLink(`https://pair?pairingUrl=${encodeURIComponent(pairingUrl)}`),

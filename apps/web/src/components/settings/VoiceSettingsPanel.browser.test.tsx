@@ -2,13 +2,13 @@ import {
   BearerConnectionTarget,
   PrimaryConnectionTarget,
   type PreparedConnection,
-} from "@t3tools/client-runtime/connection";
+} from "@orbicient/client-runtime/connection";
 import type * as Effect from "effect/Effect";
 import {
   EnvironmentId,
   type EnvironmentSpeechModel,
   type EnvironmentSpeechStatus,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../test/render";
@@ -33,14 +33,14 @@ vi.mock(import("../../state/session"), { spy: true });
 // The real connection runtime renews DPoP tokens with the credential saved for the host.
 vi.mock("../../connection/runtime", async () => {
   const [{ Dpop }, rpc, { Atom }, Context, Effect, Layer] = await Promise.all([
-    import("@t3tools/client-runtime/authorization"),
-    import("@t3tools/client-runtime/rpc"),
+    import("@orbicient/client-runtime/authorization"),
+    import("@orbicient/client-runtime/rpc"),
     import("effect/reactivity"),
     import("effect/Context"),
     import("effect/Effect"),
     import("effect/Layer"),
   ]);
-  type Connection = import("@t3tools/client-runtime/connection").DirectDpopConnection;
+  type Connection = import("@orbicient/client-runtime/connection").DirectDpopConnection;
   // Services resolve by key, and client-runtime does not export this one.
   class RemoteEnvironmentAuthorization extends Context.Service<
     RemoteEnvironmentAuthorization,
@@ -53,7 +53,7 @@ vi.mock("../../connection/runtime", async () => {
       }>;
     }
     // @effect-diagnostics-next-line deterministicKeys:off
-  >()("@t3tools/client-runtime/authorization/service/RemoteEnvironmentAuthorization") {}
+  >()("@orbicient/client-runtime/authorization/service/RemoteEnvironmentAuthorization") {}
   return {
     connectionAtomRuntime: Atom.runtime(
       Layer.mergeAll(
@@ -694,7 +694,7 @@ it.each([
 it("tells an unchosen destination apart from a saved Off", async () => {
   using cleanup = new DisposableStack();
   cleanup.defer(() => chooseAudioDestination(null));
-  window.localStorage.removeItem("t3code:voice-audio-grant:v1");
+  window.localStorage.removeItem("orbicient:voice-audio-grant:v1");
   await using screen = await render(
     <SettingsScopeProvider search={{}} onChange={() => {}}>
       <VoiceSettingsPanel />
@@ -705,7 +705,7 @@ it("tells an unchosen destination apart from a saved Off", async () => {
   await userEvent.click(destination);
   await userEvent.click(screen.getByRole("option", { name: "Off" }));
   await vi.waitFor(() =>
-    expect(window.localStorage.getItem("t3code:voice-audio-grant:v1")).toBe('"off"'),
+    expect(window.localStorage.getItem("orbicient:voice-audio-grant:v1")).toBe('"off"'),
   );
   await expect.element(destination).toHaveTextContent("Off");
 });

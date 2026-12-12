@@ -1,10 +1,10 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { ProviderInstanceId } from "@t3tools/contracts";
-import { McpProviderSessions } from "@t3tools/provider-core/server/McpProviderSessions";
+import { ProviderInstanceId } from "@orbicient/contracts";
+import { McpProviderSessions } from "@orbicient/provider-core/server/McpProviderSessions";
 import * as ThreadViewers from "../orchestration-v2/ThreadViewers.ts";
-import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as NodeSqliteClient from "@orbicient/shared/nodeSqliteClient";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -119,7 +119,7 @@ const claudeSystemAppend = () => {
     nativeThreadId: "context-budget",
     resume: false,
     cwd: null,
-    mcpServers: { "t3-code": { type: "http", url: "http://127.0.0.1/mcp" } },
+    mcpServers: { orbicient: { type: "http", url: "http://127.0.0.1/mcp" } },
   });
   return typeof systemPrompt === "object" && "append" in systemPrompt ? systemPrompt.append : "";
 };
@@ -141,7 +141,7 @@ const layerAdvertisedTools = McpHttpServer.layerTools.pipe(
 
 // Claude Code loads these tools up front instead of behind ToolSearch, outside this budget.
 it.effect(
-  "only t3_background_wait, request_secret, and send_to_user ask Claude Code to load them up front",
+  "only orbicient_background_wait, request_secret, and send_to_user ask Claude Code to load them up front",
   () =>
     Effect.gen(function* () {
       const mcp = yield* McpServer.McpServer;
@@ -149,11 +149,28 @@ it.effect(
         .filter(({ tool }) => tool._meta?.["anthropic/alwaysLoad"] !== undefined)
         .map(({ tool }) => [tool.name, tool._meta]);
       expect(alwaysLoad).toEqual([
-        ["t3_background_wait", { "anthropic/alwaysLoad": true }],
+        ["orbicient_background_wait", { "anthropic/alwaysLoad": true }],
         ["request_secret", { "anthropic/alwaysLoad": true }],
         ["send_to_user", { "anthropic/alwaysLoad": true }],
       ]);
     }).pipe(Effect.provide(layerAdvertisedTools)),
+);
+
+it.effect("agents hear Orbicient's name and only tool names they can call", () =>
+  Effect.gen(function* () {
+    const mcp = yield* McpServer.McpServer;
+    const toolList = JSON.stringify(
+      mcp.tools.map(({ tool }) => ({ name: tool.name, description: tool.description })),
+    );
+    for (const [where, text] of [
+      ["Claude system prompt", claudeSystemAppend()],
+      ["Codex context", codexAdditionalContext()],
+      ["tool list", toolList],
+    ] as const) {
+      expect(text, where).not.toMatch(/\bT3\b/);
+      expect(text, where).not.toMatch(/\bt3_[a-z]/);
+    }
+  }).pipe(Effect.provide(layerAdvertisedTools)),
 );
 
 // CI rejects a PR that raises any value above main's agentContextBudget.json, so growth

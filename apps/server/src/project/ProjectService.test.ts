@@ -11,9 +11,9 @@ import {
   ProjectId,
   type ProjectTrackedFolder,
   ProviderInstanceId,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
+} from "@orbicient/contracts";
+import * as HostProcess from "@orbicient/shared/HostProcess";
+import { symlinksSupported } from "@orbicient/shared/testing/symlinks";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -33,7 +33,7 @@ import {
   orchestrationCommandsTotal,
 } from "../observability/Metrics.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as IdAllocator from "@orbicient/provider-core/server/IdAllocator";
 import * as LegacyV1ThreadImporter from "../orchestration-v2/legacy/LegacyV1ThreadImporter.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
@@ -47,7 +47,7 @@ import * as ProjectEnrichmentService from "./ProjectEnrichmentService.ts";
 import * as ProjectFaviconResolver from "./ProjectFaviconResolver.ts";
 import * as ProjectService from "./ProjectService.ts";
 import * as RepositoryIdentityResolver from "./RepositoryIdentityResolver.ts";
-import * as T3ProjectFileLoader from "./T3ProjectFileLoader.ts";
+import * as OrbicientProjectFileLoader from "./OrbicientProjectFileLoader.ts";
 
 const layerWorkspacePaths = Layer.succeed(WorkspacePaths.WorkspacePaths, {
   normalizeWorkspaceRoot: (workspaceRoot) => Effect.succeed(workspaceRoot.replace(/\/$/, "")),
@@ -75,7 +75,7 @@ const layerMetadata = Layer.merge(
 );
 
 class EnrichmentCompletions extends Context.Service<EnrichmentCompletions, Queue.Queue<void>>()(
-  "t3/project/ProjectService.test/EnrichmentCompletions",
+  "orbicient/project/ProjectService.test/EnrichmentCompletions",
 ) {}
 
 const layerEnrichmentCompletions = Layer.effectContext(
@@ -1041,7 +1041,7 @@ it.effect("resolves a restored icon immediately after reselecting its saved path
       }),
       ProjectFaviconResolver.layer.pipe(
         Layer.provide(layerWorkspacePaths),
-        Layer.provide(T3ProjectFileLoader.layer),
+        Layer.provide(OrbicientProjectFileLoader.layer),
         Layer.provide(NodeServices.layer),
       ),
     );
@@ -1201,7 +1201,7 @@ it.effect("only starts one background folder scan per root while discovery is bl
       Effect.provideService(FileSystem.FileSystem, {
         ...fs,
         readFileString: Effect.fnUntraced(function* (file) {
-          if (file === path.join(root, "blocked", "t3.json")) {
+          if (file === path.join(root, "blocked", "orbicient.json")) {
             starts++;
             if (starts > 1) {
               yield* Deferred.succeed(restarted, undefined);
@@ -1209,7 +1209,7 @@ it.effect("only starts one background folder scan per root while discovery is bl
               yield* Deferred.succeed(entered, undefined);
               yield* Deferred.await(release);
             }
-          } else if (file === path.join(root, "healthy", "t3.json")) {
+          } else if (file === path.join(root, "healthy", "orbicient.json")) {
             yield* Deferred.succeed(healthyScan, undefined);
           }
           return '{"ignoreRepositories":["."]}';

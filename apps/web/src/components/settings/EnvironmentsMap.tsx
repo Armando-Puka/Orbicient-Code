@@ -6,14 +6,14 @@ import {
   connectionRouteLabelText,
   connectionRoutes,
   routeHttpBaseUrl,
-} from "@t3tools/client-runtime/connection";
+} from "@orbicient/client-runtime/connection";
 import {
   ANOTHER_ADDRESS,
   linkableMachines,
   offersLinkedEnvironments,
-} from "@t3tools/client-runtime/link-request";
-import type { PeerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
-import { AuthAccessWriteScope, type EnvironmentId } from "@t3tools/contracts";
+} from "@orbicient/client-runtime/link-request";
+import type { PeerLinkHealth } from "@orbicient/client-runtime/state/peerLinks";
+import { AuthAccessWriteScope, type EnvironmentId } from "@orbicient/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { useGT, useMessages, plural, part, n } from "gt-react";
@@ -656,7 +656,7 @@ function FleetCanvas({
       false,
     );
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the canvas with ResizeObserver, and React's wheel listener is passive so it cannot stop the page zooming
+  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- measures the canvas with ResizeObserver, and React's wheel listener is passive so it cannot stop the page zooming
   useEffect(() => {
     if (canvas === null) return;
     const stopObserving = observeResize(canvas, ([entry]) => {

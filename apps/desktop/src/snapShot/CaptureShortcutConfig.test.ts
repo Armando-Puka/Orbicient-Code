@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it as test, vi } from "vite-plus/test";
 import { CaptureShortcutConfig } from "./CaptureShortcutConfig.ts";
 import { captureConfigBinding } from "./captureConfigEdit.ts";
 
-// oxlint-disable-next-line t3code/no-global-process-runtime -- Test collection checks the host before starting these Linux-native filesystem tests.
+// oxlint-disable-next-line orbicient/no-global-process-runtime -- Test collection checks the host before starting these Linux-native filesystem tests.
 const it = test.runIf(process.platform === "linux");
 let directory: string;
 let path: string;
@@ -17,7 +17,7 @@ const tools = {
     vi.fn<() => Promise<{ modmask: number; key: string; dispatcher: string; arg: string }[]>>(),
   reloadHyprland: vi.fn<() => Promise<void>>(),
 };
-const appId = "com.t3tools.T3Code";
+const appId = "com.orbicient.code";
 const install = { operation: "install", chooseFile: false } as const;
 const target = () => ({ desktop: "niri" as const, path, appId });
 beforeEach(async () => {
@@ -44,6 +44,7 @@ it("reads without writing, then applies only the approved diff with a backup", a
   const applied = await setup.apply(preview.id, "niri");
   expect(await NodeFSP.readFile(path, "utf8")).toBe(preview.after);
   expect(await NodeFSP.readFile(applied.backupPath!, "utf8")).toBe(before);
+  expect(NodePath.basename(applied.backupPath!)).toMatch(/^config\.kdl\.orbicient-capture-backup-/);
   expect((await NodeFSP.stat(path)).mode & 0o777).toBe(0o640);
   expect(tools.validateNiri).toHaveBeenCalledOnce();
   await expect(setup.apply(preview.id, "niri")).rejects.toThrow("expired");

@@ -9,10 +9,15 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { awaitCliNotarization, signMacArchiveContents } from "./build-cli-archive.ts";
+import {
+  awaitCliNotarization,
+  cliArchiveStem,
+  crossBuiltExecutableName,
+  signMacArchiveContents,
+} from "./build-cli-archive.ts";
 
 const signedEnv = {
-  T3CODE_CLI_MAC_SIGN_IDENTITY: "Developer ID Application: Test (TEAM)",
+  ORBICIENT_CLI_MAC_SIGN_IDENTITY: "Developer ID Application: Test (TEAM)",
   APPLE_API_KEY: "/tmp/AuthKey_TEST.p8",
   APPLE_API_KEY_ID: "TEST",
   APPLE_API_ISSUER: "issuer",
@@ -68,8 +73,8 @@ const makeContent = Effect.fn("test.makeContent")(function* () {
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-cli-notary-" });
   const contentDir = path.join(root, "content");
   yield* fs.makeDirectory(contentDir);
-  const executablePath = path.join(contentDir, "t3");
-  yield* fs.writeFileString(executablePath, "t3");
+  const executablePath = path.join(contentDir, "orbicient");
+  yield* fs.writeFileString(executablePath, "orbicient");
   return { root, contentDir, executablePath, submissionFile: path.join(root, "submission") };
 });
 
@@ -170,7 +175,7 @@ it.layer(NodeServices.layer)("build-cli-archive notarization", (it) => {
         {
           name: "submission without credentials",
           wait: { exitCode: 0, stdout: '{"id":"sub","status":"Accepted"}' },
-          env: { T3CODE_CLI_MAC_SIGN_IDENTITY: signedEnv.T3CODE_CLI_MAC_SIGN_IDENTITY },
+          env: { ORBICIENT_CLI_MAC_SIGN_IDENTITY: signedEnv.ORBICIENT_CLI_MAC_SIGN_IDENTITY },
           error: "CliArchiveInputMissingError",
         },
         {
@@ -217,4 +222,14 @@ it.layer(NodeServices.layer)("build-cli-archive notarization", (it) => {
       assert.isTrue(notarySubcommands(stub.calls)[0]?.includes("--wait"));
     }).pipe(Effect.scoped),
   );
+});
+
+it("names a cross-built executable the way the server build writes it", () => {
+  assert.equal(crossBuiltExecutableName("mac", "x64"), "orbicient-darwin-x64");
+  assert.equal(crossBuiltExecutableName("linux", "arm64"), "orbicient-linux-arm64");
+  assert.equal(crossBuiltExecutableName("win", "x64"), "orbicient-win-x64.exe");
+});
+
+it("names the release archive after orbicient", () => {
+  assert.equal(cliArchiveStem("1.2.3", "linux", "x64"), "orbicient-1.2.3-linux-x64");
 });

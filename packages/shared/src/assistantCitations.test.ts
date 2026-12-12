@@ -8,7 +8,7 @@ import {
   MessageId,
   ThreadId,
   type AssistantCitation,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import {
   assistantCitationLabel,
   assistantCitationsToPlainText,
@@ -35,6 +35,7 @@ const citation: AssistantCitation = {
 
 const legacyHref =
   "t3-citation://v1/a/b/c?text=A+quote+%26+a+newline.%0A&start=0&end=21&prefix=&suffix=+Next.";
+const writtenHref = legacyHref.replace("t3-citation:", "orbicient-citation:");
 const legacyCitation: AssistantCitation = {
   version: 1,
   environmentId: EnvironmentId.make("a"),
@@ -56,16 +57,31 @@ function readProviderContext(expanded: string): unknown {
 describe("assistant citation references", () => {
   it("preserves legacy v1 link bytes without adding a comment", () => {
     expect(parseAssistantCitationHref(legacyHref)).toStrictEqual(legacyCitation);
-    expect(formatAssistantCitationHref(legacyCitation)).toBe(legacyHref);
-    expect(formatAssistantCitationHref({ ...legacyCitation, comment: undefined })).toBe(legacyHref);
-    expect(serializeAssistantCitation(legacyCitation)).toBe(`[Assistant quote](${legacyHref})`);
+    expect(formatAssistantCitationHref(legacyCitation)).toBe(writtenHref);
+    expect(formatAssistantCitationHref({ ...legacyCitation, comment: undefined })).toBe(
+      writtenHref,
+    );
+    expect(serializeAssistantCitation(legacyCitation)).toBe(`[Assistant quote](${writtenHref})`);
+  });
+
+  it("writes orbicient-citation:// links and still reads t3-citation:// ones in stored messages", () => {
+    expect(writtenHref.startsWith("orbicient-citation://v1/a/b/c?")).toBe(true);
+    expect(parseAssistantCitationHref(writtenHref)).toStrictEqual(legacyCitation);
+    expect(
+      collectAssistantCitations(
+        `[Assistant quote](${legacyHref}) then [Assistant quote](${writtenHref})`,
+      ).map(({ citation }) => citation),
+    ).toStrictEqual([legacyCitation, legacyCitation]);
+    expect(assistantCitationsToPlainText(`[Assistant quote](${legacyHref})`)).toBe(
+      legacyCitation.text,
+    );
   });
 
   it("round-trips complete quote data without a server origin", () => {
     const href = formatAssistantCitationHref(citation);
     expect(parseAssistantCitationHref(href)).toEqual(citation);
     expect(href).toMatch(
-      /^t3-citation:\/\/v1\/environment%2Fremote\/thread%3Aone\/assistant%3Fone\?/,
+      /^orbicient-citation:\/\/v1\/environment%2Fremote\/thread%3Aone\/assistant%3Fone\?/,
     );
     expect(href).not.toContain("localhost");
     const marker = serializeAssistantCitation(citation);
@@ -185,7 +201,7 @@ describe("assistant citation references", () => {
 
       expect(cleared).toStrictEqual(legacyCitation);
       expect(cleared).not.toHaveProperty("comment");
-      expect(formatAssistantCitationHref(cleared)).toBe(legacyHref);
+      expect(formatAssistantCitationHref(cleared)).toBe(writtenHref);
       expect(withAssistantCitationComment(legacyCitation, comment)).toStrictEqual(legacyCitation);
       expect(original.comment).toBe("Please change this");
     },
@@ -223,7 +239,7 @@ describe("assistant citation references", () => {
     expect(expanded).toContain("citation.comment is a user-authored request or comment");
     expect(expanded.match(/<\/assistant_citations>/g)).toHaveLength(1);
     expect(expanded).not.toContain("<other>");
-    expect(expanded).not.toContain("t3-citation://");
+    expect(expanded).not.toContain("orbicient-citation://");
   });
 
   it("includes bound comments in plain-text titles and stash previews without escaping", () => {

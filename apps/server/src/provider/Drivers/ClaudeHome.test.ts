@@ -5,7 +5,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 
 import {
   claudeLocalSettingsDirectory,
@@ -98,7 +98,7 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
   });
 
   it.effect(
-    "drops the launching Claude session and Electron's run-as-Node flag, and labels processes t3-code unless the instance overrides it, never reading Claude's settings",
+    "drops the launching Claude session and Electron's run-as-Node flag; Claude's environment carries no CLAUDE_CODE_ENTRYPOINT, even when the host set one; never reads Claude's settings",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -121,7 +121,6 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
         expect(
           yield* mergeClaudeProcessEnvironment({ homePath, enabled: true }, undefined, host),
         ).toEqual({
-          CLAUDE_CODE_ENTRYPOINT: "t3-code",
           KEEP: "1",
         });
         expect(

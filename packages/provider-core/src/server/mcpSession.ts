@@ -3,7 +3,7 @@ import type {
   ProviderInstanceId,
   ResolvedMcpServer,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import type * as Effect from "effect/Effect";
 
 /**
@@ -12,9 +12,38 @@ import type * as Effect from "effect/Effect";
  * keeps a fixed core set plus `tool_search` (with schemas) and `tool_call` (for clients that
  * freeze their toolbox per turn).
  */
-export const MCP_TOOL_EXPOSURE_HEADER = "t3-tool-exposure";
+export const MCP_TOOL_EXPOSURE_HEADER = "orbicient-tool-exposure";
+
+/** The app's own MCP server, under the name every provider session registers it. */
+export const APP_MCP_SERVER_NAME = "orbicient";
 
 export type McpToolExposureMode = "deferred" | "deferred-proxy";
+
+/** Models reject a function name over 64 characters, which can fail the whole request. */
+const PROVIDER_TOOL_NAME_MAX_CHARS = 64;
+
+/**
+ * Sent for an agent whose prefix leaves a tool name less than 64 characters: the longest tool
+ * name it can take. The server leaves longer tools out of that session's list.
+ */
+export const MCP_TOOL_NAME_LIMIT_HEADER = "orbicient-tool-name-limit";
+/** Carries the limit to the stdio bridge, which sends it as the header. */
+export const MCP_TOOL_NAME_LIMIT_ENV = "ORBICIENT_ACP_MCP_TOOL_NAME_LIMIT";
+
+export function parseMcpToolNameLimit(value: string | undefined): number | undefined {
+  const trimmed = value?.trim() ?? "";
+  if (!/^[1-9][0-9]*$/.test(trimmed)) return undefined;
+  return Number(trimmed);
+}
+
+export const fitsMcpToolNameLimit = (name: string, limit: number | undefined): boolean =>
+  limit === undefined || name.length <= limit;
+
+/** Hermes names an MCP tool `mcp__editor_<server, other characters as _>_<8 hex>__<tool>`. */
+export function hermesMcpToolNameLimit(serverName: string): number {
+  const prefix = `mcp__editor_${serverName.replace(/[^A-Za-z0-9]/g, "_")}_00000000__`;
+  return PROVIDER_TOOL_NAME_MAX_CHARS - prefix.length;
+}
 
 export function parseMcpToolExposureMode(
   value: string | undefined,
@@ -25,7 +54,7 @@ export function parseMcpToolExposureMode(
 
 /**
  * The user's tools for one thread, resolved from settings and the thread's overrides when the
- * session is prepared. Adapters add the servers next to `t3-code` and hide
+ * session is prepared. Adapters add the servers next to `orbicient` and hide
  * the skills where their provider can.
  */
 export interface McpProviderSessionTools {

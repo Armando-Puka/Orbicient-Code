@@ -1,18 +1,18 @@
 import * as Dialog from "../../components/ui/Dialog";
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@orbicient/client-runtime/environment";
 import {
   resolveHandoffEndpoints,
   resolveModelSwitchChange,
   type HandoffEndpoints,
-} from "@t3tools/client-runtime/handoff";
-import { resolveModelShortName } from "@t3tools/client-runtime/provider-clients";
+} from "@orbicient/client-runtime/handoff";
+import { resolveModelShortName } from "@orbicient/client-runtime/provider-clients";
 import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
   shouldShowInstanceBadge,
-} from "@t3tools/client-runtime/state/provider-instance-display";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
+} from "@orbicient/client-runtime/state/provider-instance-display";
+import { resolveEnvironmentMachineKind } from "@orbicient/contracts";
 import type {
   EnvironmentId,
   ModelSelection,
@@ -20,7 +20,7 @@ import type {
   OrchestrationV2ProjectedTurnItem,
   ProviderInstanceId,
   ServerProvider,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { Atom } from "effect/reactivity";
 import { useGT } from "gt-react-native";
 import { useMemo } from "react";
@@ -77,7 +77,10 @@ export function ThreadMovedDivider(props: {
         size={12}
         tintColorClassName="accent-foreground-muted"
       />
-      <Text numberOfLines={1} className="shrink font-t3-medium text-xs text-foreground-muted">
+      <Text
+        numberOfLines={1}
+        className="shrink font-orbicient-medium text-xs text-foreground-muted"
+      >
         {environment.label}
       </Text>
     </View>

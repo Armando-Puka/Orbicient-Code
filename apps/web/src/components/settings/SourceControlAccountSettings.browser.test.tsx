@@ -1,5 +1,5 @@
-import { EnvironmentId } from "@t3tools/contracts";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { EnvironmentId } from "@orbicient/contracts";
+import { sourceControlClients } from "@orbicient/client-runtime/source-control-clients";
 import * as Option from "effect/Option";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

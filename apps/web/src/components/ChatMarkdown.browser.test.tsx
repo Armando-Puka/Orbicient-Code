@@ -1,5 +1,5 @@
-import { MISSING_FILE_ACCESS_MESSAGE } from "@t3tools/client-runtime/state/assets";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { MISSING_FILE_ACCESS_MESSAGE } from "@orbicient/client-runtime/state/assets";
+import { EnvironmentId, ThreadId } from "@orbicient/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { type ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -15,7 +15,7 @@ import {
   useRightPanelStore,
 } from "../rightPanelStore";
 import type { MarkdownExtensions } from "../markdown/wordsHast";
-import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
+import { setMarkdownTaskChecked } from "@orbicient/shared/markdownTaskEdits";
 import { getSyntaxHighlighterPromise } from "~/lib/syntaxHighlighting";
 
 const { workspaceSearch, filesystemMetadata } = vi.hoisted(() => ({
@@ -78,7 +78,7 @@ vi.mock(import("../state/server"), async (original) => {
   };
 });
 vi.mock(import("../state/session"), async (original) => {
-  const { AuthStandardClientScopes } = await import("@t3tools/contracts");
+  const { AuthStandardClientScopes } = await import("@orbicient/contracts");
   const granted = new Set<string>(AuthStandardClientScopes);
   const hasScope = (environmentId: unknown, scope: string) =>
     environmentId !== null && granted.has(scope);
@@ -431,6 +431,27 @@ describe("ChatMarkdown external link labels", () => {
       const textNodes: string[] = [];
       while (walker.nextNode()) textNodes.push(walker.currentNode.nodeValue ?? "");
       expect(textNodes.filter((node) => /\p{Surrogate}/u.test(node))).toEqual([]);
+    });
+  });
+});
+
+describe("ChatMarkdown app links", () => {
+  it("keeps an orbicient://new prompt link's address", async () => {
+    setup();
+    await using screen = await renderText("[Start a thread](orbicient://new?prompt=Fix%20it)");
+    await vi.waitFor(() => {
+      const link = screen.container.querySelector("a");
+      expect(link?.getAttribute("href")).toBe("orbicient://new?prompt=Fix%20it");
+    });
+  });
+
+  it("opens a new thread with the prompt when an orbicient://new link is clicked", async () => {
+    setup();
+    await using screen = await renderText("[Start a thread](orbicient://new?prompt=Fix%20it)");
+    await userEvent.click(screen.getByRole("link", { name: "Start a thread" }));
+    await vi.waitFor(() => {
+      expect(screen.router?.state.location.pathname).toBe("/new");
+      expect(screen.router?.state.location.search).toEqual({ prompt: "Fix it" });
     });
   });
 });

@@ -13,7 +13,7 @@ import {
   VcsProcessExitError,
   VcsProcessTimeoutError,
   VcsUnsupportedOperationError,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -27,7 +27,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as CheckpointService from "./CheckpointService.ts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as IdAllocator from "@orbicient/provider-core/server/IdAllocator";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 
 const layerNoTrackedFolders = Layer.merge(
@@ -202,6 +202,65 @@ it.effect(
         assert.strictEqual((yield* Ref.get(refs)).size, 1);
       }).pipe(Effect.provide(layerTest));
     }),
+);
+
+// Refs are rebuilt from the scope, not read back, so older builds' refs must keep this exact name.
+it.effect("an old thread's next turn captures from its stored-prefix checkpoint", () =>
+  Effect.gen(function* () {
+    const scope: OrchestrationV2CheckpointScope = {
+      id: CheckpointScopeId.make("checkpoint-scope:old-thread"),
+      threadId: ThreadId.make("thread:old-thread"),
+      runId: RunId.make("run:old-thread:3"),
+      nodeId: NodeId.make("node:old-thread:3"),
+      parentScopeId: null,
+      providerThreadId: ProviderThreadId.make("provider-thread:old-thread"),
+      kind: "root_run",
+      ordinalWithinParent: 0,
+      advancesAppRunCount: true,
+      cwd: "/repo/old-thread",
+      createdAt: DateTime.makeUnsafe("2026-07-28T00:00:00.000Z"),
+    };
+    const captures: Array<CheckpointStore.CaptureCheckpointInput> = [];
+    const layerTest = CheckpointService.layer.pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          layerNoTrackedFolders,
+          Layer.mock(CheckpointStore.CheckpointStore)({
+            isGitRepository: () => Effect.succeed(true),
+            hasCheckpointRef: () => Effect.succeed(true),
+            captureCheckpoint: (input) =>
+              Effect.sync(() => captures.push(input)).pipe(Effect.as(null)),
+          }),
+        ),
+      ),
+      Layer.provideMerge(NodeCrypto.layer),
+    );
+
+    yield* Effect.gen(function* () {
+      const checkpoints = yield* CheckpointService.CheckpointServiceV2;
+      const checkpoint = yield* checkpoints.capture({
+        scope,
+        ordinalWithinScope: 3,
+        runId: scope.runId!,
+        nodeId: scope.nodeId!,
+        appRunOrdinal: 3,
+        capturedAt: scope.createdAt,
+      });
+      const stored = (ordinal: number) =>
+        CheckpointRef.make(
+          `refs/t3/orchestration-v2/checkpoints/YTc5ODBhOTEwMWI0NTAzM2JjMWQ4ZTgxNTFlZTc2ZDY/ordinal/${ordinal}`,
+        );
+      assert.deepEqual(
+        captures.map(({ checkpointRef, previousCheckpointRef }) => ({
+          checkpointRef,
+          previousCheckpointRef,
+        })),
+        [{ checkpointRef: stored(3), previousCheckpointRef: stored(2) }],
+      );
+      assert.strictEqual(checkpoint.ref, stored(3));
+    }).pipe(Effect.provide(layerTest));
+  }),
 );
 
 it.effect.each([

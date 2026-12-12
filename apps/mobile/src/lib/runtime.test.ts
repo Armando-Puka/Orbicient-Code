@@ -4,7 +4,7 @@ import * as NodeCrypto from "node:crypto";
 
 import { afterAll, vi } from "vite-plus/test";
 import { assert, it } from "@effect/vitest";
-import { Dpop } from "@t3tools/client-runtime/authorization";
+import { Dpop } from "@orbicient/client-runtime/authorization";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

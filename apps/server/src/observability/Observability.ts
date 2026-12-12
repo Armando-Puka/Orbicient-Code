@@ -1,5 +1,5 @@
-import * as HttpObservability from "@t3tools/shared/httpObservability";
-import { makeLocalFileTracer, makeTraceSink } from "@t3tools/shared/observability";
+import * as HttpObservability from "@orbicient/shared/httpObservability";
+import { makeLocalFileTracer, makeTraceSink } from "@orbicient/shared/observability";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as LogLevel from "effect/LogLevel";

@@ -6,7 +6,7 @@ import {
   requiredScopesForServerSettingsPatch,
   ServerSettings,
   type McpServerConfig,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -174,7 +174,7 @@ describe("mcpServers patches", () => {
 
   it("rejects T3's own server name", () => {
     const decode = Schema.decodeUnknownExit(ServerSettings);
-    expect(decode({ mcpServers: { "t3-code": linear } })._tag).toBe("Failure");
+    expect(decode({ mcpServers: { orbicient: linear } })._tag).toBe("Failure");
     expect(decode({ mcpServers: { linear } })._tag).toBe("Success");
   });
 });

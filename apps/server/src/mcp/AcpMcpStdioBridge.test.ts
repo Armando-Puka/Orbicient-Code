@@ -50,8 +50,8 @@ describe("AcpMcpStdioBridge", () => {
     };
     process.env = {
       ...originalEnvironment,
-      T3_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/mcp",
-      T3_ACP_MCP_AUTHORIZATION: "Bearer bridge-test",
+      ORBICIENT_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/mcp",
+      ORBICIENT_ACP_MCP_AUTHORIZATION: "Bearer bridge-test",
     };
     const structuredContent = { taskId: "task-1", status: "failed" };
     const explanation = { type: "text", text: "The command failed." };
@@ -98,8 +98,8 @@ describe("AcpMcpStdioBridge", () => {
     };
     process.env = {
       ...originalEnvironment,
-      T3_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/mcp",
-      T3_ACP_MCP_AUTHORIZATION: "Bearer bridge-test",
+      ORBICIENT_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/mcp",
+      ORBICIENT_ACP_MCP_AUTHORIZATION: "Bearer bridge-test",
     };
     const calls: Array<unknown> = [];
     using _fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
@@ -518,32 +518,57 @@ describe("AcpMcpStdioBridge", () => {
     }),
   );
 
-  it.effect("forwards t3-tool-exposure when toolExposure is configured on the stdio bridge", () =>
+  it.effect(
+    "forwards orbicient-tool-exposure when toolExposure is configured on the stdio bridge",
+    () =>
+      Effect.gen(function* () {
+        const seenHeaders: Array<string | null> = [];
+        const input = new NodeStream.PassThrough();
+        const written: Array<string> = [];
+        const bridge = runAcpMcpStdioBridge({
+          endpoint: "http://127.0.0.1:1/mcp",
+          authorization: "Bearer bridge-test",
+          toolExposure: "deferred-proxy",
+          input,
+          output: {
+            write: (chunk: string) => {
+              written.push(chunk);
+            },
+          },
+          fetchImplementation: async (_url, init) => {
+            seenHeaders.push(
+              new Request("http://127.0.0.1:1/mcp", init).headers.get("orbicient-tool-exposure"),
+            );
+            return Response.json({ jsonrpc: "2.0", id: 1, result: { tools: [] } });
+          },
+        });
+        input.end(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" })}\n`);
+        yield* bridge;
+        expect(seenHeaders).toEqual(["deferred-proxy"]);
+        expect(written).toHaveLength(1);
+      }),
+  );
+
+  it.effect("forwards the tool-name limit when one is configured on the stdio bridge", () =>
     Effect.gen(function* () {
       const seenHeaders: Array<string | null> = [];
       const input = new NodeStream.PassThrough();
-      const written: Array<string> = [];
       const bridge = runAcpMcpStdioBridge({
         endpoint: "http://127.0.0.1:1/mcp",
         authorization: "Bearer bridge-test",
-        toolExposure: "deferred-proxy",
+        toolNameLimit: 32,
         input,
-        output: {
-          write: (chunk: string) => {
-            written.push(chunk);
-          },
-        },
+        output: { write: () => {} },
         fetchImplementation: async (_url, init) => {
           seenHeaders.push(
-            new Request("http://127.0.0.1:1/mcp", init).headers.get("t3-tool-exposure"),
+            new Request("http://127.0.0.1:1/mcp", init).headers.get("orbicient-tool-name-limit"),
           );
           return Response.json({ jsonrpc: "2.0", id: 1, result: { tools: [] } });
         },
       });
       input.end(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" })}\n`);
       yield* bridge;
-      expect(seenHeaders).toEqual(["deferred-proxy"]);
-      expect(written).toHaveLength(1);
+      expect(seenHeaders).toEqual(["32"]);
     }),
   );
 });

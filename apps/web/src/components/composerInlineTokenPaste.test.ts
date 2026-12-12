@@ -1,10 +1,14 @@
-import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
-import { type ComposerContextClipboardFragment, EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { threadChipCopyTarget } from "@orbicient/client-runtime/thread-reference";
+import {
+  type ComposerContextClipboardFragment,
+  EnvironmentId,
+  ThreadId,
+} from "@orbicient/contracts";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   encodeComposerContextFragment,
-} from "@t3tools/shared/composerContextClipboard";
-import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
+} from "@orbicient/shared/composerContextClipboard";
+import { threadContextRecord } from "@orbicient/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 
 import { importPastedComposerText, readPastedComposerClipboard } from "./composerInlineTokenPaste";
@@ -16,7 +20,7 @@ const thread = {
 const clipboard = (data: Record<string, string>) =>
   readPastedComposerClipboard({ getData: (type) => data[type] ?? "" });
 const chip = (title: string) =>
-  `[${title}](t3-context://v1/thread/${threadContextRecord(thread, title).contextId})`;
+  `[${title}](orbicient-context://v1/thread/${threadContextRecord(thread, title).contextId})`;
 
 /** Imports every record it is offered, as the composer does for a thread its agent can read. */
 const importAll =

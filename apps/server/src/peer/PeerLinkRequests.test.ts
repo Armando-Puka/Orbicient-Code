@@ -16,7 +16,7 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -42,9 +42,9 @@ import { CodexProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/CodexA
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@orbicient/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
+import * as ProviderContinuationRequests from "@orbicient/provider-core/server/ProviderContinuationRequests";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProviderReplayHarness from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -201,7 +201,7 @@ const makeLaptopWith = (
       sql: Context.get(database, SqlClient.SqlClient),
       call: (args: Record<string, unknown>, callScope = scope) =>
         server
-          .callTool({ name: "t3_environment_link", arguments: args })
+          .callTool({ name: "orbicient_environment_link", arguments: args })
           .pipe(
             Effect.provideService(McpInvocationContext.McpInvocationContext, callScope),
             Effect.provideService(McpSchema.McpServerClient, mcpClient),
@@ -917,7 +917,7 @@ it.live("a later run that completes, started by another agent, stops the card as
       const card = yield* pendingCard(a);
       yield* endRun(a);
 
-      // Another thread's agent writes in (t3_thread_send) and the thread runs a turn to completion.
+      // Another thread's agent writes in (orbicient_thread_send) and the thread runs a turn to completion.
       const at = DateTime.add(card.startedAt!, { seconds: 1 });
       const laterRunId = RunId.make("run:laptop:2");
       const laterNode = NodeId.make("node:laptop:root:later");

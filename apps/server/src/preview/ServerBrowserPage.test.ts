@@ -1,4 +1,4 @@
-import { PreviewAutomationEvaluateInput } from "@t3tools/contracts";
+import { PreviewAutomationEvaluateInput } from "@orbicient/contracts";
 import * as Schema from "effect/Schema";
 import {
   chromium,
@@ -814,7 +814,7 @@ describe("server browser drag", () => {
       void settled.then(() => (finished = true));
       // Two macrotask turns: Node reports a rejection nobody observed after the first.
       for (let turn = 0; turn < 2; turn++) {
-        // oxlint-disable-next-line t3code/no-real-time-wait-in-tests -- Node emits unhandledRejection only between macrotasks; no promise can mark that point.
+        // oxlint-disable-next-line orbicient/no-real-time-wait-in-tests -- Node emits unhandledRejection only between macrotasks; no promise can mark that point.
         await new Promise((resolve) => setImmediate(resolve));
       }
       expect(finished).toBe(false);
@@ -1151,17 +1151,17 @@ describe("server browser recording encoder", () => {
         const canvas = document.createElement("canvas");
         canvas.width = 8;
         canvas.height = 8;
-        return __t3Recorder.frame(canvas.toDataURL("image/jpeg").split(",")[1], 8);
+        return __orbicientRecorder.frame(canvas.toDataURL("image/jpeg").split(",")[1], 8);
       })()`);
 
       const result = await page.evaluate(async () => {
         const MiB = 1024 * 1024;
-        const { stub, __t3Recorder } = globalThis as unknown as {
+        const { stub, __orbicientRecorder } = globalThis as unknown as {
           stub: { ondataavailable: (event: { data: { size: number } }) => void };
-          __t3Recorder: { stop: () => Promise<unknown> };
+          __orbicientRecorder: { stop: () => Promise<unknown> };
         };
         for (const size of [20 * MiB, 20 * MiB, 20 * MiB]) stub.ondataavailable({ data: { size } });
-        return __t3Recorder.stop();
+        return __orbicientRecorder.stop();
       });
 
       expect(result).toEqual({ mimeType: "video/webm", count: 2, bytes: 40 * 1024 * 1024 });

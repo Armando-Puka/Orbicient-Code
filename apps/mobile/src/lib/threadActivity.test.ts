@@ -13,8 +13,8 @@ import {
   type OrchestrationV2RunAttempt,
   type OrchestrationV2ProjectedTurnItem,
   type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
-import { summarizeToolGroup } from "@t3tools/client-runtime/work-log/presentation";
+} from "@orbicient/contracts";
+import { summarizeToolGroup } from "@orbicient/client-runtime/work-log/presentation";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -1119,7 +1119,7 @@ describe("buildThreadFeed", () => {
     const watchTool: OrchestrationV2TurnItem = {
       ...base("item-watch", "2026-06-20T00:00:03.000Z", 3),
       type: "dynamic_tool",
-      toolName: "mcp__t3-code__watch_pull_request",
+      toolName: "mcp__orbicient__watch_pull_request",
       input: { number: 25632 },
       output: { watching: true },
     };

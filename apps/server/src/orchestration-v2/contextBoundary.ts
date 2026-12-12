@@ -1,4 +1,4 @@
-import type { OrchestrationV2Run, OrchestrationV2ThreadProjection } from "@t3tools/contracts";
+import type { OrchestrationV2Run, OrchestrationV2ThreadProjection } from "@orbicient/contracts";
 
 import { cancelledBeforeStart } from "./RestartBackgroundNote.ts";
 

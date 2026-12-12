@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { ComposerContextId, EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { ComposerContextId, EnvironmentId, ThreadId } from "@orbicient/contracts";
 import {
   enrichedLinkVariantPattern,
   buildEnrichedModelReferences,
@@ -127,7 +127,7 @@ describe("Enriched link presentation", () => {
     for (const href of [
       "https://github.com/example/repo/pull/7",
       "https://example.com",
-      "t3-context://v1/thread/thread_1",
+      "orbicient-context://v1/thread/thread_1",
     ]) {
       expect(enrichedThreadLinkPresentation(href), href).toBeUndefined();
     }
@@ -162,13 +162,36 @@ describe("Enriched link presentation", () => {
         link: true,
       },
       {
-        href: "t3-context://v1/thread/thr1",
+        href: "orbicient-context://v1/thread/thr1",
         environmentId: there,
         threadId: "thread_c",
         link: false,
       },
     ]);
     expect(threadChipTargets(here, "No links here.")).toEqual([]);
+  });
+
+  it("finds orbicient:// thread links beside old t3-thread ones", () => {
+    const here = "env-here" as EnvironmentId;
+    expect(
+      threadChipTargets(
+        here,
+        "See [A](orbicient://threads/env-there/thread%3Aa) and [B](<t3-thread://v2/env-here/thread_b>).",
+      ),
+    ).toEqual([
+      {
+        href: "orbicient://threads/env-there/thread%3Aa",
+        environmentId: "env-there",
+        threadId: "thread:a",
+        link: true,
+      },
+      {
+        href: "t3-thread://v2/env-here/thread_b",
+        environmentId: here,
+        threadId: "thread_b",
+        link: true,
+      },
+    ]);
   });
 
   it("finds thread links with angle-bracketed destinations", () => {

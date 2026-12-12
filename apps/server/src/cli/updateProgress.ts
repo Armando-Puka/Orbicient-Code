@@ -1,4 +1,4 @@
-import type { PinnedRuntimeProgress } from "../cloud/pinnedRuntime.ts";
+import type { PinnedRuntimeProgress } from "../service/pinnedRuntime.ts";
 
 export function createUpdateProgress(
   output: Pick<NodeJS.WriteStream, "write" | "isTTY" | "columns"> = process.stderr,
@@ -39,7 +39,7 @@ export function createUpdateProgress(
         const labels = {
           download: "Downloading...",
           verify: "Verifying the download...",
-          extract: "Extracting T3 Code...",
+          extract: "Extracting Orbicient Code...",
           validate: "Checking the new executable...",
           cached: "Using the downloaded release...",
         };

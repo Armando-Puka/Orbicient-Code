@@ -364,6 +364,23 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
     }
   });
 
+  it("leaves the orbicient worktree prefix out of what a branch says", () => {
+    const nested = thread("Trim model lists", { branch: "orbicient/cleanup-payloads" });
+    expect(scoreThreadSearch("cleanup", nested, NOW)?.explain?.()).toEqual({
+      field: "branch",
+      label: "Branch",
+      text: "cleanup-payloads",
+      ranges: [{ start: 0, end: 7 }],
+    });
+    expect(scoreThreadSearch(foldSearchQuery("orbicient/cleanup"), nested, NOW)).not.toBeNull();
+    const flat = thread("Add search", { branch: "orbicient-abcd1234" });
+    expect(scoreThreadSearch("orbicient", flat, NOW)).toBeNull();
+    expect(scoreThreadSearch("abcd1234", flat, NOW)).not.toBeNull();
+    for (const query of ["orbicient-abcd", "connect orbicient-abcd1234"]) {
+      expect(scoreThreadSearch(query, { ...flat, projectTitle: "connect" }, NOW)).not.toBeNull();
+    }
+  });
+
   it("reads letters and numbers typed together, without forgiving typos in numbers", () => {
     const threads = [
       thread("Upgrade to pnpm 12"),

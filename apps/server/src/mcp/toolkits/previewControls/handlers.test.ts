@@ -7,8 +7,8 @@ import {
   ProjectId,
   ProviderInstanceId,
   ThreadId,
-} from "@t3tools/contracts";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+} from "@orbicient/contracts";
+import { resolveProjectSettings } from "@orbicient/shared/projectSettings";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
@@ -80,10 +80,10 @@ it.effect.each([
       ),
     );
     const listed = yield* toolkit
-      .handle("t3_preview_list", {})
+      .handle("orbicient_preview_list", {})
       .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(layerDependencies));
     const closed = yield* toolkit
-      .handle("t3_preview_close", { tabId: tab.tabId })
+      .handle("orbicient_preview_close", { tabId: tab.tabId })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(layerDependencies));
     if (projectAccess) {
       expect(listed.at(-1)?.result).toMatchObject({ sessions: [tab], nextCursor: null });

@@ -8,7 +8,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 
 import {
   makeAcpClientTerminals,
@@ -107,32 +107,32 @@ describe("AcpClientTerminals", () => {
           sessionId === "unknown"
             ? undefined
             : {
-                T3_ACP_MCP_AUTHORIZATION: sessionId === "session-a" ? "token-a" : "token-b",
-                T3CODE_THREAD_ID: sessionId,
+                ORBICIENT_ACP_MCP_AUTHORIZATION: sessionId === "session-a" ? "token-a" : "token-b",
+                ORBICIENT_THREAD_ID: sessionId,
               },
       });
       yield* Effect.addFinalizer(() => terminals.disposeAll);
-      inheritedEnvironment.T3_TEST_INHERITED = "refreshed";
+      inheritedEnvironment.ORBICIENT_TEST_INHERITED = "refreshed";
 
       for (const [sessionId, expected] of [
-        ["session-a", "token-a||session-a|refreshed|T3_TEST_OVERRIDE=request"],
-        ["session-b", "token-b||session-b|refreshed|T3_TEST_OVERRIDE=request"],
-        ["unknown", "|||refreshed|T3_TEST_OVERRIDE=inherited"],
+        ["session-a", "token-a||session-a|refreshed|ORBICIENT_TEST_OVERRIDE=request"],
+        ["session-b", "token-b||session-b|refreshed|ORBICIENT_TEST_OVERRIDE=request"],
+        ["unknown", "|||refreshed|ORBICIENT_TEST_OVERRIDE=inherited"],
       ] as const) {
         const created = yield* terminals.create({
           sessionId,
           command: process.execPath,
           args: [
             "-e",
-            "const env = process.env; process.stdout.write([env.T3_ACP_MCP_AUTHORIZATION ?? '', env.t3_Acp_Mcp_Endpoint ?? '', env.T3CODE_THREAD_ID ?? '', env.T3_TEST_INHERITED, ...Object.keys(env).filter((name) => name.toUpperCase() === 'T3_TEST_OVERRIDE').map((name) => name + '=' + env[name])].join('|'))",
+            "const env = process.env; process.stdout.write([env.ORBICIENT_ACP_MCP_AUTHORIZATION ?? '', env.orbicient_Acp_Mcp_Endpoint ?? '', env.ORBICIENT_THREAD_ID ?? '', env.ORBICIENT_TEST_INHERITED, ...Object.keys(env).filter((name) => name.toUpperCase() === 'ORBICIENT_TEST_OVERRIDE').map((name) => name + '=' + env[name])].join('|'))",
           ],
           ...(sessionId === "unknown"
             ? {}
             : {
                 env: [
-                  { name: "T3_TEST_OVERRIDE", value: "first" },
+                  { name: "ORBICIENT_TEST_OVERRIDE", value: "first" },
                   { name: "t3_Test_Override", value: "second" },
-                  { name: "T3_TEST_OVERRIDE", value: "request" },
+                  { name: "ORBICIENT_TEST_OVERRIDE", value: "request" },
                 ],
               }),
         });
@@ -143,13 +143,72 @@ describe("AcpClientTerminals", () => {
     }).pipe(
       Effect.provideService(HostProcess.Environment, {
         ...process.env,
-        T3_ACP_MCP_AUTHORIZATION: "launching-thread-token",
-        t3_Acp_Mcp_Endpoint: "launching-thread-endpoint",
-        T3CODE_THREAD_ID: "launching-thread",
-        T3_TEST_INHERITED: "kept",
-        T3_TEST_OVERRIDE: "inherited",
+        ORBICIENT_ACP_MCP_AUTHORIZATION: "launching-thread-token",
+        orbicient_Acp_Mcp_Endpoint: "launching-thread-endpoint",
+        ORBICIENT_THREAD_ID: "launching-thread",
+        ORBICIENT_TEST_INHERITED: "kept",
+        ORBICIENT_TEST_OVERRIDE: "inherited",
       }),
       // Exercise Windows' case-insensitive variable names on every OS.
+      Effect.provideService(HostProcess.Platform, "win32"),
+      Effect.provide(NodeServices.layer),
+    ),
+  );
+
+  it.live("strips T3 Code's MCP credentials and thread id inherited from a T3 Code shell", () =>
+    Effect.gen(function* () {
+      const terminals = yield* makeAcpClientTerminals({ defaultCwd: process.cwd() });
+      yield* Effect.addFinalizer(() => terminals.disposeAll);
+      const created = yield* terminals.create({
+        sessionId: "session",
+        command: process.execPath,
+        args: [
+          "-e",
+          "const env = process.env; process.stdout.write([env.T3_ACP_MCP_AUTHORIZATION ?? '', env.T3CODE_THREAD_ID ?? ''].join('|'))",
+        ],
+      });
+      yield* terminals.waitForExit({ sessionId: "session", terminalId: created.terminalId });
+      const output = yield* terminals.output({
+        sessionId: "session",
+        terminalId: created.terminalId,
+      });
+      expect(output.output).toBe("|");
+    }).pipe(
+      Effect.provideService(HostProcess.Environment, {
+        ...process.env,
+        T3_ACP_MCP_AUTHORIZATION: "t3-code-token",
+        T3CODE_THREAD_ID: "t3-code-thread",
+      }),
+      Effect.provide(NodeServices.layer),
+    ),
+  );
+
+  it.live("strips Orbicient's MCP credentials and thread id from terminal environments", () =>
+    Effect.gen(function* () {
+      const terminals = yield* makeAcpClientTerminals({ defaultCwd: process.cwd() });
+      yield* Effect.addFinalizer(() => terminals.disposeAll);
+      const created = yield* terminals.create({
+        sessionId: "session",
+        command: process.execPath,
+        args: [
+          "-e",
+          "const env = process.env; process.stdout.write([env.ORBICIENT_ACP_MCP_AUTHORIZATION ?? '', env.orbicient_Acp_Mcp_Endpoint ?? '', env.ORBICIENT_THREAD_ID ?? '', env.ORBICIENT_TEST_KEPT ?? ''].join('|'))",
+        ],
+      });
+      yield* terminals.waitForExit({ sessionId: "session", terminalId: created.terminalId });
+      const output = yield* terminals.output({
+        sessionId: "session",
+        terminalId: created.terminalId,
+      });
+      expect(output.output).toBe("|||kept");
+    }).pipe(
+      Effect.provideService(HostProcess.Environment, {
+        ...process.env,
+        ORBICIENT_ACP_MCP_AUTHORIZATION: "launching-thread-token",
+        orbicient_Acp_Mcp_Endpoint: "launching-thread-endpoint",
+        ORBICIENT_THREAD_ID: "launching-thread",
+        ORBICIENT_TEST_KEPT: "kept",
+      }),
       Effect.provideService(HostProcess.Platform, "win32"),
       Effect.provide(NodeServices.layer),
     ),
@@ -160,12 +219,12 @@ describe("AcpClientTerminals", () => {
       const terminals = yield* makeAcpClientTerminals({
         defaultCwd: process.cwd(),
         shellCommands: true,
-        environmentForSession: () => ({ T3_ACP_MCP_NODE: "mailbox-probe" }),
+        environmentForSession: () => ({ ORBICIENT_ACP_MCP_NODE: "mailbox-probe" }),
       });
       yield* Effect.addFinalizer(() => terminals.disposeAll);
       const terminal = yield* terminals.create({
         sessionId: "devin",
-        command: 'printf "%s\\n" "$T3_ACP_MCP_NODE" | tr a-z A-Z',
+        command: 'printf "%s\\n" "$ORBICIENT_ACP_MCP_NODE" | tr a-z A-Z',
       });
       const exit = yield* terminals.waitForExit({ sessionId: "devin", ...terminal });
       const output = yield* terminals.output({ sessionId: "devin", ...terminal });

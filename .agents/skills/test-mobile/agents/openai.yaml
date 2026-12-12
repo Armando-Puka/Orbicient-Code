@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test Orbicient Mobile"
+  short_description: "Test iOS and Android in Orbicient's Device panel"
+  default_prompt: "Use $test-mobile to verify the affected native mobile flow through Orbicient's Device panel and AgentDevice."

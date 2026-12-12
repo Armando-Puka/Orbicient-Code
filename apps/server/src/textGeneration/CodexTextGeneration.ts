@@ -12,31 +12,31 @@ import {
   DEFAULT_TEXT_GENERATION_REASONING_EFFORT,
   type ServerProvider,
   TextGenerationError,
-} from "@t3tools/contracts";
-import { resolveSpawnCommand } from "@t3tools/shared/shell";
-import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
+} from "@orbicient/contracts";
+import { resolveSpawnCommand } from "@orbicient/shared/shell";
+import { compareSemverVersions, parseSemver } from "@orbicient/shared/semver";
 
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+import { expandHomePath } from "@orbicient/provider-core/server/pathExpansion";
 import {
   codexExecLaunchArgs,
   codexMcpListLaunchArgs,
   resolveCodexLaunchArgs,
 } from "../provider/codexLaunchArgs.ts";
 import { codexAppServerEnvironment } from "../provider/CodexProvider.ts";
-import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
+import * as TextGenerationOperations from "@orbicient/provider-core/server/textGenerationOperations";
 import {
   normalizeCliError,
   toJsonSchemaObject,
-} from "@t3tools/provider-core/server/textGenerationUtils";
+} from "@orbicient/provider-core/server/textGenerationUtils";
 import {
   codexModelFamily,
   getModelSelectionStringOptionValue,
   readCustomModelEntries,
-} from "@t3tools/shared/model";
+} from "@orbicient/shared/model";
 import { getCodexServiceTierOptionValue } from "../codexModelOptions.ts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 
 const CODEX_TIMEOUT_MS = 180_000;
 const CODEX_MCP_LIST_TIMEOUT_MS = 10_000;
@@ -98,7 +98,7 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
   }),
   resolveRuntime?: Effect.Effect<
     import("../provider/CodexManagedRuntime.ts").CodexEffectiveRuntime,
-    import("@t3tools/contracts").ProviderSetupError,
+    import("@orbicient/contracts").ProviderSetupError,
     Scope.Scope
   >,
 ) {
@@ -134,7 +134,7 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
   ): Effect.Effect<string, TextGenerationError> =>
     fileSystem
       .makeTempFile({
-        prefix: `t3code-${prefix}-${process.pid}-`,
+        prefix: `orbicient-${prefix}-${process.pid}-`,
       })
       .pipe(
         Effect.tap((filePath) =>

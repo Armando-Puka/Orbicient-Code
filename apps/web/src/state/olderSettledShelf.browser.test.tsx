@@ -1,5 +1,5 @@
-import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { OlderSettledScope } from "@orbicient/client-runtime/state/threads";
+import { EnvironmentId, ProjectId } from "@orbicient/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 

@@ -12,7 +12,9 @@ import {
   TrimmedNonEmptyString,
 } from "./index.ts";
 import {
+  isWorkspaceMissingErrorCode,
   latestProviderTurnForAttempt,
+  WORKSPACE_MISSING_ERROR_CODE,
   OrchestrationV2CheckpointFileSummary,
   OrchestrationV2FileSearchResult,
   repositoryRewindCheckpoint,
@@ -48,6 +50,14 @@ const decodeOrchestrationV2ProviderCapabilities = Schema.decodeUnknownSync(
 );
 
 describe("orchestration V2 contracts", () => {
+  it("writes the workspace-missing code as Orbicient's and still reads the stored old one", () => {
+    expect(WORKSPACE_MISSING_ERROR_CODE).toBe("orbicient_workspace_missing");
+    expect(isWorkspaceMissingErrorCode("orbicient_workspace_missing")).toBe(true);
+    expect(isWorkspaceMissingErrorCode("t3_workspace_missing")).toBe(true);
+    expect(isWorkspaceMissingErrorCode("provider_failed")).toBe(false);
+    expect(isWorkspaceMissingErrorCode(null)).toBe(false);
+  });
+
   it("preserves trailing spaces in file search result paths on the wire", () => {
     const codec = Schema.toCodecJson(OrchestrationV2FileSearchResult);
     const result = { fileName: "docs/Release notes.md ", line: 3 };
@@ -716,14 +726,22 @@ describe("withMessageSenderNote", () => {
     senderThreadId: ThreadId.make("t"),
   } as const;
   it.each([
-    [thread, "Hi", '[T3 Code: the agent in T3 thread "t" sent this message, not the user.]\n\nHi'],
-    [thread, "", '[T3 Code: the agent in T3 thread "t" sent this message, not the user.]'],
+    [
+      thread,
+      "Hi",
+      '[Orbicient Code: the agent in Orbicient thread "t" sent this message, not the user.]\n\nHi',
+    ],
+    [
+      thread,
+      "",
+      '[Orbicient Code: the agent in Orbicient thread "t" sent this message, not the user.]',
+    ],
     [thread, " /git/review staged", " /git/review staged"],
     [thread, "$deploy ship it", "$deploy ship it"],
     [
       thread,
       "$25 left",
-      '[T3 Code: the agent in T3 thread "t" sent this message, not the user.]\n\n$25 left',
+      '[Orbicient Code: the agent in Orbicient thread "t" sent this message, not the user.]\n\n$25 left',
     ],
     [
       {
@@ -736,17 +754,17 @@ describe("withMessageSenderNote", () => {
         },
       },
       "Hi",
-      '[T3 Code: the agent in T3 thread "r" on linked environment "e" sent this message, not the user.]\n\nHi',
+      '[Orbicient Code: the agent in Orbicient thread "r" on linked environment "e" sent this message, not the user.]\n\nHi',
     ],
     [
       { createdBy: "user", creationSource: "web", scheduledTaskId: ScheduledTaskId.make("s") },
       "Hi",
-      '[T3 Code: scheduled task "s" sent this prompt, not the user typing in this chat.]\n\nHi',
+      '[Orbicient Code: scheduled task "s" sent this prompt, not the user typing in this chat.]\n\nHi',
     ],
     [
       { createdBy: "agent", creationSource: "mcp" },
       "Hi",
-      "[T3 Code: this message came through T3 Code's tools, not from the user typing in this chat.]\n\nHi",
+      "[Orbicient Code: this message came through Orbicient Code's tools, not from the user typing in this chat.]\n\nHi",
     ],
     [{ createdBy: "user", creationSource: "web" }, "Hi", "Hi"],
     [{ createdBy: "agent", creationSource: "server" }, "Hi", "Hi"],

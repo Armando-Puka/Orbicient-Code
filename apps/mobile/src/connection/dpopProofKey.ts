@@ -10,8 +10,8 @@ import { msg } from "gt-react-native";
 
 import { m } from "../i18n/messages";
 import * as SecureStore from "expo-secure-store";
-import { Dpop } from "@t3tools/client-runtime/authorization";
-import { DpopPublicJwk } from "@t3tools/shared/dpopCommon";
+import { Dpop } from "@orbicient/client-runtime/authorization";
+import { DpopPublicJwk } from "@orbicient/shared/dpopCommon";
 import * as Layer from "effect/Layer";
 
 export class DpopProofKeyError extends Schema.TaggedError<DpopProofKeyError>()(
@@ -78,7 +78,7 @@ export interface DpopProofKeyPair {
   readonly publicJwk: DpopPublicJwk;
 }
 
-const DPOP_PROOF_KEY_STORAGE_KEY = "t3code.cloud.dpop-proof-key";
+const DPOP_PROOF_KEY_STORAGE_KEY = "orbicient.cloud.dpop-proof-key";
 
 interface NativeDpopKeys {
   /** A 32-byte private scalar followed by its 65-byte uncompressed public point. */

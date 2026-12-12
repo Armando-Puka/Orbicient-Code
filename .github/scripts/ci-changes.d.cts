@@ -5,6 +5,8 @@ interface WorkspacePackage {
   readonly deps: ReadonlyArray<string>;
 }
 
+export const SERVER_PACKAGE: string;
+
 export function readWorkspace(): Array<WorkspacePackage>;
 
 export function decide(

@@ -3,15 +3,15 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import { runPromise, test, WEB } from "./t3.ts";
+import { runPromise, test, WEB } from "./orbicient.ts";
 
 test(
   "A review comment preserves line numbers across diff hunks",
   WEB,
-  async ({ t3, app, browser, screen }) => {
+  async ({ orbicient, app, browser, screen }) => {
     const contents = Array.from({ length: 28 }, (_, index) => `Line ${index + 1}\n`).join("");
-    const project = await t3.project("demo", { "notes.txt": contents });
-    const thread = await t3.thread({ project, title: "Review notes", messages: ["Start"] });
+    const project = await orbicient.project("demo", { "notes.txt": contents });
+    const thread = await orbicient.thread({ project, title: "Review notes", messages: ["Start"] });
     await runPromise(
       Effect.flatMap(FileSystem.FileSystem, (fs) =>
         fs.writeFileString(
@@ -21,7 +21,7 @@ test(
       ),
     );
 
-    await t3.open(thread);
+    await orbicient.open(thread);
     await screen.getByRole("button", "Toggle right panel").tap();
     await screen.getByText("Diff", { exact: true }).tap();
     await screen.getByRole("button", "Expand notes.txt").tap();

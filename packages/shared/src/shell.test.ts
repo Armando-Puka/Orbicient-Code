@@ -1,8 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off -- The synchronous shell probe runs real commands with isolated config files.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it as effectIt } from "@effect/vitest";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { DesktopHostTelemetryMessage } from "@t3tools/contracts";
+import * as HostProcess from "@orbicient/shared/HostProcess";
+import { DesktopHostTelemetryMessage } from "@orbicient/contracts";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -78,7 +78,7 @@ describe("buildEnvironmentCaptureCommand", () => {
     vi.stubEnv("PATH", "/opt/a\\b'c\\");
     try {
       expect(buildEnvironmentCaptureCommand("/usr/bin/fish", ["PATH"])).toContain(
-        " t3 '/opt/a\\\\b\\'c\\\\'); ",
+        " orbicient '/opt/a\\\\b\\'c\\\\'); ",
       );
     } finally {
       vi.unstubAllEnvs();
@@ -88,10 +88,10 @@ describe("buildEnvironmentCaptureCommand", () => {
 
 describe("readEnvironmentFromLoginShell", () => {
   // Opt in with an explicit binary, like the provider live probes; CI need not install Nu.
-  it.runIf(process.env.T3_TEST_NU_PATH !== undefined)(
+  it.runIf(process.env.ORBICIENT_TEST_NU_PATH !== undefined)(
     "captures Nushell PATH and multiline values without external tools",
     () => {
-      const shell = process.env.T3_TEST_NU_PATH!;
+      const shell = process.env.ORBICIENT_TEST_NU_PATH!;
       const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-nu-env-"));
       try {
         const toolPath = NodePath.join(home, "nu tools", "bin");
@@ -205,7 +205,7 @@ describe("readEnvironmentFromLoginShell", () => {
   it.runIf(NodeFS.existsSync("/bin/bash"))(
     "keeps PATH entries that contain the capture end marker",
     () => {
-      const path = "/opt/__T3CODE_ENV_PATH_END__/bin:/usr/bin:/bin";
+      const path = "/opt/__ORBICIENT_ENV_PATH_END__/bin:/usr/bin:/bin";
       expect(
         readEnvironmentFromLoginShell("/bin/bash", ["PATH"], (file, [, command = ""], options) =>
           NodeChildProcess.execFileSync(file, ["--noprofile", "--norc", "-c", command], {
@@ -219,14 +219,14 @@ describe("readEnvironmentFromLoginShell", () => {
 
   it("reads CRLF-framed values that contain the capture end marker", () => {
     const output = [
-      "__T3CODE_ENV_PATH_START__",
-      "/opt/__T3CODE_ENV_PATH_END__/bin:/usr/bin",
-      "__T3CODE_ENV_PATH_END__",
+      "__ORBICIENT_ENV_PATH_START__",
+      "/opt/__ORBICIENT_ENV_PATH_END__/bin:/usr/bin",
+      "__ORBICIENT_ENV_PATH_END__",
       "",
     ].join("\r\n");
 
     expect(readEnvironmentFromLoginShell("/bin/zsh", ["PATH"], () => output)).toEqual({
-      PATH: "/opt/__T3CODE_ENV_PATH_END__/bin:/usr/bin",
+      PATH: "/opt/__ORBICIENT_ENV_PATH_END__/bin:/usr/bin",
     });
   });
 
@@ -239,12 +239,12 @@ describe("readEnvironmentFromLoginShell", () => {
       ) => string
     >(() =>
       [
-        "__T3CODE_ENV_PATH_START__",
+        "__ORBICIENT_ENV_PATH_START__",
         "/a:/b",
-        "__T3CODE_ENV_PATH_END__",
-        "__T3CODE_ENV_SSH_AUTH_SOCK_START__",
+        "__ORBICIENT_ENV_PATH_END__",
+        "__ORBICIENT_ENV_SSH_AUTH_SOCK_START__",
         "/tmp/secretive.sock",
-        "__T3CODE_ENV_SSH_AUTH_SOCK_END__",
+        "__ORBICIENT_ENV_SSH_AUTH_SOCK_END__",
       ].join("\n"),
     );
 
@@ -271,11 +271,11 @@ describe("readEnvironmentFromLoginShell", () => {
       ) => string
     >(() =>
       [
-        "__T3CODE_ENV_PATH_START__",
+        "__ORBICIENT_ENV_PATH_START__",
         "/a:/b",
-        "__T3CODE_ENV_PATH_END__",
-        "__T3CODE_ENV_SSH_AUTH_SOCK_START__",
-        "__T3CODE_ENV_SSH_AUTH_SOCK_END__",
+        "__ORBICIENT_ENV_PATH_END__",
+        "__ORBICIENT_ENV_SSH_AUTH_SOCK_START__",
+        "__ORBICIENT_ENV_SSH_AUTH_SOCK_END__",
       ].join("\n"),
     );
 
@@ -293,9 +293,9 @@ describe("readEnvironmentFromLoginShell", () => {
       ) => string
     >(() =>
       [
-        "__T3CODE_ENV_CUSTOM_VAR_START__",
+        "__ORBICIENT_ENV_CUSTOM_VAR_START__",
         "  first\nsecond  ",
-        "__T3CODE_ENV_CUSTOM_VAR_END__",
+        "__ORBICIENT_ENV_CUSTOM_VAR_END__",
       ].join("\n"),
     );
 
@@ -466,7 +466,7 @@ describe("readEnvironmentFromWindowsShell", () => {
         ) => string
       >(
         () =>
-          "__T3CODE_ENV_PATH_START__\nC:\\Users\\testuser\\AppData\\Roaming\\npm\n__T3CODE_ENV_PATH_END__\n",
+          "__ORBICIENT_ENV_PATH_START__\nC:\\Users\\testuser\\AppData\\Roaming\\npm\n__ORBICIENT_ENV_PATH_END__\n",
       );
 
       expect(
@@ -497,7 +497,7 @@ describe("readEnvironmentFromWindowsShell", () => {
         ) => string
       >(
         () =>
-          "__T3CODE_ENV_FNM_DIR_START__\r\nC:\\Users\\testuser\\AppData\\Roaming\\fnm\r\n__T3CODE_ENV_FNM_DIR_END__\r\n",
+          "__ORBICIENT_ENV_FNM_DIR_START__\r\nC:\\Users\\testuser\\AppData\\Roaming\\fnm\r\n__ORBICIENT_ENV_FNM_DIR_END__\r\n",
       );
 
       expect(
@@ -514,7 +514,7 @@ describe("readEnvironmentFromWindowsShell", () => {
     "reads a non-ASCII value from the real shell",
     () =>
       Effect.gen(function* () {
-        const name = "T3CODE_TEST_NON_ASCII_PATH";
+        const name = "ORBICIENT_TEST_NON_ASCII_PATH";
         const value = "C:\\Users\\Jürgen\\Grüße";
         vi.stubEnv(name, value);
         try {
@@ -533,7 +533,7 @@ describe("readEnvironmentFromWindowsShell", () => {
           args: ReadonlyArray<string>,
           options: { encoding: "utf8"; timeout: number },
         ) => string
-      >(() => "__T3CODE_ENV_PATH_START__\nC:\\Tools\n__T3CODE_ENV_PATH_END__\n");
+      >(() => "__ORBICIENT_ENV_PATH_START__\nC:\\Tools\n__ORBICIENT_ENV_PATH_END__\n");
 
       expect(
         yield* readEnvironmentFromWindowsShell(["PATH"], { loadProfile: true }, (...args) =>
@@ -563,7 +563,7 @@ describe("readEnvironmentFromWindowsShell", () => {
         if (file === "pwsh.exe") {
           throw new Error("spawn pwsh.exe ENOENT");
         }
-        return "__T3CODE_ENV_PATH_START__\nC:\\Tools\n__T3CODE_ENV_PATH_END__\n";
+        return "__ORBICIENT_ENV_PATH_START__\nC:\\Tools\n__ORBICIENT_ENV_PATH_END__\n";
       });
 
       expect(

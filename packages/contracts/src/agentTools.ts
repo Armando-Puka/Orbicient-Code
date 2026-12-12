@@ -10,10 +10,10 @@ import {
 import { ProviderInstanceId } from "./providerInstance.ts";
 
 /**
- * MCP servers and skill switches that T3 applies to every provider session.
+ * MCP servers and skill switches that Orbicient applies to every provider session.
  *
- * A server here is injected into each session next to the built-in `t3-code`
- * server; T3 never writes a provider's own config files. Servers a provider
+ * A server here is injected into each session next to the built-in `orbicient`
+ * server; Orbicient never writes a provider's own config files. Servers a provider
  * already loads from its own config keep working untouched.
  */
 
@@ -24,11 +24,17 @@ import { ProviderInstanceId } from "./providerInstance.ts";
  */
 const MCP_SERVER_NAME_PATTERN = /^[a-z][a-z0-9_-]*$/;
 const MCP_SERVER_NAME_MAX_CHARS = 48;
-/** T3's own server, which every session already gets. */
-const T3_MCP_SERVER_NAME = "t3-code";
-/** Reserved for T3's own servers: Codex also gets a direct-only `t3-code-direct`. */
+/** Orbicient's own server, which every session already gets. */
+const ORBICIENT_MCP_SERVER_NAME = "orbicient";
+/**
+ * Reserved for the app's own servers: Codex also gets a direct-only `<server>-direct`, which some
+ * providers spell with `_`. The t3 names stay reserved because history labels their tools as ours.
+ */
 const RESERVED_MCP_SERVER_NAMES: ReadonlySet<string> = new Set([
-  T3_MCP_SERVER_NAME,
+  ORBICIENT_MCP_SERVER_NAME,
+  "orbicient-direct",
+  "orbicient_direct",
+  "t3-code",
   "t3-code-direct",
 ]);
 
@@ -36,7 +42,7 @@ export const McpServerName = TrimmedNonEmptyString.check(
   Schema.isMaxLength(MCP_SERVER_NAME_MAX_CHARS),
   Schema.isPattern(MCP_SERVER_NAME_PATTERN),
   Schema.makeFilter((name: string) =>
-    RESERVED_MCP_SERVER_NAMES.has(name) ? `"${name}" is reserved for T3 Code.` : true,
+    RESERVED_MCP_SERVER_NAMES.has(name) ? `"${name}" is reserved for Orbicient Code.` : true,
   ),
 );
 export type McpServerName = typeof McpServerName.Type;

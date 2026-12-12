@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./t3.ts";
+import { runPromise, test, WEB } from "./orbicient.ts";
 
 const SOCKET = `t3-scenario-divider-${process.pid}`;
 
@@ -23,9 +23,9 @@ const paneWidths = async () =>
 test(
   "Dragging a tmux pane divider in the web terminal resizes the panes",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo");
-    const thread = await t3.thread({ project, title: "Panes", messages: ["hello"] });
+  async ({ orbicient, app, browser, screen }) => {
+    const project = await orbicient.project("demo");
+    const thread = await orbicient.thread({ project, title: "Panes", messages: ["hello"] });
     const read = (file: string) =>
       runPromise(
         Effect.gen(function* () {
@@ -33,7 +33,7 @@ test(
           return yield* fs.readFileString(`${project}/${file}`);
         }).pipe(Effect.orElseSucceed(() => "")),
       );
-    await t3.open(thread);
+    await orbicient.open(thread);
 
     await screen.getByRole("button", "Toggle terminal drawer").tap();
     const terminal = screen.getByLabel("Terminal input");

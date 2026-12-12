@@ -1,15 +1,15 @@
-import { writeFakeCli } from "@t3tools/provider-testing/fakeCli";
+import { writeFakeCli } from "@orbicient/provider-testing/fakeCli";
 import { expect } from "e2e";
 
-import { T3_HOME } from "../e2e.config.ts";
+import { ORBICIENT_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./t3.ts";
+import { runPromise, test, WEB } from "./orbicient.ts";
 
 test(
   "Refreshing a merge request worktree leaves a branch switched during the refresh alone",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo", {
+  async ({ orbicient, app, browser, screen }) => {
+    const project = await orbicient.project("demo", {
       "t3.json": JSON.stringify({ defaultThreadEnvMode: "local" }),
     });
     const checkoutPath = `${project}-existing-worktree`;
@@ -73,7 +73,7 @@ test(
       target_branch: "main",
     };
     writeFakeCli({
-      directory: `${T3_HOME}/bin`,
+      directory: `${ORBICIENT_HOME}/bin`,
       name: "glab",
       source: `
         const [command, subcommand] = process.argv.slice(2);
@@ -81,7 +81,7 @@ test(
           ? JSON.stringify(${JSON.stringify(mergeRequest)}) : "[]");
       `,
     });
-    await t3.open("/");
+    await orbicient.open("/");
     await browser
       .locator('[data-slot="combobox-trigger"][aria-label^="Branch:"]:visible')
       .first()

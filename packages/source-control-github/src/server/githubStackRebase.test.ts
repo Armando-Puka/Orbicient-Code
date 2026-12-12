@@ -5,8 +5,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
-import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
+import * as SourceControlHost from "@orbicient/source-control-core/server/SourceControlHost";
+import * as TestSourceControlHost from "@orbicient/source-control-testing/TestSourceControlHost";
 
 import * as GitHubAppAccess from "./GitHubAppAccess.ts";
 import { cascadeRebaseStack } from "./githubStackRebase.ts";
@@ -88,6 +88,24 @@ it.layer(layer)("cascadeRebaseStack", (it) => {
       expect(yield* repo.git("rev-parse", `${top}~1`)).toBe(bottom);
       expect(yield* repo.git("log", "--format=%s", `${bottom}..${top}`)).toBe(
         "B: document the answer",
+      );
+    }),
+  );
+
+  it.effect("commits the rebased layers as Orbicient Code", () =>
+    Effect.gen(function* () {
+      const repo = yield* setup;
+      yield* cascadeRebaseStack({
+        host: "github.com",
+        repository: "acme/web",
+        base: "main",
+        layers: repo.layers,
+        remote: repo.remote,
+      });
+
+      const top = yield* repo.head("feat/answer-doc");
+      expect(yield* repo.git("log", "--format=%cn <%ce>", "-1", top)).toBe(
+        "Orbicient Code <noreply@orbicient.invalid>",
       );
     }),
   );

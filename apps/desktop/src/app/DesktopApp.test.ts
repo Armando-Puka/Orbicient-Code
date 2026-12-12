@@ -9,7 +9,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as HttpClient from "effect/http/HttpClient";
 import { ChildProcessSpawner } from "effect/process";
-import * as NetService from "@t3tools/shared/Net";
+import * as NetService from "@orbicient/shared/Net";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
@@ -198,7 +198,7 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
         Layer.mergeAll(
           Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {}),
           Layer.mock(DesktopBackendConfiguration.DesktopBackendConfiguration, {}),
-          Layer.mock(DesktopCliCommand.DesktopCliCommand, {}),
+          Layer.mock(DesktopCliCommand.DesktopCliCommand, { migrateLegacyLinks: Effect.void }),
           Layer.mock(DesktopClientSettings.DesktopClientSettings, {}),
           Layer.mock(DesktopConnectionCatalogStore.DesktopConnectionCatalogStore, {}),
           Layer.mock(DesktopIpc.DesktopIpc, {}),
@@ -342,7 +342,7 @@ it.effect(
         DesktopCliShim.renderCliShim({
           target: { kind: "appimage", appImage: removedAppImage, executableName: "t3code" },
           shimPath: launcher,
-          t3Home: baseDir,
+          orbicientHome: baseDir,
         }),
       );
       yield* fs.writeFileString(updatedAppImage, "", { mode: 0o755 });
@@ -355,6 +355,7 @@ it.effect(
         environment: {
           path,
           baseDir,
+          homeDirectory: path.join(baseDir, "home"),
           serverRoot: path.join(baseDir, "resources", "app.asar"),
           appImagePath: Option.some(updatedAppImage),
         },

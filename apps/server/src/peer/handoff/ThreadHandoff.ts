@@ -14,7 +14,7 @@ import {
   type ThreadHandoffProjectChoice,
   type ThreadId,
   TurnItemId,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -104,7 +104,7 @@ export class ThreadHandoff extends Context.Service<
     /** Settles one thread's move now: what the follower does when its turn ends. */
     readonly settle: (threadId: ThreadId) => Effect.Effect<void>;
   }
->()("t3/peer/handoff/ThreadHandoff") {}
+>()("orbicient/peer/handoff/ThreadHandoff") {}
 
 /** A failure the other environment reported, carried as the move's own. */
 const STILL_FENCED =
@@ -225,7 +225,10 @@ const make = Effect.gen(function* () {
         >;
         readonly nextCursor: number | null;
       } = yield* forwarding
-        .call(scope, ProjectToolkit.tools.t3_project_list, environmentId, { limit: 100, cursor })
+        .call(scope, ProjectToolkit.tools.orbicient_project_list, environmentId, {
+          limit: 100,
+          cursor,
+        })
         .pipe(Effect.mapError(fromRemote));
       for (const { id, title, workspaceRoot, repositoryIdentity } of page.projects) {
         if (repositoryIdentity?.canonicalKey === key) {
@@ -306,7 +309,7 @@ const make = Effect.gen(function* () {
     packed: HandoffGit.HandoffPackage,
   ) {
     const prepared = yield* forwarding
-      .call(scope, AttachmentToolkit.tools.t3_attachment_prepare_upload, environmentId, {
+      .call(scope, AttachmentToolkit.tools.orbicient_attachment_prepare_upload, environmentId, {
         upload: {
           type: "file",
           name: `${packed.snapshot.slice(0, 12)}.bundle`,
@@ -384,15 +387,17 @@ const make = Effect.gen(function* () {
         Effect.orElseSucceed(() => undefined),
       );
       const cwd = thread.worktreePath ?? project?.workspaceRoot;
-      const tempDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-handoff-" }).pipe(
-        Effect.mapError(
-          () =>
-            new ThreadHandoffError({
-              reason: "failed",
-              message: "No temp space for the move.",
-            }),
-        ),
-      );
+      const tempDir = yield* fileSystem
+        .makeTempDirectoryScoped({ prefix: "orbicient-handoff-" })
+        .pipe(
+          Effect.mapError(
+            () =>
+              new ThreadHandoffError({
+                reason: "failed",
+                message: "No temp space for the move.",
+              }),
+          ),
+        );
       const packed =
         cwd === undefined
           ? undefined
@@ -409,7 +414,7 @@ const make = Effect.gen(function* () {
         packed === undefined ? undefined : yield* upload(scope, handoff.environmentId, packed);
       const importThere = forwarding.call(
         scope,
-        ProjectToolkit.tools.t3_thread_import,
+        ProjectToolkit.tools.orbicient_thread_import,
         handoff.environmentId,
         {
           source: {
@@ -636,7 +641,7 @@ const make = Effect.gen(function* () {
       if (scope.thread === undefined) {
         return yield* new ThreadHandoffError({
           reason: "refused",
-          message: "Only an agent running in a T3 thread can ask to move it.",
+          message: "Only an agent running in an Orbicient thread can ask to move it.",
         });
       }
       const threadId = scope.thread.threadId;

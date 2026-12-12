@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@t3tools/contracts";
+import { SourceControlProviderKind } from "@orbicient/contracts";
 import type {
   EnvironmentId,
   ProjectId,
@@ -6,7 +6,7 @@ import type {
   PullRequestListEntry,
   PullRequestSummary,
   ThreadPullRequestSnapshot,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -502,7 +502,7 @@ describe("remembered pull request list controls", () => {
   // regression: #9188 corrupt stored list controls broke the page
   it("falls back to the default controls when storage is corrupt", () => {
     const storage = makeStorage();
-    storage.setItem("t3.pullRequests.preferences", "{not json");
+    storage.setItem("orbicient.pullRequests.preferences", "{not json");
     expect(readPullRequestListPreferences(storage)).toEqual({ involvement: "all", state: "open" });
   });
 

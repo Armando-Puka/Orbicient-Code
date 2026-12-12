@@ -12,7 +12,7 @@ import {
   ProjectId,
   ProviderInstanceId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Fiber from "effect/Fiber";
@@ -321,7 +321,7 @@ const makeLaptop = (
                 call: (scope, tool, environmentId, input) =>
                   peer.call(scope, tool, environmentId, input).pipe(
                     Effect.tap(() =>
-                      tool.name === "t3_thread_import"
+                      tool.name === "orbicient_thread_import"
                         ? Ref.getAndUpdate(lostImportReplies, (count) =>
                             Math.max(0, count - 1),
                           ).pipe(

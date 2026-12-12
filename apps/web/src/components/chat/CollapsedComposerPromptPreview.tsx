@@ -1,8 +1,8 @@
-import { isProviderSkillUserInvocable } from "@t3tools/client-runtime/providerSkills";
-import type { ServerProviderSkill } from "@t3tools/contracts";
-import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
-import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
-import { fileDisplayName } from "@t3tools/shared/path";
+import { isProviderSkillUserInvocable } from "@orbicient/client-runtime/providerSkills";
+import type { ServerProviderSkill } from "@orbicient/contracts";
+import { assistantCitationLabel } from "@orbicient/shared/assistantCitations";
+import { formatProviderSkillDisplayName } from "@orbicient/shared/inlineSkills";
+import { fileDisplayName } from "@orbicient/shared/path";
 import {
   CircleDashedIcon,
   ImageIcon,

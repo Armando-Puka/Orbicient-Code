@@ -16,8 +16,8 @@ import {
   type AntigravitySettings,
   type ProviderInstallState,
   type ServerProvider,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@orbicient/contracts";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -41,16 +41,16 @@ import {
   ANTIGRAVITY_AUTH_STDOUT_PREFIX,
   resolveAntigravityInstanceDirectories,
 } from "../antigravityAuthSupport.ts";
-import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as ProviderEventLoggers from "@orbicient/provider-core/server/ProviderEventLoggers";
+import * as McpProviderSessions from "@orbicient/provider-core/server/McpProviderSessions";
 import * as ModelManifest from "../ModelManifest.ts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import { knownProviderFailureMessage } from "@t3tools/provider-core/server/failure";
+import * as IdAllocator from "@orbicient/provider-core/server/IdAllocator";
+import * as ProviderAdapter from "@orbicient/provider-core/server/ProviderAdapter";
+import { knownProviderFailureMessage } from "@orbicient/provider-core/server/failure";
 import { resolveProviderCompatibility } from "../providerCompatibility.ts";
 import { writeProviderStatusCache } from "../providerStatusCache.ts";
 import { AntigravityDriver } from "./AntigravityDriver.ts";
-import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import * as ProviderHost from "@orbicient/provider-core/server/ProviderHost";
 import * as ProviderHostLive from "../ProviderHostLive.ts";
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 
@@ -98,7 +98,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   options: {
     readonly config?: Partial<AntigravitySettings>;
     readonly enabled?: boolean;
-    /** Extra instance variables, such as ones a parent T3 turn already exported. */
+    /** Extra instance variables, such as ones a parent Orbicient turn already exported. */
     readonly environment?: ReadonlyArray<{ readonly name: string; readonly value: string }>;
     /** Provider status saved by an earlier server run. */
     readonly statusCache?: (instanceId: ProviderInstanceId) => ServerProvider;
@@ -106,6 +106,8 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     readonly installState?: ProviderInstallState;
     /** The states an install started by `start` passes through, the first one included. */
     readonly installSteps?: ReadonlyArray<ProviderInstallState>;
+    /** Permission modes an earlier server run saved in the profile, by file name. */
+    readonly savedRuntimeModes?: { readonly fileName: string; readonly contents: string };
   } = {},
 ) {
   const fs = yield* FileSystem.FileSystem;
@@ -150,12 +152,12 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
         ...(options.newSessionErrorData === undefined
           ? []
           : [
-              `export T3_ACP_NEW_SESSION_ERROR_DATA=${shellQuote(JSON.stringify(options.newSessionErrorData))}`,
+              `export ORBICIENT_ACP_NEW_SESSION_ERROR_DATA=${shellQuote(JSON.stringify(options.newSessionErrorData))}`,
             ]),
         ...(options.initialMode === undefined
           ? []
-          : [`export T3_ACP_INITIAL_MODE=${shellQuote(options.initialMode)}`]),
-        `export T3_ACP_AGENT_VERSION=${shellQuote(options.agentVersion ?? "1.5.12")}`,
+          : [`export ORBICIENT_ACP_INITIAL_MODE=${shellQuote(options.initialMode)}`]),
+        `export ORBICIENT_ACP_AGENT_VERSION=${shellQuote(options.agentVersion ?? "1.5.12")}`,
         `exec ${shellQuote(nodePath)} ${shellQuote(mockAgentPath)} "$@"`,
         "",
       ].join("\n"),
@@ -279,6 +281,13 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
       return handle;
     }),
   );
+  if (options.savedRuntimeModes) {
+    yield* fs.makeDirectory(profileDirectory, { recursive: true });
+    yield* fs.writeFileString(
+      path.join(profileDirectory, options.savedRuntimeModes.fileName),
+      options.savedRuntimeModes.contents,
+    );
+  }
   if (options.statusCache) {
     yield* writeProviderStatusCache({
       filePath: path.join(config.providerStatusCacheDir, `${instanceId}.json`),
@@ -292,8 +301,8 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     config: { ...AntigravityDriver.defaultConfig(), ...options.config },
     environment: [
       { name: "PATH", value: instancePath },
-      { name: "T3_ACP_ANTIGRAVITY", value: "1" },
-      { name: "T3_ACP_REQUEST_LOG_PATH", value: requestLog },
+      { name: "ORBICIENT_ACP_ANTIGRAVITY", value: "1" },
+      { name: "ORBICIENT_ACP_REQUEST_LOG_PATH", value: requestLog },
       { name: "GEMINI_API_KEY", value: "must-not-be-used" },
       { name: "google_api_key", value: "must-not-be-used" },
       { name: "GOOGLE_APPLICATION_CREDENTIALS", value: "/must-not-be-used.json" },
@@ -372,6 +381,23 @@ const layerTest = ProviderHostLive.layer.pipe(
 );
 
 it.layer(layerTest)("AntigravityDriver", (it) => {
+  it.effect("offers the permission modes saved under its file name or an older build's", () =>
+    Effect.gen(function* () {
+      const withAuto = ["approval-required", "auto-accept-edits", "auto", "full-access"];
+      for (const fileName of ["orbicient-runtime-modes.json", "t3-runtime-modes.json"]) {
+        const h = yield* makeHarness({
+          savedRuntimeModes: {
+            fileName,
+            contents: JSON.stringify({ authMethod: "oauth-personal", modes: withAuto }),
+          },
+        });
+        expect(yield* h.instance.snapshot.getSnapshot).toMatchObject({
+          supportedRuntimeModes: withAuto,
+        });
+      }
+    }),
+  );
+
   it.effect("starts a PATH agy from the version and commands in the saved provider status", () =>
     Effect.gen(function* () {
       const saved = (instanceId: ProviderInstanceId, type = "oauth-personal") =>
@@ -535,7 +561,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           },
         ]);
 
-        // The agy CLI rejects `yolo` and `auto_edit`; it stays in `default` and T3 answers its requests.
+        // The agy CLI rejects `yolo` and `auto_edit`; it stays in `default` and Orbicient answers its requests.
         h.controls.selected = yield* h.makeExecutable("runtime cli", { initialMode: "auto_edit" });
         for (const runtimeMode of ["full-access", "auto-accept-edits"] as const) {
           const requestsBefore = (yield* h.readRequests).length;
@@ -578,16 +604,16 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
   );
 
   it.effect.skipIf(windowsHost)(
-    "gives a thread session its own T3 thread and MCP fallback environment",
+    "gives a thread session its own Orbicient thread and MCP fallback environment",
     () =>
       Effect.gen(function* () {
         const h = yield* makeHarness({
           environment: [
-            { name: "T3CODE_THREAD_ID", value: "thread-antigravity-ambient" },
-            { name: "T3_ACP_MCP_ENDPOINT", value: "http://127.0.0.1:9/ambient" },
-            { name: "T3_ACP_MCP_AUTHORIZATION", value: "Bearer ambient-token" },
-            { name: "T3_ACP_MCP_NODE", value: "/ambient/node" },
-            { name: "T3_ACP_MCP_ENTRYPOINT", value: "/ambient/entrypoint.mjs" },
+            { name: "ORBICIENT_THREAD_ID", value: "thread-antigravity-ambient" },
+            { name: "ORBICIENT_ACP_MCP_ENDPOINT", value: "http://127.0.0.1:9/ambient" },
+            { name: "ORBICIENT_ACP_MCP_AUTHORIZATION", value: "Bearer ambient-token" },
+            { name: "ORBICIENT_ACP_MCP_NODE", value: "/ambient/node" },
+            { name: "ORBICIENT_ACP_MCP_ENTRYPOINT", value: "/ambient/entrypoint.mjs" },
           ],
         });
         yield* h.refresh();
@@ -632,28 +658,28 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         );
         expect(agentLaunches).toHaveLength(2);
         expect(agentLaunches[1]?.environment).toMatchObject({
-          T3CODE_THREAD_ID: threadId,
-          T3_ACP_MCP_ENDPOINT: endpoint,
-          T3_ACP_MCP_AUTHORIZATION: "Bearer antigravity-thread-token",
-          T3_ACP_MCP_NODE: process.execPath,
-          T3_ACP_MCP_ENTRYPOINT: entrypoint,
+          ORBICIENT_THREAD_ID: threadId,
+          ORBICIENT_ACP_MCP_ENDPOINT: endpoint,
+          ORBICIENT_ACP_MCP_AUTHORIZATION: "Bearer antigravity-thread-token",
+          ORBICIENT_ACP_MCP_NODE: process.execPath,
+          ORBICIENT_ACP_MCP_ENTRYPOINT: entrypoint,
         });
         // Model refresh and sign-in launches are not part of a thread.
         expect(agentLaunches[0]?.environment).toMatchObject({
-          T3CODE_THREAD_ID: "thread-antigravity-ambient",
-          T3_ACP_MCP_ENDPOINT: "http://127.0.0.1:9/ambient",
-          T3_ACP_MCP_AUTHORIZATION: "Bearer ambient-token",
-          T3_ACP_MCP_NODE: "/ambient/node",
-          T3_ACP_MCP_ENTRYPOINT: "/ambient/entrypoint.mjs",
+          ORBICIENT_THREAD_ID: "thread-antigravity-ambient",
+          ORBICIENT_ACP_MCP_ENDPOINT: "http://127.0.0.1:9/ambient",
+          ORBICIENT_ACP_MCP_AUTHORIZATION: "Bearer ambient-token",
+          ORBICIENT_ACP_MCP_NODE: "/ambient/node",
+          ORBICIENT_ACP_MCP_ENTRYPOINT: "/ambient/entrypoint.mjs",
         });
         yield* h.assertClosed;
       }),
   );
 
   for (const [agentVersion, expected] of [
-    ["1.4.5", "does not work with this T3 Code release"],
+    ["1.4.5", "does not work with this Orbicient Code release"],
     // 1.5.0 offers Claude and GPT only to allowlisted editors such as Zed.
-    ["1.5.0", "only serves allowlisted editors, not T3 Code"],
+    ["1.5.0", "only serves allowlisted editors, not Orbicient Code"],
   ] as const) {
     it.effect.skipIf(windowsHost)(
       `refuses to open a session on a PATH executable at ${agentVersion}`,
@@ -979,8 +1005,8 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
       Effect.gen(function* () {
         const h = yield* makeHarness({
           environment: [
-            { name: "T3_ACP_ANTIGRAVITY_THOUGHT_LEVEL", value: "1" },
-            { name: "T3_ACP_RESUME_THOUGHT_LEVEL", value: "xhigh" },
+            { name: "ORBICIENT_ACP_ANTIGRAVITY_THOUGHT_LEVEL", value: "1" },
+            { name: "ORBICIENT_ACP_RESUME_THOUGHT_LEVEL", value: "xhigh" },
           ],
         });
         yield* h.refresh();

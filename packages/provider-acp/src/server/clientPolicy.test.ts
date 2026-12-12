@@ -10,6 +10,7 @@ import * as NodePath from "node:path";
 import {
   acpChangedPathsOfToolCall,
   acpClientExecuteDisposition,
+  acpClientPolicyDenialMessage,
   acpMcpToolApprovalElicitationDisposition,
   acpPermissionDisposition,
   makeAcpClientPolicyGrants,
@@ -282,7 +283,10 @@ describe("acpPermissionDisposition", () => {
       { locations: inside, rawInput: { path: " " } },
       { locations: inside, content: [{ type: "diff", newText: "" }] },
       { locations: inside, content: [{ type: "diff", changes: {} }] },
-      { locations: inside, content: [{ type: "_t3_unknown", originalType: "_patch", raw: {} }] },
+      {
+        locations: inside,
+        content: [{ type: "_orbicient_unknown", originalType: "_patch", raw: {} }],
+      },
       { locations: inside, content: "diff" },
       { locations: { path: "src/a.ts" } },
       // A diff that carries a path beside its changes changes both.
@@ -622,5 +626,18 @@ describe("makeAcpClientPolicyGrants", () => {
     grants.recordApproval({ toolKind: "execute", scope: "turn", turnKey: "turn-2" });
     assert.isFalse(grants.allowsExecute("turn-1"));
     assert.isTrue(grants.allowsExecute("turn-2"));
+  });
+});
+
+describe("acpClientPolicyDenialMessage", () => {
+  it("tells the agent Orbicient's runtime policy asks first or refuses", () => {
+    assert.equal(
+      acpClientPolicyDenialMessage("terminal/create", "ask"),
+      "The active Orbicient runtime policy requires approval for terminal/create. Request permission with session/request_permission before retrying.",
+    );
+    assert.equal(
+      acpClientPolicyDenialMessage("terminal/create", "deny"),
+      "The active Orbicient runtime policy does not allow terminal/create.",
+    );
   });
 });

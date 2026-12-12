@@ -12,8 +12,8 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as EffectAcpErrors from "effect-acp/errors";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as NodeBuffer from "node:buffer";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { gitForWindowsBash, SpawnExecutableResolution } from "@t3tools/shared/shell";
+import * as HostProcess from "@orbicient/shared/HostProcess";
+import { gitForWindowsBash, SpawnExecutableResolution } from "@orbicient/shared/shell";
 
 const MAX_LIVE_TERMINALS = 16;
 const MAX_UNRELEASED_TERMINALS = 64;
@@ -249,9 +249,11 @@ export const makeAcpClientTerminals = Effect.fn("makeAcpClientTerminals")(functi
           // Thread credentials and identity must come from the requesting session.
           const inheritedEnvironment = Object.fromEntries(
             Object.entries(options.environment ?? (yield* HostProcess.Environment)).filter(
+              // The T3 names too: a server started from a T3 Code shell inherits T3 Code's.
               ([name]) =>
-                !name.toUpperCase().startsWith("T3_ACP_MCP_") &&
-                name.toUpperCase() !== "T3CODE_THREAD_ID",
+                !["ORBICIENT_ACP_MCP_", "T3_ACP_MCP_"].some((prefix) =>
+                  name.toUpperCase().startsWith(prefix),
+                ) && !["ORBICIENT_THREAD_ID", "T3CODE_THREAD_ID"].includes(name.toUpperCase()),
             ),
           );
           const sessionEnvironment = options.environmentForSession?.(request.sessionId);
@@ -295,7 +297,7 @@ export const makeAcpClientTerminals = Effect.fn("makeAcpClientTerminals")(functi
             ),
           );
 
-          const terminalId = `t3-term-${nextTerminalNumber}`;
+          const terminalId = `orbicient-term-${nextTerminalNumber}`;
           nextTerminalNumber += 1;
           const record: ManagedAcpTerminal = {
             terminalId,

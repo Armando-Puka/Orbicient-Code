@@ -16,10 +16,10 @@
   "ece7c59acc26a52f": "Resolving deltas",
   "72ff7998c0bc5796": "Checking out files",
   "f999afca00c8768e": "Stalled",
-  "1c0b60942485e277": [["organization"], " manages T3 Code updates."],
-  "3790963245580be2": [
+  "66e1646d5df88e84": [["organization"], " manages Orbicient Code updates."],
+  "e55b80f96e4784fd": [
     ["organization"],
-    " manages T3 Code updates. Only stable releases can be installed."
+    " manages Orbicient Code updates. Only stable releases can be installed."
   ],
   "78f24f0bffc911e5": [["organization"], " limits threads to Supervised."],
   "3d01047596ba4f86": [["organization"], " limits threads to Auto-accept edits."],
@@ -2478,25 +2478,25 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "This client requires a newer server. Update T3 Code on ",
+  "58efcc69da18b9c4": [
+    "This client requires a newer server. Update Orbicient Code on ",
     ["host"],
     " to connect."
   ],
   "061db4286660c980": "This device is offline",
-  "48914c27b7c236c1": [["host"], " runs an older T3 Code"],
+  "d8572851d26da209": [["host"], " runs an older Orbicient Code"],
   "1264a8595d7f54c0": "This device's clock is off",
   "0e7c41f9168ff3d4": "This device could not prepare the connection",
-  "51ae508ed80acee6": ["T3 Code on ", ["host"], " did not accept this device"],
-  "0bdc021cb93821d7": ["T3 Code on ", ["host"], " did not answer"],
-  "b3fb340aca1c3cf1": "Connect this device to the internet. T3 Code reconnects on its own.",
-  "2cdb53a074eaf3e2": ["Update T3 Code on ", ["host"], "."],
+  "34336122132fa6ed": ["Orbicient Code on ", ["host"], " did not accept this device"],
+  "c747f1b753e04ffa": ["Orbicient Code on ", ["host"], " did not answer"],
+  "822adca581eee63b": "Connect this device to the internet. Orbicient Code reconnects on its own.",
+  "b033796caa77c34d": ["Update Orbicient Code on ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Turn on automatic date and time on this device and on ",
     ["host"],
     ", then retry."
   ],
-  "66be29976146fa46": "Restart T3 Code on this device.",
+  "c47b8ba927d1126a": "Restart Orbicient Code on this device.",
   "a06bdd94d9a766d7": [
     "If it keeps failing, remove ",
     ["host"],
@@ -2509,10 +2509,10 @@
     ["host"],
     "."
   ],
-  "af6e26f55b8534f4": ["Make sure T3 Code is running on ", ["host"], "."],
+  "985d2b16462ff251": ["Make sure Orbicient Code is running on ", ["host"], "."],
   "908211dc25baaa25": "Retry. If it keeps failing, copy the diagnostics.",
   "d794ec1b0592d85a": "This device",
-  "77cf0dd437e97fc8": ["T3 Code on ", ["host"]],
+  "89352b8ef6abcd37": ["Orbicient Code on ", ["host"]],
   "19525502f7f9d83d": "Cause",
   "5097e97ca9105f0b": "Attempts",
   "5f9328ee267bd6f3": "Next retry",
@@ -2523,8 +2523,8 @@
   "1a0b465bc6ae14a6": [["host"], " did not answer on any saved route."],
   "f5ab5f07f6647836": ["Connection profile ", ["connectionId"], " is unavailable."],
   "1b71a62f4551088c": ["Connection credential ", ["connectionId"], " is unavailable."],
-  "14c3786a3f156c23": [
-    "This address now runs a different T3 Code install (",
+  "224421c863006bcd": [
+    "This address now runs a different Orbicient Code install (",
     ["actual"],
     ", not ",
     ["expected"],
@@ -2550,7 +2550,7 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code on ", ["host"], " was too busy to answer."],
+  "94d740175f19832e": ["Orbicient Code on ", ["host"], " was too busy to answer."],
   "8abbb805af80b2a5": "The pairing details are invalid.",
   "f0d1a3ad1f6a872f": [
     "That address reaches ",
@@ -2561,8 +2561,12 @@
   "78b74c9039fcde9a": "Only saved bearer environments can be edited.",
   "3aebd53b885b54da": "The saved bearer credential is unavailable.",
   "91944040850cf263": "Environment label cannot be empty.",
-  "b621c5f18bf15dbe": ["Update T3 Code on ", ["host"], " manually; it cannot update itself."],
-  "eb5348123c451d7e": [["host"], " did not come back on a compatible T3 Code version."],
+  "db0ed5cb65657ce2": [
+    "Update Orbicient Code on ",
+    ["host"],
+    " manually; it cannot update itself."
+  ],
+  "b78cfb11919d1ddb": [["host"], " did not come back on a compatible Orbicient Code version."],
   "967e098b5f1cd486": "Available",
   "7ca97056e5a14fad": "Offline",
   "e5178e2feb17b236": "Connecting...",
@@ -2709,7 +2713,7 @@
   "805d4132c9755233": "Versions have not been checked. Reconnect the host and check versions.",
   "ee8f10f9673d9aa2": "Update pending. Required tools will install automatically when next used. The host needs network access; an older install is not used as a fallback.",
   "97ecf466ac79272d": "Required tools are installed automatically when needed. Checking versions does not install or start anything.",
-  "6f99299bcc321604": "This environment's T3 server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
+  "74584e182c34b6b6": "This environment's Orbicient server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
   "eb6ece736b73c30b": "No DPoP signer is available to authorize the environment request.",
   "1cc3606699b32265": "Could not create the environment request authorization proof.",
   "80f2e896f90df81a": "The environment is not connected.",
@@ -2953,32 +2957,32 @@
   "94e485621988ab44": ["Path: ", ["path"]],
   "ff56417bdb195448": ["Environment: ", ["environment"]],
   "d4c2ae84e841347e": ["This removes ", ["count"], " grouped project entries."],
-  "883dcb0264d65bf1": "Those threads and any archived threads are deleted from T3 Code. Provider sessions are kept.",
-  "f8991a490732b907": "Any archived threads are deleted from T3 Code. Provider sessions are kept.",
+  "522cfc66bcace552": "Those threads and any archived threads are deleted from Orbicient Code. Provider sessions are kept.",
+  "42a66da28d1715fc": "Any archived threads are deleted from Orbicient Code. Provider sessions are kept.",
   "bebcd316dae945d9": "This removes only the project entries, not the files on disk.",
   "35dbd4fa0d95b57e": "Other entries in this grouped project are unaffected.",
   "0e54bead1984a4c7": "This action cannot be undone.",
-  "fc2ffe5f298d89fa": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen T3 Code.",
+  "160b1fb3bde72ddd": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen Orbicient Code.",
   "f35ed412353e4761": "The environment did not respond to the PR request.",
   "fbd8f6c6e68baa18": "The environment was removed.",
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
   "bc5b3e98befaf0e5": ["Environment ", ["environmentId"], " is offline."],
   "a73d2c3ed489108b": ["Environment ", ["environmentId"], " is blocked."],
   "c1600e511e771dce": ["Environment ", ["environmentId"], " is not connected."],
-  "90164b8a5bf68c9f": [
-    "Could not confirm that the server resumed on t3@",
+  "18f23ab973bda925": [
+    "Could not confirm that the server resumed on orbicient@",
     ["version"],
     ". Reconnect to check the update outcome."
   ],
-  "0c081aa150cccda2": [
-    "The t3@",
+  "74204262693a389e": [
+    "The orbicient@",
     ["version"],
     " update ended before the server accepted the restart."
   ],
   "a21dc78925a16ea3": "The desktop app resumed without installing the prepared update.",
-  "a39fc2719a7760d6": ["The t3@", ["version"], " update committed."],
-  "94a4108f41bb9fa7": ["The t3@", ["version"], " update rolled-back."],
-  "b0e78051d0f50f7d": ["The t3@", ["version"], " update failed."],
+  "407159c7e8c3a71e": ["The orbicient@", ["version"], " update committed."],
+  "259a2d7e56df42ea": ["The orbicient@", ["version"], " update rolled-back."],
+  "c806ce0f351fdb43": ["The orbicient@", ["version"], " update failed."],
   "271334d88b8554f9": "Server update failed.",
   "65a0c52354e19a48": [
     "This ",
@@ -3198,7 +3202,7 @@
   "86fd5e56fce46f08": "Configured hook",
   "983f531acc51c3c2": "Why am I being asked this?",
   "2f74dfe54d8347e3": "Full access skips approvals, but an ask rule in the agent's own settings matches this action, so it still asks. Remove or narrow that rule to stop these prompts.",
-  "ec72bcb7a2beb08b": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. T3 Code can't turn these off, so check the request and approve it if it's what you expect.",
+  "52b7ba397161acf6": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. Orbicient Code can't turn these off, so check the request and approve it if it's what you expect.",
   "1c7d050a23500052": [
     [
       "count",
@@ -3931,87 +3935,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "6c0904b4f4dd29dc": [
     [
       "status",
       "select",
       {
-        "completed": "Created T3 threads",
-        "declined": "Declined to create T3 threads",
-        "failed": "Failed to create T3 threads",
-        "inProgress": "Creating T3 threads",
-        "other": "Creating T3 threads",
-        "stopped": "Stopped creating T3 threads"
+        "completed": "Created Orbicient threads",
+        "declined": "Declined to create Orbicient threads",
+        "failed": "Failed to create Orbicient threads",
+        "inProgress": "Creating Orbicient threads",
+        "other": "Creating Orbicient threads",
+        "stopped": "Stopped creating Orbicient threads"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "ccd192afdfc4cf48": [
     [
       "status",
       "select",
       {
-        "completed": "Started a T3 thread",
-        "declined": "Declined to start a T3 thread",
-        "failed": "Failed to start a T3 thread",
-        "inProgress": "Starting a T3 thread",
-        "other": "Starting a T3 thread",
-        "stopped": "Stopped starting a T3 thread"
+        "completed": "Started an Orbicient thread",
+        "declined": "Declined to start an Orbicient thread",
+        "failed": "Failed to start an Orbicient thread",
+        "inProgress": "Starting an Orbicient thread",
+        "other": "Starting an Orbicient thread",
+        "stopped": "Stopped starting an Orbicient thread"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "a3880117e1162ee0": [
     [
       "status",
       "select",
       {
-        "completed": "Listed T3 threads",
-        "declined": "Declined to list T3 threads",
-        "failed": "Failed to list T3 threads",
-        "inProgress": "Listing T3 threads",
-        "other": "Listing T3 threads",
-        "stopped": "Stopped listing T3 threads"
+        "completed": "Listed Orbicient threads",
+        "declined": "Declined to list Orbicient threads",
+        "failed": "Failed to list Orbicient threads",
+        "inProgress": "Listing Orbicient threads",
+        "other": "Listing Orbicient threads",
+        "stopped": "Stopped listing Orbicient threads"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "bf7eb79357e0ce0b": [
     [
       "status",
       "select",
       {
-        "completed": "Read a T3 thread",
-        "declined": "Declined to read a T3 thread",
-        "failed": "Failed to read a T3 thread",
-        "inProgress": "Reading a T3 thread",
-        "other": "Reading a T3 thread",
-        "stopped": "Stopped reading a T3 thread"
+        "completed": "Read an Orbicient thread",
+        "declined": "Declined to read an Orbicient thread",
+        "failed": "Failed to read an Orbicient thread",
+        "inProgress": "Reading an Orbicient thread",
+        "other": "Reading an Orbicient thread",
+        "stopped": "Stopped reading an Orbicient thread"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "058335e7f7ae1e08": [
     [
       "status",
       "select",
       {
-        "completed": "Sent to a T3 thread",
-        "declined": "Declined to send to a T3 thread",
-        "failed": "Failed to send to a T3 thread",
-        "inProgress": "Sending to a T3 thread",
-        "other": "Sending to a T3 thread",
-        "stopped": "Stopped sending to a T3 thread"
+        "completed": "Sent to an Orbicient thread",
+        "declined": "Declined to send to an Orbicient thread",
+        "failed": "Failed to send to an Orbicient thread",
+        "inProgress": "Sending to an Orbicient thread",
+        "other": "Sending to an Orbicient thread",
+        "stopped": "Stopped sending to an Orbicient thread"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "3bff57234a86e0ff": [
     [
       "status",
       "select",
       {
-        "completed": "Waited for a T3 thread",
-        "declined": "Declined to wait for a T3 thread",
-        "failed": "Failed to wait for a T3 thread",
-        "inProgress": "Waiting for a T3 thread",
-        "other": "Waiting for a T3 thread",
-        "stopped": "Stopped waiting for a T3 thread"
+        "completed": "Waited for an Orbicient thread",
+        "declined": "Declined to wait for an Orbicient thread",
+        "failed": "Failed to wait for an Orbicient thread",
+        "inProgress": "Waiting for an Orbicient thread",
+        "other": "Waiting for an Orbicient thread",
+        "stopped": "Stopped waiting for an Orbicient thread"
       }
     ]
   ],
@@ -4043,17 +4047,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "aadb2b5ef03f9a8b": [
     [
       "status",
       "select",
       {
-        "completed": "Requested an interrupt of a T3 thread",
-        "declined": "Declined to interrupt a T3 thread",
-        "failed": "Failed to interrupt a T3 thread",
-        "inProgress": "Interrupting a T3 thread",
-        "other": "Interrupting a T3 thread",
-        "stopped": "Stopped interrupting a T3 thread"
+        "completed": "Requested an interrupt of an Orbicient thread",
+        "declined": "Declined to interrupt an Orbicient thread",
+        "failed": "Failed to interrupt an Orbicient thread",
+        "inProgress": "Interrupting an Orbicient thread",
+        "other": "Interrupting an Orbicient thread",
+        "stopped": "Stopped interrupting an Orbicient thread"
       }
     ]
   ],
@@ -4701,17 +4705,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "112f9c010d4caef1": [
     [
       "status",
       "select",
       {
-        "completed": "Updated T3 thread metadata",
-        "declined": "Declined to update T3 thread metadata",
-        "failed": "Failed to update T3 thread metadata",
-        "inProgress": "Updating T3 thread metadata",
-        "other": "Updating T3 thread metadata",
-        "stopped": "Stopped updating T3 thread metadata"
+        "completed": "Updated Orbicient thread metadata",
+        "declined": "Declined to update Orbicient thread metadata",
+        "failed": "Failed to update Orbicient thread metadata",
+        "inProgress": "Updating Orbicient thread metadata",
+        "other": "Updating Orbicient thread metadata",
+        "stopped": "Stopped updating Orbicient thread metadata"
       }
     ]
   ],
@@ -5101,19 +5105,19 @@
   "b6696b946a92478c": [["name"], " (setup, on settle)"],
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "88cabe9d3d76aa3c": [["name"], " (on settle)"],
-  "1d532ae8b2574e59": [
+  "a49a536515a60475": [
     "This prompt is longer than ",
     ["maxLength"],
-    " characters, so T3 Code did not open it."
+    " characters, so Orbicient Code did not open it."
   ],
-  "6c259b0d84925fb1": "This prompt had only hidden characters, so it may be malicious. T3 Code did not open it.",
-  "5ce2e1997e265e92": "This link names a pull request T3 Code cannot read.",
+  "489f9915d7de3961": "This prompt had only hidden characters, so it may be malicious. Orbicient Code did not open it.",
+  "ef5541e8765cfa32": "This link names a pull request Orbicient Code cannot read.",
   "7e2a2a42f64ae9aa": "This link has no prompt.",
-  "a1c2c8fb58478ef7": "This link names a repository T3 Code cannot read.",
-  "f6dd82054d2c8b75": [
+  "d139ee514ae16941": "This link names a repository Orbicient Code cannot read.",
+  "939a984d8d6b4c0d": [
     "After you stop, ",
     ["environment"],
-    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. T3 requests zero data retention; your OpenRouter account may allow safety retention."
+    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. Orbicient requests zero data retention; your OpenRouter account may allow safety retention."
   ],
   "3dddfb8a85fbfab9": [
     "After you stop, ",
@@ -5158,15 +5162,15 @@
   "40c8e225eed10ca7": "Update a scheduled task",
   "0e50139ae52e8574": "Delete a scheduled task",
   "426e688beafeafb5": "Ask for a secret",
-  "65c6ae1b8c479bd9": "Create T3 threads",
-  "0bf893cf81f4d690": "Start a T3 thread",
-  "991645bf3b64de7e": "List T3 threads",
-  "fd3ad10da61be23e": "Read a T3 thread",
-  "a4ec28193a956093": "Send to a T3 thread",
-  "aff5dac41c1f2c66": "Wait for a T3 thread",
+  "8f37dac570164e5f": "Create Orbicient threads",
+  "0fbf435584eabc83": "Start an Orbicient thread",
+  "33e69e1c96f2382e": "List Orbicient threads",
+  "ef4de674490ac0ff": "Read an Orbicient thread",
+  "abb1a98bce09ff30": "Send to an Orbicient thread",
+  "e3df4fe13fb5e86f": "Wait for an Orbicient thread",
   "6c0f36e93d8e8707": "Stop a workflow",
   "ad9eee7524568002": "Update background waits",
-  "19b48fcc52328f1a": "Interrupt a T3 thread",
+  "bae2fbe9743b025e": "Interrupt an Orbicient thread",
   "c2df5bdda884d8bc": "Hand off thread to a git worktree",
   "d27ed5407327d529": "Get thread worktree status",
   "fc504215ae399b8d": "Get preview browser status",
@@ -5213,7 +5217,7 @@
   "b8f026420851a65e": "Search thread content",
   "5f92fd5ae0997594": "Read thread transfers",
   "51dba0dc3fafe4af": "Organize a thread",
-  "aabc7679b1936396": "Update T3 thread metadata",
+  "d2e21d3b30da7c99": "Update Orbicient thread metadata",
   "bfe15d7f26aa7012": "List workspace branches",
   "509b376752a0aaac": "List preview tabs",
   "289a225a6b746ff3": "Close a preview tab",
@@ -5533,7 +5537,7 @@
   "6d29eb163aa86dc7": ["Expires in ", ["duration"]],
   "33097b99f6ffff3b": "The file is unavailable on this computer.",
   "5e082ee6394012c0": "Unable to drag file",
-  "e053282fe38fdc95": "Version mismatch. Try syncing the client and server to the same T3 Code version.",
+  "bbbf5c9eba02e187": "Version mismatch. Try syncing the client and server to the same Orbicient Code version.",
   "5a9071da109c45cb": "That theme file is not valid JSON.",
   "891e0ec4c7b45484": "VS Code theme",
   "a7bcc4ed3e4e3383": "That VS Code theme has no \"editor.background\" color, so there is nothing to build a palette from.",
@@ -5852,7 +5856,7 @@
   "a3bf0c85c10be78d": "Side chats cannot start side chats.",
   "809d0e3585ae77f9": "Subagent threads cannot start side chats.",
   "2bf8fbd744403f7e": "Side chats are not ready yet. Try again in a moment.",
-  "d8eefaa63f4e7c6d": "Update this environment's T3 Code server to use side chats.",
+  "8ee1cb8643f0add5": "Update this environment's Orbicient Code server to use side chats.",
   "04c97ae61f290b83": "Side chats start after the first message.",
   "48b6684ebd5e0190": "Available once the thread's worktree is set up.",
   "f8abce94738017ae": "Failed to compact context.",
@@ -5919,6 +5923,8 @@
   "571ffaa4bc0b1432": "New thread without a project",
   "f6386ab1adfc0f0a": "Find in current thread",
   "0a11016604287688": "Find on page in browser",
+  "1e4799a24780496c": "Copy prompt link",
+  "e7c030ee935e6eff": "Copy prompt link with repo and model",
   "39314babd17a059d": "Copy PR link",
   "646a8bc95b317f8c": "Copy thread",
   "a9d175e987c826db": "Link pull request to thread",
@@ -6207,7 +6213,7 @@
   "2c7dd1701c1e4878": "The provider recorded file content without a diff.",
   "7af7238975f15a8f": "Loading code...",
   "0b9f7b7a24d4faf3": ["Machine, ", ["label"]],
-  "6d1ddb14a32cd331": "T3 Code environment",
+  "1f5224b1325ca7f4": "Orbicient Code environment",
   "6f06b922ea9c03e7": "Machine not in this app",
   "ad68fc61081a248e": "Cloud VM",
   "4d1054ac404cc03d": "Linux/WSL",
@@ -6609,7 +6615,7 @@
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
   "f1dbe77128fab63a": ["Failed to import ", ["name"], "."],
   "4cd9e3c9e76dcc21": "Failed to import action.",
-  "3988622e7c9694b3": "Import",
+  "0bd54e4334df7d8d": "Import",
   "3245c3d5a462059a": ["Edit ", ["name"]],
   "4c40c9be772c27e6": "Add project script",
   "f551cf1d56d50a62": "Add action",
@@ -6860,7 +6866,7 @@
   "0e2f68b7c6915c72": "Open Environments",
   "95edd468c7119d8f": "Could not reopen view",
   "158a785cabe10dda": "Workspace panel",
-  "bd64f274f3a7c225": "Browser previews are only available in the T3 Code desktop app.",
+  "216ab020f4883d00": "Browser previews are only available in the Orbicient Code desktop app.",
   "0391227db64b87f9": "Terminal surfaces are only available from a project thread.",
   "102c7f0fb471514a": "Files are only available when a project is open.",
   "f50dec606ae09c8d": "Diff is only available for server threads in Git repositories.",
@@ -6970,36 +6976,36 @@
   "ec8df24926ead85a": [["serverLabel"], " update failed"],
   "29a18fcd5f9d57b0": [["serverLabel"], " updated"],
   "4b827101f8a6eebf": ["Desktop app relaunched on ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Reconnected on t3@", ["version"], "."],
+  "527eaeb4e43c938d": ["Reconnected on orbicient@", ["version"], "."],
   "90d7f42565532a9d": "Clipboard API is unavailable while copying update command.",
   "a44c52a5872e5f6a": "Failed to copy update command to the clipboard.",
   "d301890d58e8e79d": "Clipboard API is unavailable while copying relaunch command.",
   "2bf4d5fc40e2f0fa": "Failed to copy relaunch command to the clipboard.",
-  "5212684812814585": [
-    "Update the T3 Code desktop apps on ",
+  "71285bdd947506aa": [
+    "Update the Orbicient Code desktop apps on ",
     ["servers"],
     "? They will close and relaunch on those machines."
   ],
   "4b615738deb70c94": "Update all",
   "fcd997c4fbc229c5": "Update command copied",
   "8b21f11b7c0996f8": "Relaunch command copied",
-  "9aebed060b7e8b35": [
+  "36e4098579ae2d61": [
     "Run `",
     ["command"],
     "` on ",
     ["serverLabel"],
-    ", then restart t3 with your usual options."
+    ", then restart orbicient with your usual options."
   ],
-  "966bdcf0e0beaf09": [
-    "Stop t3 on ",
+  "b39568a2c4716921": [
+    "Stop orbicient on ",
     ["serverLabel"],
     ", then relaunch with `",
     ["command"],
-    "` using the same subcommand and options. This does not update an installed t3 command."
+    "` using the same subcommand and options. This does not update an installed orbicient command."
   ],
   "bb3c0629dd10fa7b": "Could not copy update command",
-  "1b9a7ec8537ef018": [
-    "Update the T3 Code desktop app that runs the ",
+  "5caf13da7c0ee9f5": [
+    "Update the Orbicient Code desktop app that runs the ",
     ["serverLabel"],
     "? It will close and relaunch on that machine."
   ],
@@ -7577,7 +7583,7 @@
   "f49a87f1d9610d58": "Runs when a worktree thread starts, and when its folder is restored",
   "98afc858aabb8604": "Runs when a thread's worktree is removed",
   "7e8476e7306acabe": "Let this project run its worktree commands?",
-  "eb50e9faa38ad9eb": [
+  "7caabff714068cd3": [
     {
       "i": 1,
       "v": "v"
@@ -7586,7 +7592,7 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3.json"
+      "c": "orbicient.json"
     },
     ". They run on this environment's machine with your permissions, outside any agent sandbox. You are asked again whenever their text changes."
   ],
@@ -7657,9 +7663,9 @@
   "d8b012879dd4aea8": ["Image attachment, ", ["name"], ", ", ["size"]],
   "c8cd74c7315ff2e9": ["Unavailable context, ", ["label"]],
   "37f1cbba3275d771": "This install is using the correct architecture.",
-  "0a9ab095e055f9f1": "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
-  "f7fa423b8e364a86": "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.",
-  "8f474b265b1c1c18": "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.",
+  "6821d7ed62d921cf": "This Mac has Apple Silicon, but Orbicient Code is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
+  "005ef972ed65afdc": "This Mac has Apple Silicon, but Orbicient Code is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.",
+  "2945084850c98ca7": "This Mac has Apple Silicon, but Orbicient Code is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.",
   "58403ab5a809153d": ["Update ", ["version"], " did not apply. Click to retry."],
   "5bfbd8914c1139f8": ["Download failed for ", ["version"], ". Click to retry."],
   "2e6c772c4d4be938": "Update available ready to download",
@@ -7680,12 +7686,12 @@
   "da7dbb06eb0521bc": "Up to date",
   "1d45e88138b4a837": "Update ready to download",
   "f44a122983fb1952": "Update ready to install",
-  "3ac5c5f3a546423a": [
+  "b2646e564164a29a": [
     "Install update ",
     ["version"],
-    " and restart T3 Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing."
+    " and restart Orbicient Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing."
   ],
-  "3675d866837f3ca0": "Install update and restart T3 Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+  "817f3531ba1372fa": "Install update and restart Orbicient Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
   "592fa6b64e637926": "Automatic updates are not available in this build.",
   "21f3082feec7a4a3": "Updates unavailable",
   "785d723afe13e35d": "Check for updates",
@@ -7822,13 +7828,13 @@
     ["label"],
     ", a different machine. Add it as its own environment instead."
   ],
-  "5931f5f876e1383d": [
+  "8ed6c786e2e929c4": [
     ["label"],
-    " runs T3 Code ",
+    " runs Orbicient Code ",
     ["serverVersion"],
     ", but this desktop is ",
     ["appVersion"],
-    ", and that server could not accept its pairing. Restart the T3 server on ",
+    ", and that server could not accept its pairing. Restart the Orbicient server on ",
     ["label"],
     " so it runs ",
     ["appVersion"],
@@ -8002,7 +8008,7 @@
   "d13cfe60eca8e859": ["Created ", ["name"], " without a first commit"],
   "9415847bb6dca558": [["error"], " The project is in ", ["path"], "."],
   "6d9a543832f6486a": [["error"], " It will appear in the sidebar once this client catches up."],
-  "d2c9a067a5175e4c": "T3 Code could not add the project.",
+  "327ac31493b8daea": "Orbicient Code could not add the project.",
   "fb68ae7ea4686b5e": "Connect the selected environment and try again.",
   "12c17fc60b42a941": ["Connect ", ["environment"], " and try again."],
   "03a98c96b3759e56": [["title"], " on the current environment"],
@@ -8259,7 +8265,7 @@
     " to change its settings."
   ],
   "886648d451e3a22e": "Preview is desktop-only",
-  "5941315e5a7107f4": "Open T3 Code in the desktop app to use the in-app preview.",
+  "8995db694fc66dd3": "Open Orbicient Code in the desktop app to use the in-app preview.",
   "ea57f4b5a0a6b25f": [
     [
       "mode",
@@ -8292,8 +8298,8 @@
   "1b97c33e42a717f1": "The draft's environment is unavailable for transcript cleanup.",
   "1db011556ef33d67": "The original transcript was added.",
   "6efe47ed9a984825": "Transcript cleanup failed",
-  "148bdf408bc16284": "The t3 command is unavailable.",
-  "1fd1fd941607f813": "Failed to load the t3 command state.",
+  "8831095ed5dc31be": "The orbicient command is unavailable.",
+  "15bef5f9554e9811": "Failed to load the orbicient command state.",
   "9b0bc9933df21dd0": "Desktop network access is unavailable.",
   "cd762e21e23327b2": "Failed to load desktop server exposure state.",
   "fdc822182cb2f080": "Failed to load advertised desktop endpoints.",
@@ -8398,12 +8404,13 @@
   ],
   "c54cc9c75db9dc58": "Only approve a sign-in you just started.",
   "e9f4b93c4ec30453": "Sign-in code",
-  "f5fe823210291be5": [
-    "Get one from Settings → Sharing & access, or ",
+  "94e67f87736c4682": [
+    "Get one from Settings → Sharing & access, or",
+    " ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3 auth pairing create"
+      "c": "orbicient auth pairing create"
     },
     " on this machine."
   ],
@@ -9369,13 +9376,13 @@
   "0a390286be34ef82": "Saving",
   "aa48b4d278b7fae5": "Editing in the composer",
   "49414ffb9aed57ab": "Remove from queue",
-  "de5c52c3f47ff209": "Sent by T3 Code",
+  "869851182711580e": "Sent by Orbicient Code",
   "ded43a280aed9f20": "Open thread",
   "7635dd64bbbe10ec": "Open automation",
   "6f0e108a57a89d78": "Pull requests unavailable",
-  "41a63028636d3638": "Update this environment's T3 Code server to browse pull requests.",
+  "181f542e996074c8": "Update this environment's Orbicient Code server to browse pull requests.",
   "9d4dd7d1d3c2c1bf": "Issues unavailable",
-  "c9036646186708d6": "Update this environment's T3 Code server to browse issues.",
+  "2b4a11fdabf2519d": "Update this environment's Orbicient Code server to browse issues.",
   "d11234c744676a1e": ["Show ", ["label"]],
   "993dcd04611f9571": "Save securely",
   "c4e024a0269050de": ["Delete side chat \"", ["title"], "\"?"],
@@ -9552,7 +9559,7 @@
   "2a38ecc77815d9a8": "Agents keep waiting while the system frees up memory.",
   "b4d3e3d43fd03323": "Disk",
   "76e2fbdd0af19a6b": [["free"], " free"],
-  "b1f5101e4ce5006d": "Where T3 Code keeps its data and worktrees",
+  "e51b33631767f521": "Where Orbicient Code keeps its data and worktrees",
   "8ab1235557b08956": "Choose what to show",
   "f3e7ef7251a8e6f4": "Added to the composer",
   "14f9582ca9470f21": "The task is in the composer. Read it over, then send.",
@@ -10614,7 +10621,7 @@
   "491887c4084c9d9a": "Could not disconnect server",
   "edf6969e56e3b571": "Failed to disconnect.",
   "bc57fdef2cf44507": [["environment"], " server"],
-  "b83f5703f97a76a1": "server",
+  "fd5cb8949d75a8e1": "server",
   "d64269d2c1506700": "Hide this server's threads. Switch it on again in Environments.",
   "a6528cf818473317": [["environment"], " is reconnecting"],
   "03f60bfa49fac05f": [["environment"], " is offline"],
@@ -10662,7 +10669,7 @@
   "be40f211fbbc30c2": "SSH verification prompt failed.",
   "525b4957642458df": "This SSH verification prompt expired. Try connecting again.",
   "f76ea65218a25f9f": "SSH verification required",
-  "cfbb06329c48922a": [
+  "8bae75de3cb0ef96": [
     "Enter the password or verification code required by",
     " ",
     {
@@ -10673,7 +10680,7 @@
         "v": "v"
       }
     },
-    ". T3 Code passes your response to the local SSH process and keeps it in memory to reuse for this host. T3 Code does not write it to disk."
+    ". Orbicient Code passes your response to the local SSH process and keeps it in memory to reuse for this host. Orbicient Code does not write it to disk."
   ],
   "1c26f62937f27d39": "SSH keys may replace a password, but your server can still require a verification code.",
   "542ef10ed251b050": "Fold command timed out.",
@@ -11595,7 +11602,7 @@
   "4c55f95d7bf70897": "Could not read settings",
   "a88b5d1676f9a308": "Still connecting",
   "a57764994115b134": "Your saved settings could not be loaded.",
-  "ea18b97c64846a15": "T3 Code could not confirm this workspace.",
+  "000f3b3818d812e5": "Orbicient Code could not confirm this workspace.",
   "cc423ba542c74378": "Reload",
   "5361d09fdf72c0cd": "this computer",
   "6ac430698dc9d51d": "Finishing setup",
@@ -11622,7 +11629,7 @@
   "e0d076c5eb27f9e9": "Could not open the setup terminal.",
   "3bc215a0bf819a72": "Preparing command...",
   "f05e14274ba999ff": ["Install ", ["agent"]],
-  "edf393ff951b533a": "Welcome to T3 Code",
+  "c493fbd5c7f4f7dd": "Welcome to Orbicient Code",
   "85e54785ad23f0a9": [
     "Setting up",
     " ",
@@ -11666,7 +11673,7 @@
     " ",
     "in this terminal."
   ],
-  "cf0f6af764c149e2": [
+  "d27d98134e896a3c": [
     "Added to ",
     {
       "i": 1,
@@ -11677,16 +11684,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "orbicient"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "de0f0f5de90738d2": [
     "Use ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "orbicient"
     },
     " from any terminal. Adds one line to",
     " ",
@@ -11748,7 +11755,7 @@
   ],
   "ea8745cfdf25286d": "Clear cookies",
   "2f7b5572591cd41e": "Clear cache",
-  "08f60905277199d4": "Preview is only available in the T3 Code desktop app.",
+  "4a1d818c3cff6150": "Preview is only available in the Orbicient Code desktop app.",
   "4c3c081c81a78125": "Pair this client again with preview access to control browser previews.",
   "62b5ae473fdf126c": ["Remove ", ["url"], " from history"],
   "88520f583bd9918c": "Hide details",
@@ -11817,7 +11824,7 @@
   "b0a1af4e89b4e8f3": "Could not capture the picked element",
   "41ac21fdaa637d6d": "The annotation was kept without the screenshot.",
   "9549a160004549ab": "Page didn't load. Pick is unavailable until the page renders",
-  "770d6036de8dbcb7": "This tab is open in the T3 Code desktop app.",
+  "395a716834aa7b7f": "This tab is open in the Orbicient Code desktop app.",
   "f106196e1bc1a00a": "Unable to pop out preview",
   "0e3e43dd1a4b9723": "Floating browser preview",
   "8e68e7854bab1b9f": "Close popped-out preview",
@@ -11845,7 +11852,7 @@
   "02256f26e92f2669": "Certificate hostname mismatch",
   "2e5bc6ed57b6d15a": "Certificate is expired or not yet valid",
   "b876ee71d05a685c": "Too many redirects",
-  "540d71acaee1e158": "T3 Code could not open a new thread.",
+  "dbe0cebcba9883b0": "Orbicient Code could not open a new thread.",
   "f3498c9e655a4498": [
     "The link asked for ",
     ["provider"],
@@ -11859,7 +11866,7 @@
     " does not offer here, so its default model is used."
   ],
   "4b20f4873b1cf837": "None of your machines can start a thread without a project right now.",
-  "fb8af8e37b486a3b": "This machine cannot clone from a link. Update T3 Code on it, or clone the repository from the command palette.",
+  "3372d73f4732e72a": "This machine cannot clone from a link. Update Orbicient Code on it, or clone the repository from the command palette.",
   "d15324f768b3e25e": "The clone started, but its project did not appear.",
   "59be9c259fa76f57": ["Cloning ", ["repository"]],
   "1fe57bd1a1dcff23": "Open this link again when the clone finishes.",
@@ -11875,19 +11882,20 @@
   "904fe8fd1930af4f": "Open it again",
   "7e9bfc5116140d9e": "Use without project",
   "27642c7640321f3b": "Could not open the linked prompt",
+  "261991dd979b4b5a": "Could not copy the prompt link",
   "c677c4eeee78cf78": "This prompt had hidden characters, it may be malicious",
-  "69ece49dd9a80d0f": [
+  "2dc3a7d093743007": [
     [
       "count",
       "plural",
       {
         "one": [
-          "T3 Code removed ",
+          "Orbicient Code removed ",
           ["count"],
           " hidden character. Read the prompt before you send it."
         ],
         "other": [
-          "T3 Code removed ",
+          "Orbicient Code removed ",
           ["count"],
           " hidden characters. Read the prompt before you send it."
         ]
@@ -13581,7 +13589,7 @@
   "a29603c0eaad2794": "Search pull requests, or label:bug",
   "15ee8bc75c1646fe": "Select a pull request first",
   "73b5306b70c02abc": "Loading pull requests…",
-  "7b70b87449bbc2ac": "Update your T3 Code servers to browse pull requests.",
+  "f89077623946d533": "Update your Orbicient Code servers to browse pull requests.",
   "afacf4f25b6a2a2a": [["error"], " Showing the last pull requests loaded."],
   "0dbb6316a2cd3f42": "Updating pull requests",
   "46980a32845968e2": "Loading more",
@@ -13986,7 +13994,7 @@
   "20f3cb39c1f669d7": "Could not disable ACP provider",
   "47d6ece51d3ebbb2": "Could not log out of ACP agent",
   "d625821545e3ae43": "Native sessions",
-  "d92270ccb20ba9fd": "Resume agent-owned conversations as T3 threads.",
+  "5b7b1eebd1a2b522": "Resume agent-owned conversations as Orbicient threads.",
   "e516960215bf709e": "Add a project before importing sessions.",
   "8b3cdd5bc557db66": "Logging out",
   "5271f62a8c9e39ef": "Log out",
@@ -14036,10 +14044,10 @@
   "5cfe84c84ebab779": ["Connect to ", ["environment"]],
   "92d06a062c5b5236": "Add Environment",
   "57523972fdd8efe5": "Pair this machine again over another address, such as its Tailscale name. It joins the existing routes instead of adding a second machine.",
-  "063bcb497a48e505": [
+  "c61aea6090532d72": [
     "Create a pairing code on ",
     ["environment"],
-    ", in its Settings → Sharing & access or with `t3 auth pairing create`, and enter it here."
+    ", in its Settings → Sharing & access or with `orbicient auth pairing create`, and enter it here."
   ],
   "b8202934a70c3f04": "Pair another environment to this client.",
   "6376c778fad07067": "Enter a backend host and pairing code.",
@@ -14310,7 +14318,7 @@
   "5247ed94e26abd56": "Reset branch naming to default",
   "9a835a956650e76e": "Worktree branch naming",
   "74676ac4a7cd9524": "Branch prefix",
-  "19d337d9daa26d6c": "For example, t3 or t3/ produces t3/add-search. Leave empty for no prefix.",
+  "d575507f153fb96e": "For example, orbicient or orbicient/ produces orbicient/add-search. Leave empty for no prefix.",
   "d6f4fc131b68cf58": "Reset branch prefix to default",
   "b61b6fd318d4cd4c": "No prefix",
   "ea59a37d51ad7dd7": "Branch naming instructions",
@@ -14335,7 +14343,7 @@
   "23c1cb8450787fa4": "Preparing changes…",
   "e5303c69b96c06dc": "Review changes",
   "c2ab637b0bf64772": "Connecting to your desktop…",
-  "a0b6b4d806b5ec1a": "Restart T3 Code to finish connecting your shortcut.",
+  "ef3c23a92ffa2b33": "Restart Orbicient Code to finish connecting your shortcut.",
   "85474a0da7454f91": "Use your desktop's shortcut settings file. A custom --config or NIRI_CONFIG can change its location.",
   "b62fb1454a000d47": "Use your desktop's shortcut settings file. On Omarchy, use your own bindings file, not its defaults.",
   "1fea9b88e86bfcea": ["Backup: ", ["path"]],
@@ -14349,10 +14357,10 @@
   "256a718904049152": "Shortcut",
   "8e69f303e7e62311": "Press your shortcut. Esc cancels.",
   "8ab8ef3dc5c9ccbe": "Only these changes will be saved. We'll keep a backup.",
-  "95e47bf4ef6fd9ca": "Allow T3 Code to read your desktop settings. You'll review any changes here before saving.",
+  "58234a53182bb5db": "Allow Orbicient Code to read your desktop settings. You'll review any changes here before saving.",
   "0f3ce8b38a3b806f": "Troubleshooting",
   "b472a7b2482b54bf": "Settings file",
-  "09015c1f17899798": "T3 Code also reads any files included by this file.",
+  "d3afc041dfeb7261": "Orbicient Code also reads any files included by this file.",
   "527020f2ae8b43af": [
     "Linked to ",
     {
@@ -14365,14 +14373,14 @@
   "e1fcc4b74faaae02": "Remove shortcut…",
   "efa55bbb1d3aa45e": "Review changes",
   "3e02b74615e20d82": "Manual setup",
-  "5d5c589966c37d41": [
-    "Turn capture off in T3 Code to stop it. Remove the shortcut from ",
+  "24fbec7a23238884": [
+    "Turn capture off in Orbicient Code to stop it. Remove the shortcut from",
+    " ",
     {
       "i": 1,
       "v": "v"
     },
-    " ",
-    "to free up the keys."
+    " to free up the keys."
   ],
   "4bf700ad94c0c486": "I've added the shortcut",
   "cfbbe439fd61d6dd": "ChatGPT account to connect",
@@ -14382,7 +14390,7 @@
   "647aa17e2ff223b1": "Remove connection",
   "182883a609f139c2": "Continue with ChatGPT",
   "6b9b6ebc5d641bc1": "Your ChatGPT plan is connected",
-  "8eadb8b01f860f30": "Eligible usage in T3 Code uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT.",
+  "c824c1e66489d7e5": "Eligible usage in Orbicient Code uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT.",
   "9fab133b45263f32": [
     {
       "i": 1,
@@ -14394,15 +14402,15 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Could not install t3",
-  "53d25c6a8148e181": "Could not remove t3",
-  "c5e4d388ae5d901d": "Could not add t3 to PATH",
-  "c194e14b8355cfd1": [
-    "Another t3 at ",
+  "cb37c1b2366610a2": "Could not install orbicient",
+  "7b54ebec3cdb6db1": "Could not remove orbicient",
+  "9541aeb926dacaf0": "Could not add orbicient to PATH",
+  "2e4fd41fe9a977ba": [
+    "Another orbicient at ",
     ["path"],
-    " runs first in a new terminal. Remove it to use T3 Code's."
+    " runs first in a new terminal. Remove it to use Orbicient Code's."
   ],
-  "003d296d65c98d09": "Run T3 Code's CLI as `t3` from any terminal.",
+  "109a90bbdf5dc3c4": "Run Orbicient Code's CLI as `orbicient` from any terminal.",
   "497204e7b2dfae2d": ["Installed at ", ["path"], ". Open a new terminal to use it."],
   "08a21c563e58a6e1": [
     "Installed at ",
@@ -14412,13 +14420,13 @@
     ". Open a new terminal to use it."
   ],
   "0f4950bf5da43e32": ["Installed at ", ["path"], ", which is not on your PATH yet."],
-  "06d1d1d6663b2bf2": [
+  "8cb518ae140d8d28": [
     "Installed at ",
     ["path"],
-    ", which is not on your PATH yet. Add its folder to your PATH to run `t3`."
+    ", which is not on your PATH yet. Add its folder to your PATH to run `orbicient`."
   ],
-  "9fcba6ab75be131d": "Remove",
-  "5a7141d30e272792": "Install",
+  "6c4467d1af8b7417": "Remove",
+  "3f2ef249e59992ce": "Install",
   "73076e4b1abe7154": "OpenRouter model",
   "3dd684fce2f7fd48": "Search transcription models",
   "d6a83a50104ff552": "Couldn’t save this change. Check your connection and try again.",
@@ -14518,10 +14526,10 @@
   "73e395d4cb08ad28": "Installing Codex.",
   "2d911c334e9f2a0d": "Checking Codex.",
   "cbbe7293960a5d6f": ["Using your installed Codex · v", ["version"], "."],
-  "8ab39dcbb580141d": ["Managed by T3 Code · v", ["version"], "."],
+  "dfff7fab7bc560a7": ["Managed by Orbicient Code · v", ["version"], "."],
   "ce84e0c74d921247": "Using your installed Codex.",
-  "971ac9e4c3a1fbad": "Managed by T3 Code.",
-  "76b43259ce12e1d7": "T3 Code downloads and manages Codex for you.",
+  "95fe575eff00146c": "Managed by Orbicient Code.",
+  "04ffe2883ea95919": "Orbicient Code downloads and manages Codex for you.",
   "66f98835467ce801": "Finishing sign-in...",
   "222f13f4adfb81ed": ["Continue as ", ["email"], " on OpenAI."],
   "ba40572040ee5f0f": "Finish signing in in your browser.",
@@ -14540,7 +14548,7 @@
   "9556324c52e143d4": "Codex setup",
   "564d9e9e3de4ea8d": "Could not read Codex setup status. Reconnect and try again.",
   "9a12ec418f919ea5": "Binary path",
-  "1e1898a41b16669f": "Selected by T3 Code.",
+  "ab0df1753fac8be1": "Selected by Orbicient Code.",
   "5154ad8f04662671": "Codex binary path",
   "3dade534f028d632": "Could not read runtime path",
   "9fe8ab688d5a67b8": "CODEX_HOME path",
@@ -14561,11 +14569,11 @@
   "71adc93e24141120": "Checking...",
   "adb02e7b08c65a4a": "Continue with ChatGPT",
   "ad6392ce4488c5dc": "Use existing CLI",
-  "631ca7968ee42f73": "If sign-in doesn't return to T3 Code, paste the URL from the final localhost page.",
+  "ce400fcb8da7dba7": "If sign-in doesn't return to Orbicient Code, paste the URL from the final localhost page.",
   "90f46dbf8782cfde": "Connect",
   "2c2103f711ffceb5": "Try sign-in in your browser",
   "f2400365e53495c3": "Other ways to connect",
-  "90ad13e5c4703e22": "Use T3 desktop for automatic return",
+  "6e4a41e0fc476a03": "Use Orbicient desktop for automatic return",
   "ee07cdc25d1562d0": "Update Codex",
   "c4e68ca143d1cb28": "Change account",
   "d356add77d113720": "Disconnect",
@@ -14666,7 +14674,7 @@
   "4b3ae2362abf9fda": "WSL backend",
   "40054beb65cb31c5": "(default)",
   "d239ed7c6e542da6": "WSL only",
-  "b9afdfa7a2a0bdc8": "Run only the WSL backend. T3 Code restarts when this changes.",
+  "eaab197d9078a2fc": "Run only the WSL backend. Orbicient Code restarts when this changes.",
   "ba3bf51fa2a6ae22": "Run WSL only",
   "6a8d63ab52d247dd": "Use Tailscale Serve to expose this backend through a MagicDNS HTTPS URL.",
   "98d6a6eacdf5ff2b": "Enable Tailscale HTTPS",
@@ -14689,8 +14697,8 @@
   "a353886ba6693ab7": "Authorized clients",
   "320abbac2c297ca3": "Enable network access?",
   "e3f8e8aa11137a18": "Disable network access?",
-  "3b8f7de77090e308": "Let your other devices connect to T3 Code over the network. Pair devices to give them access. T3 Code will restart.",
-  "df21e17f49bca126": "Devices connected over your local network will disconnect. Tailscale HTTPS keeps working. T3 Code will restart.",
+  "e80fad60428e49aa": "Let your other devices connect to Orbicient Code over the network. Pair devices to give them access. Orbicient Code will restart.",
+  "d39fab99a5938dc0": "Devices connected over your local network will disconnect. Tailscale HTTPS keeps working. Orbicient Code will restart.",
   "cbe80eca0e698d0a": "Restart and enable",
   "2628614d596fcd69": "Restart and disable",
   "a2d5eb6f5a1d67ea": "Turn off WSL and switch back to Windows?",
@@ -14699,12 +14707,12 @@
   "25514bc3306419ab": "Start the WSL backend",
   "05274816cd0b8669": "Run only the WSL backend?",
   "c3e67c8230a47a12": "Re-enable the Windows backend?",
-  "3cc29418bc44d000": "T3 Code will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.",
-  "fe18ba9e7509e759": "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in T3 Code until you re-enable WSL.",
-  "fbf7274fe7a1fbfe": "T3 Code will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.",
+  "ab3a260216fe300c": "Orbicient Code will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.",
+  "d6a71f9da82f94a1": "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in Orbicient Code until you re-enable WSL.",
+  "8f5715a1a8f0a74f": "Orbicient Code will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.",
   "bf5ef5a44a36a059": "Run the WSL backend alongside the Windows one, or stop the Windows backend and use only WSL? You can change this later from Settings.",
-  "0255a98cce960cf6": "T3 Code will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.",
-  "1014abcc6eb046f1": "T3 Code will restart and bring the Windows backend back up alongside WSL.",
+  "b6465939468ea2ad": "Orbicient Code will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.",
+  "6dba3458f4124ab3": "Orbicient Code will restart and bring the Windows backend back up alongside WSL.",
   "033c5775e5fb5b00": "Use only WSL",
   "c920939b5c6dd8af": "Run both backends",
   "81c78109f4ae0e38": "Switch to Windows",
@@ -14733,10 +14741,10 @@
   "5efa21c55ba2ac54": "This connection can create access links but cannot view authorized clients.",
   "40335d08877bc746": "Applying…",
   "84fc63fcbcce915e": "Disable Tailscale HTTPS?",
-  "ffc4349140138783": "T3 Code will restart the local backend without Tailscale Serve.",
+  "2a7c5983d9310cde": "Orbicient Code will restart the local backend without Tailscale Serve.",
   "336b538d6e55ed78": "Restarting…",
   "cd7ad8d91a063d09": "Set up Tailscale HTTPS?",
-  "fba4061567111460": "T3 Code will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend.",
+  "233db4b858e4d8ff": "Orbicient Code will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend.",
   "2a0148ea9068a814": "HTTPS port",
   "7f4f2ba57d3d1c76": "Enter a port from 1 to 65535.",
   "82af9c66caf2f40c": "HTTPS endpoint",
@@ -14768,10 +14776,10 @@
   "60edca873aeab5aa": "These databases still hold space freed by history cleanup. Run the command on each machine to reclaim it. It restarts the background service. Quit the desktop app first if it hosts the environment.",
   "63e94f9165c2d8be": [["amount"], " on ", ["environment"]],
   "5e566004b35a229c": ["Reclaiming ", ["amount"], " on ", ["environment"]],
-  "b1212aaa86cd9e37": ["T3 Code there restarts and is back in about ", ["minutes"], " min."],
+  "ae4fe4b2993cd8a8": ["Orbicient Code there restarts and is back in about ", ["minutes"], " min."],
   "891e6a0042a5823d": ["Could not reclaim space on ", ["environment"]],
-  "ef19ce3a31623053": [
-    "Restarts T3 Code there. It will be offline for about ",
+  "d20031a8580fbfaf": [
+    "Restarts Orbicient Code there. It will be offline for about ",
     ["minutes"],
     " min."
   ],
@@ -14791,8 +14799,8 @@
     },
     "?"
   ],
-  "40864ced7f2450e1": [
-    "T3 Code on ",
+  "4f6131987252624b": [
+    "Orbicient Code on ",
     {
       "i": 1,
       "v": "v"
@@ -14908,7 +14916,7 @@
   "e2ac02a6e1c73828": ["Failed to send ", ["signal"], "."],
   "ce6972cd8f367f64": ["Could not send ", ["signal"]],
   "ffdd21efa04271ce": "Process already exited",
-  "9dc8e988e685158a": "The process is not a child of the T3 Server. It might already have exited.",
+  "70a52b8c96b4e847": "The process is not a child of the Orbicient Server. It might already have exited.",
   "ed33043f6024489c": "Connect an environment to see diagnostics.",
   "db11f961d6b04628": "Could not check this connection's access to diagnostics.",
   "3bd03a26daa6efd5": "This connection does not have access to diagnostics.",
@@ -14925,7 +14933,7 @@
   "d489f6ab9a0ef0cd": "Resource History",
   "2f19f17367b3ab23": "Refresh resource history",
   "cb4cf9fd738f6d4d": "CPU Time",
-  "4721d7f4ca1f7953": "Approximate active CPU time for the T3 server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.",
+  "c7e5bcced2c86e48": "Approximate active CPU time for the Orbicient server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.",
   "683c45c1912cd9de": "Samples",
   "c3b9d0afcb711282": "In-memory process samples retained by the server. The server samples only while diagnostics is open, and this resets when the server restarts.",
   "6fc1033f8bf7f4ed": "Interval",
@@ -15388,9 +15396,9 @@
   "82af8a0e0d14fc69": "Custom search URL",
   "31d7676b713825e4": "Use %s where the search terms go.",
   "a34a786b38317a5a": "Enter an http or https URL containing %s. Searches use DuckDuckGo until then.",
-  "990d57f287b68a18": "Clicking a pull request link opens it in T3 Code. Turn off to open pull request links like any other link, on your git host.",
-  "7db68e9926f245ec": "Reset open pull requests in T3 Code to default",
-  "90aa1603550454ad": "Open pull requests in T3 Code",
+  "1ba920e41da587f0": "Clicking a pull request link opens it in Orbicient Code. Turn off to open pull request links like any other link, on your git host.",
+  "34174b7566f26143": "Reset open pull requests in Orbicient Code to default",
+  "ba412e2d429ef026": "Open pull requests in Orbicient Code",
   "62017ef7b25bf4cd": "Device settings not saved on all environments",
   "1fa14cc049b3d8bc": ["Could not update ", ["environments"], "."],
   "b54d5742ca89d371": "Update",
@@ -15599,7 +15607,7 @@
   "0d1271defa812dae": "Open keybindings.json",
   "ba861fd9cbf4595e": "Connect an environment to change keybindings.",
   "d2579ef5c9a5da83": "This connection can view keybindings but cannot change them.",
-  "64b7e0256ef5677d": "T3 Code does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.",
+  "493fa4306825f572": "Orbicient Code does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.",
   "be1f3ea0fa490562": "The most recent matching binding wins when both conditions can apply.",
   "bc73d7a0c9ccc021": "Fix the expression above to continue editing visually.",
   "7189314b73d9fe61": "Unassigned",
@@ -15613,7 +15621,7 @@
   "d15c3375b72fa1de": "Show folder threads on two lines: the title, then the items you place on the sidebar thread card in Appearance.",
   "6601877529f4e924": "Two-line folder rows",
   "1c1929d5704758d3": "Linked environments",
-  "612cd1682e2c6ea7": "Run multi-step workflows from files in the workflows folder of this server's T3 home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.",
+  "a7f2a7076b96ba2d": "Run multi-step workflows from files in the workflows folder of this server's Orbicient home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.",
   "b43641ed4dc3539a": "Workflows",
   "1740c3938dd7faa9": "How many skipped runs each workflow keeps in its history. Older skipped runs are deleted; runs that did something are always kept.",
   "a8db80235fa5f820": "Reset skipped runs kept to default",
@@ -15622,7 +15630,7 @@
   "1fdf38562bbcf86e": "Show a predicted next message in the empty composer after a Claude or Codex turn. Tab uses it. Each is an extra cached request on your plan. Needs Codex 0.165+. Claude threads update on restart.",
   "ab8c13ed56c1c28b": "Suggest next prompt",
   "a9a30551ce8c448f": "Simlock device hosts",
-  "852caba091be79ab": "On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
+  "c7fd94e8c9abf43c": "On a Mac, clone new worktrees from a checkout cached in the Orbicient home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "eaa192350a5a77de": "Fast worktree checkout",
   "bff0033ea41eb38e": [
     "Let agents here work on your other machines, and theirs here. Turn it on for each machine, then link them in",
@@ -15634,7 +15642,7 @@
     },
     ". While off, nothing new starts over a link; running tasks finish."
   ],
-  "ce6a3933a976ac7e": [
+  "d0dd1d6998d9fccf": [
     "Let the Device panel lease simulators and emulators from your own",
     " ",
     {
@@ -15650,7 +15658,7 @@
       "i": 2,
       "c": "Devices"
     },
-    ". An alpha that may change or break. T3 Code never installs Simlock."
+    ". An alpha that may change or break. Orbicient Code never installs Simlock."
   ],
   "3836976622328d61": "What agents here may do there",
   "b20c269e7ad96f42": "An agent never gets more access there than its own mode here. Below full access, it can change only threads this link started, not that machine's own threads, projects or settings.",
@@ -15738,7 +15746,7 @@
   "03860d65c4052ab5": "Checking which machines are already linked…",
   "6ae265d3fb660da8": "Could not load linked environments",
   "0b6c86f601844b68": "No linked environments",
-  "d50466100b38d76a": "Link another machine running T3 Code, such as a VPS, so agents here can launch and drive threads there.",
+  "546ac803a0e98d07": "Link another machine running Orbicient Code, such as a VPS, so agents here can launch and drive threads there.",
   "193ef0f7d070bed2": [["via"], " could not get a pairing code from ", ["target"]],
   "bd3cdefd7c725f7f": "Enter its address and a pairing code from it instead.",
   "0e731b3862330fb5": "Could not link the environment",
@@ -15752,7 +15760,7 @@
     ["target"],
     " at full access, so it gets the pairing code. No code to paste."
   ],
-  "d7417ba9f3a49bf5": "From Sharing & access there, or t3 pair",
+  "0c615402041e3339": "From Sharing & access there, or orbicient pair",
   "6cb06b0b48367329": ["Also link ", ["target"], " back to ", ["source"]],
   "0af6c0790a164197": ["Agents on ", ["target"], " can then work on ", ["source"], " too."],
   "390b19792f7b1601": [
@@ -15763,8 +15771,8 @@
     " ends too if it answers."
   ],
   "0c2beb684fd0c722": [["label"], " did not answer"],
-  "17acf807aa38a29a": [
-    "Revoke \"T3 Code · …\" in ",
+  "c04825f7df262102": [
+    "Revoke \"Orbicient Code · …\" in ",
     ["label"],
     "'s Sharing & access to end the session there too."
   ],
@@ -15784,13 +15792,13 @@
   "0437f14dc850d81d": [["environment"], " load preference"],
   "a49a651079f9664d": "New threads in shared projects start on the machine with the most free CPU and memory, weighted by each machine's preference.",
   "eee9cceb562f819c": "Couldn't change this setting.",
-  "d05c902c7595fac6": "Run agents on this computer. Turn off to use T3 Code only with remote environments.",
+  "66c959b17903a876": "Run agents on this computer. Turn off to use Orbicient Code only with remote environments.",
   "6dae9abc78e31699": "Turned off. Agents only run in remote environments.",
   "c876a52d35e9bda6": "Local environment",
   "98f22d2462790e6b": "Turn off local environment?",
   "b0923967c1b81c03": "Turn on local environment?",
-  "7df5338e0ff40aa1": "T3 Code will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.",
-  "e23483a27292247a": "T3 Code will restart and start running a server on this computer again.",
+  "074045dfb2aed246": "Orbicient Code will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.",
+  "836f3caf53e80e31": "Orbicient Code will restart and start running a server on this computer again.",
   "ad4c0dc7cb149010": "Restart and turn off",
   "6cf55bab5d92fa90": "Restart and turn on",
   "cf6dd5eb5d624b4b": "Microphones, preferred first",
@@ -15816,15 +15824,15 @@
   "0be6b2546df12f66": "Stop",
   "7dbd7e8943e8931f": "Opening microphone…",
   "efa31f38b611e912": "Could not play this recording. Try recording again.",
-  "1e2a787f6e71e068": [
+  "b72dc74a79dbc1f8": [
     "We do not recommend managing multiple ",
     {
       "i": 1,
       "v": "v"
     },
-    " accounts in T3 Code."
+    " accounts in Orbicient Code."
   ],
-  "b98758fde5f1896b": "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while T3 Code is open.",
+  "455eb568c5eb8d2e": "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while Orbicient Code is open.",
   "8f3543ce0f2efc8f": "Notifications need a supported browser over HTTPS, or the desktop app. Sound only is still available.",
   "ef17f1556922239b": "Notifications are unavailable in this browser. Sound only is still available.",
   "9ee6f063bf6f5ed6": "Allow notifications in your browser or system settings, then choose this option again. Sound only is still available.",
@@ -15868,10 +15876,10 @@
   "1b183aaa62d2de13": "Commands that run in this project's checkout or its worktree, with optional shortcuts.",
   "ad1f1aefc728e522": "Different actions across checkouts",
   "05cca2c86b13b183": "Narrow the selection above to one checkout to edit its list. Adding an action here adds it to every selected checkout.",
-  "90e03ca401b2b7cc": "t3.json is invalid",
-  "29095c755b4a1320": "A t3.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.",
+  "aaeb85364394c3a3": "orbicient.json is invalid",
+  "c605cad8f8cd3d16": "An orbicient.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.",
   "df4cf566c6d08a4b": "Import scripts",
-  "2aaeffe4fe3d29d7": "Import from t3.json",
+  "fcf0da2367fb7528": "Import from orbicient.json",
   "84f1752d64c3152e": "Add actions declared by this checkout without editing them first.",
   "3b893da0373ab50e": "Add action",
   "7802c1a28d81ded4": "This provider is not available on this environment.",
@@ -15888,7 +15896,7 @@
   "0f9de8001f153304": "Automatic (mixed)",
   "3ce0179b0a9e5c69": "No providers available",
   "aee9e20e0eff89be": "Where new threads in this project start.",
-  "fe36b9c792852ca1": "Where new threads start. Projects and their t3.json can override it.",
+  "a5c1f3ef6f6407e4": "Where new threads start. Projects and their orbicient.json can override it.",
   "7e8a1d4610743a59": "Reset default workspace to default",
   "8a0d63098b57730b": "Default workspace",
   "8c7ad7f810c97e18": "Unavailable",
@@ -15919,7 +15927,7 @@
   "2d16a9e7dc76fa4f": "Default pull request merge method",
   "6654edf7c3238f59": "Last selected",
   "79f4de2e5f7f5a95": "How new worktrees in this project populate git submodules.",
-  "f57d3bd76279358a": "How new worktrees populate git submodules. Projects and their t3.json can override it.",
+  "9d83742984ff957d": "How new worktrees populate git submodules. Projects and their orbicient.json can override it.",
   "cd0d6666e9f8a577": "Reset worktree submodules to default",
   "c6cf90f7bf8cd51f": "Worktree submodules",
   "2c2b437431e4cd1d": "No providers available",
@@ -16032,12 +16040,12 @@
   "010aab97503c9cb2": "Could not revoke the approval",
   "4a9a62174b3b0632": ["Revoke approval of the ", ["kind"], " command"],
   "6bf1a44aeca7a170": ["Approve the ", ["kind"], " command"],
-  "f206891e124c77b0": [
+  "f1708bd457a8ceb3": [
     "This project's ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3.json"
+      "c": "orbicient.json"
     },
     " sets up worktree threads with its own commands. They run on this environment's machine with your permissions, and only as approved here: a command whose text changes needs approval again."
   ],
@@ -16273,7 +16281,7 @@
   "49c842ce00271970": "Path to the Kiro CLI binary.",
   "8c50f508a32ef536": "Path to the Muse Code binary on this environment. Sign in with muse login on that host.",
   "55c5e772a15a272b": "Path to the OpenCode binary.",
-  "a52641d13d0ce376": "Leave blank to let T3 Code spawn the server when needed.",
+  "579cf5f50cb8deab": "Leave blank to let Orbicient Code spawn the server when needed.",
   "85ed7d87f9d82e97": "Stored separately on the host.",
   "05100e67460b0231": "Path to the Pi coding agent binary.",
   "0cd1d572e8d4d0de": "Additional CLI arguments passed to pi --mode rpc on session start.",
@@ -16423,7 +16431,7 @@
   "400a0f9306c4cf67": "Renderer",
   "c087e1da0dc9378b": "Electron utility",
   "3cbac41eddac50a5": "Monitor",
-  "82d18b1120d49c38": "T3 process",
+  "d99b22f41622c824": "Orbicient process",
   "addc78bb457301d6": "Storage bytes",
   "dbcb24b060cb8669": "Logical bytes",
   "002cdca641ce0cb6": "All I/O bytes",
@@ -16559,7 +16567,7 @@
   "cd6fd6913adfa373": "Count",
   "4d05417a58dd4fc2": "No instrumented application I/O has been recorded yet.",
   "ca04162de1fbce83": "Refresh telemetry snapshot",
-  "2b067fba95e3312b": "T3 system footprint",
+  "307d00e419a6f3b2": "Orbicient system footprint",
   "68adbf70a881158a": "Live native counters for the server, providers, terminals, desktop processes, and the monitor itself.",
   "d8aa38c63052c605": "Retry monitor",
   "1486685f8451aff4": "Host state",
@@ -16576,13 +16584,16 @@
     }
   ],
   "e3f32bcf2e8f7f4e": "Logical bytes by operation",
-  "1f9cf5bf4b81c465": "Native counters identify which process is reading or writing. These application-level counters identify known T3 operations so process spikes can be correlated with specific persistence and logging paths.",
+  "36a2c7ae951b6861": "Native counters identify which process is reading or writing. These application-level counters identify known Orbicient operations so process spikes can be correlated with specific persistence and logging paths.",
   "7df42b68a7c35187": ["Reconnecting: ", ["error"]],
   "03c0131f9b8891fe": ["Connection failed: ", ["error"]],
   "217b8df0fc8e3f8c": "Clipboard API is unavailable while copying MCP URL.",
   "1cd9f4b9279781b9": "Failed to copy MCP URL to the clipboard.",
   "874677ba5dd6e121": "MCP URL copied",
-  "1c2db511899e1153": ["Add it to an agent, e.g. claude mcp add --transport http t3 ", ["url"]],
+  "9613c41184cb6d44": [
+    "Add it to an agent, e.g. claude mcp add --transport http orbicient ",
+    ["url"]
+  ],
   "2fb402f2177b704f": "Could not copy MCP URL",
   "98bf1d8f67015315": "Could not copy trace ID",
   "5e7f506d8ccf54bb": "Restarting",
@@ -16599,7 +16610,7 @@
       }
     ]
   ],
-  "356a351409aa54b5": [["label"], " server"],
+  "c1d44b892f5f7664": [["label"], " server"],
   "7c16da895b8f6c2a": "Update",
   "b0c86b3130480d20": ["Switch off ", ["label"]],
   "84cc62623bcaa084": ["Switch on ", ["label"]],
@@ -16706,7 +16717,7 @@
   "4f24fa4f183c947d": "Invalid interval",
   "20ff7cde5d7004c3": "Enter an interval of at least one minute.",
   "5e234c337a1af33b": "Once is not available here",
-  "5c0fceefa6b12b2c": "This environment runs an older T3 Code. Update it to schedule a one-time task, or pick another schedule.",
+  "0c3aa4c8b02b60c1": "This environment runs an older Orbicient Code. Update it to schedule a one-time task, or pick another schedule.",
   "99799e968e7056d2": "Checkout path is required",
   "cab08d42617e77cc": "Enter the path of the checkout to run in.",
   "e9cb2528597b7ea5": "Could not save scheduled task",
@@ -16846,8 +16857,8 @@
   "64f4418aeb64d5dc": "Add a 1Password account, then pick it as the source of a provider variable.",
   "89f807b5e63060fe": "Toggle account visibility",
   "c65abbd37077ac5b": ["Unsupported provider (", ["kind"], ")"],
-  "4894cdf29cd39a41": [
-    "Update T3 Code on ",
+  "acc52cff6d8a773a": [
+    "Update Orbicient Code on ",
     {
       "i": 1,
       "v": "v"
@@ -17179,7 +17190,7 @@
   ],
   "f21837892a7c1322": "See your agents, import projects, and set up your phone.",
   "4caaafb5bd6e5556": "Legal",
-  "54519fa37a8ba2b2": "Notices for dependencies, assets, and optional tools used by T3 Code.",
+  "283e107bf3077505": "Notices for dependencies, assets, and optional tools used by Orbicient Code.",
   "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
@@ -17526,7 +17537,7 @@
   "7c4ba57761477cff": "Couldn't allow app text capture",
   "f39eb68f8fe1edc6": "Could not check this shortcut.",
   "33de3826e1268c6a": "Press your shortcut. Esc cancels.",
-  "fe5dae7423558ddf": ["T3 Code already uses this for \"", ["command"], "\"."],
+  "b10235cde1e1c076": ["Orbicient Code already uses this for \"", ["command"], "\"."],
   "eb34ce091b425e55": "Checking shortcut…",
   "8babdbdd84de9c84": "Ready to save.",
   "3f6cbae9912730a2": "Try a shortcut such as Ctrl+Shift+2.",
@@ -17565,7 +17576,7 @@
   "2d192f49e02b8859": "Access",
   "17c269657b2c23a1": "Shortcut",
   "1815b62081d354ef": "Install the extension",
-  "61012ca3fada17ac": "The T3 Code GNOME extension lets you capture other windows and bring them into your draft. Sign out once after installing.",
+  "5a55945f41222189": "The Orbicient Code GNOME extension lets you capture other windows and bring them into your draft. Sign out once after installing.",
   "08a52827eb121ee5": "Extension installed",
   "82803d4b15897dd5": "Save your work, then sign out and back in. Your setup will be waiting here.",
   "7fa9827113b721e0": "Update the extension",
@@ -17573,13 +17584,13 @@
   "c0b46f14d6e28750": "Allow GNOME extensions",
   "18d968335ebca0e2": "Open GNOME Extensions and turn on extensions, then check again.",
   "9f3f07294dea7d56": "Enable the extension",
-  "d68983a388835743": "Enable T3 Code SnapShots to start capturing windows.",
+  "97039ec14af24d60": "Enable Orbicient Code SnapShots to start capturing windows.",
   "a89203266254bb69": "Capture is ready",
   "f9e09253d998c3a3": "Next, choose your shortcut.",
   "76a265aaea458a65": "Automatic capture isn't available",
   "a34017c7bb90d72b": "Use Take snapshot from the command palette to choose a window.",
   "9368ba432b822921": "Couldn't set up the extension",
-  "b699ae86604091ff": "Check T3 Code SnapShots in GNOME Extensions, then try again.",
+  "469324696623545e": "Check Orbicient Code SnapShots in GNOME Extensions, then try again.",
   "b330a212b79494e3": "Let's try that again",
   "b2ade4e31e35e148": "Couldn't check snapshots. Try again to continue.",
   "40ad1b4baf743921": "Check capture access",
@@ -17588,7 +17599,7 @@
   "0cc7fef8947a1735": "Try reinstalling the capture helper, then check again.",
   "09b4a36d585552d2": "Update the capture helper",
   "b360e6afc4560223": "Allow snapshots",
-  "be40edef8eae1849": "T3 Code's capture helper lets you capture other apps and return to your draft. It's included with T3 Code.",
+  "1a40b41d10454c48": "Orbicient Code's capture helper lets you capture other apps and return to your draft. It's included with Orbicient Code.",
   "1c17416799e52ded": "Choose a window each time",
   "83c414f0c86928ae": "Your desktop doesn't support automatic capture. You'll choose the window to capture instead.",
   "f23678ed61f02362": "Your desktop may ask for permission when you first capture.",
@@ -17620,7 +17631,7 @@
   "065d4e8c98bf7fd1": "Reinstall helper",
   "96f626130ea0ccc5": "Capture needs attention. Go back to check access.",
   "435b1ca4e061c17d": "Couldn't finish this step. Try again or check Advanced for help.",
-  "cb2d986e3d65b30a": "Included with T3 Code. No download needed.",
+  "0cdd8cc0fcd55729": "Included with Orbicient Code. No download needed.",
   "e67452f247cc5272": "Disable extension",
   "199401965e68b97b": "Remove capture helper",
   "1da20f6040c60f86": [
@@ -18038,7 +18049,7 @@
   "4d6851557ad60082": "Uncommitted changes",
   "768b9a26068535b1": "Edited tracked files",
   "80efb3b748eec039": [["counts"], " on every machine"],
-  "a075d846d0c9faef": "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the T3 home folder.",
+  "777416e7ad019a6f": "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the Orbicient home folder.",
   "d8db23c37e3b4683": "Reset worktree location to default",
   "06488e13efb35ebc": "Worktree location",
   "95e2dbc011342486": ["Decrease ", ["label"]],
@@ -18366,7 +18377,7 @@
   "2d5c2ae988aab0e2": "That theme file is invalid.",
   "e0dba26c06830eb7": "Choose files",
   "7a0519cb192a9918": "Reading…",
-  "d9faaa2e9a656592": "Drop T3 Code or VS Code .json files",
+  "eb11641cb50fc4ee": "Drop Orbicient Code or VS Code .json files",
   "d9b33fc9ec6e71e5": "Add a theme",
   "bd980445dcea2bc1": "or import a file",
   "00980f2deaad3a4c": "Theme JSON",
@@ -18549,7 +18560,7 @@
   "f33eefd0ed491c5f": ["This app downloaded ", ["downloaded"], ", not ", ["version"], " or newer."],
   "203b0c7de6b8a59b": ["Switch to ", ["label"], "?"],
   "b12bea69716ccd10": "This app's updates are off here, so reinstall it yourself to switch.",
-  "b5e89aa812a44aa8": "If T3 Code does not reopen after it restarts, open it again.",
+  "c4867c02bc2a1f17": "If Orbicient Code does not reopen after it restarts, open it again.",
   "af1ffbe630449b72": ["Switch to ", ["label"]],
   "3f2a49a89d19f97d": [
     "Switch to ",
@@ -18785,7 +18796,7 @@
   "d0e96f3fe761fab8": "Custom API endpoint",
   "8666717172688da8": "Checking provider status",
   "e855a298a345f695": "Waiting for the server to report installation and authentication details.",
-  "c0e943a50a58a9bf": "This provider is installed but disabled for new sessions in T3 Code.",
+  "5274aba6b3dfa6f7": "This provider is installed but disabled for new sessions in Orbicient Code.",
   "0e32cc7d63961210": "Not found",
   "f07b905ec4f8c3cb": "CLI not detected on PATH.",
   "08edaeb8f59af541": ["Not authenticated · ", ["method"]],
@@ -18836,7 +18847,7 @@
   "12036a935185b94f": "Connect an environment to save this setting.",
   "a13bf104e9658b64": "Connect the selected checkouts, or update their environments, to reset this override.",
   "ccbf9b85953438d9": "Connect the environments to reset these overrides.",
-  "1e152e52e1854268": "This environment does not support this setting. Update T3 Code on it.",
+  "8f1a4dfa0b74edfd": "This environment does not support this setting. Update Orbicient Code on it.",
   "bb07d11abf370eed": "Background policy details",
   "0a8e9faa011e7f80": ["Reset ", ["title"], " to default"],
   "c0b6755ebd063022": "Reset override to default",
@@ -18847,7 +18858,7 @@
   "ef28651b439c7ef2": "Saved on this device. Select All projects to change it.",
   "4bec371d2bc40155": "Mixed across selected environments",
   "3e5dfaef8d5cc08a": "Overridden for this project",
-  "d8e7674da43f3186": "Inherited from the repository's t3.json",
+  "dc536901ba34f218": "Inherited from the repository's orbicient.json",
   "c4477849dc0359c1": "Inherited from environment",
   "84fa83b8efce4497": ["Inherited from ", ["environment"]],
   "c57cf74f4032f4ac": "Set on the environment",
@@ -18973,7 +18984,7 @@
   "97da9f198299a802": "balanced performance battery saver advanced git fetch provider health refresh host power monitor idle policy",
   "2daed4667c7dad3b": "default workspace mode draft local worktree",
   "bc2c491bd598d957": "Submodules",
-  "8eebb69fcd317398": "git submodule init recursive top-level none worktree t3.json",
+  "f22cb624005aa3d1": "git submodule init recursive top-level none worktree orbicient.json",
   "1e665270ce85b8a5": "Start from remote",
   "67470327cb21eb7f": "new worktrees start remote origin latest fetched branch local",
   "00c6864b8b2efc98": "Add project starts in",
@@ -18987,7 +18998,7 @@
   "d503b7b5c884e329": "generated thread titles prompt custom style naming rename regenerate",
   "4a586e2689f2d497": "about check for updates download install upgrade release",
   "44d8a71d6a8af6ff": "release channel stable latest nightly prerelease",
-  "57e546f4a6e5972e": "t3 command",
+  "55b8cd2b81173198": "orbicient command",
   "53950e7deed2d40e": "cli terminal shell path install command line",
   "85f5f7c3376675f8": "Welcome page",
   "52cc0414cbdbfbcf": "onboarding setup first run getting started agents import projects",
@@ -19039,7 +19050,7 @@
   "6dcb9d27a381bc78": "pull request pr guided review guide tour beta experimental",
   "e8e2f9a0ecbe0493": "pull request pr guided review guide brief maintainer",
   "2188f8c4a49df39f": "pull request pr guided review guide preferences taste prompt custom",
-  "461a015c5a76d153": "commands scripts setup run dev server checkout worktree t3.json import",
+  "f01ef4f94165ed4a": "commands scripts setup run dev server checkout worktree orbicient.json import",
   "fa837fdbe5649031": "tracked folders multi repo workspace code-workspace rescan add folder",
   "56530cce23d87a06": "Environment icon",
   "1101a5eddb2993e3": "machine glyph sidebar mac mini studio laptop desktop server cloud vm",
@@ -19130,7 +19141,7 @@
   "5d79960ab601b701": "Choose shortcut",
   "2fbd421139ce3c29": "Go back",
   "c4828c33d09ed09c": "Go forward",
-  "18600b36873c0a35": "T3 Code home",
+  "0eeb46ce830ee38f": "Orbicient Code home",
   "b1b6544a2908aef6": "Issues",
   "883cb1fd1467ce6f": "Usage",
   "aba2fe3ecdb4e1ed": [
@@ -19150,7 +19161,7 @@
   "559c03ba240f117f": "This computer's server is not connected yet",
   "4f9941ad8ed5c541": "Try again when it connects.",
   "9a31dcf7a4717ebd": ["Could not add \"", ["name"], "\""],
-  "b77bc7ec08065beb": "T3 Code could not read the folder's path.",
+  "31e60514d391d9d7": "Orbicient Code could not read the folder's path.",
   "975137f883225ea8": "Only folders can be added as projects",
   "b1334089f58d4000": "Drop files on a thread to attach them.",
   "ba96aa0a018ba351": "Drop folders to add projects",
@@ -19168,9 +19179,9 @@
   "20de429f218cecde": [["name"], " is overloaded"],
   "cc68f10e6c5a1150": "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
   "86bfd4007360f1b2": "Agents fail once the disk is full. Remove worktrees you no longer need.",
-  "54088d2b7b56b87b": [
+  "e02d1064cea0a28c": [
     ["free"],
-    " left where T3 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
+    " left where Orbicient Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
   ],
   "79c1175191d93fb9": "Work waits for a free CPU most of the time, so agents and builds run slowly.",
   "a6932d527b6e3772": "Work waits on disk reads and writes most of the time, so agents run slowly.",
@@ -19457,7 +19468,7 @@
   "3d9a2f6b9c114039": "Providers",
   "f4baf8deafbb227d": "Skipped",
   "f938bb483eb3d189": "restarts last",
-  "c7a96a282279387e": "update T3 Code on that machine",
+  "fcb5dcf8cfd01a7f": "update Orbicient Code on that machine",
   "4a537961b4c9ed6d": "not connected",
   "b65827a0bb2842d9": "needs a manual update",
   "034c3b83bc55849a": ["on the ", ["channel"], " channel"],
@@ -19704,8 +19715,8 @@
   "ef55990f7990c126": [["machine"], ": ", ["failure"]],
   "a7be9c004ebea0fa": ["Not back after ", ["minutes"], " minutes"],
   "2d7f09fb99b5c4a9": "Update did not apply",
-  "03deefc7f37055c1": [
-    "T3 Code is still on ",
+  "198fd974356d79bf": [
+    "Orbicient Code is still on ",
     ["current"],
     ". Install ",
     ["version"],
@@ -20246,7 +20257,7 @@
   "16f1a3f1b6ae2035": "This thread is no longer there.",
   "4963c6955bddfb92": "Loading the thread…",
   "11dd359b78813cb2": "Workflows breadcrumb",
-  "6dee991a67aeabcf": "Environment",
+  "8e73b89e4c01390b": "Environment",
   "1cc2901cea59419c": "How to show workflows",
   "5a91caa9e89d9378": "Definitions",
   "97c2f81dfd3f97c7": "Workflows are off",

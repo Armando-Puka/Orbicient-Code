@@ -23,12 +23,16 @@ import type {
   ProjectSearchContentsResult,
   ProjectSearchEntriesInput,
   ProjectSearchEntriesResult,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { isExplicitRelativePath, isNetworkPath, isWindowsAbsolutePath } from "@t3tools/shared/path";
-import { normalizeSearchQuery, PATH_QUERY_PREFIX_PATTERN } from "@t3tools/shared/searchRanking";
+} from "@orbicient/contracts";
+import * as HostProcess from "@orbicient/shared/HostProcess";
+import {
+  isExplicitRelativePath,
+  isNetworkPath,
+  isWindowsAbsolutePath,
+} from "@orbicient/shared/path";
+import { normalizeSearchQuery, PATH_QUERY_PREFIX_PATTERN } from "@orbicient/shared/searchRanking";
 
-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+import { expandHomePath } from "@orbicient/provider-core/server/pathExpansion";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as WorkspacePaths from "./WorkspacePaths.ts";
 import * as WorkspaceSearchIndex from "./WorkspaceSearchIndex.ts";
@@ -116,7 +120,7 @@ export class WorkspaceEntries extends Context.Service<
     ) => Effect.Effect<ProjectSearchContentsResult, WorkspaceEntriesError>;
     readonly refresh: (cwd: string, mode?: "passive") => Effect.Effect<void>;
   }
->()("t3/workspace/WorkspaceEntries") {}
+>()("orbicient/workspace/WorkspaceEntries") {}
 
 /** Ignored files offered for copying; more than this is a build folder, not config. */
 const IGNORED_FILES_LIMIT = 200;

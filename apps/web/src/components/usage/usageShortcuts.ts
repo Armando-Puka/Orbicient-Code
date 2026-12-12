@@ -1,4 +1,4 @@
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import type { ResolvedKeybindingsConfig } from "@orbicient/contracts";
 import { resolveShortcutCommand, type ShortcutEventLike } from "../../keybindings";
 
 export function resolveUsageShortcut(

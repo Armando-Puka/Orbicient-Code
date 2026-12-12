@@ -18,7 +18,7 @@ import {
   type PullRequestStack,
   type PullRequestRef,
   type RepositoryOrigin,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 
 import * as ServerConfig from "../config.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -587,12 +587,20 @@ it.layer(layerBase, { excludeTestServices: true })("PullRequestReviewGuideServic
         );
         yield* service.generate(reference);
         yield* Deferred.await(fetched);
+        assert.match(
+          yield* git(repositories.workspace, [
+            "for-each-ref",
+            "refs/orbicient/review-guide/",
+            "--format=%(refname)",
+          ]),
+          /^refs\/orbicient\/review-guide\/[^\n]+\/base$/,
+        );
       }).pipe(Effect.scoped);
 
       assert.strictEqual(
         yield* git(repositories.workspace, [
           "for-each-ref",
-          "refs/t3/review-guide/",
+          "refs/orbicient/review-guide/",
           "--format=%(refname)",
         ]),
         "",

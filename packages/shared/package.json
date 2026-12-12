@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/shared",
+  "name": "@orbicient/shared",
   "private": true,
   "type": "module",
   "exports": {
@@ -199,9 +199,9 @@
       "types": "./src/projectSettings.ts",
       "import": "./src/projectSettings.ts"
     },
-    "./t3ProjectFile": {
-      "types": "./src/t3ProjectFile.ts",
-      "import": "./src/t3ProjectFile.ts"
+    "./orbicientProjectFile": {
+      "types": "./src/orbicientProjectFile.ts",
+      "import": "./src/orbicientProjectFile.ts"
     },
     "./orchestrationTiming": {
       "types": "./src/orchestrationTiming.ts",
@@ -443,13 +443,13 @@
       "types": "./src/orchestrationV2Timeline.ts",
       "import": "./src/orchestrationV2Timeline.ts"
     },
-    "./t3McpToolPresentation": {
-      "types": "./src/t3McpToolPresentation.ts",
-      "import": "./src/t3McpToolPresentation.ts"
+    "./orbicientMcpToolPresentation": {
+      "types": "./src/orbicientMcpToolPresentation.ts",
+      "import": "./src/orbicientMcpToolPresentation.ts"
     },
-    "./t3McpToolPresentationCopy": {
-      "types": "./src/t3McpToolPresentationCopy.ts",
-      "import": "./src/t3McpToolPresentationCopy.ts"
+    "./orbicientMcpToolPresentationCopy": {
+      "types": "./src/orbicientMcpToolPresentationCopy.ts",
+      "import": "./src/orbicientMcpToolPresentationCopy.ts"
     },
     "./Array": {
       "types": "./src/Array.ts",
@@ -667,7 +667,7 @@
   "dependencies": {
     "@noble/curves": "catalog:",
     "@noble/hashes": "catalog:",
-    "@t3tools/contracts": "workspace:*",
+    "@orbicient/contracts": "workspace:*",
     "effect": "catalog:",
     "ffi-rs": "1.3.2",
     "get-east-asian-width": "^1.6.0",

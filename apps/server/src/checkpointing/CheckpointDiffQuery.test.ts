@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it, vi } from "@effect/vitest";
-import { CheckpointRef, CheckpointScopeId, RunId, ThreadId } from "@t3tools/contracts";
+import { CheckpointRef, CheckpointScopeId, RunId, ThreadId } from "@orbicient/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -189,6 +189,42 @@ it.effect.each([false, true])(
     }).pipe(Effect.provide(layer));
   },
 );
+
+// The baseline is rebuilt from the scope, so older builds' refs must keep this exact name.
+it.effect("an old thread's from-start diff finds its baseline", () => {
+  const scopeId = CheckpointScopeId.make("checkpoint-scope:old-thread");
+  const stored = "refs/t3/orchestration-v2/checkpoints/YTc5ODBhOTEwMWI0NTAzM2JjMWQ4ZTgxNTFlZTc2ZDY";
+  const diffCheckpoints = vi.fn((_input: CheckpointStore.DiffCheckpointsInput) =>
+    Effect.succeed("diff --git a/file b/file"),
+  );
+  const layer = layerFor({
+    projection: Effect.succeed({
+      runs: [{ id: firstRunId, ordinal: 1, status: "completed" }],
+      checkpointScopes: [{ id: scopeId, runId: firstRunId, kind: "root_run", cwd: "/repo" }],
+      checkpoints: [
+        {
+          scopeId,
+          runId: firstRunId,
+          ordinalWithinScope: 1,
+          appRunOrdinal: 1,
+          status: "ready",
+          ref: CheckpointRef.make(`${stored}/ordinal/1`),
+        },
+      ],
+    }),
+    diffCheckpoints,
+  });
+
+  return Effect.gen(function* () {
+    const query = yield* CheckpointDiffQuery.CheckpointDiffQuery;
+    yield* query.getFullThreadDiff({ threadId, toTurnCount: 1 });
+    yield* query.getTurnDiff({ threadId, fromTurnCount: 0, toTurnCount: 1 });
+    assert.deepEqual(
+      diffCheckpoints.mock.calls.map(([input]) => input.fromCheckpointRef),
+      [`${stored}/ordinal/0`, `${stored}/ordinal/0`],
+    );
+  }).pipe(Effect.provide(layer));
+});
 
 const layerVcsProcess = VcsProcess.layer.pipe(Layer.provide(NodeServices.layer));
 const layerStore = CheckpointStore.layer.pipe(

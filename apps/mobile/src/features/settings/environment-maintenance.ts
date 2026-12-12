@@ -4,7 +4,7 @@ import {
   type AuthSessionState,
   type ExecutionEnvironmentCapabilities,
   type ServerProvider,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { msg } from "gt-react-native";
 
 import { m } from "../../i18n/messages";

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   FORBIDDEN_RULES,
-  REPORT_ONLY_CATEGORIES,
+  PATH_CATEGORIES,
   checkFails,
   findForbiddenHits,
   formatCheckReport,
@@ -36,6 +36,7 @@ describe("findForbiddenHits", () => {
 
     expect(hits.map((hit) => [hit.category, hit.path, hit.line])).toEqual([
       ["telemetry", "apps/server/src/telemetry/Example.ts", 2],
+      ["t3-name", "apps/server/src/telemetry/Example.ts", 2],
     ]);
   });
 
@@ -103,6 +104,33 @@ describe("findForbiddenHits", () => {
     expect(hits).toEqual([]);
   });
 
+  it("lets an allowance whose path ends in a slash excuse every file in that folder, and nothing beside it", () => {
+    const text = 'join(home, ".claude/x")\n';
+    const folder = {
+      path: "apps/mobile/modules/native-thing/",
+      category: "other-app-folders" as const,
+      pattern: /\.claude\//,
+      reason: "The whole folder is excused",
+    };
+
+    const { hits, unusedAllowances } = findForbiddenHits({
+      files: [
+        { path: "apps/mobile/modules/native-thing/ios/Module.swift", text },
+        { path: "apps/mobile/modules/native-thing/index.ts", text },
+        { path: "apps/mobile/modules/native-thing-extra/index.ts", text },
+        { path: "apps/mobile/src/native-thing.ts", text },
+      ],
+      rules: [claudeFolderRule],
+      allowed: [folder],
+    });
+
+    expect(hits.map((hit) => hit.path)).toEqual([
+      "apps/mobile/modules/native-thing-extra/index.ts",
+      "apps/mobile/src/native-thing.ts",
+    ]);
+    expect(unusedAllowances).toEqual([]);
+  });
+
   it("reports an allowance that no longer matches anything, so it cannot hide a comeback", () => {
     const stale = {
       path: "apps/server/src/gone.ts",
@@ -162,26 +190,13 @@ describe("the T3 Connect category", () => {
   });
 
   it("fails on a Connect hit", () => {
-    expect(REPORT_ONLY_CATEGORIES.has("connect")).toBe(false);
-    expect(
-      checkFails({
-        hits: [hitIn("connect")],
-        unusedAllowances: [],
-        reportOnly: REPORT_ONLY_CATEGORIES,
-      }),
-    ).toBe(true);
+    expect(checkFails({ hits: [hitIn("connect")], unusedAllowances: [] })).toBe(true);
   });
 
   it("still fails on another category's hit or an unused allowance", () => {
-    const reportOnly = REPORT_ONLY_CATEGORIES;
-
-    expect(
-      checkFails({
-        hits: [hitIn("connect"), hitIn("telemetry")],
-        unusedAllowances: [],
-        reportOnly,
-      }),
-    ).toBe(true);
+    expect(checkFails({ hits: [hitIn("connect"), hitIn("telemetry")], unusedAllowances: [] })).toBe(
+      true,
+    );
     expect(
       checkFails({
         hits: [],
@@ -193,10 +208,9 @@ describe("the T3 Connect category", () => {
             reason: "The code it excused was deleted",
           },
         ],
-        reportOnly,
       }),
     ).toBe(true);
-    expect(checkFails({ hits: [], unusedAllowances: [], reportOnly })).toBe(false);
+    expect(checkFails({ hits: [], unusedAllowances: [] })).toBe(false);
   });
 
   it("catches each piece of T3 Connect, and none of its look-alikes", () => {
@@ -263,6 +277,149 @@ describe("the T3 Connect category", () => {
   });
 });
 
+describe("the T3-name category", () => {
+  const t3NameHits = (line: string) =>
+    findForbiddenHits({
+      files: [{ path: "apps/server/src/example.ts", text: line }],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+    }).hits.filter((hit) => hit.category === "t3-name");
+
+  it("fails on a T3 name", () => {
+    expect(
+      checkFails({
+        hits: [{ category: "t3-name", path: "apps/web/src/a.ts", line: 1, text: "", reason: "" }],
+        unusedAllowances: [],
+      }),
+    ).toBe(true);
+  });
+
+  it("catches each kind of T3 name", () => {
+    const positives = [
+      'title: "T3 Code",',
+      'const KEY = "t3code:theme";',
+      'scheme: "t3code",',
+      "readonly t3codeCommitHash: string;",
+      "// oxlint-disable-next-line t3code/no-low-value-comments -- reason",
+      "process.env.T3CODE_HOME",
+      'CUSTOM="first\\nT3CODE_LAN=example"',
+      'import * as Git from "@t3tools/shared/git";',
+      'appId: "com.t3tools.t3code",',
+      'CLAUDE_CODE_ENTRYPOINT: "t3-code",',
+      '"mcp__t3-code__t3_thread_read"',
+      '"completed": "Created T3 threads",',
+      "// T3 patch: a top inset shrinks the room",
+      "Copyright (c) 2026 T3 Tools Inc.",
+      "Allow T3 Connect (no effect)",
+      'name: "t3_thread_launch",',
+      'const SESSION_COOKIE = "t3_session";',
+      "Run `t3 serve` first.",
+      'Command.make("t3", flags)',
+      'path.join(directory, windows ? "t3.cmd" : "t3")',
+      "return `t3@${channel}`;",
+      '"--filter=t3",',
+      "vp run --filter t3 start",
+      "websocket layer (`t3`)",
+      'export const T3_PROJECT_FILE_NAME = "t3.json";',
+      "const summary = summarizeT3ToolCalls(calls);",
+      "const home = t3Home;",
+      'const link = "t3-thread://v2/env/thread";',
+      'const marker = ".t3";',
+      'const host = "suspense-vps.hel1.t3.sh";',
+      'const tag = "t3/auth/EnvironmentAuth";',
+      'const prefix = "refs/t3/checkpoints/";',
+      "Run `t3 --help` to see every command.",
+      '"5a1": ["The t3@", ["version"], " update failed."],',
+      'const KEY = "t3:paste-as-text";',
+      'const grant = "urn:t3:params:oauth:grant-type:device";',
+      'const method = "$t3:jsonrpc:cancel";',
+      'dependsOn: ["t3#build"],',
+      'message: "Install the t3 command first.",',
+      'title: "Remove t3 from this machine?",',
+      "yield* logInfo(`Installed t3 ${version}`);",
+      "package com.t3tools.t3highlights",
+      'const NO_PROVIDER = "t3code_no_provider";',
+      'import { run } from "./t3.ts";',
+    ];
+    for (const line of positives) {
+      expect(t3NameHits(line), line).not.toEqual([]);
+    }
+  });
+
+  it("ignores the look-alikes", () => {
+    const lookAlikes = [
+      "const view = new Uint32Array(buffer);",
+      "uint32_t value = INT32_MAX;",
+      "const samples = new Float32Array(size);",
+      "const word = view.getUint32(0);",
+      "HEDLEY_CONCAT3(a, b, c)",
+      "const scene = React3;",
+      "case XF86MacroPreset3:",
+      "simde_float32 lane;",
+      "i32_load8_u_default32(&instance->w2c_memory, 0)",
+      "static inline t3 name##_unchecked(",
+      "return (t3)(t2)result;",
+      '"react-native-screens": "file:./deps/react-native-screens-5.0.0-t3.63.tgz",',
+      'const id = "msg_0eb809c070018it3RDEnTWfluL";',
+      'const slug = "bt3kw2qpn";',
+    ];
+    for (const line of lookAlikes) {
+      expect(t3NameHits(line), line).toEqual([]);
+    }
+  });
+
+  it("every category reads prose", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        {
+          path: "docs/user/guide.md",
+          text: "Open T3 Code, then read ~/.claude/settings.json",
+        },
+      ],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+    });
+
+    expect(new Set(hits.map((hit) => hit.category))).toEqual(
+      new Set(["t3-name", "other-app-folders"]),
+    );
+    expect(isScannedPath("docs/user/guide.md")).toBe(true);
+    expect(isScannedPath("README.md")).toBe(true);
+    expect(isScannedPath(".repos/effect/README.md")).toBe(false);
+    expect(isScannedPath("apps/web/src/__fixtures__/notes.md")).toBe(false);
+  });
+
+  it("flags a T3 name in the path of a file it does not read", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        { path: "assets/prod/t3-black-windows.ico", text: "", pathOnly: true },
+        { path: "packages/shared/src/t3ProjectFile.test.ts", text: "T3 Code", pathOnly: true },
+      ],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+      pathCategories: PATH_CATEGORIES,
+    });
+
+    expect(hits.map((hit) => [hit.path, hit.line])).toEqual([
+      ["assets/prod/t3-black-windows.ico", 0],
+      ["packages/shared/src/t3ProjectFile.test.ts", 0],
+    ]);
+  });
+
+  it("flags a T3 name in a file path", () => {
+    const { hits } = findForbiddenHits({
+      files: [{ path: "apps/web/src/components/T3Wordmark.tsx", text: "export const x = 1;" }],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+      pathCategories: PATH_CATEGORIES,
+    });
+
+    expect(hits.map((hit) => [hit.category, hit.line, hit.text])).toEqual([
+      ["t3-name", 0, "apps/web/src/components/T3Wordmark.tsx"],
+    ]);
+  });
+});
+
 describe("formatCheckReport", () => {
   const hit = (category: ForbiddenHit["category"], path: string, line: number): ForbiddenHit => ({
     category,
@@ -272,30 +429,22 @@ describe("formatCheckReport", () => {
     reason: "a reason",
   });
 
-  it("counts report-only hits per file, and lists only failing hits line by line, last", () => {
+  it("lists every hit line by line under its category, then the total", () => {
     const report = formatCheckReport({
-      hits: [
-        hit("connect", "apps/web/b.ts", 1),
-        hit("connect", "apps/web/a.ts", 4),
-        hit("connect", "apps/web/b.ts", 9),
-        hit("telemetry", "apps/server/c.ts", 7),
-      ],
+      hits: [hit("connect", "apps/web/b.ts", 1), hit("telemetry", "apps/server/c.ts", 7)],
       unusedAllowances: [],
-      reportOnly: new Set(["connect"]),
       filesScanned: 50,
     });
 
     const text = report.lines.join("\n");
-    expect(text).toContain("  apps/web/a.ts  1 hits\n  apps/web/b.ts  2 hits");
-    expect(text).not.toContain("text on line 9");
+    expect(text).toContain("connect (1)");
+    expect(text).toContain("  apps/web/b.ts:1  [a reason]  text on line 1");
     expect(text).toContain("  apps/server/c.ts:7  [a reason]  text on line 7");
-    expect(text.indexOf("apps/web/a.ts")).toBeLessThan(text.indexOf("apps/server/c.ts:7"));
-    expect(report.lines.at(-2)).toBe("\n1 forbidden hits in 1 files (50 files scanned).");
-    expect(report.lines.at(-1)).toBe("3 report-only hits in 2 files (connect), not failing yet.");
+    expect(report.lines.at(-1)).toBe("\n2 forbidden hits in 2 files (50 files scanned).");
     expect(report.fails).toBe(true);
   });
 
-  it("passes with only report-only hits, and fails on an unused allowance", () => {
+  it("passes with no hits, and fails on an unused allowance", () => {
     const allowance = {
       path: "apps/server/src/gone.ts",
       category: "telemetry" as const,
@@ -303,20 +452,10 @@ describe("formatCheckReport", () => {
       reason: "The code it excused was deleted",
     };
 
-    const reportOnlyOnly = formatCheckReport({
-      hits: [hit("connect", "apps/web/a.ts", 1)],
-      unusedAllowances: [],
-      reportOnly: new Set(["connect"]),
-      filesScanned: 5,
-    });
-    const stale = formatCheckReport({
-      hits: [],
-      unusedAllowances: [allowance],
-      reportOnly: new Set(["connect"]),
-      filesScanned: 5,
-    });
+    const clean = formatCheckReport({ hits: [], unusedAllowances: [], filesScanned: 5 });
+    const stale = formatCheckReport({ hits: [], unusedAllowances: [allowance], filesScanned: 5 });
 
-    expect(reportOnlyOnly.fails).toBe(false);
+    expect(clean.fails).toBe(false);
     expect(stale.fails).toBe(true);
     expect(stale.lines.join("\n")).toContain(
       "Unused allowance (delete it): apps/server/src/gone.ts telemetry /posthog/",
@@ -324,8 +463,37 @@ describe("formatCheckReport", () => {
   });
 });
 
+describe("T3 Code's home folder", () => {
+  it("flags a ~/.t3 path in shipped text", () => {
+    const path = "skills/orbicient-workflows/SKILL.md";
+    const { hits } = findForbiddenHits({
+      files: [{ path, text: "Put a `.ts` file in `~/.t3/workflows/`." }],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+    });
+
+    expect(isScannedPath(path)).toBe(true);
+    expect(hits.map((hit) => hit.category)).toContain("other-app-folders");
+  });
+
+  it("leaves Orbicient's own folder and look-alike names alone", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        {
+          path: "apps/server/src/example.ts",
+          text: 'const a = "~/.orbicient/workflows";\nconst b = "~/.t3code-cache";',
+        },
+      ],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+    });
+
+    expect(hits.filter((hit) => hit.category === "other-app-folders")).toEqual([]);
+  });
+});
+
 describe("isScannedPath", () => {
-  it("scans code and config, and skips tests, fixtures, prose and vendored code", () => {
+  it("scans code, config and docs, and skips tests, fixtures and vendored code", () => {
     expect(isScannedPath("apps/server/src/telemetry/AnalyticsService.ts")).toBe(true);
     expect(isScannedPath(".github/workflows/release.yml")).toBe(true);
     expect(isScannedPath("apps/mobile/app.config.ts")).toBe(true);
@@ -340,7 +508,7 @@ describe("isScannedPath", () => {
     );
     expect(isScannedPath("packages/shared/src/testing/providerEnv.ts")).toBe(false);
     expect(isScannedPath("apps/web/src/__fixtures__/thread.json")).toBe(false);
-    expect(isScannedPath("docs/user/telemetry.md")).toBe(false);
+    expect(isScannedPath("docs/user/telemetry.md")).toBe(true);
     expect(isScannedPath(".repos/effect/packages/effect/src/index.ts")).toBe(false);
     expect(isScannedPath("scripts/forbidden-patterns-check.ts")).toBe(false);
   });

@@ -12,7 +12,7 @@ curl -fsSL https://vite.plus | bash
 On Windows, clone with long paths enabled so `.repos/` checks out cleanly:
 
 ```powershell
-git clone -c core.longpaths=true https://github.com/pingdotgg/t3code.git
+git clone -c core.longpaths=true <repository-url>
 ```
 
 From the repository root:
@@ -24,26 +24,14 @@ vp run dev
 
 Open the pairing URL printed by the dev runner (the bare origin does not authenticate a new browser). Prefer a container? See [Dev container](./01_devcontainer.md).
 
-## Forge mirror (optional)
-
-GitHub is the source of truth; [source.tanstack.com/@pingdotgg/t3code](https://source.tanstack.com/@pingdotgg/t3code) is a two-way mirror for parallel agent work:
-
-```sh
-git remote set-url origin https://source.tanstack.com/@pingdotgg/t3code.git
-git remote add github https://github.com/pingdotgg/t3code.git
-src auth login --web && src auth setup-git
-```
-
-With `origin` on the mirror, use `src` instead of `gh`. PRs into `main` still merge on GitHub, and numbers can differ between forges—use the GitHub number in text that reaches GitHub.
-
 ## Running dev servers
 
 - `vp run dev` (server + web), `vp run dev:desktop` (Electron), `vp run dev:server`, `vp run dev:web`. See [apps/mobile/README.md](../../apps/mobile/README.md) for mobile.
-- Pass flags directly after the task name (e.g. `vp run dev --home-dir /tmp/t3code-dev`, `--browser`).
-- **State and ports:** Linked worktrees default to `<worktree>/.t3/userdata` (outranking `T3CODE_HOME`) and seed on first start from a read-only snapshot of `~/.orbicient/userdata/statev2.sqlite` when it is at most 500 MiB (`--no-seed` or `T3CODE_DEV_SEED=0` skips; `vp run migrate-dev-db` refreshes manually). Plain clones and the main checkout default to `~/.orbicient/dev`. Never point a dev server at `~/.orbicient/userdata`, the live database. `~/.t3` is T3 Code's live install: never open it (the server refuses it as a data folder). Read actual ports from `[dev-runner]` output (`T3CODE_PORT_OFFSET` / `T3CODE_DEV_INSTANCE` override).
+- Pass flags directly after the task name (e.g. `vp run dev --home-dir /tmp/orbicient-dev`, `--browser`).
+- **State and ports:** Linked worktrees default to `<worktree>/.orbicient-dev/userdata` (outranking `ORBICIENT_HOME`) and seed on first start from a read-only snapshot of `~/.orbicient/userdata/statev2.sqlite` when it is at most 500 MiB (`--no-seed` or `ORBICIENT_DEV_SEED=0` skips; `vp run migrate-dev-db` refreshes manually). Plain clones and the main checkout default to `~/.orbicient/dev`. Never point a dev server at `~/.orbicient/userdata`, the live database. `~/.t3` is T3 Code's live install, if you have it: never open it (the server refuses it as a data folder). Read actual ports from `[dev-runner]` output (`ORBICIENT_PORT_OFFSET` / `ORBICIENT_DEV_INSTANCE` override).
 - **Resource monitor:** First start builds `native/resource-monitor` via Cargo when missing; without Rust, dev starts without process telemetry.
 - **Sharing:** `vp run dev --share` exposes the web port over Tailscale and prints a pairing URL. Add `--built` to serve `apps/web/dist` via `vp build --watch` (no HMR, faster over slow links). Never set `VITE_HTTP_URL` or `VITE_WS_URL` in dev—Vite proxies `/api` and `/ws` single-origin.
-- **Startup profiling:** `vp run profile:startup` captures the first 20 s of Node processes under `.t3/startup-profiles/<timestamp>`.
+- **Startup profiling:** `vp run profile:startup` captures the first 20 s of Node processes under `.orbicient-dev/startup-profiles/<timestamp>`.
 
 ### Replay provider
 
@@ -51,21 +39,21 @@ With `origin` on the mirror, use `src` instead of `gh`. PRs into `main` still me
 
 ### Reusable dev credential
 
-Only use this on a hostname where you trust every service (browsers share cookies across ports on the same hostname). Generate one secret once and put it in the main checkout's gitignored `.env` (which `t3.json` links into worktrees):
+Only use this on a hostname where you trust every service (browsers share cookies across ports on the same hostname). Generate one secret once and put it in the main checkout's gitignored `.env` (which [worktree setup](../../scripts/setup-worktree.ts) links into worktrees):
 
 ```sh
 openssl rand -hex 32
-# Add to .env: T3CODE_DEV_AUTH_TOKEN=<value>
+# Add to .env: ORBICIENT_DEV_AUTH_TOKEN=<value>
 ```
 
 Restart `vp run dev --share` and open its printed pairing URL once per browser profile. Never commit or publish the token or startup URLs. Desktop and non-dev servers ignore it; see [environment auth](../internals/04_environment-auth.md#reusable-dev-credential).
 
 ## Checks
 
-- `vp run check:changed` — the fast checks for your branch (format, lint, knip, the forbidden-patterns tripwire, affected typechecks, nearby tests, and React Compiler coverage). There is no CI: the full test suite (`vp run -r test`, under an empty scratch `HOME`) runs once before each merge, or on request. `vp run forbidden:check` runs the tripwire alone: it fails on the patterns it lists (reads of other apps' secrets or folders, private provider endpoints, telemetry, calls to T3's hosts, and T3 Connect code) outside its allowances, so a read it has no pattern for passes.
+- `vp run check:changed` — the fast checks for your branch (format, lint, knip, the forbidden-patterns tripwire, affected typechecks, nearby tests, and React Compiler coverage). There is no CI: the full test suite (`vp run -r test`, under an empty scratch `HOME`) runs once before each merge, or on request. `vp run forbidden:check` runs the tripwire alone: it reads code, docs and file names, and fails on any pattern it lists (reads of other apps' secrets or folders, private provider endpoints, telemetry, calls to the old upstream's hosts, its hosted sign-in and relay, and names taken from the old upstream) outside its allowances, so a read it has no pattern for passes. Each allowance carries its reason; an allowance nothing uses also fails.
 - Focused iteration: `vp test run <files>`, `vp lint <files>`, `vp run --filter <pkg> typecheck`, `vp run knip:check`, `vp run lint:mobile`.
 - `apps/web` uses real Chromium (`*.browser.test.{ts,tsx}`) for DOM/React tests (no jsdom) and Node for `*.test.ts`.
-- Typechecking uses `effect-tsgo tsrs --noEmit` (`@effect/tsgo`), not `typescript` (except `apps/marketing` for Astro). On Windows, open the workspace through WSL for VS Code's `.vscode/tsdk/tsgo`.
+- Typechecking uses `effect-tsgo tsrs --noEmit` (`@effect/tsgo`), not `typescript`. On Windows, open the workspace through WSL for VS Code's `.vscode/tsdk/tsgo`.
 
 ## Desktop artifacts
 

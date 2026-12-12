@@ -19,9 +19,9 @@ import { ChildProcessSpawner } from "effect/process";
 import * as Metric from "effect/Metric";
 import { assert, it } from "@effect/vitest";
 
-import { CheckpointRef, GitCommandError, VcsProcessExitError } from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
+import { CheckpointRef, GitCommandError, VcsProcessExitError } from "@orbicient/contracts";
+import * as HostProcess from "@orbicient/shared/HostProcess";
+import { symlinksSupported } from "@orbicient/shared/testing/symlinks";
 import * as ServerConfig from "../config.ts";
 import { gitCommandDuration, gitCommandsTotal } from "../observability/Metrics.ts";
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
@@ -690,7 +690,7 @@ it.effect.each(["failure", "interrupt"] as const)(
       assert.strictEqual((yield* git(["show-ref"])).stdout, previous);
       assert.deepEqual(
         (yield* fs.readDirectory(path.join(cwd, ".git/objects"))).filter((name) =>
-          name.startsWith("tmp_objdir-t3-checkpoint-"),
+          name.startsWith("tmp_objdir-orbicient-checkpoint-"),
         ),
         [],
       );
@@ -2511,6 +2511,92 @@ it.effect.each([{ snapshot: "before the switch" }, { snapshot: "after the switch
     }).pipe(Effect.scoped, Effect.provide(layerGitContract)),
 );
 
+it.effect("a head checkpoint marks where HEAD's reflog stood as Orbicient-Head-Moved-At", () =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const driver = yield* GitVcsDriver.makeVcsDriverShape();
+    const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-checkpoint-head-mark-" });
+    const { git, checkpointRef } = yield* makeCheckpointFixture(driver, cwd);
+    yield* git(["commit", "-am", "baseline"]);
+    const head = (yield* git(["rev-parse", "HEAD"])).stdout.trim();
+
+    yield* driver.checkpoints.captureHeadCheckpoint({ cwd, checkpointRef, head });
+
+    assert.match(
+      (yield* git(["log", "-1", "--format=%B", checkpointRef])).stdout,
+      /^Orbicient-Head-Moved-At: \d+ \d+$/m,
+    );
+  }).pipe(Effect.scoped, Effect.provide(layerGitContract)),
+);
+
+// Checkpoints older builds wrote carry the mark as T3-Head-Moved-At.
+it.effect.each([{ trailer: "Orbicient-Head-Moved-At" }, { trailer: "T3-Head-Moved-At" }])(
+  "a branch switch is placed from a checkpoint marked $trailer",
+  ({ trailer }) =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const liveProcess = yield* VcsProcess.VcsProcess;
+      const driver = yield* GitVcsDriver.makeVcsDriverShape();
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-checkpoint-head-mark-",
+      });
+      const git = (args: ReadonlyArray<string>, at = 1_700_000_000) =>
+        driver.execute({
+          operation: "checkpoint-test",
+          cwd,
+          args,
+          env: { ...process.env, GIT_COMMITTER_DATE: `@${at} +0000` },
+        });
+      yield* git(["init"]);
+      yield* git(["config", "user.name", "Test"]);
+      yield* git(["config", "user.email", "test@test.com"]);
+      yield* fileSystem.writeFileString(path.join(cwd, "f.txt"), "base\n");
+      yield* git(["add", "."]);
+      yield* git(["commit", "-m", "base"]);
+      yield* git(["branch", "b"]);
+      yield* git(["checkout", "-b", "a"]);
+      yield* fileSystem.writeFileString(path.join(cwd, "a.txt"), "a\n");
+      yield* git(["add", "."]);
+      yield* git(["commit", "-m", "a"]);
+      const head = (yield* git(["rev-parse", "HEAD"])).stdout.trim();
+      const [first, second] = ["1", "2"].map((turn) =>
+        CheckpointRef.make(`refs/t3/checkpoints/head-mark/${turn}`),
+      ) as [CheckpointRef, CheckpointRef];
+      const refs = { cwd, fromCheckpointRef: first, toCheckpointRef: second };
+
+      yield* driver.checkpoints.captureHeadCheckpoint({ cwd, checkpointRef: first, head });
+      yield* git(["checkout", "b"], 1_700_002_000);
+      yield* fileSystem.writeFileString(path.join(cwd, "b.txt"), "b\n");
+      // Reads the first checkpoint's message as if it carried `trailer`.
+      const markedDriver = yield* GitVcsDriver.makeVcsDriverShape().pipe(
+        Effect.provideService(VcsProcess.VcsProcess, {
+          run: (input) =>
+            liveProcess.run(input).pipe(
+              Effect.map((result) =>
+                input.args.includes("--no-walk")
+                  ? {
+                      ...result,
+                      stdout: result.stdout.replace(/^[\w-]+-Head-Moved-At:/m, `${trailer}:`),
+                    }
+                  : result,
+              ),
+            ),
+        }),
+      );
+      yield* markedDriver.checkpoints.captureCheckpoint({
+        cwd,
+        checkpointRef: second,
+        previousCheckpointRef: first,
+      });
+
+      const patch = yield* driver.checkpoints.diffCheckpoints({ ...refs, ignoreWhitespace: false });
+      assert.notInclude(patch, "a.txt");
+      assert.include(patch, "b/b.txt");
+      assert.isNull(yield* driver.checkpoints.listAuthoredPaths(refs));
+    }).pipe(Effect.scoped, Effect.provide(layerGitContract)),
+);
+
 it.effect("checkpoint capture preserves racy edits made after resetting the index", () =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
@@ -2639,7 +2725,9 @@ it.effect.each(["missing", "invalid"] as const)(
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const driver = yield* GitVcsDriver.makeVcsDriverShape();
-      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-checkpoint-index-" });
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "orbicient-checkpoint-index-",
+      });
       const { git, checkpointRef } = yield* makeCheckpointFixture(driver, cwd);
       const indexPath = path.join(cwd, ".git", "index");
       if (indexState === "missing") {
@@ -2774,7 +2862,7 @@ it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
       assert.deepEqual(yield* fileSystem.readFile(path.join(cwd, ".git", "index")), originalIndex);
       assert.deepStrictEqual(
         (yield* fileSystem.readDirectory(path.join(cwd, ".git"))).filter((name) =>
-          name.startsWith("t3-checkpoint-index-"),
+          name.startsWith("orbicient-checkpoint-index-"),
         ),
         [],
       );
@@ -3207,6 +3295,32 @@ it.effect("copies a checkpoint under another name without making a commit", () =
     assert.strictEqual(yield* commitOf(5), existing);
     assert.isFalse(yield* copy(1, 6));
     assert.isFalse(yield* driver.checkpoints.hasCheckpointRef({ cwd, checkpointRef: ref(6) }));
+  }).pipe(Effect.scoped, Effect.provide(layerGitContract)),
+);
+
+it.effect("checkpoint commits name Orbicient as their author and in their subject", () =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const driver = yield* GitVcsDriver.makeVcsDriverShape();
+    const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "checkpoint-identity-" });
+    const { git, checkpointRef } = yield* makeCheckpointFixture(driver, cwd);
+    const workspace = CheckpointRef.make(`${checkpointRef}/workspace`);
+    const head = CheckpointRef.make(`${checkpointRef}/head`);
+    yield* driver.checkpoints.captureCheckpoint({ cwd, checkpointRef: workspace });
+    const headCommit = (yield* git(["rev-parse", "HEAD"])).stdout.trim();
+    yield* driver.checkpoints.captureHeadCheckpoint({ cwd, checkpointRef: head, head: headCommit });
+    const commitSummary = (ref: CheckpointRef) =>
+      git(["log", "-1", "--format=%an <%ae>|%cn <%ce>|%s", ref]).pipe(
+        Effect.map((result) => result.stdout.trim()),
+      );
+
+    const identity = "Orbicient Code <noreply@orbicient.invalid>";
+    for (const ref of [workspace, head]) {
+      assert.strictEqual(
+        yield* commitSummary(ref),
+        `${identity}|${identity}|orbicient checkpoint ref=${ref}`,
+      );
+    }
   }).pipe(Effect.scoped, Effect.provide(layerGitContract)),
 );
 

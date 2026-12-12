@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { SnapShotSource } from "@t3tools/contracts";
-import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
+import type { SnapShotSource } from "@orbicient/contracts";
+import { compileResolvedKeybindingsConfig } from "@orbicient/shared/keybindings";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 

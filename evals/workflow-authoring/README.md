@@ -1,7 +1,7 @@
 # Workflow authoring
 
 Checks that a model can write a working workflow definitions file from the
-[`t3-workflows` skill](../../skills/t3-workflows/SKILL.md) alone. Run it when the skill, the author
+[`orbicient-workflows` skill](../../skills/orbicient-workflows/SKILL.md) alone. Run it when the skill, the author
 API, or the way the server loads a definitions file changes.
 
 The model gets the skill's body and one task, and replies with a file. The grader loads that file
@@ -17,7 +17,7 @@ pnpm workflow-authoring --out runs/baseline
 pnpm workflow-authoring --out runs/shorter --skill /path/to/variant.md --baseline runs/baseline/results.ndjson
 ```
 
-- Models: `OPENAI_API_KEY` in the repo root `.env` pays for them through the OpenAI Responses API. `T3CODE_EVAL_OPENAI_URL` (optional) sends those calls to another Responses API endpoint instead of `https://api.openai.com/v1`. Default models:
+- Models: `OPENAI_API_KEY` in the repo root `.env` pays for them through the OpenAI Responses API. `ORBICIENT_EVAL_OPENAI_URL` (optional) sends those calls to another Responses API endpoint instead of `https://api.openai.com/v1`. Default models:
   `gpt-6.1-terra` and `gpt-6-luna`. Pass `--model` once per model to change them.
 - Flags: `--skill <file>` (a variant of the skill), `--case <id>` (repeatable), `--samples <n>`
   (default 3), `--reasoning <level>` (default `low`), `--baseline <results.ndjson>`.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { diskChange, staleAfterSave } from "./WorkflowDefinitionEditor.logic";
+import { diskChange, NEW_WORKFLOW_FILE, staleAfterSave } from "./WorkflowDefinitionEditor.logic";
 
 describe("diskChange", () => {
   it.each([
@@ -52,4 +52,9 @@ describe("staleAfterSave", () => {
     const bAgain = { source: "B" };
     expect(staleAfterSave(bAgain, b)).toBe(bAgain);
   });
+});
+
+it("starts a new workflow file from the Orbicient global", () => {
+  expect(NEW_WORKFLOW_FILE).toMatch(/^const \{ workflow, step, agent, ask, stop \} = Orbicient;\n/);
+  expect(NEW_WORKFLOW_FILE).not.toMatch(/\bT3\b/);
 });

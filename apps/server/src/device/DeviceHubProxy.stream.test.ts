@@ -13,7 +13,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthSessionId,
   LOCAL_DEVICE_HOST_ID,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import * as DeviceService from "./DeviceService.ts";
@@ -49,7 +49,7 @@ it.effect("preserves binary input and admission frames through the real socket p
         Layer.provide(
           Layer.mock(SessionStore.SessionStore, {
             cookieName: "test",
-            legacyCookieName: undefined,
+            legacyCookieNames: [],
             awaitInvalidation: () => Deferred.await(invalidated),
           }),
         ),

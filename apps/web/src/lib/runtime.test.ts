@@ -1,4 +1,4 @@
-import { Dpop } from "@t3tools/client-runtime/authorization";
+import { Dpop } from "@orbicient/client-runtime/authorization";
 import { assert, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

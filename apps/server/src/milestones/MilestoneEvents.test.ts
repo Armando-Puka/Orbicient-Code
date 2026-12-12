@@ -8,7 +8,7 @@ import {
   ProviderInstanceId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -168,7 +168,7 @@ const serveWith = Effect.fnUntraced(function* (settings: { readonly workflowsEna
       Layer.provide(
         Layer.mock(SessionStore.SessionStore)({
           cookieName: "t3-session",
-          legacyCookieName: undefined,
+          legacyCookieNames: [],
           awaitInvalidation: (sessionId) =>
             sessionId === "client-session" ? Deferred.await(revoked) : Effect.never,
         }),

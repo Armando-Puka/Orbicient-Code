@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Fails while the code still holds something Orbicient Code must never ship: reads of
 // other apps' secrets or folders, private provider endpoints, telemetry, fetches from
-// T3's servers, or T3 Connect. A report-only category is listed but does not fail yet.
+// T3's servers, T3 Connect, or names taken from T3. Code and docs are read alike.
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -19,7 +19,8 @@ export type ForbiddenCategory =
   | "other-app-folders"
   | "telemetry"
   | "t3-fetch"
-  | "connect";
+  | "connect"
+  | "t3-name";
 
 export interface ForbiddenRule {
   readonly category: ForbiddenCategory;
@@ -27,7 +28,10 @@ export interface ForbiddenRule {
   readonly reason: string;
 }
 
-/** A line in one file that may match one category on purpose, and the decision that allows it. */
+/**
+ * A line that may match one category on purpose, and the decision that allows it. A path ending
+ * in "/" covers every file in that folder.
+ */
 export interface AllowedHit {
   readonly path: string;
   readonly category: ForbiddenCategory;
@@ -50,10 +54,11 @@ const CATEGORY_TITLES: Record<ForbiddenCategory, string> = {
   telemetry: "Sends usage or crash data off the machine",
   "t3-fetch": "Fetches from or updates to T3's servers",
   connect: "Uses T3 Connect: its sign-in, relay, tunnels, hosted app, guest links or phone push",
+  "t3-name": "Names Orbicient after T3",
 };
 
-/** Categories still being removed: their hits are listed but do not fail the check. */
-export const REPORT_ONLY_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set();
+/** Categories whose rules also run on each scanned file's own path. */
+export const PATH_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set(["t3-name"]);
 
 export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   {
@@ -295,6 +300,80 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
     reason: "phone push through T3's relay",
   },
   { category: "connect", pattern: /T3[ -]?Connect(?!ion)/i, reason: "T3 Connect by name" },
+  {
+    category: "other-app-folders",
+    pattern: /~\/\.t3\b(?!-)/,
+    reason: "T3 Code's home folder, which Orbicient must never write to",
+  },
+  { category: "t3-name", pattern: /\bT3 Code\b/i, reason: "the product name T3 Code" },
+  {
+    category: "t3-name",
+    pattern: /[tT]3[cC]ode|T3CODE(?!_)/,
+    reason: "the t3code name (scheme, storage keys, lint prefix, IDs)",
+  },
+  { category: "t3-name", pattern: /T3CODE_/, reason: "a T3CODE_ environment variable" },
+  { category: "t3-name", pattern: /t3tools/i, reason: "T3's package scope or company ID" },
+  {
+    category: "t3-name",
+    pattern: /(?<![A-Za-z0-9])t3-code(?![A-Za-z0-9])/i,
+    reason: "the t3-code MCP server or entrypoint name",
+  },
+  { category: "t3-name", pattern: /\bT3\b(?![ -]Code\b)/, reason: "T3 as a word" },
+  {
+    category: "t3-name",
+    pattern: /(?<![A-Za-z0-9])t3_[a-z]/,
+    reason: "a t3_ name (agent tools, cookie, metrics, native symbols)",
+  },
+  {
+    category: "t3-name",
+    pattern:
+      /(?<![\w@./-])t3(?:\.cmd|\.exe|\.mjs)?(?:(?=["'`#])|(?= (?:serve|start|up|status|pair|auth|service|update|install|uninstall|doctor|policy|environment|app|thread|project|workflow|theme|trace|browser|checkpoint|help)\b)|(?= -{1,2}[a-z])|(?=@(?:nightly|preview|latest|\$|\d|["'`])))/,
+    reason: "the t3 command or the bare name t3",
+  },
+  {
+    category: "t3-name",
+    pattern:
+      /\b(?:the|[Ii]nstall(?:ed|ing)?|[Rr]emov(?:e|ed|ing)|[Uu]ninstall(?:ed|ing)?|[Uu]pdat(?:e|ed|ing)|[Rr]un|[Rr]estart|named|called) t3\b|\bt3 (?:command|binary|launcher|CLI|cli|from|is|isn't|was|v\d)/,
+    reason: "the t3 command named in a sentence",
+  },
+  {
+    category: "t3-name",
+    pattern: /(?<![\w-])t3:(?=[a-z$])/,
+    reason: "a t3: key, id or method name",
+  },
+  {
+    category: "t3-name",
+    pattern: /\bT3(?![Cc][Oo][Dd][Ee])(?=[A-Z_])/,
+    reason: "T3 in a constant or type name",
+  },
+  {
+    category: "t3-name",
+    pattern: /[a-z]T3(?=[A-Z_]|\b)(?![Cc][Oo][Dd][Ee])/,
+    reason: "T3 inside an identifier",
+  },
+  {
+    category: "t3-name",
+    pattern: /\bt3(?=[A-Za-z])(?![Cc]ode|tools)/,
+    reason: "t3 at the start of a name",
+  },
+  {
+    category: "t3-name",
+    pattern: /\bt3-(?!code\b)[a-z]/,
+    reason: "a t3- name (links, headers, folders, config keys)",
+  },
+  { category: "t3-name", pattern: /(?<![\w-])\.t3\b(?!\.)/, reason: "the .t3 folder name" },
+  { category: "t3-name", pattern: /\bt3\.json\b/, reason: "the t3.json project file" },
+  {
+    category: "t3-name",
+    pattern: /(?<![\w.-])t3\.[cm]?[jt]sx?\b/,
+    reason: "a source file named t3",
+  },
+  { category: "t3-name", pattern: /\bt3\.(?:codes|tools|gg|chat|sh)\b/, reason: "a T3 domain" },
+  {
+    category: "t3-name",
+    pattern: /(?<![\w.-])t3\/(?![\d/])/,
+    reason: "a t3/ path, tag, ref or branch prefix",
+  },
 ];
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
@@ -336,6 +415,30 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "an existence check only, never a read: refuses text generation that a custom Cursor sandbox could widen beyond its workspace",
   },
   {
+    path: "packages/shared/src/dataFolder.ts",
+    category: "other-app-folders",
+    pattern: /distinct from T3 Code's ~\/\.t3/,
+    reason: "names T3 Code's folder only to say Orbicient's data never shares it",
+  },
+  {
+    path: "apps/server/scripts/migrate-dev-db.ts",
+    category: "other-app-folders",
+    pattern: /Refusing to rebuild a live database \(~\/\.orbicient, or T3 Code's ~\/\.t3\)/,
+    reason: "the dev script's refusal to touch a live database, T3 Code's included",
+  },
+  {
+    path: "apps/server/scripts/orbicient-sqlite-state.ts",
+    category: "other-app-folders",
+    pattern: /Refusing to mutate a live database \(~\/\.orbicient, or T3 Code's ~\/\.t3\)/,
+    reason: "the dev script's refusal to touch a live database, T3 Code's included",
+  },
+  {
+    path: "evals/mcp-tool-use/secret-grading.ts",
+    category: "other-app-folders",
+    pattern: /as in S=~\/\.t3\/userdata\/secrets\/files/,
+    reason: "describes the secret paths the grader matches in transcripts captured under T3 Code",
+  },
+  {
     path: "patches/@cursor__sdk@1.5.4.patch",
     category: "other-app-folders",
     pattern: /./,
@@ -352,6 +455,28 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "other-app-secrets",
     pattern: /./,
     reason: "Cursor's own SDK reading its own saved login, quoted inside this patch to it",
+  },
+  {
+    path: ".gitignore",
+    category: "t3-name",
+    pattern: /^\.t3$/,
+    reason: "worktrees made before the rename still hold a .t3 dev folder",
+  },
+  ...[
+    { path: "vite.config.ts", pattern: /^\s*"\*\*\/\.t3\/\*\*",$/ },
+    { path: ".devcontainer/devcontainer.json", pattern: /^\s*"\*\*\/\.t3\/\*\*": true$/ },
+  ].map((entry) => ({
+    ...entry,
+    category: "t3-name" as const,
+    reason:
+      "an old worktree's .t3 dev folder can hold whole checkouts; tests and editor watchers skip it",
+  })),
+  {
+    path: "packages/shared/src/devHome.ts",
+    category: "t3-name",
+    pattern:
+      /^\/\/ Worktrees made before the rename keep|^const LEGACY_WORKTREE_DEV_HOME = "\.t3";$/,
+    reason: "a worktree's old .t3 dev folder still counts as a dev home, so cleanup spares it",
   },
   {
     path: "patches/@cursor__sdk@1.5.4.patch",
@@ -552,39 +677,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /^\s*\/\/ Shared opencode\.db locks are transient/,
     reason: "a comment about OpenCode's own lock errors",
   },
-  {
-    path: "scripts/mobile-showcase-environment.ts",
-    category: "t3-fetch",
-    pattern: /repositoryUrl: "https:\/\/github\.com\/pingdotgg\/t3code\.git"/,
-    reason: "a sample git remote written into a staged showcase repository; nothing fetches it",
-  },
-  {
-    path: "apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts",
-    category: "t3-fetch",
-    pattern: /"https:\/\/suspense-vps\.hel1\.t3\.sh\/",$/,
-    reason:
-      "a made-up environment address shown only in screenshot builds (EXPO_PUBLIC_SHOWCASE=1); nothing connects to it",
-  },
-  {
-    path: "apps/server/src/cli/install.ts",
-    category: "t3-fetch",
-    pattern: /^ \* A background job \(`npx t3 serve &`\) that reads the terminal is stopped/,
-    reason: "a comment explaining why a background job may not prompt",
-  },
-  {
-    path: "apps/web/src/components/onboarding/FirstRunGate.tsx",
-    category: "t3-fetch",
-    pattern:
-      /^\s*\/\/ The server's sole cwd-bootstrap project\/thread still counts as fresh so npx t3 /,
-    reason: "a comment about first-run onboarding",
-  },
-  {
-    path: "packages/contracts/src/t3ProjectFile.ts",
-    category: "t3-fetch",
-    pattern: /^export const T3_PROJECT_FILE_SCHEMA_URL = "https:\/\/t3\.codes\/schema\/t3\.json";$/,
-    reason:
-      "the t3.json schema's own $id and the text of its $schema field's description; nothing fetches it or writes it into a file",
-  },
   ...[
     "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditor.podspec",
     "apps/mobile/modules/t3-highlights/T3HighlightsNative.podspec",
@@ -600,6 +692,43 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "t3-fetch" as const,
     pattern: /^\s*s\.(homepage|author)\s*= /,
     reason: "the homepage and author fields of a local CocoaPods spec; nothing fetches them",
+  })),
+  // The phone cannot be built here, so its native modules keep their folder, module, package and
+  // generated names until the first phone build can prove a rename (D82).
+  ...[
+    "t3-composer-editor",
+    "t3-highlights",
+    "t3-native-controls",
+    "t3-preview-tunnel",
+    "t3-review-diff",
+    "t3-source-text",
+    "t3-subscription-widget",
+    "t3-terminal",
+    "t3-voice-transcription",
+    "t3-web-socket",
+    "t3-widget-expiry",
+  ].map((folder) => ({
+    path: `apps/mobile/modules/${folder}/`,
+    category: "t3-name" as const,
+    pattern: /t3/i,
+    reason: "renamed at the first phone build (F11)",
+  })),
+  // The app and its config reach those modules by the same unchanged module names and folders.
+  ...[
+    "apps/mobile/src/",
+    "apps/mobile/.swiftlint.yml",
+    "apps/mobile/package.json",
+    "apps/mobile/scripts/generate-highlights.mts",
+    "knip.jsonc",
+    "scripts/release-smoke.ts",
+    "third-party-licenses.config.json",
+    "vite.config.ts",
+  ].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern:
+      /modules\/t3-[a-z-]+|\bT3(?:NativeControls|SecretInput|PreviewTunnel|ReviewDiffSurface|ReviewDiffView|WorkspaceNavigation|TerminalSurface|VoiceTranscription|ComposerEditor|Highlights|FoldPosture|KeyboardCommands|WebSocket|WidgetExpiry)(?![A-Za-z])/,
+    reason: "a phone native module's own name or folder, renamed at the first phone build (F11)",
   })),
   {
     path: "apps/mobile/src/features/pull-requests/botBadgeImages.ts",
@@ -656,21 +785,727 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /^\s*"64c54bc5fecc68d1": /,
     reason: "the translated description of what a Claude home holds",
   })),
+  // D81: ref names are rebuilt from this prefix, so a new one would cut old threads off.
+  ...[
+    "apps/server/src/orchestration-v2/CheckpointService.ts",
+    "apps/server/integration/TransferBudgetV2Fixture.integration.ts",
+  ].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /refs\/t3\/orchestration-v2\/checkpoints/,
+    reason: "the checkpoint ref prefix, kept so old threads still find their checkpoints (D81)",
+  })),
+  {
+    path: "apps/server/src/storageCleanup.ts",
+    category: "t3-name",
+    pattern: /refs\/t3\//,
+    reason: "ref prefixes older builds wrote in users' repos, still pruned and still skipped",
+  }, // Prose keepers: docs that must name T3 to stay true.
+  ...["AGENTS.md", "docs/operations/00_development.md"].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /~\/\.t3|T3 Code's/,
+    reason: "the rule never to touch T3 Code's live ~/.t3 install",
+  })),
+  ...[
+    "AGENTS.md",
+    "docs/operations/00_development.md",
+    ".agents/skills/test-app/SKILL.md",
+    ".agents/skills/test-mobile/SKILL.md",
+  ].map((path) => ({
+    path,
+    category: "other-app-folders" as const,
+    pattern: /~\/\.t3\b/,
+    reason: "the rule never to touch T3 Code's live ~/.t3 install",
+  })),
+  ...["apps/mobile/deps/README.md", "apps/web/deps/README.md"].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /-t3\.N\b|\bt3-fork\.json\b|\bt3Fork\./,
+    reason:
+      "the vendored fork tarballs' versions and the t3-fork.json and t3Fork fields inside them",
+  })),
+  {
+    path: "docs/internals/12_mobile-navigation.md",
+    category: "t3-name",
+    pattern: /modules\/t3-native-controls\/ios\/T3NativeImageViewer\.swift/,
+    reason: "a phone native module's file, renamed at the first phone build (D82)",
+  },
+  {
+    path: "docs/user/orbicient-json.md",
+    category: "t3-name",
+    pattern: /`t3\.json`/,
+    reason: "t3.json is still read when a repository has no orbicient.json",
+  },
+  {
+    path: "docs/user/tools.md",
+    category: "t3-name",
+    pattern: /`t3-code`|`t3-code-direct`/,
+    reason: "the old MCP server names stay reserved, since history labels their tools as the app's",
+  },
+  {
+    path: "evals/mcp-tool-use/README.md",
+    category: "t3-name",
+    pattern: /T3 Code for GitHub/,
+    reason: "the real registered GitHub App the sign-in uses",
+  },
+  {
+    path: ".macroscope/ignore.md",
+    category: "other-app-folders",
+    pattern: /^\*\*\/\.claude\/skills\/\*\*$/,
+    reason: "a review-bot ignore glob for skill folders checked into repos; nothing opens it",
+  },
+  ...[
+    { path: "docs/user/providers-antigravity.md", pattern: /\.gemini|\.agents?\/skills/ },
+    { path: "docs/user/providers-codex.md", pattern: /`~\/\.codex`/ },
+    { path: "docs/user/providers-fx.md", pattern: /`~\/\.agents\/skills`/ },
+    { path: "docs/user/providers-grok.md", pattern: /`~\/\.cursor\// },
+    { path: "docs/user/providers-kiro.md", pattern: /`~\/\.kiro\/agents`/ },
+  ].map((entry) => ({
+    ...entry,
+    category: "other-app-folders" as const,
+    reason:
+      "tells the user which folders the provider's own CLI or SDK loads; Orbicient opens none",
+  })),
+  {
+    path: "evals/mcp-tool-use/README.md",
+    category: "private-endpoints",
+    pattern: /Codex models ran through CLIProxyAPI/,
+    reason: "records how upstream measured these past results. No Orbicient code runs it.",
+  },
+  // Keepers: old T3 spellings that stay on purpose (Global constraints of the rebrand).
+  {
+    path: "LICENSE",
+    category: "t3-name",
+    pattern: /T3 Tools Inc\./,
+    reason: "T3's MIT notice, kept untouched (D29)",
+  },
+  {
+    path: "t3.json",
+    category: "t3-name",
+    pattern: /t3\.json/,
+    reason:
+      "the repo's own root project file, read by worktree setup under its old name (Global constraints keeper)",
+  },
+  {
+    path: "knip.jsonc",
+    category: "t3-name",
+    pattern: /from t3\.json/,
+    reason: "names the repo's own root t3.json, which worktree setup still reads",
+  },
+  {
+    path: ".macroscope/ignore.md",
+    category: "t3-name",
+    pattern: /t3-terminal|t3-highlights|t3_highlights|T3Highlights/,
+    reason:
+      "vendored and generated paths inside the phone's native modules, renamed at the first phone build (D82)",
+  },
+  ...[".agents/skills/test-app/SKILL.md", ".agents/skills/test-mobile/SKILL.md"].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /~\/\.t3|T3 Code's/,
+    reason: "the skill's rule never to run against T3 Code's live ~/.t3 install",
+  })),
+  {
+    path: "packages/shared/src/dataFolder.ts",
+    category: "t3-name",
+    pattern: /T3 Code|\.t3|T3_CODE_DATA_FOLDER_NAME/,
+    reason: "T3 Code's data folder name, kept so the app can refuse to open it",
+  },
+  {
+    path: "apps/server/src/os-jank.ts",
+    category: "t3-name",
+    pattern: /T3_CODE_DATA_FOLDER_NAME|T3CodeDataFolderError|T3 Code's/,
+    reason: "the server's refusal to use T3 Code's data folder, with its error and message",
+  },
+  ...["apps/server/scripts/migrate-dev-db.ts", "apps/server/scripts/orbicient-sqlite-state.ts"].map(
+    (path) => ({
+      path,
+      category: "t3-name" as const,
+      pattern: /T3_CODE_DATA_FOLDER_NAME|T3 Code's|t3CodeHome|~\/\.t3/,
+      reason: "the dev script's refusal to touch T3 Code's live database, and its test override",
+    }),
+  ),
+  {
+    path: "scripts/dev-runner.ts",
+    category: "t3-name",
+    pattern: /T3_CODE_DATA_FOLDER_NAME|T3 Code's/,
+    reason: "the dev runner's refusal to start against T3 Code's data folder",
+  },
+  {
+    path: "apps/desktop/src/app/DesktopCliShim.ts",
+    category: "t3-name",
+    pattern: /T3_CODE_DATA_FOLDER_NAME|isT3CodeHome|T3 Code's/,
+    reason: "the desktop never writes a launcher into T3 Code's data folder",
+  },
+  {
+    path: "apps/desktop/src/app/DesktopCliCommand.ts",
+    category: "t3-name",
+    pattern: /`t3`|"t3"|t3\.cmd|T3 Code's|old t3 command|isT3CodeHome/,
+    reason:
+      "finds and replaces the old t3 links older builds of this home made, never T3 Code's own (Task 4.5)",
+  },
+  {
+    path: "apps/desktop/src/app/DesktopUserData.ts",
+    category: "t3-name",
+    pattern: /T3 Code's profile|t3code-preview|t3code-certificate-approvals/,
+    reason:
+      "never opens T3 Code's profile; moves the old preview partitions and approvals file (Task 5.8)",
+  },
+  {
+    path: "apps/desktop/scripts/electron-launcher.mjs",
+    category: "t3-name",
+    pattern: /T3 Code's keychain/,
+    reason:
+      "says why the dev launcher has its own identity: macOS must never hand it T3 Code's keychain entry",
+  },
+  {
+    path: "apps/desktop/src/electron/DesktopHandoverPage.ts",
+    category: "t3-name",
+    pattern: /T3 Code's old|T3 names|t3code:/,
+    reason:
+      "the desktop hand-over page and the IndexedDB names the old window address may hold (Task 6.3a)",
+  },
+  {
+    path: "apps/desktop/src/electron/ElectronProtocol.ts",
+    category: "t3-name",
+    pattern: /T3 Code's old|"t3code"|"t3code-dev"/,
+    reason: "the hand-over's legacy scheme registration (Task 6.3a)",
+  },
+  {
+    path: "apps/web/src/desktopHandover.ts",
+    category: "t3-name",
+    pattern: /T3 Code's/,
+    reason: "the web side of the desktop storage hand-over from the old address",
+  },
+  {
+    path: "apps/web/src/bootstrap.ts",
+    category: "t3-name",
+    pattern: /T3 Code's old|T3 names/,
+    reason: "explains the order of the storage hand-over and key move at boot",
+  },
+  {
+    path: "apps/web/index.html",
+    category: "t3-name",
+    pattern: /T3|t3code[:.]|t3:|t3-(chat|code|grove|ocean|ember|iris)|T3Chat/,
+    reason: "the inline boot script's browser-storage key moves and old theme ids (Tasks 5.1, 5.4)",
+  },
+  {
+    path: "apps/web/src/indexedDbCarryOver.ts",
+    category: "t3-name",
+    pattern: /T3|t3code:|t3-acp-registry-icons-v1/,
+    reason: "IndexedDB databases and keys older builds named after T3, moved or dropped (Task 5.2)",
+  },
+  {
+    path: "apps/web/src/themePalette.ts",
+    category: "t3-name",
+    pattern: /t3-(chat-dark|grove|ocean|ember|iris)|LEGACY_T3_CHAT_DARK/,
+    reason: "old built-in theme ids still decoded (Task 5.4)",
+  },
+  {
+    path: "packages/shared/src/themePalettes.ts",
+    category: "t3-name",
+    pattern: /T3 names|t3-(chat|code|chat-dark|grove|ocean|ember|iris)/,
+    reason: "the shared map of old theme ids to new ones (Task 5.4)",
+  },
+  {
+    path: "packages/client-runtime/src/platform/storageDocument.ts",
+    category: "t3-name",
+    pattern: /"t3-connect"/,
+    reason: "recognizes T3 Connect routes older builds saved, to drop them on load",
+  },
+  {
+    path: "apps/desktop/src/settings/DesktopSavedEnvironments.ts",
+    category: "t3-name",
+    pattern: /T3 Connect/,
+    reason: "says why saved environments older builds wrote are skipped on read",
+  },
+  {
+    path: "packages/contracts/src/auth.ts",
+    category: "t3-name",
+    pattern: /T3 Connect/,
+    reason: "says why retired relay scopes still decode on stored credentials",
+  },
+  {
+    path: "apps/server/src/policy/policyTemplates.ts",
+    category: "t3-name",
+    pattern: /T3 Connect/,
+    reason:
+      'the inert "T3 Connect (no effect)" policy text, kept so existing policies still load (D68)',
+  },
+  {
+    path: "apps/server/src/auth/utils.ts",
+    category: "t3-name",
+    pattern: /T3_SESSION_COOKIE_NAME|"t3_session"/,
+    reason:
+      "the old session cookie name, still accepted so paired browsers stay signed in (Task 5.3)",
+  },
+  {
+    path: "apps/server/src/auth/ReusableDevAuth.ts",
+    category: "t3-name",
+    pattern: /t3_dev_session_/,
+    reason: "the old dev session cookie name, still accepted (Task 5.3)",
+  },
+  {
+    path: "apps/server/src/peer/PeerLinks.ts",
+    category: "t3-name",
+    pattern: /T3 Code's prefix|LEGACY_LINK_CLIENT_NAME_PREFIX|"T3 Code · "/,
+    reason: "reads the label prefix peer links made before the rename stored",
+  },
+  {
+    path: "apps/server/src/persistence/Migrations/",
+    category: "t3-name",
+    pattern: /./,
+    reason: "migrations run once against stored rows written under the old names",
+  },
+  {
+    path: "packages/contracts/src/orchestrationV2.ts",
+    category: "t3-name",
+    pattern: /T3 name|t3_workspace_missing|T3 team/,
+    reason:
+      "the error code older builds stored, and the retired agent-feedback items, which were reports for T3's team (CP7 ruling)",
+  },
+  {
+    path: "apps/server/src/mcp/OrchestratorMcpService.ts",
+    category: "t3-name",
+    pattern: /T3 team/,
+    reason:
+      "summary text for old agent-feedback items, which were reports for T3's team (CP7 ruling)",
+  },
+  {
+    path: "packages/shared/src/model.ts",
+    category: "t3-name",
+    pattern: /t3:default/,
+    reason: "the default-variant choice id older builds stored in model selections",
+  },
+  {
+    path: "packages/shared/src/mcpApp.ts",
+    category: "t3-name",
+    pattern: /t3McpApp/,
+    reason:
+      "the JSON key inside stored tool outputs, matched by stored-history scans (Task 5.4 ruling)",
+  },
+  {
+    path: "packages/provider-opencode/src/server/v2/adapter.ts",
+    category: "t3-name",
+    pattern: /"t3-code"|t3-code-\*/,
+    reason:
+      "OpenCode's stored session-instructions key, and the deny rule for servers older builds registered in its shared config (7.1, 7.3b rulings)",
+  },
+  {
+    path: "packages/provider-opencode/src/server/v2/adapter.ts",
+    category: "t3-name",
+    pattern: /t3u-|msg_t3_/,
+    reason:
+      "user-server registrations kept in OpenCode's per-directory config (their name budget sits under OpenCode's 64 characters) and prompt ids stored in OpenCode history that isOwnPrompt must still recognize",
+  },
+  {
+    path: "packages/contracts/src/agentTools.ts",
+    category: "t3-name",
+    pattern: /"t3-code"|"t3-code-direct"/,
+    reason:
+      "old MCP server names stay reserved, since history labels their tools as the app's (7.3a)",
+  },
+  {
+    path: "packages/shared/src/orbicientMcpToolPresentation.ts",
+    category: "t3-name",
+    pattern: /t3[-_]?code|"t3-code"|t3_code_direct|t3-code-direct/,
+    reason:
+      'presentation aliases for old tool and server names in stored history, and the tool-logo key "t3-code" (7.3a/7.3b, 8.2 rulings)',
+  },
+  ...[
+    "packages/shared/src/orbicientMcpToolPresentationCopy.ts",
+    "apps/web/src/components/chat/TimelineToolActivityIcon.tsx",
+    "apps/web/src/components/chat/TimelineWorkEntryRow.logic.ts",
+    "apps/mobile/src/features/threads/thread-work-log.tsx",
+    "apps/mobile/src/lib/threadActivity.ts",
+  ].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /"t3-code"/,
+    reason: 'the tool-logo key "t3-code" (8.2 ruling)',
+  })),
+  {
+    path: "apps/server/src/provider/acp/AntigravityAcpSupport.ts",
+    category: "t3-name",
+    pattern: /t3-code/,
+    reason:
+      "agy titles tool calls with the MCP server name; calls in sessions started under the old name still match",
+  },
+  {
+    path: "packages/shared/src/threadLinks.ts",
+    category: "t3-name",
+    pattern: /t3-thread/,
+    reason: "the t3-thread://v1|v2/ links in stored messages still render as chips",
+  },
+  {
+    path: "apps/mobile/src/lib/enrichedLinkPresentation.ts",
+    category: "t3-name",
+    pattern: /t3-thread/,
+    reason: "the phone still reads t3-thread:// links in stored messages",
+  },
+  {
+    path: "packages/shared/src/composerContextReferences.ts",
+    category: "t3-name",
+    pattern: /T3 Code|t3-context|t3_context/,
+    reason:
+      "t3-context:// links and <t3_context> envelopes in stored messages, drafts and answers still read",
+  },
+  {
+    path: "packages/shared/src/assistantCitations.ts",
+    category: "t3-name",
+    pattern: /T3 Code|t3-citation/,
+    reason: "t3-citation:// links in stored messages still read",
+  },
+  {
+    path: "packages/shared/src/markdownHast.ts",
+    category: "t3-name",
+    pattern: /T3 Code|t3-citation|t3-context/,
+    reason: "stored messages written under T3 Code keep their link protocols when sanitized",
+  },
+  {
+    path: "apps/web/src/composerDraftStore.ts",
+    category: "t3-name",
+    pattern: /t3-context/,
+    reason: "the old-schema draft migration reads t3-context links (5.6 ruling)",
+  },
+  {
+    path: "packages/contracts/src/orbicientProjectFile.ts",
+    category: "t3-name",
+    pattern: /T3 Code|t3\.json/,
+    reason: "t3.json is still read when a repository has no orbicient.json (Task 5.5)",
+  },
+  {
+    path: "packages/shared/src/orbicientProjectFile.ts",
+    category: "t3-name",
+    pattern: /t3\.json/,
+    reason: "the rule for when clients read t3.json",
+  },
+  {
+    path: "apps/web/src/hooks/useOrbicientProjectFileScripts.ts",
+    category: "t3-name",
+    pattern: /t3\.json/,
+    reason: "says when the scripts hook falls back to t3.json",
+  },
+  {
+    path: "apps/server/src/vcs/VcsProjectConfig.ts",
+    category: "t3-name",
+    pattern: /T3 Code|\.t3code/,
+    reason: ".t3code/vcs.json is still read in repos set up under T3 Code",
+  },
+  {
+    path: "apps/server/src/git/GitManager.ts",
+    category: "t3-name",
+    pattern: /t3code|t3-merge-base-ref|t3-pull-request|T3 Code/,
+    reason:
+      "branch names and branch.*.t3-* git config keys older builds wrote in users' repos, still recognized and read",
+  },
+  {
+    path: "apps/server/src/vcs/GitVcsDriverCore.ts",
+    category: "t3-name",
+    pattern: /T3 Code's key|before T3 had|t3-merge-base/,
+    reason:
+      "branch.*.t3-merge-base(-ref) keys older builds wrote in users' repos, read when the new key is unset",
+  },
+  {
+    path: "apps/server/src/vcs/GitVcsDriver.ts",
+    category: "t3-name",
+    pattern: /T3-Head-Moved-At|\|T3\)/,
+    reason: "the checkpoint trailer older builds wrote, still read (9.3 ruling)",
+  },
+  {
+    path: "packages/shared/src/git.ts",
+    category: "t3-name",
+    pattern: /t3\/|t3code|\|t3\)/,
+    reason: "recognizes the temporary worktree branch names older builds made",
+  },
+  {
+    path: "packages/shared/src/paletteSearch.ts",
+    category: "t3-name",
+    pattern: /t3\/|t3code|\|t3\)|"t3-/,
+    reason: "recognizes older builds' temporary branch prefixes when searching",
+  },
+  {
+    path: "packages/source-control-bitbucket/src/server/BitbucketApi.ts",
+    category: "t3-name",
+    pattern: /t3code\//,
+    reason: "reuses a pull-request branch an older build checked out",
+  },
+  {
+    path: "packages/source-control-tanstack-source/src/server/TanStackSourceSourceControlProvider.ts",
+    category: "t3-name",
+    pattern: /t3TanstackSourcePull/,
+    reason: "a git config key stored in users' repos (9.4 ruling)",
+  },
+  {
+    path: "apps/server/src/vcs/checkpointCaptureIndex.ts",
+    category: "t3-name",
+    pattern: /t3-checkpoint-indexes/,
+    reason: "a folder kept in users' .git, beside the D81 checkpoint refs (9.4 ruling)",
+  },
+  {
+    path: "apps/server/src/workspace/restoreMissingWorktree.ts",
+    category: "t3-name",
+    pattern: /t3-submodules-pending/,
+    reason:
+      "a mark kept in a worktree's Git admin folder across restarts; old marks must still be found",
+  },
+  {
+    path: "packages/shared/src/projectScripts.ts",
+    category: "t3-name",
+    pattern: /T3 Code|T3CODE_/,
+    reason: "scripts in users' repos may still read the T3CODE_ names, so both are set (Task 4.6)",
+  },
+  {
+    path: "apps/server/src/workspace/TaskFolders.ts",
+    category: "t3-name",
+    pattern: /T3 Code|T3_/,
+    reason:
+      "layout commands in users' repos may still read the T3_ names, so both are set (Task 4.6)",
+  },
+  {
+    path: "apps/server/src/terminal/Manager.ts",
+    category: "t3-name",
+    pattern: /T3CODE_|T3 Code/,
+    reason: "strips T3 Code's own variables a server inherits from a T3 Code shell",
+  },
+  {
+    path: "packages/provider-acp/src/server/clientTerminals.ts",
+    category: "t3-name",
+    pattern: /T3 names|T3 Code|T3_ACP_MCP_|T3CODE_THREAD_ID/,
+    reason: "strips T3 Code's variables an agent terminal would inherit from a T3 Code shell",
+  },
+  {
+    path: "packages/provider-acp/src/server/AcpSessionRuntime.ts",
+    category: "t3-name",
+    pattern: /t3-acp/,
+    reason: "the sweep still removes cgroup leases an older build left",
+  },
+  {
+    path: "apps/desktop/src/backend/DesktopBackendRecovery.ts",
+    category: "t3-name",
+    pattern: /t3code-backend-recovery/,
+    reason: "recovery still reads records an older build left",
+  },
+  {
+    path: "apps/server/src/provider/Drivers/AntigravityDriver.ts",
+    category: "t3-name",
+    pattern: /t3-runtime-modes\.json/,
+    reason: "the permission modes an older build remembered are still read",
+  },
+  {
+    path: "apps/server/src/process/agentScope.ts",
+    category: "t3-name",
+    pattern: /app-t3code-agents/,
+    reason: "agents an older build left in its slice are still stopped",
+  },
+  ...["apps/server/src/service/bootService.ts", "apps/server/src/service/serviceProtocol.ts"].map(
+    (path) => ({
+      path,
+      category: "t3-name" as const,
+      pattern: /T3 Code's/,
+      reason:
+        "service names must never match T3 Code's, or installing would replace T3 Code's service",
+    }),
+  ),
+  {
+    path: "apps/server/src/preview/PreviewBrowserHost.ts",
+    category: "t3-name",
+    pattern: /t3-chrome-headless-shell/,
+    reason:
+      "the AppArmor profile setup installed in /etc on users' Linux hosts; a new name would leave the old profile attached to the same binary path",
+  },
+  {
+    path: "apps/mobile/.swiftlint.yml",
+    category: "t3-name",
+    pattern: /ios\/T3Code/,
+    reason: "the native iOS project folder, renamed at the first phone build (D82)",
+  },
+  {
+    path: "apps/mobile/src/lib/composerImages.ts",
+    category: "t3-name",
+    pattern: /t3-composer-paste/,
+    reason:
+      "the pasted-image folder the native iOS composer writes; both sides change at the first phone build (D82)",
+  },
+  {
+    path: "apps/mobile/src/widgets/SubscriptionUsage.android.tsx",
+    category: "t3-name",
+    pattern: /t3_widget_hatch/,
+    reason: "an Android drawable shipped in modules/t3-widget-expiry (D82)",
+  },
+  {
+    path: "apps/mobile/src/state/mediaActions.ts",
+    category: "t3-name",
+    pattern: /T3 Code/,
+    reason:
+      "Android's media folder name, changed with T3NativeControlsModule.kt at the first phone build (CP8 ruling)",
+  },
+  {
+    path: "apps/mobile/src/lib/saveToMediaLibrary.ts",
+    category: "t3-name",
+    pattern: /T3 Code/,
+    reason: "describes that same Android media folder",
+  },
+  {
+    path: "packages/shared/src/composerContextClipboard.ts",
+    category: "t3-name",
+    pattern: /data-t3-context-fragment/,
+    reason: "the clipboard contract with the phone's native composer (D82)",
+  },
+  {
+    path: "scripts/mobile-showcase.ts",
+    category: "t3-name",
+    pattern: /T3Code|T3ShowcaseReadyScene|T3ShowcaseScene|t3-showcase-(ready|scene)/,
+    reason:
+      "native iOS project and build product names and files the native showcase code reads (D82)",
+  },
+  {
+    path: "scripts/mobile-native-client.ts",
+    category: "t3-name",
+    pattern: /T3CodeDev/,
+    reason: "native iOS workspace, scheme and build product names (D82)",
+  },
+  {
+    path: "scripts/scenarios/orbicient-mobile.ts",
+    category: "t3-name",
+    pattern: /T3CodeDev/,
+    reason: "the native iOS dev build product name (D82)",
+  },
+  {
+    path: "apps/web/scripts/ghostty-write-pty.zig",
+    category: "t3-name",
+    pattern: /t3_write_pty/,
+    reason: "a WASM import the prebuilt libghostty module names; renaming needs a zig rebuild",
+  },
+  {
+    path: "apps/web/src/terminal/ghostty/runtime.ts",
+    category: "t3-name",
+    pattern: /t3_write_pty/,
+    reason: "the host side of that WASM import",
+  },
+  {
+    path: "packages/source-control-github/src/shared/definition.ts",
+    category: "t3-name",
+    pattern: /T3 Code for GitHub|t3-code-for-github/,
+    reason:
+      "the real registered GitHub App the sign-in uses; its name and install URL are GitHub's, flagged to the owner",
+  },
+  ...[
+    "packages/shared/src/FeatureFlags.ts",
+    "apps/mobile/src/features/settings/components/SourceControlSignInSection.tsx",
+  ].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /T3 Code for GitHub/,
+    reason: "names that registered GitHub App",
+  })),
+  {
+    path: "apps/web/src/components/OrbicientAppIcon.tsx",
+    category: "t3-name",
+    pattern: /T3 Code app/,
+    reason: "says the icon stands in for that GitHub App's icon",
+  },
+  {
+    path: "packages/client-runtime/src/errors/transport.ts",
+    category: "t3-name",
+    pattern: /T3 server WebSocket/,
+    reason: "matches the connection error text older servers sent (8.1 ruling)",
+  },
+  {
+    path: "scripts/build-desktop-artifact.ts",
+    category: "t3-name",
+    pattern: /name: "t3code"/,
+    reason:
+      "the packaged package.json name; Electron may key the safe-storage keychain or libsecret item off it, so it stays until a packaged rehearsal (10.5) proves a rename safe",
+  },
+  {
+    path: "scripts/check-changed.ts",
+    category: "t3-name",
+    pattern: /T3 hosts and T3 names/,
+    reason: "describes the guard, which looks for T3 hosts and names",
+  },
+  {
+    path: "patches/",
+    category: "t3-name",
+    pattern: /./,
+    reason:
+      "patch files keep their own notes and quoted third-party code, so hashes and history stay unchanged",
+  },
+  {
+    path: "apps/desktop/resources/dmg/dmg-background-nightly.svg",
+    category: "t3-name",
+    pattern: /base64/,
+    reason: "inline PNG data whose base64 happens to contain the letters T3",
+  },
+  {
+    path: "apps/server/scripts/acp-mock-agent.ts",
+    category: "t3-name",
+    pattern: /t3-acp-mock-agent|t3 code|"name": "t3"/,
+    reason: "the mock agent's own name and canned data (7.4 ruling)",
+  },
+  {
+    path: "apps/server/scripts/dev-replay-agent.ts",
+    category: "t3-name",
+    pattern: /t3-dev-replay/,
+    reason: "the replay agent's own name (7.4 ruling)",
+  },
+  {
+    path: "apps/server/scripts/codexReplayRecordingRecords.ts",
+    category: "t3-name",
+    pattern: /t3code/,
+    reason: "the checkout path recorded in Codex replay fixtures",
+  },
+  {
+    path: "packages/provider-testing/src/replayWorkspace.ts",
+    category: "t3-name",
+    pattern: /t3-orchestrator-v2|T3 Code Test|t3code-test@/,
+    reason: "the workspace path and commit author recorded in replay fixtures",
+  },
+  {
+    path: "evals/mcp-tool-use/secret-grading.ts",
+    category: "t3-name",
+    pattern: /\.t3\\?\/userdata|~\/\.t3|T3\['’\]s/,
+    reason:
+      "matches secret paths and phrasing in transcripts captured under T3 Code (cases not run, D25)",
+  },
+  {
+    path: "evals/mcp-tool-use/run.ts",
+    category: "t3-name",
+    pattern: /\.t3\/userdata|<t3_code_/,
+    reason:
+      "the simulated secret folder matching that grader, and drops the context tags old captures carry",
+  },
+  {
+    path: "evals/mcp-tool-use/devices.ts",
+    category: "t3-name",
+    pattern: /\.t3/,
+    reason: "the simulated home the device world and its captured cases use",
+  },
+  {
+    path: "evals/mcp-tool-use/trim-capture.ts",
+    category: "t3-name",
+    pattern: /<t3_code_/,
+    reason: "drops the context tags captures taken under T3 Code carry",
+  },
 ];
 
-// Prose (docs, README) joins the scan once it is rewritten.
-// The marketing and docs sites are not part of the app.
-const SKIPPED_FOLDERS = [".repos/", "docs/", "apps/marketing/", "apps/docs/"];
+const SKIPPED_FOLDERS = [".repos/"];
 
 const CHECK_FILE = "scripts/forbidden-patterns-check.ts";
 
-/** Whether a repo-relative path is shipped code or config this check reads. */
-export function isScannedPath(path: string): boolean {
+/** Whether a path's own name is checked: every file outside vendored and skipped folders. */
+export function isNamedPath(path: string): boolean {
   if (path === CHECK_FILE) return false;
   for (const folder of SKIPPED_FOLDERS) {
     if (path.startsWith(folder)) return false;
   }
-  if (path.includes("node_modules/")) return false;
+  return !path.includes("node_modules/");
+}
+
+/** Whether a repo-relative path is code, config or docs this check reads. */
+export function isScannedPath(path: string): boolean {
+  if (!isNamedPath(path)) return false;
   // The evals' cases are example prompts; their code is scanned.
   if (path.startsWith("evals/") && (path.includes("/cases/") || path.endsWith("/cases.ts"))) {
     return false;
@@ -683,7 +1518,6 @@ export function isScannedPath(path: string): boolean {
   if (fileName.includes(".test.") || fileName.includes(".e2e.") || fileName.includes(".spec.")) {
     return false;
   }
-  if (fileName.endsWith(".md") || fileName.endsWith(".mdx")) return false;
   if (fileName === "pnpm-lock.yaml") return false;
   return true;
 }
@@ -691,27 +1525,40 @@ export function isScannedPath(path: string): boolean {
 // `search` keeps no state between calls, unlike `test` on a pattern with the g flag.
 const matches = (pattern: RegExp, text: string): boolean => text.search(pattern) !== -1;
 
-/** Finds every line that matches a forbidden rule and is not allowed, plus allowances nothing used. */
+/**
+ * Finds every line that matches a forbidden rule and is not allowed, plus allowances nothing used.
+ * `pathCategories` also check each file's path, reported as line 0. A `pathOnly` file (binary, or a test) has only its path checked.
+ */
 export function findForbiddenHits(input: {
-  readonly files: ReadonlyArray<{ readonly path: string; readonly text: string }>;
+  readonly files: ReadonlyArray<{
+    readonly path: string;
+    readonly text: string;
+    readonly pathOnly?: boolean;
+  }>;
   readonly rules: ReadonlyArray<ForbiddenRule>;
   readonly allowed: ReadonlyArray<AllowedHit>;
+  readonly pathCategories?: ReadonlySet<ForbiddenCategory>;
 }): { hits: Array<ForbiddenHit>; unusedAllowances: Array<AllowedHit> } {
   const hits: Array<ForbiddenHit> = [];
   const usedAllowances = new Set<AllowedHit>();
 
   for (const file of input.files) {
-    const lines = file.text.split("\n");
+    const pathRules = input.rules.filter(
+      (rule) => input.pathCategories?.has(rule.category) === true,
+    );
+    const lines = file.pathOnly === true ? [file.path] : [file.path, ...file.text.split("\n")];
 
     for (let index = 0; index < lines.length; index++) {
       const lineText = lines[index] ?? "";
 
-      for (const rule of input.rules) {
+      for (const rule of index === 0 ? pathRules : input.rules) {
         if (!matches(rule.pattern, lineText)) continue;
 
         const allowance = input.allowed.find(
           (entry) =>
-            entry.path === file.path &&
+            (entry.path.endsWith("/")
+              ? file.path.startsWith(entry.path)
+              : entry.path === file.path) &&
             entry.category === rule.category &&
             matches(entry.pattern, lineText),
         );
@@ -723,7 +1570,7 @@ export function findForbiddenHits(input: {
         hits.push({
           category: rule.category,
           path: file.path,
-          line: index + 1,
+          line: index,
           text: lineText.trim().slice(0, 160),
           reason: rule.reason,
         });
@@ -735,65 +1582,33 @@ export function findForbiddenHits(input: {
   return { hits, unusedAllowances };
 }
 
-/** Whether the check fails: any unused allowance, or any hit outside the report-only categories. */
+/** Whether the check fails: any hit, or any allowance nothing used. */
 export function checkFails(input: {
   readonly hits: ReadonlyArray<ForbiddenHit>;
   readonly unusedAllowances: ReadonlyArray<AllowedHit>;
-  readonly reportOnly: ReadonlySet<ForbiddenCategory>;
 }): boolean {
-  return (
-    input.unusedAllowances.length > 0 ||
-    input.hits.some((hit) => !input.reportOnly.has(hit.category))
-  );
+  return input.hits.length > 0 || input.unusedAllowances.length > 0;
 }
 
-/**
- * The check's printed report and whether it fails. Report-only categories come first, as counts
- * per file, so the hits that fail the check stay at the end where they are seen.
- */
+/** The check's printed report, hits listed line by line per category, and whether it fails. */
 export function formatCheckReport(input: {
   readonly hits: ReadonlyArray<ForbiddenHit>;
   readonly unusedAllowances: ReadonlyArray<AllowedHit>;
-  readonly reportOnly: ReadonlySet<ForbiddenCategory>;
   readonly filesScanned: number;
 }): { readonly lines: ReadonlyArray<string>; readonly fails: boolean } {
   const lines: Array<string> = [];
-  const categories = Object.keys(CATEGORY_TITLES) as Array<ForbiddenCategory>;
-  const hitsIn = (category: ForbiddenCategory) =>
-    input.hits.filter((hit) => hit.category === category);
-
-  for (const category of categories.filter((name) => input.reportOnly.has(name))) {
-    const categoryHits = hitsIn(category);
-    lines.push(
-      `\n${category} (${categoryHits.length}) (report only) — ${CATEGORY_TITLES[category]}`,
-    );
-    const perFile = new Map<string, number>();
-    for (const hit of categoryHits) perFile.set(hit.path, (perFile.get(hit.path) ?? 0) + 1);
-    for (const path of [...perFile.keys()].sort()) {
-      lines.push(`  ${path}  ${perFile.get(path)} hits`);
-    }
-  }
-  for (const category of categories.filter((name) => !input.reportOnly.has(name))) {
-    const categoryHits = hitsIn(category);
+  for (const category of Object.keys(CATEGORY_TITLES) as Array<ForbiddenCategory>) {
+    const categoryHits = input.hits.filter((hit) => hit.category === category);
     lines.push(`\n${category} (${categoryHits.length}) — ${CATEGORY_TITLES[category]}`);
     for (const hit of categoryHits) {
       lines.push(`  ${hit.path}:${hit.line}  [${hit.reason}]  ${hit.text}`);
     }
   }
 
-  const failing = input.hits.filter((hit) => !input.reportOnly.has(hit.category));
-  const failingFiles = new Set(failing.map((hit) => hit.path)).size;
+  const files = new Set(input.hits.map((hit) => hit.path)).size;
   lines.push(
-    `\n${failing.length} forbidden hits in ${failingFiles} files (${input.filesScanned} files scanned).`,
+    `\n${input.hits.length} forbidden hits in ${files} files (${input.filesScanned} files scanned).`,
   );
-  const reportOnly = input.hits.filter((hit) => input.reportOnly.has(hit.category));
-  if (reportOnly.length > 0) {
-    const reportOnlyFiles = new Set(reportOnly.map((hit) => hit.path)).size;
-    const names = [...new Set(reportOnly.map((hit) => hit.category))].join(", ");
-    lines.push(
-      `${reportOnly.length} report-only hits in ${reportOnlyFiles} files (${names}), not failing yet.`,
-    );
-  }
   for (const entry of input.unusedAllowances) {
     lines.push(
       `Unused allowance (delete it): ${entry.path} ${entry.category} ${entry.pattern} — ${entry.reason}`,
@@ -836,16 +1651,25 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
     return;
   }
 
-  const files: Array<{ path: string; text: string }> = [];
-  for (const relativePath of listing.paths.filter(isScannedPath)) {
+  const files: Array<{ path: string; text: string; pathOnly: boolean }> = [];
+  for (const relativePath of listing.paths.filter(isNamedPath)) {
+    const pathOnly = { path: relativePath, text: "", pathOnly: true };
+    if (!isScannedPath(relativePath)) {
+      files.push(pathOnly);
+      continue;
+    }
     const read = yield* fs.readFileString(path.join(repoRoot, relativePath)).pipe(Effect.option);
     // Deleted files and folders cannot be read; they hold nothing to check.
     if (read._tag === "None") continue;
     // Binary files (images, fonts) hold NUL bytes; they cannot contain these patterns.
-    if (read.value.includes("\u0000")) continue;
-    files.push({ path: relativePath, text: read.value });
+    if (read.value.includes("\u0000")) {
+      files.push(pathOnly);
+      continue;
+    }
+    files.push({ path: relativePath, text: read.value, pathOnly: false });
   }
-  if (files.length === 0) {
+  const filesRead = files.filter((file) => !file.pathOnly).length;
+  if (filesRead === 0) {
     yield* Console.error("No files were scanned; nothing was checked.");
     yield* Effect.sync(() => (process.exitCode = 1));
     return;
@@ -855,13 +1679,13 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
     files,
     rules: FORBIDDEN_RULES,
     allowed: ALLOWED_HITS,
+    pathCategories: PATH_CATEGORIES,
   });
 
   const report = formatCheckReport({
     hits,
     unusedAllowances,
-    reportOnly: REPORT_ONLY_CATEGORIES,
-    filesScanned: files.length,
+    filesScanned: filesRead,
   });
   for (const line of report.lines) yield* Console.log(line);
   if (report.fails) {
@@ -871,7 +1695,7 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* () {
 
 const command = Command.make("forbidden-patterns-check", {}, () => runCheck()).pipe(
   Command.withDescription(
-    "List code that reads other apps' secrets or folders, calls private provider endpoints, sends telemetry, fetches from T3, or uses T3 Connect; fail while any remain outside report-only categories.",
+    "List code that reads other apps' secrets or folders, calls private provider endpoints, sends telemetry, fetches from T3, uses T3 Connect, or is named after T3, in code and docs; fail while any remain.",
   ),
 );
 

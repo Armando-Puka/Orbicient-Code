@@ -28,12 +28,17 @@ import * as EffectAcpClient from "effect-acp/client";
 import * as EffectAcpErrors from "effect-acp/errors";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as EffectAcpProtocol from "effect-acp/protocol";
-import { resolveSpawnCommand } from "@t3tools/shared/shell";
-import { AgentScope, AgentScopeThreadId, RAISE_OOM_SCORE_LINE } from "@t3tools/shared/AgentScope";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { windowsSystem32Path } from "@t3tools/shared/windowsSystem";
+import {
+  APP_MCP_SERVER_NAME,
+  MCP_TOOL_NAME_LIMIT_ENV,
+  MCP_TOOL_NAME_LIMIT_HEADER,
+} from "@orbicient/provider-core/server/mcpSession";
+import { resolveSpawnCommand } from "@orbicient/shared/shell";
+import { AgentScope, AgentScopeThreadId, RAISE_OOM_SCORE_LINE } from "@orbicient/shared/AgentScope";
+import * as HostProcess from "@orbicient/shared/HostProcess";
+import { windowsSystem32Path } from "@orbicient/shared/windowsSystem";
 
-import { signalProcessGroup } from "@t3tools/provider-core/server/processGroup";
+import { signalProcessGroup } from "@orbicient/provider-core/server/processGroup";
 import { appendAcpStderrTail, sanitizeAcpStderrExcerpt } from "./stderr.ts";
 import {
   collectSessionConfigOptionValues,
@@ -108,6 +113,28 @@ export interface AcpSpawnInput {
 const spawnExtendsEnv = (spawn: AcpSpawnInput): boolean =>
   spawn.extendEnv ?? spawn.env === undefined;
 
+/** The app's own server carries the limit; the server leaves longer tool names out. */
+export function withMcpToolNameLimit(
+  server: EffectAcpSchema.McpServer,
+  limit: number,
+): EffectAcpSchema.McpServer {
+  if (server.name !== APP_MCP_SERVER_NAME) return server;
+  const value = String(limit);
+  if (!("type" in server)) {
+    return { ...server, env: [...(server.env ?? []), { name: MCP_TOOL_NAME_LIMIT_ENV, value }] };
+  }
+  if (server.type === "http") {
+    return {
+      ...server,
+      headers: [
+        ...(Array.isArray(server.headers) ? server.headers : []),
+        { name: MCP_TOOL_NAME_LIMIT_HEADER, value },
+      ],
+    };
+  }
+  return server;
+}
+
 export interface AcpSessionRuntimeOptions {
   readonly spawn: AcpSpawnInput;
   readonly cwd: string;
@@ -164,6 +191,10 @@ export interface AcpSessionRuntimeOptions {
   readonly httpMcpServers?: ReadonlyArray<EffectAcpSchema.McpServer>;
   /** Only for dedicated first-party flavors whose agent takes HTTP MCP servers without advertising them. */
   readonly acceptsUnadvertisedHttpMcp?: boolean;
+  /** The longest tool name the negotiated agent can take, for agents whose prefix is long. */
+  readonly mcpToolNameLimit?: (
+    initializeResult: EffectAcpSchema.InitializeResponse,
+  ) => number | undefined;
   readonly requestLogger?: (event: AcpSessionRequestLogEvent) => Effect.Effect<void, never>;
   readonly protocolLogging?: {
     readonly logIncoming?: boolean;
@@ -294,13 +325,13 @@ export function wrapCommandForLinuxCgroup(
         '  case "$line" in 0::*) [ -z "$actual" ] || exit 126; actual=${line#0::};; esac',
         "done < /proc/self/cgroup || exit 125",
         '[ "$actual" = "$expected" ] || exit 126',
-        "unset ELECTRON_RUN_AS_NODE T3_ACP_CGROUP_WRAPPER",
+        "unset ELECTRON_RUN_AS_NODE ORBICIENT_ACP_CGROUP_WRAPPER",
         "trap 'exit 125' 0",
         // Bash can skip EXIT traps on failed exec; reject invalid targets with path and exit 125.
         '[ -f "$1" ] && [ -x "$1" ] || { printf "%s: %s: not an executable file\\n" "$0" "$1" >&2; exit 125; }',
         'exec "$@"',
       ].join("\n"),
-      "t3-acp-cgroup-wrapper",
+      "orbicient-acp-cgroup-wrapper",
       lease.path,
       lease.relativePath,
       command,
@@ -340,7 +371,8 @@ export function resolveLinuxCgroupTargetCommand(
   return undefined;
 }
 
-const STALE_ACP_CGROUP_SIBLING = /^t3-acp-(\d+)-/;
+// Leases an older build left are named t3-acp-<pid>-…; they are swept the same way.
+const STALE_ACP_CGROUP_SIBLING = /^(?:orbicient|t3)-acp-(\d+)-/;
 
 export interface SweepStaleLinuxCgroupSiblingsOptions {
   readonly currentPid?: number;
@@ -414,7 +446,7 @@ function tryCreateLinuxCgroupLease(
     return undefined;
   }
   sweepStaleLinuxCgroupSiblings(currentPath);
-  const childName = `t3-acp-${process.pid}-${NodeCrypto.randomUUID().replaceAll("-", "")}`;
+  const childName = `orbicient-acp-${process.pid}-${NodeCrypto.randomUUID().replaceAll("-", "")}`;
   const childPath = NodePath.join(currentPath, childName);
   const childRelative = NodePath.posix.join(currentRelative, childName);
   if (NodePath.dirname(childPath) !== currentPath) return undefined;
@@ -934,7 +966,7 @@ export function terminatePosixOwnedProcessTree(input: {
     discover(table);
     const byPid = new Map(table.map((entry) => [entry.pid, entry]));
     const current = input.controller.identity(process.pid);
-    if (current === undefined) throw fail("Cannot identify the current T3 process group");
+    if (current === undefined) throw fail("Cannot identify the current Orbicient process group");
     const ledgerByPid = new Map(
       [...ledger.values()].map((process) => [process.pid, process] as const),
     );
@@ -1235,7 +1267,7 @@ export class AcpSessionRuntime extends Context.Service<
       payload: unknown,
     ) => Effect.Effect<void, EffectAcpErrors.AcpError>;
   }
->()("@t3tools/provider-acp/server/AcpSessionRuntime") {}
+>()("@orbicient/provider-acp/server/AcpSessionRuntime") {}
 
 interface AcpStartedState extends AcpSessionRuntimeStartResult {}
 
@@ -1542,7 +1574,7 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
       : {
           ...options.spawn.env,
           ELECTRON_RUN_AS_NODE: "1",
-          T3_ACP_CGROUP_WRAPPER: "1",
+          ORBICIENT_ACP_CGROUP_WRAPPER: "1",
         };
   const child = yield* spawner
     .spawn(
@@ -2013,7 +2045,8 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
       meta !== null &&
       typeof meta === "object" &&
       !Array.isArray(meta) &&
-      (meta as { readonly t3SessionLoadReady?: unknown }).t3SessionLoadReady === "replay_idle";
+      (meta as { readonly orbicientSessionLoadReady?: unknown }).orbicientSessionLoadReady ===
+        "replay_idle";
     const extractedModelConfigId = extractModelConfigId(sessionSetupResult);
     const nextModelConfigId =
       extractedModelConfigId ?? (syntheticReplayIdle ? current.modelConfigId : undefined);
@@ -2392,9 +2425,14 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
           : (activationOptions?.mcpServers ?? options.mcpServers ?? []);
     // Stdio is the only transport every agent must accept; an agent that
     // does not advertise http rejects the whole session over one entry.
-    return mcpCapabilities?.http === true || options.acceptsUnadvertisedHttpMcp === true
-      ? selected
-      : selected.filter((server) => !("type" in server) || server.type !== "http");
+    const servers =
+      mcpCapabilities?.http === true || options.acceptsUnadvertisedHttpMcp === true
+        ? selected
+        : selected.filter((server) => !("type" in server) || server.type !== "http");
+    const toolNameLimit = options.mcpToolNameLimit?.(initializeResult);
+    return toolNameLimit === undefined
+      ? servers
+      : servers.map((server) => withMcpToolNameLimit(server, toolNameLimit));
   };
 
   const sessionSetupFields = (initializeResult: EffectAcpSchema.InitializeResponse) => {

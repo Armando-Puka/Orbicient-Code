@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/desktop",
+  "name": "@orbicient/desktop",
   "version": "0.1.13",
   "private": true,
   "type": "module",
@@ -13,11 +13,11 @@
   "dependencies": {
     "@crowecawcaw/xa11y": "0.15.4",
     "@effect/platform-node": "catalog:",
-    "@t3tools/client-runtime": "workspace:*",
-    "@t3tools/contracts": "workspace:*",
-    "@t3tools/shared": "workspace:*",
-    "@t3tools/ssh": "workspace:*",
-    "@t3tools/tailscale": "workspace:*",
+    "@orbicient/client-runtime": "workspace:*",
+    "@orbicient/contracts": "workspace:*",
+    "@orbicient/shared": "workspace:*",
+    "@orbicient/ssh": "workspace:*",
+    "@orbicient/tailscale": "workspace:*",
     "dbus-next": "0.10.2",
     "effect": "catalog:",
     "electron": "44.10.1",

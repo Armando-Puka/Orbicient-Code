@@ -20,10 +20,13 @@ import {
 import {
   mergeToolCallState,
   parseSessionUpdateEvent,
-} from "@t3tools/provider-acp/server/runtimeModel";
-import { acpToolCallDiffPatch } from "@t3tools/provider-acp/server/adapter";
-import { acpChangedPathsOfToolCall } from "@t3tools/provider-acp/server/clientPolicy";
-import { MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH, toolOutputImages } from "@t3tools/shared/toolOutput";
+} from "@orbicient/provider-acp/server/runtimeModel";
+import { acpToolCallDiffPatch } from "@orbicient/provider-acp/server/adapter";
+import { acpChangedPathsOfToolCall } from "@orbicient/provider-acp/server/clientPolicy";
+import {
+  MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH,
+  toolOutputImages,
+} from "@orbicient/shared/toolOutput";
 
 const isSessionNotification = Schema.is(AcpWireSchema.SessionNotification);
 
@@ -968,14 +971,14 @@ describe("Antigravity served reads", () => {
   });
 
   it("drops agy's toolSummary from T3 MCP call arguments only", () => {
-    const t3Call = normalizeAntigravityToolCall(
+    const orbicientCall = normalizeAntigravityToolCall(
       parseToolUpdate(
         normalizeAntigravitySessionUpdate({
           sessionId: "session-1",
           update: {
             sessionUpdate: "tool_call",
             toolCallId: "call_t3_send",
-            title: "Run mcp_t3-code_send_to_user",
+            title: "Run mcp_orbicient_send_to_user",
             kind: "other",
             status: "in_progress",
             rawInput: { message: "Hello", toolSummary: "Send greeting" },
@@ -983,16 +986,16 @@ describe("Antigravity served reads", () => {
         }),
       ).toolCall,
     );
-    expect(t3Call.data.rawInput).toEqual({ message: "Hello" });
+    expect(orbicientCall.data.rawInput).toEqual({ message: "Hello" });
 
-    const proxiedT3Call = normalizeAntigravityToolCall(
+    const proxiedOrbicientCall = normalizeAntigravityToolCall(
       parseToolUpdate(
         normalizeAntigravitySessionUpdate({
           sessionId: "session-1",
           update: {
             sessionUpdate: "tool_call",
             toolCallId: "call_t3_proxy_send",
-            title: "Run mcp_t3-code_tool_call",
+            title: "Run mcp_orbicient_tool_call",
             kind: "other",
             status: "in_progress",
             rawInput: {
@@ -1004,12 +1007,12 @@ describe("Antigravity served reads", () => {
         }),
       ).toolCall,
     );
-    expect(proxiedT3Call.data.rawInput).toEqual({
+    expect(proxiedOrbicientCall.data.rawInput).toEqual({
       name: "send_to_user",
       arguments: { message: "Hello" },
     });
 
-    const callMcpProxiedT3Call = normalizeAntigravityToolCall(
+    const callMcpProxiedOrbicientCall = normalizeAntigravityToolCall(
       parseToolUpdate(
         normalizeAntigravitySessionUpdate({
           sessionId: "session-1",
@@ -1020,7 +1023,7 @@ describe("Antigravity served reads", () => {
             kind: "execute",
             status: "in_progress",
             rawInput: {
-              ServerName: "t3-code",
+              ServerName: "orbicient",
               ToolName: "tool_call",
               Arguments: {
                 name: "send_to_user",
@@ -1032,8 +1035,8 @@ describe("Antigravity served reads", () => {
         }),
       ).toolCall,
     );
-    expect(callMcpProxiedT3Call.data.rawInput).toEqual({
-      ServerName: "t3-code",
+    expect(callMcpProxiedOrbicientCall.data.rawInput).toEqual({
+      ServerName: "orbicient",
       ToolName: "tool_call",
       Arguments: {
         name: "send_to_user",

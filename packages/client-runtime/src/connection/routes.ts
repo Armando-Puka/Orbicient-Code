@@ -3,8 +3,8 @@ import {
   isPrivateNetworkHost,
   isSharedAddressSpaceHost,
   isTailnetHost,
-} from "@t3tools/shared/hostClassification";
-import type { DesktopSshEnvironmentTarget } from "@t3tools/contracts";
+} from "@orbicient/shared/hostClassification";
+import type { DesktopSshEnvironmentTarget } from "@orbicient/contracts";
 import * as Option from "effect/Option";
 
 import {

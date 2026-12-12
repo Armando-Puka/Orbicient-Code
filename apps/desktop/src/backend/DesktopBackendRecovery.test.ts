@@ -108,10 +108,10 @@ describe.runIf(NodeProcess.platform === "darwin" || NodeProcess.platform === "li
       async () => {
         await using cleanup = new AsyncDisposableStack();
         const stateDir = await NodeFSP.realpath(
-          await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-record-")),
+          await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "orbicient-record-")),
         );
         cleanup.defer(() => NodeFSP.rm(stateDir, { recursive: true, force: true }));
-        const directory = NodePath.join(stateDir, "t3code-backend-recovery");
+        const directory = NodePath.join(stateDir, "orbicient-backend-recovery");
         await NodeFSP.mkdir(directory, { mode: 0o700 });
         const scope = NodeCrypto.createHash("sha256")
           .update(JSON.stringify([stateDir, await NodeFSP.realpath(NodeProcess.execPath)]))
@@ -156,7 +156,7 @@ describe.runIf(NodeProcess.platform === "darwin" || NodeProcess.platform === "li
     it("releases a frozen orphan's port and leaves a backend with a live launcher running", async () => {
       await using cleanup = new AsyncDisposableStack();
       const appDataDirectory = await NodeFSP.mkdtemp(
-        NodePath.join(NodeOS.tmpdir(), "t3-backend-recovery-"),
+        NodePath.join(NodeOS.tmpdir(), "orbicient-backend-recovery-"),
       );
       cleanup.defer(() => NodeFSP.rm(appDataDirectory, { recursive: true, force: true }));
       // The first launcher records ownership before the home exists.
@@ -194,7 +194,7 @@ describe.runIf(NodeProcess.platform === "darwin" || NodeProcess.platform === "li
       await otherHome.recover();
       assert.deepEqual(recovered, []);
 
-      const records = NodePath.join(appDataDirectory, "t3code-backend-recovery");
+      const records = NodePath.join(appDataDirectory, "orbicient-backend-recovery");
       for (const name of await NodeFSP.readdir(records))
         await NodeFSP.chmod(NodePath.join(records, name), 0o644);
       await recovery.recover();
@@ -211,16 +211,48 @@ describe.runIf(NodeProcess.platform === "darwin" || NodeProcess.platform === "li
       assert.equal(native.read(live.pid), live.token);
     });
 
+    it("recovers an orphan an older build recorded under the old folder name", async () => {
+      await using cleanup = new AsyncDisposableStack();
+      const appDataDirectory = await NodeFSP.mkdtemp(
+        NodePath.join(NodeOS.tmpdir(), "orbicient-legacy-recovery-"),
+      );
+      cleanup.defer(() => NodeFSP.rm(appDataDirectory, { recursive: true, force: true }));
+      const stateDir = NodePath.join(appDataDirectory, "home");
+      await NodeFSP.mkdir(stateDir);
+      const orphan = await spawnTrackedBackend(appDataDirectory, stateDir, cleanup);
+      const native = await loadNative();
+      NodeProcess.kill(orphan.pid, "SIGSTOP");
+      await orphan.stopLauncher();
+      await NodeFSP.rename(
+        NodePath.join(appDataDirectory, "orbicient-backend-recovery"),
+        NodePath.join(appDataDirectory, "t3code-backend-recovery"),
+      );
+
+      const recovered: number[] = [];
+      const errors: unknown[] = [];
+      await make({
+        appDataDirectory,
+        stateDir,
+        launcherPid: NodeProcess.pid,
+        onRecovery: (pid) => recovered.push(pid),
+        onError: (_, error) => errors.push(error),
+      }).recover();
+      assert.deepEqual(errors, []);
+      assert.deepEqual(recovered, [orphan.pid]);
+      assert.isUndefined(native.read(orphan.pid));
+      await checkPortIsFree(orphan.port);
+    });
+
     it.runIf(NodeProcess.platform === "linux")(
       "recovers an AppImage orphan after a relaunch mounts the app at a new path",
       async () => {
         await using cleanup = new AsyncDisposableStack();
         const appDataDirectory = await NodeFSP.realpath(
-          await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-appimage-recovery-")),
+          await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "orbicient-appimage-recovery-")),
         );
         cleanup.defer(() => NodeFSP.rm(appDataDirectory, { recursive: true, force: true }));
         const stateDir = NodePath.join(appDataDirectory, "home");
-        const appImage = NodePath.join(appDataDirectory, "T3-Code.AppImage");
+        const appImage = NodePath.join(appDataDirectory, "Orbicient-Code.AppImage");
         await NodeFSP.writeFile(appImage, "");
         // The previous launch ran from another mount, so its executable path differs from ours.
         const previousMount = NodePath.join(appDataDirectory, "mount-previous");

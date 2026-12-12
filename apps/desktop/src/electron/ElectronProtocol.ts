@@ -12,12 +12,30 @@ import * as Scope from "effect/Scope";
 
 import * as Electron from "electron";
 
+import { HANDOVER_PATH, serveHandoverPage } from "./DesktopHandoverPage.ts";
+
 const DESKTOP_HOST = "app";
-const DESKTOP_PRODUCTION_SCHEME = "t3code";
-const DESKTOP_DEVELOPMENT_SCHEME = "t3code-dev";
+const DESKTOP_PRODUCTION_SCHEME = "orbicient";
+const DESKTOP_DEVELOPMENT_SCHEME = "orbicient-dev";
+// The window's storage lives under T3 Code's old address until it is handed over.
+const LEGACY_DESKTOP_PRODUCTION_SCHEME = "t3code";
+const LEGACY_DESKTOP_DEVELOPMENT_SCHEME = "t3code-dev";
 
 export function getDesktopScheme(isDevelopment: boolean): string {
   return isDevelopment ? DESKTOP_DEVELOPMENT_SCHEME : DESKTOP_PRODUCTION_SCHEME;
+}
+
+/** The old window scheme, or null while the window still uses it. It is never an OS handler. */
+function getLegacyDesktopScheme(isDevelopment: boolean): string | null {
+  const legacy = isDevelopment
+    ? LEGACY_DESKTOP_DEVELOPMENT_SCHEME
+    : LEGACY_DESKTOP_PRODUCTION_SCHEME;
+  return legacy === getDesktopScheme(isDevelopment) ? null : legacy;
+}
+
+export function getDesktopHandoverUrl(isDevelopment: boolean): string | null {
+  const legacy = getLegacyDesktopScheme(isDevelopment);
+  return legacy === null ? null : `${legacy}://${DESKTOP_HOST}${HANDOVER_PATH}`;
 }
 
 export function getDesktopOrigin(isDevelopment: boolean): string {
@@ -63,7 +81,7 @@ export class ElectronProtocol extends Context.Service<
       input: DesktopProtocolRegistrationInput,
     ) => Effect.Effect<void, ElectronProtocolRegistrationError, Scope.Scope>;
   }
->()("@t3tools/desktop/electron/ElectronProtocol") {}
+>()("@orbicient/desktop/electron/ElectronProtocol") {}
 
 function makeDesktopContentSecurityPolicy(input: DesktopProtocolRegistrationInput): string {
   const scriptSources = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'"];
@@ -122,6 +140,11 @@ function registerDesktopSchemePrivilegesSync(): void {
         stream: true,
       },
     },
+    // Standard and secure keep the old address a real origin, so its storage stays reachable.
+    ...[false, true].flatMap((isDevelopment) => {
+      const scheme = getLegacyDesktopScheme(isDevelopment);
+      return scheme === null ? [] : [{ scheme, privileges: { standard: true, secure: true } }];
+    }),
   ]);
 }
 
@@ -242,6 +265,8 @@ export const make = Effect.gen(function* () {
       if (yield* Ref.get(registered)) return;
 
       const contentSecurityPolicy = makeDesktopContentSecurityPolicy(input);
+      const legacyScheme = getLegacyDesktopScheme(input.scheme === DESKTOP_DEVELOPMENT_SCHEME);
+      const origin = `${input.scheme}://${DESKTOP_HOST}`;
 
       yield* Effect.acquireRelease(
         Effect.try({
@@ -261,12 +286,20 @@ export const make = Effect.gen(function* () {
                 ),
               );
             });
+            if (legacyScheme !== null) {
+              Electron.protocol.handle(legacyScheme, (request) =>
+                serveHandoverPage(request, origin),
+              );
+            }
           },
           catch: (cause) => new ElectronProtocolRegistrationError({ scheme: input.scheme, cause }),
         }).pipe(Effect.andThen(Ref.set(registered, true))),
         () =>
           Effect.try({
-            try: () => Electron.protocol.unhandle(input.scheme),
+            try: () => {
+              Electron.protocol.unhandle(input.scheme);
+              if (legacyScheme !== null) Electron.protocol.unhandle(legacyScheme);
+            },
             catch: (cause) =>
               new ElectronProtocolUnregistrationError({
                 scheme: input.scheme,

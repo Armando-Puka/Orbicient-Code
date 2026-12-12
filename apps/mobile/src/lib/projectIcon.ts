@@ -1,7 +1,7 @@
-import { isScratchProject } from "@t3tools/client-runtime/state/projects";
-import { ProjectIconColor, type ProjectIconOverride } from "@t3tools/contracts";
-import { isProjectFaviconFallbackUrl } from "@t3tools/shared/projectFavicon";
-import { projectMonogram } from "@t3tools/shared/projectMonogram";
+import { isScratchProject } from "@orbicient/client-runtime/state/projects";
+import { ProjectIconColor, type ProjectIconOverride } from "@orbicient/contracts";
+import { isProjectFaviconFallbackUrl } from "@orbicient/shared/projectFavicon";
+import { projectMonogram } from "@orbicient/shared/projectMonogram";
 import type { AppSymbolName } from "../components/ui/AppSymbol";
 
 export type ProjectIconGlyph =

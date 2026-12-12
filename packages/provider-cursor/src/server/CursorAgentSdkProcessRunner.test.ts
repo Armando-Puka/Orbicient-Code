@@ -1,8 +1,8 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import { ProviderSessionId, ThreadId } from "@t3tools/contracts";
-import { AgentScope } from "@t3tools/shared/AgentScope";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { ProviderSessionId, ThreadId } from "@orbicient/contracts";
+import { AgentScope } from "@orbicient/shared/AgentScope";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -249,14 +249,14 @@ describe("CursorAgentSdkWorkerProtocol", () => {
       new Error("Inline mcpServers were rejected by team MCP policy and were not started"),
       {
         name: "InlineMcpServersBlockedError",
-        servers: [{ name: "t3-code", reason: "teamPolicy", message: "Blocked by team policy" }],
+        servers: [{ name: "orbicient", reason: "teamPolicy", message: "Blocked by team policy" }],
       },
     );
     const wrapped = Object.assign(new Error(blocked.message, { cause: blocked }), {
       name: "UnknownAgentError",
     });
     const restored = deserializeWorkerError(serializeWorkerError(wrapped));
-    assert.deepEqual(CursorAgentSdk.blockedInlineMcpServers(restored), ["t3-code"]);
+    assert.deepEqual(CursorAgentSdk.blockedInlineMcpServers(restored), ["orbicient"]);
   });
 });
 

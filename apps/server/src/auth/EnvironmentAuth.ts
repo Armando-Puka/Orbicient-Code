@@ -23,9 +23,9 @@ import {
   DpopFailureReason,
   type DpopFailureReason as DpopFailureReasonType,
   mcpClientScopes,
-} from "@t3tools/contracts";
-import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
-import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
+} from "@orbicient/contracts";
+import { isLocalLoopbackHost } from "@orbicient/shared/hostClassification";
+import { encodeOAuthScope } from "@orbicient/shared/oauthScope";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
@@ -97,7 +97,7 @@ export interface McpClientSession {
   readonly sessionId: AuthSessionId;
   readonly label: string;
   readonly access: AuthMcpClientAccess;
-  /** Another T3 Code environment's link, whose work here stays within it. */
+  /** Another Orbicient Code environment's link, whose work here stays within it. */
   readonly peerLink: boolean;
   /** When a peer link's session ends unless it is used again; the linking side keeps this. */
   readonly linkExpiresAt?: DateTime.Utc;
@@ -107,7 +107,7 @@ export interface McpClientSession {
 export const clientSessionLabel = (client: AuthClientMetadata | undefined): string =>
   client?.label ??
   ([client?.browser, client?.os].filter((part) => part !== undefined).join(" on ") ||
-    "T3 Code client");
+    "Orbicient Code client");
 
 export interface AuthenticatedSession {
   readonly sessionId: AuthSessionId;
@@ -530,7 +530,7 @@ export class EnvironmentAuth extends Context.Service<
       ServerAuthMcpApprovalCodeError | ServerAuthInternalError
     >;
   }
->()("t3/auth/EnvironmentAuth") {}
+>()("orbicient/auth/EnvironmentAuth") {}
 
 type BootstrapExchangeResult = {
   readonly response: AuthBrowserSessionResult;
@@ -611,7 +611,7 @@ function parseDpopToken(request: HttpServerRequest.HttpServerRequest): string | 
 export function selectRequestCredential(
   request: HttpServerRequest.HttpServerRequest,
   cookieName: string,
-  legacyCookieName: string | undefined,
+  legacyCookieNames: ReadonlyArray<string>,
 ) {
   const cookieToken = request.cookies[cookieName];
   if (cookieToken) {
@@ -628,9 +628,11 @@ export function selectRequestCredential(
     return { token: dpopToken, source: "dpop" } as const;
   }
 
-  const legacyToken = legacyCookieName ? request.cookies[legacyCookieName] : undefined;
-  if (legacyToken !== undefined) {
-    return { token: legacyToken, source: "legacy-cookie" } as const;
+  for (const legacyName of legacyCookieNames) {
+    const legacyToken = request.cookies[legacyName];
+    if (legacyToken !== undefined) {
+      return { token: legacyToken, source: "legacy-cookie", cookieName: legacyName } as const;
+    }
   }
 
   return undefined;
@@ -713,10 +715,12 @@ export const make = Effect.gen(function* () {
     const selectedCredential = selectRequestCredential(
       request,
       sessions.cookieName,
-      sessions.legacyCookieName,
+      sessions.legacyCookieNames,
     );
     const hasAuthorization = request.headers.authorization !== undefined;
-    const devCookieToken = devAuth ? request.cookies[devAuth.cookieName] : undefined;
+    const devCookieToken = devAuth
+      ? (request.cookies[devAuth.cookieName] ?? request.cookies[devAuth.legacyCookieName])
+      : undefined;
     return (
       selectedCredential ??
       (!hasAuthorization && devCookieToken !== undefined

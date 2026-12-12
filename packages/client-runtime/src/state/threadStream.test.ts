@@ -3,7 +3,7 @@ import {
   ProviderDriverKind,
   type OrchestrationV2ThreadStreamItem,
   type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { v2MessageRow, v2Now, v2Projection, v2ThreadId } from "./orchestrationV2TestFixtures.ts";

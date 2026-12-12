@@ -10,10 +10,10 @@ import {
   CLAUDE_AGENT_SDK_REPLAY_PROTOCOL,
 } from "../src/orchestration-v2/Adapters/ClaudeAdapterV2.testkit.ts";
 import { claudeRuntimeQueryPolicyForRuntimePolicy } from "../src/orchestration-v2/Adapters/ClaudeAdapterV2.ts";
-import type { RuntimeMode } from "@t3tools/contracts";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import type { RuntimeMode } from "@orbicient/contracts";
+import * as ProviderAdapter from "@orbicient/provider-core/server/ProviderAdapter";
 import type { RuntimePolicyV2Override } from "../src/orchestration-v2/RuntimePolicy.ts";
-import { makeCheckpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+import { makeCheckpointWorkspace } from "@orbicient/provider-testing/replayWorkspace";
 import { CLAUDE_MODEL_SELECTION } from "../src/orchestration-v2/testkit/fixtures/shared.ts";
 import {
   MESSAGE_STEERING_INITIAL_PROMPT,
@@ -325,7 +325,7 @@ function readArgValue(name: string): string | undefined {
 }
 
 function selectedQueryMode(defaultMode: ClaudeRecordingQueryMode): ClaudeRecordingQueryMode {
-  const raw = readArgValue("--query-mode") ?? process.env.T3_CLAUDE_REPLAY_QUERY_MODE;
+  const raw = readArgValue("--query-mode") ?? process.env.ORBICIENT_CLAUDE_REPLAY_QUERY_MODE;
   if (raw === undefined) {
     return defaultMode;
   }
@@ -347,7 +347,8 @@ function selectedQueryMode(defaultMode: ClaudeRecordingQueryMode): ClaudeRecordi
   );
 }
 
-const scenario = readArgValue("--scenario") ?? process.env.T3_CLAUDE_REPLAY_SCENARIO ?? "simple";
+const scenario =
+  readArgValue("--scenario") ?? process.env.ORBICIENT_CLAUDE_REPLAY_SCENARIO ?? "simple";
 const recording = CLAUDE_RECORDINGS[scenario as keyof typeof CLAUDE_RECORDINGS];
 const encodeUnknownJsonString = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
@@ -391,13 +392,13 @@ function runFileSystem<A, E>(effect: Effect.Effect<A, E, FileSystem.FileSystem>)
 }
 
 function selectedPrompts(): ReadonlyArray<string> {
-  if (process.env.T3_CLAUDE_REPLAY_PROMPTS !== undefined) {
-    return process.env.T3_CLAUDE_REPLAY_PROMPTS.split("\n---\n").filter(
+  if (process.env.ORBICIENT_CLAUDE_REPLAY_PROMPTS !== undefined) {
+    return process.env.ORBICIENT_CLAUDE_REPLAY_PROMPTS.split("\n---\n").filter(
       (prompt) => prompt.length > 0,
     );
   }
-  if (process.env.T3_CLAUDE_REPLAY_PROMPT !== undefined) {
-    return [process.env.T3_CLAUDE_REPLAY_PROMPT];
+  if (process.env.ORBICIENT_CLAUDE_REPLAY_PROMPT !== undefined) {
+    return [process.env.ORBICIENT_CLAUDE_REPLAY_PROMPT];
   }
   return recording.prompts;
 }
@@ -445,14 +446,14 @@ async function makeToolCallReadOnlyRecordingWorkspace(): Promise<string> {
 }
 
 const cwd =
-  process.env.T3_CLAUDE_REPLAY_CWD ??
+  process.env.ORBICIENT_CLAUDE_REPLAY_CWD ??
   (scenario === "tool_call_read_only"
     ? await makeToolCallReadOnlyRecordingWorkspace()
     : await makeCheckpointWorkspace(
         `claude-agent-sdk-record-${scenario}`,
         "workspaceFiles" in recording ? recording.workspaceFiles : undefined,
       ));
-const shouldRemoveCwd = process.env.T3_CLAUDE_REPLAY_CWD === undefined;
+const shouldRemoveCwd = process.env.ORBICIENT_CLAUDE_REPLAY_CWD === undefined;
 
 const expectedAbsentWorkspacePaths =
   "expectedAbsentWorkspacePaths" in recording ? recording.expectedAbsentWorkspacePaths : [];
@@ -521,12 +522,12 @@ try {
     prompts,
     modelSelection: {
       ...CLAUDE_MODEL_SELECTION,
-      model: process.env.T3_CLAUDE_REPLAY_MODEL ?? CLAUDE_MODEL_SELECTION.model,
+      model: process.env.ORBICIENT_CLAUDE_REPLAY_MODEL ?? CLAUDE_MODEL_SELECTION.model,
     },
     cwd,
-    ...(process.env.T3_CLAUDE_REPLAY_SESSION_ID === undefined
+    ...(process.env.ORBICIENT_CLAUDE_REPLAY_SESSION_ID === undefined
       ? {}
-      : { sessionId: process.env.T3_CLAUDE_REPLAY_SESSION_ID }),
+      : { sessionId: process.env.ORBICIENT_CLAUDE_REPLAY_SESSION_ID }),
     queryMode,
     ...("enableTools" in recording && recording.enableTools === true ? { enableTools: true } : {}),
     ...(queryPolicy.tools === undefined ? {} : { tools: queryPolicy.tools }),

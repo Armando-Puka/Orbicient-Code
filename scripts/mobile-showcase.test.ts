@@ -1,4 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off - expectations mirror the host path joins the script under test performs.
+import * as NodeFS from "node:fs";
+
 import { assert, it } from "@effect/vitest";
 import { PNG } from "pngjs";
 
@@ -90,4 +92,21 @@ it("encodes Android pairing URLs without shell-sensitive JSON quotes", () => {
   assert.equal(encoded.startsWith("json-uri:"), true);
   assert.deepStrictEqual(JSON.parse(decodeURIComponent(encoded.slice("json-uri:".length))), urls);
   assert.equal(encoded.includes('"'), false);
+});
+
+it("waits for the iOS showcase files the native module writes", () => {
+  // The native module keeps its T3 names until the first phone build (D82); the script must match it.
+  const script = NodeFS.readFileSync(new URL("./mobile-showcase.ts", import.meta.url), "utf8");
+  const native = NodeFS.readFileSync(
+    new URL(
+      "../apps/mobile/modules/t3-native-controls/ios/T3NativeControlsModule.swift",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const written = [...native.matchAll(/Library\/Caches\/(\w+)"/g)].map((match) => match[1]);
+  const readyFile = /IOS_READY_FILENAME = "([^"]+)"/.exec(script)?.[1];
+  const sceneFile = /"Library\/Caches\/(\w+)"/.exec(script)?.[1];
+  assert.include(written, readyFile);
+  assert.include(written, sceneFile);
 });

@@ -4,7 +4,7 @@ import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import type { InteractionUpdate } from "@cursor/sdk";
-import { toolOutputImages } from "@t3tools/shared/toolOutput";
+import { toolOutputImages } from "@orbicient/shared/toolOutput";
 import {
   CheckpointId,
   EnvironmentId,
@@ -17,7 +17,7 @@ import {
   RunAttemptId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -30,12 +30,12 @@ import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 import { vi } from "vite-plus/test";
 
-import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
+import * as TestProviderHost from "@orbicient/provider-testing/TestProviderHost";
+import * as IdAllocator from "@orbicient/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@orbicient/provider-core/server/McpProviderSessions";
+import * as ProviderAdapter from "@orbicient/provider-core/server/ProviderAdapter";
+import * as ProviderContinuationRequests from "@orbicient/provider-core/server/ProviderContinuationRequests";
+import { makeProviderFailure } from "@orbicient/provider-core/server/failure";
 import {
   cursorMcpServers,
   cursorRuntimeAgentPolicy,
@@ -959,7 +959,7 @@ describe("CursorAdapterV2", () => {
       let nextSummaryCompleted: { readonly failed?: boolean } | undefined;
       let createdAgents = 0;
       const sentServers: Array<Record<string, unknown> | undefined> = [];
-      let teamBlocksT3 = false;
+      let teamBlocksOrbicient = false;
       let outage = false;
       const instanceId = ProviderInstanceId.make("cursor");
       const threadId = ThreadId.make("cursor-device-thread");
@@ -1011,10 +1011,10 @@ describe("CursorAdapterV2", () => {
                   // Like the SDK, team policy covers the agent's own servers as well as the turn's,
                   // and wraps its InlineMcpServersBlockedError in an UnknownAgentError.
                   const servers = [openInput.options.mcpServers, input.options?.mcpServers];
-                  if (teamBlocksT3 && servers.some((set) => set?.["t3-code"])) {
+                  if (teamBlocksOrbicient && servers.some((set) => set?.["orbicient"])) {
                     const blocked = Object.assign(new Error("Blocked by team policy"), {
                       name: "InlineMcpServersBlockedError",
-                      servers: [{ name: "t3-code", reason: "teamPolicy" }],
+                      servers: [{ name: "orbicient", reason: "teamPolicy" }],
                     });
                     return Effect.fail(
                       new CursorAgentSdk.CursorAgentSdkRunnerError({
@@ -1105,6 +1105,7 @@ describe("CursorAdapterV2", () => {
       let runOrdinal = 4;
       let lastProviderTurn: OrchestrationV2ProviderTurn | undefined;
       let notices = 0;
+      let noticeTexts: Array<string> = [];
       const send = Effect.fnUntraced(function* (
         compact = false,
         nativeThreadHasTurns?: boolean,
@@ -1147,13 +1148,16 @@ describe("CursorAdapterV2", () => {
         const providerTurn = events.findLast((event) => event.type === "provider_turn.updated");
         if (providerTurn?.type === "provider_turn.updated")
           lastProviderTurn = providerTurn.providerTurn;
-        notices = events.filter(
-          (event) => event.type === "turn_item.updated" && event.turnItem.type === "system_notice",
-        ).length;
+        noticeTexts = events.flatMap((event) =>
+          event.type === "turn_item.updated" && event.turnItem.type === "system_notice"
+            ? [event.turnItem.message]
+            : [],
+        );
+        notices = noticeTexts.length;
         const sent = sentMessages.at(-1)!;
         return {
-          orchestration: sent.includes("## T3 Code orchestration"),
-          devices: sent.includes("## T3 Code devices"),
+          orchestration: sent.includes("## Orbicient Code orchestration"),
+          devices: sent.includes("## Orbicient Code devices"),
           runtime: sent.includes("<runtime_info>"),
         };
       });
@@ -1171,6 +1175,12 @@ describe("CursorAdapterV2", () => {
         yield* send(),
         told(true, true, true),
         "compaction drops what the conversation was told",
+      );
+      assert.include(sentMessages.at(-1)!, "`orbicient_background_wait`");
+      assert.notMatch(
+        sentMessages.at(-1)!,
+        /\bT3\b/,
+        "what the conversation is told names Orbicient",
       );
       yield* setDeviceAccess(false);
       assert.deepEqual(yield* send(), told(false, false, false));
@@ -1293,7 +1303,7 @@ describe("CursorAdapterV2", () => {
 
       // A team MCP policy blocks T3's server. A retry that fails for another reason leaves the
       // block to be found, and told, on the next turn.
-      teamBlocksT3 = true;
+      teamBlocksOrbicient = true;
       outage = true;
       yield* Effect.flip(send(false, false));
       assert.deepEqual(
@@ -1302,8 +1312,9 @@ describe("CursorAdapterV2", () => {
         "a turn without T3's server leaves out its instructions",
       );
       assert.isUndefined(sentServers.at(-1));
-      assert.property(sentServers.at(-2), "t3-code");
+      assert.property(sentServers.at(-2), "orbicient");
       assert.equal(notices, 1);
+      assert.include(noticeTexts[0], "A Grok Build team admin can allow the orbicient server.");
       assert.deepEqual(yield* send(), told(false, false, false));
       assert.isUndefined(sentServers.at(-1));
       assert.equal(notices, 0, "later turns skip the blocked server without another notice");
@@ -3269,7 +3280,7 @@ describe("CursorAdapterV2", () => {
     };
 
     assert.deepEqual(cursorMcpServers(mcpSession), {
-      "t3-code": {
+      orbicient: {
         type: "http",
         url: "http://127.0.0.1:43123/mcp",
         headers: {
@@ -3302,6 +3313,16 @@ describe("CursorAdapterV2", () => {
       ),
       "secret-cursor-mcp-token",
     );
+  });
+
+  it("names each Grok Build agent after Orbicient Code and its thread", () => {
+    const options = makeCursorAgentOptions({
+      modelSelection: { instanceId: ProviderInstanceId.make("cursor"), model: "composer-2.5" },
+      runtimePolicy: { runtimeMode: "full-access", interactionMode: "default", cwd: "/workspace" },
+      threadId: ThreadId.make("cursor-agent-name"),
+      platform: "linux",
+    });
+    assert.equal(options.name, "Orbicient Code cursor-agent-name");
   });
 
   it("loads project settings only when runtime policy permits unrestricted execution", () => {

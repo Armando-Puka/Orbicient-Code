@@ -1,4 +1,4 @@
-import { SecretProviderId, SourceControlProviderKind } from "@t3tools/contracts";
+import { SecretProviderId, SourceControlProviderKind } from "@orbicient/contracts";
 import { assert, it, vi } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -16,12 +16,12 @@ import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
-import type * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
-import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
+import * as SourceControlRateLimit from "@orbicient/source-control-core/server/SourceControlRateLimit";
+import type * as SourceControlHost from "@orbicient/source-control-core/server/SourceControlHost";
+import * as TestSourceControlHost from "@orbicient/source-control-testing/TestSourceControlHost";
 
 import * as BitbucketApi from "./BitbucketApi.ts";
-import { userFacingSourceControlDetail } from "@t3tools/source-control-core/server/SourceControlProvider";
+import { userFacingSourceControlDetail } from "@orbicient/source-control-core/server/SourceControlProvider";
 
 type HostGit = SourceControlHost.SourceControlHost["Service"]["git"];
 
@@ -150,9 +150,9 @@ function makeLayer(input: {
       ConfigProvider.layer(
         ConfigProvider.fromEnv({
           env: input.env ?? {
-            T3CODE_BITBUCKET_API_BASE_URL: "https://api.test.local/2.0",
-            T3CODE_BITBUCKET_EMAIL: "user@example.com",
-            T3CODE_BITBUCKET_API_TOKEN: "token",
+            ORBICIENT_BITBUCKET_API_BASE_URL: "https://api.test.local/2.0",
+            ORBICIENT_BITBUCKET_EMAIL: "user@example.com",
+            ORBICIENT_BITBUCKET_API_TOKEN: "token",
           },
         }),
       ),
@@ -512,8 +512,8 @@ it.effect("sends a self-hosted Bitbucket remote nowhere unless an API base url i
       remoteUrl,
     };
     const cloudEnv = {
-      T3CODE_BITBUCKET_EMAIL: "user@example.com",
-      T3CODE_BITBUCKET_API_TOKEN: "t",
+      ORBICIENT_BITBUCKET_EMAIL: "user@example.com",
+      ORBICIENT_BITBUCKET_API_TOKEN: "t",
     };
     const response = (request: HttpClientRequest.HttpClientRequest) =>
       Response.json(request.url.endsWith("/branching-model") ? {} : repositoryJson);
@@ -767,7 +767,7 @@ it.effect("never puts a saved token that is unsafe for an HTTP header on the wir
 it.effect("reports saved credentials as configured when Bitbucket cannot confirm them", () => {
   const { execute, layer } = makeLayer({
     response: () => new Response(null, { status: 401 }),
-    env: { T3CODE_BITBUCKET_API_BASE_URL: "https://api.test.local/2.0" },
+    env: { ORBICIENT_BITBUCKET_API_BASE_URL: "https://api.test.local/2.0" },
   });
 
   return Effect.gen(function* () {
@@ -834,66 +834,74 @@ it.effect("keeps Bitbucket response bodies out of checkout diagnostics", () => {
   }).pipe(Effect.provide(layer));
 });
 
-it.effect("checks out fork pull requests through an ensured fork remote", () => {
-  const { git, layer } = makeLayer({
-    response: (request) => {
-      if (request.url.endsWith("/repositories/octocat/t3code")) {
+it.effect.each([
+  { existing: [], localBranch: "orbicient/pr-42/main" },
+  // Older builds named it t3code/pr-<n>/…; that branch is checked out again.
+  { existing: ["t3code/pr-42/main"], localBranch: "t3code/pr-42/main" },
+])(
+  "checks out fork pull requests through an ensured fork remote ($localBranch)",
+  ({ existing, localBranch }) => {
+    const { git, layer } = makeLayer({
+      git: { listLocalBranchNames: () => Effect.succeed(existing) },
+      response: (request) => {
+        if (request.url.endsWith("/repositories/octocat/t3code")) {
+          return Response.json({
+            ...repositoryJson,
+            full_name: "octocat/t3code",
+            links: {
+              html: { href: "https://bitbucket.org/octocat/t3code" },
+              clone: [
+                { name: "https", href: "https://bitbucket.org/octocat/t3code.git" },
+                { name: "ssh", href: "git@bitbucket.org:octocat/t3code.git" },
+              ],
+            },
+          });
+        }
         return Response.json({
-          ...repositoryJson,
-          full_name: "octocat/t3code",
-          links: {
-            html: { href: "https://bitbucket.org/octocat/t3code" },
-            clone: [
-              { name: "https", href: "https://bitbucket.org/octocat/t3code.git" },
-              { name: "ssh", href: "git@bitbucket.org:octocat/t3code.git" },
-            ],
+          ...bitbucketPullRequest,
+          source: {
+            branch: { name: "main" },
+            repository: {
+              full_name: "octocat/t3code",
+              workspace: { slug: "octocat" },
+            },
           },
         });
-      }
-      return Response.json({
-        ...bitbucketPullRequest,
-        source: {
-          branch: { name: "main" },
-          repository: {
-            full_name: "octocat/t3code",
-            workspace: { slug: "octocat" },
-          },
-        },
+      },
+    });
+
+    return Effect.gen(function* () {
+      const bitbucket = yield* BitbucketApi.BitbucketApi;
+      yield* bitbucket.checkoutPullRequest({
+        cwd: "/repo",
+        reference: "42",
+        force: true,
       });
-    },
-  });
 
-  return Effect.gen(function* () {
-    const bitbucket = yield* BitbucketApi.BitbucketApi;
-    yield* bitbucket.checkoutPullRequest({
-      cwd: "/repo",
-      reference: "42",
-      force: true,
-    });
-
-    assert.deepStrictEqual(git.ensureRemote.mock.calls[0]?.[0], {
-      cwd: "/repo",
-      preferredName: "octocat",
-      url: "git@bitbucket.org:octocat/t3code.git",
-    });
-    assert.deepStrictEqual(git.fetchRemoteBranch.mock.calls[0]?.[0], {
-      cwd: "/repo",
-      remoteName: "octocat",
-      remoteBranch: "main",
-      localBranch: "t3code/pr-42/main",
-    });
-    assert.deepStrictEqual(git.setBranchUpstream.mock.calls[0]?.[0], {
-      cwd: "/repo",
-      branch: "t3code/pr-42/main",
-      remoteName: "octocat",
-      remoteBranch: "main",
-    });
-    assert.deepStrictEqual(git.switchRef.mock.calls[0]?.[0], {
-      cwd: "/repo",
-      refName: "t3code/pr-42/main",
-    });
-  }).pipe(Effect.provide(layer));
-});
+      assert.deepStrictEqual(git.ensureRemote.mock.calls[0]?.[0], {
+        cwd: "/repo",
+        preferredName: "octocat",
+        url: "git@bitbucket.org:octocat/t3code.git",
+      });
+      assert.deepStrictEqual(git.fetchRemoteBranch.mock.calls[0]?.[0], {
+        cwd: "/repo",
+        remoteName: "octocat",
+        remoteBranch: "main",
+        localBranch,
+      });
+      assert.deepStrictEqual(git.setBranchUpstream.mock.calls[0]?.[0], {
+        cwd: "/repo",
+        branch: localBranch,
+        remoteName: "octocat",
+        remoteBranch: "main",
+      });
+      assert.deepStrictEqual(git.switchRef.mock.calls[0]?.[0], {
+        cwd: "/repo",
+        refName: localBranch,
+      });
+    }).pipe(Effect.provide(layer));
+  },
+);
 
 it.effect("refuses a url that points away from the configured Bitbucket", () => {
   const { layer, execute } = makeLayer({ response: () => new Response("{}", { status: 200 }) });

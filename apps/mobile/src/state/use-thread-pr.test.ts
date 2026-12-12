@@ -3,8 +3,8 @@ import {
   type PullRequestSummary,
   SourceControlProviderKind,
   type ThreadPullRequestLink,
-} from "@t3tools/contracts";
-import { reconcileThreadPullRequestSnapshots } from "@t3tools/client-runtime/state/pull-requests";
+} from "@orbicient/contracts";
+import { reconcileThreadPullRequestSnapshots } from "@orbicient/client-runtime/state/pull-requests";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

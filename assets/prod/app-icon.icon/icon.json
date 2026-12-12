@@ -1,15 +1,16 @@
 {
   "fill": {
-    "solid": "display-p3:0.00000,0.00000,0.00000,1.00000"
+    "solid": "srgb:0.02353,0.00392,0.16863,1.00000"
   },
   "groups": [
     {
       "layers": [
         {
-          "image-name": "text.svg",
-          "name": "Text",
+          "glass": false,
+          "image-name": "galaxy.png",
+          "name": "Galaxy",
           "position": {
-            "scale": 8.5,
+            "scale": 0.535,
             "translation-in-points": [0, 0]
           }
         }
@@ -19,7 +20,7 @@
         "opacity": 0.5
       },
       "translucency": {
-        "enabled": true,
+        "enabled": false,
         "value": 0.5
       }
     }

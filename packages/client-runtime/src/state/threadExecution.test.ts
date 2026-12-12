@@ -14,10 +14,10 @@ import {
   type OrchestrationV2ExecutionNode,
   type OrchestrationV2RunStatus,
   type OrchestrationV2RuntimeRequest,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as DateTime from "effect/DateTime";
-import { createModelCapabilities, createModelSelection } from "@t3tools/shared/model";
-import { usageLimitBlockedRun } from "@t3tools/shared/orchestrationV2ThreadError";
+import { createModelCapabilities, createModelSelection } from "@orbicient/shared/model";
+import { usageLimitBlockedRun } from "@orbicient/shared/orchestrationV2ThreadError";
 import { mFallback, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";

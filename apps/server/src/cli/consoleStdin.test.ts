@@ -23,14 +23,14 @@ vi.mock("node:tty", async () => {
     },
   };
 });
-vi.mock("@t3tools/shared/HostProcess", () => ({ Platform: { defaultValue: io.platform } }));
+vi.mock("@orbicient/shared/HostProcess", () => ({ Platform: { defaultValue: io.platform } }));
 
 const originalStdin = Object.getOwnPropertyDescriptor(process, "stdin")!;
 
 beforeEach(() => {
   vi.resetModules();
   vi.resetAllMocks();
-  vi.stubEnv("T3CODE_DESKTOP_CLI_LAUNCHER", "1");
+  vi.stubEnv("ORBICIENT_DESKTOP_CLI_LAUNCHER", "1");
 });
 
 afterEach(() => {
@@ -44,7 +44,7 @@ describe("attachConsoleStdin", () => {
 
     expect(attachConsoleStdin()).toBe(42);
     expect(process.stdin.isTTY).toBe(true);
-    expect(process.env.T3CODE_DESKTOP_CLI_LAUNCHER).toBeUndefined();
+    expect(process.env.ORBICIENT_DESKTOP_CLI_LAUNCHER).toBeUndefined();
   });
 
   it("releases console reads when the picker pauses stdin before launching an agent", async () => {
@@ -94,12 +94,12 @@ describe("attachConsoleStdin", () => {
     async (scenario) => {
       if (scenario === "console input") io.isatty.mockReturnValue(true);
       if (scenario === "redirected output") io.isatty.mockReturnValue(false);
-      if (scenario === "unmarked process") delete process.env.T3CODE_DESKTOP_CLI_LAUNCHER;
+      if (scenario === "unmarked process") delete process.env.ORBICIENT_DESKTOP_CLI_LAUNCHER;
       if (scenario === "non-Windows") io.platform.mockReturnValue("darwin");
       const { attachConsoleStdin } = await import("./consoleStdin.ts");
       expect(attachConsoleStdin()).toBeUndefined();
       expect(io.open).not.toHaveBeenCalled();
-      expect(process.env.T3CODE_DESKTOP_CLI_LAUNCHER).toBeUndefined();
+      expect(process.env.ORBICIENT_DESKTOP_CLI_LAUNCHER).toBeUndefined();
     },
   );
 

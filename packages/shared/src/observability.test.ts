@@ -179,7 +179,7 @@ describe("observability", () => {
         const span = yield* Effect.makeSpan(name).pipe(
           Effect.provideService(Tracer.Tracer, tracer),
         );
-        if (name === "routine") span.attribute("t3.trace.routine", true);
+        if (name === "routine") span.attribute("orbicient.trace.routine", true);
         else if (name !== "other") span.attribute("db.system.name", "sqlite");
         if (name === "logged") span.event("diagnostic", span.status.startTime);
         span.end(

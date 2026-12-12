@@ -1,5 +1,5 @@
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
-import { looksLikeInterimNarration } from "@t3tools/shared/orchestrationV2Timeline";
+import type { OrchestrationV2TurnItem } from "@orbicient/contracts";
+import { looksLikeInterimNarration } from "@orbicient/shared/orchestrationV2Timeline";
 
 type AssistantMessagePhase = Extract<
   OrchestrationV2TurnItem,
@@ -27,9 +27,9 @@ const LIST_ITEM_RE = /^\s*(?:[-*+]|\d+\.)\s+\S/gm;
 
 const QUESTION_TOOL_RE = /(?:^|[._:/-])(?:askuserquestion|ask_question)$/i;
 const INTERACTIVE_PAUSE_TOOL_RE = /(?:^|[._:/-])(?:askuserquestion|ask_question|request_secret)$/i;
-// Tools an agent calls to wait or tidy up after it has already answered.
+// Tools an agent calls to wait or tidy up after it has already answered; old threads use t3_ names.
 const HOUSEKEEPING_TOOL_RE =
-  /(?:^|[._:/-])(?:watch_pull_request|unwatch_pull_request|link_pull_requests?|link_issue|t3_background_wait|taskstop|manage_task|t3_preview_close|preview_close|device_close|t3_thread_organize)$/i;
+  /(?:^|[._:/-])(?:watch_pull_request|unwatch_pull_request|link_pull_requests?|link_issue|(?:t3|orbicient)_background_wait|taskstop|manage_task|preview_close|device_close|(?:t3|orbicient)_thread_organize)$/i;
 const MAX_HOUSEKEEPING_TOOLS = 4;
 const MIN_ANSWER_LENGTH = 180;
 

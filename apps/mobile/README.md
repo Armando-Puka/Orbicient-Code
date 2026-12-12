@@ -1,4 +1,4 @@
-# T3 Code Mobile
+# Orbicient Code Mobile
 
 ## Quickstart
 
@@ -7,9 +7,9 @@
 
 This app has three variants:
 
-- `development`: Expo dev client, installable side-by-side as `T3 Code Dev`
-- `preview`: persistent internal preview build, installable side-by-side as `T3 Code Preview`
-- `production`: store/release build as `T3 Code`
+- `development`: Expo dev client, installable side-by-side as `Orbicient Code Dev`
+- `preview`: persistent internal preview build, installable side-by-side as `Orbicient Code Preview`
+- `production`: store/release build as `Orbicient Code`
 
 Run commands from `apps/mobile`.
 
@@ -30,10 +30,10 @@ vp run dev:client
 The device argument can be omitted when exactly one device is booted or connected. The helper
 compares this checkout's Expo fingerprint and the installed binary with its last install record,
 and reuses a matching client. Otherwise it installs the build for that fingerprint from
-`~/.cache/t3code/native-clients/artifacts`, and builds it on this machine only when it is not
+`~/.cache/orbicient/native-clients/artifacts`, and builds it on this machine only when it is not
 there. One iOS simulator build serves every iPhone and iPad simulator, and one APK per ABI
 (x86_64 or arm64-v8a) serves every emulator and phone of that ABI. Build output goes to the log
-file it prints (`T3_NATIVE_CLIENT_VERBOSE=1` streams it instead). Physical iPhones still use
+file it prints (`ORBICIENT_NATIVE_CLIENT_VERBOSE=1` streams it instead). Physical iPhones still use
 `vp run ios:dev`.
 
 `--session <name>` installs into an agent-device session opened elsewhere, such as a device pool
@@ -79,8 +79,8 @@ reduced-capability local build. Personal Team builds omit the widget and share e
 native Sign in with Apple entitlement; builds without this opt-in are unchanged.
 
 ```bash
-T3CODE_IOS_PERSONAL_TEAM=1 \
-T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.t3code.dev \
+ORBICIENT_IOS_PERSONAL_TEAM=1 \
+ORBICIENT_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.orbicient.dev \
 vp run ios:dev
 ```
 
@@ -93,8 +93,8 @@ vp run ios:release
 The Personal Team equivalent also needs a unique bundle identifier:
 
 ```bash
-T3CODE_IOS_PERSONAL_TEAM=1 \
-T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.t3code \
+ORBICIENT_IOS_PERSONAL_TEAM=1 \
+ORBICIENT_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.orbicient \
 vp run ios:release
 ```
 

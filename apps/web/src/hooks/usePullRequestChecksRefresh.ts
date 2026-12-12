@@ -1,5 +1,5 @@
-import { pullRequestChecksRefreshIntervalMs } from "@t3tools/client-runtime/pull-request-checks";
-import type { PullRequestCheck } from "@t3tools/contracts";
+import { pullRequestChecksRefreshIntervalMs } from "@orbicient/client-runtime/pull-request-checks";
+import type { PullRequestCheck } from "@orbicient/contracts";
 
 import { useLiveRefresh } from "./useLiveRefresh";
 

@@ -1,24 +1,24 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./orbicient.ts";
 
 test(
   "A pasted thread link after a carriage-return blank line becomes a chip",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo");
-    const linked = await t3.thread({
+  async ({ orbicient, app, browser, screen }) => {
+    const project = await orbicient.project("demo");
+    const linked = await orbicient.thread({
       project,
       title: "Release notes",
       messages: ["Draft the notes"],
     });
-    const thread = await t3.thread({
+    const thread = await orbicient.thread({
       project,
       title: "Follow-up",
       messages: ["Start a follow-up"],
     });
-    await t3.open(thread);
+    await orbicient.open(thread);
     const composer = screen.getByRole("textbox");
     await composer.tap();
     await browser.evaluate((threadId: string) => {

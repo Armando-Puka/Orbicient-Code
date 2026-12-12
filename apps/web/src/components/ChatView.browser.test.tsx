@@ -1,5 +1,5 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@orbicient/client-runtime/environment";
 import {
   EnvironmentId,
   IssueTrackerKind,
@@ -16,8 +16,8 @@ import {
   type OrchestrationV2ProviderThread,
   type ProviderUploadFeedbackInput,
   type ThreadIssueLink,
-} from "@t3tools/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+} from "@orbicient/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@orbicient/contracts/settings";
 import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
@@ -1544,7 +1544,7 @@ it("/clear after an unresolved context reference shows plain send during a runni
   await using view = await renderRunningThread("clear-dangling-reference");
   await userEvent.click(view.editor);
   const clipboardData = new DataTransfer();
-  clipboardData.setData("text/plain", "[Reply](t3-context://v1/response/response_gone) ");
+  clipboardData.setData("text/plain", "[Reply](orbicient-context://v1/response/response_gone) ");
   view.editor
     .element()
     .dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));

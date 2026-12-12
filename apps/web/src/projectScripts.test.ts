@@ -1,8 +1,8 @@
 import { shortcutLabelForCommand } from "./keybindings";
 import { describe, expect, it } from "vite-plus/test";
-import { ProjectId } from "@t3tools/contracts";
-import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
-import { settleProjectScript, setupProjectScript } from "@t3tools/shared/projectScripts";
+import { ProjectId } from "@orbicient/contracts";
+import { DEFAULT_UNIFIED_SETTINGS } from "@orbicient/contracts/settings";
+import { settleProjectScript, setupProjectScript } from "@orbicient/shared/projectScripts";
 
 import {
   commandForProjectScript,

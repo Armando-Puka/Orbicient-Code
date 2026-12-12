@@ -5,7 +5,12 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 
-import { clearStaleGpuCaches, resolveUserDataPath } from "./DesktopUserData.ts";
+import * as DesktopPreReadyFileSystem from "./DesktopPreReadyFileSystem.ts";
+import {
+  clearStaleGpuCaches,
+  movePreviewPartitions,
+  resolveUserDataPath,
+} from "./DesktopUserData.ts";
 
 it.effect.each([
   { isDevelopment: false, expected: "orbicient" },
@@ -128,4 +133,99 @@ it.effect("retries on the next launch when a GPU cache cannot be removed", () =>
 
     assert.deepStrictEqual(writes, []);
   }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect(
+  "moves Partitions/t3code-preview-* folders to orbicient-preview-* before sessions open, skipping a target that exists",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const userDataPath = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-partitions-" });
+      const partitions = path.join(userDataPath, "Partitions");
+      const write = (folder: string, contents: string) =>
+        fs
+          .makeDirectory(path.join(partitions, folder), { recursive: true })
+          .pipe(
+            Effect.andThen(fs.writeFileString(path.join(partitions, folder, "Cookies"), contents)),
+          );
+      yield* write("t3code-preview-f051bb2c68cb7b2fe969", "signed in");
+      yield* write("t3code-preview-profile-78f0be89237d77f7a70e", "profile sign-in");
+      yield* write("t3code-preview-78f0be89237d77f7a70e", "old sign-in");
+      yield* write("orbicient-preview-78f0be89237d77f7a70e", "newer sign-in");
+      yield* write("someone-else", "other partition");
+      const approvals = (folder: string, name: string) => path.join(partitions, folder, name);
+      yield* fs.writeFileString(
+        approvals("t3code-preview-f051bb2c68cb7b2fe969", "t3code-certificate-approvals.json"),
+        "trusted dev cert",
+      );
+
+      yield* movePreviewPartitions({ userDataPath });
+
+      const read = (folder: string) => fs.readFileString(path.join(partitions, folder, "Cookies"));
+      assert.equal(yield* read("orbicient-preview-f051bb2c68cb7b2fe969"), "signed in");
+      assert.equal(
+        yield* read("orbicient-preview-profile-78f0be89237d77f7a70e"),
+        "profile sign-in",
+      );
+      assert.equal(yield* read("orbicient-preview-78f0be89237d77f7a70e"), "newer sign-in");
+      assert.equal(yield* read("t3code-preview-78f0be89237d77f7a70e"), "old sign-in");
+      assert.equal(yield* read("someone-else"), "other partition");
+      assert.equal(
+        yield* fs.readFileString(
+          approvals(
+            "orbicient-preview-f051bb2c68cb7b2fe969",
+            "orbicient-certificate-approvals.json",
+          ),
+        ),
+        "trusted dev cert",
+      );
+      assert.isFalse(
+        yield* fs.exists(
+          approvals("orbicient-preview-f051bb2c68cb7b2fe969", "t3code-certificate-approvals.json"),
+        ),
+      );
+      assert.isFalse(
+        yield* fs.exists(path.join(partitions, "t3code-preview-f051bb2c68cb7b2fe969")),
+      );
+      assert.isFalse(
+        yield* fs.exists(path.join(partitions, "t3code-preview-profile-78f0be89237d77f7a70e")),
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.effect("leaves a profile without a Partitions folder alone", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const userDataPath = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-partitions-" });
+
+    yield* movePreviewPartitions({ userDataPath });
+
+    assert.isFalse(yield* fs.exists(path.join(userDataPath, "Partitions")));
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.effect(
+  "moves preview partitions through the synchronous file system the desktop start uses",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const userDataPath = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-partitions-" });
+      const legacy = path.join(userDataPath, "Partitions", "t3code-preview-f051bb2c68cb7b2fe969");
+      yield* fs.makeDirectory(legacy, { recursive: true });
+      yield* fs.writeFileString(path.join(legacy, "t3code-certificate-approvals.json"), "[]");
+
+      yield* movePreviewPartitions({ userDataPath }).pipe(
+        Effect.provide(DesktopPreReadyFileSystem.layer),
+      );
+
+      const moved = path.join(userDataPath, "Partitions", "orbicient-preview-f051bb2c68cb7b2fe969");
+      assert.equal(
+        yield* fs.readFileString(path.join(moved, "orbicient-certificate-approvals.json")),
+        "[]",
+      );
+      assert.isFalse(yield* fs.exists(legacy));
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

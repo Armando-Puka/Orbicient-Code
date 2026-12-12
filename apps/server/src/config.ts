@@ -10,13 +10,13 @@ import * as Schema from "effect/Schema";
 
 import { sweepStalePendingAttachments } from "./attachmentStore.ts";
 import { markNoCopyOnWrite } from "./noCopyOnWrite.ts";
-import { type ReleaseChannel } from "@t3tools/shared/releaseResource";
+import { type ReleaseChannel } from "@orbicient/shared/releaseResource";
 
 // Release workflows set this channel; other builds report dev.
-// Unlike __T3CODE_BUILD_CHANNEL__, this is not the sign-in page's latest/nightly channel.
-declare const __T3CODE_RELEASE_CHANNEL__: ReleaseChannel | undefined;
+// Unlike __ORBICIENT_BUILD_CHANNEL__, this is not the sign-in page's latest/nightly channel.
+declare const __ORBICIENT_RELEASE_CHANNEL__: ReleaseChannel | undefined;
 export const releaseChannel: ReleaseChannel =
-  typeof __T3CODE_RELEASE_CHANNEL__ === "undefined" ? "dev" : __T3CODE_RELEASE_CHANNEL__;
+  typeof __ORBICIENT_RELEASE_CHANNEL__ === "undefined" ? "dev" : __ORBICIENT_RELEASE_CHANNEL__;
 
 export const DEFAULT_PORT = 3773;
 
@@ -90,7 +90,7 @@ export class ServerConfig extends Context.Service<
     readonly tailscaleServeEnabled: boolean;
     readonly tailscaleServePort: number;
   }
->()("t3/config/ServerConfig") {
+>()("orbicient/config/ServerConfig") {
   static readonly layerTest = (
     cwd: string,
     baseDirOrPrefix: string | { readonly prefix: string },

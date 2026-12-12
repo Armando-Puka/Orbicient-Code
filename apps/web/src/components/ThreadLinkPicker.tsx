@@ -1,5 +1,5 @@
-import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { scopedProjectKey, scopeProjectRef } from "@orbicient/client-runtime/environment";
+import type { EnvironmentId, ThreadId } from "@orbicient/contracts";
 import { CheckIcon, MessageSquareIcon } from "lucide-react";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";

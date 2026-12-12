@@ -5,13 +5,13 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Scope from "effect/Scope";
 
-import { codexAuthDeliveryUrl, readCodexAuthHandoff } from "@t3tools/shared/codexAuthHandoff";
+import { codexAuthDeliveryUrl, readCodexAuthHandoff } from "@orbicient/shared/codexAuthHandoff";
 import { receiveCodexAuthCallback, CodexAuthCallbackError } from "./CodexAuthCallback.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
-import { providerAuthReturnUrl } from "@t3tools/shared/providerAuthReturnUrl";
-import { promptLinkAppPath } from "@t3tools/shared/promptLinks";
-import { readPairingAppLink } from "@t3tools/shared/remote";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { providerAuthReturnUrl } from "@orbicient/shared/providerAuthReturnUrl";
+import { promptLinkAppPath } from "@orbicient/shared/promptLinks";
+import { readPairingAppLink } from "@orbicient/shared/remote";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronProtocol from "../electron/ElectronProtocol.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -31,7 +31,7 @@ export class DesktopSingleInstance extends Context.Service<
       | Scope.Scope
     >;
   }
->()("@t3tools/desktop/app/DesktopSingleInstance") {}
+>()("@orbicient/desktop/app/DesktopSingleInstance") {}
 
 /** @public */
 export const make = Effect.gen(function* () {
@@ -53,6 +53,7 @@ export const make = Effect.gen(function* () {
     userDataPath,
     electronVersion: process.versions.electron,
   });
+  yield* DesktopUserData.movePreviewPartitions({ userDataPath });
 
   const pendingSecondInstances: Array<readonly string[]> = [];
   let handleSecondInstance = (argv: readonly string[]) => {

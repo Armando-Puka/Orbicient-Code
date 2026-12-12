@@ -1,11 +1,11 @@
 import {
   presentThreadShell,
   type EnvironmentThreadShell,
-} from "@t3tools/client-runtime/state/shell";
+} from "@orbicient/client-runtime/state/shell";
 import type { LocalThreadMessage } from "../lib/threadActivity";
-import { DEFAULT_PROVIDER_INTERACTION_MODE, DEFAULT_RUNTIME_MODE } from "@t3tools/contracts";
-import { threadKey } from "@t3tools/client-runtime/state/entities";
-import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
+import { DEFAULT_PROVIDER_INTERACTION_MODE, DEFAULT_RUNTIME_MODE } from "@orbicient/contracts";
+import { threadKey } from "@orbicient/client-runtime/state/entities";
+import { asLaunchingThread } from "@orbicient/client-runtime/state/thread-inbox";
 import { Atom } from "effect/reactivity";
 import * as DateTime from "effect/DateTime";
 

@@ -8,11 +8,11 @@ import {
   serializeTableElementToHtml,
   serializeTableElementToMarkdown,
 } from "./markdown-clipboard";
-import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, MessageId, ThreadId } from "@orbicient/contracts";
 import {
   collectAssistantCitations,
   serializeAssistantCitation,
-} from "@t3tools/shared/assistantCitations";
+} from "@orbicient/shared/assistantCitations";
 import type { Element as HastElement, ElementContent, Root } from "hast";
 
 import { markdownTree } from "./markdown/wordsHast";
@@ -166,7 +166,7 @@ function renderedCodeBlock(lines: ReadonlyArray<string>): FakeElement {
 
 describe("serializeRenderedMarkdownFragment", () => {
   it("copies a popover context reference once, without its details or nested label", () => {
-    const reference = "[Review comment](t3-context://v1/review-comment/review-1)";
+    const reference = "[Review comment](orbicient-context://v1/review-comment/review-1)";
     const container = new FakeElement("DIV").append(
       new FakeText("Fix "),
       new FakeElement("BUTTON", [], { "data-markdown-copy": reference }).append(

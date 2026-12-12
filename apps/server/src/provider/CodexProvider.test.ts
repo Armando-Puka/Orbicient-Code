@@ -9,10 +9,12 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as TestClock from "effect/testing/TestClock";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 
 import {
   applyPreferredCodexDefaultModel,
+  buildCodexInitializeParams,
+  codexAppServerEnvironment,
   codexCustomEndpoint,
   codexRoutesSpendNativeQuota,
   makeCodexSkillsProbe,
@@ -360,4 +362,20 @@ it("reports native quota only for an OpenAI login on a native route", () => {
   );
   assert.strictEqual(codexCustomEndpoint({ openai_base_url: "https://chatgpt.com/x" }), undefined);
   assert.strictEqual(codexCustomEndpoint({}), undefined);
+});
+
+it("Codex initialize and spawn originator are Orbicient Code", () => {
+  const { clientInfo } = buildCodexInitializeParams();
+  assert.equal(clientInfo.name, "Orbicient Code");
+  assert.equal(clientInfo.title, "Orbicient Code");
+  assert.equal(
+    codexAppServerEnvironment(undefined).CODEX_INTERNAL_ORIGINATOR_OVERRIDE,
+    "Orbicient Code",
+  );
+  // An instance's own setting still wins.
+  assert.equal(
+    codexAppServerEnvironment({ CODEX_INTERNAL_ORIGINATOR_OVERRIDE: "mine" })
+      .CODEX_INTERNAL_ORIGINATOR_OVERRIDE,
+    "mine",
+  );
 });

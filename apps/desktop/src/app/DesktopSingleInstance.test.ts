@@ -4,9 +4,9 @@ import * as NodeHttp from "node:http";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodePathLayer from "@effect/platform-node/NodePath";
-import { codexAuthHandoffUrl, readCodexAuthDelivery } from "@t3tools/shared/codexAuthHandoff";
-import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { codexAuthHandoffUrl, readCodexAuthDelivery } from "@orbicient/shared/codexAuthHandoff";
+import { EnvironmentId, ProviderInstanceId } from "@orbicient/contracts";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -128,7 +128,7 @@ describe("DesktopSingleInstance", () => {
     "sets up before startup can yield to the event loop ($name)",
     ({ isDevelopment, platform, userData }) => {
       const events: string[] = [];
-      // oxlint-disable-next-line t3code/no-manual-effect-runtime-in-tests -- The assertion IS that the layer builds synchronously; it.effect would mask a regression to async.
+      // oxlint-disable-next-line orbicient/no-manual-effect-runtime-in-tests -- The assertion IS that the layer builds synchronously; it.effect would mask a regression to async.
       Effect.runSync(
         Effect.scoped(
           Layer.build(
@@ -193,10 +193,10 @@ describe("DesktopSingleInstance", () => {
   it.effect("delivers each queued startup link once, before later links", () => {
     const listeners = new Map<string, (...args: unknown[]) => void>();
     const received: string[] = [];
-    const first = "t3code://new?prompt=first";
-    const second = "t3code://threads/env-1/thread-1";
-    const later = "t3code://new?prompt=later";
-    const launchPair = "t3code://pair?pairingUrl=https%3A%2F%2Fvps.example.com%2F%23token%3Dabc";
+    const first = "orbicient://new?prompt=first";
+    const second = "orbicient://threads/env-1/thread-1";
+    const later = "orbicient://new?prompt=later";
+    const launchPair = "orbicient://pair?pairingUrl=https%3A%2F%2Fvps.example.com%2F%23token%3Dabc";
     const delivered = Promise.withResolvers<void>();
     const electronApp = {
       on: (name: string, listener: (...args: unknown[]) => void) =>
@@ -287,17 +287,19 @@ it.effect("provider auth deep links navigate and reveal the running desktop", ()
     const singleInstance = yield* DesktopSingleInstance.DesktopSingleInstance;
     yield* singleInstance.configure;
     const event = { preventDefault: vi.fn() };
-    listeners.get("open-url")!(event, "t3code-dev://app/auth/callback?code=unrelated-code");
-    listeners.get("open-url")!(event, "t3code://app/welcome");
+    listeners.get("open-url")!(event, "orbicient-dev://app/auth/callback?code=unrelated-code");
+    listeners.get("open-url")!(event, "orbicient://app/welcome");
     assert.equal(loadURL.mock.calls.length, 0);
     assert.equal(event.preventDefault.mock.calls.length, 0);
     listeners.get("second-instance")!({}, [
       "t3",
-      "t3code-dev://app/settings/providers?instanceId=work&code=never-forward",
+      "orbicient-dev://app/settings/providers?instanceId=work&code=never-forward",
     ]);
     yield* Effect.promise(() => revealed.promise);
-    assert.deepEqual(loadURL.mock.calls, [["t3code-dev://app/settings/providers?instanceId=work"]]);
-    listeners.get("open-url")!(event, "t3code-dev://app/welcome#agents:machine-id");
+    assert.deepEqual(loadURL.mock.calls, [
+      ["orbicient-dev://app/settings/providers?instanceId=work"],
+    ]);
+    listeners.get("open-url")!(event, "orbicient-dev://app/welcome#agents:machine-id");
     assert.equal(event.preventDefault.mock.calls.length, 1);
   }).pipe(
     Effect.scoped,
@@ -402,7 +404,7 @@ it.effect("hands web and app links to the renderer and leaves other links alone"
         }),
     } as unknown as ElectronApp.ElectronApp["Service"];
     const received: Array<string> = [];
-    const pairLink = "t3code://pair?pairingUrl=https%3A%2F%2Fvps.example.com%2F%23token%3Dabc";
+    const pairLink = "orbicient://pair?pairingUrl=https%3A%2F%2Fvps.example.com%2F%23token%3Dabc";
     yield* Effect.gen(function* () {
       const singleInstance = yield* DesktopSingleInstance.DesktopSingleInstance;
       yield* singleInstance.configure;
@@ -413,18 +415,21 @@ it.effect("hands web and app links to the renderer and leaves other links alone"
       };
       assert.strictEqual(open("https://example.com/page"), 1);
       assert.strictEqual(open("http://localhost:3000/"), 1);
-      assert.strictEqual(open("t3code://new?prompt=hi"), 1);
-      assert.strictEqual(open("t3code://threads/env-1/thread-1"), 1);
+      assert.strictEqual(open("orbicient://new?prompt=hi"), 1);
+      assert.strictEqual(open("orbicient://threads/env-1/thread-1"), 1);
       assert.strictEqual(open(pairLink), 1);
-      assert.strictEqual(open("t3code://pair"), 0);
+      assert.strictEqual(open("orbicient://pair"), 0);
       assert.strictEqual(open("mailto:hello@example.com"), 0);
-      assert.strictEqual(open("t3code://somewhere-else"), 0);
+      assert.strictEqual(open("orbicient://somewhere-else"), 0);
+      // A deep link with the t3code scheme is ignored.
+      assert.strictEqual(open("t3code://new?prompt=hi"), 0);
+      assert.strictEqual(open("t3code://threads/env-1/thread-1"), 0);
       yield* Effect.yieldNow;
       assert.deepStrictEqual(received, [
         "https://example.com/page",
         "http://localhost:3000/",
-        "t3code://new?prompt=hi",
-        "t3code://threads/env-1/thread-1",
+        "orbicient://new?prompt=hi",
+        "orbicient://threads/env-1/thread-1",
         pairLink,
       ]);
     }).pipe(

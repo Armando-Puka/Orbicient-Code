@@ -1,5 +1,13 @@
-import { type EnvironmentId, T3_PROJECT_FILE_NAME, type T3ProjectFile } from "@t3tools/contracts";
-import { parseT3ProjectFile } from "@t3tools/shared/t3ProjectFile";
+import {
+  type EnvironmentId,
+  LEGACY_PROJECT_FILE_NAME,
+  PROJECT_FILE_NAME,
+  type OrbicientProjectFile,
+} from "@orbicient/contracts";
+import {
+  parseOrbicientProjectFile,
+  readsLegacyProjectFile,
+} from "@orbicient/shared/orbicientProjectFile";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useMessages } from "gt-react";
@@ -26,20 +34,24 @@ type ProjectFileMember = readonly [
 const memberProjectFilesAtom = Atom.family((membersKey: string) => {
   const members = JSON.parse(membersKey) as ReadonlyArray<ProjectFileMember>;
   return Atom.make((get) => {
-    const files = new Map<string, T3ProjectFile | null>();
+    const files = new Map<string, OrbicientProjectFile | null>();
     for (const [environmentId, workspaceRoot, physicalProjectKey] of members) {
-      const result = get(
-        getProjectFileQueryAtom(environmentId, workspaceRoot, T3_PROJECT_FILE_NAME),
-      );
-      if (result.waiting) continue;
-      const data =
-        get(optimisticFileAtom(environmentId, workspaceRoot, T3_PROJECT_FILE_NAME))?.data ??
-        AsyncResult.getOrElse(result, () => null);
+      const read = (fileName: string) => {
+        const result = get(getProjectFileQueryAtom(environmentId, workspaceRoot, fileName));
+        if (result.waiting) return undefined;
+        return (
+          get(optimisticFileAtom(environmentId, workspaceRoot, fileName))?.data ??
+          AsyncResult.getOrElse(result, () => null)
+        );
+      };
+      const primary = read(PROJECT_FILE_NAME);
+      const data = readsLegacyProjectFile(primary) ? read(LEGACY_PROJECT_FILE_NAME) : primary;
+      if (data === undefined) continue;
       files.set(
         physicalProjectKey,
         data === null || data.exists === false || data.truncated
           ? null
-          : parseT3ProjectFile(data.contents),
+          : parseOrbicientProjectFile(data.contents),
       );
     }
     return files;

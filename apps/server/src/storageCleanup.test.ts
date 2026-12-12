@@ -23,8 +23,8 @@ import {
   type WorktreeKeepWhen,
   type StorageCleanupSettings,
   type TerminalSummary,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@orbicient/contracts";
+import * as HostProcess from "@orbicient/shared/HostProcess";
 import * as ServerConfig from "./config.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as CheckpointCaptureIndex from "./vcs/checkpointCaptureIndex.ts";
@@ -58,7 +58,7 @@ import {
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ServerCommand,
   type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import * as DateTime from "effect/DateTime";
 import {
   storageCleanupActivityAt,
@@ -355,7 +355,7 @@ const cleanupFixture = (
     yield* fs.makeDirectory(config.worktreesDir, { recursive: true });
     const worktree = `${config.worktreesDir}/feature`;
     yield* command(repo, ["worktree", "add", "-b", "feature", worktree]);
-    let settings: import("@t3tools/contracts").ServerSettings = {
+    let settings: import("@orbicient/contracts").ServerSettings = {
       ...DEFAULT_SERVER_SETTINGS,
       storageCleanup,
     };
@@ -812,6 +812,31 @@ describe("checkpoint ref cleanup", () => {
         // A deleted thread's capture index goes with its refs; a live thread keeps its own.
         expect(yield* fs.exists(captureIndexOf(deleted.at(-1)!))).toBe(false);
         expect(yield* fs.exists(captureIndexOf(active.at(-1)!))).toBe(true);
+      }).pipe(Effect.provide(Sqlite.layerMemory)),
+    ),
+  );
+
+  // Refs written by older builds under both layouts, by their exact names.
+  it.live("cleanup protects and prunes both old and new prefixes", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        const { service, repo, command, addThread, listRefs } = yield* checkpointCleanupFixture();
+        yield* addThread("deleted", { deleted: true });
+        const active = yield* addThread("active");
+        const stored = "refs/t3/orchestration-v2/checkpoints";
+        const deletedRefs = [
+          "refs/t3/checkpoints/ZGVsZXRlZA/turn/3",
+          `${stored}/MmY1ZTI2NWE4YmI1MzE5NjVlMTA5MGZjMjI2MDI2ODQ/ordinal/4`,
+        ];
+        const activeRefs = [
+          "refs/t3/checkpoints/YWN0aXZl/turn/3",
+          `${stored}/ZGIxY2UzMGQ2NDJhYjVkNWQ3OTFhOWExMzJjOGY0Njc/ordinal/4`,
+        ];
+        for (const ref of [...deletedRefs, ...activeRefs]) {
+          yield* command(repo, ["update-ref", ref, "HEAD"]);
+        }
+        yield* service.runNow;
+        expect(yield* listRefs()).toEqual([...active, ...activeRefs].sort());
       }).pipe(Effect.provide(Sqlite.layerMemory)),
     ),
   );
@@ -1500,6 +1525,38 @@ it.live("keeps unpushed submodule history after checkout and deinitialization", 
       expect(
         (yield* command(worktree, ["--git-dir", childGit, "show", `${local}:tracked.txt`])).stdout,
       ).toBe("unpublished work\n");
+    }),
+  ),
+);
+
+// Snapshots and fetched bases are not work a user could lose; a commit a refresh reset away is.
+it.live("counts a pre-refresh commit, not checkpoint or review-guide refs, as unpushed", () =>
+  runCleanupTest(
+    Effect.gen(function* () {
+      const { service, worktree, submodule, command } = yield* submoduleCleanupFixture();
+      const outcome = Effect.map(
+        service.runNow,
+        (report) => report.entries.find((entry) => entry.path === worktree)?.outcome,
+      );
+      const snapshot = (yield* command(submodule, [
+        "commit-tree",
+        "HEAD^{tree}",
+        "-p",
+        "HEAD",
+        "-m",
+        "snapshot",
+      ])).stdout.trim();
+      yield* command(submodule, ["update-ref", "refs/orbicient/pre-refresh", snapshot]);
+      expect(yield* outcome).toBe("kept");
+      yield* command(submodule, ["update-ref", "-d", "refs/orbicient/pre-refresh"]);
+      for (const ref of [
+        "refs/t3/orchestration-v2/checkpoints/test/ordinal/1",
+        "refs/t3/review-guide/run/base",
+        "refs/orbicient/review-guide/run/base",
+      ]) {
+        yield* command(submodule, ["update-ref", ref, snapshot]);
+      }
+      expect(yield* outcome).toBe("removed");
     }),
   ),
 );
@@ -2705,8 +2762,9 @@ describe("orphan worktree reports", () => {
   );
 
   it.live.each([
-    { home: "an installed", worktreeHome: false, customFolderOutcome: "removed" },
-    { home: "a git worktree's dev", worktreeHome: true, customFolderOutcome: "kept" },
+    { home: "an installed", worktreeHome: undefined, customFolderOutcome: "removed" },
+    { home: "a git worktree's dev", worktreeHome: ".orbicient-dev", customFolderOutcome: "kept" },
+    { home: "an older git worktree's .t3 dev", worktreeHome: ".t3", customFolderOutcome: "kept" },
   ] as const)(
     "on $home home, a custom worktrees folder ends $customFolderOutcome",
     ({ worktreeHome, customFolderOutcome }) =>
@@ -2716,7 +2774,7 @@ describe("orphan worktree reports", () => {
           const config = yield* ServerConfig.ServerConfig;
           const checkout = yield* fs.makeTempDirectoryScoped({ prefix: "cleanup-dev-checkout-" });
           yield* fs.writeFileString(`${checkout}/.git`, "gitdir: /repo/.git/worktrees/dev\n");
-          const baseDir = worktreeHome ? `${checkout}/.t3` : config.baseDir;
+          const baseDir = worktreeHome ? `${checkout}/${worktreeHome}` : config.baseDir;
           const fixture = yield* cleanupFixture().pipe(
             Effect.provideService(ServerConfig.ServerConfig, {
               ...config,

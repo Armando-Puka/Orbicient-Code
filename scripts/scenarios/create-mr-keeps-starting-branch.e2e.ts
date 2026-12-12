@@ -1,17 +1,17 @@
-import { writeFakeCli } from "@t3tools/provider-testing/fakeCli";
+import { writeFakeCli } from "@orbicient/provider-testing/fakeCli";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import { T3_HOME } from "../e2e.config.ts";
+import { ORBICIENT_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./t3.ts";
+import { runPromise, test, WEB } from "./orbicient.ts";
 
 test(
   "Creating a merge request keeps the branch the action started on",
   WEB,
-  async ({ t3, app, screen }) => {
-    const project = await t3.project("demo");
+  async ({ orbicient, app, screen }) => {
+    const project = await orbicient.project("demo");
     const remote = `${project}-remote.git`;
     const git = (...args: string[]) => runPromise(run("git", args, { cwd: project }));
     const mergeRequest = {
@@ -25,7 +25,7 @@ test(
       web_url: "https://gitlab.scenario.invalid/example/demo/-/merge_requests/42",
     };
     writeFakeCli({
-      directory: `${T3_HOME}/bin`,
+      directory: `${ORBICIENT_HOME}/bin`,
       name: "glab",
       source: `
       const args = process.argv.slice(2);
@@ -62,11 +62,13 @@ test(
     await git("commit", "--allow-empty", "-m", "Feature work");
 
     const input = { project, title: "Feature work", messages: ["Start"] };
-    const thread = await t3.thread({ ...input, model: "default" }).catch((error: unknown) => {
-      if (!String(error).includes("Model default is not advertised by provider devReplay."))
-        throw error;
-      return t3.thread(input);
-    });
+    const thread = await orbicient
+      .thread({ ...input, model: "default" })
+      .catch((error: unknown) => {
+        if (!String(error).includes("Model default is not advertised by provider devReplay."))
+          throw error;
+        return orbicient.thread(input);
+      });
     // Apply the external checkout while Git is pushing, after it resolved the source ref.
     await runPromise(
       Effect.flatMap(FileSystem.FileSystem, (fs) =>
@@ -78,7 +80,7 @@ test(
       ),
     );
 
-    await t3.open(thread);
+    await orbicient.open(thread);
     await screen.getByRole("button", "Git action options").tap();
     await screen.getByRole("menuitem", "Create MR", { exact: true }).tap();
     await screen.getByText(/^Opened MR #42$|^Created MR$|^Action failed$/).waitFor();

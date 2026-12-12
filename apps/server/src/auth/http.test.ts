@@ -5,7 +5,7 @@ import {
   AuthEnvironmentBootstrapTokenType,
   AuthAccessTokenType,
   EnvironmentHttpApi,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -119,11 +119,13 @@ it.effect("sets the selected browser session cookies through the HTTP route", ()
           expect(await retiredScopeResponse.json()).toMatchObject({ reason: "invalid_scope" });
 
           const devCookies = devResponse.headers.getSetCookie();
-          const devCookie = devCookies.find((cookie) => cookie.startsWith("t3_dev_session_"));
+          const devCookie = devCookies.find((cookie) =>
+            cookie.startsWith("orbicient_dev_session_"),
+          );
           expect(devCookie).toContain("HttpOnly");
           expect(devCookie).toContain(`=${DEV_TOKEN};`);
           expect(devCookies).toContainEqual(
-            expect.stringMatching(/^t3_session_[^=]*=;.*Max-Age=0/),
+            expect.stringMatching(/^orbicient_session_[^=]*=;.*Max-Age=0/),
           );
           expect(devCookies.filter((cookie) => /;\s*Secure/i.test(cookie))).toEqual([]);
           const httpsResponse = await environmentA.handler(
@@ -164,8 +166,8 @@ it.effect("sets the selected browser session cookies through the HTTP route", ()
           expect(restrictedResponse.status).toBe(200);
           const restrictedCookies = restrictedResponse.headers.getSetCookie();
           expect(restrictedCookies).toHaveLength(1);
-          expect(restrictedCookies[0]).toMatch(/^t3_session_/);
-          expect(restrictedCookies[0]).not.toContain("t3_dev_session_");
+          expect(restrictedCookies[0]).toMatch(/^orbicient_session_/);
+          expect(restrictedCookies[0]).not.toContain("orbicient_dev_session_");
         }),
       ([environmentA, environmentB]) =>
         Effect.promise(() => Promise.all([environmentA.dispose(), environmentB.dispose()])),
@@ -260,6 +262,69 @@ it.live("checks token-endpoint DPoP proofs without writing replay state", () =>
           expect(badProof.status).toBe(401);
           expect(badProof.headers.get("www-authenticate")).toBe("DPoP");
           expect(written).toEqual([]);
+        }),
+      (environment) => Effect.promise(() => environment.dispose()),
+    );
+  }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
+it.effect("re-issues a browser's old t3 session cookie under Orbicient's name and expires it", () =>
+  Effect.gen(function* () {
+    const random = yield* SecureRandom.SecureRandom;
+    const unusedSecretStore = ServerSecretStore.ServerSecretStore.of({
+      get: () => Effect.succeedNone,
+      set: () => Effect.void,
+      create: () => Effect.void,
+      getOrCreateRandom: () => Effect.die("Not used by these routes."),
+      remove: () => Effect.void,
+    });
+    const requestContext = Context.make(SecureRandom.SecureRandom, random).pipe(
+      Context.add(ServerSecretStore.ServerSecretStore, unusedSecretStore),
+    );
+    return yield* Effect.acquireUseRelease(
+      Effect.sync(() => HttpRouter.toWebHandler(layerRoutes, { disableLogger: true })),
+      (environment) =>
+        Effect.promise(async () => {
+          const devResponse = await environment.handler(
+            postJson("/api/auth/browser-session", { credential: DEV_TOKEN }),
+            requestContext,
+          );
+          const devCookie =
+            devResponse.headers.getSetCookie().find((cookie) => cookie.includes("_dev_session_")) ??
+            "";
+          const pairingResponse = await environment.handler(
+            postJson(
+              "/api/auth/pairing-token",
+              { scopes: ["orchestration:read"] },
+              { cookie: devCookie.split(";", 1)[0] ?? "" },
+            ),
+            requestContext,
+          );
+          const pairing = (await pairingResponse.json()) as { credential: string };
+          const sessionResponse = await environment.handler(
+            postJson("/api/auth/browser-session", { credential: pairing.credential }),
+            requestContext,
+          );
+          const [issued = ""] = sessionResponse.headers.getSetCookie();
+          const [newName = "", token = ""] = (issued.split(";", 1)[0] ?? "").split("=");
+          expect(newName).toMatch(/^orbicient_session_/);
+          const oldName = newName.replace(/^orbicient_session/, "t3_session");
+
+          const carried = await environment.handler(
+            new Request("http://127.0.0.1/api/auth/session", {
+              headers: { cookie: `${oldName}=${token}` },
+            }),
+            requestContext,
+          );
+
+          expect(await carried.json()).toMatchObject({ authenticated: true });
+          const cookies = carried.headers.getSetCookie();
+          expect(cookies).toContainEqual(
+            expect.stringMatching(new RegExp(`^${newName}=${token};`)),
+          );
+          expect(cookies).toContainEqual(
+            expect.stringMatching(new RegExp(`^${oldName}=;.*Max-Age=0`)),
+          );
         }),
       (environment) => Effect.promise(() => environment.dispose()),
     );

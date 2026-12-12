@@ -3,7 +3,11 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Layer from "effect/Layer";
 import { expect, it } from "@effect/vitest";
-import { ProviderInstanceId, ProviderSetupError, type ProviderAuthState } from "@t3tools/contracts";
+import {
+  ProviderInstanceId,
+  ProviderSetupError,
+  type ProviderAuthState,
+} from "@orbicient/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
@@ -143,6 +147,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("CursorAuth", (it
       expect(waiting.authorizationUrl).toBe(authorizationUrl);
       expect(waiting.flowId).toBe(starting.flowId);
       expect(harness.loginOptions()?.openBrowser).toBe(false);
+      expect(harness.loginOptions()?.apiKeyName).toBe("Orbicient Code - Personal Cursor");
       expect((yield* harness.auth.controller.start(owner)).flowId).toBe(starting.flowId);
       expect(Exit.isFailure(yield* Effect.exit(harness.auth.requireApiKey))).toBe(true);
       yield* Effect.sync(() => harness.complete.resolve());

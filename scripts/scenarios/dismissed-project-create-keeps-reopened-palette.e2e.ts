@@ -1,14 +1,14 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./orbicient.ts";
 
 test(
   "A project creation reply leaves a newly opened command palette open",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("demo");
-    const thread = await t3.thread({ project, title: "Current work", messages: ["Start"] });
+  async ({ orbicient, app, browser, screen }) => {
+    const project = await orbicient.project("demo");
+    const thread = await orbicient.thread({ project, title: "Current work", messages: ["Start"] });
     await browser.addInitScript(() => {
       const starts = new WeakMap<WebSocket, string>();
       const send = WebSocket.prototype.send;
@@ -63,7 +63,7 @@ test(
       } as typeof WebSocket.prototype.addEventListener;
     });
 
-    await t3.open(thread);
+    await orbicient.open(thread);
     await screen.getByText("Start", { exact: true }).waitFor({ timeout: 30_000 });
     const palette = screen.getByRole("dialog", "Command palette");
     await browser.keyboard.press("Control+k");

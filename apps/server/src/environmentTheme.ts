@@ -11,14 +11,15 @@ import {
   EnvironmentThemeId,
   environmentThemeFileHasColors,
   THEME_CSS_MAX_LENGTH,
-} from "@t3tools/contracts";
-import { fromJsonStringPretty } from "@t3tools/shared/schemaJson";
-import { themeCssLoadsRemoteFiles } from "@t3tools/shared/themeCss";
+} from "@orbicient/contracts";
+import { fromJsonStringPretty } from "@orbicient/shared/schemaJson";
+import { themeCssLoadsRemoteFiles } from "@orbicient/shared/themeCss";
 import {
   MOBILE_DEFAULT_THEME_ID,
+  RENAMED_THEME_IDS,
   MOBILE_THEME_IDS,
   UNPUBLISHABLE_THEME_IDS,
-} from "@t3tools/shared/themePalettes";
+} from "@orbicient/shared/themePalettes";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -111,7 +112,7 @@ export const acquireThemePublishLock = Effect.fn("EnvironmentTheme.acquirePublis
     Effect.tryPromise({
       try: () =>
         lock(themesDir, {
-          lockfilePath: NodePath.join(themesDir, ".t3-theme-publish.lock"),
+          lockfilePath: NodePath.join(themesDir, ".orbicient-theme-publish.lock"),
           stale: 60_000,
           onCompromised: () => {
             compromised = true;
@@ -183,7 +184,7 @@ export class EnvironmentThemeService extends Context.Service<
     /** Subscribes before reading to retain changes during connection. */
     readonly streamChanges: Stream.Stream<ReadonlyArray<EnvironmentTheme>>;
   }
->()("t3/environmentTheme/EnvironmentThemeService") {}
+>()("orbicient/environmentTheme/EnvironmentThemeService") {}
 
 /** True when anything, a dangling symlink included, is at the path. */
 const pathIsTaken = (filePath: string): boolean => {
@@ -488,6 +489,8 @@ const make = Effect.gen(function* () {
     return yield* new EnvironmentThemeRefusedError({ themeId, problem: NOT_PUBLISHED });
   });
 
+  const currentThemeId = (themeId: string) => RENAMED_THEME_IDS[themeId] ?? themeId;
+
   const apply: EnvironmentThemeService["Service"]["apply"] = Effect.fn(
     "EnvironmentThemeService.apply",
   )(function* (input) {
@@ -500,7 +503,8 @@ const make = Effect.gen(function* () {
     // Timestamps make clients apply a set again when its value did not change. Theme and
     // appearance have one each, so setting one does not undo a later local choice of the other.
     // The stock theme is an empty default with a set time, which clients adopt as stock.
-    const defaultTheme = themeId === MOBILE_DEFAULT_THEME_ID ? "" : themeId;
+    const current = themeId === undefined ? undefined : currentThemeId(themeId);
+    const defaultTheme = current === MOBILE_DEFAULT_THEME_ID ? "" : current;
     const select = Effect.gen(function* () {
       const setAt = DateTime.formatIso(yield* DateTime.now);
       yield* settings
@@ -519,7 +523,7 @@ const make = Effect.gen(function* () {
         if (themeId === undefined) return yield* select;
         if (theme === undefined) {
           const known = [...MOBILE_THEME_IDS, ...(yield* refresh).themes.map(({ id }) => id)];
-          if (!known.includes(themeId)) {
+          if (!known.includes(currentThemeId(themeId))) {
             return yield* new EnvironmentThemeRefusedError({
               themeId,
               problem: "is not a built-in or published theme.",

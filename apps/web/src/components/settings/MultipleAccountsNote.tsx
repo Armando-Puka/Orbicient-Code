@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
+import type { EnvironmentId, ProviderDriverKind } from "@orbicient/contracts";
 import { T, Var } from "gt-react";
 import { InfoIcon } from "lucide-react";
 
@@ -33,7 +33,8 @@ export function MultipleAccountsNote({
       <AlertDescription>
         <p>
           <T>
-            We do not recommend managing multiple <Var>{providerName}</Var> accounts in T3 Code.
+            We do not recommend managing multiple <Var>{providerName}</Var> accounts in Orbicient
+            Code.
           </T>
         </p>
       </AlertDescription>

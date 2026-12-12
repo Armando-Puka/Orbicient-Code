@@ -14,10 +14,12 @@ const webIconSource = NodeFS.readFileSync(
   NodePath.join(repositoryRoot, "apps/web/src/pierre-icons.ts"),
   "utf8",
 );
-const customSprite = webIconSource.match(/const T3_FILE_ICON_SPRITE = `([\s\S]*?)`;/)?.[1];
+const customSprite = webIconSource.match(/const ORBICIENT_FILE_ICON_SPRITE = `([\s\S]*?)`;/)?.[1];
 
 if (!customSprite) {
-  throw new Error("Could not read the T3 Pierre icon sprite from apps/web/src/pierre-icons.ts");
+  throw new Error(
+    "Could not read the Orbicient Pierre icon sprite from apps/web/src/pierre-icons.ts",
+  );
 }
 
 const colors = {
@@ -87,17 +89,17 @@ const colors = {
 };
 
 const customIcons = {
-  agents: "t3-file-icon-agents",
-  csharp: "t3-file-icon-csharp",
-  elixir: "t3-file-icon-elixir",
-  javascript_test: "t3-file-icon-javascript-test",
-  kotlin: "t3-file-icon-kotlin",
-  objc: "t3-file-icon-objc",
-  pnpm: "t3-file-icon-pnpm",
-  rolldown: "t3-file-icon-rolldown",
-  typescript_test: "t3-file-icon-typescript-test",
-  video: "t3-file-icon-video",
-  vitest: "t3-file-icon-vitest",
+  agents: "orbicient-file-icon-agents",
+  csharp: "orbicient-file-icon-csharp",
+  elixir: "orbicient-file-icon-elixir",
+  javascript_test: "orbicient-file-icon-javascript-test",
+  kotlin: "orbicient-file-icon-kotlin",
+  objc: "orbicient-file-icon-objc",
+  pnpm: "orbicient-file-icon-pnpm",
+  rolldown: "orbicient-file-icon-rolldown",
+  typescript_test: "orbicient-file-icon-typescript-test",
+  video: "orbicient-file-icon-video",
+  vitest: "orbicient-file-icon-vitest",
 };
 
 function symbolFromSprite(sprite, id) {

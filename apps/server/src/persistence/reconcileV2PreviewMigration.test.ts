@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as NodeSqliteClient from "@orbicient/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Migrator from "effect/sql/Migrator";
@@ -107,6 +107,7 @@ describe("V2 preview upgrade", () => {
         [125, "WorkflowRunReferenceLookup"],
         [126, "ScheduledTaskPendingOutcome"],
         [127, "ScheduledRunPromptIndex"],
+        [128, "AuthSessionClientLabels"],
       ]);
       assert.deepStrictEqual(yield* runMigrations(), []);
       assert.deepStrictEqual(yield* sql`SELECT * FROM orchestration_v2_legacy_imports`, imports);
@@ -257,6 +258,7 @@ describe("V2 preview upgrade", () => {
         [125, "WorkflowRunReferenceLookup"],
         [126, "ScheduledTaskPendingOutcome"],
         [127, "ScheduledRunPromptIndex"],
+        [128, "AuthSessionClientLabels"],
       ]);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );

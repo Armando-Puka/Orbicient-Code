@@ -4,9 +4,9 @@ import {
   ProviderInstanceId,
   RunId,
   type VcsRef,
-} from "@t3tools/contracts";
+} from "@orbicient/contracts";
 import { describe, expect, it } from "vite-plus/test";
-import { dedupeRemoteBranchesWithLocalMatches } from "@t3tools/shared/git";
+import { dedupeRemoteBranchesWithLocalMatches } from "@orbicient/shared/git";
 import {
   deriveLocalBranchNameFromRemoteRef,
   isWorktreeChangeBlocked,

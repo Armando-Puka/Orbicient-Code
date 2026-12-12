@@ -8,10 +8,6 @@
     ".": {
       // Keep vendored reference repositories outside the root project.
       "project": ["*.{js,mjs,cjs,ts,mts,cts}", ".github/**/*.cjs"],
-      "entry": [
-        // CodeRabbit loads its configuration by filename.
-        ".coderabbit.config.ts",
-      ],
     },
     "evals": {
       // The grader loads these answers by path, as the server loads a definitions file.
@@ -23,7 +19,7 @@
       // signer and the Linux afterPack hook by path, mobile-e2e.ts runs agent-device's
       // CLI by path, and mobile-behavior.ts spawns its runner by path. The release
       // checks (desktop launch, Windows artifact, CLI archive smoke, nightly
-      // resolution) have no runner since T3's workflows were removed; they stay for a
+      // resolution) have no runner since the inherited CI workflows were removed; they stay for a
       // release pipeline of our own.
       "entry": [
         // These fixture scripts are injected into a browser page by path.
@@ -71,7 +67,7 @@
       // CLI archive and desktop sidecar stage them from this manifest.
       "ignoreDependencies": [
         "@effect/platform-node-shared",
-        "@t3tools/web",
+        "@orbicient/web",
         "ffi-rs",
         "transcribe-cpp",
       ],
@@ -101,7 +97,7 @@
     },
     "apps/web": {
       // Worktree setup (scripts/setup-worktree.ts) runs this directly, and evidence
-      // fixtures run under node. The built-boot check has no runner since T3's
+      // fixtures run under node. The built-boot check has no runner since the inherited CI
       // workflows were removed; it stays for a release pipeline of our own.
       "entry": [
         "src/epubPreviewMain.tsx!",
@@ -113,15 +109,6 @@
       // named subcomponents even before they have callers; the file audit still
       // reports an entire component module when nothing imports it.
       "ignoreIssues": { "src/components/ui/*.tsx": ["exports", "nsExports", "duplicates"] },
-    },
-    "apps/docs": {
-      // The blume CLI loads its config by file name.
-      "entry": ["blume.config.ts!"],
-    },
-    "apps/marketing": {
-      // `astro check` runs from the typecheck task in vite.config.ts, which knip does not read.
-      // The build task in vite.config.ts depends on @t3tools/docs#build and copies its output.
-      "ignoreDependencies": ["@astrojs/check", "@t3tools/docs"],
     },
     "apps/mobile": {
       // Expo loads plugins and the fingerprint config by string; Metro embeds the browser entry in the native WebView.
@@ -136,8 +123,8 @@
       // Fonts are configured as asset paths; Expo autolinks the native packages.
       "ignoreDependencies": [
         "@expo-google-fonts/dm-sans",
-        "@t3tools/mobile-review-diff-native",
-        "@t3tools/mobile-terminal-native",
+        "@orbicient/mobile-review-diff-native",
+        "@orbicient/mobile-terminal-native",
       ],
     },
     "apps/mobile/modules/t3-highlights": {

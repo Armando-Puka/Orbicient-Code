@@ -41,7 +41,7 @@ const withTempHome = <A, E>(
           runningUnderArm64Translation: false,
         }).pipe(
           Layer.provide(
-            Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({ T3CODE_HOME: home })),
+            Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({ ORBICIENT_HOME: home })),
           ),
         ),
       ),
@@ -94,6 +94,17 @@ describe("DesktopHomeOwner.readLiveHomeOwner", () => {
       );
     }),
   );
+});
+
+describe("DesktopHomeOwner.homeOwnedMessage", () => {
+  it("names the other machine's app with an article that fits Orbicient", () => {
+    for (const serverVersion of ["1.2.3", undefined]) {
+      assert.include(
+        DesktopHomeOwner.homeOwnedMessage(Option.some({ pid: 4242, port: 3790, serverVersion })),
+        "If an Orbicient Code app on another machine started it over SSH",
+      );
+    }
+  });
 });
 
 describe("DesktopHomeOwner.awaitHomeOwnershipRelease", () => {
