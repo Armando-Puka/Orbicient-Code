@@ -138,10 +138,11 @@ describe("moveIndexedDbDatabases", () => {
     for (const move of INDEXED_DB_MOVES) expect(names.has(move.from)).toBe(false);
   });
 
-  it("keeps a key already at the new name", async () => {
+  it("finishes an interrupted copy without replacing records already at the new name", async () => {
     await using _databases = await freshDatabases();
     const old = await openDatabase("t3code:cloud-auth", 1, (db) => db.createObjectStore("keys"));
     await put(old, "keys", { thumbprint: "old" }, "relay-dpop-proof-key");
+    await put(old, "keys", "missing", "second-record");
     old.close();
     const current = await openDatabase("orbicient:device-key", 1, (db) =>
       db.createObjectStore("keys"),
@@ -154,6 +155,8 @@ describe("moveIndexedDbDatabases", () => {
     expect(await read("orbicient:device-key", "keys", "dpop-proof-key")).toEqual({
       thumbprint: "new",
     });
+    expect(await read("orbicient:device-key", "keys", "second-record")).toBe("missing");
+    expect((await databaseNames()).has("t3code:cloud-auth")).toBe(false);
   });
 
   it("drops the old favicon cache and moves nothing on a second run", async () => {

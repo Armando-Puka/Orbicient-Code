@@ -54,7 +54,7 @@ async function readAll(db: IDBDatabase, store: string) {
   return { keyPath: objectStore.keyPath, keys, values };
 }
 
-async function copy(move: Required<Pick<IndexedDbMove, "from" | "to">> & IndexedDbMove) {
+async function copy(move: IndexedDbMove & { readonly to: string }, resume: boolean) {
   const source = await open(move.from);
   try {
     const stores = [...source.objectStoreNames];
@@ -88,8 +88,17 @@ async function copy(move: Required<Pick<IndexedDbMove, "from" | "to">> & Indexed
         const store = writing.objectStore(name);
         keys.forEach((key, index) => {
           const renamed = typeof key === "string" ? (move.renamedKeys?.[key] ?? key) : key;
-          if (keyPath === null) store.put(values[index], renamed);
-          else store.put(values[index]);
+          const add = () =>
+            keyPath === null ? store.add(values[index], renamed) : store.add(values[index]);
+          if (!resume) {
+            add();
+            return;
+          }
+          // An interrupted move can leave the schema and only some records at the new name.
+          const existing = store.getKey(renamed);
+          existing.onsuccess = () => {
+            if (existing.result === undefined) add();
+          };
         });
         await done(writing);
         const count = await request(target.transaction(name).objectStore(name).count());
@@ -106,7 +115,7 @@ async function copy(move: Required<Pick<IndexedDbMove, "from" | "to">> & Indexed
 
 /**
  * Moves IndexedDB databases from their T3 names to Orbicient's before the app opens them, and
- * drops old caches. A database already at its new name wins. An old database is deleted only
+ * drops old caches. Records already at their new names win. An old database is deleted only
  * once its copy has been written and read back; nothing absent is ever created.
  */
 export async function moveIndexedDbDatabases(moves: ReadonlyArray<IndexedDbMove>): Promise<void> {
@@ -116,7 +125,7 @@ export async function moveIndexedDbDatabases(moves: ReadonlyArray<IndexedDbMove>
     if (!present.has(move.from)) continue;
     try {
       const moved =
-        move.to === undefined || present.has(move.to) || (await copy({ ...move, to: move.to }));
+        move.to === undefined || (await copy({ ...move, to: move.to }, present.has(move.to)));
       // Not awaited: a tab of an older build may hold the database open and block the delete.
       if (moved) indexedDB.deleteDatabase(move.from);
     } catch {
