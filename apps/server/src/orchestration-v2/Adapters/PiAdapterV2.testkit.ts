@@ -113,7 +113,8 @@ function replayValueMatches(expected: unknown, actual: unknown): boolean {
   return Object.is(expected, actual);
 }
 
-const ADAPTER_REQUEST_ID = /^t3-(?:prompt-)?\d+$/u;
+// Earlier transcripts use the old prefix for the same adapter-generated counters.
+const ADAPTER_REQUEST_ID = /^(?:orbicient|t3)-(?:prompt-)?\d+$/u;
 
 function adapterRequestId(frame: unknown): string | undefined {
   const id = isRecord(frame) ? frame.id : undefined;
