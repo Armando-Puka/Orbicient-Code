@@ -871,8 +871,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     path: "evals/mcp-tool-use/README.md",
     category: "private-endpoints",
     pattern: /Codex models ran through CLIProxyAPI/,
-    reason:
-      "records how upstream measured these past results; no Orbicient code runs it (pending owner sign-off)",
+    reason: "records how upstream measured these past results. No Orbicient code runs it.",
   },
   // Keepers: old T3 spellings that stay on purpose (Global constraints of the rebrand).
   {
@@ -1419,13 +1418,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /name: "t3code"/,
     reason:
       "the packaged package.json name; Electron may key the safe-storage keychain or libsecret item off it, so it stays until a packaged rehearsal (10.5) proves a rename safe",
-  },
-  {
-    path: "scripts/build-desktop-artifact.ts",
-    category: "t3-name",
-    pattern: /https:\/\/t3\.codes/,
-    reason:
-      "the packaged homepage field; Linux packages want one and the fork has no public page yet (D22b avoids the owner's GitHub URL)",
   },
   {
     path: "scripts/check-changed.ts",
