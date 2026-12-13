@@ -2153,7 +2153,7 @@ const CITATION_REQUEST = {
 } satisfies NonNullable<TimelineProps["citationRequest"]>;
 
 describe("MessagesTimeline citations", () => {
-  it("offers Cite for text an agent sent with send_to_user", async () => {
+  it("offers Cite and Read for text an agent sent with send_to_user", async () => {
     const text = "The draft the next question refers to";
     await using screen = await renderTimeline(
       [
@@ -2172,6 +2172,11 @@ describe("MessagesTimeline citations", () => {
     await expect
       .element(page.getByRole("button", { name: "Cite selection in composer" }))
       .toBeVisible();
+    const read = page.getByRole("button", { name: "Read selection" });
+    await expect.element(read).toBeVisible();
+    expect(read.element().previousElementSibling).toBe(
+      page.getByRole("button", { name: "Cite selection in composer" }).element(),
+    );
   });
 
   it("lands a citation present at mount under StrictMode", async () => {

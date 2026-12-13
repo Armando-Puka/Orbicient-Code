@@ -20442,5 +20442,16 @@
   "8a7fde7c3ead39fc": "Review guide ready",
   "6d7f7e9d1c304fbf": "Review guide failed",
   "3c0251c48f1b09b1": "Open guide",
-  "f105ebba00bd4f07": "Could not start a review guide"
+  "f105ebba00bd4f07": "Could not start a review guide",
+  "3ff8268ebddc30e4": "No local voice available",
+  "b971c34c2a6001c1": "Speed",
+  "5ac29aa29ef0c494": "Focus",
+  "6d1e4c0ccf208196": "Follow along",
+  "5219cccd5b9ef373": "Read reply",
+  "201d23b39a70d0df": "Resume",
+  "434e56cd74e98446": "Pause",
+  "39bdfbdf6e621918": "Could not play the local voice",
+  "259a6fc03bdd7467": "Previous sentence",
+  "10815af007a70dc7": "Next sentence",
+  "0f2a2fcff44ee366": "Read selection"
 }

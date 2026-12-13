@@ -15,6 +15,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
+import { AlongHost } from "../components/chat/Along";
 import { AppSidebarLayout } from "../components/AppSidebarLayout";
 import { CommandPalette } from "../components/CommandPalette";
 import { CustomSnoozeDialogHost } from "../components/CustomSnoozeDialog";
@@ -155,6 +156,7 @@ function RootRouteBranch() {
     <>
       {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
         <>
+          <AlongHost />
           <DesktopAppActivationCoordinator />
           <DesktopWebLinkCoordinator />
         </>

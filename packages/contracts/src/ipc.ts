@@ -1108,6 +1108,26 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
   pcm: Schema.Uint8Array,
 });
 
+export const ALONG_VOICES = {
+  af_heart: "Heart",
+  af_sarah: "Sarah",
+  am_michael: "Michael",
+  bf_emma: "Emma",
+  bm_george: "George",
+} as const;
+export const AlongRequest = Schema.Struct({
+  voice: Schema.Literals(["af_heart", "af_sarah", "am_michael", "bf_emma", "bm_george"]),
+  text: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(480)),
+});
+export type AlongRequest = typeof AlongRequest.Type;
+export const AlongAudio = Schema.Struct({
+  audio: Schema.Uint8Array,
+  words: Schema.Array(
+    Schema.Struct({ text: Schema.String, start: Schema.Number, end: Schema.Number }),
+  ),
+});
+export type AlongAudio = typeof AlongAudio.Type;
+
 export interface DesktopBridge {
   getAppBranding: () => DesktopAppBranding | null;
   getDatabaseMigrationProgress?: () => Promise<DatabaseMigrationProgress | null>;
@@ -1245,6 +1265,7 @@ export interface DesktopBridge {
     onRequest: (listener: (request: DesktopAppActivationRequest) => void) => () => void;
   };
   preview: DesktopPreviewBridge;
+  along?: (input: AlongRequest) => Promise<AlongAudio | null>;
   /** On-device dictation through macOS 26 SpeechAnalyzer; absent in older desktop builds. */
   appleSpeech?: {
     supportedLocales: () => Promise<readonly string[]>;

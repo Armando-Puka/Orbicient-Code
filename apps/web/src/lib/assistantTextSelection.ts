@@ -48,7 +48,7 @@ type TextChunk = { node: Text | Element; start: number; end: number };
 
 const isText = (node: Node): node is Text => node.nodeType === 3;
 
-function readAssistantText(root: HTMLElement) {
+function readAssistantText(root: HTMLElement, selection?: Range) {
   const parts: string[] = [];
   const chunks: TextChunk[] = [];
   let length = 0;
@@ -66,6 +66,7 @@ function readAssistantText(root: HTMLElement) {
   };
 
   const visit = (node: Node) => {
+    if (selection && !selection.intersectsNode(node)) return;
     if (node.nodeType === 3) {
       const text = node as Text;
       if (text.length > 0) append(text, text.data);
@@ -215,9 +216,21 @@ export function resolveAssistantCitationRange(
 
   const start = rawTextOffset(stream.text, match.start);
   const end = rawTextOffset(stream.text, match.end);
-  const first = stream.chunks.find((chunk) => chunk.end > start);
-  const last = stream.chunks.findLast((chunk) => chunk.start < end);
-  if (first === undefined || last === undefined) return null;
+  return renderedRange(root, stream.chunks, start, end);
+}
+
+function renderedRange(root: HTMLElement, chunks: TextChunk[], start: number, end: number) {
+  const first = chunks.find((chunk) => chunk.end > start);
+  const last = chunks.findLast((chunk) => chunk.start < end);
+  if (
+    !first ||
+    !last ||
+    !root.contains(first.node) ||
+    !root.contains(last.node) ||
+    (isText(first.node) && first.node.length < start - first.start) ||
+    (isText(last.node) && last.node.length < end - last.start)
+  )
+    return null;
 
   const range = root.ownerDocument.createRange();
   // A match that touches a formula covers the formula as rendered.
@@ -226,4 +239,25 @@ export function resolveAssistantCitationRange(
   if (isText(last.node)) range.setEnd(last.node, Math.min(last.node.length, end - last.start));
   else range.setEndAfter(last.node);
   return isUsableRange(root, range) ? range : null;
+}
+
+/** Offsets stay in the rendered text, including line breaks and inline Markdown, for the
+ * lifetime of the read. A selection may start and end in the middle of a text node. */
+export function alongSource(root: HTMLElement, selection?: Range) {
+  const { text, chunks } = readAssistantText(root, selection);
+  const first = chunks[0];
+  const last = chunks.at(-1);
+  if (!first || !last) return null;
+  const from =
+    selection?.startContainer === first.node && isText(first.node) ? selection.startOffset : 0;
+  const to =
+    selection?.endContainer === last.node && isText(last.node)
+      ? last.start + selection.endOffset
+      : text.length;
+  if (to <= from) return null;
+  return {
+    root,
+    text: text.slice(from, to),
+    range: (start: number, end: number) => renderedRange(root, chunks, from + start, from + end),
+  };
 }

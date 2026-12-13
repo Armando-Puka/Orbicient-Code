@@ -80,6 +80,14 @@ Mobile keeps local copies of draft attachments so you can preview them and queue
 }
 ```
 
+## Listen with Along
+
+On web and desktop, select text and choose **Read**. In assistant replies, **Read** appears beside **Cite**. To hear a whole reply, open the waveform in the top right and choose **Read reply**. This reads the last reply loaded in the current chat.
+
+Use the waveform menu to change the voice or speed. **Focus** dims the text around the current sentence. **Follow along** scrolls the sentence into view. The player lets you pause, move between sentences, or stop.
+
+On Mac, the desktop app uses Along’s installed Kokoro voices and word timings. If timings are missing, word highlighting is approximate. Browsers use only local voices and highlight individual words when the voice reports them. Speech runs on the device displaying the chat, even when the server is remote.
+
 ## Quote an assistant response
 
 - **Web and desktop**: Select text in an assistant message or an expanded proposed plan and click **Cite in composer**. Click the pencil on the chip to add or edit a comment; click the chip to jump back to the source.
