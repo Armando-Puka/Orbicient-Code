@@ -32,6 +32,7 @@ import {
 } from "@orbicient/client-runtime/state/thread-search";
 import { THREAD_SEARCH_QUERY_MAX_LENGTH, trimAsciiWhitespace } from "@orbicient/contracts";
 import { messageSearchTokens } from "@orbicient/shared/paletteSearch";
+import { graphemePrefix } from "@orbicient/shared/String";
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
 import { turnItemDetailRevision } from "@orbicient/client-runtime/work-log/item-detail";
@@ -235,7 +236,7 @@ export function useThreadSearch(
   readonly failed: boolean;
 } {
   // A pasted wall of text searches by its start rather than failing the request.
-  const normalizedQuery = query.trim().slice(0, THREAD_SEARCH_QUERY_MAX_LENGTH).trim();
+  const normalizedQuery = graphemePrefix(query.trim(), THREAD_SEARCH_QUERY_MAX_LENGTH);
   const debouncedQuery = useDebouncedValue(normalizedQuery, THREAD_SEARCH_DEBOUNCE_MS);
   const anyOlderSettled = useAtomValue(anyOlderSettledAtom(JSON.stringify(environmentIds)));
   // Messages need a word of three or more letters; older settled titles match from two.

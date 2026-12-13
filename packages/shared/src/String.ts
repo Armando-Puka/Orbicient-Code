@@ -46,6 +46,20 @@ export function trimCutPrefix(prefix: string, next: string): string {
     : trimCutPrefix(trimmed.slice(0, end), trimmed.slice(end));
 }
 
+/** Contract limits count UTF-16 units. Read one more code point to detect a split cluster. */
+export function graphemePrefix(text: string, maxUnits: number): string {
+  if (text.length <= maxUnits) return text;
+  const characters: string[] = [];
+  let units = 0;
+  for (const character of text) {
+    characters.push(character);
+    units += character.length;
+    if (units > maxUnits) break;
+  }
+  const end = graphemeCutIndex(characters, characters.length - 1);
+  return trimCutPrefix(characters.slice(0, end).join(""), characters[end] ?? "");
+}
+
 export function truncate(text: string, maxLength = 50): string {
   const trimmed = text.trim();
   let end = Math.trunc(maxLength);
@@ -57,7 +71,12 @@ export function truncate(text: string, maxLength = 50): string {
   if (characters.length <= maxLength) {
     return trimmed;
   }
+  end = graphemeCutIndex(characters, end);
+  return `${trimCutPrefix(characters.slice(0, end).join(""), characters[end] ?? "")}...`;
+}
 
+/** Moves a cut before `characters[end]` back so it does not split a grapheme cluster (UAX #29). */
+export function graphemeCutIndex(characters: readonly string[], end: number): number {
   // GB9: a joiner always belongs to the character before it.
   while (end > 0 && (EXTENDER.test(characters[end] ?? "") || characters[end] === ZWJ)) {
     end -= 1;
@@ -104,6 +123,5 @@ export function truncate(text: string, maxLength = 50): string {
     }
     end -= pairedIndicators % 2;
   }
-
-  return `${trimCutPrefix(characters.slice(0, end).join(""), characters[end] ?? "")}...`;
+  return end;
 }
