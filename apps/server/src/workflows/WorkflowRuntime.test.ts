@@ -988,6 +988,7 @@ it.effect("cleanup waits for the first recovery stop after cancellation is inter
     const recoveryEntered = yield* Deferred.make<void>();
     const release = yield* Deferred.make<void>();
     const swept = yield* Deferred.make<void>();
+    const cleanupEnded = yield* Deferred.make<void>();
     const clock = yield* Latch.make(true);
     let first = true;
     let checking = false;
@@ -996,6 +997,14 @@ it.effect("cleanup waits for the first recovery stop after cancellation is inter
       Effect.map(WorkflowStore.make, (real) =>
         WorkflowStore.WorkflowStore.of({
           ...real,
+          stepEnded: (...args) =>
+            real
+              .stepEnded(...args)
+              .pipe(
+                Effect.tap(() =>
+                  args[1] === "onEnd" ? Deferred.succeed(cleanupEnded, undefined) : Effect.void,
+                ),
+              ),
           pruneSkipped: (...args) =>
             real
               .pruneSkipped(...args)
@@ -1045,6 +1054,7 @@ it.effect("cleanup waits for the first recovery stop after cancellation is inter
       yield* Deferred.succeed(release, undefined);
       yield* Fiber.join(sweep);
       yield* workflows.sweep;
+      yield* Deferred.await(cleanupEnded);
       const cleanup = (yield* workflows.get(runId)).steps.find((step) => step.name === "onEnd");
       assert.deepStrictEqual([cleanup?.status, cleanup?.attempts], ["completed", 1]);
     }).pipe(
