@@ -378,6 +378,26 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
+    path: "scripts/upstream-sync.ts",
+    category: "t3-name",
+    pattern:
+      /^(?:\s*\.replaceAll\("(?:[tT]3ProjectFile|@t3tools\/|T3 Code|T3CODE_)"|.*\|T3Connect\)\/iu\.test\(|.*reason !== "t3-name"\);$)/,
+    reason: "projects upstream names into the fork and rejects hosted features before merging",
+  },
+  {
+    path: "scripts/upstream-sync.ts",
+    category: "telemetry",
+    pattern: /^\s*\/(?:telemetry\|analytics\|posthog|.*\|sendBeacon\|createConnection\|)/,
+    reason: "rejects upstream telemetry and network calls in review patches",
+  },
+  {
+    path: "scripts/upstream-sync.ts",
+    category: "connect",
+    pattern:
+      /^\s*\/(?:telemetry\|analytics\|posthog|.*\|DesktopClerk\|HostEnrollment\|ManagedRelay\|)/,
+    reason: "rejects upstream sign-in and relay modules in review patches",
+  },
+  {
     path: "packages/client-runtime/src/platform/storageDocument.ts",
     category: "connect",
     pattern: /"t3-connect"/,
