@@ -1894,6 +1894,33 @@ it.effect(
     }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
 
+it.effect("a step that dies is retried like one that fails", () =>
+  Effect.gen(function* () {
+    let tries = 0;
+    const dying = workflow("dying", { version: 1, payload: Schema.Struct({}) }, () =>
+      step(
+        "flaky",
+        { returns: Schema.String, retry: { times: 2 } },
+        Effect.suspend(() => {
+          if (++tries < 3) throw new Error("not ready");
+          return Effect.succeed("done");
+        }),
+      ),
+    );
+    const { boot } = yield* harness();
+    yield* boot(
+      Effect.gen(function* () {
+        const workflows = yield* Workflows.Workflows;
+        const { runId } = yield* workflows.start("dying", {}, { idempotencyKey: "dying" });
+        const done = yield* workflows.waitFor(runId, status("completed", "paused"));
+        assert.deepStrictEqual([done.status, done.result], ["completed", "done"]);
+      }),
+      [dying],
+    );
+    assert.strictEqual(tries, 3);
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
+
 it.effect(
   "signals: one per wait, a retried id is not a second one, and early mail a wait cannot read is kept",
   () =>
@@ -2100,6 +2127,50 @@ it.effect(
         }),
       );
     }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
+
+it.effect("a stalled cancellation cleanup retry does not stop another run's timeout", () =>
+  Effect.gen(function* () {
+    const retried = yield* Deferred.make<void>();
+    const release = yield* Deferred.make<void>();
+    let attempts = 0;
+    const cleanup = workflow(
+      "cleanup",
+      {
+        version: 1,
+        payload: Schema.Struct({}),
+        onEnd: () =>
+          Effect.suspend(() =>
+            ++attempts === 1
+              ? Effect.fail("cleanup service unavailable")
+              : Effect.andThen(Deferred.succeed(retried, undefined), Deferred.await(release)),
+          ),
+      },
+      () => Effect.asVoid(wait("hold", { returns: Schema.Null })),
+    );
+    const timed = workflow("timed", { version: 1, payload: Schema.Struct({}) }, () =>
+      Effect.asVoid(wait("reply", { returns: Schema.Null, timeout: "1 minute" })),
+    );
+    const { boot, clock } = yield* harness();
+    yield* boot(
+      Effect.gen(function* () {
+        const workflows = yield* Workflows.Workflows;
+        const cancelled = yield* workflows.start("cleanup", {}, { idempotencyKey: "cleanup" });
+        yield* workflows.waitFor(cancelled.runId, status("waiting"));
+        yield* workflows.cancel(cancelled.runId);
+        yield* Deferred.await(retried);
+        const other = yield* workflows.start("timed", {}, { idempotencyKey: "timed" });
+        yield* workflows.waitFor(other.runId, status("waiting"));
+        yield* clock.close;
+        yield* TestClock.adjust("2 minutes");
+        const afterDeadline = yield* workflows.get(other.runId);
+        yield* Deferred.succeed(release, undefined);
+        yield* clock.open;
+        assert.equal(afterDeadline.run.status, "completed");
+      }).pipe(Effect.ensuring(Effect.andThen(Deferred.succeed(release, undefined), clock.open))),
+      [cleanup, timed],
+    );
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
 
 it.effect("an invoked run reports how it ended, and cancelling the parent cancels it", () =>
@@ -4495,6 +4566,84 @@ it.effect("two paused runs with different limits in one pool both go on once res
         assert.deepStrictEqual(entered.slice(2), ["b"]);
         assert.deepStrictEqual(yield* places, ["held 1"]);
       }),
+    );
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
+
+it.effect("a watcher refreshes progress only for runs that change", () =>
+  Effect.gen(function* () {
+    const made = yield* Deferred.make<WorkflowStore.WorkflowStore["Service"]>();
+    const reads: Array<ReadonlyArray<string>> = [];
+    const layer = Layer.effect(
+      WorkflowStore.WorkflowStore,
+      WorkflowStore.make.pipe(
+        Effect.tap((store) => Deferred.succeed(made, store)),
+        Effect.map((store) =>
+          WorkflowStore.WorkflowStore.of({
+            ...store,
+            progress: (runIds) =>
+              Effect.tap(store.progress(runIds), () => Effect.sync(() => reads.push(runIds))),
+          }),
+        ),
+      ),
+    );
+    const { boot } = yield* harness(layer);
+    yield* boot(
+      Effect.gen(function* () {
+        const workflows = yield* Workflows.Workflows;
+        const store = yield* Deferred.await(made);
+        for (const runId of ["finished", "first", "second"]) {
+          yield* store.runStarted({
+            runId,
+            workflow: "review",
+            version: 1,
+            engineTag: "review@1",
+            idempotencyKey: runId,
+            input: null,
+          });
+        }
+        yield* store.stepStarted("finished", "review", "step");
+        yield* store.stepEnded("finished", "review", "completed", null);
+        yield* store.runEnded("finished", "completed", null, null);
+        yield* store.stepStarted("first", "review", "step");
+
+        const pull = yield* Stream.toPull(Workflows.wholeLists(workflows.watch));
+        const [initial] = yield* pull;
+        assert.equal(initial.runs.find((run) => run.runId === "finished")?.progress?.done, 1);
+        assert.isUndefined(initial.runs.find((run) => run.runId === "second")?.progress);
+
+        yield* store.stepStarted("first", "checks", "step");
+        yield* store.stepEnded("first", "checks", "completed", null);
+        yield* store.stepStarted("second", "review", "step");
+        const [parallel] = yield* pull;
+        const first = parallel.runs.find((run) => run.runId === "first");
+        assert.equal(first?.progress?.done, 1);
+        assert.equal(first?.progress?.step?.name, "review");
+        assert.equal(
+          parallel.runs.find((run) => run.runId === "second")?.progress?.step?.status,
+          "running",
+        );
+
+        yield* store.stepEnded("first", "review", "failed", null);
+        const [failed] = yield* pull;
+        assert.equal(failed.runs.find((run) => run.runId === "first")?.progress?.failed, 1);
+
+        yield* store.stepStarted("first", "review", "step");
+        yield* store.stepStarted("finished", "cleanup", "step");
+        const [reopened] = yield* pull;
+        const retried = reopened.runs.find((run) => run.runId === "first")?.progress;
+        assert.equal(retried?.failed, 0);
+        assert.equal(retried?.step?.status, "running");
+        assert.equal(
+          reopened.runs.find((run) => run.runId === "finished")?.progress?.step?.name,
+          "cleanup",
+        );
+        assert.deepEqual(
+          reads.map((ids) => ids.toSorted()),
+          [["finished", "first", "second"], ["first", "second"], ["first"], ["finished", "first"]],
+        );
+      }).pipe(Effect.scoped),
+      [],
     );
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );

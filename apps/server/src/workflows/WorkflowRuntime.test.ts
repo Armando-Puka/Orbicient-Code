@@ -208,6 +208,15 @@ it.effect(
         });
         yield* writeOutside("hold.ts", hold);
         yield* told(false);
+        // A change outside the app that defines a version twice in one file is held back too.
+        yield* writeOutside("hold.ts", hold + hold);
+        yield* told(true);
+        assert.deepStrictEqual(
+          (yield* definitions.read).files.map((file) => file.workflows),
+          [["hold@1"]],
+        );
+        yield* writeOutside("hold.ts", hold);
+        yield* told(false);
 
         // A new file that passes is there from now on, and what it defines can be started.
         const saved = { changed: true, problems: [] };
@@ -466,6 +475,59 @@ import * as Effect from "effect/Effect";
       { concurrency: "unbounded" },
     );
     assert.equal(stdout.trim(), "[1,1]", stderr);
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
+
+// A helper whose name ends in the file's name is named first in the stack, but is not the file.
+it.effect("a load error points at the file's line, not a helper whose name ends the same", () =>
+  Effect.gen(function* () {
+    const { fileSystem, at, runtime } = yield* setup();
+    yield* fileSystem.writeFileString(
+      at("_greet.ts"),
+      'export const fail = () => {\n  throw new Error("no");\n};\n',
+    );
+    yield* fileSystem.writeFileString(
+      at("greet.ts"),
+      'import { fail } from "./_greet.ts";\n\nfail();\n',
+    );
+    const { files } = yield* Effect.flatMap(
+      WorkflowRuntime.WorkflowDefinitions,
+      (definitions) => definitions.read,
+    ).pipe(Effect.provide(runtime), Effect.scoped);
+    assert.deepStrictEqual(
+      files
+        .find((file) => file.name === "greet.ts")
+        ?.problems.map((problem) => [problem.file, problem.line]),
+      [["greet.ts", 3]],
+    );
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
+
+it.effect("a definition without a payload is reported and keeps the other files' workflows", () =>
+  Effect.gen(function* () {
+    const { fileSystem, at, runtime } = yield* setup();
+    yield* fileSystem.writeFileString(
+      at("nopayload.ts"),
+      'Orbicient.workflow("nopayload", { version: 1 }, () => Effect.succeed("hi"));\n',
+    );
+    yield* Effect.gen(function* () {
+      const workflows = yield* Workflows.Workflows;
+      const started = yield* workflows
+        .start("hold", {}, { idempotencyKey: "h" })
+        .pipe(Effect.mapError(String), Effect.exit);
+      assert.isTrue(Exit.isSuccess(started), String(started));
+      const { files } = yield* Effect.flatMap(
+        WorkflowRuntime.WorkflowDefinitions,
+        (definitions) => definitions.read,
+      );
+      assert.include(
+        files
+          .find((file) => file.name === "nopayload.ts")
+          ?.problems.map((problem) => problem.message)
+          .join("\n") ?? "",
+        "payload",
+      );
+    }).pipe(Effect.provide(runtime), Effect.scoped);
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
 

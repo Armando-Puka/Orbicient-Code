@@ -968,6 +968,7 @@ export const make = Effect.gen(function* () {
         `,
       );
     }),
+    // Progress is cached by watchers. Once a step write commits, its notification must go out.
     stepStarted: Effect.fn("WorkflowStore.stepStarted")(function* (runId, name, kind) {
       const at = yield* now;
       const rows = yield* sql<{ attempts: number | bigint }>`
@@ -977,8 +978,11 @@ export const make = Effect.gen(function* () {
         SET status = 'running', attempts = attempts + 1, detail = NULL, ended_at = NULL,
             started_at = excluded.started_at
         RETURNING attempts
-      `.pipe(Effect.orDie);
-      yield* PubSub.publish(changes, runId);
+      `.pipe(
+        Effect.orDie,
+        Effect.tap(() => PubSub.publish(changes, runId)),
+        Effect.uninterruptible,
+      );
       return Number(rows[0]?.attempts ?? 1);
     }),
     stepEnded: Effect.fn("WorkflowStore.stepEnded")(function* (runId, name, status, detail) {
@@ -1002,7 +1006,7 @@ export const make = Effect.gen(function* () {
               : Effect.void,
           ),
         ),
-      );
+      ).pipe(Effect.uninterruptible);
     }),
     waitOpened: Effect.fn("WorkflowStore.waitOpened")(function* (wait) {
       const at = yield* now;
@@ -1265,7 +1269,7 @@ export const make = Effect.gen(function* () {
             turn.turnId ?? null,
           ]),
         );
-        const closed = yield* sql
+        yield* sql
           .withTransaction(
             Effect.gen(function* () {
               const rows = yield* sql`
@@ -1296,8 +1300,11 @@ export const make = Effect.gen(function* () {
               return rows.length;
             }),
           )
-          .pipe(Effect.orDie);
-        if (closed > 0) yield* PubSub.publish(changes, runId);
+          .pipe(
+            Effect.orDie,
+            Effect.tap((closed) => (closed > 0 ? PubSub.publish(changes, runId) : Effect.void)),
+            Effect.uninterruptible,
+          );
       },
     ),
     cancelStopReady: Effect.fn("WorkflowStore.cancelStopReady")(function* (runId) {
@@ -1421,7 +1428,6 @@ export const make = Effect.gen(function* () {
     }),
     progress: Effect.fn("WorkflowStore.progress")(function* (runIds) {
       if (runIds.length === 0) return new Map<string, WorkflowRunProgress>();
-      // Bookkeeping steps (title, subject, tags, pool places) are not progress.
       const rows = yield* sql<{
         run_id: string;
         name: string;
@@ -1441,8 +1447,7 @@ export const make = Effect.gen(function* () {
             ) AS latest
           FROM workflow_steps
           WHERE run_id IN (SELECT value FROM json_each(${jsonText([...new Set(runIds)])}))
-            AND name NOT LIKE 'title/%' AND name NOT LIKE 'subject/%'
-            AND name NOT LIKE 'tags/%' AND name NOT LIKE '@pool:%'
+            AND kind != 'queue'
         ) WHERE latest = 1
       `.pipe(Effect.orDie);
       return new Map(
@@ -1524,26 +1529,26 @@ export const make = Effect.gen(function* () {
     }),
     mailNext: Effect.fn("WorkflowStore.mailNext")(function* (addresses, passed = new Set()) {
       const at = yield* now;
-      for (const address of addresses) {
-        const rows = yield* sql<{
-          signal_id: string;
-          value_json: string;
-          sender_json: string | null;
-        }>`
-          SELECT signal_id, value_json, sender_json FROM workflow_mail
-          WHERE address = ${mailAddress(address)} AND expires_at > ${at} ORDER BY rowid
-        `.pipe(Effect.orDie);
-        const mail = rows.find((row) => !passed.has(row.signal_id));
-        if (mail !== undefined) {
-          return {
-            signalId: mail.signal_id,
-            valueJson: mail.value_json,
-            address,
-            sender: mail.sender_json === null ? undefined : senderOf(mail.sender_json),
-          };
-        }
-      }
-      return undefined;
+      // One query, so a newer signal to one address does not go before an older one to another.
+      const rows = yield* sql<{
+        signal_id: string;
+        address: string;
+        value_json: string;
+        sender_json: string | null;
+      }>`
+        SELECT signal_id, address, value_json, sender_json FROM workflow_mail
+        WHERE ${sql.in("address", addresses.map(mailAddress))} AND expires_at > ${at}
+        ORDER BY rowid
+      `.pipe(Effect.orDie);
+      const mail = rows.find((row) => !passed.has(row.signal_id));
+      const address = addresses.find((each) => mailAddress(each) === mail?.address);
+      if (mail === undefined || address === undefined) return undefined;
+      return {
+        signalId: mail.signal_id,
+        valueJson: mail.value_json,
+        address,
+        sender: mail.sender_json === null ? undefined : senderOf(mail.sender_json),
+      };
     }),
     mailSender: Effect.fn("WorkflowStore.mailSender")(function* (signalId) {
       const rows = yield* sql<{ sender_json: string | null }>`

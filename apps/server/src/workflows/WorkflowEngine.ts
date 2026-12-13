@@ -31,6 +31,7 @@ import { DurableDeferred, WorkflowEngine } from "effect/workflow";
 import {
   DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT,
   type PullRequestListCursors,
+  type WorkflowRunProgress,
   type WorkflowRunsUpdate,
   workflowQuestionKey,
 } from "@orbicient/contracts";
@@ -911,7 +912,15 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
         if (DateTime.isLessThan(at, due)) continue;
       }
       if (!cancelling.has(row.run_id) && !link.inFlight.busy(row.run_id)) {
-        yield* endCancelled(row);
+        // Forked: a cleanup can wait minutes, and the sweep delivers every other run's timeouts.
+        yield* Effect.forkIn(
+          endCancelled(row).pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("Could not clean up a cancelled workflow run", cause),
+            ),
+          ),
+          scope,
+        );
       }
     }
     for (const row of yield* store.everyRun("running")) yield* reconcile(row);
@@ -979,26 +988,39 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
           ];
     },
   );
-  const snapshot = Effect.all({
-    workflows: Effect.succeed(summaries),
-    runs: Effect.flatMap(store.runs(undefined), (rows) =>
-      Effect.map(store.progress(rows.map((row) => row.run_id)), (progress) =>
-        rows.map((row) => {
-          const found = progress.get(row.run_id);
-          return found === undefined ? toRun(row) : { ...toRun(row), progress: found };
-        }),
-      ),
-    ),
-    questions,
-  });
   const watch: Workflows["Service"]["watch"] = Stream.unwrap(
     Effect.gen(function* () {
       // Subscribed before the first look, so a change in between is not missed.
       const changes = yield* PubSub.subscribe(store.changes);
+      const dirtyRuns = new Set<string>();
+      let progressByRun = new Map<string, WorkflowRunProgress | undefined>();
+      const snapshot = Effect.all({
+        workflows: Effect.succeed(summaries),
+        runs: Effect.gen(function* () {
+          for (const runId of dirtyRuns) progressByRun.delete(runId);
+          dirtyRuns.clear();
+          const rows = yield* store.runs(undefined);
+          const missing = rows
+            .filter((row) => !progressByRun.has(row.run_id))
+            .map((row) => row.run_id);
+          const fetched = missing.length > 0 ? yield* store.progress(missing) : undefined;
+          const next = new Map<string, WorkflowRunProgress | undefined>();
+          const runs = rows.map((row) => {
+            const progress = progressByRun.get(row.run_id) ?? fetched?.get(row.run_id);
+            next.set(row.run_id, progress);
+            return progress === undefined ? toRun(row) : { ...toRun(row), progress };
+          });
+          progressByRun = next;
+          return runs;
+        }),
+        questions,
+      });
       return Stream.concat(
         Stream.fromEffect(snapshot),
         // A run writes several rows per step; one list answers a burst of them.
         Stream.fromSubscription(changes).pipe(
+          // Debounce keeps one notification, so record every run before it drops the rest.
+          Stream.tap((runId) => Effect.sync(() => dirtyRuns.add(runId))),
           Stream.debounce(WATCH_SETTLE),
           Stream.mapEffect(() => snapshot),
         ),
