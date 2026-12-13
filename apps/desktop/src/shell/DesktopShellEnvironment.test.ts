@@ -1231,7 +1231,7 @@ describe("DesktopShellEnvironment", () => {
             return Effect.succeed(makeProcess(envOutput({ PATH: "C:\\mise\\shims;C:\\Windows" })));
           }
           pwshProbes += 1;
-          // Right after sign-in, both startup pwsh probes outlast the 5 s timeout.
+          // Right after sign-in, both startup pwsh probes outlast the cold-start budget.
           if (pwshProbes <= 2) return Effect.succeed(makeSlowProcess("", "1 hour"));
           return Effect.succeed(
             makeProcess(envOutput({ PATH: "C:\\mise\\installs\\node\\bin;C:\\Windows" })),
@@ -1240,6 +1240,9 @@ describe("DesktopShellEnvironment", () => {
         use: (service) =>
           Effect.gen(function* () {
             yield* service.installIntoProcess;
+            yield* TestClock.adjust("25 seconds");
+            assert.isTrue(yield* service.awaitDiscovery);
+            assert.isFalse(yield* service.awaitUserShellDiscovery);
             yield* TestClock.adjust("10 minutes");
             return true;
           }),
@@ -1308,10 +1311,8 @@ describe("DesktopShellEnvironment", () => {
   it.effect("gives up on a Windows shell that survives the kill", () =>
     Effect.gen(function* () {
       const commands: Array<string> = [];
-      // Both PowerShell probes spawn pwsh, time out, wait once longer for pwsh, then spawn
-      // powershell. Each probe's timeout is armed before its spawn runs, so waiting for the spawns
-      // keeps the clock in step.
-      const spawned = yield* Effect.forEach([0, 1, 2, 3, 4, 5], () => Deferred.make<void>());
+      // Wait for both concurrent probes to arm their timeouts before advancing the clock.
+      const spawned = yield* Effect.forEach([0, 1, 2, 3], () => Deferred.make<void>());
       const fiber = yield* runShellEnvironment({
         env: { PATH: "C:\\Windows", APPDATA: "C:\\Roaming" },
         platform: "win32",
@@ -1328,13 +1329,11 @@ describe("DesktopShellEnvironment", () => {
       }).pipe(Effect.forkChild({ startImmediately: true }));
 
       yield* Effect.forEach(spawned.slice(0, 2), Deferred.await);
-      yield* TestClock.adjust("5 seconds");
-      yield* Effect.forEach(spawned.slice(2, 4), Deferred.await);
       yield* TestClock.adjust("20 seconds");
-      yield* Effect.forEach(spawned.slice(4), Deferred.await);
+      yield* Effect.forEach(spawned.slice(2), Deferred.await);
       yield* TestClock.adjust("5 seconds");
       yield* Fiber.join(fiber);
-      assert.deepEqual([...new Set(commands)], ["pwsh.exe", "powershell.exe"]);
+      assert.deepEqual(commands, ["pwsh.exe", "pwsh.exe", "powershell.exe", "powershell.exe"]);
     }),
   );
 
