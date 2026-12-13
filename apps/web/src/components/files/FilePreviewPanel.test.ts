@@ -1660,6 +1660,7 @@ Third}`;
       '<?test <!-- ?><!DOCTYPE html [<!ENTITY e "boom">]><html><body><!-- x --></body></html>',
       "<html><body>" + "<!--".repeat(80_000) + "</body></html>",
       "<html><body>" + "<![CDATA[".repeat(80_000) + "</body></html>",
+      '<html><body><p prototype="x">x</p></body></html>',
     ]) {
       archive.file("content.xml", source);
       await expect(openDocument(archive, kind)).rejects.toMatchObject({ code: "xml-invalid" });
@@ -1711,7 +1712,41 @@ Third}`;
     );
   });
 
+  it("renders ODT and ODP JPEGs with metadata larger than 256 KiB", async () => {
+    const metadata = Buffer.alloc(65_537);
+    metadata.set([0xff, 0xe2, 0xff, 0xff]);
+    const jpeg = Buffer.concat([
+      Buffer.from([0xff, 0xd8]),
+      ...Array.from({ length: 5 }, () => metadata),
+      Buffer.from([0xff, 0xc0, 0, 11, 8, 0, 35, 0, 33]),
+    ]);
+    for (const [kind, body] of [
+      [
+        "odt",
+        '<office:text><text:p><draw:frame><draw:image l:href="photo.jpg"/><s:title>Photo</s:title></draw:frame></text:p></office:text>',
+      ],
+      [
+        "odp",
+        '<office:presentation><draw:page><draw:frame><draw:image l:href="photo.jpg"/><s:title>Photo</s:title></draw:frame></draw:page></office:presentation>',
+      ],
+    ] as const) {
+      const archive = new JSZip()
+        .file(
+          "content.xml",
+          '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:l="http://www.w3.org/1999/xlink" xmlns:s="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0">' +
+            `<office:body>${body}</office:body></office:document-content>`,
+        )
+        .file("photo.jpg", jpeg);
+      const result = await openDocument(archive, kind);
+      if (result.type !== "document") throw new Error("Expected document");
+      expect(result.pages[0]!.html).toMatch(
+        /<img src="data:image\/jpeg;base64,[^"]+" alt="Photo">/,
+      );
+    }
+  });
+
   it("reads EPUB chapters in spine order and removes active and remote content", async () => {
+    const reversedList = '<ol reversed="reversed"><li>First</li><li>Second</li><li>Third</li></ol>';
     const metadata = Buffer.alloc(65_537);
     metadata.set([0xff, 0xe2, 0xff, 0xff]);
     const jpeg = Buffer.concat([
@@ -1731,7 +1766,7 @@ Third}`;
       )
       .file(
         "Book/one.xhtml",
-        `<html><head><title>${"a".repeat(119)}🚀</title></head><body><h1>First chapter</h1><img src="cover.png" alt="Cover"/><img src="logo.jpg" alt="Logo"/><img src="https://example.com/tracker.png"/><script>alert(1)</script><style>@import "https://example.com/style.css";</style></body></html>`,
+        `<html><head><title>${"a".repeat(119)}🚀</title></head><body><h1>First chapter</h1>${reversedList}<img src="cover.png" alt="Cover"/><img src="logo.jpg" alt="Logo"/><img src="https://example.com/tracker.png"/><script>alert(1)</script><style>@import "https://example.com/style.css";</style></body></html>`,
       )
       .file(
         "Book/two&&&.xhtml",
@@ -1758,6 +1793,7 @@ Third}`;
       "<pre>&lt;!DOCTYPE html&gt;&lt;!ENTITY author &quot;Ada&quot;&gt;</pre>",
     );
     expect(first.html).toContain('alt="&lt; © ≂̸"');
+    expect(second.html).toContain(reversedList);
     expect(second.html).toContain(`src="${second.assets[0]}"`);
     expect(second.html).toContain(`alt="Logo" src="${second.assets[1]}"`);
     const image = await fetch(second.assets[0]!);
