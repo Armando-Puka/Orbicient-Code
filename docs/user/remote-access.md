@@ -9,6 +9,14 @@ Drive Orbicient Code from your phone, a browser, or another desktop app while yo
 - **Custom certificates on Android**: Install the CA certificate in Android security settings.
 - **Session lifetime**: Paired devices stay signed in while active; sessions unused for 30 days must re-pair.
 
+### Use Safari on iPhone
+
+For access from just your iPhone, restrict your private network to the phone and the Mac's Orbicient HTTPS service before pairing. Enabling LAN access alone can let other devices on that network reach the sign-in page. Keep public port forwarding off.
+
+Open the one-time HTTPS pairing link in Safari. Tap **Share → Add to Home Screen**, turn on **Open as Web App**, then tap **Add**. If the Home Screen app asks you to pair again, create a fresh pairing link on the Mac.
+
+Treat the paired phone like a key to your Mac. Anyone using an unlocked session can act with its permissions. To disconnect it, revoke its sessions in **Settings → Sharing & access** on the Mac, including any separate Safari session.
+
 ### Reach one machine several ways
 
 A host can have multiple routes (LAN, Tailscale, VPN, public URL, SSH). Orbicient Code automatically learns LAN and Tailscale routes when network access is enabled, connects over the fastest working route, and switches back to higher-priority routes when you return home. On Android, connections follow the saved order. For example, placing LAN above Tailscale gives your home network time to respond before the app tries the tailnet. Reorder or add routes in **Settings → Environments** (**Add route**).
