@@ -84,7 +84,7 @@ Mobile keeps local copies of draft attachments so you can preview them and queue
 
 On web and desktop, select text and choose **Read**. In assistant replies, **Read** appears beside **Cite**. To hear a whole reply, choose **Read reply** on the right of its **Worked for** row. In narrow chats, look for the speaker icon. The waveform menu in the top right can also read the last reply loaded in the current chat.
 
-Use the waveform menu to change the voice or speed. **Focus** dims the text around the current sentence. **Follow along** scrolls the sentence into view. The player lets you pause, move between sentences, or stop.
+Use the player above the message box to pause, change speed, or stop. Turn on **Focus** to dim the text around the current sentence. In the waveform menu, you can change voices, skip to the previous or next sentence, and turn on **Follow along** to scroll the sentence into view. Outside a chat, the player floats in the top right.
 
 On Mac, the desktop app uses Along’s installed Kokoro voices and word timings. If timings are missing, word highlighting is approximate. Browsers use only local voices and highlight individual words when the voice reports them. Speech runs on the device displaying the chat, even when the server is remote.
 

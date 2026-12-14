@@ -13,7 +13,10 @@ const preferences = Schema.Struct({
 const defaults = { voice: "af_heart", rate: 1, focus: false, follow: true };
 type Preferences = typeof preferences.Type;
 type Source = NonNullable<ReturnType<typeof alongSource>>;
+export type AlongTrack = { player: HTMLAudioElement; samples: Int16Array; sampleRate: number };
 type Playback = {
+  root: HTMLElement;
+  track?: AlongTrack;
   sentence: number;
   count: number;
   paused: boolean;
@@ -130,6 +133,28 @@ function wordOffsets(text: string, words: AlongAudio["words"], duration: number)
   }));
 }
 
+// Along writes mono 16-bit PCM WAV. Other formats still play without a meter.
+function waveformTrack(player: HTMLAudioElement, bytes: Uint8Array): AlongTrack | undefined {
+  if (bytes.byteLength < 44 || bytes.byteOffset % 2) return;
+  const header = new DataView(bytes.buffer, bytes.byteOffset, 44);
+  if (
+    header.getUint32(36) !== 0x64617461 ||
+    header.getUint16(20, true) !== 1 ||
+    header.getUint16(22, true) !== 1 ||
+    header.getUint16(34, true) !== 16
+  )
+    return;
+  return {
+    player,
+    samples: new Int16Array(
+      bytes.buffer,
+      bytes.byteOffset + 44,
+      Math.floor((bytes.byteLength - 44) / 2),
+    ),
+    sampleRate: header.getUint32(24, true),
+  };
+}
+
 function createReader(source: Source) {
   const { sentences, pieces } = split(source.text);
   let index = 0;
@@ -170,6 +195,7 @@ function createReader(source: Source) {
     index = next;
     const text = source.text.slice(piece.start, piece.end);
     const playback = {
+      root: source.root,
       sentence: piece.sentence,
       count: sentences.length,
       paused,
@@ -181,8 +207,9 @@ function createReader(source: Source) {
       stopAlong();
       publish({ ...playback, status: "failed" });
     };
-    const ready = () => {
-      if (id === generation && state.playback) publish({ ...state.playback, status: "playing" });
+    const ready = (track?: AlongTrack) => {
+      if (id === generation && state.playback)
+        publish({ ...state.playback, status: "playing", ...(track && { track }) });
     };
     const finish = () => {
       if (id === generation) start(index + 1, false, preload);
@@ -289,7 +316,7 @@ function createReader(source: Source) {
             });
         };
         adjustRate();
-        ready();
+        ready(waveformTrack(player, audio.audio));
         toggle();
         const following = pieces[index + 1];
         if (following) preload = render(source.text.slice(following.start, following.end));

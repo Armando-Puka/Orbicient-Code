@@ -3,7 +3,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../test/render";
 import { configureAlong, readAlong, stopAlong } from "~/lib/along";
-import { AlongControl, AlongHost } from "./Along";
+import { AlongControl, AlongHost, registerAlongDock } from "./Along";
 
 function setup() {
   return {
@@ -50,9 +50,12 @@ it("reads a selection across formatting, follows timed words and clears focus wh
     <>
       <AlongHost />
       <AlongControl threadRef={null} />
-      <p>
-        Before <strong>formatted</strong> text. Another sentence. After
-      </p>
+      <div data-chat-column>
+        <p>
+          Before <strong>formatted</strong> text. Another sentence. After
+        </p>
+        <div ref={registerAlongDock} data-testid="composer" />
+      </div>
     </>,
     { router: false },
   );
@@ -67,18 +70,29 @@ it("reads a selection across formatting, follows timed words and clears focus wh
   expect(along).toHaveBeenNthCalledWith(2, { voice: "af_heart", text: "Another sentence." });
   expect(highlighted("sentence")).toEqual(["formatted text."]);
   expect(highlighted("word")).toEqual(["formatted"]);
-  await userEvent.click(button("Along"));
-  await userEvent.click(page.getByRole("switch", { name: "Focus" }));
+  const composer = screen.getByTestId("composer");
+  await expect.element(composer.getByRole("button", { name: "Pause" })).toBeVisible();
+  await userEvent.click(button("Focus"));
+  await expect.element(button("Focus")).toHaveAttribute("aria-pressed", "true");
   expect(highlighted("focus")).toEqual(["Before ", " Another sentence. After"]);
-  await userEvent.keyboard("{Escape}");
   await userEvent.click(button("Pause"));
+  await expect.element(composer.getByText("Paused")).toBeVisible();
+  await userEvent.click(composer.getByRole("combobox", { name: "Speed" }));
+  await userEvent.click(page.getByRole("option", { name: "1.25×" }));
+  await expect.element(composer.getByText("1.25×")).toBeVisible();
+  await expect.element(button("Resume")).toBeVisible();
+  expect(along).toHaveBeenCalledTimes(2);
+  await userEvent.click(button("Along"));
+  await expect.element(page.getByRole("switch", { name: "Focus" })).toBeChecked();
   await userEvent.click(button("Next sentence"));
+  await userEvent.keyboard("{Escape}");
   expect(highlighted("sentence")).toEqual(["Another sentence."]);
   await userEvent.click(button("Resume"));
   await userEvent.click(button("Stop"));
   expect(highlighted("word")).toEqual([]);
   expect(highlighted("sentence")).toEqual([]);
   expect(highlighted("focus")).toEqual([]);
+  await expect.element(composer.getByRole("group", { name: "Along" })).not.toBeInTheDocument();
   expect(strong.textContent).toBe("formatted");
 });
 

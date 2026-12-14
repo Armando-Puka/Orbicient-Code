@@ -2,6 +2,7 @@ import { ALONG_VOICES, type ScopedThreadRef } from "@orbicient/contracts";
 import { useGT } from "gt-react";
 import {
   AudioLinesIcon,
+  FocusIcon,
   PauseIcon,
   PlayIcon,
   SkipBackIcon,
@@ -10,9 +11,10 @@ import {
   Volume2Icon,
   XIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
+  type AlongTrack,
   configureAlong,
   localVoices,
   readAlong,
@@ -31,8 +33,14 @@ import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Select, SelectTrigger, SelectItem, SelectPopup, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
+import { ComposerBanner } from "./ComposerBanner";
+import { VoiceWaveform } from "./VoiceInputPill";
 
 const READER_NAME = "Along";
+const rates = [0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => ({
+  value: String(rate),
+  label: rate + "×",
+}));
 
 function Choice({
   label,
@@ -107,10 +115,7 @@ function AlongSettings({ reply, onRead }: { reply: HTMLElement | null; onRead: (
         <Choice
           label={gt`Speed`}
           value={String(settings.rate)}
-          items={[0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => ({
-            value: String(rate),
-            label: rate + "×",
-          }))}
+          items={rates}
           onChange={(value) => configureAlong({ rate: Number(value) })}
         />
       </div>
@@ -132,6 +137,7 @@ function AlongSettings({ reply, onRead }: { reply: HTMLElement | null; onRead: (
           />
         </label>
       </div>
+      <SentenceControls />
       {reply && voice ? (
         <Button
           size="sm"
@@ -190,61 +196,178 @@ export function AlongControl({ threadRef }: { threadRef: ScopedThreadRef | null 
   );
 }
 
-function AlongPlayer() {
+const docks = new Map<Element, HTMLElement>();
+const dockListeners = new Set<() => void>();
+export function registerAlongDock(element: HTMLDivElement | null) {
+  const column = element?.closest("[data-chat-column]");
+  if (!element || !column) return;
+  docks.set(column, element);
+  for (const listener of dockListeners) listener();
+  return () => {
+    if (docks.get(column) !== element) return;
+    docks.delete(column);
+    for (const listener of dockListeners) listener();
+  };
+}
+
+function subscribeDock(listener: () => void) {
+  dockListeners.add(listener);
+  return () => {
+    dockListeners.delete(listener);
+  };
+}
+
+function AlongWaveform({ track }: { track: AlongTrack }) {
+  const [level, setLevel] = useState(0);
+  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Sample the local audio clock without re-rendering the player or composer.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const at = Math.floor(track.player.currentTime * track.sampleRate);
+      const end = Math.min(at + 1024, track.samples.length);
+      let energy = 0;
+      for (let i = at; i < end; i++) energy += (track.samples[i] ?? 0) ** 2;
+      setLevel(Math.min(1, Math.sqrt(energy / 1024) / 4800));
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [track]);
+  return <VoiceWaveform level={level} />;
+}
+
+function SentenceControls() {
   const gt = useGT();
   const { playback } = useAlong();
-  if (!playback) return null;
-  const failed = playback.status === "failed";
-  const pause = playback.paused ? gt`Resume` : gt`Pause`;
+  if (!playback || playback.status === "failed") return null;
   return (
-    <div
-      className="surface-glass fixed top-12 right-3 z-50 flex max-w-[calc(100vw-1.5rem)] items-center gap-1 rounded-full border border-border/60 p-1 pl-3 shadow-md"
-      role="group"
-      aria-label={READER_NAME}
-    >
-      <AudioLinesIcon className="mr-1 size-4 shrink-0 text-warning-foreground" />
-      {failed ? (
-        <span role="alert" className="text-xs">{gt`Could not play the local voice`}</span>
-      ) : (
-        <>
-          <Button
-            variant="ghost"
-            size="icon-xs-pill"
-            aria-label={gt`Previous sentence`}
-            title={gt`Previous sentence`}
-            disabled={!playback.sentence}
-            onClick={() => skipAlong(-1)}
-          >
-            <SkipBackIcon />
-          </Button>
-          <Button size="icon-sm-pill" aria-label={pause} title={pause} onClick={toggleAlong}>
-            {playback.paused ? <PlayIcon /> : <PauseIcon />}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-xs-pill"
-            aria-label={gt`Next sentence`}
-            title={gt`Next sentence`}
-            disabled={playback.sentence + 1 >= playback.count}
-            onClick={() => skipAlong(1)}
-          >
-            <SkipForwardIcon />
-          </Button>
-          <span className="px-1 text-xs text-muted-foreground tabular-nums">
-            {playback.status === "loading" ? "…" : playback.sentence + 1 + " / " + playback.count}
-          </span>
-        </>
-      )}
+    <div className="flex items-center justify-center gap-1">
       <Button
         variant="ghost"
         size="icon-xs-pill"
-        aria-label={failed ? gt`Close` : gt`Stop`}
-        title={failed ? gt`Close` : gt`Stop`}
-        onClick={stopAlong}
+        aria-label={gt`Previous sentence`}
+        title={gt`Previous sentence`}
+        disabled={!playback.sentence}
+        onClick={() => skipAlong(-1)}
       >
-        {failed ? <XIcon /> : <SquareIcon />}
+        <SkipBackIcon />
+      </Button>
+      <span className="px-1 text-xs text-muted-foreground tabular-nums">
+        {playback.status === "loading" ? "…" : playback.sentence + 1 + " / " + playback.count}
+      </span>
+      <Button
+        variant="ghost"
+        size="icon-xs-pill"
+        aria-label={gt`Next sentence`}
+        title={gt`Next sentence`}
+        disabled={playback.sentence + 1 >= playback.count}
+        onClick={() => skipAlong(1)}
+      >
+        <SkipForwardIcon />
       </Button>
     </div>
+  );
+}
+
+function AlongPlayer() {
+  const gt = useGT();
+  const { playback, settings } = useAlong();
+  const dock = useSyncExternalStore(subscribeDock, () => {
+    const column = playback?.root.closest("[data-chat-column]");
+    return column && docks.get(column);
+  });
+  if (!playback) return null;
+  const failed = playback.status === "failed";
+  const pause = playback.paused ? gt`Resume` : gt`Pause`;
+  const player = (
+    <ComposerBanner.Root role="group" aria-label={READER_NAME} detached={!dock}>
+      <ComposerBanner.Row>
+        <ComposerBanner.Content className="gap-1.5">
+          {!failed ? (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={pause}
+              title={pause}
+              onClick={toggleAlong}
+            >
+              {playback.paused ? (
+                <PlayIcon className="fill-current" />
+              ) : (
+                <PauseIcon className="fill-current" />
+              )}
+            </Button>
+          ) : null}
+          {failed ? (
+            <span role="alert">{gt`Could not play the local voice`}</span>
+          ) : (
+            <span className="truncate font-medium">
+              {playback.paused
+                ? gt`Paused`
+                : playback.status === "loading"
+                  ? gt`Loading…`
+                  : gt`Reading aloud`}
+            </span>
+          )}
+        </ComposerBanner.Content>
+        <ComposerBanner.Actions className="flex-nowrap">
+          {!failed ? (
+            <>
+              {!dock ? <SentenceControls /> : null}
+              <div className="hidden w-12 @min-[320px]:flex">
+                {playback.track && !playback.paused ? (
+                  <AlongWaveform track={playback.track} />
+                ) : (
+                  <VoiceWaveform level={0} />
+                )}
+              </div>
+              <div className="flex w-18 justify-end">
+                <Select
+                  items={rates}
+                  value={String(settings.rate)}
+                  onValueChange={(value) => {
+                    if (value) configureAlong({ rate: Number(value) });
+                  }}
+                >
+                  <SelectTrigger size="compact" variant="ghost" aria-label={gt`Speed`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {rates.map((rate) => (
+                      <SelectItem key={rate.value} value={rate.value}>
+                        {rate.label}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={gt`Focus`}
+                title={gt`Focus`}
+                aria-pressed={settings.focus}
+                data-pressed={settings.focus || undefined}
+                onClick={() => configureAlong({ focus: !settings.focus })}
+              >
+                <FocusIcon />
+              </Button>
+            </>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={failed ? gt`Close` : gt`Stop`}
+            title={failed ? gt`Close` : gt`Stop`}
+            onClick={stopAlong}
+          >
+            {failed ? <XIcon /> : <SquareIcon className="fill-current" />}
+          </Button>
+        </ComposerBanner.Actions>
+      </ComposerBanner.Row>
+    </ComposerBanner.Root>
+  );
+  return dock ? (
+    createPortal(<ComposerBanner.Attachment>{player}</ComposerBanner.Attachment>, dock)
+  ) : (
+    <div className="fixed top-12 right-3 z-50 w-100 max-w-[calc(100vw-1.5rem)]">{player}</div>
   );
 }
 
