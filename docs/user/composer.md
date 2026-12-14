@@ -82,7 +82,7 @@ Mobile keeps local copies of draft attachments so you can preview them and queue
 
 ## Listen with Along
 
-On web and desktop, select text and choose **Read**. In assistant replies, **Read** appears beside **Cite**. To hear a whole reply, open the waveform in the top right and choose **Read reply**. This reads the last reply loaded in the current chat.
+On web and desktop, select text and choose **Read**. In assistant replies, **Read** appears beside **Cite**. To hear a whole reply, choose **Read reply** on the right of its **Worked for** row. In narrow chats, look for the speaker icon. The waveform menu in the top right can also read the last reply loaded in the current chat.
 
 Use the waveform menu to change the voice or speed. **Focus** dims the text around the current sentence. **Follow along** scrolls the sentence into view. The player lets you pause, move between sentences, or stop.
 

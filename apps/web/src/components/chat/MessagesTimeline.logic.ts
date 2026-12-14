@@ -624,6 +624,7 @@ type MessagesTimelineRowContent =
     }
   | {
       kind: "turn-fold";
+      replyId?: MessageId;
       deferredWorkItemIds?: ReadonlyArray<string>;
       id: string;
       createdAt: string;
@@ -2091,17 +2092,29 @@ export function deriveMessagesTimelineRows(
     const turnFold = foldsByAnchorEntryId.get(timelineEntry.id);
     if (turnFold) {
       const expanded = input.expandedRunIds?.has(turnFold.runId) ?? false;
-      const deferredWorkItemIds = [...turnFold.entryIds].flatMap((entryId) => {
+      let replyId: MessageId | undefined;
+      const deferredWorkItemIds: string[] = [];
+      for (const entryId of turnFold.entryIds) {
         const entry = timelineEntryById.get(entryId);
-        return entry?.kind === "work" &&
+        if (
+          entry?.kind === "message" &&
+          terminalAssistantMessageIds.has(entry.message.id) &&
+          /\S/.test(entry.message.text)
+        ) {
+          replyId = entry.message.id;
+        }
+        if (
+          entry?.kind === "work" &&
           entry.entry.projectedItem?.item.deferredWork &&
           !supersededWorkItemIds.has(String(entry.entry.projectedItem.sourceItemId))
-          ? [String(entry.entry.projectedItem.sourceItemId)]
-          : [];
-      });
+        ) {
+          deferredWorkItemIds.push(String(entry.entry.projectedItem.sourceItemId));
+        }
+      }
       nextRows.push({
         kind: "turn-fold",
         id: `turn-fold:${turnFold.runId}`,
+        ...(replyId ? { replyId } : {}),
         ...(deferredWorkItemIds.length > 0 ? { deferredWorkItemIds } : {}),
         createdAt: turnFold.createdAt,
         historyEndOrdinal: expanded
@@ -2988,6 +3001,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
     case "attempt-fold":
     case "turn-fold": {
       const bf = b as typeof a;
+      if (a.kind === "turn-fold" && bf.kind === "turn-fold" && a.replyId !== bf.replyId)
+        return false;
       const anchors = a.deferredWorkItemIds ?? [];
       const nextAnchors = bf.deferredWorkItemIds ?? [];
       return (

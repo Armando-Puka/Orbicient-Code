@@ -41,6 +41,7 @@ import { serverEnvironment } from "../../state/server";
 import { environmentThreadDetails, environmentThreadShells } from "../../state/threads";
 import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
 import { MessagesTimeline } from "./MessagesTimeline";
+import { stopAlong } from "~/lib/along";
 import { V2LifecycleRow } from "./V2LifecycleRow";
 import { createWorkspaceFocusController, workspaceAreaProps } from "../../lib/workspaceFocus";
 import { resolveTimelineIsAtEnd } from "./MessagesTimeline.logic";
@@ -550,6 +551,40 @@ describe("MessagesTimeline work rows", () => {
       expect(frame.clientHeight).toBe(1437);
       expect(frame.getBoundingClientRect().top).toBeCloseTo(top, 0);
     });
+  });
+
+  it("reads the matching reply from the right edge without toggling the work details", async () => {
+    const runId = RunId.make("first-run");
+    const second = RunId.make("second-run");
+    await using screen = await renderTimeline([
+      message("First question"),
+      message("Progress only", { role: "assistant", runId }, "progress"),
+      work("check", { runId, label: "Ran check", tone: "tool" }),
+      message("First **answer**.", { role: "assistant", runId }, "first-answer"),
+      message("Second question", {}, "second-question"),
+      work("search", { runId: second, label: "Searched", tone: "tool" }),
+      message("Later answer.", { role: "assistant", runId: second }, "second-answer"),
+    ]);
+    const read = screen.getByRole("button", { name: "Read reply" }).first();
+    const heading = screen.getByRole("button", { name: /^Worked for/ }).first();
+    await expect.element(read).toHaveStyle({ pointerEvents: "auto" });
+    const rect = read.element().getBoundingClientRect();
+    const row = heading.element().parentElement!.getBoundingClientRect();
+    expect(Math.abs(rect.right - row.right)).toBeLessThan(2);
+    expect(Math.abs(rect.top + rect.height / 2 - row.top - row.height / 2)).toBeLessThan(2);
+    const along = vi.fn(async () => null);
+    using _bridge = stubGlobal("desktopBridge", { ...window.desktopBridge, along });
+    onTestFinished(stopAlong);
+    await userEvent.click(read);
+    expect(along).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ text: "First answer." }),
+    );
+    await expect.element(heading).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(heading);
+    await expect.element(heading).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(read);
+    expect(along).toHaveBeenLastCalledWith(expect.objectContaining({ text: "First answer." }));
+    expect(along).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the worked-for heading in place when expanded at the bottom", async () => {

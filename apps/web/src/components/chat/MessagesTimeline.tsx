@@ -70,7 +70,10 @@ import {
   Minimize2Icon,
   ChevronDownIcon,
   ChevronRightIcon,
+  Volume2Icon,
 } from "lucide-react";
+import { Button } from "../ui/button";
+import { readAlong } from "~/lib/along";
 import { Skeleton } from "../ui/skeleton";
 import { ExpandedImagePreview } from "./ExpandedImagePreview";
 import {
@@ -1886,15 +1889,36 @@ function WorkHistorySkeleton() {
   );
 }
 
+async function readTurnReply(list: LegendListRef | null, replyId: MessageId) {
+  const viewport = list?.getScrollableNode();
+  if (!list || !viewport) return;
+  const findReply = () =>
+    viewport.querySelector<HTMLElement>(
+      `[data-assistant-citation-source="${CSS.escape(replyId)}"]`,
+    );
+  let reply = findReply();
+  if (!reply) {
+    // Expanded work can put the answer outside the virtualized window.
+    const rows = list.getState().data as ReadonlyArray<MessagesTimelineRow>;
+    const index = rows.findIndex((row) => row.kind === "message" && row.message.id === replyId);
+    if (index < 0) return;
+    await list.scrollToIndex({ index, animated: false, viewPosition: 0 });
+    reply = findReply();
+  }
+  if (reply?.isConnected) readAlong(reply);
+}
+
 function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-fold" }> }) {
   const ctx = use(TimelineRowCtx);
+  const gt = useGT();
+  const { replyId } = row;
   const { loading, error, toggle } = useDeferredWorkLoading(row, () =>
     ctx.onToggleTurnFold(row.runId),
   );
 
   return (
     <div className="group/timeline-row border-b border-border/60 pb-2 pe-0.5 pt-1">
-      <div className="relative flex items-center gap-1">
+      <div className="@container relative flex items-center gap-1">
         <button
           type="button"
           aria-expanded={row.expanded}
@@ -1913,11 +1937,22 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
             <ChevronRightIcon className="size-3.5" />
           )}
         </button>
-        <TimelineRowTimestamp
-          createdAt={row.createdAt}
-          timestampFormat={ctx.timestampFormat}
-          className="ms-auto"
-        />
+        <div className="ms-auto flex shrink-0 items-center gap-1">
+          <TimelineRowTimestamp createdAt={row.createdAt} timestampFormat={ctx.timestampFormat} />
+          {replyId ? (
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="xs"
+              aria-label={gt`Read reply`}
+              title={gt`Read reply`}
+              onClick={() => void readTurnReply(ctx.listRef.current, replyId)}
+            >
+              <Volume2Icon aria-hidden="true" />
+              <span className="hidden @min-[24rem]:inline">{gt`Read reply`}</span>
+            </Button>
+          ) : null}
+        </div>
       </div>
       {loading ? <WorkHistorySkeleton /> : null}
     </div>
