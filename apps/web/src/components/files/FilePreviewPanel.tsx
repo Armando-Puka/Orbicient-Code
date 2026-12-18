@@ -1,3 +1,4 @@
+import { useRightPanelStore } from "../../rightPanelStore";
 import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
 import { DownloadIcon, CopyIcon, CheckIcon, Code2Icon, EyeIcon, Table2Icon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
@@ -1727,6 +1728,12 @@ function FilePreviewPanelContent({
                     ? { path: relativePath, requestId: revealRequestId }
                     : null,
                 );
+                // The local flag resets on remount; settle the stored reveal so the choice sticks.
+                if (pressed && requestedPath !== null && attachment === undefined) {
+                  useRightPanelStore
+                    .getState()
+                    .settleFileReveal(threadRef, requestedPath, revealRequestId);
+                }
               }}
             >
               {rendered ? (

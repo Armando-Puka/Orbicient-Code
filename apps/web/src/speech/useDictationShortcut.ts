@@ -140,6 +140,7 @@ export function useDictationShortcut(input: ShortcutInput) {
         return;
       if (
         event.key === "Escape" &&
+        !(event.target instanceof Element && event.target.closest('[role="search"]')) &&
         (pressed.current !== null ||
           (speech.state.phase !== "idle" && speech.state.phase !== "error")) &&
         !inOtherShortcutTarget(id.current, event)

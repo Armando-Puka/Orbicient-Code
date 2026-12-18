@@ -4,6 +4,7 @@ import {
   findSearchTokenRanges,
   foldSearchQuery,
   pickedQuery,
+  projectSearchPathTerm,
   rankMessageMatches,
   rankSearchGroups,
   rankSearchItems,
@@ -1204,4 +1205,13 @@ describe("scoreMessageMatch", () => {
       offset: 4,
     });
   });
+});
+
+it("matches project paths without suggesting a machine's home directory or username", () => {
+  expect(projectSearchPathTerm("/Users/dev/code/app")).toBe("code/app");
+  expect(projectSearchPathTerm("/home/dev")).toBe("");
+  expect(projectSearchPathTerm("/var/home/dev/app")).toBe("app");
+  expect(projectSearchPathTerm("/mnt/c/Users/dev/app")).toBe("app");
+  expect(projectSearchPathTerm("C:\\Users\\dev\\code\\app\\")).toBe("code/app");
+  expect(projectSearchPathTerm("/work/acme/clients/api")).toBe("work/acme/clients/api");
 });

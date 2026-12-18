@@ -56,6 +56,8 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web/deskto
 | **Snooze**  | Defer until later    | Hides until wake time (thread keeps working in the background). Wakes early on approvals, questions, errors, or new messages.                  |
 | **Archive** | Out of the way       | Leaves sidebar and search; lives in **Settings → Archive**. Refuses new messages (including from agents and scheduled tasks) until unarchived. |
 
+On web and desktop, open **Settings → Archive** to find an archived thread by title, project, or workspace path. Unarchive it there to resume the conversation.
+
 > Tip: If a scheduled task targets a thread, settle it instead of archiving—archiving causes scheduled runs to fail.
 
 ### Settlement rules and hooks
@@ -79,7 +81,7 @@ The server automatically links open PRs matching an unsettled thread's branch. O
 ## Find and reference work
 
 - **Command palette** (`Cmd/Ctrl+K`): Searches threads across connected environments by title, branch, PR, project, and message contents (use `"exact phrase"` for exact matches). On mobile, use the thread list search (or `Cmd+K` on iPad with a keyboard).
-- **Copy reference**: Copies the linked PR URL if one exists, otherwise a thread link that pastes into any composer as a thread chip. Use **Copy → Thread** (or **Copy thread** on mobile) to force a thread link, or **Thread ID** for scripts and the `orbicient` CLI.
+- **Copy reference** copies the linked PR URL when one exists. For a thread link, choose **Copy link** from the thread menu or **Copy thread** on mobile. Paste the link into a composer to insert a thread chip. Use **Copy other → Thread ID** for scripts and the `orbicient` CLI.
 
 ## Usage limits, subagents, and thread details
 
@@ -91,6 +93,8 @@ The server automatically links open PRs matching an unsettled thread's branch. O
 ## Open a thread beside the one you are in
 
 On web and desktop, subagents, side chats, and [threads on linked machines](./remote-access.md#read-a-linked-machines-threads) open as a tab in the right panel by default so your main thread stays visible.
+
+To keep the panel the same size as you switch threads, turn on **Settings → Appearance → Shared panel width**. Turn it off to return to each thread's saved width.
 
 ![The right panel, highlighted, open beside a thread. Its + button opens a new tab: Browser, Terminal, Files, Diff, Pull request, Linked items, Device, or Side chat](./images/right-panel.webp)
 

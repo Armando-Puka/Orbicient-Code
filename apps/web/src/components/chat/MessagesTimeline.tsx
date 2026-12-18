@@ -51,6 +51,7 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  type Ref,
   type ReactNode,
   type SyntheticEvent,
 } from "react";
@@ -356,6 +357,12 @@ interface MessagesTimelineProps {
   findQuery?: string;
   activeFindMatch?: ThreadFindMatch | null;
   findNavigationId?: number;
+  turnNavigationRef?: Ref<TimelineTurnNavigation>;
+}
+
+export interface TimelineTurnNavigation {
+  /** Returns false at the boundary so the shortcut can fall through. */
+  step(direction: "previous" | "next"): boolean;
 }
 
 export function MessagesTimeline(props: MessagesTimelineProps) {
@@ -405,6 +412,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   findQuery = "",
   activeFindMatch = null,
   findNavigationId = 0,
+  turnNavigationRef,
   latestRun,
   usageLimitRunId = null,
   announcedRun = null,
@@ -1491,6 +1499,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
               ListFooterComponent={timelineListFooter}
             />
             <TimelineMinimap
+              ref={turnNavigationRef}
               items={minimapItems}
               hasPersistentGutter={minimapHasPersistentGutter}
               hitStrip={minimapHitStrip}

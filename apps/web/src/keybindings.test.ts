@@ -16,6 +16,7 @@ import {
   formatShortcutLabel,
   isRichTextBoldShortcut,
   isSidebarToggleShortcut,
+  isTerminalFindShortcut,
   isTerminalNewShortcut,
   isTerminalSplitShortcut,
   resolveChatShortcutCommand,
@@ -627,6 +628,19 @@ describe("resolveChatShortcutCommand", () => {
 });
 
 describe("resolveShortcutCommand", () => {
+  it("keeps the two effort shortcuts distinct on French AZERTY and Dvorak", () => {
+    const resolve = (code: string, key: string) =>
+      resolveShortcutCommand(
+        event({ code, key, ctrlKey: true, shiftKey: true }),
+        DEFAULT_RESOLVED_KEYBINDINGS,
+        { platform: "MacIntel", context: { composerFocus: true, editableFocus: true } },
+      );
+    assert.equal(resolve("Comma", "."), "composer.decreaseEffort");
+    assert.equal(resolve("Period", "/"), "composer.increaseEffort");
+    assert.equal(resolve("KeyW", "<"), "composer.decreaseEffort");
+    assert.equal(resolve("KeyE", ">"), "composer.increaseEffort");
+  });
+
   it.each(["shift+İ", "shift+'"])("keeps %s ahead of the dotted-I fallback", (key) => {
     const input = event({ key: "İ", code: "Quote", shiftKey: true });
     const competing = { key, command: "rightPanel.toggle" } as const;
@@ -1160,4 +1174,15 @@ describe("Usage shortcuts", () => {
       );
     },
   );
+});
+
+describe("isTerminalFindShortcut", () => {
+  it("opens with Ctrl+Shift+F at the F key on a non-Latin layout", () => {
+    assert.isTrue(
+      isTerminalFindShortcut(
+        event({ key: "А", code: "KeyF", ctrlKey: true, shiftKey: true }),
+        "Linux x86_64",
+      ),
+    );
+  });
 });

@@ -311,10 +311,15 @@ export function buildThreadActionMenuItems(
         ]
       : []),
     {
-      id: "copy",
-      label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
-      icon: "copy",
+      id: "copy-thread",
+      label: resolve(msg("Copy link")),
+      icon: "message-square",
       separatorBefore: true,
+    },
+    {
+      id: "copy",
+      label: resolve(msg({ context: "submenu of other things to copy" })`Copy other`),
+      icon: "copy",
       children: [
         {
           id: "copy-path",
@@ -330,11 +335,6 @@ export function buildThreadActionMenuItems(
               },
             ]
           : []),
-        {
-          id: "copy-thread",
-          label: resolve(msg({ context: "copy the thread contents" })`Thread`),
-          icon: "message-square",
-        },
         { id: "copy-thread-id", label: resolve(msg("Thread ID")), icon: "hash" },
       ],
     },

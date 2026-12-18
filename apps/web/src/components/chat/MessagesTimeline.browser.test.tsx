@@ -40,7 +40,7 @@ import { environmentProjects } from "../../state/projects";
 import { serverEnvironment } from "../../state/server";
 import { environmentThreadDetails, environmentThreadShells } from "../../state/threads";
 import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
-import { MessagesTimeline } from "./MessagesTimeline";
+import { MessagesTimeline, type TimelineTurnNavigation } from "./MessagesTimeline";
 import { stopAlong } from "~/lib/along";
 import { V2LifecycleRow } from "./V2LifecycleRow";
 import { createWorkspaceFocusController, workspaceAreaProps } from "../../lib/workspaceFocus";
@@ -1304,7 +1304,8 @@ describe("MessagesTimeline messages", () => {
 
   it("disables the minimap's next turn button at the bottom of the thread", async () => {
     setup();
-    const props = baseProps();
+    const navigation = createRef<TimelineTurnNavigation>();
+    const props = { ...baseProps(), turnNavigationRef: navigation };
     const entries = Array.from({ length: 16 }, (_, index) => [
       message(`Question ${index}`, {}, `user-${index}`),
       message(`Answer ${index}`, { role: "assistant" }, `assistant-${index}`),
@@ -1328,6 +1329,7 @@ describe("MessagesTimeline messages", () => {
     });
 
     expect(screen.button("Next turn")).toBeDisabled();
+    expect(navigation.current?.step("next")).toBe(false);
 
     viewport.scrollTop -= 30;
     await vi.waitFor(() => expect(screen.button("Next turn")).not.toBeDisabled());
@@ -1366,6 +1368,7 @@ describe("MessagesTimeline messages", () => {
       );
       expect(screen.button("Next turn")).not.toBeDisabled();
     });
+    expect(navigation.current?.step("previous")).toBe(true);
   });
 
   it("keeps minimap marks apart in a thread with many user messages", async () => {

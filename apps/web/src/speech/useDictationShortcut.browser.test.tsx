@@ -246,6 +246,9 @@ it("cancels the recording on Escape outside other shown dictation editors", asyn
       <Probe speech={speech} targetRef={reviewRef} />
       <Probe speech={actions(true)} targetRef={commentRef} />
       <input aria-label="Search" />
+      <div role="search">
+        <input aria-label="Find in terminal" />
+      </div>
       <div role="dialog" aria-label="Pull request">
         <textarea aria-label="Review" ref={reviewRef} />
         <div hidden>
@@ -255,6 +258,8 @@ it("cancels the recording on Escape outside other shown dictation editors", asyn
       </div>
     </>,
   );
+  screen.getByLabelText("Find in terminal").element().dispatchEvent(escape());
+  expect(speech.cancel).not.toHaveBeenCalled();
   for (const control of [
     screen.getByRole("textbox", { name: "Search" }).element(),
     screen.getByRole("button", { name: "Submit" }).element(),

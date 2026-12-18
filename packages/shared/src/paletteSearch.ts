@@ -1695,3 +1695,22 @@ export function scoreSearchTerms(
     }
   );
 }
+
+export function projectSearchPathTerm(workspaceRoot: string): string {
+  const normalized = workspaceRoot.replaceAll("\\", "/").replace(/\/+$/, "");
+  const withoutDrive = normalized.replace(/^[A-Za-z]:/, "");
+  const segments = withoutDrive.split("/").filter((segment) => segment.length > 0);
+  if (segments.length === 0) return "";
+  const lower = segments.map((segment) => segment.toLowerCase());
+  let start = 0;
+  if (lower[0] === "users" || lower[0] === "home") {
+    start = Math.min(2, segments.length);
+  } else if (lower[0] === "root") {
+    start = 1;
+  } else if (lower[0] === "var" && lower[1] === "home") {
+    start = Math.min(3, segments.length);
+  } else if (lower[0] === "mnt" && (lower[1]?.length ?? 0) === 1 && lower[2] === "users") {
+    start = Math.min(4, segments.length);
+  }
+  return segments.slice(start).join("/");
+}

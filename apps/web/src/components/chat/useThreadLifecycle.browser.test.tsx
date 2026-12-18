@@ -7,6 +7,8 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 const state = vi.hoisted(() => ({
   childThreadInputs: [] as EnvironmentThreadShell[],
+  shell: null as EnvironmentThreadShell | null,
+  markThreadVisited: vi.fn(),
   switchRef: (async () => undefined) as (input: unknown) => Promise<unknown>,
   threadActions: {} as Record<string, unknown>,
 }));
@@ -30,12 +32,13 @@ vi.mock(import("../../state/use-orchestration-command"), async (importOriginal) 
 vi.mock(import("../../hooks/useThreadActions"), async (importOriginal) => ({
   ...(await importOriginal()),
   useThreadActions: (() => state.threadActions) as never,
-  useAcknowledgeThreadWoke: (() => () => undefined) as never,
+  useMarkThreadVisited: () => state.markThreadVisited,
 }));
 
 vi.mock(import("../../state/entities"), async (importOriginal) => ({
   ...(await importOriginal()),
   useChildThreadInputs: (() => state.childThreadInputs) as never,
+  readThreadShell: () => state.shell,
 }));
 
 import { render } from "../../../test/render";
@@ -46,6 +49,8 @@ const environmentId = EnvironmentId.make("environment:test");
 
 function setup() {
   state.childThreadInputs = [];
+  state.shell = null;
+  state.markThreadVisited.mockClear();
   state.switchRef = async () => undefined;
   state.threadActions = {};
 }
@@ -320,7 +325,45 @@ it.each(["thread.settle", "thread.pin"] as const)(
   },
 );
 
-it("leaves settle, pin, and regenerate-title shortcuts alone while a menu is open", async () => {
+it("toggles read status from the latest thread state and ignores held keys", async () => {
+  setup();
+  const markThreadUnread = vi.fn();
+  state.threadActions = { markThreadUnread };
+  const thread = threadInput("thread:read", "main");
+  const completedAt = "2026-01-02T00:00:00.000Z";
+  state.shell = {
+    id: thread.activeThreadId,
+    environmentId,
+    lastVisitedAt: "2026-01-01T00:00:00.000Z",
+    latestRun: { status: "completed", completedAt },
+    updatedAt: completedAt,
+  } as EnvironmentThreadShell;
+  let shortcuts: Shortcuts | undefined;
+  await using _screen = await render(
+    <RestoreBranchHarness
+      thread={thread}
+      currentRouteThreadKeyRef={{ current: thread.routeThreadKey }}
+      refreshGitStatus={() => undefined}
+      focusComposer={() => undefined}
+      shell={state.shell}
+      onShortcuts={(latest) => (shortcuts = latest)}
+    />,
+  );
+  const press = (repeat: boolean) =>
+    shortcuts!["thread.toggleRead"]({
+      event: new KeyboardEvent("keydown", { repeat }),
+      terminalFocusOwner: null,
+    });
+  press(false);
+  expect(state.markThreadVisited).toHaveBeenCalledWith(thread.activeThreadRef, completedAt);
+  state.shell = { ...state.shell, lastVisitedAt: completedAt };
+  press(true);
+  expect(markThreadUnread).not.toHaveBeenCalled();
+  press(false);
+  expect(markThreadUnread).toHaveBeenCalledWith(thread.activeThreadRef);
+});
+
+it("leaves thread action shortcuts alone while a menu is open", async () => {
   setup();
   const settleThread = vi.fn(async () => ({ _tag: "Success", value: undefined }));
   const pinThread = vi.fn(async () => ({ _tag: "Success", value: undefined }));
@@ -351,7 +394,12 @@ it("leaves settle, pin, and regenerate-title shortcuts alone while a menu is ope
   await userEvent.click(screen.getByRole("button", { name: "Actions" }));
   await expect.element(page.getByRole("menu")).toBeVisible();
 
-  for (const command of ["thread.settle", "thread.pin", "thread.regenerateTitle"] as const) {
+  for (const command of [
+    "thread.toggleRead",
+    "thread.settle",
+    "thread.pin",
+    "thread.regenerateTitle",
+  ] as const) {
     expect(
       shortcuts![command]({ event: new KeyboardEvent("keydown"), terminalFocusOwner: null }),
     ).toBe(false);

@@ -8,18 +8,18 @@ To free a default shortcut, choose **Unassign** from its row menu (**Reset to de
 
 ## Common composer shortcuts
 
-| Action                      | Default           | Notes                                                              |
-| --------------------------- | ----------------- | ------------------------------------------------------------------ |
-| Start / finish dictation    | `mod+shift+d`     | `Esc` discards. See [Voice input](./voice-input.md).               |
-| Opposite queue/steer action | `mod+Enter`       | Uses the non-default follow-up behavior while a turn runs.         |
-| Start thread in background  | `mod+Alt+Enter`   | Also `mod+Enter` in a new thread; opens a fresh draft immediately. |
-| Send first queued message   | `mod+Shift+Enter` | Steers if running, or starts a turn if stopped.                    |
-| Pick model                  | `mod+shift+m`     | `mod+shift+up/down` switches providers inside the picker.          |
-| Pick host / environment     | `mod+shift+h`     | Bind **Composer: Cycle Host** to step without a menu.              |
-| Pick effort                 | `mod+shift+e`     | Bind **Increase/Decrease Effort** to step without a menu.          |
-| Pick permissions            | `mod+shift+a`     |                                                                    |
-| Pick workspace mode         | `mod+shift+x`     | `mod+shift+l` reuses the previous worktree directly.               |
-| Pick Git branch             | `mod+shift+g`     |                                                                    |
+| Action                      | Default           | Notes                                                                    |
+| --------------------------- | ----------------- | ------------------------------------------------------------------------ |
+| Start / finish dictation    | `mod+shift+d`     | `Esc` discards. See [Voice input](./voice-input.md).                     |
+| Opposite queue/steer action | `mod+Enter`       | Uses the non-default follow-up behavior while a turn runs.               |
+| Start thread in background  | `mod+Alt+Enter`   | Also `mod+Enter` in a new thread; opens a fresh draft immediately.       |
+| Send first queued message   | `mod+Shift+Enter` | Steers if running, or starts a turn if stopped.                          |
+| Pick model                  | `mod+shift+m`     | `mod+shift+up/down` switches providers inside the picker.                |
+| Pick host / environment     | `mod+shift+h`     | Bind **Composer: Cycle Host** to step without a menu.                    |
+| Pick effort                 | `mod+shift+e`     | Use `Ctrl+Shift+,` to decrease effort and `Ctrl+Shift+.` to increase it. |
+| Pick permissions            | `mod+shift+a`     |                                                                          |
+| Pick workspace mode         | `mod+shift+x`     | `mod+shift+l` reuses the previous worktree directly.                     |
+| Pick Git branch             | `mod+shift+g`     |                                                                          |
 
 Configure whether `Enter` sends or requires `mod+Enter` in **Settings → Chat → Send shortcut** (`Shift+Enter` always inserts a newline).
 
@@ -32,7 +32,13 @@ In the model picker, use `Left`/`Shift+Tab` to move to the provider list, `Right
 
 Remap under **Copy Link or Thread** and **Copy Number** in **Settings → Keybindings**.
 
+## Navigate a thread
+
+In **Settings → Keybindings**, assign **Thread → Previous Turn** and **Thread → Next Turn** to jump between turns in the open conversation. Assign **Thread → Toggle Read/Unread** to change the thread's read status. These actions have no default shortcut.
+
 ## Find
+
+- With the terminal focused, use `Cmd+F` on macOS or `Ctrl+Shift+F` on Windows and Linux. Search starts at the newest match. Use `Enter` and `Shift+Enter` to move between matches and `Esc` to return to the prompt.
 
 - **Current thread** (`chat.find`, default `mod+f` outside terminals/previews): Searches all messages and plans in the thread (requires an up-to-date server). Use `Enter` / `Shift+Enter` to step through matches and `Esc` to close.
 - **Diffs** (`mod+f` inside a diff or PR Code tab): Searches all loaded files in the diff, unfolding matching files. Not configurable. Very large uncommitted diffs only search files loaded so far.

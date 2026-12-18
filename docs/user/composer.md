@@ -56,6 +56,7 @@ Shortcuts while a turn is running:
 ```
 
 - **Edit most recently queued message**: `Option+Up` (macOS) or `Alt+Up` (Windows/Linux) at the start of the composer (`thread.editQueuedMessage`).
+  On web and desktop, reopening a thread restores saved edits to a queued message. If it already started, check the composer for the recovered text.
 
 Slash commands (such as `/compact` or `/context`) wait for the current turn to finish rather than steering into it. [Goal](#goals) commands are the exception.
 
@@ -90,7 +91,7 @@ On Mac, the desktop app uses Along’s installed Kokoro voices and word timings.
 
 ## Quote an assistant response
 
-- **Web and desktop**: Select text in an assistant message or an expanded proposed plan and click **Cite in composer**. Click the pencil on the chip to add or edit a comment; click the chip to jump back to the source.
+- On **web and desktop**, select text in a reply or an expanded proposed plan and choose **Cite**. Click the citation to jump back to the source or the pencil to edit its comment. **Save** keeps the message in the composer. **Send**, when available, saves the comment and submits the message.
 - **Mobile**: Long-press an assistant response or proposed plan, select text, and tap **Cite**. Tap a quote chip to edit its comment, remove it, or jump to the source.
 
 Quoted text and comments count toward the message length limit and are preserved across copy/paste and [stashed prompts](#prompt-stash).
@@ -150,7 +151,8 @@ During a turn, **Requested** means the message mentioned a skill. Orbicient can 
 To move frequently used skills up the list, open **Local skill history** in the picker and turn it on. This is off by default. It keeps skill names and turn IDs for up to 50 turns observed on this device, separately for each environment, project and provider. **Clear history** resets the counts. Turning history off also erases them. Pins are independent.
 
 - Skills also appear in the `/` menu unless you disable **Settings → Chat → Show skills in slash menu** (under Advanced).
-- Provider commands must start the message; Orbicient Code commands (like `/model`) and `$` skills work on any line.
+- Provider commands must start the message. `/model` and `$` skills work on any line.
+- On web and desktop, send `/fork` by itself to start a new thread from the last completed agent reply. The original thread stays intact.
 - `/compact` reduces context usage when supported by the provider.
 - `/clear` starts a fresh provider session in the same thread (earlier messages and diffs stay visible above a **New session** divider).
 - After adding or changing skills, plugins, or MCP servers, run **Restart agent session** from the command palette so your next message picks up the new config.
@@ -189,6 +191,8 @@ Select an image or video attachment or link to preview it.
 - **Mobile**: Long-press a thumbnail and choose **Save or share**.
 
 File links point to the file on the environment's machine, so moving or deleting the original breaks the preview—save a copy if you need to keep it.
+
+On web and desktop, right-click a file link in chat and choose **Open diff** to see the most recent turn that changed the file. This option appears when Orbicient can match the link to a changed file in the thread.
 
 ## Files outside the workspace
 

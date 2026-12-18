@@ -1322,6 +1322,36 @@ it("/feedback with a pending reply runs as feedback and keeps the reply when the
   expect(editor.element().textContent).toBe("");
 });
 
+it("/fork branches from the latest completed reply without sending the command to a provider", async () => {
+  const thread = threadWithHistory("fork-latest", 2);
+  using _environment = installFakeEnvironment([thread], {
+    acceptCommands: true,
+    holdCommand: (command) => command.type === "thread.fork",
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(page.getByText("Answer 1 for fork-latest.")).toBeVisible();
+  await page.getByTestId("composer-editor").click();
+  await insertText("/fork");
+  await expect.element(page.getByRole("option", { name: /^\/fork/ })).toBeVisible();
+  await page.getByRole("option", { name: /^\/fork/ }).click();
+  await vi.waitFor(() =>
+    expect(dispatchedCommands().filter((command) => command.type === "thread.fork")).toMatchObject([
+      { sourceThreadId: thread.id, sourcePoint: { type: "run", runId: thread.runs[1]!.id } },
+    ]),
+  );
+  expect(dispatchedCommands().some((command) => command.type === "message.dispatch")).toBe(false);
+  await rejectPendingCommand("Fork unavailable");
+  await expect.element(page.getByText("Fork unavailable").first()).toBeVisible();
+});
+
 it("/side sends the draft's attachments and context, and keeps them when it does not start", async () => {
   await page.viewport(1400, 900);
   const thread = threadWithHistory("side-attachments", 1);

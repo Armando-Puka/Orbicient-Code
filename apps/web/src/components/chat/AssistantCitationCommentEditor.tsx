@@ -18,6 +18,8 @@ import { textDirection } from "~/textDirection";
 
 import { ComposerContextActionsContext } from "../composerContextActions";
 import { Button } from "../ui/button";
+import { isMacPlatform } from "~/lib/utils";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 /** Lets the popover finish a running dictation, instead of discarding it, when it is dismissed. */
 export type AssistantCitationCommentDictation = {
@@ -82,6 +84,10 @@ export function AssistantCitationCommentEditor({
     },
   }));
   const commentTooLong = comment.length > ASSISTANT_CITATION_MAX_COMMENT_LENGTH;
+  const submitDisabled = speech.preparing || (commentTooLong && !speech.blocksSubmission);
+  const saveShortcut = "↵";
+  const sendShortcut = isMacPlatform(navigator.platform) ? "⌘↵" : "Ctrl+↵";
+  const canSend = onSubmitAndSend !== undefined && !commentTooLong;
   const submit = () => {
     speech.submitAfterDictation((text) => {
       if (text.length <= ASSISTANT_CITATION_MAX_COMMENT_LENGTH) onSubmit(text);
@@ -122,6 +128,7 @@ export function AssistantCitationCommentEditor({
           if (
             event.key === "Enter" &&
             !event.shiftKey &&
+            !event.altKey &&
             !event.nativeEvent.isComposing &&
             event.keyCode !== 229
           ) {
@@ -144,10 +151,9 @@ export function AssistantCitationCommentEditor({
       ) : null}
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
         <TextFieldSpeechControls speech={speech} />
-        {/* Wrap as a pair so the recording pill never pushes Save alone onto a new row under Cancel. */}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
           <Button
-            variant="outline"
+            variant="ghost-muted"
             size="xs"
             // Escape cancels; keep Tab from the comment on Save so Enter cannot discard a new citation.
             tabIndex={-1}
@@ -156,16 +162,50 @@ export function AssistantCitationCommentEditor({
           >
             <T>Cancel</T>
           </Button>
-          <Button
-            size="xs"
-            disabled={speech.preparing || (commentTooLong && !speech.blocksSubmission)}
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={submit}
+          <SharedTooltipTrigger
+            disabled={commentTooLong}
+            label={gt`Save to composer (${{ shortcut: saveShortcut }})`}
+            render={
+              <Button
+                size="xs"
+                disabled={submitDisabled}
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={submit}
+              />
+            }
           >
-            {commentTooLong
-              ? gt`Shorten comment`
-              : gt({ context: "verb, saves the comment" })`Save`}
-          </Button>
+            {commentTooLong ? (
+              gt`Shorten comment`
+            ) : (
+              <>
+                {gt({ context: "verb, saves the comment" })`Save`}
+                {canSend ? (
+                  <span aria-hidden="true" className="text-primary-foreground/70">
+                    {saveShortcut}
+                  </span>
+                ) : null}
+              </>
+            )}
+          </SharedTooltipTrigger>
+          {canSend ? (
+            <SharedTooltipTrigger
+              label={gt`Save and send (${{ shortcut: sendShortcut }})`}
+              render={
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={submitDisabled}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={submitAndSend}
+                />
+              }
+            >
+              {gt({ context: "verb, saves the citation comment and sends the message" })`Send`}
+              <span aria-hidden="true" className="text-muted-foreground">
+                {sendShortcut}
+              </span>
+            </SharedTooltipTrigger>
+          ) : null}
         </div>
       </div>
     </div>

@@ -99,6 +99,7 @@ function withDirectoryListing(listing: readonly ProjectEntry[]): Disposable {
 
 describe("FileBrowserPanel", () => {
   it("copies with the pointer and returns to the row after keyboard dismissal", async () => {
+    const openFile = vi.fn();
     await using _screen = await render(
       <FileBrowserPanel
         environmentId={EnvironmentId.make("env-files")}
@@ -106,7 +107,7 @@ describe("FileBrowserPanel", () => {
         projectName="repo"
         selectedPath={null}
         selectedPathRevealId={0}
-        onOpenFile={() => {}}
+        onOpenFile={openFile}
         workspaceMutationId={null}
       />,
     );
@@ -128,8 +129,10 @@ describe("FileBrowserPanel", () => {
     await openRowMenu("src/");
     const copyPath = page.getByRole("menuitem", { name: "Copy path", exact: true });
     const download = page.getByRole("menuitem", { name: "Download", exact: true });
+    const newTab = page.getByRole("menuitem", { name: "Open in new tab" });
     await expect.element(copyPath).toBeVisible();
     expect(download.query()).toBeNull();
+    expect(newTab.query()).toBeNull();
     await userEvent.click(copyPath);
     await vi.waitFor(() => expect(clipboard).toHaveBeenCalledWith("/repo/src"));
 
@@ -142,6 +145,9 @@ describe("FileBrowserPanel", () => {
     await openRowMenu("README.md");
     await userEvent.click(download);
     expect(downloadFile).toHaveBeenCalledWith("/repo", "README.md");
+    await openRowMenu("README.md");
+    await userEvent.click(newTab);
+    expect(openFile).toHaveBeenCalledWith("README.md");
 
     // Hover can take focus when the keyboard menu reopens under the pointer.
     await commands.resetPointer();
@@ -149,7 +155,7 @@ describe("FileBrowserPanel", () => {
     await userEvent.keyboard("{Tab}");
     row.focus();
     await userEvent.keyboard("{Shift>}{F10}{/Shift}");
-    await expect.element(download).toHaveFocus();
+    await expect.element(newTab).toHaveFocus();
     await userEvent.keyboard("{Escape}");
     await vi.waitFor(() => expect((row.getRootNode() as ShadowRoot).activeElement).toBe(row));
   });
