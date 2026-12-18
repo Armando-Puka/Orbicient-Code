@@ -139,7 +139,15 @@ If you stop the agent or the server restarts, queued messages pause in order. Cl
 
 ## Commands and skills
 
-Type `/` for commands or `$` for skills from the selected environment and provider. Claude's skills appear only in the `/` menu.
+Type `/` for commands or `$` for skills from the selected environment and provider. Claude lists skills together with its slash commands.
+
+On web and desktop, open **Skills** beside the send controls to search and pin skills. Pick several and choose **Add to draft** to insert their mentions. For Claude, pick one command to put at the start of the message. Review the draft before sending. Browsing the list doesn't load skill instructions into the conversation.
+
+**Draft match** highlights words shared by the draft and a skill name. The picker can warn about overlapping reviews, competing design instructions, or early cleanup. These hints rely on names and wording and can miss conflicts. If the combination is intentional, choose **Add anyway** and describe each skill's role in the draft.
+
+During a turn, **Requested** means the message mentioned a skill. Orbicient can also show when the provider reads an instruction file or reports a skill call. A check marks that operation's completion. Some providers only report the request.
+
+To move frequently used skills up the list, open **Local skill history** in the picker and turn it on. This is off by default. It keeps skill names and turn IDs for up to 50 turns observed on this device, separately for each environment, project and provider. **Clear history** resets the counts. Turning history off also erases them. Pins are independent.
 
 - Skills also appear in the `/` menu unless you disable **Settings → Chat → Show skills in slash menu** (under Advanced).
 - Provider commands must start the message; Orbicient Code commands (like `/model`) and `$` skills work on any line.

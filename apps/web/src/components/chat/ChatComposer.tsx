@@ -135,6 +135,11 @@ import {
   useRetainedContextPayloads,
 } from "./composerContextUndo";
 import { registerAlongDock } from "./Along";
+import { SkillActivity, type SkillActivityProps } from "./SkillActivity";
+import { SkillPicker } from "./SkillPicker";
+import { skillScope } from "./skillHistory";
+import { isSkillDisabled } from "@orbicient/shared/agentTools";
+import { commandSkills, skillInsertion } from "./skillLibrary";
 import { ComposerBanner } from "./ComposerBanner";
 import { composerMainSurfaceClassName } from "./ComposerSurface";
 import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
@@ -431,6 +436,8 @@ export interface ChatComposerProps {
   activeThreadId: ThreadId | null;
   activeThread: Thread | undefined;
   activeThreadRuns: ReadonlyArray<OrchestrationV2Run>;
+  disabledSkills: readonly string[];
+  skillActivity?: Pick<SkillActivityProps, "run" | "items"> | undefined;
   readPromptHistory: () => ComposerPromptHistory;
   forceExpandedOnMobile: boolean;
   projectSelectionRequired: boolean;
@@ -1113,6 +1120,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       gitCwd,
       instanceId: selectedProviderEntry?.instanceId,
     });
+
+  const usesSkillCommands = selectedProvider === "claudeAgent";
+  const providerLibrary = usesSkillCommands
+    ? commandSkills(selectedProviderSlashCommands)
+    : selectedProviderSkills;
+  const librarySkills = props.disabledSkills.length
+    ? providerLibrary.filter((skill) => !isSkillDisabled(props.disabledSkills, skill.name))
+    : providerLibrary;
+  const libraryScope = skillScope(environmentId, activeProjectId, selectedInstanceId);
 
   const selectedPromptEffort = composerProviderState.promptEffort;
   const selectedModelOptionsForDispatch = composerProviderState.modelOptionsForDispatch;
@@ -2018,6 +2034,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return true;
   };
   const applyPromptReplacementStable = useStableCallback(applyPromptReplacement);
+  const addSkills = useStableCallback((names: readonly string[], draft: string) => {
+    if (activePendingUserInput || !canOperateThread || promptRef.current !== draft) return false;
+    if (usesSkillCommands) {
+      if (names.length !== 1 || draft.trimStart().startsWith("/")) return false;
+      const prefix = "/" + names[0] + " ";
+      return applyPromptReplacement(0, 0, prefix, {
+        expandedCursorAfterReplace: prefix.length + draft.length,
+      });
+    }
+    return applyPromptReplacement(draft.length, draft.length, skillInsertion(draft, names));
+  });
 
   const readComposerSnapshot = (): {
     value: string;
@@ -3967,6 +3994,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     >
       <ComposerBanner.Dock>
         <ComposerBanner.Column ref={registerAlongDock}>
+          {props.skillActivity &&
+          props.skillActivity.run.providerInstanceId === selectedInstanceId ? (
+            <SkillActivity
+              key={props.skillActivity.run.id}
+              {...props.skillActivity}
+              scope={libraryScope}
+              skills={librarySkills}
+              commands={usesSkillCommands}
+            />
+          ) : null}
           <ComposerBannerStack items={shelfItems} />
           {showComposerTopDrawer ? (
             <ComposerBanner.Attachment>
@@ -4352,6 +4389,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   >
                     {composerControls}
                   </div>
+                  {!dictationTakesFooter &&
+                  !activePendingUserInput &&
+                  canOperateThread &&
+                  (librarySkills.length > 0 || workspaceSkillsScanning) ? (
+                    <SkillPicker
+                      key={JSON.stringify([
+                        composerSessionKey,
+                        environmentId,
+                        activeProjectId,
+                        selectedInstanceId,
+                        gitCwd,
+                      ])}
+                      scope={libraryScope}
+                      skills={librarySkills}
+                      commands={usesSkillCommands}
+                      prompt={prompt}
+                      scanning={workspaceSkillsScanning}
+                      onRefresh={refreshWorkspaceSnapshotOnTyping}
+                      onAdd={addSkills}
+                    />
+                  ) : null}
                   <ComposerFooterPrimaryActions
                     // Stop state belongs to one thread; the composer stays mounted across threads.
                     key={`${environmentId}:${activeThreadId ?? "new"}`}

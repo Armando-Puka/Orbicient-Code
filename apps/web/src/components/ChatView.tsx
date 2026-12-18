@@ -137,6 +137,7 @@ import {
 import { formatModelSlugName, resolveSelectableModel } from "@orbicient/shared/model";
 import { projectScriptCwd, resolveProjectScripts } from "@orbicient/shared/projectScripts";
 import { resolveProjectSettings } from "@orbicient/shared/projectSettings";
+import { applyThreadToolOverrides } from "@orbicient/shared/agentTools";
 import { orchestrationV2WorktreePending } from "@orbicient/shared/orchestrationV2ThreadError";
 import { resolveThreadReferenceCopyTarget } from "@orbicient/client-runtime/thread-reference";
 import { resolveTerminalSessionLabel } from "@orbicient/shared/terminalLabelsCopy";
@@ -3078,6 +3079,10 @@ export default function ChatView(props: ChatViewProps) {
   const timelineSkills = activeProviderStatus
     ? resolveProviderSkillsForCwd(activeProviderStatus, gitCwd)
     : EMPTY_PROVIDER_SKILLS;
+  const skillRun =
+    serverActivityRun && serverActivityRun.status !== "queued"
+      ? serverProjection?.runs.findLast((run) => run.id === serverActivityRun.runId)
+      : undefined;
   const threadFindEnabled = isServerThread && serverConfig?.threadFind === true;
   const isThreadFindActive = useThreadFindOpen(activeThreadRef, threadFindEnabled);
   const openThreadFindStable = useStableCallback((threadRef: ScopedThreadRef) => {
@@ -4033,6 +4038,17 @@ export default function ChatView(props: ChatViewProps) {
                                 activeThreadId={activeThreadId}
                                 activeThread={activeThread}
                                 activeThreadRuns={serverProjection?.runs ?? EMPTY_RUNS}
+                                disabledSkills={
+                                  applyThreadToolOverrides(
+                                    activeProjectSettings.settings,
+                                    serverProjection?.thread.toolOverrides,
+                                  ).disabledSkills
+                                }
+                                skillActivity={
+                                  skillRun && serverProjection
+                                    ? { run: skillRun, items: serverProjection.turnItems }
+                                    : undefined
+                                }
                                 readPromptHistory={readPromptHistory}
                                 forceExpandedOnMobile={
                                   forceExpandedMobileComposer && isDraftHeroState
