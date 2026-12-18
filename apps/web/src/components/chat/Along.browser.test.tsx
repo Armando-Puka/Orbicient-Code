@@ -1,8 +1,8 @@
 import "~/index.css";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { act, render } from "../../../test/render";
-import { configureAlong, readAlong, stopAlong } from "~/lib/along";
+import { act, fakeTimers, render } from "../../../test/render";
+import { configureAlong, readAlong, skipAlong, stopAlong, toggleAlong } from "~/lib/along";
 import { AlongControl, AlongHost, registerAlongDock } from "./Along";
 
 function setup() {
@@ -21,18 +21,12 @@ function highlighted(name: string) {
   return Array.from(CSS.highlights.get("along-" + name) ?? [], (range) => range.toString());
 }
 
-it("reads a selection across formatting, follows timed words and clears focus when stopped", async () => {
-  using _reader = setup();
-  const along = vi.fn(async () => ({
-    audio: new Uint8Array([1]),
-    words: [
-      { text: "formatted", start: 0, end: 0.75 },
-      { text: "text.", start: 0.75, end: 1 },
-    ],
-  }));
-  vi.stubGlobal("desktopBridge", { along });
+function stubAudio() {
+  const clock = vi.fn(() => 0);
   class AudioStub {
-    currentTime = 0;
+    get currentTime() {
+      return clock();
+    }
     duration = 1;
     paused = true;
     onplaying?: () => void;
@@ -46,6 +40,20 @@ it("reads a selection across formatting, follows timed words and clears focus wh
     }
   }
   vi.stubGlobal("Audio", AudioStub);
+  return clock;
+}
+
+it("reads a selection across formatting, follows timed words and clears focus when stopped", async () => {
+  using _reader = setup();
+  const clock = stubAudio();
+  const along = vi.fn(async () => ({
+    audio: new Uint8Array([1]),
+    words: [
+      { text: "formatted", start: 0, end: 0.75 },
+      { text: "text.", start: 0.75, end: 1 },
+    ],
+  }));
+  vi.stubGlobal("desktopBridge", { along });
   await using screen = await render(
     <>
       <AlongHost />
@@ -72,9 +80,20 @@ it("reads a selection across formatting, follows timed words and clears focus wh
   expect(highlighted("word")).toEqual(["formatted"]);
   const composer = screen.getByTestId("composer");
   await expect.element(composer.getByRole("button", { name: "Pause" })).toBeVisible();
+  const firstWord = CSS.highlights.get("along-word");
   await userEvent.click(button("Focus"));
+  expect(CSS.highlights.get("along-word")).toBe(firstWord);
   await expect.element(button("Focus")).toHaveAttribute("aria-pressed", "true");
   expect(highlighted("focus")).toEqual(["Before ", " Another sentence. After"]);
+  {
+    using hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    clock.mockReturnValue(0.8);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(highlighted("word")).toEqual(["formatted"]);
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(highlighted("word")).toEqual(["text."]);
+  }
   await userEvent.click(button("Pause"));
   await expect.element(composer.getByText("Paused")).toBeVisible();
   await userEvent.click(composer.getByRole("combobox", { name: "Speed" }));
@@ -88,12 +107,87 @@ it("reads a selection across formatting, follows timed words and clears focus wh
   await userEvent.keyboard("{Escape}");
   expect(highlighted("sentence")).toEqual(["Another sentence."]);
   await userEvent.click(button("Resume"));
+  expect(along).toHaveBeenCalledTimes(2);
   await userEvent.click(button("Stop"));
   expect(highlighted("word")).toEqual([]);
   expect(highlighted("sentence")).toEqual([]);
   expect(highlighted("focus")).toEqual([]);
   await expect.element(composer.getByRole("group", { name: "Along" })).not.toBeInTheDocument();
   expect(strong.textContent).toBe("formatted");
+});
+
+it("does not poll the audio clock between words when a waveform is available", async () => {
+  using _reader = setup();
+  const clock = stubAudio();
+  const audio = new Uint8Array(44 + 24000 * 2);
+  const header = new DataView(audio.buffer);
+  header.setUint16(20, 1, true);
+  header.setUint16(22, 1, true);
+  header.setUint32(24, 24000, true);
+  header.setUint16(34, 16, true);
+  audio.set(new TextEncoder().encode("data"), 36);
+  vi.stubGlobal("desktopBridge", {
+    along: async () => ({
+      audio,
+      words: [
+        { text: "Read", start: 0, end: 0.75 },
+        { text: "this.", start: 0.75, end: 1 },
+      ],
+    }),
+  });
+  await using screen = await render(
+    <>
+      <AlongHost />
+      <p>Read this.</p>
+    </>,
+    { router: false },
+  );
+  using _timers = fakeTimers();
+  await act(() => readAlong(screen.getByText("Read this.").element() as HTMLElement));
+  expect(highlighted("word")).toEqual(["Read"]);
+  clock.mockClear();
+  await act(() => vi.advanceTimersByTime(700));
+  expect(clock).not.toHaveBeenCalled();
+  clock.mockReturnValue(0.75);
+  await act(() => vi.advanceTimersByTime(50));
+  expect(highlighted("word")).toEqual(["this."]);
+});
+
+it("avoids extra speech generation when adjusting speed, skipping ahead and navigating while paused", async () => {
+  using _reader = setup();
+  stubAudio();
+  const pending = Promise.withResolvers<{ audio: Uint8Array; words: [] }>();
+  const along = vi.fn(() => pending.promise);
+  vi.stubGlobal("desktopBridge", { along });
+  await using screen = await render(
+    <>
+      <AlongHost />
+      <p>One. Two. Three. Four.</p>
+    </>,
+    { router: false },
+  );
+  const paragraph = screen.getByText("One. Two. Three. Four.").element();
+  await act(() => readAlong(paragraph as HTMLElement));
+  await act(() => configureAlong({ rate: 1.25 }));
+  expect(along).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    pending.resolve({ audio: new Uint8Array([1]), words: [] });
+    await pending.promise;
+  });
+  expect(along).toHaveBeenCalledTimes(2);
+  await act(() => skipAlong(1));
+  expect(highlighted("sentence")).toEqual(["Two."]);
+  expect(along).toHaveBeenNthCalledWith(3, { text: "Three.", voice: "af_heart" });
+  await act(() => toggleAlong());
+  await act(() => skipAlong(1));
+  await act(() => skipAlong(1));
+  expect(highlighted("sentence")).toEqual(["Four."]);
+  expect(along).toHaveBeenCalledTimes(3);
+  await act(() => skipAlong(-1));
+  await act(() => configureAlong({ voice: "af_sarah" }));
+  await act(() => toggleAlong());
+  expect(along).toHaveBeenNthCalledWith(4, { text: "Three.", voice: "af_sarah" });
+  expect(along).toHaveBeenNthCalledWith(5, { text: "Four.", voice: "af_sarah" });
 });
 
 it("ignores a late voice response after stop", async () => {

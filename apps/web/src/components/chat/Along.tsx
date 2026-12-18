@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { useMediaQuery } from "~/hooks/useMediaQuery";
+import { observeIntersection } from "~/lib/observeIntersection";
 import {
   type AlongTrack,
   configureAlong,
@@ -34,7 +36,6 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Select, SelectTrigger, SelectItem, SelectPopup, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { ComposerBanner } from "./ComposerBanner";
-import { VoiceWaveform } from "./VoiceInputPill";
 
 const READER_NAME = "Along";
 const rates = [0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => ({
@@ -217,20 +218,57 @@ function subscribeDock(listener: () => void) {
   };
 }
 
-function AlongWaveform({ track }: { track: AlongTrack }) {
-  const [level, setLevel] = useState(0);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Sample the local audio clock without re-rendering the player or composer.
+function waveformPath(track?: AlongTrack, time = 0) {
+  const end = track ? Math.floor(time * track.sampleRate) + 6 * 1024 : 0;
+  let path = "";
+  for (let bar = 0; bar < 12; bar++) {
+    const start = end - (12 - bar) * 1024;
+    let energy = 0;
+    if (track) {
+      const limit = Math.min(start + 1024, track.samples.length);
+      for (let i = Math.max(0, start); i < limit; i += 4) energy += (track.samples[i] ?? 0) ** 2;
+    }
+    const height = Math.max(1, Math.min(7, Math.round(Math.sqrt(energy / 256) / 680)));
+    path += `M${bar * 4 + 2} ${8 - height}v${height * 2}`;
+  }
+  return path;
+}
+
+const silentWaveform = waveformPath();
+
+function AlongWaveform({ track }: { track: AlongTrack | undefined }) {
+  const path = useRef<SVGPathElement>(null);
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Draw the meter in the same paint as the word highlight, without a separate animation clock.
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      const at = Math.floor(track.player.currentTime * track.sampleRate);
-      const end = Math.min(at + 1024, track.samples.length);
-      let energy = 0;
-      for (let i = at; i < end; i++) energy += (track.samples[i] ?? 0) ** 2;
-      setLevel(Math.min(1, Math.sqrt(energy / 1024) / 4800));
-    }, 50);
-    return () => window.clearInterval(timer);
-  }, [track]);
-  return <VoiceWaveform level={level} />;
+    const element = path.current;
+    if (!element || !track || reducedMotion) return;
+    let visible = false;
+    const disconnect = observeIntersection(element, (entry) => {
+      visible = entry.isIntersecting;
+    });
+    const unsubscribe = track.subscribe((time) => {
+      if (!visible) return;
+      const next = waveformPath(track, time);
+      if (next !== element.getAttribute("d")) element.setAttribute("d", next);
+    });
+    return () => {
+      disconnect();
+      unsubscribe();
+      element.setAttribute("d", silentWaveform);
+    };
+  }, [track, reducedMotion]);
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 48 16"
+      className="h-4 w-12 stroke-current opacity-60"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <path ref={path} d={silentWaveform} />
+    </svg>
+  );
 }
 
 function SentenceControls() {
@@ -312,11 +350,7 @@ function AlongPlayer() {
             <>
               {!dock ? <SentenceControls /> : null}
               <div className="hidden w-12 @min-[320px]:flex">
-                {playback.track && !playback.paused ? (
-                  <AlongWaveform track={playback.track} />
-                ) : (
-                  <VoiceWaveform level={0} />
-                )}
+                <AlongWaveform track={playback.paused ? undefined : playback.track} />
               </div>
               <div className="flex w-18 justify-end">
                 <Select

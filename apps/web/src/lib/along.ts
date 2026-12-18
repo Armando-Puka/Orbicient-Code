@@ -13,7 +13,7 @@ const preferences = Schema.Struct({
 const defaults = { voice: "af_heart", rate: 1, focus: false, follow: true };
 type Preferences = typeof preferences.Type;
 type Source = NonNullable<ReturnType<typeof alongSource>>;
-export type AlongTrack = { player: HTMLAudioElement; samples: Int16Array; sampleRate: number };
+export type AlongTrack = NonNullable<ReturnType<typeof waveformTrack>>;
 type Playback = {
   root: HTMLElement;
   track?: AlongTrack;
@@ -134,7 +134,7 @@ function wordOffsets(text: string, words: AlongAudio["words"], duration: number)
 }
 
 // Along writes mono 16-bit PCM WAV. Other formats still play without a meter.
-function waveformTrack(player: HTMLAudioElement, bytes: Uint8Array): AlongTrack | undefined {
+function waveformTrack(bytes: Uint8Array) {
   if (bytes.byteLength < 44 || bytes.byteOffset % 2) return;
   const header = new DataView(bytes.buffer, bytes.byteOffset, 44);
   if (
@@ -144,8 +144,15 @@ function waveformTrack(player: HTMLAudioElement, bytes: Uint8Array): AlongTrack 
     header.getUint16(34, true) !== 16
   )
     return;
+  let draw: ((time: number) => void) | undefined;
   return {
-    player,
+    subscribe(listener: (time: number) => void) {
+      draw = listener;
+      return () => {
+        draw = undefined;
+      };
+    },
+    update: (time: number) => draw?.(time),
     samples: new Int16Array(
       bytes.buffer,
       bytes.byteOffset + 44,
@@ -162,7 +169,7 @@ function createReader(source: Source) {
   let cleanup = () => {};
   let toggle = () => {};
   let adjustRate: (() => void) | null = null;
-  let preload: Promise<AlongAudio | null> | undefined;
+  let preload: { index: number; voice: string; audio: Promise<AlongAudio | null> } | undefined;
   const observer = new MutationObserver(() => {
     if (!source.root.isConnected) stopAlong();
   });
@@ -182,9 +189,8 @@ function createReader(source: Source) {
     paint("along-focus", []);
     paint("along-sentence", []);
   }
-  function start(next: number, paused = false, prepared?: Promise<AlongAudio | null>) {
+  function start(next: number, paused = false) {
     clear();
-    preload = undefined;
     const id = generation;
     const piece = pieces[next];
     const sentence = piece && sentences[piece.sentence];
@@ -202,6 +208,13 @@ function createReader(source: Source) {
       status: "loading",
     } as const;
     publish(playback);
+    if (paused) {
+      toggle = () => start(next);
+      return;
+    }
+    const { voice, rate } = state.settings;
+    const prepared = preload?.index === next && preload.voice === voice ? preload.audio : undefined;
+    preload = undefined;
     const fail = () => {
       if (id !== generation) return;
       stopAlong();
@@ -212,7 +225,7 @@ function createReader(source: Source) {
         publish({ ...state.playback, status: "playing", ...(track && { track }) });
     };
     const finish = () => {
-      if (id === generation) start(index + 1, false, preload);
+      if (id === generation) start(index + 1);
     };
     const mark = (start: number, end: number) => {
       if (id !== generation) return;
@@ -223,7 +236,6 @@ function createReader(source: Source) {
       }
       paint("along-word", [range], 2);
     };
-    const { voice, rate } = state.settings;
     const speak = window.desktopBridge?.along;
     if (!speak || !isKokoro(voice)) {
       const available = localVoices();
@@ -261,7 +273,7 @@ function createReader(source: Source) {
         if (started) speech.cancel();
       };
       ready();
-      if (!paused) toggle();
+      toggle();
       return;
     }
     const render = (input: string) => speak({ text: input, voice }).catch(() => null);
@@ -280,46 +292,72 @@ function createReader(source: Source) {
           new Blob([new Uint8Array(audio.audio)], { type: "audio/wav" }),
         );
         const player = new Audio(url);
+        const track = waveformTrack(audio.audio);
         let timer: number | undefined;
         let words: ReturnType<typeof wordOffsets> | undefined;
+        let marked = -1;
         const sync = () => {
           window.clearTimeout(timer);
-          if (id !== generation || player.paused || !Number.isFinite(player.duration)) return;
+          if (
+            id !== generation ||
+            player.paused ||
+            document.hidden ||
+            !Number.isFinite(player.duration)
+          )
+            return;
           words ??= wordOffsets(text, audio.words, player.duration);
-          const current = words.findLastIndex((w) => w.time <= player.currentTime);
+          const time = player.currentTime;
+          const current = words.findLastIndex((w) => w.time <= time);
           const word = words[current];
-          if (word) mark(word.start, word.end);
+          if (word && current !== marked) {
+            marked = current;
+            mark(word.start, word.end);
+            track?.update(time);
+          }
           const upcoming = words[current + 1];
           if (upcoming && id === generation)
             timer = window.setTimeout(
               sync,
-              Math.max(10, ((upcoming.time - player.currentTime) * 1000) / player.playbackRate),
+              Math.max(10, ((upcoming.time - time) * 1000) / player.playbackRate),
             );
         };
         adjustRate = () => {
           player.playbackRate = state.settings.rate;
           sync();
         };
-        player.onplaying = sync;
+        player.onplaying = () => {
+          sync();
+          if (id !== generation || player.paused || preload) return;
+          const following = pieces[index + 1];
+          if (following) {
+            preload = {
+              index: index + 1,
+              voice,
+              audio: render(source.text.slice(following.start, following.end)),
+            };
+          }
+        };
         player.onended = finish;
         player.onerror = fail;
+        document.addEventListener("visibilitychange", sync);
         cleanup = () => {
+          document.removeEventListener("visibilitychange", sync);
           window.clearTimeout(timer);
           player.pause();
           URL.revokeObjectURL(url);
         };
         toggle = () => {
-          if (state.playback?.paused) player.pause();
-          else
+          if (state.playback?.paused) {
+            window.clearTimeout(timer);
+            player.pause();
+          } else
             void player.play().catch(() => {
               if (!state.playback?.paused) fail();
             });
         };
         adjustRate();
-        ready(waveformTrack(player, audio.audio));
+        ready(track);
         toggle();
-        const following = pieces[index + 1];
-        if (following) preload = render(source.text.slice(following.start, following.end));
       })
       .catch(fail);
   }
@@ -338,7 +376,7 @@ function createReader(source: Source) {
       if (!current || current.status === "failed") return;
       if (
         previous.voice !== state.settings.voice ||
-        (previous.rate !== state.settings.rate && !adjustRate)
+        (previous.rate !== state.settings.rate && current.status === "playing" && !adjustRate)
       ) {
         start(index, current.paused);
         return;
