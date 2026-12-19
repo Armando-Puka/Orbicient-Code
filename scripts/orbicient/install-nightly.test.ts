@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - node:sqlite has no Effect counterpart; the fixture writes a real database.
 import * as NodeSqlite from "node:sqlite";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";

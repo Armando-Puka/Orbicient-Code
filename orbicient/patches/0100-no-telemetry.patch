@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/scripts/electron-launcher.mjs b/apps/desktop/scripts/electron-launcher.mjs
-index 6628cbbf22..b0f4e475a1 100644
+index 6628cbbf222b3ed257fd7d729a3cc0d80b839868..b0f4e475a1118b0321b6f41e3f3857839ad455e4 100644
 --- a/apps/desktop/scripts/electron-launcher.mjs
 +++ b/apps/desktop/scripts/electron-launcher.mjs
 @@ -112,10 +112,6 @@ function makeDevelopmentEnvironmentScript(environment) {
@@ -14,7 +14,7 @@ index 6628cbbf22..b0f4e475a1 100644
    ].filter((entry) => typeof entry[1] === "string" && entry[1].trim().length > 0);
    return [
 diff --git a/apps/desktop/src/app/DesktopConfig.ts b/apps/desktop/src/app/DesktopConfig.ts
-index b941c5084a..b66d4c03bc 100644
+index b941c5084ae73e523a5cacc8f00081d2ceab3a0f..b66d4c03bccc06991562be2347635b2c87a20f21 100644
 --- a/apps/desktop/src/app/DesktopConfig.ts
 +++ b/apps/desktop/src/app/DesktopConfig.ts
 @@ -1,4 +1,3 @@
@@ -40,7 +40,7 @@ index b941c5084a..b66d4c03bc 100644
    appImagePath: trimmedString("APPIMAGE"),
    disableAutoUpdate: optionalBoolean("T3CODE_DISABLE_AUTO_UPDATE"),
 diff --git a/apps/desktop/src/app/DesktopEnvironment.ts b/apps/desktop/src/app/DesktopEnvironment.ts
-index 7eb01a9e9d..2b6d7c0627 100644
+index 7eb01a9e9da16461d52a920765cc4dabaa13f874..2b6d7c06273d6b87007f9e3b327fddadfda30c7b 100644
 --- a/apps/desktop/src/app/DesktopEnvironment.ts
 +++ b/apps/desktop/src/app/DesktopEnvironment.ts
 @@ -17,7 +17,6 @@ import { resolveLinuxDesktopEntryName } from "./DesktopEarlyElectronStartup.ts";
@@ -78,7 +78,7 @@ index 7eb01a9e9d..2b6d7c0627 100644
      displayName,
      appUserModelId: Option.getOrElse(config.appUserModelIdOverride, () =>
 diff --git a/apps/desktop/src/app/DesktopObservability.test.ts b/apps/desktop/src/app/DesktopObservability.test.ts
-index ef75b7cc41..6488419c81 100644
+index ef75b7cc41118fd5c4965cad335a1f0e8ab87b05..6488419c81c0f5aabcf31170dc70097aa085fdc3 100644
 --- a/apps/desktop/src/app/DesktopObservability.test.ts
 +++ b/apps/desktop/src/app/DesktopObservability.test.ts
 @@ -6,8 +6,6 @@ import * as Effect from "effect/Effect";
@@ -182,7 +182,7 @@ index ef75b7cc41..6488419c81 100644
 -  });
  });
 diff --git a/apps/desktop/src/app/DesktopObservability.ts b/apps/desktop/src/app/DesktopObservability.ts
-index 8b6badf389..83346c1176 100644
+index 8b6badf389c29d15d5d84465c2d8176045cdd349..83346c1176bfe5a145af0b86eb12401c78478a1d 100644
 --- a/apps/desktop/src/app/DesktopObservability.ts
 +++ b/apps/desktop/src/app/DesktopObservability.ts
 @@ -1,19 +1,5 @@
@@ -383,7 +383,7 @@ index 8b6badf389..83346c1176 100644
  );
  
 diff --git a/apps/desktop/src/backend/DesktopBackendConfiguration.test.ts b/apps/desktop/src/backend/DesktopBackendConfiguration.test.ts
-index 9aa126dc1d..f52f7b6b98 100644
+index 9aa126dc1d082c71d5ade7c6540fa761baf7bf41..f52f7b6b9883a7608a63b07b464099920a3aba3a 100644
 --- a/apps/desktop/src/backend/DesktopBackendConfiguration.test.ts
 +++ b/apps/desktop/src/backend/DesktopBackendConfiguration.test.ts
 @@ -70,9 +70,6 @@ function layerEnvironment(
@@ -428,7 +428,7 @@ index 9aa126dc1d..f52f7b6b98 100644
        );
      }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 diff --git a/apps/desktop/src/backend/DesktopBackendConfiguration.ts b/apps/desktop/src/backend/DesktopBackendConfiguration.ts
-index aee6e6ca83..a5496d745d 100644
+index aee6e6ca83d6b8355971511db7a28ed34dddee01..feb5247f8d82b795b53ae2114d6912a35b4acf68 100644
 --- a/apps/desktop/src/backend/DesktopBackendConfiguration.ts
 +++ b/apps/desktop/src/backend/DesktopBackendConfiguration.ts
 @@ -1,6 +1,5 @@
@@ -438,7 +438,15 @@ index aee6e6ca83..a5496d745d 100644
  import { currentDesktopBootstrapToken } from "@t3tools/shared/desktopBootstrapToken";
  import {
    DESKTOP_READINESS_CHALLENGE_PARAM,
-@@ -34,18 +33,6 @@ import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
+@@ -19,7 +18,6 @@ import * as Layer from "effect/Layer";
+ import * as Option from "effect/Option";
+ import * as PlatformError from "effect/PlatformError";
+ import * as Ref from "effect/Ref";
+-import * as Schema from "effect/Schema";
+ import * as SynchronizedRef from "effect/SynchronizedRef";
+ 
+ import serverPackageJson from "../../../server/package.json" with { type: "json" };
+@@ -34,18 +32,6 @@ import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
  import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
  import * as DesktopWslServerTree from "../wsl/DesktopWslServerTree.ts";
  
@@ -457,7 +465,7 @@ index aee6e6ca83..a5496d745d 100644
  export class DesktopBackendConfiguration extends Context.Service<
    DesktopBackendConfiguration,
    {
-@@ -65,18 +52,6 @@ export class DesktopBackendConfiguration extends Context.Service<
+@@ -65,18 +51,6 @@ export class DesktopBackendConfiguration extends Context.Service<
    }
  >()("@t3tools/desktop/backend/DesktopBackendConfiguration") {}
  
@@ -476,7 +484,7 @@ index aee6e6ca83..a5496d745d 100644
  const DESKTOP_BACKEND_ENV_NAMES = [
    "ORBICIENT_PORT",
    "T3CODE_MODE",
-@@ -93,34 +68,8 @@ const DESKTOP_BACKEND_ENV_NAMES = [
+@@ -93,34 +67,8 @@ const DESKTOP_BACKEND_ENV_NAMES = [
  const WSL_FORWARDED_ENV_NAMES = [
    "OPENAI_API_KEY",
    "ANTHROPIC_API_KEY",
@@ -511,7 +519,7 @@ index aee6e6ca83..a5496d745d 100644
  ] as const;
  
  const WSL_SERVER_SYSTEM_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
-@@ -158,19 +107,6 @@ const mergeWslEnv = (
+@@ -158,19 +106,6 @@ const mergeWslEnv = (
    return parts.length > 0 ? parts.join(":") : undefined;
  };
  
@@ -531,7 +539,7 @@ index aee6e6ca83..a5496d745d 100644
  function resourceMonitorBinaryName(platform: NodeJS.Platform): string {
    return platform === "win32" ? "t3-resource-monitor.exe" : "t3-resource-monitor";
  }
-@@ -209,46 +145,9 @@ const resolveResourceMonitorPath = Effect.fn(
+@@ -209,46 +144,9 @@ const resolveResourceMonitorPath = Effect.fn(
    return Option.none<string>();
  });
  
@@ -578,7 +586,7 @@ index aee6e6ca83..a5496d745d 100644
    readonly hostScope: string;
  }
  
-@@ -500,21 +399,6 @@ const isLocalHostIpv4 = (ip: string): boolean => {
+@@ -500,21 +398,6 @@ const isLocalHostIpv4 = (ip: string): boolean => {
    return false;
  };
  
@@ -600,7 +608,7 @@ index aee6e6ca83..a5496d745d 100644
  const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolvePrimary")(
    function* (
      input: SharedBootstrapInput & {
-@@ -552,7 +436,6 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
+@@ -552,7 +435,6 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
          onNone: () => ({}),
          onSome: (resourceMonitorPath) => ({ resourceMonitorPath }),
        }),
@@ -608,7 +616,7 @@ index aee6e6ca83..a5496d745d 100644
      };
  
      return {
-@@ -623,7 +506,6 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
+@@ -623,7 +505,6 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
      // PortSchema rejects 0 even when Tailscale Serve is disabled.
      tailscaleServeEnabled: false,
      tailscaleServePort: 443,
@@ -616,7 +624,7 @@ index aee6e6ca83..a5496d745d 100644
    };
  
    const archivePath = environment.path.join(environment.resourcesPath, WSL_RUNTIME_ARCHIVE_NAME);
-@@ -838,14 +720,9 @@ export const make = Effect.gen(function* () {
+@@ -838,14 +719,9 @@ export const make = Effect.gen(function* () {
        bootstrapSecret,
        yield* Clock.currentTimeMillis,
      ).pipe(Effect.provideService(Mac.Mac, mac));
@@ -632,7 +640,7 @@ index aee6e6ca83..a5496d745d 100644
      } satisfies SharedBootstrapInput;
    });
 diff --git a/apps/desktop/src/shell/DesktopShellEnvironment.test.ts b/apps/desktop/src/shell/DesktopShellEnvironment.test.ts
-index 8060267081..2d6a02b63e 100644
+index 80602670819bffad97812955f50454491a167d67..2d6a02b63ec79f1cd236fe053170547e6fbc24ef 100644
 --- a/apps/desktop/src/shell/DesktopShellEnvironment.test.ts
 +++ b/apps/desktop/src/shell/DesktopShellEnvironment.test.ts
 @@ -448,7 +448,6 @@ describe("DesktopShellEnvironment", () => {
@@ -679,7 +687,7 @@ index 8060267081..2d6a02b63e 100644
      }),
    );
 diff --git a/apps/desktop/src/shell/DesktopShellEnvironment.ts b/apps/desktop/src/shell/DesktopShellEnvironment.ts
-index 292a4c84f2..c17b88163b 100644
+index 292a4c84f29f6b7622be587e23783a508724741d..c17b88163b33a78f746d54c967f171c1a5022800 100644
 --- a/apps/desktop/src/shell/DesktopShellEnvironment.ts
 +++ b/apps/desktop/src/shell/DesktopShellEnvironment.ts
 @@ -125,7 +125,6 @@ const LOGIN_SHELL_ENV_NAMES = [
@@ -724,7 +732,7 @@ index 292a4c84f2..c17b88163b 100644
    // The server reads its flags once at start, before discovery can finish.
    "T3CODE_FEATURE_FLAGS",
 diff --git a/apps/mobile/app.config.ts b/apps/mobile/app.config.ts
-index 67e7cd5a5d..4c42404daf 100644
+index 67e7cd5a5d7a262b9246e2791a41c0b3ef5d1ffe..4c42404daf90af6d5f95f4fa982ef918c6eb1ade 100644
 --- a/apps/mobile/app.config.ts
 +++ b/apps/mobile/app.config.ts
 @@ -19,12 +19,6 @@ const runtimeVersionPolicy =
@@ -749,7 +757,7 @@ index 67e7cd5a5d..4c42404daf 100644
    },
    owner: "pingdotgg",
 diff --git a/apps/mobile/index.ts b/apps/mobile/index.ts
-index cbd58da9b4..036df02b7c 100644
+index cbd58da9b483817036a893bfb3649e1dabe782bb..036df02b7c07a0432d6e67210d85013f4e750792 100644
 --- a/apps/mobile/index.ts
 +++ b/apps/mobile/index.ts
 @@ -1,12 +1,9 @@
@@ -766,7 +774,7 @@ index cbd58da9b4..036df02b7c 100644
  import { waitForEarlyStartup } from "./src/startup";
  import { registerRootComponent } from "expo";
 diff --git a/apps/mobile/package.json b/apps/mobile/package.json
-index 2a7ed47534..c67e4a4542 100644
+index 2a7ed47534ed64a6d89240ea21b325d05ca9fb05..c67e4a454243957108c614f65b677d06ba4fe945 100644
 --- a/apps/mobile/package.json
 +++ b/apps/mobile/package.json
 @@ -107,7 +107,6 @@
@@ -778,7 +786,7 @@ index 2a7ed47534..c67e4a4542 100644
      "expo-quick-actions": "^6.0.2",
      "expo-secure-store": "~58.0.3",
 diff --git a/apps/mobile/src/components/RenderErrorBoundary.tsx b/apps/mobile/src/components/RenderErrorBoundary.tsx
-index e052e333da..e726aa45ab 100644
+index e052e333da1b131d8f747b18eda5ed0031487881..e726aa45ab9891caa5e938cf513668c80328834c 100644
 --- a/apps/mobile/src/components/RenderErrorBoundary.tsx
 +++ b/apps/mobile/src/components/RenderErrorBoundary.tsx
 @@ -1,4 +1,3 @@
@@ -796,7 +804,7 @@ index e052e333da..e726aa45ab 100644
    }
  
 diff --git a/apps/mobile/src/connection/platform.ts b/apps/mobile/src/connection/platform.ts
-index 115915f167..fd78710a5a 100644
+index 115915f167b92b77147870b1930a59707fb8fbd1..fd78710a5af6409f52c8c4354ad2d643fdbb8840 100644
 --- a/apps/mobile/src/connection/platform.ts
 +++ b/apps/mobile/src/connection/platform.ts
 @@ -113,7 +113,7 @@ const layerCapabilities = Layer.effectContext(
@@ -809,7 +817,7 @@ index 115915f167..fd78710a5a 100644
        Context.add(
          ClientCapabilities.RelayDeviceIdentity,
 diff --git a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
-index 3646a174e4..84127bb54d 100644
+index 3646a174e47193820e176f996d5fc85bb5d42654..84127bb54daea90fed25ea0c1ff7c2674b34a6fa 100644
 --- a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
 +++ b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
 @@ -15,17 +15,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -897,7 +905,7 @@ index 3646a174e4..84127bb54d 100644
    const gt = useGT();
    return (
 diff --git a/apps/mobile/src/persistence/mobile-storage.ts b/apps/mobile/src/persistence/mobile-storage.ts
-index 2abbcd4d10..39af8c7a59 100644
+index 2abbcd4d1008dff692aa3eb03cb2265112908edb..39af8c7a59d23594ed0992b9012fc0d8b0165c3f 100644
 --- a/apps/mobile/src/persistence/mobile-storage.ts
 +++ b/apps/mobile/src/persistence/mobile-storage.ts
 @@ -9,7 +9,6 @@ import * as Semaphore from "effect/Semaphore";
@@ -929,7 +937,7 @@ index 2abbcd4d10..39af8c7a59 100644
      loadAgentAwarenessRegistrationRecord,
      saveAgentAwarenessRegistrationRecord: Effect.fn(
 diff --git a/apps/server/src/cli/config.test.ts b/apps/server/src/cli/config.test.ts
-index cab9021f73..6d30ddbef4 100644
+index cab9021f73046c83e7c6067c784f7ef6a128da7f..6d30ddbef4696449e5cf8bce60073dff68931c50 100644
 --- a/apps/server/src/cli/config.test.ts
 +++ b/apps/server/src/cli/config.test.ts
 @@ -20,8 +20,6 @@ import {
@@ -1031,7 +1039,7 @@ index cab9021f73..6d30ddbef4 100644
      Effect.gen(function* () {
        const { join } = yield* Path.Path;
 diff --git a/apps/server/src/cli/config.ts b/apps/server/src/cli/config.ts
-index 469ba1f2bd..cdf28d3bdd 100644
+index 469ba1f2bd98132d02d19b731ec87eb6970a1a02..cdf28d3bddcdcd76bb66160ee620e5b4fc6e81cb 100644
 --- a/apps/server/src/cli/config.ts
 +++ b/apps/server/src/cli/config.ts
 @@ -1,12 +1,5 @@
@@ -1167,7 +1175,7 @@ index 469ba1f2bd..cdf28d3bdd 100644
      port,
      cwd,
 diff --git a/apps/server/src/cli/pair.ts b/apps/server/src/cli/pair.ts
-index 9e0c072386..fd051b2992 100644
+index 9e0c072386ac485dda9a73102406ea44ff83144f..fd051b2992a496dacdfefc0ea4831682cbea1084 100644
 --- a/apps/server/src/cli/pair.ts
 +++ b/apps/server/src/cli/pair.ts
 @@ -8,9 +8,7 @@ import {
@@ -1195,7 +1203,7 @@ index 9e0c072386..fd051b2992 100644
      port: state.port,
      host: state.host,
 diff --git a/apps/server/src/cli/project.test.ts b/apps/server/src/cli/project.test.ts
-index 81049e8276..1678ed45ab 100644
+index 81049e8276fd620d5ec7a470058c861a554e37a6..1678ed45ab351cd2848c262a6d61c7711f1e24ba 100644
 --- a/apps/server/src/cli/project.test.ts
 +++ b/apps/server/src/cli/project.test.ts
 @@ -1,5 +1,3 @@
@@ -1219,7 +1227,7 @@ index 81049e8276..1678ed45ab 100644
        port: 0,
        host: "127.0.0.1",
 diff --git a/apps/server/src/config.ts b/apps/server/src/config.ts
-index b11c683e12..fddb2688ef 100644
+index b11c683e12a23fa7a4ce49f1ad7c0c5fa67e67bf..fddb2688eff46186dd81f4551c1c5cfad15ba17b 100644
 --- a/apps/server/src/config.ts
 +++ b/apps/server/src/config.ts
 @@ -8,24 +8,15 @@ import * as Path from "effect/Path";
@@ -1334,7 +1342,7 @@ index b11c683e12..fddb2688ef 100644
      baseDir,
      ...derivedPaths,
 diff --git a/apps/server/src/environment/ServerEnvironment.test.ts b/apps/server/src/environment/ServerEnvironment.test.ts
-index 7aeff0cf1b..e53fa5247c 100644
+index 7aeff0cf1bfbb7a39fbd0220fa250b3566650c58..e53fa5247c9b978201c098b895d6119682d84989 100644
 --- a/apps/server/src/environment/ServerEnvironment.test.ts
 +++ b/apps/server/src/environment/ServerEnvironment.test.ts
 @@ -8,9 +8,7 @@ import * as Effect from "effect/Effect";
@@ -1362,7 +1370,7 @@ index 7aeff0cf1b..e53fa5247c 100644
      baseDir,
      mode: "web",
 diff --git a/apps/server/src/environment/ServerEnvironment.ts b/apps/server/src/environment/ServerEnvironment.ts
-index 250b2b2ec8..ff10b49820 100644
+index 250b2b2ec8541c9e8afb53451effa03b94f815b3..ff10b49820004a3f609421ff1a80cbbe493c4460 100644
 --- a/apps/server/src/environment/ServerEnvironment.ts
 +++ b/apps/server/src/environment/ServerEnvironment.ts
 @@ -249,7 +249,6 @@ export const make = Effect.gen(function* () {
@@ -1374,13 +1382,37 @@ index 250b2b2ec8..ff10b49820 100644
        agentMcpServerUpdates: true,
        secretSourceCheck: true,
 diff --git a/apps/server/src/http.test.ts b/apps/server/src/http.test.ts
-index 21a1493f95..bfc9363eaa 100644
+index 21a1493f959e04cd7fe45271c1bdda721514b6e6..0b5bc9ab1a30c0e882f12ab7c7918849a41449e9 100644
 --- a/apps/server/src/http.test.ts
 +++ b/apps/server/src/http.test.ts
-@@ -350,60 +350,6 @@ it.layer(layerBrowserTraceAuth)("browser trace export", (it) => {
+@@ -1,6 +1,5 @@
+ import { expect, it } from "@effect/vitest";
+ import { describe } from "vite-plus/test";
+-import * as NodeUtil from "node:util";
+ import * as NodeZlib from "node:zlib";
+ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+ import * as NodeHttpPlatform from "@effect/platform-node/NodeHttpPlatform";
+@@ -14,7 +13,6 @@ import * as Effect from "effect/Effect";
+ import * as Fiber from "effect/Fiber";
+ import * as FileSystem from "effect/FileSystem";
+ import * as Layer from "effect/Layer";
+-import * as Logger from "effect/Logger";
+ import * as Option from "effect/Option";
+ import * as Path from "effect/Path";
+ import * as PlatformError from "effect/PlatformError";
+@@ -23,7 +21,6 @@ import {
+   HttpBody,
+   HttpClient,
+   HttpClientRequest,
+-  HttpClientResponse,
+   HttpPlatform,
+   HttpRouter,
+   HttpServerRequest,
+@@ -349,61 +346,6 @@ it.layer(layerBrowserTraceAuth)("browser trace export", (it) => {
+       expect(names).toEqual(["browser.work", "browser.work"]);
      }),
    );
- 
+-
 -  it.effect("keeps the collector URL's credentials out of the failed-export log", () =>
 -    Effect.gen(function* () {
 -      const auth = yield* EnvironmentAuth.EnvironmentAuth;
@@ -1439,7 +1471,7 @@ index 21a1493f95..bfc9363eaa 100644
  
  describe("desktop readiness proof", () => {
 diff --git a/apps/server/src/http.ts b/apps/server/src/http.ts
-index 872863cc7f..13244c4804 100644
+index 872863cc7fb5390e50dec7767e14b5abc713d78e..13244c4804f191eb98235d589b6dfd4f4bc6599d 100644
 --- a/apps/server/src/http.ts
 +++ b/apps/server/src/http.ts
 @@ -57,7 +57,6 @@ import {
@@ -1499,7 +1531,7 @@ index 872863cc7f..13244c4804 100644
      Effect.catchTags({
        EnvironmentAuthInvalidError: HttpServerRespondable.toResponse,
 diff --git a/apps/server/src/observability/Observability.ts b/apps/server/src/observability/Observability.ts
-index 8124041e94..f16e055213 100644
+index 8124041e945f51246a2a5e0e10295b1c94da7b22..f16e055213e06cf4628c5a439976bb9615dd62da 100644
 --- a/apps/server/src/observability/Observability.ts
 +++ b/apps/server/src/observability/Observability.ts
 @@ -1,15 +1,9 @@
@@ -1596,7 +1628,7 @@ index 8124041e94..f16e055213 100644
    }),
  );
 diff --git a/apps/server/src/observability/RpcInstrumentation.ts b/apps/server/src/observability/RpcInstrumentation.ts
-index bb6c7b0a26..8b96a80a74 100644
+index bb6c7b0a26d172661f3d376ceb88cf1781a5d88c..8b96a80a74a1a0b2f8eab048f7758639df745349 100644
 --- a/apps/server/src/observability/RpcInstrumentation.ts
 +++ b/apps/server/src/observability/RpcInstrumentation.ts
 @@ -110,7 +110,6 @@ const RPC_AGGREGATES = {
@@ -1608,7 +1640,7 @@ index bb6c7b0a26..8b96a80a74 100644
    [WS_METHODS.serverPrepareTriage]: "server",
    [WS_METHODS.serverGetUsageSummary]: "server",
 diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
-index b431e48343..4f7af1a86e 100644
+index b431e48343ffde814e732bd5e089d975e60ce8bd..4f7af1a86ee8a512e2a991884ed1f4d002fe05ee 100644
 --- a/apps/server/src/server.ts
 +++ b/apps/server/src/server.ts
 @@ -252,7 +252,6 @@ import * as DesktopTelemetryReceiver from "./resourceTelemetry/DesktopTelemetryR
@@ -1628,10 +1660,24 @@ index b431e48343..4f7af1a86e 100644
  
  const layerRelayClient = Layer.unwrap(
 diff --git a/apps/server/src/serverLogger.test.ts b/apps/server/src/serverLogger.test.ts
-index 3d4e443eef..e7214e2bf7 100644
+index 3d4e443eeff6093b8ec5e9257dde6d61f5d41648..dd643bf00d9c75d6fecf900e6c7a9293e116e8ad 100644
 --- a/apps/server/src/serverLogger.test.ts
 +++ b/apps/server/src/serverLogger.test.ts
-@@ -119,23 +119,6 @@ const printedLines = Effect.map(TestConsole.logLines, (lines) =>
+@@ -21,12 +21,7 @@ import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
+ import * as ExternalLauncher from "./process/externalLauncher.ts";
+ import * as ServerLogger from "./serverLogger.ts";
+ import * as ServerSettings from "./serverSettings.ts";
+-import {
+-  announceStartupPairingUrl,
+-  logBrowserAutoOpenUnavailable,
+-  maybeOpenBrowser,
+-  openStartupBrowser,
+-} from "./serverRuntimeStartup.ts";
++import { maybeOpenBrowser, openStartupBrowser } from "./serverRuntimeStartup.ts";
+ 
+ const layerCollector = (bodies: Array<string>) =>
+   Layer.succeed(
+@@ -119,45 +114,9 @@ const printedLines = Effect.map(TestConsole.logLines, (lines) =>
  );
  
  describe("ServerLoggerLive", () => {
@@ -1652,13 +1698,14 @@ index 3d4e443eef..e7214e2bf7 100644
 -      assert.notInclude(body, "proof-secret");
 -    }),
 -  );
- 
+-
    describe("startup pairing URL", () => {
      const pairingToken = "PAIRTOKEN7Q4K9";
-@@ -144,21 +127,6 @@ describe("ServerLoggerLive", () => {
-       Effect.andThen(logBrowserAutoOpenUnavailable),
-     );
- 
+     const pairingUrl = `http://localhost:3773/pair#token=${pairingToken}`;
+-    const announce = announceStartupPairingUrl(pairingUrl).pipe(
+-      Effect.andThen(logBrowserAutoOpenUnavailable),
+-    );
+-
 -    it.effect("prints the full URL but keeps its token out of exported log records", () =>
 -      Effect.gen(function* () {
 -        const { bodies } = yield* logInSpanThrough(
@@ -1673,12 +1720,11 @@ index 3d4e443eef..e7214e2bf7 100644
 -        assert.isTrue(printed.some((line) => line.trim() === `pairingUrl: ${pairingUrl}`));
 -      }).pipe(Effect.provide(TestConsole.layer)),
 -    );
--
+ 
      it.effect("prints the pairing URL and opens the browser on the server's own URL", () =>
        Effect.gen(function* () {
-         const launched: Array<string> = [];
 diff --git a/apps/server/src/serverLogger.ts b/apps/server/src/serverLogger.ts
-index 4458c717e1..63a1e9d15a 100644
+index 4458c717e1c5447077348258727748eadce4e19a..63a1e9d15a190357119a5199b1c0f4dfe3f902bf 100644
 --- a/apps/server/src/serverLogger.ts
 +++ b/apps/server/src/serverLogger.ts
 @@ -1,4 +1,3 @@
@@ -1735,7 +1781,7 @@ index 4458c717e1..63a1e9d15a 100644
    return Layer.mergeAll(layerLogger, layerMinimumLogLevel);
  }).pipe(Layer.unwrap);
 diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
-index 37b77cc066..1d16e6982f 100644
+index 37b77cc066dabd854401229c9b388c8ce1508170..1d16e6982feba36e446ef21b52a0f38305f64172 100644
 --- a/apps/server/src/ws.ts
 +++ b/apps/server/src/ws.ts
 @@ -7,7 +7,6 @@ import {
@@ -1817,7 +1863,7 @@ index 37b77cc066..1d16e6982f 100644
                  Layer.succeed(
                    PullRequestReviewGuideService.PullRequestReviewGuideService,
 diff --git a/apps/server/testkit/ProviderReplayHarness.ts b/apps/server/testkit/ProviderReplayHarness.ts
-index fe04ec2f8a..6b4b16ccce 100644
+index fe04ec2f8af67bf6c56aff83b4b3af5607925521..6b4b16ccce06da2756e5b5a5ad9179c1aeb5043e 100644
 --- a/apps/server/testkit/ProviderReplayHarness.ts
 +++ b/apps/server/testkit/ProviderReplayHarness.ts
 @@ -1,5 +1,3 @@
@@ -1841,7 +1887,7 @@ index fe04ec2f8a..6b4b16ccce 100644
        port: 0,
        host: undefined,
 diff --git a/apps/server/vite.config.ts b/apps/server/vite.config.ts
-index 27abc52616..d8033264a3 100644
+index 27abc5261668461bc8f6adbd23a50b27574d3e37..d8033264a3ba4f6e45b7ad281bfc65a360ed0a9c 100644
 --- a/apps/server/vite.config.ts
 +++ b/apps/server/vite.config.ts
 @@ -28,10 +28,10 @@ const buildVersion =
@@ -1867,7 +1913,7 @@ index 27abc52616..d8033264a3 100644
          __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(
            repoEnv.T3CODE_CLERK_PUBLISHABLE_KEY?.trim() ?? "",
 diff --git a/apps/web/src/components/settings/DiagnosticsSettings.tsx b/apps/web/src/components/settings/DiagnosticsSettings.tsx
-index 7e5d786c0e..c14496358e 100644
+index 7e5d786c0ed3d3212014d7aa9c955bfada732352..c14496358e107c3b53dd19ece51beb4ee6dbee27 100644
 --- a/apps/web/src/components/settings/DiagnosticsSettings.tsx
 +++ b/apps/web/src/components/settings/DiagnosticsSettings.tsx
 @@ -58,7 +58,6 @@ import {
@@ -1906,7 +1952,7 @@ index 7e5d786c0e..c14496358e 100644
    );
  }
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index 3ebc85b5e4..be93ad2406 100644
+index 3ebc85b5e4e0ccf15c310cad1c7ce5e7411987cd..be93ad24069c23af549c602a4e26259d9bd63f1f 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
 @@ -1165,14 +1165,6 @@ const SETTINGS_SEARCH_ITEMS = [
@@ -1925,7 +1971,7 @@ index 3ebc85b5e4..be93ad2406 100644
      id: "diagnostics",
      title: msg("Diagnostics"),
 diff --git a/apps/web/src/connection/platform.ts b/apps/web/src/connection/platform.ts
-index 602c5ebd30..8e3f72a4f3 100644
+index 602c5ebd30cbb13eb4ebb69f2d4d72d7fa792340..8e3f72a4f3aea5e82310620cad8d84706b4e5028 100644
 --- a/apps/web/src/connection/platform.ts
 +++ b/apps/web/src/connection/platform.ts
 @@ -54,7 +54,6 @@ import {
@@ -1960,7 +2006,7 @@ index 602c5ebd30..8e3f72a4f3 100644
  const layerCapabilities = Layer.effectContext(
    Effect.sync(() => {
 diff --git a/packages/client-runtime/src/state/server.ts b/packages/client-runtime/src/state/server.ts
-index 1adead84c9..7a89bd733e 100644
+index 1adead84c93cb5923ae3e47e144b6162a88b2107..7a89bd733ea90a7c6b797dd0e1062bd1a98cbf7f 100644
 --- a/packages/client-runtime/src/state/server.ts
 +++ b/packages/client-runtime/src/state/server.ts
 @@ -2223,10 +2223,6 @@ export function createServerEnvironmentAtoms<R, E>(
@@ -1975,7 +2021,7 @@ index 1adead84c9..7a89bd733e 100644
        label: "environment-data:server:check-secret-source",
        tag: WS_METHODS.serverCheckSecretSource,
 diff --git a/packages/contracts/src/clientRpcPermissions.ts b/packages/contracts/src/clientRpcPermissions.ts
-index a7758eed8e..ba2e9d9a1d 100644
+index a7758eed8e944b7dd2bca7418dfca4c0cc9ecb5f..ba2e9d9a1d0a4a92b88206bde1d386441c69e54d 100644
 --- a/packages/contracts/src/clientRpcPermissions.ts
 +++ b/packages/contracts/src/clientRpcPermissions.ts
 @@ -32,7 +32,6 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
@@ -1987,7 +2033,7 @@ index a7758eed8e..ba2e9d9a1d 100644
    // The agent's commands can read the stored key, as they can read what a sent message names.
    [WS_METHODS.secretsStorePasted]: AuthOrchestrationOperateScope,
 diff --git a/packages/contracts/src/resourceTelemetry.ts b/packages/contracts/src/resourceTelemetry.ts
-index de22a76cf3..d460bd046f 100644
+index de22a76cf35758d6371306d12c0b7ce4c394d9d1..d460bd046fe1ecbcf218d89ef645dab07e317195 100644
 --- a/packages/contracts/src/resourceTelemetry.ts
 +++ b/packages/contracts/src/resourceTelemetry.ts
 @@ -476,7 +476,6 @@ export const ShellEnvironmentPatch = Schema.Struct({
@@ -1999,7 +2045,7 @@ index de22a76cf3..d460bd046f 100644
    T3CODE_FEATURE_FLAGS: Schema.optionalKey(Schema.NullOr(Schema.String)),
    T3CODE_RELEASE_BASE_URL: Schema.optionalKey(Schema.NullOr(Schema.String)),
 diff --git a/packages/contracts/src/rpc.ts b/packages/contracts/src/rpc.ts
-index 4d540be841..2f1b1e0e74 100644
+index 4d540be841db9765abd443b01d013742dda990c7..2f1b1e0e74501d82f4376088b1f0d0df413fe07d 100644
 --- a/packages/contracts/src/rpc.ts
 +++ b/packages/contracts/src/rpc.ts
 @@ -402,11 +402,9 @@ import {
@@ -2044,7 +2090,7 @@ index 4d540be841..2f1b1e0e74 100644
    WsServerPrepareTriageRpc,
    WsServerGetUsageSummaryRpc,
 diff --git a/packages/contracts/src/server.ts b/packages/contracts/src/server.ts
-index c278dbbc57..8f7ee4bee2 100644
+index c278dbbc57641b9d388c46e2fa78e973813218d0..8f7ee4bee214c4adbbbcc74b5d09061b3bbb82db 100644
 --- a/packages/contracts/src/server.ts
 +++ b/packages/contracts/src/server.ts
 @@ -788,22 +788,6 @@ export const ServerObservability = Schema.Struct({
@@ -2071,7 +2117,7 @@ index c278dbbc57..8f7ee4bee2 100644
  export const ServerPrepareTriageInput = Schema.Struct({
    client: AuthClientPresentationMetadata,
 diff --git a/scripts/dev-runner.test.ts b/scripts/dev-runner.test.ts
-index 08d74e305d..dadeba7d34 100644
+index 08d74e305d72d8b4fbcbd6cfeba8cabd29832004..dadeba7d34e4979e45f7eee1d20fefb4dfad20f3 100644
 --- a/scripts/dev-runner.test.ts
 +++ b/scripts/dev-runner.test.ts
 @@ -92,31 +92,6 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
@@ -2107,7 +2153,7 @@ index 08d74e305d..dadeba7d34 100644
        Effect.gen(function* () {
          const env = yield* createDevRunnerEnv({
 diff --git a/scripts/dev-runner.ts b/scripts/dev-runner.ts
-index e683a15b2e..5e3cfd4478 100644
+index e683a15b2e8f6ee744648b578d0b1bdc9d592dc2..5e3cfd447839ada2f4a84b8d063be429acb67d45 100644
 --- a/scripts/dev-runner.ts
 +++ b/scripts/dev-runner.ts
 @@ -352,10 +352,6 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
@@ -2122,7 +2168,7 @@ index e683a15b2e..5e3cfd4478 100644
      output.ORBICIENT_PORT = String(serverPort);
      // An inherited HOST pins Vite's HMR socket via explicitHost in apps/web/vite.config.ts.
 diff --git a/scripts/smoke-cli-archive.ts b/scripts/smoke-cli-archive.ts
-index db92e791b0..5e87ba2915 100644
+index db92e791b0a57b5c60e9d7754501a5082f07ec13..5e87ba2915fdde5437ac3069bdd352d30a2e1977 100644
 --- a/scripts/smoke-cli-archive.ts
 +++ b/scripts/smoke-cli-archive.ts
 @@ -161,9 +161,6 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
@@ -2136,7 +2182,7 @@ index db92e791b0..5e87ba2915 100644
          extendEnv: false,
        },
 diff --git a/scripts/smoke-desktop-app.ts b/scripts/smoke-desktop-app.ts
-index 4769cf3307..ac19ea802a 100644
+index 4769cf330745970499f7f0a47a58d05304c4e592..ac19ea802a2bdce69c9566883059e6b1baf937ed 100644
 --- a/scripts/smoke-desktop-app.ts
 +++ b/scripts/smoke-desktop-app.ts
 @@ -91,7 +91,6 @@ try {

@@ -1,5 +1,5 @@
 diff --git a/packages/provider-cursor/src/server/CursorSdk.test.ts b/packages/provider-cursor/src/server/CursorSdk.test.ts
-index a2d85ba821..1e28fb6ec3 100644
+index a2d85ba82188d41eca822c5eb167883a981b1c03..1e28fb6ec3aaa757d3af199c0f87f1b45efa22b8 100644
 --- a/packages/provider-cursor/src/server/CursorSdk.test.ts
 +++ b/packages/provider-cursor/src/server/CursorSdk.test.ts
 @@ -86,21 +86,21 @@ describe("CursorSdk agent transport", () => {
@@ -49,7 +49,7 @@ index a2d85ba821..1e28fb6ec3 100644
    );
  });
 diff --git a/packages/provider-cursor/src/server/CursorSdk.ts b/packages/provider-cursor/src/server/CursorSdk.ts
-index 463947a3a1..23279a475c 100644
+index 463947a3a11d42c85162c0bebc7d209a22c71d35..23279a475c1256bca605cdb208b90b7d5df4299a 100644
 --- a/packages/provider-cursor/src/server/CursorSdk.ts
 +++ b/packages/provider-cursor/src/server/CursorSdk.ts
 @@ -1,11 +1,9 @@
@@ -133,7 +133,7 @@ index 463947a3a1..23279a475c 100644
      });
    }),
 diff --git a/packages/provider-cursor/src/server/adapter.test.ts b/packages/provider-cursor/src/server/adapter.test.ts
-index 59642e63f6..cf0cd0cb70 100644
+index 4817bcbaa70aa646e3f06748b57334b3cc2ffaad..f10b4e36ade5ace7f47f25f2f05ddba5022a6a1f 100644
 --- a/packages/provider-cursor/src/server/adapter.test.ts
 +++ b/packages/provider-cursor/src/server/adapter.test.ts
 @@ -20,8 +20,7 @@ import {
@@ -332,7 +332,7 @@ index 59642e63f6..cf0cd0cb70 100644
      "rewrites skills on live steers and returns a decline without waiting for completion",
      () =>
 diff --git a/packages/provider-cursor/src/server/adapter.ts b/packages/provider-cursor/src/server/adapter.ts
-index 2e2e35d36b..495490c661 100644
+index f751d897d0ef51aff994ac98ce065467c19ae0cd..bb25ffe47b558fa73c6b956193243c0d29f33948 100644
 --- a/packages/provider-cursor/src/server/adapter.ts
 +++ b/packages/provider-cursor/src/server/adapter.ts
 @@ -66,7 +66,6 @@ import {
@@ -343,7 +343,15 @@ index 2e2e35d36b..495490c661 100644
  import { t3OrchestrationPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
  import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
  import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-@@ -2753,28 +2752,6 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
+@@ -1010,7 +1009,6 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
+   options: CursorAdapterOptions,
+ ) {
+   const fileSystem = yield* FileSystem.FileSystem;
+-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+   const path = yield* Path.Path;
+   const idAllocator = yield* IdAllocator.IdAllocatorV2;
+   const runner = yield* CursorAgentSdk.CursorAgentSdkRunner;
+@@ -2753,28 +2751,6 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
            }
          };
  
@@ -372,7 +380,7 @@ index 2e2e35d36b..495490c661 100644
          const openAgent = Effect.fnUntraced(function* (openInput: {
            readonly operation: "create" | "resume";
            readonly threadId: ThreadId;
-@@ -3088,12 +3065,9 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
+@@ -3088,12 +3064,9 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
                          dropped?.text,
                        );
                const compacted = resume === undefined && prompt === undefined;

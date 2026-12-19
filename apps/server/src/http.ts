@@ -28,7 +28,6 @@ import {
   desktopReadinessProof,
 } from "@t3tools/shared/desktopReadinessProof";
 import { decodeOtlpTraceRecords } from "@t3tools/shared/observability";
-import * as HttpObservability from "@t3tools/shared/httpObservability";
 import * as ByteSize from "effect/ByteSize";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -45,8 +44,6 @@ import * as Tracer from "effect/Tracer";
 import { cast, pipe } from "effect/Function";
 import {
   HttpBody,
-  HttpClient,
-  HttpClientResponse,
   HttpEffect,
   HttpMiddleware,
   HttpPlatform,
@@ -758,7 +755,6 @@ export const layerOtlpTracesProxyRoute = HttpRouter.add(
   Effect.gen(function* () {
     yield* authenticateRawRouteWithScope(AuthOrchestrationOperateScope);
     const request = yield* HttpServerRequest.HttpServerRequest;
-    const config = yield* ServerConfig.ServerConfig;
     const browserTraceCollector = yield* BrowserTraceCollector.BrowserTraceCollector;
     const bodyJson = cast<unknown, Parameters<typeof decodeOtlpTraceRecords>[0]>(
       yield* request.json,

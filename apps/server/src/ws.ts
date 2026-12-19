@@ -2255,7 +2255,6 @@ export const layerServerConfigWsRpc = (options: {
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       const config = yield* ServerConfig.ServerConfig;
       const serverSettings = yield* ServerSettings.ServerSettingsService;
-      const hostEnvironment = yield* HostProcess.Environment;
       const secretResolver = yield* SecretResolver.SecretResolver;
       const projectService = yield* ProjectService.ProjectService;
       const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;

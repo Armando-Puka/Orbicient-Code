@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/Stack.tsx b/apps/mobile/src/Stack.tsx
-index 46b9a03940..945fbb1f07 100644
+index 46b9a039409f2a884072659eb4747336b6d9e2a6..945fbb1f07c57b229e41232cf0b343cfaeba595f 100644
 --- a/apps/mobile/src/Stack.tsx
 +++ b/apps/mobile/src/Stack.tsx
 @@ -73,7 +73,6 @@ import { ThreadPullRequestsSheet } from "./features/threads/ThreadPullRequestsSh
@@ -22,7 +22,7 @@ index 46b9a03940..945fbb1f07 100644
        screen: ThreadWorkspaceFolderRoute,
        options: pageRoute(),
 diff --git a/apps/mobile/src/features/keyboard/CommandPalette.tsx b/apps/mobile/src/features/keyboard/CommandPalette.tsx
-index 11f432e6e1..ab82e92a64 100644
+index 11f432e6e1ca56760825023a6869ce67cf72f38d..ab82e92a64de2b356dc3744d52cbc172515b0428 100644
 --- a/apps/mobile/src/features/keyboard/CommandPalette.tsx
 +++ b/apps/mobile/src/features/keyboard/CommandPalette.tsx
 @@ -55,7 +55,6 @@ import {
@@ -66,7 +66,7 @@ index 11f432e6e1..ab82e92a64 100644
      canMoveWorkspace,
      navigation,
 diff --git a/apps/mobile/src/features/layout/workspace-overlay-routes.ts b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
-index c20924e426..105ec61af6 100644
+index c20924e4265a6252006845f819d62e5b336d17e8..105ec61af670026d7a21da253a3299899ef7ab28 100644
 --- a/apps/mobile/src/features/layout/workspace-overlay-routes.ts
 +++ b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
 @@ -30,7 +30,6 @@ const LISTED_OVERLAY_ROUTES: ReadonlySet<string> = new Set([
@@ -78,7 +78,7 @@ index c20924e426..105ec61af6 100644
    "ThreadPullRequests",
    "ThreadQueue",
 diff --git a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
-index a2cd92457e..89dbc8ae8f 100644
+index a2cd92457e5841e54053658bb1eac26d4a475fd9..89dbc8ae8fbad6778ff920d21d9b96a091152a00 100644
 --- a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
 +++ b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
 @@ -254,7 +254,6 @@ import { WorkspaceMutationIdProvider } from "./WorkspaceMutationIdProvider";
@@ -101,7 +101,7 @@ index a2cd92457e..89dbc8ae8f 100644
                        <ThreadSideChatsRow
                          sideChats={props.sideChats}
 diff --git a/apps/mobile/src/features/threads/ThreadFeed.tsx b/apps/mobile/src/features/threads/ThreadFeed.tsx
-index 8d298b13ef..2534b1eb05 100644
+index 8d298b13ef7b6f71f1c1f77bdb8bf8081b679752..2534b1eb05eeeaedcf17b9e4008fda8f2354ed77 100644
 --- a/apps/mobile/src/features/threads/ThreadFeed.tsx
 +++ b/apps/mobile/src/features/threads/ThreadFeed.tsx
 @@ -52,7 +52,6 @@ import {
@@ -193,7 +193,7 @@ index 8d298b13ef..2534b1eb05 100644
          info.item.pendingMessage === undefined
        }
 diff --git a/apps/mobile/src/features/threads/pending-thread-feed.ts b/apps/mobile/src/features/threads/pending-thread-feed.ts
-index e07131834c..190fd5a7b9 100644
+index e07131834c34a5ce4b61722c8e5634e8adb23b63..190fd5a7b9f237a42a48ac009c34c67c3c031ea7 100644
 --- a/apps/mobile/src/features/threads/pending-thread-feed.ts
 +++ b/apps/mobile/src/features/threads/pending-thread-feed.ts
 @@ -1,8 +1,4 @@
@@ -263,7 +263,7 @@ index e07131834c..190fd5a7b9 100644
    presentedFeed: ReadonlyArray<ThreadFeedEntry>,
    feed: ReadonlyArray<ThreadFeedEntry>,
 diff --git a/apps/mobile/src/features/threads/thread-list-items.tsx b/apps/mobile/src/features/threads/thread-list-items.tsx
-index b2eb4d8043..4f526b38af 100644
+index b2eb4d8043bb3ca4cd9244bd77ed5ba8641d90a7..4f526b38af15bd6ebf658d9e98cab7797010caef 100644
 --- a/apps/mobile/src/features/threads/thread-list-items.tsx
 +++ b/apps/mobile/src/features/threads/thread-list-items.tsx
 @@ -1971,12 +1971,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
@@ -280,7 +280,7 @@ index b2eb4d8043..4f526b38af 100644
          navigation.navigate("ThreadWorkspace", {
            environmentId: thread.environmentId,
 diff --git a/apps/mobile/src/lib/filePreview.test.ts b/apps/mobile/src/lib/filePreview.test.ts
-index 138c5cba7d..aba23dc46b 100644
+index 138c5cba7d2b3e008a3013cd65d11fb4fcead565..aba23dc46bf5aeec0710bc04c0411a379c02922d 100644
 --- a/apps/mobile/src/lib/filePreview.test.ts
 +++ b/apps/mobile/src/lib/filePreview.test.ts
 @@ -343,7 +343,6 @@ vi.mock("./attachmentDownload", () => ({}));
@@ -292,9 +292,18 @@ index 138c5cba7d..aba23dc46b 100644
  vi.mock("../features/threads/LinkRequestCard", () => ({ LinkRequestCard: () => null }));
  vi.mock("../features/threads/worktree-setup-card", () => ({}));
 diff --git a/apps/mobile/src/state/thread-row-permissions-atom.ts b/apps/mobile/src/state/thread-row-permissions-atom.ts
-index 3239ee800f..0fb9362cde 100644
+index 3239ee800fb53194520e609a3e5ee5ac10bf3f7f..38ff083aecc0471f8f28e4b1579259e6be14ec39 100644
 --- a/apps/mobile/src/state/thread-row-permissions-atom.ts
 +++ b/apps/mobile/src/state/thread-row-permissions-atom.ts
+@@ -2,7 +2,7 @@ import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections
+ import { Atom } from "effect/reactivity";
+ 
+ import { environmentCatalog } from "../connection/catalog";
+-import { environmentServerConfigsAtom, serverEnvironment } from "./server";
++import { environmentServerConfigsAtom } from "./server";
+ import { environmentSession } from "./session";
+ import { createThreadRowPermissionsAtom } from "./thread-row-permissions";
+ import { threadHandoffEnvironment } from "./threadHandoff";
 @@ -15,6 +15,5 @@ export const threadRowPermissionsAtom = createThreadRowPermissionsAtom({
    environmentIdsAtom: enabledEnvironmentIdsAtom,
    configsAtom: environmentServerConfigsAtom,
@@ -303,7 +312,7 @@ index 3239ee800f..0fb9362cde 100644
    moveThreadPermissionAtom: threadHandoffEnvironment.start.permissionAtom,
  });
 diff --git a/apps/mobile/src/state/thread-row-permissions.test.ts b/apps/mobile/src/state/thread-row-permissions.test.ts
-index 79384b1a7d..f04be8f2eb 100644
+index 79384b1a7de728ff35919da749c7f2342675e742..f04be8f2eb2f28e7d94dfc656950bdebcf1e72f4 100644
 --- a/apps/mobile/src/state/thread-row-permissions.test.ts
 +++ b/apps/mobile/src/state/thread-row-permissions.test.ts
 @@ -38,7 +38,7 @@ function serverConfig(options: { readonly guestSharingEnabled?: boolean }): Serv
@@ -356,7 +365,7 @@ index 79384b1a7d..f04be8f2eb 100644
        canGroupThreads: false,
      });
 diff --git a/apps/mobile/src/state/thread-row-permissions.ts b/apps/mobile/src/state/thread-row-permissions.ts
-index 22158bccb0..74f89d0f25 100644
+index 22158bccb0eeca334fd96cc53bee08e0ab2c02ef..74f89d0f25b9d2989c7dbaf2a4e6776f91db28e3 100644
 --- a/apps/mobile/src/state/thread-row-permissions.ts
 +++ b/apps/mobile/src/state/thread-row-permissions.ts
 @@ -9,7 +9,6 @@ import {
@@ -388,7 +397,7 @@ index 22158bccb0..74f89d0f25 100644
            get(input.moveThreadPermissionAtom(environmentId)) && offersLinkedEnvironments(config),
          canGroupThreads: canOperateThread && config?.settings.threadGroupsEnabled === true,
 diff --git a/apps/mobile/vite.config.ts b/apps/mobile/vite.config.ts
-index 427f0fdfb7..46627a2066 100644
+index 427f0fdfb743b0aee7a00417034bfde25cd6a275..46627a20665afd97fed3e39111857e8102cc564e 100644
 --- a/apps/mobile/vite.config.ts
 +++ b/apps/mobile/vite.config.ts
 @@ -6,7 +6,6 @@ import "vite-plus/test/config";
@@ -400,7 +409,7 @@ index 427f0fdfb7..46627a2066 100644
    "src/features/threads/useHandoffProject.test.tsx",
    "src/features/threads/git/GitBranchesSheet.test.tsx",
 diff --git a/apps/server/src/auth/RpcAuthorization.test.ts b/apps/server/src/auth/RpcAuthorization.test.ts
-index e16c2ee59a..4ecd73f7f3 100644
+index e16c2ee59a63ae7ed77605d0809e64fbb5da7073..4ecd73f7f38376e905425fbdb066712df721dd15 100644
 --- a/apps/server/src/auth/RpcAuthorization.test.ts
 +++ b/apps/server/src/auth/RpcAuthorization.test.ts
 @@ -364,7 +364,7 @@ it.effect("pairs a client with a linked environment only for one that may hand o
@@ -458,7 +467,7 @@ index e16c2ee59a..4ecd73f7f3 100644
  );
  
 diff --git a/apps/server/src/observability/RpcInstrumentation.ts b/apps/server/src/observability/RpcInstrumentation.ts
-index 8b96a80a74..70e6517b02 100644
+index 8b96a80a74a1a0b2f8eab048f7758639df745349..70e6517b02faef2b4a60cb3fd53de7e54cb000f0 100644
 --- a/apps/server/src/observability/RpcInstrumentation.ts
 +++ b/apps/server/src/observability/RpcInstrumentation.ts
 @@ -140,7 +140,6 @@ const RPC_AGGREGATES = {
@@ -470,7 +479,7 @@ index 8b96a80a74..70e6517b02 100644
    [WS_METHODS.cloudInstallRelayClient]: "cloud",
    [WS_METHODS.pullRequestsList]: "pull-requests",
 diff --git a/apps/server/src/orchestration-v2/runtimeLayer.ts b/apps/server/src/orchestration-v2/runtimeLayer.ts
-index b30003569a..bc49140192 100644
+index b30003569ad5f7041a460348139ce82a87e56590..bc491401927e2b741b51caa3380009365cff3a68 100644
 --- a/apps/server/src/orchestration-v2/runtimeLayer.ts
 +++ b/apps/server/src/orchestration-v2/runtimeLayer.ts
 @@ -1,5 +1,4 @@
@@ -488,7 +497,7 @@ index b30003569a..bc49140192 100644
      Layer.provide(Layer.merge(layerThreadManagementProvided, layerOrchestratorProvided)),
    ),
 diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
-index 1e2df078c6..9548d45b47 100644
+index 1e2df078c647565688ead39a1c31936255e60d45..9548d45b478550f5ed10bf2d158dc4214d3165a6 100644
 --- a/apps/server/src/server.ts
 +++ b/apps/server/src/server.ts
 @@ -220,7 +220,6 @@ import {
@@ -508,7 +517,7 @@ index 1e2df078c6..9548d45b47 100644
      DeviceHubProxy.layer,
      ServerBrowserStream.routeLayer,
 diff --git a/apps/server/src/telemetry/FeatureUsage.ts b/apps/server/src/telemetry/FeatureUsage.ts
-index 61fb57ada4..e8f5a94993 100644
+index 61fb57ada454ed0b1a9a309eb066ff03db841f86..e8f5a94993729dfbcf0142a8e9404e5efebd8475 100644
 --- a/apps/server/src/telemetry/FeatureUsage.ts
 +++ b/apps/server/src/telemetry/FeatureUsage.ts
 @@ -72,7 +72,6 @@ const METHOD_FEATURES: Readonly<Record<string, (payload: Payload) => FeatureUsag
@@ -520,7 +529,7 @@ index 61fb57ada4..e8f5a94993 100644
  
  /** The feature a dispatched command uses, or undefined when it is not a tracked feature. */
 diff --git a/apps/server/src/testUtils/shardWeights.json b/apps/server/src/testUtils/shardWeights.json
-index 9a3cc62d97..0da90434ca 100644
+index 9a3cc62d9711dbfa8ffa840c429e5dac152c3cd0..0da90434ca50a01e4002d7d6ab69ce9ad2b56cdc 100644
 --- a/apps/server/src/testUtils/shardWeights.json
 +++ b/apps/server/src/testUtils/shardWeights.json
 @@ -43,7 +43,6 @@
@@ -532,7 +541,7 @@ index 9a3cc62d97..0da90434ca 100644
    "src/mcp/McpHttpServer.test.ts": 1.2,
    "src/mcp/OrchestratorMcpService.test.ts": 3.4,
 diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
-index 3bf0da9afd..495fce361a 100644
+index 3bf0da9afdf7046091b252f7933e33563dda5bbe..495fce361a825da2b749b672733edb2a9105dafa 100644
 --- a/apps/server/src/ws.ts
 +++ b/apps/server/src/ws.ts
 @@ -175,7 +175,6 @@ import * as Workflows from "./workflows/Workflows.ts";
@@ -563,7 +572,7 @@ index 3bf0da9afd..495fce361a 100644
              Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
                Effect.andThen(secretRequests.answer(input)),
 diff --git a/apps/web/src/appInit.tsx b/apps/web/src/appInit.tsx
-index 705860594d..7d711c6e3d 100644
+index 705860594d9829a334c4d0df3d4b1a515344b68a..7d711c6e3d9e2c3d53fb9eba47d466a18a4ece1a 100644
 --- a/apps/web/src/appInit.tsx
 +++ b/apps/web/src/appInit.tsx
 @@ -153,17 +153,14 @@ function readOpenThreadRef(router: AppRouter): ScopedThreadRef | null {
@@ -603,7 +612,7 @@ index 705860594d..7d711c6e3d 100644
      write();
    };
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index b3d22c3389..20c000fef5 100644
+index b3d22c3389a1130b86f583daf6bf325986c7c8cb..20c000fef58c4333497bd81f800af59acafb2e04 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -246,7 +246,6 @@ import {
@@ -678,7 +687,7 @@ index b3d22c3389..20c000fef5 100644
          {missingWorkspace !== null && activeThreadRef !== null ? (
            <MissingWorkspaceWarning
 diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
-index 3515668f16..703c89f6fb 100644
+index 3515668f1637e59d186db5e9b09db08059da3d8d..703c89f6fb1fc1e210519a5102dbb469da42bc2b 100644
 --- a/apps/web/src/components/CommandPalette.tsx
 +++ b/apps/web/src/components/CommandPalette.tsx
 @@ -85,7 +85,6 @@ import {
@@ -730,19 +739,20 @@ index 3515668f16..703c89f6fb 100644
      const thread = activeThread;
      actionItems.push({
 diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
-index 00df0acc59..dd11090984 100644
+index 00df0acc59e0e37f7cd9c4c2df300c98c810c25b..15c07d265018117b2852b0e07ba148fe254cc8ea 100644
 --- a/apps/web/src/components/Sidebar.tsx
 +++ b/apps/web/src/components/Sidebar.tsx
-@@ -177,8 +177,6 @@ import {
+@@ -176,9 +176,6 @@ import {
+   useEnvironmentScope,
    useEnvironmentsWithScope,
  } from "../state/session";
- import { appAtomRegistry } from "../rpc/atomRegistry";
+-import { appAtomRegistry } from "../rpc/atomRegistry";
 -import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 -import { openGuestShareDialog } from "./chat/guestShareDialogState";
  import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
  import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
  import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHandoff";
-@@ -3392,9 +3390,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3392,9 +3389,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                  isRegeneratingTitle,
                  isRunning: !threadRuntimeCanArchive(thread.runtime),
                  hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
@@ -753,7 +763,7 @@ index 00df0acc59..dd11090984 100644
                  canMoveWorkspace: canMoveThreadWorkspace(thread),
                  canContinueElsewhere:
                    threadCanStartHandoff(thread.handoff) &&
-@@ -3492,9 +3488,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3492,9 +3487,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
            case "rename":
              startThreadRename(threadRef, thread.title);
              return;
@@ -764,7 +774,7 @@ index 00df0acc59..dd11090984 100644
              openThreadWorkspaceDialog(threadRef, "project");
              return;
 diff --git a/apps/web/src/components/chat/ChatHeader.tsx b/apps/web/src/components/chat/ChatHeader.tsx
-index 80eb2b4a99..0cb6a7157c 100644
+index 80eb2b4a99da5694a5b9e112f61fd0e5a6dad9f8..0cb6a7157c0d537770101b533b378a60d77262b1 100644
 --- a/apps/web/src/components/chat/ChatHeader.tsx
 +++ b/apps/web/src/components/chat/ChatHeader.tsx
 @@ -35,7 +35,6 @@ import { readLocalApi } from "~/localApi";
@@ -809,7 +819,7 @@ index 80eb2b4a99..0cb6a7157c 100644
    );
  });
 diff --git a/apps/web/src/components/settings/LabsSettingsPanel.tsx b/apps/web/src/components/settings/LabsSettingsPanel.tsx
-index 5f13eceb20..2a5c04d371 100644
+index 5f13eceb20fa04c268fb917e08ce5e5419d6501c..2a5c04d37138f1da34f719727d2f58d0a4a94367 100644
 --- a/apps/web/src/components/settings/LabsSettingsPanel.tsx
 +++ b/apps/web/src/components/settings/LabsSettingsPanel.tsx
 @@ -1,9 +1,5 @@
@@ -929,7 +939,7 @@ index 5f13eceb20..2a5c04d371 100644
    const searchableSetting = useSearchableSetting();
    const settings = useScopedSettings();
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index be93ad2406..556831e912 100644
+index be93ad24069c23af549c602a4e26259d9bd63f1f..556831e912d572148be02218f06dffcc3b85abd3 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
 @@ -641,13 +641,6 @@ const SETTINGS_SEARCH_ITEMS = [
@@ -947,7 +957,7 @@ index be93ad2406..556831e912 100644
      id: "workflows-beta",
      title: msg("Workflows"),
 diff --git a/apps/web/src/components/sidebar/mainAppLocation.ts b/apps/web/src/components/sidebar/mainAppLocation.ts
-index c66671fcf6..7dd88eb3ae 100644
+index c66671fcf6c8f389168a72f60663e7cc79bc1fc4..7dd88eb3ae0f0420810ca6ac29ddd36a28d0e4d4 100644
 --- a/apps/web/src/components/sidebar/mainAppLocation.ts
 +++ b/apps/web/src/components/sidebar/mainAppLocation.ts
 @@ -1,6 +1,5 @@
@@ -966,10 +976,14 @@ index c66671fcf6..7dd88eb3ae 100644
  
  export function isShellLessPage(pathname: string) {
 diff --git a/apps/web/src/connection/runtime.ts b/apps/web/src/connection/runtime.ts
-index a80d84c30f..b3dbae5aaf 100644
+index a80d84c30ffbcf5fb5a1e91b8b387f989134577b..99e79c1d4e5bfd4220c4087be4a318a91abbb032 100644
 --- a/apps/web/src/connection/runtime.ts
 +++ b/apps/web/src/connection/runtime.ts
-@@ -12,7 +12,6 @@ import * as Effect from "effect/Effect";
+@@ -8,11 +8,9 @@ import {
+   ThreadHistoryController,
+ } from "@t3tools/client-runtime/state/threads";
+ import { PullRequestDiffLoader } from "@t3tools/client-runtime/state/pull-requests";
+-import * as Effect from "effect/Effect";
  import * as Layer from "effect/Layer";
  import { Atom } from "effect/reactivity";
  
@@ -977,7 +991,7 @@ index a80d84c30f..b3dbae5aaf 100644
  import { isLocalEnvironmentDisabled } from "../localEnvironment";
  
  import * as Runtime from "../lib/runtime";
-@@ -79,18 +78,7 @@ const layerConnection = BackgroundActivityReporter.layer.pipe(
+@@ -79,18 +77,7 @@ const layerConnection = BackgroundActivityReporter.layer.pipe(
    Layer.provideMerge(layerProvidedClientConnection),
  );
  
@@ -998,7 +1012,7 @@ index a80d84c30f..b3dbae5aaf 100644
  export const connectionAtomRuntime: Atom.AtomRuntime<
    Layer.Success<ConnectionLayerSource>,
 diff --git a/apps/web/src/hooks/useThreadActionMenu.ts b/apps/web/src/hooks/useThreadActionMenu.ts
-index 967430213f..429d1da861 100644
+index 967430213f3c68d1f627ee3e3fceab2b27e7cea4..429d1da86155b39bcec9280351e2cbbe055c0cfe 100644
 --- a/apps/web/src/hooks/useThreadActionMenu.ts
 +++ b/apps/web/src/hooks/useThreadActionMenu.ts
 @@ -7,7 +7,6 @@ import {
@@ -1020,7 +1034,7 @@ index 967430213f..429d1da861 100644
            const result = await turnThreadIntoProject(threadRef);
            if (result._tag === "Success") {
 diff --git a/apps/web/src/routeTree.gen.ts b/apps/web/src/routeTree.gen.ts
-index adae0ab091..704985fba4 100644
+index adae0ab0915696172116e1cda060d39dfb71617e..704985fba464e1977b3d3f1b28df951fb61378cb 100644
 --- a/apps/web/src/routeTree.gen.ts
 +++ b/apps/web/src/routeTree.gen.ts
 @@ -11,7 +11,6 @@
@@ -1122,7 +1136,7 @@ index adae0ab091..704985fba4 100644
    WelcomeRoute: WelcomeRoute,
    ProjectsProjectKeyRoute: ProjectsProjectKeyRoute,
 diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
-index 5aba63bb23..9fe0f8f71b 100644
+index 5aba63bb23f0911664e91751adafca4d6f3fb3f3..9fe0f8f71b02ef46e273c638ab19eac7f07ec803 100644
 --- a/apps/web/src/routes/__root.tsx
 +++ b/apps/web/src/routes/__root.tsx
 @@ -24,7 +24,6 @@ import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachine
@@ -1167,7 +1181,7 @@ index 5aba63bb23..9fe0f8f71b 100644
        <ThreadWorkspaceDialogHost />
        <ProjectCloneToastCoordinator />
 diff --git a/apps/web/src/routes/pair.tsx b/apps/web/src/routes/pair.tsx
-index a71f44e3e2..bfb43b7445 100644
+index a71f44e3e2a720e96e2ba38223a2e1b7e4fa95e3..bfb43b7445ba2bc092b15c9da2587df11c3f971f 100644
 --- a/apps/web/src/routes/pair.tsx
 +++ b/apps/web/src/routes/pair.tsx
 @@ -17,8 +17,7 @@ export const Route = createFileRoute("/pair")({
@@ -1181,7 +1195,7 @@ index a71f44e3e2..bfb43b7445 100644
        throw redirect({ to: "/", replace: true });
      }
 diff --git a/packages/client-runtime/package.json b/packages/client-runtime/package.json
-index 670f6ffd2e..7a750edf03 100644
+index 670f6ffd2e90daa84a96baed517b83fbbdde2842..7a750edf0356b0c1b276c3e339029aa3a60af3df 100644
 --- a/packages/client-runtime/package.json
 +++ b/packages/client-runtime/package.json
 @@ -348,10 +348,6 @@
@@ -1196,7 +1210,7 @@ index 670f6ffd2e..7a750edf03 100644
        "types": "./src/state/itemSupport.ts",
        "default": "./src/state/itemSupport.ts"
 diff --git a/packages/client-runtime/src/operations/commands.ts b/packages/client-runtime/src/operations/commands.ts
-index f2db30d33c..922286ea5c 100644
+index f2db30d33cdf6760253528c8e860d6a70b57b9e9..922286ea5cac708a6ae3d6c355c657f52b9505b4 100644
 --- a/packages/client-runtime/src/operations/commands.ts
 +++ b/packages/client-runtime/src/operations/commands.ts
 @@ -598,8 +598,7 @@ function simpleThreadCommand(
@@ -1224,7 +1238,7 @@ index f2db30d33c..922286ea5c 100644
    readonly guestMessageId: GuestMessageId;
    readonly decision: "send" | "dismiss";
 diff --git a/packages/client-runtime/src/state/server.ts b/packages/client-runtime/src/state/server.ts
-index 7a89bd733e..44fdd4094a 100644
+index 7a89bd733ea90a7c6b797dd0e1062bd1a98cbf7f..44fdd4094a9508b1c545ad42856761c1ba9e047d 100644
 --- a/packages/client-runtime/src/state/server.ts
 +++ b/packages/client-runtime/src/state/server.ts
 @@ -2152,10 +2152,6 @@ export function createServerEnvironmentAtoms<R, E>(
@@ -1239,7 +1253,7 @@ index 7a89bd733e..44fdd4094a 100644
      // edits. One answer per card at a time.
      answerSecretRequest: createEnvironmentRpcCommand(runtime, {
 diff --git a/packages/client-runtime/src/state/threadCommands.ts b/packages/client-runtime/src/state/threadCommands.ts
-index bc839cce68..53a246d0e9 100644
+index bc839cce6892f578dc2f629684bfbc221673dfba..53a246d0e9bb26975cf665c61217b6857bb2163d 100644
 --- a/packages/client-runtime/src/state/threadCommands.ts
 +++ b/packages/client-runtime/src/state/threadCommands.ts
 @@ -24,7 +24,6 @@ import {
@@ -1259,7 +1273,7 @@ index bc839cce68..53a246d0e9 100644
      archive: threadCommand("archive", archiveThread),
      unarchive: threadCommand("unarchive", unarchiveThread),
 diff --git a/packages/contracts/src/clientRpcPermissions.ts b/packages/contracts/src/clientRpcPermissions.ts
-index ba2e9d9a1d..7c36a3c143 100644
+index ba2e9d9a1d0a4a92b88206bde1d386441c69e54d..7c36a3c1435cc78b539c3f9181e5862756590917 100644
 --- a/packages/contracts/src/clientRpcPermissions.ts
 +++ b/packages/contracts/src/clientRpcPermissions.ts
 @@ -102,8 +102,6 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
@@ -1282,7 +1296,7 @@ index ba2e9d9a1d..7c36a3c143 100644
    if (method === WS_METHODS.serverCheckSecretSource) {
      return [AuthSettingsWriteScope, AuthProvidersManageScope];
 diff --git a/packages/contracts/src/guestShare.ts b/packages/contracts/src/guestShare.ts
-index 31ac21879e..399851a731 100644
+index 31ac21879ed2ece5d11ee6e9127f9367a80f9208..399851a73172954facec0dd19edfacc111cca1b0 100644
 --- a/packages/contracts/src/guestShare.ts
 +++ b/packages/contracts/src/guestShare.ts
 @@ -5,15 +5,12 @@ import {
@@ -1400,7 +1414,7 @@ index 31ac21879e..399851a731 100644
 - */
 -export const GUEST_MEDIA_ROUTE = `${GUEST_ROUTE_PREFIX}/media`;
 diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
-index f38bb856b3..57c471e06d 100644
+index f38bb856b3cc12a47cc1ef8e624255088707912e..57c471e06d5125b6696c5ddf741c3111067b9540 100644
 --- a/packages/contracts/src/index.ts
 +++ b/packages/contracts/src/index.ts
 @@ -43,7 +43,6 @@ export * from "./orchestrationDispatch.ts";
@@ -1412,7 +1426,7 @@ index f38bb856b3..57c471e06d 100644
  export * from "./orchestratorMcp.ts";
  export * from "./peerLink.ts";
 diff --git a/packages/contracts/src/rpc.ts b/packages/contracts/src/rpc.ts
-index 2f1b1e0e74..028f35518a 100644
+index 2f1b1e0e74501d82f4376088b1f0d0df413fe07d..028f35518adad124829acdb99e87c60ad8247371 100644
 --- a/packages/contracts/src/rpc.ts
 +++ b/packages/contracts/src/rpc.ts
 @@ -248,11 +248,6 @@ import {

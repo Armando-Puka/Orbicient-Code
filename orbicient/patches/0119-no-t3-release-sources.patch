@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/src/app/DesktopStartupRecovery.test.ts b/apps/desktop/src/app/DesktopStartupRecovery.test.ts
-index 019d3a5145..7cdda92b58 100644
+index 019d3a51454c971f6a5a7f31b8c5397d7c336c5c..7cdda92b5882429c751d0486b2623c34ae9eea49 100644
 --- a/apps/desktop/src/app/DesktopStartupRecovery.test.ts
 +++ b/apps/desktop/src/app/DesktopStartupRecovery.test.ts
 @@ -110,6 +110,7 @@ it.effect.each([false, true])("shows a refusal after a crash (started: %s)", (st
@@ -11,7 +11,7 @@ index 019d3a5145..7cdda92b58 100644
        yield* Deferred.await(closed);
      }),
 diff --git a/apps/desktop/src/app/DesktopStartupRecovery.ts b/apps/desktop/src/app/DesktopStartupRecovery.ts
-index b72df0c83f..547cd03669 100644
+index b72df0c83f7149fd33e82157f76eb588f12a758e..547cd036698d06975b571d59685f8a73d6016906 100644
 --- a/apps/desktop/src/app/DesktopStartupRecovery.ts
 +++ b/apps/desktop/src/app/DesktopStartupRecovery.ts
 @@ -20,7 +20,6 @@ import * as DesktopEnvironment from "./DesktopEnvironment.ts";
@@ -56,7 +56,7 @@ index b72df0c83f..547cd03669 100644
          const failure = yield* Ref.get(failureRef);
          if (Option.isNone(failure)) return;
 diff --git a/apps/desktop/src/backend/DesktopHomeOwner.ts b/apps/desktop/src/backend/DesktopHomeOwner.ts
-index a6a2afcd5e..6eac49ffa0 100644
+index a6a2afcd5e8d3a0446f03de05c76018bb2d442ef..6eac49ffa0ea16184e086ce95a4b7fded3393046 100644
 --- a/apps/desktop/src/backend/DesktopHomeOwner.ts
 +++ b/apps/desktop/src/backend/DesktopHomeOwner.ts
 @@ -228,11 +228,11 @@ export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
@@ -74,7 +74,7 @@ index a6a2afcd5e..6eac49ffa0 100644
  
  /** `baseDir` is the Orbicient home itself, not its `userdata` state directory. */
 diff --git a/apps/desktop/src/updates/DesktopUpdates.ts b/apps/desktop/src/updates/DesktopUpdates.ts
-index 3aeddb8b8e..c39f5ba945 100644
+index 3aeddb8b8e60bd4e2815e4240fd1a9b7b412b247..c39f5ba945b7adb6fc585b914ce53809054626c9 100644
 --- a/apps/desktop/src/updates/DesktopUpdates.ts
 +++ b/apps/desktop/src/updates/DesktopUpdates.ts
 @@ -500,14 +500,10 @@ export const make = Effect.gen(function* () {
@@ -94,7 +94,7 @@ index 3aeddb8b8e..c39f5ba945 100644
      environment.isPackaged &&
      !isDebPackage &&
 diff --git a/apps/desktop/src/window/DesktopApplicationMenu.ts b/apps/desktop/src/window/DesktopApplicationMenu.ts
-index 5cb2c64415..51d171169f 100644
+index 5cb2c644152c92801b478a38ab1a52b349f84fd7..51d171169f4a9cac9c164274549530d0f09fcfbc 100644
 --- a/apps/desktop/src/window/DesktopApplicationMenu.ts
 +++ b/apps/desktop/src/window/DesktopApplicationMenu.ts
 @@ -4,7 +4,6 @@ import * as Layer from "effect/Layer";
@@ -131,7 +131,7 @@ index 5cb2c64415..51d171169f 100644
      const { response } = yield* electronDialog.showMessageBox({
        type: "info",
 diff --git a/apps/desktop/src/wsl/DesktopWslBackend.ts b/apps/desktop/src/wsl/DesktopWslBackend.ts
-index 7aec8eb099..5128ab4787 100644
+index 7aec8eb099bae5f9a521c81d7c16e2200218608d..5128ab47877e073506012ef35df33ebcf1348058 100644
 --- a/apps/desktop/src/wsl/DesktopWslBackend.ts
 +++ b/apps/desktop/src/wsl/DesktopWslBackend.ts
 @@ -128,7 +128,7 @@ export const layer = Layer.effect(
@@ -144,7 +144,7 @@ index 7aec8eb099..5128ab4787 100644
            onReady: () =>
              Ref.set(refusedInstanceRef, Option.none()).pipe(
 diff --git a/apps/mobile/src/features/settings/environment-maintenance.test.ts b/apps/mobile/src/features/settings/environment-maintenance.test.ts
-index a67006eab7..244099e60b 100644
+index a67006eab751bd7400ee14850c87aad63cb05cbc..244099e60b697b77b88b77bb5749b92fa2b4573c 100644
 --- a/apps/mobile/src/features/settings/environment-maintenance.test.ts
 +++ b/apps/mobile/src/features/settings/environment-maintenance.test.ts
 @@ -54,36 +54,12 @@ describe("environment maintenance access", () => {
@@ -192,7 +192,7 @@ index a67006eab7..244099e60b 100644
    });
  });
 diff --git a/apps/mobile/src/features/settings/environment-maintenance.ts b/apps/mobile/src/features/settings/environment-maintenance.ts
-index 388ce964d3..939adf23b4 100644
+index 388ce964d3bbed12428e76e13d1d9481775213b2..939adf23b498dd7d1f2465b4205a2d84cf1a6ce8 100644
 --- a/apps/mobile/src/features/settings/environment-maintenance.ts
 +++ b/apps/mobile/src/features/settings/environment-maintenance.ts
 @@ -5,15 +5,7 @@ import {
@@ -276,7 +276,7 @@ index 388ce964d3..939adf23b4 100644
 +  throw new Error((await getMessages())(msg("Could not check for updates.")));
  }
 diff --git a/apps/server/src/cli/install.ts b/apps/server/src/cli/install.ts
-index 02be22fd59..83319891c4 100644
+index 02be22fd597fda6976f3e159faec0cb555aa806e..83319891c4e8532100ef29ebb54850011ae93afd 100644
 --- a/apps/server/src/cli/install.ts
 +++ b/apps/server/src/cli/install.ts
 @@ -58,18 +58,15 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
@@ -309,8 +309,21 @@ index 02be22fd59..83319891c4 100644
   * the terminal's foreground process group may prompt. Unknown counts as background.
   */
  export const inTerminalForeground = Effect.gen(function* () {
+diff --git a/apps/server/src/cli/pair.test.ts b/apps/server/src/cli/pair.test.ts
+index f5e275096e5d2d3daadfe381d69f99ff6ab2aabd..97357253acb60d08d7665873524da009b64f9b61 100644
+--- a/apps/server/src/cli/pair.test.ts
++++ b/apps/server/src/cli/pair.test.ts
+@@ -471,7 +471,7 @@ describe("orbicient pair", () => {
+           if (Exit.isFailure(exit)) {
+             assert.include(
+               String(Cause.squash(exit.cause)),
+-              `t3@0.0.45 pair --base-dir ${baseDir}`,
++              `orbicient pair --base-dir ${baseDir}`,
+             );
+           }
+         }),
 diff --git a/apps/server/src/cli/pair.ts b/apps/server/src/cli/pair.ts
-index 92dd4d4347..27f6f4c684 100644
+index 92dd4d4347ce619c67b3383c22a4a3ca7d3fb0a7..27f6f4c684474000f92f83da3d13a6cc1650e657 100644
 --- a/apps/server/src/cli/pair.ts
 +++ b/apps/server/src/cli/pair.ts
 @@ -550,7 +550,7 @@ export const pairCommand = Command.make("pair", {
@@ -323,7 +336,7 @@ index 92dd4d4347..27f6f4c684 100644
        }
  
 diff --git a/apps/server/src/cli/update.test.ts b/apps/server/src/cli/update.test.ts
-index cf0bffe40d..a9eb728985 100644
+index cf0bffe40d99e3460796d18cf2954a773e999baa..a9eb72898527d66f31ed1da54bda0944e3d579e7 100644
 --- a/apps/server/src/cli/update.test.ts
 +++ b/apps/server/src/cli/update.test.ts
 @@ -96,26 +96,20 @@ const unusedProcessRunnerLayer = Layer.succeed(
@@ -362,7 +375,7 @@ index cf0bffe40d..a9eb728985 100644
  );
  
 diff --git a/apps/server/src/cli/update.ts b/apps/server/src/cli/update.ts
-index 0c2d9248ba..a8643837b8 100644
+index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4dbae1f0c28 100644
 --- a/apps/server/src/cli/update.ts
 +++ b/apps/server/src/cli/update.ts
 @@ -2,9 +2,8 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -385,7 +398,15 @@ index 0c2d9248ba..a8643837b8 100644
  
  import packageJson from "../../package.json" with { type: "json" };
  import * as BootService from "../cloud/bootService.ts";
-@@ -62,110 +61,15 @@ export class CliUpdateError extends Schema.TaggedError<CliUpdateError>()("CliUpd
+@@ -29,7 +28,6 @@ import {
+   launcherOwnsVersionsDir,
+   isUnpublishedRelease,
+   pinnedRuntimePaths,
+-  PinnedRuntimeInstallError,
+   PinnedRuntimePreflightBlockedError,
+   pinnedRuntimeVersionsDir,
+   prunePinnedRuntimes,
+@@ -62,110 +60,15 @@ export class CliUpdateError extends Schema.TaggedError<CliUpdateError>()("CliUpd
    }
  }
  
@@ -501,7 +522,19 @@ index 0c2d9248ba..a8643837b8 100644
  });
  
  /** The version an update mirror's feed file for this platform offers on `channel`. */
-@@ -356,12 +260,6 @@ const updateFlags = {
+@@ -227,7 +130,10 @@ export const repointLauncher = Effect.fn("cli.update.repoint_launcher")(function
+     recordPinnedRuntimeLauncher({ baseDir: input.baseDir, launcher }).pipe(
+       Effect.mapError(
+         (cause) =>
+-          new CliUpdateError({ reason: `Could not record the orbicient launcher at ${launcher}.`, cause }),
++          new CliUpdateError({
++            reason: `Could not record the orbicient launcher at ${launcher}.`,
++            cause,
++          }),
+       ),
+     );
+ 
+@@ -356,12 +262,6 @@ const updateFlags = {
      ),
      Flag.withDefault(false),
    ),
@@ -514,7 +547,7 @@ index 0c2d9248ba..a8643837b8 100644
  };
  
  const versionArgument = Argument.String("version").pipe(
-@@ -391,7 +289,6 @@ export const updateCommand = Command.make("update", {
+@@ -391,7 +291,6 @@ export const updateCommand = Command.make("update", {
          requestedVersion: Option.getOrUndefined(flags.version),
          allowDowngrade: flags.allowDowngrade,
          assumeYes: flags.yes,
@@ -522,7 +555,7 @@ index 0c2d9248ba..a8643837b8 100644
        }).pipe(
          Effect.provide(
            Layer.mergeAll(CliService.layer(config), ProcessRunner.layer, ManagedPolicy.layer),
-@@ -453,7 +350,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -453,7 +352,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
    readonly requestedVersion: string | undefined;
    readonly allowDowngrade: boolean;
    readonly assumeYes: boolean;
@@ -530,7 +563,7 @@ index 0c2d9248ba..a8643837b8 100644
  }) {
    const fs = yield* FileSystem.FileSystem;
    const path = yield* Path.Path;
-@@ -465,7 +361,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -465,7 +363,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
    const service = yield* BootService.BootService;
    const policy = yield* ManagedPolicy.ManagedPolicy;
    const mirror = managedUpdateMirror(policy.document);
@@ -538,7 +571,7 @@ index 0c2d9248ba..a8643837b8 100644
  
    const currentVersion = packageJson.version;
    const channel = input.channel ?? cliReleaseChannelOf(currentVersion);
-@@ -481,19 +376,13 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -481,19 +378,13 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
        reason: `'${input.requestedVersion}' is not an exact t3 version.`,
      });
    }
@@ -559,7 +592,7 @@ index 0c2d9248ba..a8643837b8 100644
          : resolveMirrorVersion(mirror, channel)
    ).pipe(Effect.ensuring(Effect.sync(progress.finish)));
    const targetChannel = cliReleaseChannelOf(targetVersion);
-@@ -610,7 +499,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -610,7 +501,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
      platform,
      arch,
      releaseBaseUrl,
@@ -567,7 +600,7 @@ index 0c2d9248ba..a8643837b8 100644
      requirePublishedRelease: mirror !== undefined,
      validate: (runtime) =>
        runStagedServicePreflight({
-@@ -637,22 +525,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -637,22 +527,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
        PinnedRuntimePreflightBlockedError: (error) =>
          Effect.fail(new CliUpdateError({ reason: error.reason })),
      }),
@@ -590,7 +623,7 @@ index 0c2d9248ba..a8643837b8 100644
      Effect.catchIf(isUnpublishedRelease, () => {
        if (mirror !== undefined) {
          return Effect.fail(
-@@ -661,16 +533,9 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -661,16 +535,9 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
            }),
          );
        }
@@ -608,8 +641,106 @@ index 0c2d9248ba..a8643837b8 100644
          }),
        );
      }),
+diff --git a/apps/server/src/cloud/pinnedRuntime.test.ts b/apps/server/src/cloud/pinnedRuntime.test.ts
+index 150a18fe1485ec64730563f0e1c7c815f1b8f3b0..d381a9a87ac8b214df5b075bc53c855ef4395bc9 100644
+--- a/apps/server/src/cloud/pinnedRuntime.test.ts
++++ b/apps/server/src/cloud/pinnedRuntime.test.ts
+@@ -106,6 +106,29 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
+     }),
+   );
+ 
++  it.effect("downloads nothing when no release source is set", () =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem;
++      const path = yield* Path.Path;
++      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-pinned-no-source-" });
++      const requests: string[] = [];
++      const error = yield* ensurePinnedRuntimeInstalled({
++        baseDir,
++        version,
++        fs,
++        path,
++        platform: "linux",
++        arch: "x64",
++        httpClient: releaseHttpClient(yield* validChecksums, requests),
++        runner: extractingRunner(fs, path),
++        validate: () => Effect.void,
++      }).pipe(Effect.flip);
++      assert.instanceOf(error, PinnedRuntimeInstallError);
++      assert.include(error.message, "No release source is set");
++      assert.deepEqual(requests, []);
++    }),
++  );
++
+   it.effect.each([
+     { name: "body fails after the host answered", first: "body fails", honorsRange: true },
+     {
+@@ -145,6 +168,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
+         path,
+         platform: "linux",
+         arch: "x64",
++        releaseBaseUrl: "https://releases.example/download",
+         httpClient: HttpClient.make((request) => {
+           if (request.url.endsWith("/SHA256SUMS")) {
+             checksumRanges.push(request.headers["range"]);
+@@ -269,6 +293,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
+         path,
+         platform: "linux",
+         arch: "x64",
++        releaseBaseUrl: "https://releases.example/download",
+         httpClient: HttpClient.make((request) => {
+           if (request.url.endsWith("/SHA256SUMS")) {
+             return archiveHex(archive).pipe(
+@@ -359,6 +384,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
+         path,
+         platform: "linux",
+         arch: "x64",
++        releaseBaseUrl: "https://releases.example/download",
+         httpClient: HttpClient.make((request) => {
+           if (request.url.endsWith("/SHA256SUMS")) {
+             return Effect.succeed(HttpClientResponse.fromWeb(request, new Response(checksums)));
+@@ -403,6 +429,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
+         path,
+         platform: "linux",
+         arch: "x64",
++        releaseBaseUrl: "https://releases.example/download",
+         httpClient: releaseHttpClient(`${"0".repeat(64)}  ${archiveName}\n`),
+         runner: extractingRunner(fs, path, commands),
+         validate: () => Effect.die("must not validate an unverified archive"),
+@@ -429,6 +456,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
+         path,
+         platform: "linux",
+         arch: "x64",
++        releaseBaseUrl: "https://releases.example/download",
+         httpClient: releaseHttpClient(yield* validChecksums),
+         runner: extractingRunner(fs, path),
+         validate: (staging) =>
+@@ -460,6 +488,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
+         path,
+         platform: "linux",
+         arch: "x64",
++        releaseBaseUrl: "https://releases.example/download",
+         httpClient: releaseHttpClient(yield* validChecksums),
+         runner: extractingRunner(fs, path),
+         validate: () =>
+@@ -492,6 +521,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
+         path,
+         platform: "linux",
+         arch: "x64",
++        releaseBaseUrl: "https://releases.example/download",
+         httpClient: releaseHttpClient(yield* validChecksums),
+         runner: extractingRunner(fs, path),
+         validate: () => Effect.void,
+@@ -556,6 +586,7 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
+         platform: "linux",
+         arch: "x64",
+         runner: extractingRunner(fs, path),
++        releaseBaseUrl: "https://releases.example/download",
+         httpClient: releaseHttpClient(""),
+         validate: () => Effect.void,
+       });
 diff --git a/apps/server/src/cloud/pinnedRuntime.ts b/apps/server/src/cloud/pinnedRuntime.ts
-index 9fd212bcfc..28041852ee 100644
+index 9fd212bcfc87dda866f534be29e700c653ebbb65..28041852ee9d84e4bea08b8fec022877703a6eda 100644
 --- a/apps/server/src/cloud/pinnedRuntime.ts
 +++ b/apps/server/src/cloud/pinnedRuntime.ts
 @@ -20,8 +20,8 @@ import {
@@ -844,8 +975,36 @@ index 9fd212bcfc..28041852ee 100644
  });
  
  const isPinnedRuntimeInstallError = Schema.is(PinnedRuntimeInstallError);
+diff --git a/apps/server/src/cloud/selfUpdate.test.ts b/apps/server/src/cloud/selfUpdate.test.ts
+index bf1c963d9c7b1e79c21fd40fac73d7e728d66ba6..a736f62f6348fdcb1af35bcaa8b81270f0f5b238 100644
+--- a/apps/server/src/cloud/selfUpdate.test.ts
++++ b/apps/server/src/cloud/selfUpdate.test.ts
+@@ -2,6 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
+ import { expect, it } from "@effect/vitest";
+ import type { ManagedPolicyDocument } from "@t3tools/contracts";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
++import * as ConfigProvider from "effect/ConfigProvider";
+ import * as Deferred from "effect/Deferred";
+ import * as Duration from "effect/Duration";
+ import * as Effect from "effect/Effect";
+@@ -167,9 +168,14 @@ const makeHarness = Effect.fn("test.make_self_update_harness")(function* (
+     Effect.provideService(HostProcess.Platform, "linux"),
+     Effect.provideService(HostProcess.Architecture, "x64"),
+     Effect.provide(
+-      Layer.merge(
++      Layer.mergeAll(
+         ServerConfig.layer({ ...config, mode: options.mode ?? "web" }),
+         ManagedPolicy.layerTest(options.policy),
++        ConfigProvider.layer(
++          ConfigProvider.fromEnv({
++            env: { T3CODE_RELEASE_BASE_URL: "https://releases.example/download" },
++          }),
++        ),
+       ),
+     ),
+   );
 diff --git a/apps/server/src/cloud/selfUpdate.ts b/apps/server/src/cloud/selfUpdate.ts
-index 9d49c5bfc6..ed0707a821 100644
+index 9d49c5bfc667be8816916ed294413495f0f624f7..ed0707a821c26669614d1702cbf721975d80856a 100644
 --- a/apps/server/src/cloud/selfUpdate.ts
 +++ b/apps/server/src/cloud/selfUpdate.ts
 @@ -28,7 +28,7 @@ import {
@@ -879,7 +1038,7 @@ index 9d49c5bfc6..ed0707a821 100644
          !isExactServiceVersion(targetVersion) ||
          compareExactServiceVersions(targetVersion, staged ?? packageJson.version) <= 0
 diff --git a/apps/server/src/cloud/servicePreflight.test.ts b/apps/server/src/cloud/servicePreflight.test.ts
-index ac27baccfe..ab298de361 100644
+index ac27baccfe0d0c26d7ed54933c0a81a04008d451..ab298de3617ab3f377b638bdccb1232856738e93 100644
 --- a/apps/server/src/cloud/servicePreflight.test.ts
 +++ b/apps/server/src/cloud/servicePreflight.test.ts
 @@ -24,7 +24,8 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
@@ -893,7 +1052,7 @@ index ac27baccfe..ab298de361 100644
    expect(reason).toContain("orbicient --version");
    expect(reason).toContain("which -a t3");
 diff --git a/apps/server/src/cloud/servicePreflight.ts b/apps/server/src/cloud/servicePreflight.ts
-index 0f394180e3..3a3210e478 100644
+index 0f394180e3771d14a8789b1138d51d39eefb1a47..3a3210e478ffa8517cd0cff83229aae53a88450b 100644
 --- a/apps/server/src/cloud/servicePreflight.ts
 +++ b/apps/server/src/cloud/servicePreflight.ts
 @@ -51,7 +51,7 @@ export function runServicePreflight(input: {
@@ -906,7 +1065,7 @@ index 0f394180e3..3a3210e478 100644
          "Updating the desktop app does not update this CLI, and `orbicient service update` only repairs the service with whichever CLI runs it.",
        ].join(" "),
 diff --git a/apps/server/src/preview/ServerBrowserStream.test.ts b/apps/server/src/preview/ServerBrowserStream.test.ts
-index eb3835be33..db3ef5a99e 100644
+index eb3835be3360c60e074457295d8a78b11dec1b43..db3ef5a99e680782204d4b20b9392e82fdfc37d5 100644
 --- a/apps/server/src/preview/ServerBrowserStream.test.ts
 +++ b/apps/server/src/preview/ServerBrowserStream.test.ts
 @@ -498,7 +498,7 @@ it.effect.each([
@@ -919,7 +1078,7 @@ index eb3835be33..db3ef5a99e 100644
  ])("tells viewers the command that sets up the host ($need)", ({ error, need, command }) =>
    Effect.gen(function* () {
 diff --git a/apps/server/src/preview/ServerBrowserStream.ts b/apps/server/src/preview/ServerBrowserStream.ts
-index 1b67898c61..e1cabe0136 100644
+index 393192fcef0b1918ae0579cd1a1d0334582090f5..39fa57a183d253c16dd7e9894ed6225e1cad7c6c 100644
 --- a/apps/server/src/preview/ServerBrowserStream.ts
 +++ b/apps/server/src/preview/ServerBrowserStream.ts
 @@ -340,7 +340,7 @@ const closeReason = (setup: PreviewStreamHostSetup) => {
@@ -932,7 +1091,7 @@ index 1b67898c61..e1cabe0136 100644
  
  // The request span already covers this download route.
 diff --git a/apps/server/src/serverOwnership.ts b/apps/server/src/serverOwnership.ts
-index e06a07c96e..1de3007954 100644
+index e06a07c96e13404161b54c1fd8f6bce816e22dfd..1de3007954d9bae2d147defbbce2a94723e48efd 100644
 --- a/apps/server/src/serverOwnership.ts
 +++ b/apps/server/src/serverOwnership.ts
 @@ -60,7 +60,7 @@ export class OlderBootServiceError extends Schema.TaggedError<OlderBootServiceEr
@@ -945,7 +1104,7 @@ index e06a07c96e..1de3007954 100644
  }
  
 diff --git a/apps/web/src/components/desktopUpdate.logic.test.ts b/apps/web/src/components/desktopUpdate.logic.test.ts
-index f117ad6ba0..24c47706d0 100644
+index f117ad6ba0e5c11023edf1bf02ddef9e2401f55c..24c47706d03878dc77376acf7e5317a9a299020b 100644
 --- a/apps/web/src/components/desktopUpdate.logic.test.ts
 +++ b/apps/web/src/components/desktopUpdate.logic.test.ts
 @@ -4,6 +4,8 @@ import type { DesktopUpdateState } from "@t3tools/contracts";
@@ -972,7 +1131,7 @@ index f117ad6ba0..24c47706d0 100644
 +  });
 +});
 diff --git a/apps/web/src/components/desktopUpdate.logic.ts b/apps/web/src/components/desktopUpdate.logic.ts
-index 50cf4fbd91..8ca16219a6 100644
+index 50cf4fbd914115eeab1b8e2ec4c37178153dc18a..8ca16219a63646331316f336257e275633311852 100644
 --- a/apps/web/src/components/desktopUpdate.logic.ts
 +++ b/apps/web/src/components/desktopUpdate.logic.ts
 @@ -12,7 +12,6 @@ import { channelSwitchLabel } from "./sidebar/updateEverything.logic";
@@ -1022,7 +1181,7 @@ index 50cf4fbd91..8ca16219a6 100644
  }
  
 diff --git a/apps/web/src/components/settings/SettingsPanels.tsx b/apps/web/src/components/settings/SettingsPanels.tsx
-index ac399aabfe..d17cdebd43 100644
+index ac399aabfe0a45c8e3a162c4df1e781a1db12baf..d17cdebd4312879e2cc72788bc7dea98bee26e7c 100644
 --- a/apps/web/src/components/settings/SettingsPanels.tsx
 +++ b/apps/web/src/components/settings/SettingsPanels.tsx
 @@ -37,7 +37,7 @@ import {
@@ -1053,7 +1212,7 @@ index ac399aabfe..d17cdebd43 100644
      ) : updateState?.enabled === false && disabledReason === null ? (
        messages(manualUpdateGuidance)
 diff --git a/apps/web/src/components/sidebar/SidebarUpdatePill.tsx b/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
-index bdfd446a41..fc1daa3fb5 100644
+index bdfd446a411c246f8a5c7220d32a724d7bb36082..fc1daa3fb564f72023dbe43126689f7b8a6da20e 100644
 --- a/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
 +++ b/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
 @@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
@@ -1102,7 +1261,7 @@ index bdfd446a41..fc1daa3fb5 100644
        {control}
        {confirmDialog}
 diff --git a/apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx b/apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx
-index 489115e1c8..4cb2d6a013 100644
+index 489115e1c85c45a6f378909ec1c90a52f45476cf..4cb2d6a0131b5627adac91cb8a07c9cbe62c7727 100644
 --- a/apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx
 +++ b/apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx
 @@ -72,6 +72,7 @@ export function SidebarUpdateReleaseNotes({
@@ -1126,7 +1285,7 @@ index 489115e1c8..4cb2d6a013 100644
                  { count: state.omittedReleaseCount },
                  {
 diff --git a/packages/client-runtime/src/preview/serverBrowserStream.ts b/packages/client-runtime/src/preview/serverBrowserStream.ts
-index 30ddcf398b..0e0fc37f52 100644
+index 30ddcf398b8b5a8b420270240bcff3f29d00f300..0e0fc37f52244d9e024acc76b7d6d07039482618 100644
 --- a/packages/client-runtime/src/preview/serverBrowserStream.ts
 +++ b/packages/client-runtime/src/preview/serverBrowserStream.ts
 @@ -590,7 +590,7 @@ const decodeHostSetup = (reason: string): PreviewStreamHostSetup => {
@@ -1139,7 +1298,7 @@ index 30ddcf398b..0e0fc37f52 100644
  
  export const previewStreamHostSetupMessage = (
 diff --git a/packages/shared/src/cliRelease.test.ts b/packages/shared/src/cliRelease.test.ts
-index e654c551a7..6fe1f0c4f3 100644
+index e654c551a7aa0d9b70213ee84ae05c357f5ee38a..6fe1f0c4f389d123ca1382e7487ad8f7ad78fbd3 100644
 --- a/packages/shared/src/cliRelease.test.ts
 +++ b/packages/shared/src/cliRelease.test.ts
 @@ -1,6 +1,6 @@
@@ -1177,7 +1336,7 @@ index e654c551a7..6fe1f0c4f3 100644
    });
  });
 diff --git a/packages/shared/src/cliRelease.ts b/packages/shared/src/cliRelease.ts
-index f918d4a609..94c448251c 100644
+index f918d4a60996bbd113bfb8e569a6bdb85e325509..94c448251c5a309144973993cf5f8cab7a7c1909 100644
 --- a/packages/shared/src/cliRelease.ts
 +++ b/packages/shared/src/cliRelease.ts
 @@ -3,11 +3,12 @@ import * as Schema from "effect/Schema";
@@ -1270,7 +1429,7 @@ index f918d4a609..94c448251c 100644
    t3code: Schema.Struct({ databaseMigration: Schema.Int }),
  });
 diff --git a/packages/ssh/src/tunnel.test.ts b/packages/ssh/src/tunnel.test.ts
-index ef3fbea5b3..326721b2b2 100644
+index ef3fbea5b3178d6edef9257bc71ea6051e161fa3..326721b2b2f6ae030b3b866f8f9e967ad1d1da85 100644
 --- a/packages/ssh/src/tunnel.test.ts
 +++ b/packages/ssh/src/tunnel.test.ts
 @@ -133,6 +133,36 @@ describe("ssh tunnel scripts", () => {
@@ -1311,7 +1470,7 @@ index ef3fbea5b3..326721b2b2 100644
      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
      try {
 diff --git a/packages/ssh/src/tunnel.ts b/packages/ssh/src/tunnel.ts
-index 29f30eb40b..33d5585d58 100644
+index 29f30eb40b0079fee8ab806eb0f62fb278f552b0..33d5585d58592ed346667ce61aad0d93b24fb870 100644
 --- a/packages/ssh/src/tunnel.ts
 +++ b/packages/ssh/src/tunnel.ts
 @@ -8,7 +8,6 @@ import type {
@@ -1354,142 +1513,3 @@ index 29f30eb40b..33d5585d58 100644
    return stripTrailingNewlines(
      applyScriptPlaceholders(REMOTE_RUNNER_SCRIPT, {
        T3_NODE_SCRIPT_PATH: shellSingleQuote(nodeScriptPath),
-diff --git a/apps/server/src/cli/pair.test.ts b/apps/server/src/cli/pair.test.ts
-index f5e275096e..97357253ac 100644
---- a/apps/server/src/cli/pair.test.ts
-+++ b/apps/server/src/cli/pair.test.ts
-@@ -471,7 +471,7 @@ describe("orbicient pair", () => {
-           if (Exit.isFailure(exit)) {
-             assert.include(
-               String(Cause.squash(exit.cause)),
--              `t3@0.0.45 pair --base-dir ${baseDir}`,
-+              `orbicient pair --base-dir ${baseDir}`,
-             );
-           }
-         }),
-diff --git a/apps/server/src/cloud/pinnedRuntime.test.ts b/apps/server/src/cloud/pinnedRuntime.test.ts
-index 150a18fe14..d381a9a87a 100644
---- a/apps/server/src/cloud/pinnedRuntime.test.ts
-+++ b/apps/server/src/cloud/pinnedRuntime.test.ts
-@@ -106,6 +106,29 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
-     }),
-   );
- 
-+  it.effect("downloads nothing when no release source is set", () =>
-+    Effect.gen(function* () {
-+      const fs = yield* FileSystem.FileSystem;
-+      const path = yield* Path.Path;
-+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-pinned-no-source-" });
-+      const requests: string[] = [];
-+      const error = yield* ensurePinnedRuntimeInstalled({
-+        baseDir,
-+        version,
-+        fs,
-+        path,
-+        platform: "linux",
-+        arch: "x64",
-+        httpClient: releaseHttpClient(yield* validChecksums, requests),
-+        runner: extractingRunner(fs, path),
-+        validate: () => Effect.void,
-+      }).pipe(Effect.flip);
-+      assert.instanceOf(error, PinnedRuntimeInstallError);
-+      assert.include(error.message, "No release source is set");
-+      assert.deepEqual(requests, []);
-+    }),
-+  );
-+
-   it.effect.each([
-     { name: "body fails after the host answered", first: "body fails", honorsRange: true },
-     {
-@@ -145,6 +168,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
-         path,
-         platform: "linux",
-         arch: "x64",
-+        releaseBaseUrl: "https://releases.example/download",
-         httpClient: HttpClient.make((request) => {
-           if (request.url.endsWith("/SHA256SUMS")) {
-             checksumRanges.push(request.headers["range"]);
-@@ -269,6 +293,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
-         path,
-         platform: "linux",
-         arch: "x64",
-+        releaseBaseUrl: "https://releases.example/download",
-         httpClient: HttpClient.make((request) => {
-           if (request.url.endsWith("/SHA256SUMS")) {
-             return archiveHex(archive).pipe(
-@@ -359,6 +384,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
-         path,
-         platform: "linux",
-         arch: "x64",
-+        releaseBaseUrl: "https://releases.example/download",
-         httpClient: HttpClient.make((request) => {
-           if (request.url.endsWith("/SHA256SUMS")) {
-             return Effect.succeed(HttpClientResponse.fromWeb(request, new Response(checksums)));
-@@ -403,6 +429,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
-         path,
-         platform: "linux",
-         arch: "x64",
-+        releaseBaseUrl: "https://releases.example/download",
-         httpClient: releaseHttpClient(`${"0".repeat(64)}  ${archiveName}\n`),
-         runner: extractingRunner(fs, path, commands),
-         validate: () => Effect.die("must not validate an unverified archive"),
-@@ -429,6 +456,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
-         path,
-         platform: "linux",
-         arch: "x64",
-+        releaseBaseUrl: "https://releases.example/download",
-         httpClient: releaseHttpClient(yield* validChecksums),
-         runner: extractingRunner(fs, path),
-         validate: (staging) =>
-@@ -460,6 +488,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
-         path,
-         platform: "linux",
-         arch: "x64",
-+        releaseBaseUrl: "https://releases.example/download",
-         httpClient: releaseHttpClient(yield* validChecksums),
-         runner: extractingRunner(fs, path),
-         validate: () =>
-@@ -492,6 +521,7 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
-         path,
-         platform: "linux",
-         arch: "x64",
-+        releaseBaseUrl: "https://releases.example/download",
-         httpClient: releaseHttpClient(yield* validChecksums),
-         runner: extractingRunner(fs, path),
-         validate: () => Effect.void,
-@@ -556,6 +586,7 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
-         platform: "linux",
-         arch: "x64",
-         runner: extractingRunner(fs, path),
-+        releaseBaseUrl: "https://releases.example/download",
-         httpClient: releaseHttpClient(""),
-         validate: () => Effect.void,
-       });
-diff --git a/apps/server/src/cloud/selfUpdate.test.ts b/apps/server/src/cloud/selfUpdate.test.ts
-index bf1c963d9c..a736f62f63 100644
---- a/apps/server/src/cloud/selfUpdate.test.ts
-+++ b/apps/server/src/cloud/selfUpdate.test.ts
-@@ -2,6 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
- import { expect, it } from "@effect/vitest";
- import type { ManagedPolicyDocument } from "@t3tools/contracts";
- import * as HostProcess from "@t3tools/shared/HostProcess";
-+import * as ConfigProvider from "effect/ConfigProvider";
- import * as Deferred from "effect/Deferred";
- import * as Duration from "effect/Duration";
- import * as Effect from "effect/Effect";
-@@ -167,9 +168,14 @@ const makeHarness = Effect.fn("test.make_self_update_harness")(function* (
-     Effect.provideService(HostProcess.Platform, "linux"),
-     Effect.provideService(HostProcess.Architecture, "x64"),
-     Effect.provide(
--      Layer.merge(
-+      Layer.mergeAll(
-         ServerConfig.layer({ ...config, mode: options.mode ?? "web" }),
-         ManagedPolicy.layerTest(options.policy),
-+        ConfigProvider.layer(
-+          ConfigProvider.fromEnv({
-+            env: { T3CODE_RELEASE_BASE_URL: "https://releases.example/download" },
-+          }),
-+        ),
-       ),
-     ),
-   );

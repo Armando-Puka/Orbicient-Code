@@ -6562,15 +6562,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             Effect.provideService(FileSystem.FileSystem, fileSystem),
             Effect.provideService(Path.Path, path),
           );
-    return [
-      ...(cwd === null || localDirectory === null
-        ? []
-        : [
-            path.join(localDirectory, ".claude", "settings.local.json"),
-            ...(localDirectory === cwd ? [] : [path.join(cwd, ".claude", "settings.local.json")]),
-            path.join(cwd, ".claude", "settings.json"),
-          ]),
-    ];
+    return cwd === null || localDirectory === null
+      ? []
+      : [
+          path.join(localDirectory, ".claude", "settings.local.json"),
+          ...(localDirectory === cwd ? [] : [path.join(cwd, ".claude", "settings.local.json")]),
+          path.join(cwd, ".claude", "settings.json"),
+        ];
   });
   // Read a fresh snapshot per turn; settings can change while the SDK process stays alive.
   // Precedence: --settings > root local > cwd local > project > process environment. Orbicient

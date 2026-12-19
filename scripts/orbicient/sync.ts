@@ -1405,9 +1405,9 @@ const command = Command.make(
         Effect.gen(function* () {
           yield* Console.log(
             `orbicient:sync ${result.status}${result.label ? ` (${result.label})` : ""}` +
-              `${result.orbicientCommit ? `, commit: ${result.orbicientCommit}` : ""}` +
-              `${result.holds.length > 0 ? `, holds: ${result.holds.join(", ")}` : ""}` +
-              `${result.heldRepair ? `\nheld repair: ${result.heldRepair}` : ""}` +
+              (result.orbicientCommit ? `, commit: ${result.orbicientCommit}` : "") +
+              (result.holds.length > 0 ? `, holds: ${result.holds.join(", ")}` : "") +
+              (result.heldRepair ? `\nheld repair: ${result.heldRepair}` : "") +
               `\nreport: ${result.reportPath}`,
           );
           if (result.status === "failed") process.exitCode = 1;

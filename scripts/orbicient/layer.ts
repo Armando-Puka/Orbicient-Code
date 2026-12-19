@@ -33,6 +33,7 @@ export type ApplyReport = { removed: string[]; copied: string[]; patches: PatchR
 
 export class LayerError extends Schema.TaggedError<LayerError>()("LayerError", {
   message: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
 }) {}
 
 const fail = (message: string) => Effect.fail(new LayerError({ message }));

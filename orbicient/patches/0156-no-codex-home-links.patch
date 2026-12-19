@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
-index 9c67e4d94f..2a8b89e29b 100644
+index 9c67e4d94f610c385df5a9d5de6903f544847d48..2a8b89e29b84ead24aa7dea39ebb00162092da6c 100644
 --- a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
 @@ -161,7 +161,6 @@ import {
@@ -42,7 +42,7 @@ index 9c67e4d94f..2a8b89e29b 100644
      ...config,
      enabled,
 diff --git a/apps/server/src/provider/CodexManagedRuntime.test.ts b/apps/server/src/provider/CodexManagedRuntime.test.ts
-index ccda7e7068..24f56969f6 100644
+index ccda7e7068906706317411c39a1863883fc78ebd..24f56969f6091178d6627344678092e89766f62e 100644
 --- a/apps/server/src/provider/CodexManagedRuntime.test.ts
 +++ b/apps/server/src/provider/CodexManagedRuntime.test.ts
 @@ -148,22 +148,16 @@ it.live.each([
@@ -74,10 +74,18 @@ index ccda7e7068..24f56969f6 100644
            }
            assert.isUndefined(effective.environment.ACCESS_TOKEN);
 diff --git a/apps/server/src/provider/CodexManagedRuntime.ts b/apps/server/src/provider/CodexManagedRuntime.ts
-index b2b6058222..27e5b304d6 100644
+index 5944c0e9ddb351de5d64956aa067611a763cda32..295ec6d0c0ca09a5d142a9c81671642a9669070b 100644
 --- a/apps/server/src/provider/CodexManagedRuntime.ts
 +++ b/apps/server/src/provider/CodexManagedRuntime.ts
-@@ -12,7 +12,7 @@ import { resolveSelfInvocation, selfInvocationArgs } from "@t3tools/shared/nodeR
+@@ -2,7 +2,6 @@ import { resolveManagedCodexHomeLayout } from "./CodexManagedHome.ts";
+ import { CodexSettings, ProviderSetupError, type ProviderInstanceId } from "@t3tools/contracts";
+ import * as Effect from "effect/Effect";
+ import * as FileSystem from "effect/FileSystem";
+-import * as Path from "effect/Path";
+ import * as Schema from "effect/Schema";
+ import * as ServerConfig from "../config.ts";
+ import { resolveLocalOrigin } from "../startupAccess.ts";
+@@ -12,7 +11,7 @@ import { resolveSelfInvocation, selfInvocationArgs } from "@t3tools/shared/nodeR
  import * as CodexInstallation from "./CodexInstallation.ts";
  import { makeCodexChatGptAuth } from "./CodexChatGptAuth.ts";
  import { COMMAND_TIMEOUT_MS, TOKEN_REFRESH_INTERVAL_MS } from "./CodexManagedTokenProtocol.ts";
@@ -86,7 +94,15 @@ index b2b6058222..27e5b304d6 100644
  
  export interface CodexEffectiveRuntime {
    readonly config: CodexSettings;
-@@ -95,18 +95,6 @@ export const makeCodexManagedRuntime = Effect.fn("makeCodexManagedRuntime")(func
+@@ -43,7 +42,6 @@ export const makeCodexManagedRuntime = Effect.fn("makeCodexManagedRuntime")(func
+   const installation = yield* CodexInstallation.CodexInstallation;
+   const config = yield* ServerConfig.ServerConfig;
+   const fs = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+   const broker = yield* CodexManagedTokenBroker.CodexManagedTokenBroker;
+   const environmentIdentity = yield* ServerEnvironment.ServerEnvironmentIdentity;
+   const environmentId = yield* environmentIdentity.getEnvironmentId;
+@@ -95,18 +93,6 @@ export const makeCodexManagedRuntime = Effect.fn("makeCodexManagedRuntime")(func
        environmentId,
        profileKey,
      ]);
@@ -106,7 +122,7 @@ index b2b6058222..27e5b304d6 100644
        Effect.mapError(
          (cause) =>
 diff --git a/apps/server/src/provider/CodexProvider.ts b/apps/server/src/provider/CodexProvider.ts
-index 61c5a396e1..40ff4a2564 100644
+index 61c5a396e1e8a43f129be4ff6f567309701d89cb..40ff4a2564a1b1edd24c92da32d0f9236f8c76d9 100644
 --- a/apps/server/src/provider/CodexProvider.ts
 +++ b/apps/server/src/provider/CodexProvider.ts
 @@ -141,9 +141,7 @@ export const codexRoutesSpendNativeQuota = (
@@ -208,10 +224,18 @@ index 61c5a396e1..40ff4a2564 100644
        withCodexDiscoveryDeadline(
          client.request("config/read", { includeLayers: false }),
 diff --git a/apps/server/src/provider/Drivers/CodexDriver.test.ts b/apps/server/src/provider/Drivers/CodexDriver.test.ts
-index 84fead8140..e437371408 100644
+index 84fead81405c98d4a0bd50dd21d84adf2b3c5dca..f7b3ea897d2742977b477ab4f741dbdd1a1db15b 100644
 --- a/apps/server/src/provider/Drivers/CodexDriver.test.ts
 +++ b/apps/server/src/provider/Drivers/CodexDriver.test.ts
-@@ -259,10 +259,11 @@ it.layer(layerTest)("CodexDriver", (it) => {
+@@ -39,7 +39,6 @@ import {
+   createProviderVersionAdvisory,
+   resolveLatestProviderVersion,
+ } from "@t3tools/provider-core/server/maintenanceResolver";
+-import { codexAppServerArgs } from "../codexLaunchArgs.ts";
+ import { CodexDriver } from "./CodexDriver.ts";
+ import * as CodexAdapterSupport from "../../orchestration-v2/Adapters/CodexAdapterSupport.ts";
+ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+@@ -259,10 +258,11 @@ it.layer(layerTest)("CodexDriver", (it) => {
          }
          expect(catalogTokens).toEqual(["Bearer dummy-owned-access"]);
          expect(restored.auth.email).toBe("account@example.test");
@@ -225,7 +249,7 @@ index 84fead8140..e437371408 100644
          const scan = yield* instance.snapshotForCwd!(serverConfig.stateDir).pipe(Effect.exit);
          expect(Exit.isFailure(scan)).toBe(true);
          failAcquire = true;
-@@ -462,68 +463,6 @@ it.layer(layerTest)("CodexDriver", (it) => {
+@@ -462,68 +462,6 @@ it.layer(layerTest)("CodexDriver", (it) => {
        }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, noSpawn)),
    );
  
@@ -295,7 +319,7 @@ index 84fead8140..e437371408 100644
      Effect.gen(function* () {
        const fs = yield* FileSystem.FileSystem;
 diff --git a/apps/server/src/provider/Drivers/CodexDriver.ts b/apps/server/src/provider/Drivers/CodexDriver.ts
-index ee6fe40023..ebd15f2e6d 100644
+index ee6fe4002353315b833545dd969007c2cdb3704c..ebd15f2e6dfa650a5049b374ab2cf9620b671ef8 100644
 --- a/apps/server/src/provider/Drivers/CodexDriver.ts
 +++ b/apps/server/src/provider/Drivers/CodexDriver.ts
 @@ -63,7 +63,6 @@ import {
@@ -325,7 +349,7 @@ index ee6fe40023..ebd15f2e6d 100644
        ...config,
        enabled,
 diff --git a/apps/server/src/provider/Drivers/CodexHomeLayout.test.ts b/apps/server/src/provider/Drivers/CodexHomeLayout.test.ts
-index 9241c72878..07399f9528 100644
+index 9241c7287872cd94e8d592ded1f329fafae2e104..07399f9528cea889bcc2f2d9e8b68bdc6e3532a2 100644
 --- a/apps/server/src/provider/Drivers/CodexHomeLayout.test.ts
 +++ b/apps/server/src/provider/Drivers/CodexHomeLayout.test.ts
 @@ -1,21 +1,13 @@
@@ -774,7 +798,7 @@ index 9241c72878..07399f9528 100644
 +  );
  });
 diff --git a/apps/server/src/provider/Drivers/CodexHomeLayout.ts b/apps/server/src/provider/Drivers/CodexHomeLayout.ts
-index 2489e49cb1..78dc527438 100644
+index 2489e49cb191a0f7e237651122fdf1c3f67ea21a..78dc5274382434116ed3cd6de48ea980e5c7dd31 100644
 --- a/apps/server/src/provider/Drivers/CodexHomeLayout.ts
 +++ b/apps/server/src/provider/Drivers/CodexHomeLayout.ts
 @@ -1,12 +1,6 @@

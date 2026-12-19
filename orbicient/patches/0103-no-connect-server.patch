@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/auth/McpOAuth.test.ts b/apps/server/src/auth/McpOAuth.test.ts
-index 589f66d446..89cb886a0c 100644
+index 589f66d446633466f37be3a8b29b0400940fa127..89cb886a0ce4c6c0ffe08ddfbdae098171783fee 100644
 --- a/apps/server/src/auth/McpOAuth.test.ts
 +++ b/apps/server/src/auth/McpOAuth.test.ts
 @@ -43,13 +43,9 @@ const layerEnvironmentAuth = EnvironmentAuth.layer.pipe(
@@ -92,7 +92,7 @@ index 589f66d446..89cb886a0c 100644
    withRoutes((handler, auth) =>
      Effect.gen(function* () {
 diff --git a/apps/server/src/auth/McpOAuth.ts b/apps/server/src/auth/McpOAuth.ts
-index 021f4d9b47..a3b8e7917a 100644
+index 021f4d9b473c188fca4f4039e77bde06034ec3a0..a3b8e7917a49cb251866fe1c9d7fc790a81cfd83 100644
 --- a/apps/server/src/auth/McpOAuth.ts
 +++ b/apps/server/src/auth/McpOAuth.ts
 @@ -19,7 +19,6 @@ import {
@@ -134,10 +134,19 @@ index 021f4d9b47..a3b8e7917a 100644
                  capabilities: new Set<McpInvocationContext.McpCapability>([
                    "orchestration",
 diff --git a/apps/server/src/auth/RpcAuthorization.ts b/apps/server/src/auth/RpcAuthorization.ts
-index 4de70acfe9..a66ea8a1c4 100644
+index 4de70acfe96057d40f18502f84fa90e179976c1e..df7d2f7c782c09dfce3fef56b8e87767fb18aec7 100644
 --- a/apps/server/src/auth/RpcAuthorization.ts
 +++ b/apps/server/src/auth/RpcAuthorization.ts
-@@ -156,8 +156,6 @@ export const RPC_REQUIRED_SCOPES = {
+@@ -21,8 +21,6 @@ import {
+   AuthOrchestrationOperateScope,
+   AuthOrchestrationReadScope,
+   AuthPreviewOperateScope,
+-  AuthRelayReadScope,
+-  AuthRelayWriteScope,
+   AuthTerminalOperateScope,
+   ORCHESTRATION_V2_WS_METHODS,
+   type OrchestrationV2Command,
+@@ -156,8 +154,6 @@ export const RPC_REQUIRED_SCOPES = {
    // Delivery logs hold request bodies, so they need the same scope as the URL.
    [WS_METHODS.scheduledTasksListWebhookDeliveries]: AuthOrchestrationOperateScope,
    [WS_METHODS.scheduledTasksGetWebhookDelivery]: AuthOrchestrationOperateScope,
@@ -147,7 +156,7 @@ index 4de70acfe9..a66ea8a1c4 100644
    [WS_METHODS.pullRequestsListStats]: AuthOrchestrationReadScope,
    [WS_METHODS.pullRequestsFilterOptions]: AuthOrchestrationReadScope,
 diff --git a/apps/server/src/auth/http.ts b/apps/server/src/auth/http.ts
-index f3292c2c55..7e02d92543 100644
+index f3292c2c55fbb22a4e667ce02e3e292131144c28..7e02d92543d0bee32b29be3bd024a37009f69ba2 100644
 --- a/apps/server/src/auth/http.ts
 +++ b/apps/server/src/auth/http.ts
 @@ -26,7 +26,6 @@ import type { AuthEnvironmentScope, DpopFailureReason } from "@t3tools/contracts
@@ -201,10 +210,10 @@ index f3292c2c55..7e02d92543 100644
              failEnvironmentAuthInvalid(
                EnvironmentAuth.serverAuthCredentialReason(error),
 diff --git a/apps/server/src/auth/mcpOAuthHttp.ts b/apps/server/src/auth/mcpOAuthHttp.ts
-index 5febf0df39..ffca3be96d 100644
+index 5febf0df39581fc4a84773409ecea35b6ded7935..048e6df1595a532cb06df6c0ac3f302de32d5cab 100644
 --- a/apps/server/src/auth/mcpOAuthHttp.ts
 +++ b/apps/server/src/auth/mcpOAuthHttp.ts
-@@ -4,13 +4,11 @@ import {
+@@ -4,13 +4,10 @@ import {
    AuthMcpClientAccess,
    AuthMcpClientRegistration,
    AuthMcpRegistrationError,
@@ -213,20 +222,20 @@ index 5febf0df39..ffca3be96d 100644
    mcpClientScopes,
  } from "@t3tools/contracts";
  import * as Effect from "effect/Effect";
- import * as Layer from "effect/Layer";
+-import * as Layer from "effect/Layer";
 -import * as Option from "effect/Option";
  import * as Redacted from "effect/Redacted";
  import * as Result from "effect/Result";
  import * as Schema from "effect/Schema";
-@@ -18,17 +16,13 @@ import { HttpServerRequest, HttpServerResponse } from "effect/http";
+@@ -18,17 +15,11 @@ import { HttpServerRequest, HttpServerResponse } from "effect/http";
  import * as HttpEffect from "effect/http/HttpEffect";
  import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
  
 -import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
- 
+-
 -import * as CloudLink from "../cloud/CloudLink.ts";
 -import { agentApprovalAppUrlConfig } from "../cloud/publicConfig.ts";
- import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+-import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
  import * as EnvironmentAuth from "./EnvironmentAuth.ts";
  import * as McpOAuth from "./McpOAuth.ts";
  import { renderErrorPage } from "./mcpOAuthHtml.ts";
@@ -236,7 +245,7 @@ index 5febf0df39..ffca3be96d 100644
  
  const PAGE_HEADERS = {
    "content-security-policy":
-@@ -74,41 +68,12 @@ const forwardedAuthorization =
+@@ -74,163 +65,123 @@ const forwardedAuthorization =
      );
    });
  
@@ -244,17 +253,24 @@ index 5febf0df39..ffca3be96d 100644
 -  EnvironmentCloudLinkStateResult,
 -  "linked" | "linkRevoked" | "tunnelHostname"
 ->;
--
++export const layer = HttpApiBuilder.group(
++  EnvironmentHttpApi,
++  "mcpOAuth",
++  Effect.fnUntraced(function* (handlers) {
++    const oauth = yield* McpOAuth.McpOAuth;
++    const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
++    const protectedResource = () =>
++      requestUrls.pipe(Effect.map(McpOAuth.protectedResourceMetadata));
+ 
 -export const layerWithLinkState = <E = never>(
 -  readLinkState: () => Effect.Effect<McpOAuthCloudLinkState, E>,
 -) =>
 -  HttpApiBuilder.group(
-+export const layer = HttpApiBuilder.group(
-     EnvironmentHttpApi,
-     "mcpOAuth",
-     Effect.fnUntraced(function* (handlers) {
-       const oauth = yield* McpOAuth.McpOAuth;
-       const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
+-    EnvironmentHttpApi,
+-    "mcpOAuth",
+-    Effect.fnUntraced(function* (handlers) {
+-      const oauth = yield* McpOAuth.McpOAuth;
+-      const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
 -      const serverEnvironment = yield* ServerEnvironment.ServerEnvironmentIdentity;
 -      const hostedAppUrl = yield* agentApprovalAppUrlConfig.pipe(
 -        Effect.orElseSucceed(() => DEFAULT_HOSTED_APP_URL),
@@ -273,16 +289,128 @@ index 5febf0df39..ffca3be96d 100644
 -                  }),
 -                )
 -              : Effect.succeedNone,
--          ),
++    return handlers
++      .handle("protectedResource", protectedResource)
++      .handle("mcpProtectedResource", protectedResource)
++      .handle("authorizationServer", () =>
++        requestUrls.pipe(Effect.map(McpOAuth.authorizationServerMetadata)),
++      )
++      .handleRaw("register", ({ request }) =>
++        request.text.pipe(
++          Effect.orDie,
++          Effect.flatMap(decodeClientRegistration),
++          Effect.mapError(
++            (cause) =>
++              new AuthMcpRegistrationError({
++                error: "invalid_client_metadata",
++                error_description: `Invalid client metadata: ${cause.message}`,
++              }),
+           ),
 -          Effect.orElseSucceed(Option.none),
 -        );
-       const protectedResource = () =>
-         requestUrls.pipe(Effect.map(McpOAuth.protectedResourceMetadata));
- 
-@@ -153,14 +118,7 @@ export const layerWithLinkState = <E = never>(
-               .pipe(Effect.result);
-             const headers = { "cache-control": "no-store", "referrer-policy": "no-referrer" };
-             if (Result.isSuccess(authorization)) {
+-      const protectedResource = () =>
+-        requestUrls.pipe(Effect.map(McpOAuth.protectedResourceMetadata));
+-
+-      return handlers
+-        .handle("protectedResource", protectedResource)
+-        .handle("mcpProtectedResource", protectedResource)
+-        .handle("authorizationServer", () =>
+-          requestUrls.pipe(Effect.map(McpOAuth.authorizationServerMetadata)),
+-        )
+-        .handleRaw("register", ({ request }) =>
+-          request.text.pipe(
+-            Effect.orDie,
+-            Effect.flatMap(decodeClientRegistration),
+-            Effect.mapError(
+-              (cause) =>
+-                new AuthMcpRegistrationError({
+-                  error: "invalid_client_metadata",
+-                  error_description: `Invalid client metadata: ${cause.message}`,
++          Effect.flatMap(oauth.register),
++          Effect.map((client) => ({
++            client_id: client.clientId,
++            client_name: client.name,
++            redirect_uris: client.redirectUris,
++            grant_types: ["authorization_code" as const],
++            response_types: ["code" as const],
++            token_endpoint_auth_method: "none" as const,
++          })),
++          Effect.tap(() => noStore),
++        ),
++      )
++      .handleRaw("authorize", ({ request }) =>
++        Effect.gen(function* () {
++          const urls = yield* requestUrls;
++          const url = new URL(request.url, urls.issuer);
++          const authorizationRequest = yield* decodeAuthorizationRequest(
++            Object.fromEntries(url.searchParams),
++          ).pipe(Effect.orDie);
++          const authorization = yield* oauth
++            .validateAuthorization({ urls, request: authorizationRequest })
++            .pipe(Effect.result);
++          const headers = { "cache-control": "no-store", "referrer-policy": "no-referrer" };
++          if (Result.isSuccess(authorization)) {
++            return HttpServerResponse.redirect(`${APPROVAL_PAGE_PATH}${url.search}`, { headers });
++          }
++          const error = authorization.failure;
++          return error._tag === "McpOAuthPageError"
++            ? HttpServerResponse.text(renderErrorPage(error.description), {
++                status: 400,
++                contentType: "text/html; charset=utf-8",
++                headers: PAGE_HEADERS,
++              })
++            : HttpServerResponse.redirect(McpOAuth.redirectForError(error, urls.issuer), {
++                headers,
++              });
++        }),
++      )
++      .handle("approval", ({ payload, request }) =>
++        Effect.gen(function* () {
++          const resolved = yield* forwardedAuthorization(oauth, payload);
++          if ("redirectTo" in resolved) return resolved;
++          const urls = yield* requestUrls;
++          const session = yield* oauth.approvingSession(request, resolved);
++          yield* noStore;
++          return {
++            clientName: resolved.client.name,
++            redirectHost: new URL(resolved.redirectUri).host,
++            environmentHost: new URL(urls.issuer).host,
++            ...(oauth.runtimeModeCeiling === undefined
++              ? {}
++              : { runtimeModeCeiling: oauth.runtimeModeCeiling }),
++            ...(session === undefined
++              ? {}
++              : {
++                  csrfToken: session.csrfToken,
++                  oneClickAccess: AuthMcpClientAccess.literals.filter((access) =>
++                    mcpClientScopes(access).every((scope) => session.scopes.includes(scope)),
++                  ),
+                 }),
+-            ),
+-            Effect.flatMap(oauth.register),
+-            Effect.map((client) => ({
+-              client_id: client.clientId,
+-              client_name: client.name,
+-              redirect_uris: client.redirectUris,
+-              grant_types: ["authorization_code" as const],
+-              response_types: ["code" as const],
+-              token_endpoint_auth_method: "none" as const,
+-            })),
+-            Effect.tap(() => noStore),
+-          ),
+-        )
+-        .handleRaw("authorize", ({ request }) =>
+-          Effect.gen(function* () {
+-            const urls = yield* requestUrls;
+-            const url = new URL(request.url, urls.issuer);
+-            const authorizationRequest = yield* decodeAuthorizationRequest(
+-              Object.fromEntries(url.searchParams),
+-            ).pipe(Effect.orDie);
+-            const authorization = yield* oauth
+-              .validateAuthorization({ urls, request: authorizationRequest })
+-              .pipe(Effect.result);
+-            const headers = { "cache-control": "no-store", "referrer-policy": "no-referrer" };
+-            if (Result.isSuccess(authorization)) {
 -              // A link needs a plain pairing code, so it stays on this environment's own page.
 -              const hosted = authorization.success.client.peerLink
 -                ? Option.none()
@@ -291,19 +419,114 @@ index 5febf0df39..ffca3be96d 100644
 -                Option.getOrElse(hosted, () => `${APPROVAL_PAGE_PATH}${url.search}`),
 -                { headers },
 -              );
-+              return HttpServerResponse.redirect(`${APPROVAL_PAGE_PATH}${url.search}`, { headers });
-             }
-             const error = authorization.failure;
-             return error._tag === "McpOAuthPageError"
-@@ -231,6 +189,3 @@ export const layerWithLinkState = <E = never>(
-     }),
-   );
- 
+-            }
+-            const error = authorization.failure;
+-            return error._tag === "McpOAuthPageError"
+-              ? HttpServerResponse.text(renderErrorPage(error.description), {
+-                  status: 400,
+-                  contentType: "text/html; charset=utf-8",
+-                  headers: PAGE_HEADERS,
+-                })
+-              : HttpServerResponse.redirect(McpOAuth.redirectForError(error, urls.issuer), {
+-                  headers,
+-                });
+-          }),
+-        )
+-        .handle("approval", ({ payload, request }) =>
+-          Effect.gen(function* () {
+-            const resolved = yield* forwardedAuthorization(oauth, payload);
+-            if ("redirectTo" in resolved) return resolved;
+-            const urls = yield* requestUrls;
+-            const session = yield* oauth.approvingSession(request, resolved);
+-            yield* noStore;
+-            return {
+-              clientName: resolved.client.name,
+-              redirectHost: new URL(resolved.redirectUri).host,
+-              environmentHost: new URL(urls.issuer).host,
+-              ...(oauth.runtimeModeCeiling === undefined
+-                ? {}
+-                : { runtimeModeCeiling: oauth.runtimeModeCeiling }),
+-              ...(session === undefined
+-                ? {}
+-                : {
+-                    csrfToken: session.csrfToken,
+-                    oneClickAccess: AuthMcpClientAccess.literals.filter((access) =>
+-                      mcpClientScopes(access).every((scope) => session.scopes.includes(scope)),
+-                    ),
+-                  }),
+-            };
+-          }),
+-        )
+-        .handle("decision", ({ payload, request }) =>
+-          Effect.gen(function* () {
+-            const resolved = yield* forwardedAuthorization(oauth, payload.authorization);
+-            if ("redirectTo" in resolved) return resolved;
+-            yield* noStore;
+-            const { decision } = payload;
+-            if (decision._tag === "deny") return { redirectTo: oauth.deny(resolved) };
+-            return yield* oauth.approve({ request, authorization: resolved, decision }).pipe(
+-              Effect.map((redirectTo) => ({ redirectTo })),
+-              Effect.mapError((error) => new AuthMcpApprovalError({ message: error.message })),
+-            );
+-          }),
+-        )
+-        .handle("token", ({ payload, request }) =>
+-          Effect.gen(function* () {
+-            yield* noStore;
+-            return yield* oauth.exchangeCode({ request, urls: yield* requestUrls, token: payload });
+-          }),
+-        )
+-        .handle("revoke", ({ payload }) =>
+-          Effect.gen(function* () {
+-            yield* noStore;
+-            // RFC 7009 §2.2: an unknown or already revoked token gets the same 200 as a revoked one.
+-            if (payload.token === undefined) return;
+-            yield* environmentAuth
+-              .revokeMcpClientToken(Redacted.value(payload.token))
+-              .pipe(Effect.orDie);
+-          }),
+-        );
+-    }),
+-  );
+-
 -export const layer = Layer.unwrap(
 -  Effect.map(CloudLink.CloudLink, (cloudLink) => layerWithLinkState(cloudLink.linkState)),
--);
++          };
++        }),
++      )
++      .handle("decision", ({ payload, request }) =>
++        Effect.gen(function* () {
++          const resolved = yield* forwardedAuthorization(oauth, payload.authorization);
++          if ("redirectTo" in resolved) return resolved;
++          yield* noStore;
++          const { decision } = payload;
++          if (decision._tag === "deny") return { redirectTo: oauth.deny(resolved) };
++          return yield* oauth.approve({ request, authorization: resolved, decision }).pipe(
++            Effect.map((redirectTo) => ({ redirectTo })),
++            Effect.mapError((error) => new AuthMcpApprovalError({ message: error.message })),
++          );
++        }),
++      )
++      .handle("token", ({ payload, request }) =>
++        Effect.gen(function* () {
++          yield* noStore;
++          return yield* oauth.exchangeCode({ request, urls: yield* requestUrls, token: payload });
++        }),
++      )
++      .handle("revoke", ({ payload }) =>
++        Effect.gen(function* () {
++          yield* noStore;
++          // RFC 7009 §2.2: an unknown or already revoked token gets the same 200 as a revoked one.
++          if (payload.token === undefined) return;
++          yield* environmentAuth
++            .revokeMcpClientToken(Redacted.value(payload.token))
++            .pipe(Effect.orDie);
++        }),
++      );
++  }),
+ );
 diff --git a/apps/server/src/auth/replayMarkers.test.ts b/apps/server/src/auth/replayMarkers.test.ts
-index 77b1a9959f..f44687d02f 100644
+index 77b1a9959f3a6f63be18f7cb488bcc7129535928..f44687d02f92218ad1bd08aa09c087a635c39dc3 100644
 --- a/apps/server/src/auth/replayMarkers.test.ts
 +++ b/apps/server/src/auth/replayMarkers.test.ts
 @@ -54,10 +54,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("replayMarkers",
@@ -318,7 +541,7 @@ index 77b1a9959f..f44687d02f 100644
        for (const name of expiredMarkers) yield* writeAged(name, justExpired);
        yield* writeAged("dpop-proof-at-max-age", REPLAY_MARKER_MAX_AGE);
 diff --git a/apps/server/src/auth/replayMarkers.ts b/apps/server/src/auth/replayMarkers.ts
-index ee12b5d1ae..757119300c 100644
+index ee12b5d1aecfe411645fce97f9a8702305489f62..757119300c5ac29c602d325ba75680aedd78ea91 100644
 --- a/apps/server/src/auth/replayMarkers.ts
 +++ b/apps/server/src/auth/replayMarkers.ts
 @@ -7,16 +7,15 @@ import * as Option from "effect/Option";
@@ -341,7 +564,7 @@ index ee12b5d1ae..757119300c 100644
   */
  export const REPLAY_MARKER_MAX_AGE = Duration.days(1);
 diff --git a/apps/server/src/binCli.test.ts b/apps/server/src/binCli.test.ts
-index 8d22d2199a..0d5e804f90 100644
+index 8d22d2199a4bd45479225dceb1cefedbdf8034a2..0d5e804f90832a9041f728a42b5f611454f4c685 100644
 --- a/apps/server/src/binCli.test.ts
 +++ b/apps/server/src/binCli.test.ts
 @@ -27,8 +27,8 @@ it.effect("root help stubs describe each subcommand like the subcommand itself",
@@ -356,7 +579,7 @@ index 8d22d2199a..0d5e804f90 100644
    }),
  );
 diff --git a/apps/server/src/binCli.ts b/apps/server/src/binCli.ts
-index b4b71abb82..e79aa6f885 100644
+index b4b71abb82d82ddc24333240c430763d8e998585..e79aa6f885f69b2f74636e881618e64073474f4b 100644
 --- a/apps/server/src/binCli.ts
 +++ b/apps/server/src/binCli.ts
 @@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
@@ -507,7 +730,7 @@ index b4b71abb82..e79aa6f885 100644
        Command.runWith(command, { version: options?.version ?? packageJson.version })(args),
      ),
 diff --git a/apps/server/src/cli/pair.test.ts b/apps/server/src/cli/pair.test.ts
-index 3968d7e6ac..f5e275096e 100644
+index 3968d7e6ac89a34cdd97b58ca67a29edc715312b..f5e275096e5d2d3daadfe381d69f99ff6ab2aabd 100644
 --- a/apps/server/src/cli/pair.test.ts
 +++ b/apps/server/src/cli/pair.test.ts
 @@ -395,7 +395,7 @@ describe("orbicient pair", () => {
@@ -520,7 +743,7 @@ index 3968d7e6ac..f5e275096e 100644
            assert.include(rendered, `\`${command}\``);
          }
 diff --git a/apps/server/src/cli/pair.ts b/apps/server/src/cli/pair.ts
-index fd051b2992..92dd4d4347 100644
+index fd051b2992a496dacdfefc0ea4831682cbea1084..92dd4d4347ce619c67b3383c22a4a3ca7d3fb0a7 100644
 --- a/apps/server/src/cli/pair.ts
 +++ b/apps/server/src/cli/pair.ts
 @@ -75,7 +75,7 @@ export class NoRunningServerError extends Schema.TaggedError<NoRunningServerErro
@@ -542,7 +765,7 @@ index fd051b2992..92dd4d4347 100644
          }
          if (target.variant === "dev" && target.state.devUrl === undefined) {
 diff --git a/apps/server/src/cli/up.test.ts b/apps/server/src/cli/up.test.ts
-index 4324deecab..376ae176e4 100644
+index 4324deecab7a9a7a30a7c5678c23cb12d969830e..376ae176e4636e56723b97ed5fdc5b70eef3bafd 100644
 --- a/apps/server/src/cli/up.test.ts
 +++ b/apps/server/src/cli/up.test.ts
 @@ -18,40 +18,28 @@ import { Command } from "effect/cli";
@@ -643,7 +866,7 @@ index 4324deecab..376ae176e4 100644
  const asTerminal = Effect.acquireRelease(
    Effect.sync(() =>
 diff --git a/apps/server/src/cli/up.ts b/apps/server/src/cli/up.ts
-index 832ce890df..3ab752ab90 100644
+index 832ce890df1473c8d1eb7677322d530f6eb1dcbf..3ab752ab907a483441af3d3880c8e7ce13442c49 100644
 --- a/apps/server/src/cli/up.ts
 +++ b/apps/server/src/cli/up.ts
 @@ -2,7 +2,6 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -1134,7 +1357,7 @@ index 832ce890df..3ab752ab90 100644
          Effect.provide(
            Layer.merge(CliService.layer(config), ServerSecretStore.layer).pipe(
 diff --git a/apps/server/src/environment/ServerEnvironment.test.ts b/apps/server/src/environment/ServerEnvironment.test.ts
-index e53fa5247c..b543bd974d 100644
+index e53fa5247c9b978201c098b895d6119682d84989..b543bd974dcff194a84b0f87134f35d92a97335e 100644
 --- a/apps/server/src/environment/ServerEnvironment.test.ts
 +++ b/apps/server/src/environment/ServerEnvironment.test.ts
 @@ -11,11 +11,6 @@ import * as Layer from "effect/Layer";
@@ -1196,7 +1419,7 @@ index e53fa5247c..b543bd974d 100644
 -  );
  });
 diff --git a/apps/server/src/environment/ServerEnvironment.ts b/apps/server/src/environment/ServerEnvironment.ts
-index 6e29146542..1630e1f207 100644
+index 6e29146542e32322daa424d7a17dc813c44937d1..1630e1f207e72c89a4d2e8e178b3334a59993c3e 100644
 --- a/apps/server/src/environment/ServerEnvironment.ts
 +++ b/apps/server/src/environment/ServerEnvironment.ts
 @@ -21,7 +21,6 @@ import packageJson from "../../package.json" with { type: "json" };
@@ -1232,7 +1455,7 @@ index 6e29146542..1630e1f207 100644
    });
    type RuntimeFields = Effect.Success<typeof readRuntimeFields>;
 diff --git a/apps/server/src/feedback/FeedbackReport.test.ts b/apps/server/src/feedback/FeedbackReport.test.ts
-index 6739749b6e..b4c8346f27 100644
+index 6739749b6e1824ef6415a5c3b5eee9edbefa456d..b4c8346f27c2070682b927b54b2632aaf01556bb 100644
 --- a/apps/server/src/feedback/FeedbackReport.test.ts
 +++ b/apps/server/src/feedback/FeedbackReport.test.ts
 @@ -20,7 +20,7 @@ const listedPaths = (command: Command.Command.Any, prefix: string): ReadonlyArra
@@ -1245,10 +1468,27 @@ index 6739749b6e..b4c8346f27 100644
        expect(paths.filter((path) => resolveFeedbackSubject(path, []) !== path)).toEqual([]);
      }),
 diff --git a/apps/server/src/http.ts b/apps/server/src/http.ts
-index 13244c4804..7e950dae1e 100644
+index 13244c4804f191eb98235d589b6dfd4f4bc6599d..825f0255ff996b387db508c9ed19e3f0364f0397 100644
 --- a/apps/server/src/http.ts
 +++ b/apps/server/src/http.ts
-@@ -70,7 +70,6 @@ import {
+@@ -28,7 +28,6 @@ import {
+   desktopReadinessProof,
+ } from "@t3tools/shared/desktopReadinessProof";
+ import { decodeOtlpTraceRecords } from "@t3tools/shared/observability";
+-import * as HttpObservability from "@t3tools/shared/httpObservability";
+ import * as ByteSize from "effect/ByteSize";
+ import * as Context from "effect/Context";
+ import * as Digest from "effect/crypto/Digest";
+@@ -45,8 +44,6 @@ import * as Tracer from "effect/Tracer";
+ import { cast, pipe } from "effect/Function";
+ import {
+   HttpBody,
+-  HttpClient,
+-  HttpClientResponse,
+   HttpEffect,
+   HttpMiddleware,
+   HttpPlatform,
+@@ -70,7 +67,6 @@ import {
  import * as BrowserTraceCollector from "./observability/BrowserTraceCollector.ts";
  import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
  import { isDirectRouteRequest } from "./auth/utils.ts";
@@ -1256,7 +1496,7 @@ index 13244c4804..7e950dae1e 100644
  import {
    annotateEnvironmentRequest,
    failEnvironmentScopeRequired,
-@@ -719,7 +718,7 @@ export const layerServerEnvironmentHttpApi = HttpApiBuilder.group(
+@@ -719,7 +715,7 @@ export const layerServerEnvironmentHttpApi = HttpApiBuilder.group(
        Effect.fn("environment.metadata.descriptor")(function* (args) {
          yield* annotateEnvironmentRequest(args.endpoint.identifier);
          return yield* serverEnvironment.getDescriptor;
@@ -1265,8 +1505,16 @@ index 13244c4804..7e950dae1e 100644
      );
    }),
  );
+@@ -759,7 +755,6 @@ export const layerOtlpTracesProxyRoute = HttpRouter.add(
+   Effect.gen(function* () {
+     yield* authenticateRawRouteWithScope(AuthOrchestrationOperateScope);
+     const request = yield* HttpServerRequest.HttpServerRequest;
+-    const config = yield* ServerConfig.ServerConfig;
+     const browserTraceCollector = yield* BrowserTraceCollector.BrowserTraceCollector;
+     const bodyJson = cast<unknown, Parameters<typeof decodeOtlpTraceRecords>[0]>(
+       yield* request.json,
 diff --git a/apps/server/src/httpResponseErrorGuard.ts b/apps/server/src/httpResponseErrorGuard.ts
-index 6e47cb9348..e52985193e 100644
+index 6e47cb9348c6640ef294e7be8dfb7d2bb171a078..e52985193e5199297d9d2e270c67a09b7ed307c9 100644
 --- a/apps/server/src/httpResponseErrorGuard.ts
 +++ b/apps/server/src/httpResponseErrorGuard.ts
 @@ -21,8 +21,8 @@ export function guardHttpResponseWriteErrors<T extends NodeHttp.Server>(
@@ -1281,7 +1529,7 @@ index 6e47cb9348..e52985193e 100644
  const HTTP_KEEP_ALIVE_TIMEOUT_MS = 95_000;
  
 diff --git a/apps/server/src/mcp/toolkits/orchestrator/tools.ts b/apps/server/src/mcp/toolkits/orchestrator/tools.ts
-index 4b424fab13..f4d284b24f 100644
+index 4b424fab1324004e0d3f179a332e8d7c8d88a2dd..f4d284b24f4bca6345faac5b9e8a86918a2ab006 100644
 --- a/apps/server/src/mcp/toolkits/orchestrator/tools.ts
 +++ b/apps/server/src/mcp/toolkits/orchestrator/tools.ts
 @@ -177,7 +177,7 @@ const BackgroundWaitTool = Tool.make("orbicient_background_wait", {
@@ -1294,7 +1542,7 @@ index 4b424fab13..f4d284b24f 100644
    success: OrchestratorMcpScheduleTaskResult,
    failure: OrchestratorMcpFailure,
 diff --git a/apps/server/src/observability/RpcInstrumentation.ts b/apps/server/src/observability/RpcInstrumentation.ts
-index 70e6517b02..d2a0ac955e 100644
+index 70e6517b02faef2b4a60cb3fd53de7e54cb000f0..d2a0ac955e82bc88c0ceb42afc126f79acbf7f1e 100644
 --- a/apps/server/src/observability/RpcInstrumentation.ts
 +++ b/apps/server/src/observability/RpcInstrumentation.ts
 @@ -140,8 +140,6 @@ const RPC_AGGREGATES = {
@@ -1307,7 +1555,7 @@ index 70e6517b02..d2a0ac955e 100644
    [WS_METHODS.pullRequestsListStats]: "pull-requests",
    [WS_METHODS.pullRequestsFilterOptions]: "pull-requests",
 diff --git a/apps/server/src/orchestration-v2/http.ts b/apps/server/src/orchestration-v2/http.ts
-index ed0f5101a0..4b93a290dd 100644
+index ed0f5101a0b1829ad3e8245da042c2b63efe1b7a..4b93a290dd92510c6db39ac309b1c4899bca687d 100644
 --- a/apps/server/src/orchestration-v2/http.ts
 +++ b/apps/server/src/orchestration-v2/http.ts
 @@ -23,7 +23,6 @@ import {
@@ -1360,7 +1608,7 @@ index ed0f5101a0..4b93a290dd 100644
                  Effect.fnUntraced(function* (cause) {
                    if (isThreadNotFound(cause))
 diff --git a/apps/server/src/peer/PeerLinks.testkit.ts b/apps/server/src/peer/PeerLinks.testkit.ts
-index b0cb20ab8e..8f2ba657bc 100644
+index b0cb20ab8e58948fb002f0730de30b521d5513bc..8f2ba657bc883bcd3ddde0f89d8af64f4e21094b 100644
 --- a/apps/server/src/peer/PeerLinks.testkit.ts
 +++ b/apps/server/src/peer/PeerLinks.testkit.ts
 @@ -120,7 +120,7 @@ export const servePeer = <E, R, E2 = never, R2 = never>(
@@ -1373,7 +1621,7 @@ index b0cb20ab8e..8f2ba657bc 100644
            ),
          ),
 diff --git a/apps/server/src/policy/policyTemplates.ts b/apps/server/src/policy/policyTemplates.ts
-index c75cc2d9e2..cba643995f 100644
+index c75cc2d9e261ff1a34033d3da7d7dcf0acde5532..cba643995f3148d5c75aa10ec0e4d288d2f5a867 100644
 --- a/apps/server/src/policy/policyTemplates.ts
 +++ b/apps/server/src/policy/policyTemplates.ts
 @@ -76,7 +76,7 @@ const policies = (): ReadonlyArray<Policy> => [
@@ -1405,7 +1653,7 @@ index c75cc2d9e2..cba643995f 100644
    },
    {
 diff --git a/apps/server/src/preview/http.ts b/apps/server/src/preview/http.ts
-index 7aee507050..31addd6877 100644
+index 7aee507050aec60fd37cbcba3b6ad2eecdf2bfb2..31addd6877c4949c485dfe4f944f950abdc3240c 100644
 --- a/apps/server/src/preview/http.ts
 +++ b/apps/server/src/preview/http.ts
 @@ -7,7 +7,6 @@ import {
@@ -1425,7 +1673,7 @@ index 7aee507050..31addd6877 100644
          );
        }),
 diff --git a/apps/server/src/project/http.ts b/apps/server/src/project/http.ts
-index ceed5eab0e..b14dc90b9d 100644
+index ceed5eab0e167f6b9fd14b66e24ea97668aeedf5..b14dc90b9d13df2bbaea5ac4ec7473be0f5722fe 100644
 --- a/apps/server/src/project/http.ts
 +++ b/apps/server/src/project/http.ts
 @@ -12,7 +12,6 @@ import {
@@ -1454,7 +1702,7 @@ index ceed5eab0e..b14dc90b9d 100644
        );
    }),
 diff --git a/apps/server/src/provider/AgentContextBudget.test.ts b/apps/server/src/provider/AgentContextBudget.test.ts
-index 69be9f073c..055584787e 100644
+index 69be9f073c9aa7d25bea2f40108ee98a680c5ca6..055584787ec49446e7782315d4c00d6275b05ea0 100644
 --- a/apps/server/src/provider/AgentContextBudget.test.ts
 +++ b/apps/server/src/provider/AgentContextBudget.test.ts
 @@ -20,7 +20,6 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -1495,7 +1743,7 @@ index 69be9f073c..055584787e 100644
  );
  
 diff --git a/apps/server/src/pullRequest/http.ts b/apps/server/src/pullRequest/http.ts
-index 50b18c92fe..9811533b8e 100644
+index 50b18c92fe1712a807e6026f5bd9cd4edf3aac23..9811533b8eb673b92c2b6e3283828e2c7284c757 100644
 --- a/apps/server/src/pullRequest/http.ts
 +++ b/apps/server/src/pullRequest/http.ts
 @@ -3,7 +3,6 @@ import * as Effect from "effect/Effect";
@@ -1516,7 +1764,7 @@ index 50b18c92fe..9811533b8e 100644
      );
    }),
 diff --git a/apps/server/src/scheduledTasks/ScheduledTaskService.ts b/apps/server/src/scheduledTasks/ScheduledTaskService.ts
-index 219e43c446..52a65168d4 100644
+index 219e43c4463ddff49ade640ffb9d6158b8019cc0..52a65168d41f34519578731c3f8c0df2f9a0704d 100644
 --- a/apps/server/src/scheduledTasks/ScheduledTaskService.ts
 +++ b/apps/server/src/scheduledTasks/ScheduledTaskService.ts
 @@ -94,7 +94,6 @@ import {
@@ -1536,18 +1784,32 @@ index 219e43c446..52a65168d4 100644
            );
            // Dispatch owns the accepted delivery now; retries must keep its claim.
 diff --git a/apps/server/src/scheduledTasks/webhookRoute.test.ts b/apps/server/src/scheduledTasks/webhookRoute.test.ts
-index add75d721a..819d0d7d83 100644
+index add75d721aeba30c8657742ed1f3979fecf8d1e7..cfb53f6456cca8997bedb07b5c39fc093b7c223f 100644
 --- a/apps/server/src/scheduledTasks/webhookRoute.test.ts
 +++ b/apps/server/src/scheduledTasks/webhookRoute.test.ts
-@@ -16,7 +16,6 @@ import * as HttpApi from "effect/http-api/HttpApi";
+@@ -1,11 +1,8 @@
+ import * as PlatformNodeCrypto from "@effect/platform-node/NodeCrypto";
+ import * as NodeServices from "@effect/platform-node/NodeServices";
+ import { describe, expect, it } from "@effect/vitest";
+-// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's Crypto has no generateKeyPairSync.
+-import * as NodeCrypto from "node:crypto";
+ import * as Clock from "effect/Clock";
+ import * as Context from "effect/Context";
+-import * as DateTime from "effect/DateTime";
+ import * as Effect from "effect/Effect";
+ import * as Layer from "effect/Layer";
+ import * as Option from "effect/Option";
+@@ -14,24 +11,19 @@ import * as HttpPlatform from "effect/http/HttpPlatform";
+ import * as HttpRouter from "effect/http/HttpRouter";
+ import * as HttpApi from "effect/http-api/HttpApi";
  import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
- import * as TestClock from "effect/testing/TestClock";
+-import * as TestClock from "effect/testing/TestClock";
  
 -import { RELAY_HOOK_DELIVERY_TYP, signRelayJwt } from "@t3tools/shared/relayJwt";
  import {
    EnvironmentHttpApi,
-   type EnvironmentId,
-@@ -24,14 +23,12 @@ import {
+-  type EnvironmentId,
+   ScheduledTaskWebhookDeliveryId,
    ScheduledTaskError,
  } from "@t3tools/contracts";
  import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -1562,7 +1824,7 @@ index add75d721a..819d0d7d83 100644
  import {
    ScheduledTaskService,
    type WebhookTriggerRequest,
-@@ -42,42 +39,6 @@ import * as WebhookRoute from "./webhookRoute.ts";
+@@ -42,42 +34,6 @@ import * as WebhookRoute from "./webhookRoute.ts";
  
  class WebhookTestApi extends HttpApi.make("environment").add(EnvironmentHttpApi.groups.webhooks) {}
  
@@ -1605,7 +1867,7 @@ index add75d721a..819d0d7d83 100644
  const makeWebhookRouteHarness = (
    trigger: (
      request: WebhookTriggerRequest,
-@@ -136,13 +97,9 @@ const makeWebhookRouteHarness = (
+@@ -136,13 +92,9 @@ const makeWebhookRouteHarness = (
      const secretStore = Context.get(seedContext, ServerSecretStore.ServerSecretStore);
      const env = Context.get(seedContext, ServerEnvironment.ServerEnvironment);
      const environmentId = yield* env.getEnvironmentId;
@@ -1619,7 +1881,7 @@ index add75d721a..819d0d7d83 100644
        Layer.provide(layerObservedScheduledTasks),
        Layer.provide(Layer.mergeAll(layerWorkflows, ManagedPolicy.layerTest())),
        Layer.provide(Layer.succeed(ServerSecretStore.ServerSecretStore, secretStore)),
-@@ -203,65 +160,6 @@ describe("webhook route", () => {
+@@ -203,65 +155,6 @@ describe("webhook route", () => {
      ),
    );
  
@@ -1686,7 +1948,7 @@ index add75d721a..819d0d7d83 100644
      Effect.scoped(
        Effect.gen(function* () {
 diff --git a/apps/server/src/scheduledTasks/webhookRoute.ts b/apps/server/src/scheduledTasks/webhookRoute.ts
-index 580fb91ea6..c1ebf76d1a 100644
+index 580fb91ea6deb8fc5234de77218a7f962542f943..c1ebf76d1ab534e24bae15b4e568e6603cc5fd1f 100644
 --- a/apps/server/src/scheduledTasks/webhookRoute.ts
 +++ b/apps/server/src/scheduledTasks/webhookRoute.ts
 @@ -3,18 +3,14 @@ import * as ByteSize from "effect/ByteSize";
@@ -1775,7 +2037,7 @@ index 580fb91ea6..c1ebf76d1a 100644
              Effect.logWarning("Webhook delivery failed").pipe(
                Effect.annotateLogs({ hookId: params.hookId }),
 diff --git a/apps/server/src/scheduledTasks/webhookTemplate.test.ts b/apps/server/src/scheduledTasks/webhookTemplate.test.ts
-index 35373c0aac..e4142543cd 100644
+index 35373c0aacbdacb22746b3f12a650c6427d8c39e..e4142543cd8de06d0057d1fa31666d56fb63dc27 100644
 --- a/apps/server/src/scheduledTasks/webhookTemplate.test.ts
 +++ b/apps/server/src/scheduledTasks/webhookTemplate.test.ts
 @@ -210,7 +210,6 @@ describe("renderWebhookPrompt", () => {
@@ -1795,7 +2057,7 @@ index 35373c0aac..e4142543cd 100644
      ]) {
        assert.notInclude(whole, secret);
 diff --git a/apps/server/src/scheduledTasks/webhookTemplate.ts b/apps/server/src/scheduledTasks/webhookTemplate.ts
-index 4b808e11d9..4217b109bc 100644
+index 4b808e11d9d22b2b34ebdc8bb44dbd6c3f571234..4217b109bc439662fc1fc70cedf4539c093fd21c 100644
 --- a/apps/server/src/scheduledTasks/webhookTemplate.ts
 +++ b/apps/server/src/scheduledTasks/webhookTemplate.ts
 @@ -15,7 +15,7 @@ export interface RenderedWebhookPrompt {
@@ -1808,7 +2070,7 @@ index 4b808e11d9..4217b109bc 100644
  
  export function redactHeaders(headers: Readonly<Record<string, string>>): Record<string, string> {
 diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
-index 9548d45b47..9e237516ca 100644
+index 9548d45b478550f5ed10bf2d158dc4214d3165a6..9e237516ca921147d293976c32b1744bdd6e7635 100644
 --- a/apps/server/src/server.ts
 +++ b/apps/server/src/server.ts
 @@ -1,8 +1,5 @@
@@ -2288,7 +2550,7 @@ index 9548d45b47..9e237516ca 100644
          Layer.merge(layerHttpServer, ServiceLauncherClient.layerReportTrialMigrations),
        ),
 diff --git a/apps/server/src/serverRuntimeStartup.test.ts b/apps/server/src/serverRuntimeStartup.test.ts
-index f2b3e82489..bbad5bb696 100644
+index f2b3e82489321a12702437053c4169010b7e57fe..bbad5bb696f2636acb372073555a8bab02a60699 100644
 --- a/apps/server/src/serverRuntimeStartup.test.ts
 +++ b/apps/server/src/serverRuntimeStartup.test.ts
 @@ -38,7 +38,6 @@ import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
@@ -2322,7 +2584,7 @@ index f2b3e82489..bbad5bb696 100644
        ThreadLaunch.ThreadLaunchService,
        ThreadLaunch.ThreadLaunchService.of({
 diff --git a/apps/server/src/serverRuntimeStartup.ts b/apps/server/src/serverRuntimeStartup.ts
-index f2ccf2d953..192358a2d2 100644
+index f2ccf2d9535471cc64cc6f37bd318541bad7479b..192358a2d2beb7c8bf3d0c45d442e8fae8b8c31d 100644
 --- a/apps/server/src/serverRuntimeStartup.ts
 +++ b/apps/server/src/serverRuntimeStartup.ts
 @@ -49,7 +49,6 @@ import { VcsAutomaticFetchInterval } from "./vcs/VcsAutomaticFetchInterval.ts";
@@ -2352,7 +2614,7 @@ index f2ccf2d953..192358a2d2 100644
          }),
        ),
 diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
-index 495fce361a..10f1af8fbb 100644
+index 495fce361a825da2b749b672733edb2a9105dafa..0bdf4e858345e472ced1efbb2352f8a470dfcf8e 100644
 --- a/apps/server/src/ws.ts
 +++ b/apps/server/src/ws.ts
 @@ -110,8 +110,6 @@ import {
@@ -2389,7 +2651,15 @@ index 495fce361a..10f1af8fbb 100644
   * hashed device id. Only hashes are accepted, so a raw id never reaches analytics.
   */
  function readClientOwners(
-@@ -2381,10 +2377,7 @@ export const layerServerConfigWsRpc = (options: {
+@@ -2259,7 +2255,6 @@ export const layerServerConfigWsRpc = (options: {
+       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
+       const config = yield* ServerConfig.ServerConfig;
+       const serverSettings = yield* ServerSettings.ServerSettingsService;
+-      const hostEnvironment = yield* HostProcess.Environment;
+       const secretResolver = yield* SecretResolver.SecretResolver;
+       const projectService = yield* ProjectService.ProjectService;
+       const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
+@@ -2381,10 +2376,7 @@ export const layerServerConfigWsRpc = (options: {
              otlpTracesEnabled: false,
              otlpMetricsEnabled: false,
              otlpLogsEnabled: false,
@@ -2401,7 +2671,7 @@ index 495fce361a..10f1af8fbb 100644
            },
            settings,
            ...(serverSettings.managedPolicy === undefined
-@@ -3448,7 +3441,6 @@ const layerWsRpc = (
+@@ -3448,7 +3440,6 @@ const layerWsRpc = (
          const processDiagnostics = yield* ProcessDiagnostics.ProcessDiagnostics;
          const hostResources = yield* HostResources.HostResources;
          const processResourceMonitor = yield* ProcessResourceMonitor.ProcessResourceMonitor;
@@ -2409,7 +2679,7 @@ index 495fce361a..10f1af8fbb 100644
          // Webhook URLs start agents; expose them only to operate-scoped sessions while keeping tasks readable.
          const withVisibleWebhookUrls = (result: ScheduledTaskListResult): ScheduledTaskListResult =>
            currentSession.scopes.includes(AuthOrchestrationOperateScope)
-@@ -4347,33 +4339,6 @@ const layerWsRpc = (
+@@ -4347,33 +4338,6 @@ const layerWsRpc = (
            // Triage files issues with T3; Orbicient leaves it out.
            [WS_METHODS.serverPrepareTriage]: () => Effect.fail(new ServerPrepareTriageError({})),
            [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),
@@ -2444,10 +2714,26 @@ index 495fce361a..10f1af8fbb 100644
            [WS_METHODS.pullRequestsListStats]: (input) => pullRequests.listStats(input),
            [WS_METHODS.pullRequestsFilterOptions]: (input) => pullRequests.filterOptions(input),
 diff --git a/apps/server/vite.config.ts b/apps/server/vite.config.ts
-index d8033264a3..748d0b35a4 100644
+index d8033264a3ba4f6e45b7ad281bfc65a360ed0a9c..c1ad15cc9c13e4b77a9db5a6afe633e715523fc7 100644
 --- a/apps/server/vite.config.ts
 +++ b/apps/server/vite.config.ts
-@@ -151,22 +151,6 @@ export default mergeConfig(
+@@ -4,7 +4,6 @@ import * as NodePath from "node:path";
+ import { defineConfig, mergeConfig } from "vite-plus";
+ 
+ import baseConfig from "../../vite.config.ts";
+-import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
+ import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version.ts";
+ import rootPackageJson from "../../package.json" with { type: "json" };
+ import packageJson from "./package.json" with { type: "json" };
+@@ -19,7 +18,6 @@ import {
+ 
+ export { shouldBundleCliDependency };
+ 
+-const repoEnv = loadRepoEnv();
+ const serverManifestPath = NodePath.join(import.meta.dirname, "package.json");
+ // The desktop packager passes APP_VERSION; it can equal the manifest at a commit tagged otherwise.
+ const buildVersion =
+@@ -151,22 +149,6 @@ export default mergeConfig(
        define: {
          __T3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
          __T3CODE_RELEASE_CHANNEL__: JSON.stringify(telemetryChannel),
@@ -2471,7 +2757,7 @@ index d8033264a3..748d0b35a4 100644
      },
      test: {
 diff --git a/packages/client-runtime/src/authorization/service.ts b/packages/client-runtime/src/authorization/service.ts
-index 88c4cd1962..c8b6ad3df3 100644
+index 88c4cd19622c3bc6f5724c3c035452e2c9cab1bc..c8b6ad3df3df27bde0d1ee24e0e6701cd3b7ab29 100644
 --- a/packages/client-runtime/src/authorization/service.ts
 +++ b/packages/client-runtime/src/authorization/service.ts
 @@ -9,7 +9,6 @@ import {
@@ -2499,7 +2785,7 @@ index 88c4cd1962..c8b6ad3df3 100644
            Effect.catchTags({ ConnectionTransientError: () => Effect.succeed(expiresAtEpochMs) }),
          );
 diff --git a/packages/client-runtime/src/connection/resolver.ts b/packages/client-runtime/src/connection/resolver.ts
-index ba2ab3a650..817beb76bb 100644
+index ba2ab3a65027d2ecf6955896feb73c9f01e0135c..817beb76bb10185105aadd98876e49c9ec4838ae 100644
 --- a/packages/client-runtime/src/connection/resolver.ts
 +++ b/packages/client-runtime/src/connection/resolver.ts
 @@ -4,7 +4,6 @@ import type {
@@ -2519,7 +2805,7 @@ index ba2ab3a650..817beb76bb 100644
  });
  
 diff --git a/packages/client-runtime/src/connection/supervisor.ts b/packages/client-runtime/src/connection/supervisor.ts
-index 861e9676b2..7dd48dba15 100644
+index 861e9676b2dd640378712ea730620ff9425e879a..7dd48dba15d9af8c0dcb021fd27b3537fd628bd4 100644
 --- a/packages/client-runtime/src/connection/supervisor.ts
 +++ b/packages/client-runtime/src/connection/supervisor.ts
 @@ -1,7 +1,6 @@
@@ -2539,7 +2825,7 @@ index 861e9676b2..7dd48dba15 100644
    };
  
 diff --git a/packages/client-runtime/src/state/environmentHttpAuth.ts b/packages/client-runtime/src/state/environmentHttpAuth.ts
-index 3d75b2250a..0d53879f47 100644
+index 3d75b2250a64a06598d7212275dc758e2cf94710..0d53879f4795620f6d9352c26022705ebfd80b53 100644
 --- a/packages/client-runtime/src/state/environmentHttpAuth.ts
 +++ b/packages/client-runtime/src/state/environmentHttpAuth.ts
 @@ -8,7 +8,6 @@ import {
@@ -2559,7 +2845,7 @@ index 3d75b2250a..0d53879f47 100644
      : executeEnvironmentRequest(input).pipe(Effect.withSpan(ENVIRONMENT_REQUEST_SPAN));
  
 diff --git a/packages/contracts/package.json b/packages/contracts/package.json
-index b0e018a6b4..1d2ec1e94d 100644
+index b0e018a6b4903833e1e55e775cffed79ce55d058..1d2ec1e94da792e27d9b4b67f32e021d910efc29 100644
 --- a/packages/contracts/package.json
 +++ b/packages/contracts/package.json
 @@ -14,10 +14,6 @@
@@ -2574,7 +2860,7 @@ index b0e018a6b4..1d2ec1e94d 100644
    },
    "scripts": {
 diff --git a/packages/contracts/src/environment.ts b/packages/contracts/src/environment.ts
-index ff149ad48f..86dfcff706 100644
+index ff149ad48f976bcbc604fef73fda21232870ac3c..86dfcff7063fa431941a810de5bdd10672b7de6c 100644
 --- a/packages/contracts/src/environment.ts
 +++ b/packages/contracts/src/environment.ts
 @@ -232,7 +232,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
@@ -2587,7 +2873,7 @@ index ff149ad48f..86dfcff706 100644
    /** Server answers server.prepareTriage. */
    triage: Schema.optionalKey(Schema.Boolean),
 diff --git a/packages/contracts/src/environmentHttp.ts b/packages/contracts/src/environmentHttp.ts
-index 88deeb0d98..828c9b72b7 100644
+index 88deeb0d98e558b9c45a74bedfb6564c2eff6df9..828c9b72b75e50c3d1880a8bd866d7b2bd89a1a4 100644
 --- a/packages/contracts/src/environmentHttp.ts
 +++ b/packages/contracts/src/environmentHttp.ts
 @@ -109,15 +109,6 @@ import {
@@ -2846,7 +3132,7 @@ index 88deeb0d98..828c9b72b7 100644
    .add(EnvironmentWebhooksHttpApi)
    .add(EnvironmentPeerLinkHttpApi) {}
 diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
-index 57c471e06d..a9eeae5e9c 100644
+index 57c471e06d5125b6696c5ddf741c3111067b9540..a9eeae5e9cb1f949c3807c9bac2d6af8c2b987cc 100644
 --- a/packages/contracts/src/index.ts
 +++ b/packages/contracts/src/index.ts
 @@ -8,7 +8,6 @@ export * from "./acpRegistry.ts";
@@ -2858,7 +3144,7 @@ index 57c471e06d..a9eeae5e9c 100644
  export * from "./desktopBrowser.ts";
  export * from "./desktopAppActivation.ts";
 diff --git a/packages/contracts/src/managedPolicy.ts b/packages/contracts/src/managedPolicy.ts
-index beaf8f3159..5badd26640 100644
+index beaf8f315921ef686c1e665f6d816e0f635dd93b..5badd26640dcccc6e1dca63f30717fb937f787d5 100644
 --- a/packages/contracts/src/managedPolicy.ts
 +++ b/packages/contracts/src/managedPolicy.ts
 @@ -75,7 +75,7 @@ export const ManagedPolicyLimits = Schema.Struct({
@@ -2880,7 +3166,7 @@ index beaf8f3159..5badd26640 100644
    browserCookieImport: "importing browser cookies",
    previewTunnel: "opening this machine's local servers on other devices",
 diff --git a/packages/contracts/src/orchestratorMcp.ts b/packages/contracts/src/orchestratorMcp.ts
-index 5186041ede..2147cf32af 100644
+index 5186041eded6798aa8994224757e13005b7599b9..2147cf32afd7b38facbf975a800090894ebfdb50 100644
 --- a/packages/contracts/src/orchestratorMcp.ts
 +++ b/packages/contracts/src/orchestratorMcp.ts
 @@ -980,7 +980,7 @@ export const OrchestratorMcpScheduledTask = Schema.Struct({
@@ -2893,7 +3179,7 @@ index 5186041ede..2147cf32af 100644
    webhookSignature: Schema.optional(Schema.Literals(["none", "set"])),
    blockedByPolicy: Schema.optional(Schema.String).annotate({
 diff --git a/packages/contracts/src/rpc.ts b/packages/contracts/src/rpc.ts
-index 028f35518a..ca6b15fb6b 100644
+index 028f35518adad124829acdb99e87c60ad8247371..ca6b15fb6b46c97da59a29e6c50058cbf583b4a8 100644
 --- a/packages/contracts/src/rpc.ts
 +++ b/packages/contracts/src/rpc.ts
 @@ -296,11 +296,6 @@ import {
@@ -2947,7 +3233,7 @@ index 028f35518a..ca6b15fb6b 100644
    WsPullRequestsListStatsRpc,
    WsPullRequestsFilterOptionsRpc,
 diff --git a/scripts/lib/public-config.ts b/scripts/lib/public-config.ts
-index 318d5b4ed2..6762642129 100644
+index 318d5b4ed251d57c0c4b5c9eab9d18b3f3179f39..676264212970db2e6eda528216b3651fb71da6b1 100644
 --- a/scripts/lib/public-config.ts
 +++ b/scripts/lib/public-config.ts
 @@ -1,22 +1,11 @@

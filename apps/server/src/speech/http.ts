@@ -8,7 +8,6 @@ import {
   EnvironmentAuthenticatedPrincipal,
   EnvironmentHttpApi,
   type EnvironmentSpeechModels,
-  type SpeechSynthesisCatalog,
   EnvironmentVoiceBodyLimit,
   requiredScopesForServerSettingsPatch,
   TextGenerationError,
@@ -153,14 +152,14 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
           if (args.params.provider === "local")
             return yield* new SpeechSynthesisError({ provider: "local", reason: "unavailable" });
           return yield* cloud.synthesisModels(args.params.provider).pipe(
-                  Effect.catchTags({
-                    SpeechSynthesisError: (error) =>
-                      Effect.fail(
-                        new SpeechSynthesisError({
-                          provider: error.provider,
-                          reason: error.reason,
-                        }),
-                      ),
+            Effect.catchTags({
+              SpeechSynthesisError: (error) =>
+                Effect.fail(
+                  new SpeechSynthesisError({
+                    provider: error.provider,
+                    reason: error.reason,
+                  }),
+                ),
               ServerSettingsError: (error) => failEnvironmentInternal("internal_error", error),
             }),
           );

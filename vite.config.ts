@@ -7,6 +7,8 @@ import legacyMockSoupAllowlist from "./oxlint-plugin-t3code/legacy-mock-soup-all
 
 const TEST_EXCLUDE = [
   "**/.repos/**",
+  // The Orbicient layer's copies of files the tree already ships.
+  "orbicient/files/**",
   "**/.t3/**",
   "**/node_modules/**",
   "**/dist/**",
@@ -268,6 +270,8 @@ const EFFECT_RULES = {
 export const lintIgnorePatterns = [
   ".repos",
   ".repos/**",
+  // The Orbicient layer's copies of files the tree already ships; linted where they land.
+  "orbicient/files/**",
   "infra/task-cache/vendor/**",
   "dist",
   "dist-electron",

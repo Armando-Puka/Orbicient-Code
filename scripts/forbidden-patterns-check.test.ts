@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Runs the real check as a child process to prove a git failure is not a pass.
+// oxlint-disable effecttsgo/node-builtin-import -- Runs the real check as a child process to prove a git failure is not a pass.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";

@@ -25,12 +25,11 @@ export class AnalyticsService extends Context.Service<
   }
 >()("t3/telemetry/AnalyticsService") {}
 
-export const make = Effect.succeed(
+export const layer = Layer.succeed(
+  AnalyticsService,
   AnalyticsService.of({
-    record: () => Effect.succeed(false),
+    record: Effect.fn("AnalyticsService.record")(() => Effect.succeed(false)),
     flush: Effect.void,
-    recordOwners: () => Effect.void,
+    recordOwners: Effect.fn("AnalyticsService.recordOwners")(() => Effect.void),
   }),
 );
-
-export const layer = Layer.effect(AnalyticsService, make);

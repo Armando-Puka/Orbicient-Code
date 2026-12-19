@@ -1,6 +1,5 @@
 import { expect, it } from "@effect/vitest";
 import { describe } from "vite-plus/test";
-import * as NodeUtil from "node:util";
 import * as NodeZlib from "node:zlib";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpPlatform from "@effect/platform-node/NodeHttpPlatform";
@@ -14,7 +13,6 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
@@ -23,7 +21,6 @@ import {
   HttpBody,
   HttpClient,
   HttpClientRequest,
-  HttpClientResponse,
   HttpPlatform,
   HttpRouter,
   HttpServerRequest,
@@ -349,7 +346,6 @@ it.layer(layerBrowserTraceAuth)("browser trace export", (it) => {
       expect(names).toEqual(["browser.work", "browser.work"]);
     }),
   );
-
 });
 
 describe("desktop readiness proof", () => {

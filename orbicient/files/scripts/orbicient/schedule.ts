@@ -486,7 +486,7 @@ export const runScheduled = Effect.fn("schedule.run")(function* (options: RunOpt
     return run;
   });
 
-  const run = yield* Effect.gen(function* () {
+  const syncOnce = Effect.fn("schedule.syncOnce")(function* () {
     const updated = yield* updateCheckout(paths.checkout, exec, env).pipe(
       Effect.timeoutOrElse({
         duration: "30 minutes",
@@ -531,6 +531,7 @@ export const runScheduled = Effect.fn("schedule.run")(function* (options: RunOpt
       );
     return result;
   });
+  const run = yield* syncOnce();
 
   const key = outcomeKey(run);
   if (key !== undefined) {
@@ -553,7 +554,7 @@ const nodeBinary = Effect.fn("schedule.nodeBinary")(function* () {
 });
 
 const homeDir = Config.String("HOME").pipe(
-  Effect.mapError(() => new LayerError({ message: "HOME is not set." })),
+  Effect.mapError((cause) => new LayerError({ message: "HOME is not set.", cause })),
 );
 const uid = () => process.getuid?.() ?? 0;
 

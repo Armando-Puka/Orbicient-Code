@@ -18,10 +18,11 @@ export class NpmRelease extends Context.Service<
   }
 >()("t3/cloud/npmRelease") {}
 
-export const make = Effect.fn("NpmRelease.make")(function* () {
-  return NpmRelease.of({
-    get: () => Effect.fail(new ServerNpmReleaseError({ reason: NO_RELEASE_SOURCE_MESSAGE })),
-  });
-});
-
-export const layer = Layer.effect(NpmRelease, make());
+export const layer = Layer.succeed(
+  NpmRelease,
+  NpmRelease.of({
+    get: Effect.fn("NpmRelease.get")(() =>
+      Effect.fail(new ServerNpmReleaseError({ reason: NO_RELEASE_SOURCE_MESSAGE })),
+    ),
+  }),
+);

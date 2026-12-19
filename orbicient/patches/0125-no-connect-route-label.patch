@@ -1,0 +1,13 @@
+diff --git a/apps/mobile/src/features/connection/PullRequestRoutingSettings.tsx b/apps/mobile/src/features/connection/PullRequestRoutingSettings.tsx
+index dbb61c55c360db2d98071dae840a7c3df36bd721..400a83e44b239b72a1691e370bd62a23f6244f05 100644
+--- a/apps/mobile/src/features/connection/PullRequestRoutingSettings.tsx
++++ b/apps/mobile/src/features/connection/PullRequestRoutingSettings.tsx
+@@ -73,7 +73,7 @@ export function PullRequestRoutingSettings() {
+                     {entry.target.label}
+                   </Text>
+                   <Text className="text-xs text-foreground-muted" numberOfLines={1}>
+-                    {connectionCatalogDisplayUrl(entry) ?? "Connect"}
++                    {connectionCatalogDisplayUrl(entry)}
+                   </Text>
+                 </View>
+                 <Text className="text-sm text-foreground-muted">

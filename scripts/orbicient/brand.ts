@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Effect's Path has no glob matcher; node:path's matchesGlob is the one the rules use.
+// oxlint-disable effecttsgo/node-builtin-import -- Effect's Path has no glob matcher; node:path's matchesGlob is the one the rules use.
 import * as NodePath from "node:path";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

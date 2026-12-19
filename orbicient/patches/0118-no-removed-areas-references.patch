@@ -1,5 +1,5 @@
 diff --git a/.coderabbit.config.ts b/.coderabbit.config.ts
-index 92d1cb0568..6ac54e047f 100644
+index 92d1cb0568a6aa718cbd86ba416566438b7123f1..6ac54e047f4d6947b41867668ab0d91bf944caa1 100644
 --- a/.coderabbit.config.ts
 +++ b/.coderabbit.config.ts
 @@ -37,11 +37,6 @@ const DOC_RULES = [
@@ -15,7 +15,7 @@ index 92d1cb0568..6ac54e047f 100644
      files: "SECURITY.md",
      applyTo:
 diff --git a/.devcontainer/on-create.sh b/.devcontainer/on-create.sh
-index 73a69e9f71..aa5e2f13d0 100755
+index 73a69e9f718f0adbdf0675e3b59afcad85d8e6cd..aa5e2f13d0cbc494533526ab19b488ded606ec93 100755
 --- a/.devcontainer/on-create.sh
 +++ b/.devcontainer/on-create.sh
 @@ -31,8 +31,6 @@ Orbicient Code devcontainer
@@ -28,7 +28,7 @@ index 73a69e9f71..aa5e2f13d0 100755
  Details: docs/operations/01_devcontainer.md
  EOF
 diff --git a/.github/scripts/ci-changes.cjs b/.github/scripts/ci-changes.cjs
-index 58c035f896..6e9c2b5294 100644
+index 58c035f896424186033e8e74c533bb3f7f8b7885..6e9c2b5294137cbf610ca3f466aa95ff125f556b 100644
 --- a/.github/scripts/ci-changes.cjs
 +++ b/.github/scripts/ci-changes.cjs
 @@ -26,22 +26,7 @@ const EXTRA_OWNERS = [
@@ -56,7 +56,7 @@ index 58c035f896..6e9c2b5294 100644
  const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
  
 diff --git a/.macroscope/check-run-agents/effect-service-conventions.md b/.macroscope/check-run-agents/effect-service-conventions.md
-index 1d95f16746..406619e6d9 100644
+index 1d95f167460c0805aea555e38098cc747e696723..406619e6d9ff8dcb9ac5a057284b1705c3fd8798 100644
 --- a/.macroscope/check-run-agents/effect-service-conventions.md
 +++ b/.macroscope/check-run-agents/effect-service-conventions.md
 @@ -41,7 +41,7 @@ Review changed TypeScript for the conventions below. They apply when a pull requ
@@ -69,7 +69,7 @@ index 1d95f16746..406619e6d9 100644
  
  ## Effect functions and tracing
 diff --git a/.macroscope/ignore.md b/.macroscope/ignore.md
-index d9292c0f9e..b659d30745 100644
+index 7e67d1d059427611122cf977f2040415b6d8eee1..48d0b893838dcbef3f9641f118609357374703e5 100644
 --- a/.macroscope/ignore.md
 +++ b/.macroscope/ignore.md
 @@ -263,7 +263,6 @@ ENV/**
@@ -81,7 +81,7 @@ index d9292c0f9e..b659d30745 100644
  infra/relay/migrations/**/snapshot.json
  
 diff --git a/oxlint-plugin-t3code/legacy-mock-soup-allowlist.json b/oxlint-plugin-t3code/legacy-mock-soup-allowlist.json
-index 5a92d6c838..4c473a97f2 100644
+index 5a92d6c838868f923ec605233ada815f53ccfc5a..4c473a97f2fe1111cf45131398629810ef002cd1 100644
 --- a/oxlint-plugin-t3code/legacy-mock-soup-allowlist.json
 +++ b/oxlint-plugin-t3code/legacy-mock-soup-allowlist.json
 @@ -1,7 +1,6 @@
@@ -174,10 +174,10 @@ index 5a92d6c838..4c473a97f2 100644
    "packages/provider-cursor/src/server/CursorAgentSdk.test.ts",
    "packages/provider-cursor/src/server/CursorSdk.test.ts",
 diff --git a/package.json b/package.json
-index 027eb02fc1..ddc1d42194 100644
+index e8157985625b3b6db5e11122b47cd488d1435161..a57de2fae7c5142bfc860423bb19b1f9b13b5235 100644
 --- a/package.json
 +++ b/package.json
-@@ -67,7 +67,6 @@
+@@ -60,7 +60,6 @@
      "dist:desktop:win": "node scripts/build-desktop-artifact.ts --platform win --target nsis",
      "dist:desktop:win:arm64": "node scripts/build-desktop-artifact.ts --platform win --target nsis --arch arm64",
      "dist:desktop:win:x64": "node scripts/build-desktop-artifact.ts --platform win --target nsis --arch x64",
@@ -186,7 +186,7 @@ index 027eb02fc1..ddc1d42194 100644
      "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist apps/*/dist-electron packages/*/dist .vite-plus apps/*/.vite-plus packages/*/.vite-plus",
      "sync:repos": "node scripts/sync-reference-repos.ts"
 diff --git a/scripts/build-desktop-artifact.test.ts b/scripts/build-desktop-artifact.test.ts
-index ca3639bf6f..d056e36e2d 100644
+index ca3639bf6f13c05919bdc3b27c2a16139d0e7334..d056e36e2d2981b623beada183a8eaeda653f9dd 100644
 --- a/scripts/build-desktop-artifact.test.ts
 +++ b/scripts/build-desktop-artifact.test.ts
 @@ -11,9 +11,7 @@ import * as Cause from "effect/Cause";
@@ -237,10 +237,10 @@ index ca3639bf6f..d056e36e2d 100644
      const configuration = resolveMacPasskeySigningConfiguration({
        T3CODE_APPLE_TEAM_ID: "ABC1234567",
 diff --git a/scripts/check-changed.ts b/scripts/check-changed.ts
-index 300349d6f6..dce4b936da 100644
+index c458c9af21789727586270a7fc49e8fe02cf4f45..03ba1c0d5c6f59166f6d31eb2e0415ff37090f59 100644
 --- a/scripts/check-changed.ts
 +++ b/scripts/check-changed.ts
-@@ -334,12 +334,6 @@ const override = Effect.fn("checkChanged.override")(function* (
+@@ -332,12 +332,6 @@ const override = Effect.fn("checkChanged.override")(function* (
    return value;
  });
  
@@ -253,7 +253,7 @@ index 300349d6f6..dce4b936da 100644
  const checkChanged = Effect.fn("checkChanged")(function* (input: {
    readonly ref: Option.Option<string>;
    readonly concurrency: Option.Option<number>;
-@@ -553,7 +547,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+@@ -541,7 +535,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
        }
      }
    }
@@ -262,7 +262,7 @@ index 300349d6f6..dce4b936da 100644
    if (affected.includes("t3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
    const { vitestTests, nodeTests } = splitTests(tests, platform);
 diff --git a/scripts/mobile-native-client.ts b/scripts/mobile-native-client.ts
-index 18460f2e14..f1c29ab65e 100644
+index 18460f2e14e64c10c509cf47b604ea29f30080cf..f1c29ab65e535b46914a47e4ea2fecf5149601a0 100644
 --- a/scripts/mobile-native-client.ts
 +++ b/scripts/mobile-native-client.ts
 @@ -1024,7 +1024,11 @@ const buildOnBlacksmith = Effect.fn("nativeClient.buildOnBlacksmith")(
@@ -279,10 +279,10 @@ index 18460f2e14..f1c29ab65e 100644
      const sha = yield* command("git", ["rev-parse", "HEAD"], false, repo);
      const pushed = yield* command(
 diff --git a/vite.config.ts b/vite.config.ts
-index 72815aa083..b9d3e16229 100644
+index 72815aa083120aa474cbdb0cf63ba7787e4b0bbd..6f79797a3ddba523450ece21fe76ace3b2a54456 100644
 --- a/vite.config.ts
 +++ b/vite.config.ts
-@@ -1,7 +1,6 @@
+@@ -1,13 +1,14 @@
  import "vite-plus/test/config";
  import { defineConfig } from "vite-plus";
  import * as NodeURL from "node:url";
@@ -290,7 +290,15 @@ index 72815aa083..b9d3e16229 100644
  import { cachedTestInclude, cachedTestTasks } from "./scripts/lib/cached-tests.ts";
  import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
  import legacyMockSoupAllowlist from "./oxlint-plugin-t3code/legacy-mock-soup-allowlist.json" with { type: "json" };
-@@ -20,7 +19,6 @@ const TEST_EXCLUDE = [
+ 
+ const TEST_EXCLUDE = [
+   "**/.repos/**",
++  // The Orbicient layer's copies of files the tree already ships.
++  "orbicient/files/**",
+   "**/.t3/**",
+   "**/node_modules/**",
+   "**/dist/**",
+@@ -20,7 +21,6 @@ const TEST_EXCLUDE = [
  const TEST_CONFIG_PACKAGES = [
    "apps/desktop",
    "apps/mobile",
@@ -298,7 +306,7 @@ index 72815aa083..b9d3e16229 100644
    "apps/server",
    "apps/web",
    "packages/client-runtime",
-@@ -107,13 +105,6 @@ const RESTRICTED_PULL_REQUEST_GLYPH_IMPORTS = {
+@@ -107,13 +107,6 @@ const RESTRICTED_PULL_REQUEST_GLYPH_IMPORTS = {
      "Pick a glyph by meaning from PullRequestGlyph in apps/web/src/components/pullRequest/pullRequestIcons.tsx so every surface draws the same pull request the same way.",
  };
  
@@ -312,7 +320,16 @@ index 72815aa083..b9d3e16229 100644
  // Every Effect diagnostic is listed: an unlisted one runs at its upstream default.
  const EFFECT_RULES = {
    "effecttsgo/abort-controller-in-effect": "error",
-@@ -316,7 +307,7 @@ export const untranslatedCopy = {
+@@ -277,6 +270,8 @@ const EFFECT_RULES = {
+ export const lintIgnorePatterns = [
+   ".repos",
+   ".repos/**",
++  // The Orbicient layer's copies of files the tree already ships; linted where they land.
++  "orbicient/files/**",
+   "infra/task-cache/vendor/**",
+   "dist",
+   "dist-electron",
+@@ -316,7 +311,7 @@ export const untranslatedCopy = {
  
  export default defineConfig({
    run: {

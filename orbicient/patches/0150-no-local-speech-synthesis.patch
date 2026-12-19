@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/features/settings/ReadAloudSection.tsx b/apps/mobile/src/features/settings/ReadAloudSection.tsx
-index 59c1b39b4f..b092145594 100644
+index 59c1b39b4f8ee30a565545b36f382781b4c51fed..b0921455949e637a019946f626d3332efdbe524a 100644
 --- a/apps/mobile/src/features/settings/ReadAloudSection.tsx
 +++ b/apps/mobile/src/features/settings/ReadAloudSection.tsx
 @@ -537,29 +537,6 @@ export function ReadAloudSection() {
@@ -33,10 +33,10 @@ index 59c1b39b4f..b092145594 100644
                    <ListSection
                      key={environment.environmentId}
 diff --git a/apps/server/package.json b/apps/server/package.json
-index fc8e84e5cf..6e474ff83b 100644
+index 459c79c43a261a79f1f8236dc775d29387a03fdb..569a008cb25a400f903077159b1987f70f985cbe 100644
 --- a/apps/server/package.json
 +++ b/apps/server/package.json
-@@ -92,7 +92,6 @@
+@@ -87,7 +87,6 @@
      "@effect/vitest": "catalog:",
      "@handy-computer/models": "0.5.0",
      "@opencode-ai/sdk": "^1.3.15",
@@ -45,7 +45,7 @@ index fc8e84e5cf..6e474ff83b 100644
      "@t3tools/provider-testing": "workspace:*",
      "@t3tools/secret-provider-core": "workspace:*",
 diff --git a/apps/server/src/binMain.ts b/apps/server/src/binMain.ts
-index 693c6e1fca..a5161a3b49 100644
+index 693c6e1fca3c343fe3e115101ce34de572ad8714..a5161a3b4956ecd88ed67b27306ef00ba9059ed6 100644
 --- a/apps/server/src/binMain.ts
 +++ b/apps/server/src/binMain.ts
 @@ -52,11 +52,6 @@ export async function runCliCommand() {
@@ -61,7 +61,7 @@ index 693c6e1fca..a5161a3b49 100644
      const { runNativeSpeechWorker } = await import("./speech/native.ts");
      await runNativeSpeechWorker(mode, process.argv[4]);
 diff --git a/apps/server/src/cli/speechWorker.ts b/apps/server/src/cli/speechWorker.ts
-index 5cf740462f..68be39836e 100644
+index 5cf740462f54e25697fc4c494497cbb1798fdd9b..68be39836e8e36f638e21a751bfa74cc47d1f4ed 100644
 --- a/apps/server/src/cli/speechWorker.ts
 +++ b/apps/server/src/cli/speechWorker.ts
 @@ -1,18 +1,15 @@
@@ -86,7 +86,7 @@ index 5cf740462f..68be39836e 100644
    ),
  );
 diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
-index 9e237516ca..80cd3d8509 100644
+index 9e237516ca921147d293976c32b1744bdd6e7635..80cd3d850947519d2deb6cc7adf8bc725ab7d510 100644
 --- a/apps/server/src/server.ts
 +++ b/apps/server/src/server.ts
 @@ -61,9 +61,7 @@ import * as PreviewHttp from "./preview/http.ts";
@@ -108,7 +108,7 @@ index 9e237516ca..80cd3d8509 100644
          ).pipe(Layer.provide(SpeechModelStore.layer)),
        ),
 diff --git a/apps/server/src/speech/http.test.ts b/apps/server/src/speech/http.test.ts
-index dec6a17c41..b39fc273ad 100644
+index dec6a17c41ad3492dc85719c1b94e5b6a5a30181..b39fc273ad8df41b4989f9b1fa6dbb2e62ad15e4 100644
 --- a/apps/server/src/speech/http.test.ts
 +++ b/apps/server/src/speech/http.test.ts
 @@ -44,7 +44,6 @@ import * as SpeechCleanupTagger from "./cleanup/CleanupTagger.ts";
@@ -267,10 +267,18 @@ index dec6a17c41..b39fc273ad 100644
          handler(
            new Request("http://localhost/api/voice/models/link", {
 diff --git a/apps/server/src/speech/http.ts b/apps/server/src/speech/http.ts
-index a1086f4d35..4630ca603e 100644
+index a1086f4d3517001e9a79192388cf9eae044b0ed6..74b9ea999029baaf7119a939fbf8c277180c0a31 100644
 --- a/apps/server/src/speech/http.ts
 +++ b/apps/server/src/speech/http.ts
-@@ -33,7 +33,6 @@ import * as SpeechPostProcessing from "./postProcessing.ts";
+@@ -8,7 +8,6 @@ import {
+   EnvironmentAuthenticatedPrincipal,
+   EnvironmentHttpApi,
+   type EnvironmentSpeechModels,
+-  type SpeechSynthesisCatalog,
+   EnvironmentVoiceBodyLimit,
+   requiredScopesForServerSettingsPatch,
+   TextGenerationError,
+@@ -33,7 +32,6 @@ import * as SpeechPostProcessing from "./postProcessing.ts";
  import * as CloudSpeech from "./CloudSpeech.ts";
  import * as OpenRouterSignIn from "./OpenRouterSignIn.ts";
  import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
@@ -278,7 +286,7 @@ index a1086f4d35..4630ca603e 100644
  import * as SpeechModelStore from "./SpeechModelStore.ts";
  import * as SpeechService from "./SpeechService.ts";
  import * as MathSpeech from "./MathSpeech.ts";
-@@ -94,20 +93,6 @@ const withoutHostPaths = Effect.fnUntraced(function* <Fields extends Environment
+@@ -94,20 +92,6 @@ const withoutHostPaths = Effect.fnUntraced(function* <Fields extends Environment
    };
  });
  
@@ -299,7 +307,7 @@ index a1086f4d35..4630ca603e 100644
  const OPENROUTER_CALLBACK_PATH = "/api/voice/cloud/openrouter/callback";
  
  /** OpenRouter returns only to https, or to this machine over http. */
-@@ -148,35 +133,10 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
+@@ -148,35 +132,10 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
      const cloud = yield* CloudSpeech.CloudSpeech;
      const openRouter = yield* OpenRouterSignIn.OpenRouterSignIn;
      const environment = yield* ServerEnvironment.ServerEnvironment;
@@ -337,7 +345,7 @@ index a1086f4d35..4630ca603e 100644
      const postProcessing = yield* SpeechPostProcessing.SpeechPostProcessing;
      const guard = Effect.fnUntraced(function* (
        endpoint: string,
-@@ -190,10 +150,9 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
+@@ -190,23 +149,20 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
          "synthesisModels",
          Effect.fn("environment.voice.synthesisModels")(function* (args) {
            yield* guard(args.endpoint.identifier);
@@ -345,28 +353,36 @@ index a1086f4d35..4630ca603e 100644
 -            args.params.provider === "local"
 -              ? yield* local.catalog.pipe(Effect.flatMap(withoutCatalogHostPaths))
 -              : yield* cloud.synthesisModels(args.params.provider).pipe(
+-                  Effect.catchTags({
+-                    SpeechSynthesisError: (error) =>
+-                      Effect.fail(
+-                        new SpeechSynthesisError({
+-                          provider: error.provider,
+-                          reason: error.reason,
+-                        }),
+-                      ),
+-                    ServerSettingsError: (error) =>
+-                      failEnvironmentInternal("internal_error", error),
 +          if (args.params.provider === "local")
 +            return yield* new SpeechSynthesisError({ provider: "local", reason: "unavailable" });
 +          return yield* cloud.synthesisModels(args.params.provider).pipe(
-                   Effect.catchTags({
-                     SpeechSynthesisError: (error) =>
-                       Effect.fail(
-@@ -202,11 +161,9 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
-                           reason: error.reason,
-                         }),
-                       ),
--                    ServerSettingsError: (error) =>
--                      failEnvironmentInternal("internal_error", error),
--                  }),
++            Effect.catchTags({
++              SpeechSynthesisError: (error) =>
++                Effect.fail(
++                  new SpeechSynthesisError({
++                    provider: error.provider,
++                    reason: error.reason,
+                   }),
 -                );
 -          return yield* withWordTiming(catalog);
++                ),
 +              ServerSettingsError: (error) => failEnvironmentInternal("internal_error", error),
 +            }),
 +          );
          }),
        )
        .handle(
-@@ -249,42 +206,28 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
+@@ -249,42 +205,28 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
          "prepareSynthesisModel",
          Effect.fn("environment.voice.prepareSynthesisModel")(function* (args) {
            yield* guard(args.endpoint.identifier);
@@ -413,7 +429,7 @@ index a1086f4d35..4630ca603e 100644
          }),
        )
        .handle(
-@@ -293,7 +236,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
+@@ -293,7 +235,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
            yield* guard(args.endpoint.identifier, AuthSettingsWriteScope);
            // The request names a path on this machine and the result reveals what is there.
            yield* requireEnvironmentScope(AuthFilesystemReadScope);
@@ -423,7 +439,7 @@ index a1086f4d35..4630ca603e 100644
        )
        .handle(
 diff --git a/apps/server/src/speech/synthesis.test.ts b/apps/server/src/speech/synthesis.test.ts
-index c776f022c2..142edbde43 100644
+index c776f022c246b4e68d1bcf1f4d9741893177f31b..142edbde439c496e542a2a5f4d10dd417ce139fe 100644
 --- a/apps/server/src/speech/synthesis.test.ts
 +++ b/apps/server/src/speech/synthesis.test.ts
 @@ -12,126 +12,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -630,7 +646,7 @@ index c776f022c2..142edbde43 100644
    Effect.gen(function* () {
      const upstream = vi.fn<typeof fetch>(async (url) =>
 diff --git a/apps/server/src/speech/synthesisAudio.ts b/apps/server/src/speech/synthesisAudio.ts
-index d3256e58a1..7cf07a2d53 100644
+index d3256e58a198cd8d2fa921da981897164ddcc2ea..7cf07a2d5322b1be74b2f001f79543b3b9b9c176 100644
 --- a/apps/server/src/speech/synthesisAudio.ts
 +++ b/apps/server/src/speech/synthesisAudio.ts
 @@ -3,8 +3,6 @@ import * as NodeFSP from "node:fs/promises";
@@ -878,7 +894,7 @@ index d3256e58a1..7cf07a2d53 100644
  function concat(parts: readonly Uint8Array[]) {
    const bytes = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
 diff --git a/apps/server/src/speech/synthesisStreams.test.ts b/apps/server/src/speech/synthesisStreams.test.ts
-index f8fc0c8a75..aebd7cb752 100644
+index f8fc0c8a75a7585dcb0522e5e2ee64d6bef63280..aebd7cb75298df01bbc93f489dc500eb24a9ed0c 100644
 --- a/apps/server/src/speech/synthesisStreams.test.ts
 +++ b/apps/server/src/speech/synthesisStreams.test.ts
 @@ -1,6 +1,6 @@
@@ -1061,7 +1077,7 @@ index f8fc0c8a75..aebd7cb752 100644
  );
  
 diff --git a/apps/server/src/speech/synthesisStreams.ts b/apps/server/src/speech/synthesisStreams.ts
-index afa8b3cf7e..4a3a999820 100644
+index afa8b3cf7e34c4e7dac42dd640f8bbefb170ed87..4a3a999820163c9a95a485d36fa9181b33eda6e5 100644
 --- a/apps/server/src/speech/synthesisStreams.ts
 +++ b/apps/server/src/speech/synthesisStreams.ts
 @@ -8,7 +8,6 @@ import {
@@ -1202,7 +1218,7 @@ index afa8b3cf7e..4a3a999820 100644
                Effect.andThen(
                  Exit.isFailure(exit)
 diff --git a/packages/contracts/src/readAloud.ts b/packages/contracts/src/readAloud.ts
-index 94edba70de..e26607abd1 100644
+index 94edba70de523ceebb8459f7949cb9add88c7529..e26607abd16c1471e02ed463f482700f59fe2339 100644
 --- a/packages/contracts/src/readAloud.ts
 +++ b/packages/contracts/src/readAloud.ts
 @@ -35,7 +35,9 @@ export const ReadAloudSettings = Schema.Struct({
@@ -1217,7 +1233,7 @@ index 94edba70de..e26607abd1 100644
        }),
      ),
 diff --git a/packages/contracts/src/settings.test.ts b/packages/contracts/src/settings.test.ts
-index d5b7f29962..7e22cc9054 100644
+index d5b7f29962b613471c682cb683671819bd08e0f8..7e22cc90541a674b122762da50f02bd448e0b4e2 100644
 --- a/packages/contracts/src/settings.test.ts
 +++ b/packages/contracts/src/settings.test.ts
 @@ -382,7 +382,7 @@ describe("server model preferences", () => {

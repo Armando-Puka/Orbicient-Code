@@ -18,22 +18,20 @@ const SettingsEnv = Schema.Struct({
  * The `env` values Orbicient Code would take from Claude's user and managed settings. Those files
  * are Claude's own to read, and Claude applies them when it starts, so none are read here.
  */
-export const readClaudeSettingsEnv = Effect.fn("readClaudeSettingsEnv")(function* (
+export const readClaudeSettingsEnv = (
   _config: Pick<ClaudeSettings, "homePath">,
   _cwd: string | undefined,
   _environment: NodeJS.ProcessEnv,
-): Effect.fn.Return<typeof SettingsEnv.Type, never, FileSystem.FileSystem | Path.Path> {
-  return {};
-});
+): Effect.Effect<typeof SettingsEnv.Type, never, FileSystem.FileSystem | Path.Path> =>
+  Effect.succeed({});
 
 /** Claude's user settings file is Claude's own, so investigations start from none of it. */
-export const readClaudeUserSettings = Effect.fn("readClaudeUserSettings")(function* (
+export const readClaudeUserSettings = (
   _config: Pick<ClaudeSettings, "homePath">,
   _cwd: string | undefined,
   _environment: NodeJS.ProcessEnv,
-): Effect.fn.Return<Record<string, unknown> | undefined, never, FileSystem.FileSystem | Path.Path> {
-  return undefined;
-});
+): Effect.Effect<Record<string, unknown> | undefined, never, FileSystem.FileSystem | Path.Path> =>
+  Effect.undefined;
 
 /** The host of an `ANTHROPIC_BASE_URL` that is not Anthropic's own API. */
 export function customClaudeApiEndpointHost(baseUrl: string | undefined): string | undefined {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off - node:sqlite's backup API, lstat/statfs/hashing and terminal prompts have no Effect counterpart.
+// oxlint-disable effecttsgo/node-builtin-import -- node:sqlite's backup API, lstat/statfs/hashing and terminal prompts have no Effect counterpart.
 
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";

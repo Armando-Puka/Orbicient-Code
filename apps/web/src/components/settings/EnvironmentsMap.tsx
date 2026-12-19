@@ -198,7 +198,7 @@ const ROUTE_STYLES: Record<
 function routeKindLabel(kind: ConnectionRouteKind, gt: GT): string {
   switch (kind) {
     case "relay":
-      return "Connect";
+      return gt({ context: "machine location" })`Remote`;
     case "loopback":
       return gt`This device`;
     case "lan":

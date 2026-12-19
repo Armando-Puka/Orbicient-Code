@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/appInit.tsx b/apps/web/src/appInit.tsx
-index 7d711c6e3d..a0880e9a16 100644
+index 7d711c6e3d9e2c3d53fb9eba47d466a18a4ece1a..a0880e9a16059d4fa8e0a1e29847cb917c999cd1 100644
 --- a/apps/web/src/appInit.tsx
 +++ b/apps/web/src/appInit.tsx
 @@ -14,7 +14,6 @@ import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from ".
@@ -30,7 +30,7 @@ index 7d711c6e3d..a0880e9a16 100644
    startThemeBackground();
    startBrowserChromeThemeSync(router);
 diff --git a/apps/web/src/cloud/dpop.ts b/apps/web/src/cloud/dpop.ts
-index 2c804b3b13..9dcce88e34 100644
+index 2c804b3b13bd6c470c2071f3bd1e94d70203e9d9..9dcce88e343399a26c3e53c37d22964d2b059a0a 100644
 --- a/apps/web/src/cloud/dpop.ts
 +++ b/apps/web/src/cloud/dpop.ts
 @@ -1,6 +1,6 @@
@@ -42,7 +42,7 @@ index 2c804b3b13..9dcce88e34 100644
  import * as Digest from "effect/crypto/Digest";
  import * as SecureRandom from "effect/crypto/SecureRandom";
 diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
-index 703c89f6fb..8d7fe86243 100644
+index 703c89f6fb1fc1e210519a5102dbb469da42bc2b..8d7fe862437dd7858450b253a7a8738eefcc24d6 100644
 --- a/apps/web/src/components/CommandPalette.tsx
 +++ b/apps/web/src/components/CommandPalette.tsx
 @@ -82,7 +82,6 @@ import {
@@ -97,7 +97,7 @@ index 703c89f6fb..8d7fe86243 100644
      actionItems.push({
        kind: "action",
 diff --git a/apps/web/src/components/LazyRootDialogs.tsx b/apps/web/src/components/LazyRootDialogs.tsx
-index c49ac2d082..1bd7f82e43 100644
+index c49ac2d082fa47ec5a3cd216ef99dc16675a477d..1bd7f82e4308a98a50a923e41948ee1ff2eab599 100644
 --- a/apps/web/src/components/LazyRootDialogs.tsx
 +++ b/apps/web/src/components/LazyRootDialogs.tsx
 @@ -1,18 +1,11 @@
@@ -135,7 +135,7 @@ index c49ac2d082..1bd7f82e43 100644
 -  );
 -}
 diff --git a/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx b/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx
-index c6ffdedc4e..a06b672a2b 100644
+index c6ffdedc4ed8849baab9b6eb3cad7bd5bbedc901..a06b672a2b9b3faf6a8f3282bfc5a9c06370ee4b 100644
 --- a/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx
 +++ b/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx
 @@ -52,10 +52,6 @@ vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
@@ -150,7 +150,7 @@ index c6ffdedc4e..a06b672a2b 100644
    ...(await original()),
    useEnvironmentIdentities: (() => [{ environmentId: "primary", label: "primary" }]) as never,
 diff --git a/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx b/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
-index d6737800d3..caeade7b90 100644
+index d6737800d3641a946ff0c7214dd3d35a86c60aa6..caeade7b9099a421d709dc25613c1eb566be2ac9 100644
 --- a/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
 +++ b/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
 @@ -10,7 +10,6 @@ import {
@@ -221,7 +221,7 @@ index d6737800d3..caeade7b90 100644
    state.scanPending = false;
    state.runningTerminalIds = Atom.make<ReadonlyArray<string>>([]).pipe(Atom.keepAlive);
 diff --git a/apps/web/src/components/onboarding/WelcomePage.tsx b/apps/web/src/components/onboarding/WelcomePage.tsx
-index accfda42e6..9fee133945 100644
+index accfda42e651a5140be63709c5350c60cd55bd2b..9fee133945e4419393021db0ad95905034475487 100644
 --- a/apps/web/src/components/onboarding/WelcomePage.tsx
 +++ b/apps/web/src/components/onboarding/WelcomePage.tsx
 @@ -1,4 +1,3 @@
@@ -483,7 +483,7 @@ index accfda42e6..9fee133945 100644
    name,
    signIn,
 diff --git a/apps/web/src/components/settings/AddEnvironmentDialog.tsx b/apps/web/src/components/settings/AddEnvironmentDialog.tsx
-index 6f119699e8..cc3cbab9a6 100644
+index 6f119699e85b3d30ed9d9fd84ea1b0f3e031f319..cc3cbab9a6d95d3b4abbc80e016a74094b8bdaa5 100644
 --- a/apps/web/src/components/settings/AddEnvironmentDialog.tsx
 +++ b/apps/web/src/components/settings/AddEnvironmentDialog.tsx
 @@ -8,10 +8,6 @@ import {
@@ -585,7 +585,7 @@ index 6f119699e8..cc3cbab9a6 100644
        {error ? <p className="text-xs text-destructive">{error}</p> : null}
        <Button
 diff --git a/apps/web/src/components/settings/AuthorizedClientsSettings.tsx b/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
-index 115ad620d6..0382084d61 100644
+index 115ad620d688eae3dde248b5a2e9de3fa51f07ef..0382084d611db370d50ce72fb6d3770b05a48aeb 100644
 --- a/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
 +++ b/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
 @@ -2,7 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -622,7 +622,7 @@ index 115ad620d6..0382084d61 100644
          size="xs-multiline"
          className="max-w-full"
 diff --git a/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx b/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx
-index 2e022a8e75..8b2884d801 100644
+index 2e022a8e75cb0a92906ea512a45fd780a6afe010..8b2884d8010126f9fdc34059503505e4fe790695 100644
 --- a/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx
 +++ b/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx
 @@ -8,14 +8,13 @@ import {
@@ -660,7 +660,7 @@ index 2e022a8e75..8b2884d801 100644
              serverVersion: environment.serverConfig?.environment.serverVersion,
            },
 diff --git a/apps/web/src/components/settings/ConnectionsSettings.tsx b/apps/web/src/components/settings/ConnectionsSettings.tsx
-index 444ffefce6..744227af7a 100644
+index 444ffefce687d6d9a048a5103b2ffac1186bc60f..744227af7adf1b7dfe247270731e3436aeaa34d6 100644
 --- a/apps/web/src/components/settings/ConnectionsSettings.tsx
 +++ b/apps/web/src/components/settings/ConnectionsSettings.tsx
 @@ -11,8 +11,6 @@ import {
@@ -803,7 +803,7 @@ index 444ffefce6..744227af7a 100644
          ? peerLinkHosts.map((environment, index) => (
              <LinkedEnvironmentsSettings
 diff --git a/apps/web/src/components/settings/EnvironmentsMap.tsx b/apps/web/src/components/settings/EnvironmentsMap.tsx
-index 1effc0c9ea..6c4d1b641c 100644
+index 1effc0c9eaa7d5afedc25d5102341798f8165b52..04a603b95d4b25512b15525b83de373282d40bd5 100644
 --- a/apps/web/src/components/settings/EnvironmentsMap.tsx
 +++ b/apps/web/src/components/settings/EnvironmentsMap.tsx
 @@ -12,7 +12,6 @@ import {
@@ -842,6 +842,15 @@ index 1effc0c9ea..6c4d1b641c 100644
  import { accessConfig } from "../auth/ConnectAgentSurface";
  import { connectionPhaseDotClassName } from "../ConnectionStatusDot";
  import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+@@ -207,7 +198,7 @@ const ROUTE_STYLES: Record<
+ function routeKindLabel(kind: ConnectionRouteKind, gt: GT): string {
+   switch (kind) {
+     case "relay":
+-      return "Connect";
++      return gt({ context: "machine location" })`Remote`;
+     case "loopback":
+       return gt`This device`;
+     case "lan":
 @@ -242,32 +233,6 @@ function routeStateLabel(state: FleetRouteState, gt: GT): string {
    }
  }
@@ -906,7 +915,7 @@ index 1effc0c9ea..6c4d1b641c 100644
    });
    return { graph, environments, connectProblem };
 diff --git a/apps/web/src/components/settings/SavedEnvironmentRows.tsx b/apps/web/src/components/settings/SavedEnvironmentRows.tsx
-index cbd6c0eea2..83847797a0 100644
+index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52606c834f 100644
 --- a/apps/web/src/components/settings/SavedEnvironmentRows.tsx
 +++ b/apps/web/src/components/settings/SavedEnvironmentRows.tsx
 @@ -1,9 +1,7 @@
@@ -1532,7 +1541,7 @@ index cbd6c0eea2..83847797a0 100644
 -  ) : null;
 -}
 diff --git a/apps/web/src/components/settings/ScheduledTasksSettings.tsx b/apps/web/src/components/settings/ScheduledTasksSettings.tsx
-index ce6880b7d1..8a6c490aa7 100644
+index ce6880b7d19f03a23e89ebd9697a6f0e4af5a134..8a6c490aa75e68e9defbf23785f6227fa7c1a8cb 100644
 --- a/apps/web/src/components/settings/ScheduledTasksSettings.tsx
 +++ b/apps/web/src/components/settings/ScheduledTasksSettings.tsx
 @@ -85,7 +85,6 @@ import {
@@ -1572,7 +1581,7 @@ index ce6880b7d1..8a6c490aa7 100644
    initialEnvironmentId,
    task,
 diff --git a/apps/web/src/components/settings/SettingsSidebarNav.tsx b/apps/web/src/components/settings/SettingsSidebarNav.tsx
-index 32158cb505..e5a7b1e233 100644
+index 32158cb505ae549d1978037789dc72617d30ac4e..e5a7b1e2335c16123322d783c0ccfeb075650a34 100644
 --- a/apps/web/src/components/settings/SettingsSidebarNav.tsx
 +++ b/apps/web/src/components/settings/SettingsSidebarNav.tsx
 @@ -1,12 +1,4 @@
@@ -1631,7 +1640,7 @@ index 32158cb505..e5a7b1e233 100644
    );
  }
 diff --git a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
-index 49d9c38dcb..0e732f17ce 100644
+index 49d9c38dcb6e40ef72dc40b3c78877febf470c41..0e732f17ce5f3ea964ffeb25297b89dc879b454e 100644
 --- a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
 +++ b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
 @@ -1,7 +1,6 @@
@@ -1822,7 +1831,7 @@ index 49d9c38dcb..0e732f17ce 100644
    const previous = getClientSettings();
    using cleanup = new DisposableStack();
 diff --git a/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts b/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
-index b94b9f9276..e5f1eb29d4 100644
+index b94b9f9276e4c6f198f3c79419792c4face338c2..e5f1eb29d42005f00c5b7645d47ba326c4d7309f 100644
 --- a/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
 +++ b/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
 @@ -3,8 +3,6 @@ import { useMessages } from "gt-react";
@@ -1862,7 +1871,7 @@ index b94b9f9276..e5f1eb29d4 100644
      hasProviderSettingsEnvironment,
      canManageLocalBackend,
 diff --git a/apps/web/src/connection/platform.ts b/apps/web/src/connection/platform.ts
-index 8e3f72a4f3..a1173936d4 100644
+index 8e3f72a4f3aea5e82310620cad8d84706b4e5028..a1173936d4b4e417188605dcdfbb0adebaaf6123 100644
 --- a/apps/web/src/connection/platform.ts
 +++ b/apps/web/src/connection/platform.ts
 @@ -22,7 +22,6 @@ import {
@@ -1937,7 +1946,7 @@ index 8e3f72a4f3..a1173936d4 100644
        Context.add(ClientCapabilities.SshEnvironmentGateway, ssh),
      );
 diff --git a/apps/web/src/lib/runtime.ts b/apps/web/src/lib/runtime.ts
-index 51af089468..b933a32fb9 100644
+index 51af0894686d49b41d0ccb924efd8fecebbad441..b933a32fb9b615c8c62f54092690ba2ed93134e7 100644
 --- a/apps/web/src/lib/runtime.ts
 +++ b/apps/web/src/lib/runtime.ts
 @@ -4,43 +4,26 @@ import * as Layer from "effect/Layer";
@@ -2004,7 +2013,7 @@ index 51af089468..b933a32fb9 100644
  
  export const runtime: ManagedRuntime.ManagedRuntime<
 diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
-index 21a4ca668d..fd8b4656b1 100644
+index 21a4ca668d954908af26b87e224e9f2efc891511..fd8b4656b1b43981acb298caeee4c9008810e5a1 100644
 --- a/apps/web/src/main.tsx
 +++ b/apps/web/src/main.tsx
 @@ -6,7 +6,6 @@ import "@fontsource-variable/inter";
@@ -2063,7 +2072,7 @@ index 21a4ca668d..fd8b4656b1 100644
    })
    .catch((error: unknown) => {
 diff --git a/apps/web/src/routeTree.gen.ts b/apps/web/src/routeTree.gen.ts
-index 704985fba4..db52248ee8 100644
+index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b317edca0c1 100644
 --- a/apps/web/src/routeTree.gen.ts
 +++ b/apps/web/src/routeTree.gen.ts
 @@ -12,8 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
@@ -2186,7 +2195,7 @@ index 704985fba4..db52248ee8 100644
    PairRoute: PairRoute,
    WelcomeRoute: WelcomeRoute,
 diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
-index 9fe0f8f71b..367dcecfe2 100644
+index 9fe0f8f71b02ef46e273c638ab19eac7f07ec803..367dcecfe25fd2e8370774e8b19bc848c7059a7b 100644
 --- a/apps/web/src/routes/__root.tsx
 +++ b/apps/web/src/routes/__root.tsx
 @@ -19,7 +19,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -2261,7 +2270,7 @@ index 9fe0f8f71b..367dcecfe2 100644
      </>
    );
 diff --git a/apps/web/src/routes/_chat.index.tsx b/apps/web/src/routes/_chat.index.tsx
-index 0750bbfe52..c5a7908e84 100644
+index 0750bbfe5248be6fc5a179b1763f42eebd9280d3..c5a7908e84fd009311b2b16105f86c81bb4e72b5 100644
 --- a/apps/web/src/routes/_chat.index.tsx
 +++ b/apps/web/src/routes/_chat.index.tsx
 @@ -10,7 +10,6 @@ import { isElectron } from "../env";
@@ -2299,7 +2308,7 @@ index 0750bbfe52..c5a7908e84 100644
  }
  
 diff --git a/apps/web/src/routes/welcome.tsx b/apps/web/src/routes/welcome.tsx
-index de5d946219..0789b08141 100644
+index de5d9462193882d47ca4461039e8eb959330cbe9..0789b0814186595dfb3034b44a57aa0e3ff96a56 100644
 --- a/apps/web/src/routes/welcome.tsx
 +++ b/apps/web/src/routes/welcome.tsx
 @@ -5,7 +5,6 @@ import * as Schema from "effect/Schema";
@@ -2361,7 +2370,7 @@ index de5d946219..0789b08141 100644
    );
  }
 diff --git a/apps/web/src/state/environments.ts b/apps/web/src/state/environments.ts
-index 5a768b9be7..685149d7bf 100644
+index 5a768b9be74988b496a5fb0711089ab4945af116..685149d7bf57fe94fff16ab5473e320e415f9e47 100644
 --- a/apps/web/src/state/environments.ts
 +++ b/apps/web/src/state/environments.ts
 @@ -4,10 +4,8 @@ import {
@@ -2407,7 +2416,7 @@ index 5a768b9be7..685149d7bf 100644
    return useAtomValue(environmentCatalog.catalogValueAtom, (catalog) => catalog.isReady);
  }
 diff --git a/apps/web/src/state/peerLinks.ts b/apps/web/src/state/peerLinks.ts
-index a74625e980..9be0c4b0fd 100644
+index a74625e980e679b358fbcd0c7055e750a02deafa..9be0c4b0fdd3744ccc3adcbd188b3a23370a5d9f 100644
 --- a/apps/web/src/state/peerLinks.ts
 +++ b/apps/web/src/state/peerLinks.ts
 @@ -12,17 +12,15 @@ import {

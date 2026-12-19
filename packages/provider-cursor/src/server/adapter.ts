@@ -1009,7 +1009,6 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
   options: CursorAdapterOptions,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const path = yield* Path.Path;
   const idAllocator = yield* IdAllocator.IdAllocatorV2;
   const runner = yield* CursorAgentSdk.CursorAgentSdkRunner;
