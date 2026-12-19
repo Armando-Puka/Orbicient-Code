@@ -1,0 +1,334 @@
+diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
+index 0f3acc6a5e..c119ebcd82 100644
+--- a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
++++ b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
+@@ -927,8 +927,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+         const fs = yield* FileSystem.FileSystem;
+         const path = yield* Path.Path;
+         const fakeHome = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-home-" });
++        const h = yield* makeHarness({ environment: [{ name: "HOME", value: fakeHome }] });
+         const skillDirectory = path.join(fakeHome, ".agents", "skills", "yagni");
+-        const configDirectory = path.join(fakeHome, ".gemini", "config");
++        // agy loads its user skills.json from the instance's own profile; ~/.gemini is never read.
++        const configDirectory = path.join(h.profileDirectory, "config");
+         yield* fs.makeDirectory(skillDirectory, { recursive: true });
+         yield* fs.makeDirectory(configDirectory, { recursive: true });
+         yield* fs.writeFileString(path.join(skillDirectory, "SKILL.md"), "---\nname: yagni\n---\n");
+@@ -936,7 +938,6 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+           path.join(configDirectory, "skills.json"),
+           JSON.stringify({ entries: [{ path: "~/.agents/skills" }] }),
+         );
+-        const h = yield* makeHarness({ environment: [{ name: "HOME", value: fakeHome }] });
+         const listsHomeSkill = Effect.gen(function* () {
+           yield* h.instance.snapshot.refresh;
+           const snapshot = yield* h.instance.snapshotForCwd!(configDirectory);
+diff --git a/apps/server/src/provider/Drivers/AntigravitySkills.test.ts b/apps/server/src/provider/Drivers/AntigravitySkills.test.ts
+index d064a48a11..b3d9c1b2b5 100644
+--- a/apps/server/src/provider/Drivers/AntigravitySkills.test.ts
++++ b/apps/server/src/provider/Drivers/AntigravitySkills.test.ts
+@@ -37,10 +37,10 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
+       const path = yield* Path.Path;
+       const input = yield* makeWorkspace();
+       const roots = [
+-        { directory: path.join(input.userHome, ".gemini", "config", "skills"), scope: "user" },
++        { directory: path.join(input.profileDirectory, "config", "skills"), scope: "user" },
+         { directory: path.join(input.cwd, ".gemini", "skills"), scope: "project" },
+         {
+-          directory: path.join(input.userHome, ".gemini", "antigravity-cli", "skills"),
++          directory: path.join(input.profileDirectory, "antigravity-cli", "skills"),
+           scope: "user",
+         },
+         { directory: path.join(input.cwd, ".agents", "skills"), scope: "project" },
+@@ -174,29 +174,24 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
+         yield* fileSystem.makeDirectory(root, { recursive: true });
+         yield* fileSystem.symlink(sourceDirectory, linkedDirectory);
+ 
+-        const globalRoot = path.join(input.userHome, ".gemini", "config", "skills");
+-        const globalSkill = yield* writeSkill(
+-          path.join(globalRoot, "alpha"),
++        yield* writeSkill(
++          path.join(input.userHome, ".gemini", "config", "skills", "alpha"),
+           "---\nname: alpha\n---\n",
+         );
+-        const cliRoot = path.join(input.userHome, ".gemini", "antigravity-cli", "skills");
+-        const cliSkill = yield* writeSkill(path.join(cliRoot, "gamma"), "---\nname: gamma\n---\n");
+         const customRoot = path.join(input.profileDirectory, "custom-skills");
+-        const customSkill = yield* writeSkill(
+-          path.join(customRoot, "beta"),
+-          "---\nname: beta\n---\n",
+-        );
+-        const config = path.join(input.profileDirectory, "config");
++        yield* writeSkill(path.join(customRoot, "beta"), "---\nname: beta\n---\n");
+         const cli = path.join(input.profileDirectory, "antigravity-cli");
+-        yield* fileSystem.makeDirectory(config);
+         yield* fileSystem.makeDirectory(cli);
+-        yield* fileSystem.symlink(globalRoot, path.join(config, "skills"));
+         yield* fileSystem.symlink(path.relative(cli, customRoot), path.join(cli, "skills"));
+ 
++        // ~/.gemini's own skills are never listed.
+         assert.deepEqual(yield* discoverAntigravitySkills(input), [
+-          { name: "alpha", path: globalSkill, scope: "user", enabled: true },
+-          { name: "beta", path: customSkill, scope: "user", enabled: true },
+-          { name: "gamma", path: cliSkill, scope: "user", enabled: true },
++          {
++            name: "beta",
++            path: path.join(cli, "skills", "beta", "SKILL.md"),
++            scope: "user",
++            enabled: true,
++          },
+           {
+             name: "review",
+             path: path.join(linkedDirectory, "SKILL.md"),
+@@ -372,7 +367,7 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
+           "---\nname: tilde\n---\n",
+         );
+ 
+-        const globalConfigDir = path.join(input.userHome, ".gemini", "config");
++        const globalConfigDir = path.join(input.profileDirectory, "config");
+         const inheritedConfigPath = path.join(input.userHome, "shared-skills.json");
+         yield* fileSystem.makeDirectory(globalConfigDir, { recursive: true });
+         yield* fileSystem.makeDirectory(path.join(input.cwd, ".agents"), { recursive: true });
+@@ -442,7 +437,7 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
+         path.join(input.userHome, ".agents", "skills", "yagni"),
+         "---\nname: yagni\n---\n",
+       );
+-      const globalConfigDir = path.join(input.userHome, ".gemini", "config");
++      const globalConfigDir = path.join(input.profileDirectory, "config");
+       yield* fileSystem.makeDirectory(globalConfigDir, { recursive: true });
+       yield* fileSystem.writeFileString(
+         path.join(globalConfigDir, "skills.json"),
+diff --git a/apps/server/src/provider/Drivers/AntigravitySkills.ts b/apps/server/src/provider/Drivers/AntigravitySkills.ts
+index 7d18d4fab6..15a4b712e4 100644
+--- a/apps/server/src/provider/Drivers/AntigravitySkills.ts
++++ b/apps/server/src/provider/Drivers/AntigravitySkills.ts
+@@ -25,7 +25,7 @@ export function resolveAntigravityUserHome(
+   return environment.HOME || home;
+ }
+ 
+-/** Global ~/.gemini skill directories; ~/.agents/skills is ignored because .agents/skills is project-only. */
++/** The user skill folders agy loads from its GEMINI_HOME; ~/.agents/skills is ignored because .agents/skills is project-only. */
+ export function antigravityUserSkillDirectories(
+   path: Path.Path,
+   geminiHome: string,
+@@ -300,34 +300,12 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
+ > {
+   const fileSystem = yield* FileSystem.FileSystem;
+   const path = yield* Path.Path;
+-  const [configSkills, cliSkills] = antigravityUserSkillDirectories(
+-    path,
+-    path.join(input.userHome, ".gemini"),
+-  );
+-  const [profileConfigSkills, profileCliSkills] = antigravityUserSkillDirectories(
+-    path,
+-    input.profileDirectory,
+-  );
+-  const userRoot = (directory: string) => ({ directory, scope: "user", agentRoot: false });
+-  const userSkillRoots = Effect.fn("antigravityUserSkillRoots")(function* (
+-    profile: string,
+-    global: string,
+-  ) {
+-    const info = yield* readIfPresent(fileSystem.lstat(profile), profile);
+-    if (info?.type === "SymbolicLink") {
+-      const target = yield* readIfPresent(fileSystem.readLink(profile), profile);
+-      const root = target === undefined ? global : path.resolve(path.dirname(profile), target);
+-      // Before profile preparation, a custom link and the global root can both supply skills.
+-      if (root !== global) return [userRoot(root), userRoot(global)];
+-    }
+-    if (info?.type !== "Directory") return [userRoot(global)];
+-    const entries = yield* readIfPresent(fileSystem.readDirectory(profile), profile);
+-    return [userRoot(entries?.length ? profile : global)];
+-  });
++  // User skills come from the instance's own profile, where agy loads them; ~/.gemini is never read.
++  const [configSkills, cliSkills] = antigravityUserSkillDirectories(path, input.profileDirectory);
+   const roots = [
+-    ...(yield* userSkillRoots(profileConfigSkills, configSkills)),
++    { directory: configSkills, scope: "user", agentRoot: false },
+     { directory: path.resolve(input.cwd, ".gemini", "skills"), scope: "project", agentRoot: false },
+-    ...(yield* userSkillRoots(profileCliSkills, cliSkills)),
++    { directory: cliSkills, scope: "user", agentRoot: false },
+     { directory: path.resolve(input.cwd, ".agents", "skills"), scope: "project", agentRoot: true },
+     { directory: path.resolve(input.cwd, ".agent", "skills"), scope: "project", agentRoot: true },
+   ];
+@@ -503,19 +481,12 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
+       home: undefined,
+       scope: "project",
+     },
+-    // agy loads this one (GEMINI_HOME); at launch it references ~/.gemini's skill roots and skills.json.
+     {
+       configPath: path.join(input.profileDirectory, "config", "skills.json"),
+       baseDir: path.join(input.profileDirectory, "config"),
+       home: input.expandsHome ? input.userHome : undefined,
+       scope: "user",
+     },
+-    {
+-      configPath: path.join(input.userHome, ".gemini", "config", "skills.json"),
+-      baseDir: path.join(input.userHome, ".gemini", "config"),
+-      home: input.expandsHome ? input.userHome : undefined,
+-      scope: "user",
+-    },
+   ]) {
+     yield* scanSkillsConfig(
+       config.configPath,
+diff --git a/docs/user/providers-antigravity.md b/docs/user/providers-antigravity.md
+index 51acd3e002..3efccfe21d 100644
+--- a/docs/user/providers-antigravity.md
++++ b/docs/user/providers-antigravity.md
+@@ -41,7 +41,7 @@ API keys are stored outside `settings.json`, and ambient `GEMINI_API_KEY` / Goog
+ ### Skills and attachments
+ 
+ - **Project skills**: Loaded in priority order from `.gemini/skills`, `.agents/skills`, then `.agent/skills`.
+-- **Global skills**: Loaded from `~/.gemini/config/skills` or `~/.gemini/antigravity-cli/skills` (list `~/.agents/skills` in `~/.gemini/config/skills.json` or `.agents/skills.json` to include it).
++- **User skills**: Listed from the profile Antigravity runs with, not from `~/.gemini`. List extra folders, such as `~/.agents/skills`, in `.agents/skills.json`.
+ - **Global rules**: `~/.gemini/AGENTS.md`, `~/.gemini/GEMINI.md` and the rule files in `~/.gemini/config/rules` apply to every Antigravity thread.
+ - **Global MCP servers**: Servers in `~/.gemini/config/mcp_config.json` are available in Antigravity threads. A new session gives its profile MCP servers up to 10 seconds to finish starting before the first turn. While that file lists servers, Antigravity does not write titles or commit messages, so T3 Code uses another provider for them when one is ready.
+ - **Attachments**: Images go directly to the model; PDFs and text files load as documents; videos and other files pass a saved file path (supported videos go natively to Gemini models). Audio goes directly when your Antigravity version accepts audio input and the file is AAC, FLAC, MP3, M4A or MP4 audio, OGG, WAV, or WebM. Each audio file can be up to 20 MiB, and images, audio, and documents in one message share a 50 MiB limit. Audio that does not meet these limits passes a saved file path.
+diff --git a/docs/user/providers-fx.md b/docs/user/providers-fx.md
+index c75368b13d..2949530ca0 100644
+--- a/docs/user/providers-fx.md
++++ b/docs/user/providers-fx.md
+@@ -19,7 +19,7 @@ All fx instances on a machine share that machine's fx login.
+ 
+ - **Backends**: fx supports Vercel AI Gateway, Google, Codex, Grok, and custom OpenAI-compatible endpoints. Each backend appears under its own heading in the model picker; switching backends applies per thread without changing your terminal's `fx provider` default. Signed-out backends show their login command (e.g. `fx login grok`).
+ - **Default model & effort**: **Default** uses fx's configured default for that project folder. **Effort** defaults to Medium.
+-- **Skills & MCP**: Type `$` to invoke skills discovered by fx (case-insensitive deduplication; type exact case if two skills differ only in casing). MCP servers load from `~/.fx/mcp.json`.
++- **Skills & MCP**: Type `$` to invoke skills. The picker lists skills from the project's skill folders and `~/.agents/skills` (type exact case if two skills differ only in casing); skills in fx's own `~/.fx/skills` still run when you type their name. MCP servers load from `~/.fx/mcp.json`.
+ 
+ ## Permission modes and steering
+ 
+diff --git a/packages/provider-cursor/src/server/skills.test.ts b/packages/provider-cursor/src/server/skills.test.ts
+index 8c98f0a501..d83e41c8f7 100644
+--- a/packages/provider-cursor/src/server/skills.test.ts
++++ b/packages/provider-cursor/src/server/skills.test.ts
+@@ -20,7 +20,7 @@ const runNode = <A, E>(
+ ) => effect.pipe(Effect.scoped, Effect.provide(NodeServices.layer), Effect.runPromise);
+ 
+ describe("Cursor skills", () => {
+-  it("discovers project, user, then built-in skills by precedence", async () =>
++  it("discovers project, then shared user skills, never an app's home folder", async () =>
+     await runNode(
+       Effect.gen(function* () {
+         const fileSystem = yield* FileSystem.FileSystem;
+@@ -71,9 +71,14 @@ describe("Cursor skills", () => {
+         yield* writeSkill(builtinRoot, "loop", "---\ndescription: builtin loop\n---\n");
+         yield* writeSkill(builtinRoot, "review", "---\ndescription: builtin review\n---\n");
+         yield* writeSkill(builtinRoot, "ide-only", "---\nmetadata:\n  surfaces:\n    - ide\n---\n");
+-        yield* fileSystem.makeDirectory(path.join(userHome, ".codex"), { recursive: true });
++        yield* writeSkill(
++          path.join(userHome, ".claude", "skills"),
++          "claude-only",
++          "---\ndescription: Claude's own skill\n---\n",
++        );
++        yield* fileSystem.makeDirectory(path.join(userHome, ".agents"), { recursive: true });
+         yield* fileSystem.writeFileString(
+-          path.join(userHome, ".codex", "skills"),
++          path.join(userHome, ".agents", "skills"),
+           "not a directory",
+         );
+ 
+@@ -86,13 +91,6 @@ describe("Cursor skills", () => {
+             enabled: true,
+             userInvocable: false,
+           },
+-          {
+-            name: "loop",
+-            description: "builtin loop",
+-            path: path.join(builtinRoot, "loop", "SKILL.md"),
+-            scope: "system",
+-            enabled: true,
+-          },
+           {
+             name: "oversized",
+             path: path.join(workspace, ".cursor", "skills", "oversized", "SKILL.md"),
+diff --git a/packages/provider-cursor/src/server/skills.ts b/packages/provider-cursor/src/server/skills.ts
+index 120a5b7df4..44233a1a0b 100644
+--- a/packages/provider-cursor/src/server/skills.ts
++++ b/packages/provider-cursor/src/server/skills.ts
+@@ -258,17 +258,16 @@ const inspectCursorSkills = Effect.fn("inspectCursorSkills")(function* (
+     environment.HOME?.trim() ||
+     environment.USERPROFILE?.trim() ||
+     (yield* HostProcess.HomeDirectory);
+-  const rootsBelow = (base: string, scope: "user" | "project") => [
+-    { directory: path.join(base, ".cursor", "skills"), scope },
+-    { directory: path.join(base, ".agents", "skills"), scope },
+-    { directory: path.join(base, ".codex", "skills"), scope },
+-    { directory: path.join(base, ".claude", "skills"), scope },
++  const projectRoots = (base: string) => [
++    { directory: path.join(base, ".cursor", "skills"), scope: "project" as const },
++    { directory: path.join(base, ".agents", "skills"), scope: "project" as const },
++    { directory: path.join(base, ".codex", "skills"), scope: "project" as const },
++    { directory: path.join(base, ".claude", "skills"), scope: "project" as const },
+   ];
+   const roots = [
+-    ...(cwd ? rootsBelow(cwd, "project") : []),
+-    ...rootsBelow(userHome, "user"),
+-    // Cursor syncs its built-in skills here; same-named user and project skills win.
+-    { directory: path.join(userHome, ".cursor", "skills-cursor"), scope: "system" as const },
++    ...(cwd ? projectRoots(cwd) : []),
++    // Apps' own home folders are never read; only the shared ~/.agents/skills is.
++    { directory: path.join(userHome, ".agents", "skills"), scope: "user" as const },
+   ];
+ 
+   const skillsByName = new Map<string, ServerProviderSkill>();
+diff --git a/packages/provider-fx/src/server/skills.test.ts b/packages/provider-fx/src/server/skills.test.ts
+index 374d619443..eb5ed424af 100644
+--- a/packages/provider-fx/src/server/skills.test.ts
++++ b/packages/provider-fx/src/server/skills.test.ts
+@@ -7,10 +7,9 @@ import * as Path from "effect/Path";
+ import { discoverFxSkills } from "./skills.ts";
+ 
+ describe("discoverFxSkills", () => {
+-  // fx 0.0.13 scans workspace roots from the workspace up to HOME, then
+-  // ~/.fx/skills, then home compatibility roots (src/builtins/skills.zig), and
+-  // lists ~/.fx/skills first, then workspace roots, then compatibility roots
+-  // in scan order (skillGroupRank in src/core/skills/skill_runtime.zig).
++  // fx 0.0.13 scans workspace roots from the workspace up to HOME and lists
++  // workspace roots, then compatibility roots in scan order (skillGroupRank in
++  // src/core/skills/skill_runtime.zig). Of HOME, only ~/.agents/skills is read.
+   it.effect("lists skills in fx's own order", () =>
+     Effect.gen(function* () {
+       const fileSystem = yield* FileSystem.FileSystem;
+@@ -36,6 +35,7 @@ describe("discoverFxSkills", () => {
+       yield* writeSkill(path.join(parent, "skills"), "parent-shared");
+       yield* writeSkill(path.join(home, ".claude/skills"), "home-claude");
+       yield* writeSkill(path.join(home, ".fx/skills"), "home-fx");
++      yield* writeSkill(path.join(home, ".agents/skills"), "home-agents");
+       // HOME is not a workspace ancestor, and ~/skills is no fx root.
+       yield* writeSkill(path.join(home, "skills"), "home-shared");
+ 
+@@ -43,14 +43,7 @@ describe("discoverFxSkills", () => {
+ 
+       assert.deepEqual(
+         skills.map((skill) => skill.name),
+-        [
+-          "home-fx",
+-          "workspace-fx",
+-          "parent-shared",
+-          "workspace-claude",
+-          "parent-agents",
+-          "home-claude",
+-        ],
++        ["workspace-fx", "parent-shared", "workspace-claude", "parent-agents", "home-agents"],
+       );
+     }).pipe(Effect.provide(NodeServices.layer)),
+   );
+diff --git a/packages/provider-fx/src/server/skills.ts b/packages/provider-fx/src/server/skills.ts
+index 7498e3c6e9..aa11e73e46 100644
+--- a/packages/provider-fx/src/server/skills.ts
++++ b/packages/provider-fx/src/server/skills.ts
+@@ -35,14 +35,8 @@ const FX_WORKSPACE_ROOTS: ReadonlyArray<SkillRoot> = [
+   { relative: ".agents/skills", rank: 2 },
+   { relative: ".claw/skills", rank: 2 },
+ ];
+-const FX_HOME_ROOTS: ReadonlyArray<SkillRoot> = [
+-  { relative: ".fx/skills", rank: 0, followsLinks: false },
+-  { relative: ".config/opencode/skills", rank: 2 },
+-  { relative: ".codex/skills", rank: 2 },
+-  { relative: ".claude/skills", rank: 2 },
+-  { relative: ".agents/skills", rank: 2 },
+-  { relative: ".claw/skills", rank: 2 },
+-];
++// Apps' own home folders, fx's included, are never read; only the shared ~/.agents/skills is.
++const FX_HOME_ROOTS: ReadonlyArray<SkillRoot> = [{ relative: ".agents/skills", rank: 2 }];
+ 
+ const MAX_FRONTMATTER_BYTES = 64 * 1024;
+ const MAX_NAME_BYTES = 256;

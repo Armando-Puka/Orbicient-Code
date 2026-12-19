@@ -13,6 +13,7 @@
 0303-along-read-from-summary.patch
 0304-skills-picker.patch
 0305-claude-skills-from-commands.patch
+0306-no-home-folder-skills.patch
 0400-orbicient-data-steps.patch
 0401-client-storage-carry-back.patch
 0402-orbicient-project-file.patch
