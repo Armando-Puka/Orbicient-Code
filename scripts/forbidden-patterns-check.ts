@@ -728,7 +728,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "other-app-folders",
     pattern: /NodePath\.join\(home, "\.claude"\), "projects"\);$/,
     reason:
-      "D10b: workflow agent transcripts of a session Orbicient launched, bounded and contained; joins the Claude transcript lookups, allowed pending the owner's decision on the hook-path rework",
+      "D10b: workflow agent transcripts of a session Orbicient launched, bounded and contained; joins the Claude transcript lookups, owner-approved 2026-12-19: read-only lookup of the session's own transcript",
   },
   {
     path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
@@ -866,6 +866,31 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /^\s*s\.(homepage|author)\s*= /,
     reason: "the homepage and author fields of a local CocoaPods spec; nothing fetches them",
   })),
+  // Owner-approved 2026-12-19 (ADDRESS-REVIEW.md): names in code that are never fetched.
+  ...[
+    "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditor.podspec",
+    "apps/mobile/modules/t3-highlights/T3HighlightsNative.podspec",
+    "apps/mobile/modules/t3-native-controls/ios/T3NativeControls.podspec",
+    "apps/mobile/modules/t3-preview-tunnel/ios/T3PreviewTunnel.podspec",
+    "apps/mobile/modules/t3-review-diff/T3ReviewDiffNative.podspec",
+    "apps/mobile/modules/t3-source-text/T3SourceText.podspec",
+    "apps/mobile/modules/t3-terminal/T3TerminalNative.podspec",
+    "apps/mobile/modules/t3-voice-transcription/ios/T3VoiceTranscription.podspec",
+    "apps/mobile/modules/t3-web-socket/ios/T3WebSocket.podspec",
+  ].map((path) => ({
+    path,
+    category: "new-address" as const,
+    pattern: /^\s*s\.homepage\s*= ["']https:\/\/t3tools\.com["']$/,
+    reason: "the homepage field of a local CocoaPods spec; nothing fetches it",
+  })),
+  {
+    path: "packages/client-runtime/src/secretRequest.ts",
+    category: "new-address",
+    pattern:
+      /^\s*\/\/ Two spellings of one page \(\x60https:\/\/a\.dev\x60 and \x60https:\/\/a\.dev\/\x60\) count once\.$/,
+    reason:
+      "transitional: an example in the current fork's comment; the thin-layer candidate replaces it at Task 10, then remove this",
+  },
   // The phone cannot be built here, so its native modules keep their folder, module, package and
   // generated names until the first phone build can prove a rename (D82).
   ...[
@@ -1699,15 +1724,21 @@ const isReservedHost = (host: string): boolean =>
 const hostListed = (host: string, hosts: ReadonlyArray<string>): boolean =>
   hosts.some((entry) => (entry.startsWith("*.") ? host.endsWith(entry.slice(1)) : host === entry));
 
-/** Every outside host in shipped code that is neither approved nor a provider's own download source. */
+/**
+ * Every outside host in shipped code that is neither approved nor a provider's own download source,
+ * plus `new-address` allowances nothing used. An allowance covers a name that is never fetched.
+ */
 export function findAddressHits(input: {
   readonly files: ReadonlyArray<ScannedFile>;
   readonly allowed: AllowedAddresses;
-}): Array<ForbiddenHit> {
+  readonly allowances?: ReadonlyArray<AllowedHit>;
+}): { hits: Array<ForbiddenHit>; unusedAllowances: Array<AllowedHit> } {
   const approved = [
     ...input.allowed.providerSources.hosts,
     ...input.allowed.groups.flatMap((group) => group.hosts),
   ];
+  const allowances = (input.allowances ?? []).filter((entry) => entry.category === "new-address");
+  const usedAllowances = new Set<AllowedHit>();
   const hits: Array<ForbiddenHit> = [];
   for (const file of input.files.flatMap(layerViews)) {
     if (file.pathOnly === true || !isShippedCode(file.path)) continue;
@@ -1726,6 +1757,16 @@ export function findAddressHits(input: {
       }
       for (const host of hosts) {
         if (isReservedHost(host) || hostListed(host, approved)) continue;
+        const allowance = allowances.find(
+          (entry) =>
+            (entry.path.endsWith("/")
+              ? file.path.startsWith(entry.path)
+              : entry.path === file.path) && matches(entry.pattern, lineText),
+        );
+        if (allowance !== undefined) {
+          usedAllowances.add(allowance);
+          continue;
+        }
         hits.push({
           category: "new-address",
           path: file.source,
@@ -1736,7 +1777,7 @@ export function findAddressHits(input: {
       }
     }
   }
-  return hits;
+  return { hits, unusedAllowances: allowances.filter((entry) => !usedAllowances.has(entry)) };
 }
 
 const globPattern = (glob: string): RegExp =>
@@ -1979,18 +2020,23 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* (packagesSince: st
   const found = findForbiddenHits({
     files,
     rules: FORBIDDEN_RULES,
-    allowed: ALLOWED_HITS,
+    allowed: ALLOWED_HITS.filter((entry) => entry.category !== "new-address"),
     pathCategories: PATH_CATEGORIES,
+  });
+  const addresses = findAddressHits({
+    files: readFiles,
+    allowed: allowedAddresses,
+    allowances: ALLOWED_HITS,
   });
   const hits = [
     ...found.hits,
-    ...findAddressHits({ files: readFiles, allowed: allowedAddresses }),
+    ...addresses.hits,
     ...findDependencyHits({ manifests, previousPackages, policy: dependencyPolicy, descriptions }),
   ];
 
   const report = formatCheckReport({
     hits,
-    unusedAllowances: found.unusedAllowances,
+    unusedAllowances: [...found.unusedAllowances, ...addresses.unusedAllowances],
     filesScanned: filesRead,
   });
   for (const line of report.lines) yield* Console.log(line);

@@ -18,5 +18,61 @@
     "rollbar*",
     "logrocket*"
   ],
-  "approved": []
+  "approved": [
+    {
+      "name": "koffi",
+      "purpose": "Windows-only foreign-function calls into system libraries: the user PATH, WSL registry keys, opening files in other apps, the disk list",
+      "approvedOn": "2026-12-19"
+    },
+    {
+      "name": "onnxruntime-node",
+      "purpose": "runs local speech models on this machine; ships a native binary",
+      "approvedOn": "2026-12-19"
+    },
+    {
+      "name": "expo-speech",
+      "purpose": "the phone's own on-device text-to-speech",
+      "approvedOn": "2026-12-19"
+    },
+    {
+      "name": "@breezystack/lamejs",
+      "purpose": "pure-JavaScript MP3 encoder for speech audio",
+      "approvedOn": "2026-12-19"
+    },
+    {
+      "name": "speech-rule-engine",
+      "purpose": "reads math aloud",
+      "approvedOn": "2026-12-19"
+    },
+    {
+      "name": "smol-toml",
+      "purpose": "reads and writes TOML config files in the user's projects",
+      "approvedOn": "2026-12-19"
+    },
+    {
+      "name": "tar",
+      "purpose": "unpacks archives such as tool bundles",
+      "approvedOn": "2026-12-19"
+    },
+    {
+      "name": "emoji-regex",
+      "purpose": "emoji matching in the composer",
+      "approvedOn": "2026-12-19"
+    },
+    {
+      "name": "emojibase-data",
+      "purpose": "emoji data for the composer",
+      "approvedOn": "2026-12-19"
+    },
+    {
+      "name": "lucide",
+      "purpose": "an icon set",
+      "approvedOn": "2026-12-19"
+    },
+    {
+      "name": "unicode-segmenter",
+      "purpose": "splits text into characters correctly",
+      "approvedOn": "2026-12-19"
+    }
+  ]
 }

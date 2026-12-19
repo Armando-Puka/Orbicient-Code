@@ -16,6 +16,7 @@ import {
   formatCheckReport,
   isScannedPath,
   type AllowedAddresses,
+  type AllowedHit,
   type DependencyPolicy,
   type ForbiddenHit,
   type ForbiddenRule,
@@ -669,14 +670,13 @@ describe("the Orbicient layer's own data", () => {
     const shippedPatch = patch("apps/server/src/sink.ts", [address]);
     const toolingPatch = patch("scripts/sink.ts", [address]);
     expect(
-      findAddressHits({ files: [{ path: patchPath, text: shippedPatch }], allowed }).map((hit) => [
-        hit.path,
-        hit.line,
-      ]),
+      findAddressHits({ files: [{ path: patchPath, text: shippedPatch }], allowed }).hits.map(
+        (hit) => [hit.path, hit.line],
+      ),
     ).toEqual([[patchPath, 5]]);
-    expect(findAddressHits({ files: [{ path: patchPath, text: toolingPatch }], allowed })).toEqual(
-      [],
-    );
+    expect(
+      findAddressHits({ files: [{ path: patchPath, text: toolingPatch }], allowed }).hits,
+    ).toEqual([]);
   });
 
   it("a Connect line removed by a layer patch passes", () => {
@@ -710,7 +710,7 @@ describe("the Orbicient layer's own data", () => {
     };
 
     expect(
-      findAddressHits({ files: [{ path: ownPath, text }], allowed }).map((hit) => [
+      findAddressHits({ files: [{ path: ownPath, text }], allowed }).hits.map((hit) => [
         hit.path,
         hit.line,
       ]),
@@ -796,7 +796,7 @@ describe("the new-address category", () => {
     groups: [{ purpose: "source control", hosts: ["github.com", "*.githubusercontent.com"] }],
   };
   const addressHits = (path: string, text: string) =>
-    findAddressHits({ files: [{ path, text }], allowed });
+    findAddressHits({ files: [{ path, text }], allowed }).hits;
 
   it("a new address in shipped code fails", () => {
     const hits = addressHits(
@@ -871,6 +871,36 @@ describe("the new-address category", () => {
       [1, "t3.sh"],
       [2, "t3.sh"],
     ]);
+  });
+
+  it("a name never fetched passes with a written allowance; an allowance nothing uses is reported", () => {
+    const path = "apps/server/src/mcp/Example.ts";
+    const text = [
+      "// Spec: https://spec.vendor.io/transports",
+      'await fetch("https://spec.vendor.io/v1");',
+    ].join("\n");
+    const comment: AllowedHit = {
+      path,
+      category: "new-address",
+      pattern: /^\s*\/\/ Spec: https:\/\/spec\.vendor\.io\//,
+      reason: "a spec link in a comment, never fetched",
+    };
+    const stale: AllowedHit = {
+      path: "apps/server/src/gone.ts",
+      category: "new-address",
+      pattern: /gone\.vendor\.io/,
+      reason: "a file that no longer exists",
+    };
+    const ruleAllowance: AllowedHit = { ...comment, category: "telemetry" };
+
+    const result = findAddressHits({
+      files: [{ path, text }],
+      allowed,
+      allowances: [comment, stale, ruleAllowance],
+    });
+
+    expect(result.hits.map((hit) => [hit.path, hit.line])).toEqual([[path, 2]]);
+    expect(result.unusedAllowances).toEqual([stale]);
   });
 
   it("a file name like config.json is not an address", () => {
@@ -963,7 +993,14 @@ describe("the dependency category", () => {
   });
 
   it("the policy denies the known tracking libraries", () => {
-    expect(policy.approved).toEqual([]);
+    const approvedNames = Object.fromEntries(policy.approved.map((entry) => [entry.name, "1.0.0"]));
+    expect(
+      findDependencyHits({
+        manifests: [manifest(approvedNames)],
+        previousPackages: new Set(),
+        policy,
+      }),
+    ).toEqual([]);
     expect(policy.deny).toEqual([
       "@clerk/*",
       "expo-observe",
