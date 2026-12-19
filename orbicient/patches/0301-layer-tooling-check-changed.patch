@@ -1,0 +1,141 @@
+diff --git a/scripts/check-changed.test.ts b/scripts/check-changed.test.ts
+index 75a59398d9..593d34214e 100644
+--- a/scripts/check-changed.test.ts
++++ b/scripts/check-changed.test.ts
+@@ -149,6 +149,11 @@ function launcherFixture() {
+     "scripts/check-changed.ts",
+     "scripts/check-changed-command.ts",
+     ".github/scripts/ci-changes.cjs",
++    "scripts/orbicient/brand.ts",
++    "scripts/orbicient/candidate.ts",
++    "scripts/orbicient/layer.ts",
++    "scripts/orbicient/rekeyCatalogs.ts",
++    "scripts/orbicient/verifyLayer.ts",
+   ]) {
+     write(file, NodeFS.readFileSync(NodePath.join(import.meta.dirname, "..", file), "utf8"));
+   }
+@@ -235,14 +240,16 @@ function launcherFixture() {
+     root,
+     source,
+     write,
++    git,
+     run(
+       failStep = "",
+       extraArgs: ReadonlyArray<string> = [],
+       extraEnv: Record<string, string> = {},
++      ref = "HEAD",
+     ) {
+       return NodeChildProcess.spawnSync(
+         process.execPath,
+-        ["scripts/check-changed.ts", ...extraArgs, "HEAD"],
++        ["scripts/check-changed.ts", ...extraArgs, ref],
+         {
+           cwd: root,
+           encoding: "utf8",
+@@ -266,6 +273,46 @@ function launcherFixture() {
+   };
+ }
+ 
++it("runs the forbidden-patterns check whenever a file changed", () => {
++  using project = launcherFixture();
++  project.write("docs/note.md", "# Note\n");
++  const result = project.run();
++  expect(result.status, result.stdout + result.stderr).toBe(0);
++  expect(project.calls().map(({ args }) => args)).toContainEqual(["run", "forbidden:check"]);
++});
++
++it("verifies the layer again after a checked edit is committed", () => {
++  using project = launcherFixture();
++  const identity = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid"];
++  const commit = (...args: Array<string>) =>
++    project
++      .git(...identity, "-c", "commit.gpgsign=false", "-c", "core.hooksPath=", ...args)
++      .toString()
++      .trim();
++  const t3 = commit("commit-tree", "HEAD^{tree}", "-m", "t3");
++  project.write("orbicient/layer.json", JSON.stringify({ removePaths: [] }));
++  project.write("orbicient/patches/series", "");
++  project.write("orbicient/files/tool.sh", "tool\n");
++  project.git("add", ".");
++  const tree = project.git("write-tree").toString().trim();
++  const trailer = `Orbicient-T3-Base: ${t3}`;
++  const sync = commit("commit-tree", tree, "-p", "HEAD", "-p", t3, "-m", "sync", "-m", trailer);
++  project.git("reset", "-q", "--hard", sync);
++  const verifyRuns = () =>
++    project.calls().filter(({ args }) => args.join(" ") === "run orbicient:verify").length;
++
++  project.write("orbicient/files/tool.sh", "tool, edited\n");
++  const first = project.run("", [], {}, sync);
++  expect(first.status, first.stdout + first.stderr).toBe(0);
++  expect(verifyRuns()).toBe(1);
++
++  commit("commit", "-qam", "edit");
++  const second = project.run("", [], {}, sync);
++  expect(second.status, second.stdout + second.stderr).toBe(0);
++  expect(second.stdout).not.toContain("Nothing changed since the last passing run");
++  expect(verifyRuns()).toBe(2);
++});
++
+ it("invalidates cached checks for same-size tracked binary edits", () => {
+   using project = launcherFixture();
+   const run = () => {
+diff --git a/scripts/check-changed.ts b/scripts/check-changed.ts
+index c458c9af21..300349d6f6 100644
+--- a/scripts/check-changed.ts
++++ b/scripts/check-changed.ts
+@@ -43,6 +43,8 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
+ 
+ import { decide, readWorkspace } from "../.github/scripts/ci-changes.cjs";
+ import { vitePlusCommand } from "./check-changed-command.ts";
++import { layeredBase } from "./orbicient/candidate.ts";
++import { touchesLayer } from "./orbicient/verifyLayer.ts";
+ 
+ const GiB = 1024 ** 3;
+ 
+@@ -382,6 +384,14 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+   }
+   yield* Console.log(`check:changed: ${files.length} files since ${base.slice(0, 12)} (${ref})`);
+ 
++  // orbicient:verify checks the HEAD commit, so uncommitted edits to layered paths wait for the
++  // next commit (or orbicient:refresh). Without a sync on HEAD's first-parent line there is no
++  // upstream parent to rebuild.
++  const layered = yield* layeredBase(root, "HEAD").pipe(Effect.mapError((error) => error.message));
++  const runLayerVerify =
++    layered !== undefined &&
++    (yield* touchesLayer(root, files).pipe(Effect.mapError((error) => error.message)));
++
+   // Ignored generated sources, declarations, env files, and install state affect check results.
+   // Hash each category separately so a post-run mismatch names which kind of input changed.
+   const ci = Option.getOrElse(yield* Config.option(Config.String("CI")), () => "");
+@@ -440,6 +450,8 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+     const keyHash = NodeCrypto.createHash("sha256");
+     // CI changes test behavior (vite.config.ts rejects .only under CI).
+     keyHash.update(`${process.version}\0${base}\0${ci}\0`);
++    // Verify checks HEAD, not the working tree, so a pass holds only for the commit it verified.
++    if (runLayerVerify) keyHash.update(yield* git(root, ["rev-parse", "HEAD"]));
+     for (const category of Object.keys(INPUT_CATEGORY_LABELS) as ReadonlyArray<InputCategory>) {
+       keyHash.update(`${category}:${categories[category]}\0`);
+     }
+@@ -685,6 +697,9 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+         ]
+       : []),
+     ...(runKnip ? [command("knip", ["run", "knip:check"])] : []),
++    // The tripwire for other apps' secrets, telemetry, T3 hosts and T3 names scans the whole repo in seconds.
++    ...(files.length > 0 ? [command("forbidden patterns", ["run", "forbidden:check"])] : []),
++    ...(runLayerVerify ? [command("orbicient layer", ["run", "orbicient:verify"])] : []),
+     ...graphql.map((dir) =>
+       command(`graphql (${dir})`, ["run", "--filter", `./${dir}`, "generate", "--check"]),
+     ),
+@@ -760,6 +775,12 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+   if (ciOnly.length > 0) summary.push(`  CI also runs: ${ciOnly.join(", ")}`);
+   if (!runPatchCheck) summary.push("  unused patch check skipped: no dependency files changed");
+   if (!runKnip) summary.push("  knip skipped: no code or manifest changed");
++  if (!runLayerVerify)
++    summary.push(
++      layered
++        ? "  orbicient layer verify skipped: no layered path changed"
++        : "  orbicient layer verify skipped: HEAD is not layered",
++    );
+   yield* Console.log(`\n${summary.join("\n")}`);
+ 
+   if (results.some((result) => result.outcome !== "pass")) return false;
