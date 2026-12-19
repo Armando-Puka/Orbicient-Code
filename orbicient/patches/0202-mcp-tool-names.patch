@@ -7,8 +7,8 @@ index dd0c786db1..52f393ae16 100644
  }
  
 -// Codex registers "orbicient-direct" for Orbicient tools kept out of Code Mode.
-+// Codex registers "orbicient-direct" for Orbicient tools kept out of Code Mode. The T3 names
-+// stay so threads recorded before the rename still show their tools.
++// Codex registers "orbicient-direct" for Orbicient tools kept out of Code Mode. T3's server
++// names stay as aliases, but tool ids match only as orbicient_*, the ids the first fork recorded.
  const T3_MCP_SERVER_ALIASES = new Set([
 +  "orbicient",
    "t3-code",

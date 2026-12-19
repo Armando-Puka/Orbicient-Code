@@ -192,6 +192,10 @@
       ]
     },
     {
+      "paths": ["oxlint-plugin-t3code/rules/no-untranslated-copy.ts"],
+      "swaps": [["\"T3 Code\",", "\"Orbicient Code\",\n  \"Orbicient\","]]
+    },
+    {
       "paths": ["packages/shared/src/git.ts"],
       "swaps": [["WORKTREE_BRANCH_PREFIX = \"t3\"", "WORKTREE_BRANCH_PREFIX = \"orbicient\""]]
     },
