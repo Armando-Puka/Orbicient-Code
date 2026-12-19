@@ -1,0 +1,165 @@
+diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
+index 2baf168a95..ae17abe190 100644
+--- a/apps/web/src/components/ChatView.tsx
++++ b/apps/web/src/components/ChatView.tsx
+@@ -165,6 +165,7 @@ import {
+ import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/model";
+ import { projectScriptCwd, resolveProjectScripts } from "@t3tools/shared/projectScripts";
+ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
++import { applyThreadToolOverrides } from "@t3tools/shared/agentTools";
+ import { orchestrationV2WorktreePending } from "@t3tools/shared/orchestrationV2ThreadError";
+ import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
+ import { useAtomValue } from "@effect/atom-react";
+@@ -3351,6 +3352,10 @@ export default function ChatView(props: ChatViewProps) {
+   };
+   const getShortcutContextStable = useStableCallback(getShortcutContext);
+   const retainedSkillMentions = useAtomValue(serverEnvironment.skillMentionsAtom(environmentId));
++  const skillRun =
++    serverActivityRun && serverActivityRun.status !== "queued"
++      ? serverProjection?.runs.findLast((run) => run.id === serverActivityRun.runId)
++      : undefined;
+   const timelineSkills = activeProviderStatus
+     ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
+     : EMPTY_PROVIDER_SKILLS;
+@@ -4515,6 +4520,17 @@ export default function ChatView(props: ChatViewProps) {
+                                 activeThreadId={activeThreadId}
+                                 activeThread={activeThread}
+                                 activeThreadRuns={serverProjection?.runs ?? EMPTY_RUNS}
++                                disabledSkills={
++                                  applyThreadToolOverrides(
++                                    activeProjectSettings.settings,
++                                    serverProjection?.thread.toolOverrides,
++                                  ).disabledSkills
++                                }
++                                skillActivity={
++                                  skillRun && serverProjection
++                                    ? { run: skillRun, items: serverProjection.turnItems }
++                                    : undefined
++                                }
+                                 readPromptHistory={readPromptHistoryStable}
+                                 forceExpandedOnMobile={
+                                   forceExpandedMobileComposer && isDraftHeroState
+diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
+index 09fd12fc23..97f418df0b 100644
+--- a/apps/web/src/components/chat/ChatComposer.tsx
++++ b/apps/web/src/components/chat/ChatComposer.tsx
+@@ -164,6 +164,11 @@ import {
+   useRetainedContextPayloads,
+ } from "./composerContextUndo";
+ import { registerAlongDock } from "./Along";
++import { SkillActivity, type SkillActivityProps } from "./SkillActivity";
++import { SkillPicker } from "./SkillPicker";
++import { skillScope } from "./skillHistory";
++import { isSkillDisabled } from "@t3tools/shared/agentTools";
++import { commandSkills, skillInsertion } from "./skillLibrary";
+ import { ComposerBanner } from "./ComposerBanner";
+ import { ReadAloudBar } from "./ReadAloudBar";
+ import { composerMainSurfaceClassName } from "./ComposerSurface";
+@@ -514,6 +519,8 @@ export interface ChatComposerProps {
+   activeThreadId: ThreadId | null;
+   activeThread: Thread | undefined;
+   activeThreadRuns: ReadonlyArray<OrchestrationV2Run>;
++  disabledSkills?: readonly string[] | undefined;
++  skillActivity?: Pick<SkillActivityProps, "run" | "items"> | undefined;
+   readPromptHistory: () => ComposerPromptHistory;
+   forceExpandedOnMobile: boolean;
+   projectSelectionRequired: boolean;
+@@ -1332,6 +1339,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+       instanceId: selectedProviderEntry?.instanceId,
+     });
+ 
++  const usesSkillCommands = selectedProvider === "claudeAgent";
++  const providerLibrary = usesSkillCommands
++    ? commandSkills(selectedProviderSlashCommands)
++    : selectedProviderSkills;
++  const disabledSkills = props.disabledSkills ?? [];
++  const librarySkills = disabledSkills.length
++    ? providerLibrary.filter((skill) => !isSkillDisabled(disabledSkills, skill.name))
++    : providerLibrary;
++  const libraryScope = skillScope(environmentId, activeProjectId, selectedInstanceId);
++
+   const selectedPromptEffort = composerProviderState.promptEffort;
+   const selectedModelOptionsForDispatch = composerProviderState.modelOptionsForDispatch;
+   const selectedModelSelection: ModelSelection = createModelSelection(
+@@ -2271,6 +2288,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+     return true;
+   };
+   const applyPromptReplacementStable = useStableCallback(applyPromptReplacement);
++  const addSkills = useStableCallback((names: readonly string[], draft: string) => {
++    if (activePendingUserInput || !canOperateThread || promptRef.current !== draft) return false;
++    if (usesSkillCommands) {
++      if (names.length !== 1 || draft.trimStart().startsWith("/")) return false;
++      const prefix = "/" + names[0] + " ";
++      return applyPromptReplacement(0, 0, prefix, {
++        expandedCursorAfterReplace: prefix.length + draft.length,
++      });
++    }
++    return applyPromptReplacement(draft.length, draft.length, skillInsertion(draft, names));
++  });
+ 
+   const readComposerSnapshot = (): {
+     value: string;
+@@ -4903,6 +4931,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+       )}
+       <ComposerBanner.Dock>
+         <ComposerBanner.Column ref={registerAlongDock}>
++          {props.skillActivity &&
++          props.skillActivity.run.providerInstanceId === selectedInstanceId ? (
++            <SkillActivity
++              key={props.skillActivity.run.id}
++              {...props.skillActivity}
++              scope={libraryScope}
++              skills={librarySkills}
++              commands={usesSkillCommands}
++            />
++          ) : null}
+           <ComposerBannerStack items={shelfItems} />
+           <ReadAloudBar />
+           {showComposerTopDrawer ? (
+@@ -5319,6 +5357,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+                   >
+                     {composerControls}
+                   </div>
++                  {speechInput.state.phase === "idle" &&
++                  !activePendingUserInput &&
++                  canOperateThread &&
++                  (librarySkills.length > 0 || workspaceSkillsScanning) ? (
++                    <SkillPicker
++                      key={JSON.stringify([
++                        composerSessionKey,
++                        environmentId,
++                        activeProjectId,
++                        selectedInstanceId,
++                        gitCwd,
++                      ])}
++                      scope={libraryScope}
++                      skills={librarySkills}
++                      commands={usesSkillCommands}
++                      prompt={prompt}
++                      scanning={workspaceSkillsScanning}
++                      onRefresh={refreshWorkspaceSnapshotOnTyping}
++                      onAdd={addSkills}
++                    />
++                  ) : null}
+                   <ComposerFooterPrimaryActions
+                     // Stop state belongs to one thread; the composer stays mounted across threads.
+                     key={`${environmentId}:${activeThreadId ?? "new"}`}
+diff --git a/docs/user/composer.md b/docs/user/composer.md
+index e304f061dd..86182bb545 100644
+--- a/docs/user/composer.md
++++ b/docs/user/composer.md
+@@ -177,6 +177,14 @@ Type `/` for commands or `$` for skills from the selected environment and provid
+ 
+ Type `:skill-name` to use the same skill picker as a text expander on web, desktop, or mobile. Choosing a local skill inserts its instructions into your draft, without the YAML metadata. Edit or remove the text before sending; the skill file stays available for reuse. Unreadable or truncated files leave your draft unchanged. Remote-only skills still use `$` invocation.
+ 
++On web and desktop, open **Skills** beside the send controls to search and pin skills. Pick several and choose **Add to draft** to insert their mentions. For Claude, pick one command to put at the start of the message. Review the draft before sending. Browsing the list doesn't load skill instructions into the conversation.
++
++**Draft match** highlights words shared by the draft and a skill name. The picker can warn about overlapping reviews, competing design instructions, or early cleanup. These hints rely on names and wording and can miss conflicts. If the combination is intentional, choose **Add anyway** and describe each skill's role in the draft.
++
++During a turn, **Requested** means the message mentioned a skill. Orbicient can also show when the provider reads an instruction file or reports a skill call. A check marks that operation's completion. Some providers only report the request.
++
++To move frequently used skills up the list, open **Local skill history** in the picker and turn it on. This is off by default. It keeps skill names and turn IDs for up to 50 turns observed on this device, separately for each environment, project and provider. **Clear history** resets the counts. Turning history off also erases them. Pins are independent.
++
+ - Skills also appear in the `/` menu unless you disable **Settings → Chat → Show skills in slash menu** (under Advanced).
+ - Provider commands must start the message. `/model` and `$` skills work on any line.
+ - `/fork` opens a new thread with the conversation through the last completed agent reply.
