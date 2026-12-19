@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { carryBackOrbicientStorage, t3StorageName } from "./orbicientStorageCarryBack.ts";
+import {
+  ORBICIENT_CARRY_BACK_MARKER,
+  carryBackOrbicientStorage,
+  t3StorageName,
+} from "./orbicientStorageCarryBack.ts";
 
 function createStorageStub(initial: Record<string, string> = {}) {
   const store = new Map(Object.entries(initial));
@@ -64,10 +68,55 @@ describe("carryBackOrbicientStorage", () => {
       "orbicient:composer-drafts:v1": "old drafts",
       "t3code:composer-drafts:v1": "newer drafts",
       "t3code:theme": "dark",
+      [ORBICIENT_CARRY_BACK_MARKER]: "done",
     });
     expect(session.entries()).toEqual({
       "orbicient:dismissed-app-modal-entries": "[1]",
       "t3code:dismissed-app-modal-entries": "[1]",
+    });
+  });
+
+  it("a value deleted after the carry-back stays deleted on the next start", async () => {
+    const local = createStorageStub({
+      "orbicient:composer-drafts:v1": "draft",
+      "orbicient:dismissed-notices": "[1]",
+    });
+    const session = createStorageStub({ "orbicient:dismissed-app-modal-entries": "[1]" });
+    const scope = { localStorage: local.storage, sessionStorage: session.storage };
+    await carryBackOrbicientStorage(scope);
+    local.storage.removeItem("t3code:composer-drafts:v1");
+    session.storage.removeItem("t3code:dismissed-app-modal-entries");
+    await carryBackOrbicientStorage(scope);
+    expect(local.storage.getItem("t3code:composer-drafts:v1")).toBeNull();
+    expect(local.storage.getItem("t3code:dismissed-notices")).toBe("[1]");
+    expect(session.storage.getItem("t3code:dismissed-app-modal-entries")).toBeNull();
+    expect(local.storage.getItem("orbicient:composer-drafts:v1")).toBe("draft");
+  });
+
+  it("a theme saved under Orbicient's id is read under T3's id", async () => {
+    const local = createStorageStub({
+      "orbicient:theme": "orbicient",
+      "orbicient:theme-halves:v1": JSON.stringify({ light: "orbicient", dark: "iris" }),
+    });
+    await carryBackOrbicientStorage({ localStorage: local.storage });
+    expect(local.storage.getItem("t3code:theme")).toBe("t3-chat");
+    expect(JSON.parse(local.storage.getItem("t3code:theme-halves:v1") ?? "null")).toEqual({
+      light: "t3-chat",
+      dark: "iris",
+    });
+    expect(local.storage.getItem("orbicient:theme")).toBe("orbicient");
+  });
+
+  it("a draft's default OpenCode variant is read under T3's id", async () => {
+    const draft = JSON.stringify({
+      modelSelection: { options: [{ id: "variant", value: "orbicient:default" }] },
+      prompt: 'quotes {"value":"orbicient:default"} as text',
+    });
+    const local = createStorageStub({ "orbicient:composer-drafts:v1": draft });
+    await carryBackOrbicientStorage({ localStorage: local.storage });
+    expect(JSON.parse(local.storage.getItem("t3code:composer-drafts:v1") ?? "null")).toEqual({
+      modelSelection: { options: [{ id: "variant", value: "t3:default" }] },
+      prompt: 'quotes {"value":"orbicient:default"} as text',
     });
   });
 

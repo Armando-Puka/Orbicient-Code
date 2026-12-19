@@ -67,3 +67,22 @@ it.effect("a profile without partitions starts as before", () =>
     assert.deepStrictEqual(yield* fs.readDirectory(userDataPath), []);
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
+
+it.effect("a value deleted after the carry-back stays deleted on the next start", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const userDataPath = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-partitions-" });
+    const partitions = path.join(userDataPath, "Partitions");
+    yield* write(path.join(partitions, "orbicient-preview-abc", "Cookies"), "signed in");
+
+    yield* copyBackPreviewPartitions(userDataPath);
+    const copied = path.join(partitions, "t3code-preview-abc");
+    assert.isTrue(yield* fs.exists(copied));
+    yield* fs.remove(copied, { recursive: true });
+    yield* copyBackPreviewPartitions(userDataPath);
+
+    assert.isFalse(yield* fs.exists(copied));
+    assert.isTrue(yield* fs.exists(path.join(partitions, "orbicient-preview-abc", "Cookies")));
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);

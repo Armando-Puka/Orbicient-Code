@@ -41,8 +41,12 @@ const read = async (name: string, store: string, key: IDBValidKey) => {
 const databaseNames = async () => (await indexedDB.databases()).map((database) => database.name);
 
 const freshDatabases = async (): Promise<AsyncDisposable> => {
-  const clear = () =>
-    Promise.all(NAMES.map((name) => settle(indexedDB.deleteDatabase(name)))).then(() => undefined);
+  const clear = () => {
+    localStorage.clear();
+    return Promise.all(NAMES.map((name) => settle(indexedDB.deleteDatabase(name)))).then(
+      () => undefined,
+    );
+  };
   await clear();
   return { [Symbol.asyncDispose]: clear };
 };
@@ -139,5 +143,23 @@ describe("Orbicient database carry-back", () => {
     const names = await databaseNames();
     expect(names).not.toContain("t3code:cloud-auth");
     expect(names).not.toContain("t3code:connection-runtime");
+  });
+
+  it("a value deleted after the carry-back stays deleted on the next start", async () => {
+    await using _databases = await freshDatabases();
+    const db = await openDatabase("orbicient:device-key", 1, (created) =>
+      created.createObjectStore("keys"),
+    );
+    await write(db, "keys", { thumbprint: "thumb" }, "dpop-proof-key");
+    db.close();
+    await carryBackOrbicientStorage({ indexedDB, localStorage });
+    expect(await databaseNames()).toContain("t3code:cloud-auth");
+
+    await settle(indexedDB.deleteDatabase("t3code:cloud-auth"));
+    await carryBackOrbicientStorage({ indexedDB, localStorage });
+
+    const names = await databaseNames();
+    expect(names).not.toContain("t3code:cloud-auth");
+    expect(names).toContain("orbicient:device-key");
   });
 });

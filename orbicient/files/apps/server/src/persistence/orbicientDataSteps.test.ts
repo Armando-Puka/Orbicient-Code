@@ -66,6 +66,50 @@ const seedOwnerDatabase = Effect.gen(function* () {
   yield* insertSession("session-late", "T3 Code Mobile");
 });
 
+const OPENCODE_THREAD_PAYLOAD = JSON.stringify({
+  modelSelection: {
+    instanceId: "opencode",
+    model: "anthropic/claude-sonnet",
+    options: [{ id: "variant", value: "orbicient:default" }],
+  },
+});
+const MISSING_WORKSPACE_PAYLOAD = JSON.stringify({
+  lastErrorCode: "orbicient_workspace_missing",
+  lastError: { code: "orbicient_workspace_missing", message: "The folder is gone." },
+});
+// A message that quotes the old values as text; only stored values are rewritten.
+const QUOTING_MESSAGE_PAYLOAD = JSON.stringify({
+  text: 'Set {"value":"orbicient:default"} and {"code":"orbicient_workspace_missing"} back.',
+});
+
+const insertThreadPayload = (threadId: string, payload: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      INSERT INTO orchestration_v2_projection_threads
+        (thread_id, project_id, title, default_provider, runtime_mode, interaction_mode,
+         created_at, updated_at, payload_json)
+      VALUES (${threadId}, 'project', ${threadId}, 'opencode', 'full-access', 'default',
+              '2026-12-01', '2026-12-01', ${payload})
+    `;
+    yield* sql`
+      INSERT INTO orchestration_v2_events (event_id, thread_id, event_type, occurred_at, payload_json)
+      VALUES (${`event-${threadId}`}, ${threadId}, 'thread.meta-updated', '2026-12-01', ${payload})
+    `;
+  });
+
+const storedPayloads = (threadId: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const thread = yield* sql<{ readonly payload_json: string }>`
+      SELECT payload_json FROM orchestration_v2_projection_threads WHERE thread_id = ${threadId}
+    `;
+    const event = yield* sql<{ readonly payload_json: string }>`
+      SELECT payload_json FROM orchestration_v2_events WHERE event_id = ${`event-${threadId}`}
+    `;
+    return [thread[0]?.payload_json, event[0]?.payload_json];
+  });
+
 const history = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<{ readonly migration_id: number; readonly name: string }>`
@@ -117,6 +161,34 @@ describe("Orbicient data steps", () => {
       yield* reconcileOrbicientMigrations(sql);
       yield* runMigrations();
       assert.deepStrictEqual((yield* labels)[0], ["session-after", "T3 Code Web"]);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("an OpenCode thread's default variant is read under T3's id", () =>
+    Effect.gen(function* () {
+      yield* seedOwnerDatabase;
+      yield* insertThreadPayload("thread-opencode", OPENCODE_THREAD_PAYLOAD);
+      yield* insertThreadPayload("thread-quoting", QUOTING_MESSAGE_PAYLOAD);
+      yield* runMigrations();
+      const expected = OPENCODE_THREAD_PAYLOAD.replace('"orbicient:default"', '"t3:default"');
+      assert.deepStrictEqual(yield* storedPayloads("thread-opencode"), [expected, expected]);
+      assert.deepStrictEqual(yield* storedPayloads("thread-quoting"), [
+        QUOTING_MESSAGE_PAYLOAD,
+        QUOTING_MESSAGE_PAYLOAD,
+      ]);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("a stored workspace-missing error is read under T3's code", () =>
+    Effect.gen(function* () {
+      yield* seedOwnerDatabase;
+      yield* insertThreadPayload("thread-missing", MISSING_WORKSPACE_PAYLOAD);
+      yield* runMigrations();
+      const expected = MISSING_WORKSPACE_PAYLOAD.replaceAll(
+        '"orbicient_workspace_missing"',
+        '"t3_workspace_missing"',
+      );
+      assert.deepStrictEqual(yield* storedPayloads("thread-missing"), [expected, expected]);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 

@@ -1,6 +1,12 @@
+import { DEFAULT_VARIANT_CHOICE_ID } from "@t3tools/shared/model";
+import { T3_CHAT_THEME } from "@t3tools/shared/themePalettes";
+
 // The first Orbicient fork renamed T3's browser storage (t3code:, t3code., t3:, t3.) to
 // orbicient: and orbicient. names. This build reads T3's names again, so each such value is
-// copied back on every start, only where T3's name is still empty. The Orbicient copy stays.
+// copied back once, only where T3's name is still empty. The Orbicient copy stays.
+
+// Outside the orbicient: and orbicient. names, so the marker itself is never copied.
+export const ORBICIENT_CARRY_BACK_MARKER = "orbicient-storage-carried-back";
 
 /** The first fork's names whose T3 name is `t3:` or `t3.`; every other one came from `t3code`. */
 const STORAGE_PREFIX_RULES: ReadonlyArray<readonly [from: string, to: string]> = [
@@ -26,6 +32,35 @@ export const t3StorageName = (key: string): string | undefined => {
   if (UNCOPIED_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix))) return undefined;
   const rule = STORAGE_PREFIX_RULES.find(([from]) => key.startsWith(from));
   return rule ? rule[1] + key.slice(rule[0].length) : undefined;
+};
+
+const ORBICIENT_THEME_ID = "orbicient";
+const THEME_KEY = "t3code:theme";
+const THEME_HALVES_KEY = "t3code:theme-halves:v1";
+// A whole JSON member: inside a JSON string every quote is escaped, so quoted text never matches.
+const ORBICIENT_VARIANT_MEMBER = '"value":"orbicient:default"';
+const T3_VARIANT_MEMBER = `"value":${JSON.stringify(DEFAULT_VARIANT_CHOICE_ID)}`;
+
+const carriedThemeId = (themeId: unknown) =>
+  themeId === ORBICIENT_THEME_ID ? T3_CHAT_THEME.id : themeId;
+
+/** A stored value with the first fork's theme id and default variant under T3's names. */
+const carriedValue = (target: string, value: string): string => {
+  if (target === THEME_KEY) return String(carriedThemeId(value));
+  if (target === THEME_HALVES_KEY) {
+    try {
+      const halves: unknown = JSON.parse(value);
+      if (typeof halves !== "object" || halves === null) return value;
+      return JSON.stringify(
+        Object.fromEntries(
+          Object.entries(halves).map(([mode, themeId]) => [mode, carriedThemeId(themeId)]),
+        ),
+      );
+    } catch {
+      return value;
+    }
+  }
+  return value.replaceAll(ORBICIENT_VARIANT_MEMBER, T3_VARIANT_MEMBER);
 };
 
 export interface OrbicientDatabaseCopy {
@@ -60,7 +95,9 @@ const copyStorage = (storage: Storage) => {
     if (target === undefined) continue;
     try {
       const value = storage.getItem(key);
-      if (value !== null && storage.getItem(target) === null) storage.setItem(target, value);
+      if (value !== null && storage.getItem(target) === null) {
+        storage.setItem(target, carriedValue(target, value));
+      }
     } catch {
       // Near the quota this value stays under its Orbicient name only; the others still copy.
     }
@@ -151,7 +188,19 @@ const copyDatabases = async (factory: IDBFactory) => {
   }
 };
 
-/** Copies the first fork's browser storage to T3's names. Run before anything reads storage. */
+const isCarriedBack = (scope: { readonly localStorage?: Storage }) => {
+  try {
+    return scope.localStorage?.getItem(ORBICIENT_CARRY_BACK_MARKER) != null;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Copies the first fork's browser storage to T3's names, once: after the first pass a marker
+ * stops later starts from bringing back values the user has since deleted. Run before anything
+ * reads storage.
+ */
 export const carryBackOrbicientStorage = async (
   scope: {
     readonly localStorage?: Storage;
@@ -159,6 +208,7 @@ export const carryBackOrbicientStorage = async (
     readonly indexedDB?: IDBFactory;
   } = globalThis,
 ): Promise<void> => {
+  if (isCarriedBack(scope)) return;
   for (const name of ["localStorage", "sessionStorage"] as const) {
     try {
       const storage = scope[name];
@@ -171,5 +221,10 @@ export const carryBackOrbicientStorage = async (
     if (scope.indexedDB) await copyDatabases(scope.indexedDB);
   } catch {
     // An unreadable database list leaves every database where it is.
+  }
+  try {
+    scope.localStorage?.setItem(ORBICIENT_CARRY_BACK_MARKER, "done");
+  } catch {
+    // Without the marker the next start copies again, still only into empty names.
   }
 };

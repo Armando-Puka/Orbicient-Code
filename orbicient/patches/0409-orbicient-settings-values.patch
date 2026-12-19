@@ -1,0 +1,23 @@
+diff --git a/apps/server/src/serverSettings.ts b/apps/server/src/serverSettings.ts
+index e7298e2f94..19ca1d79c4 100644
+--- a/apps/server/src/serverSettings.ts
++++ b/apps/server/src/serverSettings.ts
+@@ -52,6 +52,7 @@ import { redactConfiguredUrl } from "@t3tools/shared/httpObservability";
+ import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
+ import { isAgentMcpServerOff } from "@t3tools/shared/agentTools";
+ import * as ServerConfig from "./config.ts";
++import { carryBackOrbicientSettings } from "./persistence/orbicientDataSteps.ts";
+ import { type DeepPartial, deepMerge } from "@t3tools/shared/Struct";
+ import { fromJsonStringPretty, fromLenientJson } from "@t3tools/shared/schemaJson";
+ import {
+@@ -630,7 +631,9 @@ function decodeSettingsFile(
+   const decoded = Exit.isFailure(parsed)
+     ? parsed
+     : decodePersistedServerSettingsExit(
+-        managed.withDefaults(readInstanceBinaryPaths(readMcpServerSnippets(parsed.value))),
++        managed.withDefaults(
++          readInstanceBinaryPaths(readMcpServerSnippets(carryBackOrbicientSettings(parsed.value))),
++        ),
+       );
+   const legacy = decodeLegacyProviderSettingsJsonExit(raw);
+   const failure = Exit.isFailure(decoded)

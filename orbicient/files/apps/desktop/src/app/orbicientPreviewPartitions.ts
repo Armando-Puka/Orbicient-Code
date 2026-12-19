@@ -8,6 +8,8 @@ const ORBICIENT_PARTITION_PREFIX = "orbicient-preview-";
 const T3_PARTITION_PREFIX = "t3code-preview-";
 const ORBICIENT_APPROVALS_FILE = "orbicient-certificate-approvals.json";
 const T3_APPROVALS_FILE = "t3code-certificate-approvals.json";
+// Written after the first full copy, so a partition the user clears later is not copied again.
+const CARRIED_BACK_MARKER = "orbicient-preview-partitions-carried-back";
 // Chromium refills these, and they hold most of a partition's size.
 const SKIPPED_CACHES = new Set([
   "Cache",
@@ -18,15 +20,16 @@ const SKIPPED_CACHES = new Set([
 ]);
 
 /**
- * Copies each first-fork preview partition to T3's name when that name is free; the original
- * stays. Runs before any preview session opens. A partial copy is redone on the next start.
+ * Copies each first-fork preview partition to T3's name when that name is free, once per profile;
+ * the original stays. Runs before any preview session opens. A failed copy is redone next start.
  */
 export const copyBackPreviewPartitions = Effect.fn("desktop.userData.copyBackPreviewPartitions")(
   function* (userDataPath: string) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const marker = path.join(userDataPath, CARRIED_BACK_MARKER);
     const partitions = path.join(userDataPath, "Partitions");
-    if (!(yield* fs.exists(partitions))) return;
+    if ((yield* fs.exists(marker)) || !(yield* fs.exists(partitions))) return;
     for (const name of yield* fs.readDirectory(partitions)) {
       if (!name.startsWith(ORBICIENT_PARTITION_PREFIX)) continue;
       const source = path.join(partitions, name);
@@ -48,6 +51,7 @@ export const copyBackPreviewPartitions = Effect.fn("desktop.userData.copyBackPre
       }
       yield* fs.rename(staging, target);
     }
+    yield* fs.writeFileString(marker, "");
   },
   (effect, userDataPath) =>
     effect.pipe(
