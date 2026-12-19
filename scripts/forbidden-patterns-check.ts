@@ -509,6 +509,38 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "test fixture: a tiny upstream tree whose T3 Code text the branding step swaps",
   },
   {
+    path: "scripts/orbicient/sync.ts",
+    category: "other-app-folders",
+    pattern: /^\s*"Read\(~\/\.(?:t3|claude|codex)\/\*\*\)",$/,
+    reason: "deny rules that keep the sync's repair agent out of these folders",
+  },
+  {
+    path: "scripts/orbicient/repair-prompt.md",
+    category: "other-app-folders",
+    pattern: /`~\/\.t3`/,
+    reason: "the repair agent's fixed prompt tells it never to read or touch T3 Code's folder",
+  },
+  {
+    path: "scripts/orbicient/repair-prompt.md",
+    category: "t3-fetch",
+    pattern: /^- T3 upstream: remote `upstream` = /,
+    reason:
+      "the repair agent's prompt quotes the plan's Global Constraints, which name T3's remote",
+  },
+  {
+    path: "scripts/orbicient/repair-prompt.md",
+    category: "connect",
+    pattern: /^ {2}- no T3 Connect, relay, Clerk, guest links or push through T3;$/,
+    reason: "the repair agent's prompt quotes the constraint that keeps T3 Connect out",
+  },
+  {
+    path: "scripts/orbicient/repair-prompt.md",
+    category: "t3-name",
+    pattern: /T3|t3/,
+    reason:
+      "the repair agent's prompt explains the layer over T3 Code and quotes the plan's Global Constraints; agents read it, users never see it",
+  },
+  {
     path: "scripts/upstream-sync.ts",
     category: "t3-name",
     pattern:

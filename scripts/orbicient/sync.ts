@@ -14,10 +14,11 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { brandText, loadBrandRules, regenerateCatalogs } from "./brand.ts";
+import { brandText, loadBrandRules, matchesAny, regenerateCatalogs } from "./brand.ts";
 import {
   type CatalogGenerator,
   buildCandidate,
+  changedPaths,
   extractLayer,
   layeredBase,
   repoRoot,
@@ -25,14 +26,23 @@ import {
   syncTrailer,
   withWorktree,
 } from "./candidate.ts";
-import { LayerError, type PatchResult, gitOk, readPatchSeries } from "./layer.ts";
+import {
+  LayerError,
+  type PatchResult,
+  git,
+  gitOk,
+  readLayerManifest,
+  readPatchSeries,
+} from "./layer.ts";
+import { refreshLayer } from "./refreshLayer.ts";
 
 export type Hold =
   | "privacy-repair"
   | "new-address"
   | "new-library"
   | "tests-beyond-baseline"
-  | "patch-unrepaired";
+  | "patch-unrepaired"
+  | "checks-unrepaired";
 
 export type SyncResult = {
   /** `skipped`: another sync was running, so this one did nothing. */
@@ -41,6 +51,8 @@ export type SyncResult = {
   orbicientCommit?: string;
   label?: "quick-checked" | "fully tested";
   holds: Hold[];
+  /** The local branch holding an agent repair the sync kept back for the owner. */
+  heldRepair?: string;
   reportPath: string;
 };
 
@@ -76,6 +88,8 @@ export type SyncOptions = {
   reportDir?: string;
   /** Where T3 baselines are cached; defaults to .orbicient-dev/sync in `repo`. */
   stateDir?: string;
+  /** The design the repair agent reads; defaults to the journal's THIN-LAYER-DESIGN.md. */
+  designFile?: string;
   exec?: Exec;
   generateCatalogs?: CatalogGenerator;
   /** Time limits per step, over {@link DEFAULT_TIMEOUTS}. */
@@ -93,6 +107,7 @@ export type Step =
   | "i18n"
   | "icons"
   | "full suite"
+  | "repair"
   | "push";
 export type Timeouts = Record<Step, Duration.Input>;
 
@@ -107,6 +122,7 @@ export const DEFAULT_TIMEOUTS: Timeouts = {
   i18n: "10 minutes",
   icons: "10 minutes",
   "full suite": "3 hours",
+  repair: "45 minutes",
   push: "5 minutes",
 };
 
@@ -570,6 +586,382 @@ export const pushSync = Effect.fn("sync.push")(function* (
 
 const tail = (output: string, lines = 40) => output.trimEnd().split("\n").slice(-lines).join("\n");
 
+export const REPAIR_MODEL = "claude-opus-5-5";
+export const REPAIR_EFFORT = "medium";
+
+// File tools only: the agent runs no commands, so it cannot push, install or run code it wrote.
+// The sync's own rebuild and checks decide whether a repair works.
+const REPAIR_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep"];
+
+const REPAIR_DENIED = [
+  "WebFetch",
+  "WebSearch",
+  "Read(~/.orbicient/**)",
+  "Read(~/.t3/**)",
+  "Read(~/.claude/**)",
+  "Read(~/.codex/**)",
+];
+
+/** Keeps the Claude Code CLI from sending its own usage and error reports. */
+const AGENT_ENV = { CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" };
+
+/**
+ * The headless Claude Code run for a repair, started in the repair checkout. Only the file tools
+ * are offered and anything else is refused without asking; `--restricted` ignores settings files
+ * (T3's tree could carry some) and keeps the file tools in the checkout and `readDirs`, and
+ * `--strict-mcp-config` with no config starts no MCP server.
+ */
+export const repairAgentCommand = (prompt: string, readDirs: ReadonlyArray<string>) => [
+  "claude",
+  "-p",
+  prompt,
+  "--model",
+  REPAIR_MODEL,
+  "--effort",
+  REPAIR_EFFORT,
+  "--restricted",
+  "--tools",
+  REPAIR_TOOLS.join(","),
+  "--permission-mode",
+  "dontAsk",
+  "--permission-prompts",
+  "none",
+  "--allowedTools",
+  REPAIR_TOOLS.join(","),
+  "--disallowedTools",
+  REPAIR_DENIED.join(","),
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--no-session-persistence",
+  ...readDirs.flatMap((dir) => ["--add-dir", dir]),
+];
+
+const CONFLICT_MARKER = /^\+(?:<{7}|>{7})(?: |$)/m;
+
+const head = (text: string, lines = 400) => {
+  const all = text.trimEnd().split("\n");
+  return all.length <= lines
+    ? all.join("\n")
+    : [...all.slice(0, lines), `… ${all.length - lines} more lines`].join("\n");
+};
+const fence = (text: string) => "~~~~~\n" + text.trimEnd() + "\n~~~~~";
+
+/** Files a patch writes or reads, from its `--- a/` and `+++ b/` lines. */
+const patchPaths = (text: string) =>
+  [...new Set([...text.matchAll(/^(?:\+\+\+ b|--- a)\/(.+)$/gm)].map((match) => match[1]!))].sort();
+
+/** The fixed prompt in repair-prompt.md, filled in. */
+export const repairPrompt = Effect.fn("sync.repairPrompt")(function* (parts: {
+  failure: string;
+  t3Change: string;
+  design: string;
+  privacyPatches: string;
+}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const template = yield* fs.readFileString(
+    yield* path.fromFileUrl(new URL("./repair-prompt.md", import.meta.url)),
+  );
+  return template.replace(
+    /\{\{(failure|t3Change|design|privacyPatches)\}\}/g,
+    (_, key: keyof typeof parts) => parts[key],
+  );
+});
+
+type Design = { dirs: string[]; text: string };
+
+/** Copies the design next to the run's scratch files, the one place outside its checkout the agent may read. */
+const stageDesign = Effect.fn("sync.stageDesign")(function* (designFile: string, scratch: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  if (!(yield* fs.exists(designFile))) {
+    const missing: Design = {
+      dirs: [],
+      text: "The design is not on this machine; the constraints below are what binds you.",
+    };
+    return missing;
+  }
+  const dir = path.join(scratch, "design");
+  const file = path.join(dir, path.basename(designFile));
+  yield* fs.makeDirectory(dir, { recursive: true });
+  yield* fs.copyFile(designFile, file);
+  const design: Design = {
+    dirs: [dir],
+    text: `The design is at ${file}. Read its sections on the layer and on the sync before you start.`,
+  };
+  return design;
+});
+
+type Repaired = { agent?: CommandResult; layerDir?: string; failure?: string };
+
+type RepairContext = {
+  repo: string;
+  sources: SyncSources;
+  layerDir: string;
+  scratch: string;
+  exec: Exec;
+  timeout: Duration.Input;
+  design: Design;
+  privacyPatches: ReadonlyArray<string>;
+};
+
+const runAgent = (context: RepairContext, tree: string, prompt: string) =>
+  context.exec(tree, repairAgentCommand(prompt, context.design.dirs), {
+    env: AGENT_ENV,
+    timeout: context.timeout,
+  });
+
+/**
+ * Has the agent repair a patch that no longer applies, in a checkout of T3's commit with the series
+ * applied up to it and the patch applied as far as it goes. Its edits become layer data: edits to
+ * own files are copied back, every other edit is the regenerated patch.
+ */
+export const repairPatch = Effect.fn("sync.repairPatch")(function* (
+  context: RepairContext,
+  failed: PatchResult,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const { repo, sources, layerDir, scratch } = context;
+  const { seriesFile, names } = yield* readPatchSeries(layerDir);
+  const seriesPath = path.relative(layerDir, seriesFile);
+  const patchPath = path.join(path.dirname(seriesPath), failed.name);
+  const patchText = yield* fs.readFileString(path.join(layerDir, patchPath));
+  const range = sources.previousT3
+    ? [`${sources.previousT3}..${sources.t3Commit}`]
+    : ["-n", "5", sources.t3Commit];
+  const t3Change = yield* gitOk(repo, [
+    "log",
+    "--no-merges",
+    "-p",
+    "--format=commit %h %s",
+    ...range,
+    "--",
+    ...patchPaths(patchText).map((file) => ":(literal)" + file),
+  ]);
+  const prompt = yield* repairPrompt({
+    failure: `Patch \`${failed.name}\` no longer applies to T3's new code (${failed.result}). The patch:\n\n${fence(head(patchText))}`,
+    t3Change: t3Change.trim()
+      ? `What T3 changed in the patch's files since the previous sync:\n\n${fence(head(t3Change))}`
+      : "No T3 commit since the previous sync touched the patch's files; the patches before it moved them.",
+    design: context.design.text,
+    privacyPatches: context.privacyPatches.map((name) => "`" + name + "`").join(", "),
+  });
+
+  const upTo = path.join(scratch, "up-to-failing");
+  yield* fs.copy(layerDir, upTo);
+  yield* fs.writeFileString(
+    path.join(upTo, seriesPath),
+    names
+      .slice(0, names.indexOf(failed.name))
+      .map((name) => name + "\n")
+      .join(""),
+  );
+  const { ownFilesDir } = yield* readLayerManifest(layerDir);
+  return yield* withWorktree(repo, sources.t3Commit, (tree) =>
+    Effect.gen(function* () {
+      const build = yield* buildCandidate(tree, upTo, { regenerateCatalogs: false });
+      const before = yield* snapshotTree(tree);
+      yield* git(tree, ["apply", "--3way", "--whitespace=nowarn", path.join(layerDir, patchPath)]);
+      const agent = yield* runAgent(context, tree, prompt);
+      if (!agent.ok) {
+        const unfinished: Repaired = { agent, failure: "the agent did not finish" };
+        return unfinished;
+      }
+      const after = yield* snapshotTree(tree);
+      const own = new Set(build.copied);
+      const repaired = path.join(scratch, "repaired");
+      yield* fs.copy(layerDir, repaired);
+      const patched: string[] = [];
+      for (const { status, file } of yield* changedPaths(tree, before, after)) {
+        if (!own.has(file)) {
+          patched.push(file);
+          continue;
+        }
+        const target = path.join(repaired, ownFilesDir, file);
+        if (status === "deleted") yield* fs.remove(target);
+        else yield* fs.copyFile(path.join(tree, file), target);
+      }
+      const text =
+        patched.length === 0
+          ? ""
+          : yield* gitOk(tree, [
+              "diff-tree",
+              "-r",
+              "-p",
+              "--binary",
+              "--full-index",
+              "--no-renames",
+              before,
+              after,
+              "--",
+              ...patched.map((file) => ":(literal)" + file),
+            ]);
+      if (text === "") {
+        const empty: Repaired = { agent, failure: `the agent's edits left ${failed.name} empty` };
+        return empty;
+      }
+      if (CONFLICT_MARKER.test(text)) {
+        const unresolved: Repaired = {
+          agent,
+          failure: `the agent left conflict markers in ${failed.name}`,
+        };
+        return unresolved;
+      }
+      yield* fs.writeFileString(path.join(repaired, patchPath), text);
+      const done: Repaired = { agent, layerDir: repaired };
+      return done;
+    }),
+  );
+});
+
+/**
+ * Has the agent repair failed checks in a checkout of the candidate commit, then writes its edits
+ * back into that checkout's layer with the refresh logic; edits no layer step owns become a new
+ * patch at the end of the series.
+ */
+export const repairChecks = Effect.fn("sync.repairChecks")(function* (
+  context: RepairContext,
+  options: {
+    commit: string;
+    failed: ReadonlyArray<CheckResult>;
+    incoming: ReadonlyArray<string>;
+    newPatch: string;
+    generateCatalogs?: CatalogGenerator;
+  },
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const prompt = yield* repairPrompt({
+    failure: options.failed
+      .map(
+        (check) =>
+          `Check \`${check.name}\` failed. Its output (last lines):\n\n${fence(tail(check.output, 150))}`,
+      )
+      .join("\n\n"),
+    t3Change:
+      options.incoming.length === 0
+        ? "Nothing new came from T3; the layer changed since the previous sync."
+        : `T3 commits since the previous sync (read them with \`git show <id>\`):\n\n${options.incoming
+            .slice(0, MAX_INCOMING)
+            .map((commit) => "- " + commit)
+            .join("\n")}`,
+    design: context.design.text,
+    privacyPatches: context.privacyPatches.map((name) => "`" + name + "`").join(", "),
+  });
+  return yield* withWorktree(context.repo, options.commit, (tree) =>
+    Effect.gen(function* () {
+      const agent = yield* runAgent(context, tree, prompt);
+      if (!agent.ok) {
+        const unfinished: Repaired = { agent, failure: "the agent did not finish" };
+        return unfinished;
+      }
+      return yield* refreshLayer({
+        repo: tree,
+        newPatch: options.newPatch,
+        ...(options.generateCatalogs ? { generateCatalogs: options.generateCatalogs } : {}),
+      }).pipe(
+        Effect.andThen(() => {
+          const repaired = path.join(context.scratch, "repaired");
+          return fs
+            .copy(path.join(tree, "orbicient"), path.join(repaired, "orbicient"))
+            .pipe(Effect.as<Repaired>({ agent, layerDir: repaired }));
+        }),
+        Effect.catch((error) =>
+          Effect.succeed<Repaired>({
+            agent,
+            failure: `the agent's edits could not be written back into the layer: ${error.message}`,
+          }),
+        ),
+      );
+    }),
+  );
+});
+
+const readLayerFiles = Effect.fn("sync.readLayerFiles")(function* (layerDir: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = path.join(layerDir, "orbicient");
+  const files = new Map<string, string>();
+  for (const entry of yield* fs.readDirectory(root, { recursive: true })) {
+    const file = path.join(root, entry);
+    if ((yield* fs.stat(file)).type !== "File") continue;
+    files.set("orbicient/" + entry.split(path.sep).join("/"), yield* fs.readFileString(file));
+  }
+  return files;
+});
+
+/** Own files holding the layer tooling, the guard and its lists. */
+const TOOLING_DIR = "orbicient/files/scripts/";
+
+/**
+ * What a repair changed in the layer. It may change only patches outside `privacyPatches`, in
+ * place, and own files outside the layer tooling; everything else it touched is listed in
+ * `privacy` and waits for the owner. `dropped` lists patches it took out of the series or emptied.
+ */
+export const compareLayers = Effect.fn("sync.compareLayers")(function* (
+  before: string,
+  after: string,
+) {
+  const old = yield* readLayerFiles(before);
+  const next = yield* readLayerFiles(after);
+  const changed = [...new Set([...old.keys(), ...next.keys()])]
+    .filter((file) => old.get(file) !== next.get(file))
+    .sort();
+  const { removePaths, privacyPatches, ownFilesDir, patchSeries } =
+    yield* readLayerManifest(before);
+  const patchDir = patchSeries.slice(0, patchSeries.lastIndexOf("/") + 1);
+  const ownDir = ownFilesDir + "/";
+  const oldSeries = (yield* readPatchSeries(before)).names;
+  const newSeries = yield* readPatchSeries(after).pipe(
+    Effect.map(({ names }) => names),
+    Effect.orElseSucceed((): ReadonlyArray<string> => []),
+  );
+  const dropped = oldSeries.filter(
+    (name) => !newSeries.includes(name) || !next.get(patchDir + name)?.trim(),
+  );
+  const privacy: string[] = [];
+  const kept = oldSeries.filter((name) => newSeries.includes(name));
+  if (kept.length !== newSeries.length || kept.some((name, index) => name !== newSeries[index]))
+    privacy.push(`the patch series changed: ${newSeries.join(", ")}`);
+  for (const file of changed) {
+    if (file === patchSeries) continue;
+    if (file.startsWith(patchDir) && file.endsWith(".patch")) {
+      const name = file.slice(patchDir.length);
+      if (dropped.includes(name)) continue;
+      if (matchesAny(name, privacyPatches)) privacy.push(`${name} is a privacy patch and changed`);
+      for (const written of patchPaths(next.get(file) ?? "")) {
+        if (matchesAny(written, removePaths))
+          privacy.push(`${name} writes the removed path ${written}`);
+        if (written.startsWith("orbicient/") || (ownDir + written).startsWith(TOOLING_DIR))
+          privacy.push(`${name} writes the layer's own ${written}`);
+      }
+    } else if (file.startsWith(TOOLING_DIR)) {
+      privacy.push(`${file} is layer tooling and changed`);
+    } else if (file.startsWith(ownDir)) {
+      const own = file.slice(ownDir.length);
+      if (matchesAny(own, removePaths)) privacy.push(`own file ${own} is a removed path`);
+    } else {
+      privacy.push(`${file} changed, and only the owner changes it`);
+    }
+  }
+  return { changed, privacy, dropped };
+});
+
+export type RepairReport = {
+  /** What broke: the patch that no longer applied, or the checks that failed. */
+  trigger: string;
+  /** The checks of the candidate before the repair, when it got that far. */
+  before: ReadonlyArray<CheckResult>;
+  agent?: CommandResult;
+  /** Why the repair produced nothing to rebuild. */
+  failure?: string;
+  changed: ReadonlyArray<string>;
+  privacy: ReadonlyArray<string>;
+  /** The local branch holding the rebuilt candidate the sync kept back. */
+  heldBranch?: string;
+};
+
 export type SyncReport = {
   mode: "quick" | "full";
   time: string;
@@ -581,6 +973,7 @@ export type SyncReport = {
   candidate?: CandidateCommit;
   checks: ReadonlyArray<CheckResult>;
   holds: ReadonlyArray<HoldReason>;
+  repair?: RepairReport;
   error?: string;
 };
 
@@ -608,6 +1001,31 @@ export const renderReport = (report: SyncReport) => {
   if (report.holds.length > 0) {
     lines.push("", "### Holds", "");
     for (const hold of report.holds) lines.push(`- ${hold.hold}: ${hold.reason}`);
+  }
+  const { repair } = report;
+  if (repair) {
+    lines.push("", "### Repair", "", `- Trigger: ${repair.trigger}`);
+    if (repair.before.length > 0)
+      lines.push(
+        `- Checks before the repair: ${repair.before.map((check) => `${check.name} ${check.ok ? "pass" : "FAIL"}`).join(", ")}`,
+      );
+    lines.push(
+      `- Agent: ${repair.agent ? (repair.agent.ok ? "finished" : "did not finish") : "not started"}`,
+    );
+    if (repair.failure) lines.push(`- Repair failed: ${repair.failure}`);
+    if (repair.changed.length > 0) {
+      lines.push(`- Layer changes (${repair.changed.length} files):`);
+      for (const file of repair.changed) lines.push(`  - ${file}`);
+      lines.push(
+        `- Privacy layer: ${repair.privacy.length === 0 ? "untouched" : repair.privacy.join("; ")}`,
+      );
+    }
+    if (repair.heldBranch)
+      lines.push(
+        `- Held repair: local branch \`${repair.heldBranch}\`. Read it with \`git log -p ${repair.heldBranch}\`; ship it with \`git push origin ${repair.heldBranch}:main\`.`,
+      );
+    if (repair.agent?.output.trim())
+      lines.push("", "agent output (last lines):", "", "```", tail(repair.agent.output), "```");
   }
   if (sources) {
     lines.push("", `### From T3 (${report.incoming.length} commits)`, "");
@@ -742,6 +1160,12 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
       "dev-journal/orbicient-code/active/t3-strip-out/sync-reports",
     );
   const stateDir = options.stateDir ?? path.join(repo, ".orbicient-dev/sync");
+  const designFile =
+    options.designFile ??
+    path.join(
+      yield* Config.String("HOME"),
+      "dev-journal/orbicient-code/active/t3-strip-out/THIN-LAYER-DESIGN.md",
+    );
   const timeouts: Timeouts = { ...DEFAULT_TIMEOUTS, ...options.timeouts };
   const time = DateTime.formatIso(yield* DateTime.now);
 
@@ -769,48 +1193,159 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
       report.incoming = yield* incomingCommits(repo, sources);
       const scratch = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-sync-" });
       const layerDir = yield* extractLayer(repo, sources.previous, scratch);
-      const candidate = yield* buildCandidateCommit(
-        repo,
-        sources,
-        layerDir,
-        options.generateCatalogs,
-      ).pipe(withTimeout("build", timeouts.build));
-      report.candidate = candidate;
-      if (candidate.failedPatch || !candidate.commit) {
-        const patch = candidate.failedPatch;
+
+      type Attempt = {
+        candidate: CandidateCommit;
+        checks: ReadonlyArray<CheckResult>;
+        holds: ReadonlyArray<HoldReason>;
+      };
+      /** Builds the candidate from `layer` and checks it on its own checkout. */
+      const attempt = Effect.fn("sync.attempt")(function* (layer: string) {
+        const candidate = yield* buildCandidateCommit(
+          repo,
+          sources,
+          layer,
+          options.generateCatalogs,
+        ).pipe(withTimeout("build", timeouts.build));
+        if (candidate.failedPatch || !candidate.commit) {
+          const patch = candidate.failedPatch;
+          const unbuilt: Attempt = {
+            candidate,
+            checks: [],
+            holds: [
+              {
+                hold: "patch-unrepaired",
+                reason: patch ? `${patch.name} ${patch.result}` : "the candidate was not built",
+              },
+            ],
+          };
+          return unbuilt;
+        }
+        const checked = yield* withWorktree(
+          repo,
+          candidate.commit,
+          (tree) =>
+            Effect.gen(function* () {
+              const quick = yield* runQuickChecks(tree, layer, sources.previous, exec, timeouts);
+              if (options.mode !== "full" || statusOf(quick.holds, quick.checks) !== "shipped")
+                return quick;
+              const t3Failures = yield* t3Baseline(
+                repo,
+                sources.t3Commit,
+                stateDir,
+                exec,
+                timeouts,
+              );
+              const baseline = [
+                ...(yield* brandBaseline(layer, t3Failures)),
+                ...(yield* machineBaseline(layer)),
+              ];
+              const full = yield* runFullTests(tree, baseline, exec, timeouts["full suite"]);
+              return { checks: [...quick.checks, full.check], holds: full.holds };
+            }),
+          { linkDependencies: false },
+        );
+        const result: Attempt = { candidate, ...checked };
+        return result;
+      });
+
+      const first = yield* attempt(layerDir);
+      let outcome = first;
+      report.candidate = first.candidate;
+      report.checks = first.checks;
+      report.holds = first.holds;
+      const failedChecks = first.checks.filter((check) => !check.ok);
+      const failedPatch = first.candidate.failedPatch;
+      // One repair per run, and only for what an agent may fix: holds always wait for the owner.
+      if (failedPatch || (first.holds.length === 0 && failedChecks.length > 0)) {
+        const unrepaired: Hold = failedPatch ? "patch-unrepaired" : "checks-unrepaired";
+        const stamp = time.slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
+        const context: RepairContext = {
+          repo,
+          sources,
+          layerDir,
+          scratch,
+          exec,
+          timeout: timeouts.repair,
+          design: yield* stageDesign(designFile, scratch),
+          privacyPatches: (yield* readLayerManifest(layerDir)).privacyPatches,
+        };
+        const repaired = failedPatch
+          ? yield* repairPatch(context, failedPatch)
+          : yield* repairChecks(context, {
+              commit: first.candidate.commit!,
+              failed: failedChecks,
+              incoming: report.incoming,
+              newPatch: `0900-sync-repair-${stamp}.patch`,
+              ...(options.generateCatalogs ? { generateCatalogs: options.generateCatalogs } : {}),
+            });
+        const repair: RepairReport = {
+          trigger: failedPatch
+            ? `patch ${failedPatch.name} ${failedPatch.result}`
+            : `checks failed: ${failedChecks.map((check) => check.name).join(", ")}`,
+          before: first.checks,
+          ...(repaired.agent ? { agent: repaired.agent } : {}),
+          changed: [],
+          privacy: [],
+        };
+        report.repair = repair;
+        const compared = repaired.layerDir
+          ? yield* compareLayers(layerDir, repaired.layerDir)
+          : undefined;
+        const failure =
+          repaired.failure ??
+          (compared?.changed.length === 0
+            ? "the agent's edits changed nothing in the layer"
+            : compared && compared.dropped.length > 0
+              ? `the agent's edits dropped ${compared.dropped.join(", ")} from the layer`
+              : "");
+        if (!repaired.layerDir || !compared || failure) {
+          repair.failure = failure;
+          report.holds = [{ hold: unrepaired, reason: `${repair.trigger}: ${failure}` }];
+          return;
+        }
+        repair.changed = compared.changed;
+        repair.privacy = compared.privacy;
+        outcome = yield* attempt(repaired.layerDir);
+        report.candidate = outcome.candidate;
+        report.checks = outcome.checks;
+        const stillFailing = outcome.checks.filter((check) => !check.ok);
         report.holds = [
-          {
-            hold: "patch-unrepaired",
-            reason: patch ? `${patch.name} ${patch.result}` : "the candidate was not built",
-          },
+          ...outcome.holds,
+          ...(outcome.holds.length === 0 && stillFailing.length > 0
+            ? [
+                {
+                  hold: "checks-unrepaired" as const,
+                  reason: `still failing after the repair: ${stillFailing.map((check) => check.name).join(", ")}`,
+                },
+              ]
+            : []),
+          ...compared.privacy.map((reason) => ({ hold: "privacy-repair" as const, reason })),
         ];
-        return;
+        const held = outcome.candidate.commit;
+        if (report.holds.length > 0 && held && !outcome.candidate.unchanged) {
+          // The commit in the name keeps two held repairs from the same second apart; a branch the
+          // owner has since moved is left alone.
+          for (const branch of [12, 40].map(
+            (length) => `orbicient/held-repair-${stamp}-${held.slice(0, length)}`,
+          )) {
+            const existing = yield* git(repo, [
+              "rev-parse",
+              "--verify",
+              "-q",
+              `refs/heads/${branch}`,
+            ]);
+            if (existing.exit === 0 && existing.stdout.trim() !== held) continue;
+            if (existing.exit !== 0) yield* gitOk(repo, ["branch", branch, held]);
+            repair.heldBranch = branch;
+            report.result.heldRepair = branch;
+            break;
+          }
+        }
       }
-      const commit = candidate.commit;
-      yield* withWorktree(
-        repo,
-        commit,
-        (tree) =>
-          Effect.gen(function* () {
-            const quick = yield* runQuickChecks(tree, layerDir, sources.previous, exec, timeouts);
-            report.checks = quick.checks;
-            report.holds = quick.holds;
-            if (options.mode !== "full" || statusOf(quick.holds, quick.checks) !== "shipped")
-              return;
-            const t3Failures = yield* t3Baseline(repo, sources.t3Commit, stateDir, exec, timeouts);
-            const baseline = [
-              ...(yield* brandBaseline(layerDir, t3Failures)),
-              ...(yield* machineBaseline(layerDir)),
-            ];
-            const full = yield* runFullTests(tree, baseline, exec, timeouts["full suite"]);
-            report.checks = [...report.checks, full.check];
-            report.holds = full.holds;
-          }),
-        { linkDependencies: false },
-      );
-      const status = statusOf(report.holds, report.checks);
-      if (status !== "shipped") return;
-      if (!candidate.unchanged)
+      const commit = outcome.candidate.commit;
+      if (!commit || statusOf(report.holds, report.checks) !== "shipped") return;
+      if (!outcome.candidate.unchanged)
         yield* pushSync(repo, commit, remotes.originRemote, remotes.branch).pipe(
           withTimeout("push", timeouts.push),
         );
@@ -850,6 +1385,7 @@ const command = Command.make(
             `orbicient:sync ${result.status}${result.label ? ` (${result.label})` : ""}` +
               `${result.orbicientCommit ? `, commit: ${result.orbicientCommit}` : ""}` +
               `${result.holds.length > 0 ? `, holds: ${result.holds.join(", ")}` : ""}` +
+              `${result.heldRepair ? `\nheld repair: ${result.heldRepair}` : ""}` +
               `\nreport: ${result.reportPath}`,
           );
           if (result.status === "failed") process.exitCode = 1;

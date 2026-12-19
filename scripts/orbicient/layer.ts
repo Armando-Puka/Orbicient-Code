@@ -7,6 +7,8 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 export const LayerManifest = Schema.Struct({
   removePaths: Schema.Array(Schema.String),
+  /** The privacy layer's patches, by name or glob. A repair that changes one waits for the owner. */
+  privacyPatches: Schema.Array(Schema.String),
   ownFilesDir: Schema.Literal("orbicient/files"),
   patchSeries: Schema.Literal("orbicient/patches/series"),
 });

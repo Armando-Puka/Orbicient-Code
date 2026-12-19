@@ -24,6 +24,7 @@
     "apps/web/src/components/settings/ReadAloudSettingsSection.tsx",
     "apps/server/src/provider/Drivers/ClaudeSkills.test.ts"
   ],
+  "privacyPatches": ["01*", "0200-refuse-t3-data-folder.patch", "0201-no-t3-profile-reads.patch"],
   "ownFilesDir": "orbicient/files",
   "patchSeries": "orbicient/patches/series"
 }
