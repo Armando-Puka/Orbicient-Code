@@ -188,6 +188,7 @@ describe("buildCandidate", () => {
       const layer = yield* tree({
         "orbicient/layer.json": JSON.stringify({
           removePaths: [],
+          repairable: { patches: [], files: [] },
           ownFilesDir: "orbicient/files",
           patchSeries: "orbicient/patches/series",
         }),

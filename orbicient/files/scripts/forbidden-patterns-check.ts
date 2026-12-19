@@ -604,7 +604,8 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     path: "packages/client-runtime/src/connection/supervisor.ts",
     category: "connect",
     pattern: /logManagedRelayAccountChange/,
-    reason: "the inert relay-lease branch of the connection supervisor; no relay lease can exist (0104)",
+    reason:
+      "the inert relay-lease branch of the connection supervisor; no relay lease can exist (0104)",
   },
   {
     path: "scripts/mobile-native-static-check.ts",
@@ -654,7 +655,8 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "apps/server/src/provider/antigravityUsageLimits.ts",
     category: "other-app-folders",
-    pattern: /"usage-home", "\.gemini", "antigravity-cli"|path\.join\(usageHome, "\.gemini", "antigravity-cli"\)/,
+    pattern:
+      /"usage-home", "\.gemini", "antigravity-cli"|path\.join\(usageHome, "\.gemini", "antigravity-cli"\)/,
     reason: "a .gemini folder inside Orbicient's own private Antigravity profile, not the user's",
   },
   {

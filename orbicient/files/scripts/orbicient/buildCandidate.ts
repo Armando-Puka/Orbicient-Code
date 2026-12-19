@@ -59,6 +59,7 @@ const report = (treeDir: string, regenerate: boolean) =>
               (patch) =>
                 `patch ${patch.name}: ${patch.result}${patch.contextMoved ? " (context moved)" : ""}`,
             ),
+            `lockfile: ${build.lockfile.pruned ? `pruned, ${build.lockfile.removed} entries removed` : "no lockfile"}`,
             `catalogs: ${build.catalogs.map((app) => `${app.app} re-keyed ${app.rekeyed}`).join(", ") || "not regenerated"}`,
           ].join("\n"),
         );
