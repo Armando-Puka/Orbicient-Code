@@ -470,6 +470,12 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "the data step renames session labels clients stored under T3 Code's name, so it must name them",
   },
   {
+    path: "pnpm-workspace.yaml",
+    category: "connect",
+    pattern: /^\s*(?:- )?"@clerk\/[\w.-]+(?:>[\w@/.-]+)?(?:@[\w.-]+)?":?(?: |$)/,
+    reason: "inert version pin: no package depends on it; removing it forces a full re-resolve",
+  },
+  {
     path: "apps/server/src/orbicientDataFolder.ts",
     category: "t3-name",
     pattern: /T3 Code's/,
