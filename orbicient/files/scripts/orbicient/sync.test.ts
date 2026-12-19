@@ -37,18 +37,54 @@ const suiteOutput = (names: ReadonlyArray<string>): CommandResult => {
   };
 };
 
+type FakeAgent = (
+  dir: string,
+) => Effect.Effect<CommandResult, never, FileSystem.FileSystem | Path.Path>;
+
+/** The repair agent that changes nothing. */
+const idleAgent: FakeAgent = () => Effect.succeed({ ok: true, output: "" });
+
+/** A repair agent that writes `files` into its checkout, as an agent's edits would. */
+const editingAgent =
+  (files: Record<string, string>, seen: Array<Record<string, string>> = []): FakeAgent =>
+  (dir) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const before: Record<string, string> = {};
+      for (const [file, body] of Object.entries(files)) {
+        const target = path.join(dir, file);
+        before[file] = yield* fs.readFileString(target).pipe(Effect.orElseSucceed(() => ""));
+        yield* fs.makeDirectory(path.dirname(target), { recursive: true });
+        yield* fs.writeFileString(target, body);
+      }
+      seen.push(before);
+      return { ok: true, output: "repaired" };
+    }).pipe(Effect.orDie);
+
 /**
- * Stands in for the commands the sync runs in a tree. The guard reports an outside address when the
- * tree holds src/tracker.ts; the full suite prints what `suite` gives for the tree.
+ * Stands in for the commands the sync runs in a tree, the repair agent (`claude`) included. The
+ * guard reports an outside address when the tree holds src/tracker.ts; typecheck fails when it
+ * holds src/broken.ts; the full suite prints what `suite` gives for the tree.
  */
 const fakeExec = (
   calls: Call[],
   suite: (layered: boolean) => CommandResult = () => suiteOutput([]),
+  agent: FakeAgent = idleAgent,
 ): Exec =>
   Effect.fn("fakeExec")(function* (dir, command, options) {
     const fs = yield* FileSystem.FileSystem;
     calls.push({ dir, command, ...(options?.env ? { env: options.env } : {}) });
     const line = command.join(" ");
+    if (command[0] === "claude") return yield* agent(dir).pipe(Effect.provide(Path.layer));
+    if (line === "vp run typecheck") {
+      const broken = yield* fs
+        .exists(dir + "/src/broken.ts")
+        .pipe(Effect.orElseSucceed(() => false));
+      return broken
+        ? { ok: false, output: "src/broken.ts(1,1): error TS1005: ';' expected." }
+        : { ok: true, output: "" };
+    }
     if (line.includes("forbidden-patterns-check")) {
       const tracker = yield* fs
         .exists(dir + "/src/tracker.ts")
@@ -129,13 +165,21 @@ const syncFixture = Effect.fn("syncFixture")(function* () {
   });
   const reportDir = path.join(t.root, "reports");
   const stateDir = path.join(t.root, "state");
+  const designFile = path.join(t.root, "design.md");
+  yield* t.write(t.root, "design.md", "# Design\n\nPrivacy repairs wait for the owner.\n");
   const options = (mode: "quick" | "full") => ({
     mode,
     repo: dir,
     reportDir,
     stateDir,
+    designFile,
     generateCatalogs: generateCatalogsStandIn,
   });
+  /** The local branches holding repairs the sync kept back. */
+  const heldRepairs = () =>
+    t
+      .git(dir, "branch", "--list", "--format=%(refname:short)", "orbicient/held-repair-*")
+      .pipe(Effect.map((out) => out.split("\n").filter(Boolean)));
   return {
     t,
     dir,
@@ -147,7 +191,9 @@ const syncFixture = Effect.fn("syncFixture")(function* () {
     layerCommit,
     reportDir,
     stateDir,
+    designFile,
     options,
+    heldRepairs,
   };
 });
 
@@ -234,22 +280,198 @@ it.layer(NodeServices.layer)("sync", (it) => {
 
   it.effect("a patch that no longer applies holds the sync", () =>
     Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
       const f = yield* syncFixture();
       yield* f.t3Commit({ "src/b.ts": "b1\nbee\nb3\n" });
       const calls: Call[] = [];
 
-      const result = yield* runSync({
-        mode: "quick",
-        repo: f.dir,
-        reportDir: f.reportDir,
-        stateDir: f.stateDir,
-        exec: fakeExec(calls),
-        generateCatalogs: generateCatalogsStandIn,
-      });
+      // The agent leaves the conflict as it found it.
+      const result = yield* runSync({ ...f.options("quick"), exec: fakeExec(calls) });
 
       expect(result).toMatchObject({ status: "held", holds: ["patch-unrepaired"] });
       expect(yield* f.originMain()).toBe(f.layered);
-      expect(calls).toEqual([]);
+      expect(calls.map((call) => call.command[0])).toEqual(["claude"]);
+      expect(yield* fs.readFileString(result.reportPath)).toContain("conflict markers");
+      expect(yield* f.heldRepairs()).toEqual([]);
+    }),
+  );
+
+  it.effect("a failed feature patch calls the repair agent and ships if checks pass", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* syncFixture();
+      const t3Next = yield* f.t3Commit({ "src/b.ts": "b1\nbee\nb3\n" });
+      const calls: Call[] = [];
+      const seen: Array<Record<string, string>> = [];
+
+      const result = yield* runSync({
+        ...f.options("quick"),
+        exec: fakeExec(calls, undefined, editingAgent({ "src/b.ts": "b1\nBEE\nb3\n" }, seen)),
+      });
+
+      // The agent found the conflict in place: the series applied up to the failing patch.
+      expect(seen[0]?.["src/b.ts"]).toContain("<<<<<<<");
+      expect(result).toMatchObject({
+        status: "shipped",
+        t3Commit: t3Next,
+        label: "quick-checked",
+        holds: [],
+      });
+      const shipped = result.orbicientCommit!;
+      expect(yield* f.originMain()).toBe(shipped);
+      expect(yield* f.t.git(f.dir, "rev-list", "--parents", "-n", "1", shipped)).toBe(
+        `${shipped} ${f.layered} ${t3Next}`,
+      );
+      expect(yield* f.t.git(f.dir, "show", `${shipped}:src/b.ts`)).toBe("b1\nBEE\nb3");
+      // The rest of the repaired patch and the patch after it still apply.
+      expect(yield* f.t.git(f.dir, "show", `${shipped}:src/app.ts`)).toBe(
+        "// Orbicient Code\none\ntwo\ntwo and a half\nTHREE",
+      );
+      expect(
+        yield* f.t.git(f.dir, "show", `${shipped}:orbicient/patches/0001-first.patch`),
+      ).toContain("+BEE");
+      // The shipped layer rebuilds the shipped tree, and every check ran after the repair.
+      const verified = yield* verifyLayer(shipped, {
+        repo: f.dir,
+        generateCatalogs: generateCatalogsStandIn,
+      });
+      expect(verified).toMatchObject({ layered: true, equal: true, t3Parent: t3Next });
+      const commands = calls.map((call) => call.command.join(" "));
+      expect(commands[0]?.startsWith("claude ")).toBe(true);
+      expect(commands.slice(1)).toEqual([
+        "vp i --frozen-lockfile",
+        `node scripts/forbidden-patterns-check.ts --packages-since ${f.layered}`,
+        "vp run typecheck",
+        "vp run lint",
+        "vp run i18n:check",
+        "vp run icons:check",
+      ]);
+      const report = yield* fs.readFileString(result.reportPath);
+      expect(report).toContain("### Repair");
+      expect(report).toContain("0001-first.patch");
+      expect(yield* f.heldRepairs()).toEqual([]);
+      expect(yield* f.t.worktrees(f.dir)).toBe(1);
+    }),
+  );
+
+  it.effect("a failed privacy patch holds for the owner even when the agent repairs it", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* syncFixture();
+      const privacy = yield* f.t.patch({ "src/other.ts": ["other\n", "other, kept private\n"] });
+      const previous = yield* f.layerCommit({
+        "orbicient/patches/0100-privacy.patch": privacy,
+        "orbicient/patches/series": "0001-first.patch\n0002-second.patch\n0100-privacy.patch\n",
+        "src/other.ts": "other, kept private\n",
+      });
+      const t3Next = yield* f.t3Commit({ "src/other.ts": "other, changed by T3\n" });
+      const calls: Call[] = [];
+
+      const result = yield* runSync({
+        ...f.options("quick"),
+        exec: fakeExec(
+          calls,
+          undefined,
+          editingAgent({ "src/other.ts": "other, changed by T3, kept private\n" }),
+        ),
+      });
+
+      expect(result).toMatchObject({ status: "held", holds: ["privacy-repair"] });
+      expect(result.orbicientCommit).toBeUndefined();
+      expect(yield* f.originMain()).toBe(previous);
+      // Every check passed on the repaired candidate; only the privacy layer holds it.
+      expect(calls.map((call) => call.command.join(" "))).toContain("vp run typecheck");
+      // The proposed repair is kept on a local branch the report names.
+      const branches = yield* f.heldRepairs();
+      expect(branches).toHaveLength(1);
+      expect(result.heldRepair).toBe(branches[0]);
+      const held = yield* f.t.git(f.dir, "rev-parse", branches[0]!);
+      expect(yield* f.t.git(f.dir, "rev-list", "--parents", "-n", "1", held)).toBe(
+        `${held} ${previous} ${t3Next}`,
+      );
+      expect(yield* f.t.git(f.dir, "show", `${held}:src/other.ts`)).toBe(
+        "other, changed by T3, kept private",
+      );
+      const report = yield* fs.readFileString(result.reportPath);
+      expect(report).toContain("privacy-repair");
+      expect(report).toContain("0100-privacy.patch");
+      expect(report).toContain(branches[0]!);
+      expect(yield* f.t.worktrees(f.dir)).toBe(1);
+    }),
+  );
+
+  it.effect("the agent is started with Opus 5.5 at medium effort", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/b.ts": "b1\nbee\nb3\n" });
+      const calls: Call[] = [];
+
+      yield* runSync({
+        ...f.options("quick"),
+        exec: fakeExec(calls, undefined, editingAgent({ "src/b.ts": "b1\nBEE\nb3\n" })),
+      });
+
+      const agents = calls.filter((call) => call.command[0] === "claude");
+      expect(agents).toHaveLength(1);
+      const [agent] = agents;
+      const args = agent!.command;
+      const flag = (name: string) => args[args.indexOf(name) + 1];
+      expect(args.slice(0, 2)).toEqual(["claude", "-p"]);
+      expect(flag("--model")).toBe("claude-opus-5-5");
+      expect(flag("--effort")).toBe("medium");
+      expect(flag("--permission-mode")).toBe("dontAsk");
+      expect(args).toContain("--restricted");
+      expect(args).not.toContain("--dangerously-skip-permissions");
+      expect(args).not.toContain("--allow-dangerously-skip-permissions");
+      expect(args.join(" ")).not.toContain("bypassPermissions");
+      expect(flag("--disallowedTools")).toContain("Bash(git push *)");
+      // It ran in a throwaway checkout, never the owner's, and that checkout is gone.
+      expect(agent!.dir).not.toBe(f.dir);
+      expect(yield* fs.exists(agent!.dir)).toBe(false);
+      expect(yield* f.t.worktrees(f.dir)).toBe(1);
+      // The fixed prompt: the failing patch, the T3 change, the design and the Global Constraints.
+      const prompt = args[2]!;
+      expect(prompt).toContain("0001-first.patch");
+      expect(prompt).toContain("+B2");
+      expect(prompt).toContain("T3 moves on");
+      expect(prompt).toContain("+bee");
+      expect(prompt).toContain("## Global Constraints");
+      expect(prompt).toContain("Patches 0100–0199");
+      const design = flag("--add-dir")!;
+      expect(prompt).toContain(design);
+    }),
+  );
+
+  it.effect("a repair whose rebuilt candidate still fails holds the sync", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/broken.ts": "broken(\n" });
+      const calls: Call[] = [];
+
+      // The agent edits an own file but leaves the broken T3 file as it is.
+      const result = yield* runSync({
+        ...f.options("quick"),
+        exec: fakeExec(calls, undefined, editingAgent({ "src/guard.ts": "guard, tried\n" })),
+      });
+
+      expect(result).toMatchObject({ status: "held", holds: ["checks-unrepaired"] });
+      expect(result.orbicientCommit).toBeUndefined();
+      expect(yield* f.originMain()).toBe(f.layered);
+      const commands = calls.map((call) => call.command.join(" "));
+      expect(commands.filter((command) => command === "vp run typecheck")).toHaveLength(2);
+      expect(commands.filter((command) => command.startsWith("claude "))).toHaveLength(1);
+      // The edit went back into the layer as an own file, and the rebuilt candidate is kept.
+      const [branch] = yield* f.heldRepairs();
+      expect(result.heldRepair).toBe(branch);
+      expect(yield* f.t.git(f.dir, "show", `${branch}:orbicient/files/src/guard.ts`)).toBe(
+        "guard, tried",
+      );
+      const report = yield* fs.readFileString(result.reportPath);
+      expect(report).toContain("checks-unrepaired");
+      expect(report).toContain("- typecheck: FAIL");
+      expect(yield* f.t.worktrees(f.dir)).toBe(1);
     }),
   );
 
@@ -531,7 +753,7 @@ it.layer(NodeServices.layer)("sync", (it) => {
     }),
   );
 
-  it.effect("a step that exceeds its timeout fails the run and its process is stopped", () =>
+  it.effect("a step that exceeds its timeout fails its check and its process is stopped", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -550,7 +772,7 @@ it.layer(NodeServices.layer)("sync", (it) => {
         runSync({ ...f.options("quick"), exec, timeouts: { typecheck: "2 seconds" } }),
       );
 
-      expect(result.status).toBe("failed");
+      expect(result).toMatchObject({ status: "held", holds: ["checks-unrepaired"] });
       expect(yield* f.originMain()).toBe(f.layered);
       const report = yield* fs.readFileString(result.reportPath);
       expect(report).toContain("- typecheck: FAIL");
