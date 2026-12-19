@@ -147,6 +147,8 @@ export const applyPatchSeries = Effect.fn("layer.applyPatchSeries")(function* (
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#"));
+  // `git apply --3way` refuses files whose working copy differs from the index, as after branding.
+  if (names.length > 0) yield* gitOk(treeDir, ["add", "-u"]);
   const patches: PatchResult[] = [];
   for (const name of names) {
     const file = path.join(path.dirname(seriesFile), name);

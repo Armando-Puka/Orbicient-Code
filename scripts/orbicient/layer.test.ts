@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { applyLayer } from "./layer.ts";
+import { applyLayer, applyPatchSeries } from "./layer.ts";
 
 const fixture = Effect.fn("layerTest.fixture")(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -227,6 +227,24 @@ it.layer(NodeServices.layer)("apply layer", (it) => {
       expect(report.patches).toEqual([{ name: "ours.patch", result: "conflict" }]);
       expect(yield* t.read(tree, "src/a.ts")).toContain("<<<<<<<");
       expect(yield* t.read(tree, "src/c.ts")).toBe("c1\n");
+    }),
+  );
+
+  it.effect("applies a patch to a file changed without staging before the patch step", () =>
+    Effect.gen(function* () {
+      const t = yield* fixture();
+      const tree = yield* t.repo("tree", { "src/app.ts": "one\ntwo\nthree\n" });
+      const branded = { "src/app.ts": "ONE\ntwo\nthree\n" };
+      const scratch = yield* t.repo("scratch", branded);
+      yield* t.write(scratch, "src/app.ts", "ONE\ntwo\ntwo and a half\nthree\n");
+      const patch = yield* t.git(scratch, "diff");
+      const layerDir = yield* t.layer({ series: "add.patch\n", patches: { "add.patch": patch } });
+      yield* t.write(tree, "src/app.ts", branded["src/app.ts"]);
+
+      const patches = yield* applyPatchSeries(tree, layerDir);
+
+      expect(patches).toEqual([{ name: "add.patch", result: "applied" }]);
+      expect(yield* t.read(tree, "src/app.ts")).toBe("ONE\ntwo\ntwo and a half\nthree\n");
     }),
   );
 });
