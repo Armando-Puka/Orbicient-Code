@@ -274,8 +274,8 @@ index 3955a53e88..5db2a90c2c 100644
    });
    // Read a fresh snapshot per turn; settings can change while the SDK process stays alive.
 -  // Precedence: --settings > root local > cwd local > project > user > process environment.
-+  // Precedence: --settings > root local > cwd local > project > process environment. The user's
-+  // own settings in Claude's home are Claude's to read.
++  // Precedence: --settings > root local > cwd local > project > process environment. Orbicient
++  // never reads the settings in Claude's home; Claude reads them itself.
    const readSettingsSnapshot = Effect.fn("ClaudeAdapter.readSettingsSnapshot")(function* (
      cwd: string | null,
      launchArgSettings: ClaudeSdkSettings | undefined,

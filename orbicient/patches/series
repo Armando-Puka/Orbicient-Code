@@ -45,6 +45,7 @@
 0169-mobile-no-t3-legal-pages.patch
 0170-desktop-no-t3-frontend-guide.patch
 0171-project-readme-no-t3-link.patch
+0172-no-claude-user-settings-read.patch
 0200-refuse-t3-data-folder.patch
 0201-no-t3-profile-reads.patch
 0202-mcp-tool-names.patch

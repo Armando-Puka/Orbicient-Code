@@ -1,0 +1,206 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+index 63d1606c56..788c3b4af0 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+@@ -2046,6 +2046,22 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
+     }).pipe(Effect.provide(layerAdapterTest)),
+   );
+ 
++  it.effect("reads only the project's Claude settings, never the user's in Claude's home", () =>
++    Effect.gen(function* () {
++      const calls: Array<Parameters<typeof ClaudeSdk.resolveSettings>[0]> = [];
++      const h = yield* makeClaudeHarness({
++        resolveSettings: async (opts) => {
++          calls.push(opts);
++          return { effective: {}, provenance: {}, sources: [] };
++        },
++      });
++      yield* h.startTurn("Run git status.");
++
++      assert.isAbove(calls.length, 0);
++      for (const call of calls) assert.deepEqual(call?.settingSources, ["project", "local"]);
++    }).pipe(Effect.provide(layerAdapterTest)),
++  );
++
+   // regression: #21806 bypass policy reads normalized custom home + project without ambient ~/.claude
+   it.effect(
+     "combines a normalized custom home with project policy and isolates transient resolver errors",
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+index da322ca4b9..5a2b7ecd75 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+@@ -6514,11 +6514,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+   const continuationRequests = adapterOptions.continuationRequests ?? {
+     offer: () => Effect.void,
+   };
+-  const hostEnvironment = yield* HostProcess.Environment;
+   const hostPlatform = yield* HostProcess.Platform;
+-  const customHome =
+-    adapterOptions.settings.homePath.trim().length > 0 ||
+-    adapterOptions.environment.CLAUDE_CONFIG_DIR !== hostEnvironment.CLAUDE_CONFIG_DIR;
+   const announcedBypassDowngrades = new Set<ThreadId>();
+   // Native session ids, so a resumed session does not repeat its notice.
+   const announcedAutoFallbacks = new Set<string>();
+@@ -6529,7 +6525,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+   const resolveBypassAvailability = (cwd: string | null) =>
+     resolveClaudeModeAvailability({
+       settings: adapterOptions.settings,
+-      customHome,
+       cwd,
+       fileSystem,
+       path,
+@@ -6549,7 +6544,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+         try: () =>
+           resolveSettings({
+             ...(cwd === null ? {} : { cwd }),
+-            settingSources: customHome ? ["project", "local"] : ["user", "project", "local"],
++            settingSources: ["project", "local"],
+           }),
+         catch: (cause) => queryRunnerError(cause, "resolveSettings"),
+       }).pipe(Effect.orElseSucceed(() => undefined));
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
+index 6e677a17a4..6c78ac09ea 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
+@@ -80,21 +80,20 @@ const CLAUDE_AUTO_DISABLED_BY_ORDER = [
+ export const resolveClaudeModeAvailability = Effect.fn("ClaudeAdapter.resolveModeAvailability")(
+   function* (input: {
+     readonly settings: ClaudeSettings;
+-    /** The SDK's user source is the host's home, so a custom one is left to Claude. */
+-    readonly customHome: boolean;
+     readonly cwd: string | null;
+     readonly fileSystem: FileSystem.FileSystem;
+     readonly path: Path.Path;
+     readonly resolveSettings?: typeof resolveClaudeSettings;
+   }) {
+-    const { fileSystem, path, customHome, cwd } = input;
++    const { fileSystem, path, cwd } = input;
+     const resolveSettings = input.resolveSettings ?? resolveClaudeSettings;
+-    // Claude's cached org policy and a custom home's settings stay Claude's to read at start-up.
++    // Claude's home settings and cached org policy are Claude's to read at start-up; Orbicient
++    // reads only the project's.
+     const resolved = yield* Effect.tryPromise({
+       try: () =>
+         resolveSettings({
+           ...(cwd === null ? {} : { cwd }),
+-          settingSources: customHome ? ["project", "local"] : ["user", "project", "local"],
++          settingSources: ["project", "local"],
+         }),
+       catch: (cause) => new ClaudeAgentSdkQueryRunnerError({ cause, method: "resolveSettings" }),
+     });
+diff --git a/apps/server/src/provider/ClaudeCodeModelRoutes.test.ts b/apps/server/src/provider/ClaudeCodeModelRoutes.test.ts
+index 2c06148cac..218cbb9b37 100644
+--- a/apps/server/src/provider/ClaudeCodeModelRoutes.test.ts
++++ b/apps/server/src/provider/ClaudeCodeModelRoutes.test.ts
+@@ -1,11 +1,17 @@
+-import { assert, describe, it } from "@effect/vitest";
++import * as NodeServices from "@effect/platform-node/NodeServices";
++import { assert, describe, it, vi } from "@effect/vitest";
+ import { type ModelSelection, ProviderInstanceId } from "@t3tools/contracts";
+ import * as Effect from "effect/Effect";
+ import * as Fiber from "effect/Fiber";
++import * as FileSystem from "effect/FileSystem";
+ import * as Option from "effect/Option";
++import * as Path from "effect/Path";
+ import * as TestClock from "effect/testing/TestClock";
+ 
+-import { makeClaudeCodeModelRoutes } from "./ClaudeCodeModelRoutes.ts";
++import {
++  makeClaudeCodeModelRoutes,
++  resolveClaudeModelSettingsKey,
++} from "./ClaudeCodeModelRoutes.ts";
+ import {
+   BUNDLED_CLAUDE_MODEL_CATALOG,
+   resolveClaudeCatalogApiModelId,
+@@ -65,3 +71,29 @@ describe("Claude Code model routes", () => {
+       }),
+   );
+ });
++
++describe("Claude Code model settings key", () => {
++  it.effect("never reads the user's settings in Claude's home, only the project's", () =>
++    Effect.gen(function* () {
++      const fileSystem = yield* FileSystem.FileSystem;
++      const path = yield* Path.Path;
++      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "claude-routes-cwd-" });
++      const emptyHome = yield* fileSystem.makeTempDirectoryScoped({ prefix: "claude-routes-" });
++      const userHome = yield* fileSystem.makeTempDirectoryScoped({ prefix: "claude-routes-" });
++      yield* fileSystem.writeFileString(
++        path.join(userHome, "settings.json"),
++        JSON.stringify({ model: "opus", env: { ANTHROPIC_MODEL: "opus" } }),
++      );
++      const keyWithHome = (home: string) =>
++        Effect.acquireUseRelease(
++          Effect.sync(() => vi.stubEnv("CLAUDE_CONFIG_DIR", home)),
++          () => resolveClaudeModelSettingsKey(cwd),
++          () => Effect.sync(() => vi.unstubAllEnvs()),
++        );
++
++      const withoutUserSettings = yield* keyWithHome(emptyHome);
++      assert.isDefined(withoutUserSettings);
++      assert.strictEqual(yield* keyWithHome(userHome), withoutUserSettings);
++    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
++  );
++});
+diff --git a/apps/server/src/provider/ClaudeCodeModelRoutes.ts b/apps/server/src/provider/ClaudeCodeModelRoutes.ts
+index c1d23b6737..fb80c2dd8c 100644
+--- a/apps/server/src/provider/ClaudeCodeModelRoutes.ts
++++ b/apps/server/src/provider/ClaudeCodeModelRoutes.ts
+@@ -1,7 +1,6 @@
+ import { loadProviderModule } from "@t3tools/provider-core/server/lazyAdapter";
+ import type {
+   ModelInfo as ClaudeModelInfo,
+-  SettingSource,
+   Settings as ClaudeSdkSettings,
+ } from "@anthropic-ai/claude-agent-sdk";
+ import * as Deferred from "effect/Deferred";
+@@ -42,7 +41,6 @@ class ClaudeModelSettingsReadError extends Schema.TaggedError<ClaudeModelSetting
+ ) {}
+ 
+ export const resolveClaudeModelSettingsKey = Effect.fn("resolveClaudeModelSettingsKey")(function* (
+-  settingSources: ReadonlyArray<SettingSource>,
+   cwd: string | null,
+ ) {
+   // The SDK reads the local file from cwd, Claude Code from the main checkout's root. No key, so
+@@ -66,7 +64,8 @@ export const resolveClaudeModelSettingsKey = Effect.fn("resolveClaudeModelSettin
+     try: () =>
+       sdk.resolveSettings({
+         ...(cwd === null ? {} : { cwd }),
+-        settingSources: [...settingSources],
++        // Claude reads the user's settings in its home itself; Orbicient reads only the project's.
++        settingSources: ["project", "local"],
+       }),
+     catch: (cause) => new ClaudeModelSettingsReadError({ cause }),
+   }).pipe(
+diff --git a/apps/server/src/provider/Drivers/ClaudeDriver.ts b/apps/server/src/provider/Drivers/ClaudeDriver.ts
+index 875d4df3dd..e0f06d643a 100644
+--- a/apps/server/src/provider/Drivers/ClaudeDriver.ts
++++ b/apps/server/src/provider/Drivers/ClaudeDriver.ts
+@@ -168,18 +168,11 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv> = {
+     });
+ 
+     const scopedLimitNames = yield* makeClaudeScopedLimitNames;
+-    // The SDK's user source is the host's home, not a custom one; same rule as the adapter.
+-    const customHome =
+-      effectiveConfig.homePath.trim().length > 0 ||
+-      processEnv.CLAUDE_CONFIG_DIR !== (yield* HostProcess.Environment).CLAUDE_CONFIG_DIR;
+     // Only a successful probe records routes, so a failed one never sends turns back to slugs
+     // the backend rejects.
+     const modelRoutes = yield* makeClaudeCodeModelRoutes(
+       (cwd) =>
+-        resolveClaudeModelSettingsKey(
+-          customHome ? ["project", "local"] : ["user", "project", "local"],
+-          cwd,
+-        ).pipe(
++        resolveClaudeModelSettingsKey(cwd).pipe(
+           Effect.provideService(FileSystem.FileSystem, fileSystem),
+           Effect.provideService(Path.Path, path),
+         ),
+@@ -453,7 +446,6 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv> = {
+           Effect.flatMap(({ resolveClaudeModeAvailability }) =>
+             resolveClaudeModeAvailability({
+               settings: effectiveConfig,
+-              customHome,
+               cwd,
+               fileSystem,
+               path,
