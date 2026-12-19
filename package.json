@@ -21,6 +21,7 @@
     "forbidden:check": "node scripts/forbidden-patterns-check.ts",
     "orbicient:verify": "node scripts/orbicient/verifyLayer.ts",
     "orbicient:refresh": "node scripts/orbicient/refreshLayer.ts",
+    "orbicient:candidate": "node scripts/orbicient/buildCandidate.ts",
     "licenses:sync": "node scripts/sync-third-party-license-notices.ts",
     "icons:export:android": "node scripts/export-android-icons.ts",
     "build": "vp run --filter './apps/*' build",

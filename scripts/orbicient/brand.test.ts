@@ -99,6 +99,38 @@ describe("applyBranding", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.effect("identity swaps match whole names only", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-brand-test-" });
+      const file = path.join(root, "apps/server/src/config.ts");
+      yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+      yield* fs.writeFileString(
+        file,
+        'read("T3CODE_PORT", env.T3CODE_PORT, "T3CODE_PORT_OFFSET", "VITE_T3CODE_PORT");\nconst tool = "mcp__t3-code__html_render";\n',
+      );
+      const report = yield* applyBranding(root, {
+        copyPaths: [],
+        copyRules: [],
+        identity: [
+          {
+            paths: ["apps/**"],
+            swaps: [
+              ["T3CODE_PORT", "ORBICIENT_PORT"],
+              ["mcp__t3-code__", "mcp__orbicient__"],
+            ],
+          },
+        ],
+        exceptions: { paths: [], patterns: [] },
+      });
+      expect(yield* fs.readFileString(file)).toBe(
+        'read("ORBICIENT_PORT", env.ORBICIENT_PORT, "T3CODE_PORT_OFFSET", "VITE_T3CODE_PORT");\nconst tool = "mcp__orbicient__html_render";\n',
+      );
+      expect(report.unusedIdentity).toEqual([]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.effect("exceptions are never touched", () =>
     Effect.gen(function* () {
       const migration = 'export const note = "Imported from T3 Code";\n';

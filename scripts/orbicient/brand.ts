@@ -55,10 +55,20 @@ function compile(rules: BrandRules) {
     })),
     identity: rules.identity.map((rule) => ({
       paths: rule.paths,
-      swaps: rule.swaps.map(([from, to]) => ({ from, to, hits: 0 })),
+      swaps: rule.swaps.map(([from, to]) => ({ from, to, regex: wholeName(from), hits: 0 })),
     })),
     protectedText: rules.exceptions.patterns.map((pattern) => globalRegExp(pattern)),
   };
+}
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// An identity name is swapped only where it stands alone: a `from` that starts or ends with a
+// letter or digit is not swapped inside a longer identifier (T3CODE_PORT in T3CODE_PORT_OFFSET).
+function wholeName(from: string) {
+  const before = /^[A-Za-z0-9]/.test(from) ? "(?<![A-Za-z0-9_])" : "";
+  const after = /[A-Za-z0-9]$/.test(from) ? "(?![A-Za-z0-9_])" : "";
+  return new RegExp(before + escapeRegExp(from) + after, "g");
 }
 
 // Protected text is lifted out before any swap and put back after, so no rule can reach into it.
@@ -119,9 +129,10 @@ export const applyBranding = Effect.fn("brand.apply")(function* (
     const after = swapOutside(before, compiled.protectedText, (text) => {
       let next = text;
       for (const swap of identity.flatMap((rule) => rule.swaps)) {
-        if (!next.includes(swap.from)) continue;
+        const swapped = next.replace(swap.regex, () => swap.to);
+        if (swapped === next) continue;
         swap.hits += 1;
-        next = next.replaceAll(swap.from, swap.to);
+        next = swapped;
       }
       for (const rule of copy) next = next.replace(rule.regex, rule.replacement);
       return next;
