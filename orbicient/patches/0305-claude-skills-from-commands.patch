@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-index eef3062e0f..620744b980 100644
+index fae6c968bc..63d1606c56 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
 @@ -100,7 +100,6 @@ import {
@@ -10,7 +10,7 @@ index eef3062e0f..620744b980 100644
  import { WorkflowAgentTranscriptReadObserver } from "../workflowAgentTranscript.ts";
  import * as ClaudeAdapter from "./ClaudeAdapter.ts";
  import {
-@@ -2498,20 +2497,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
+@@ -2435,20 +2434,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
        command: undefined,
        ultrathink: true,
      },
@@ -31,7 +31,7 @@ index eef3062e0f..620744b980 100644
    ])(
      "preserves $name with native PDFs, images, and paths on sends and steering",
      ({ prompt, expectedText, command, ultrathink }) =>
-@@ -3824,97 +3809,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
+@@ -3762,97 +3747,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
  });
  
  describe("ClaudeAdapter skills, steering & model/selection updates", () => {
@@ -130,10 +130,10 @@ index eef3062e0f..620744b980 100644
      Effect.gen(function* () {
        const h = yield* makeClaudeHarness({ modelSelection: CLAUDE_TEST_RESTART_MODEL_SELECTION });
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-index 3955a53e88..629f78ea82 100644
+index 5db2a90c2c..da322ca4b9 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-@@ -214,7 +214,6 @@ import {
+@@ -210,7 +210,6 @@ import {
    claudeLaunchArgParseOptions,
    claudeLaunchArgPluginDirectories,
    customClaudeApiEndpointHost,
@@ -141,7 +141,7 @@ index 3955a53e88..629f78ea82 100644
    readClaudeSettingsEnv,
  } from "../../provider/Drivers/ClaudeSkills.ts";
  import {
-@@ -6748,23 +6747,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -6681,23 +6680,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
      return "";
    });
  
@@ -244,10 +244,10 @@ index 8bfe115cc6..10fe6758f9 100644
      // probe's commands are the best known list.
      slashCommands: dedupeSlashCommands([
 diff --git a/apps/server/src/provider/Drivers/ClaudeSkills.ts b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-index d5e291863a..9ad302e520 100644
+index 9ed62e3e85..a32cf5a15c 100644
 --- a/apps/server/src/provider/Drivers/ClaudeSkills.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-@@ -1,102 +1,14 @@
+@@ -1,731 +1,9 @@
 -import type { ClaudeSettings, ServerProviderSkill } from "@t3tools/contracts";
 -import { directoryCandidateNames } from "@t3tools/shared/directoryEntries";
 +import type { ClaudeSettings } from "@t3tools/contracts";
@@ -256,13 +256,13 @@ index d5e291863a..9ad302e520 100644
  import * as Path from "effect/Path";
 -import * as Option from "effect/Option";
  import * as Schema from "effect/Schema";
- import * as HostProcess from "@t3tools/shared/HostProcess";
+-import * as HostProcess from "@t3tools/shared/HostProcess";
  import { tokenizeCliArgs } from "@t3tools/shared/cliArgs";
- import { fromLenientJson } from "@t3tools/shared/schemaJson";
+-import { fromLenientJson } from "@t3tools/shared/schemaJson";
 -import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
- 
- import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
- 
+-
+-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+-
 -import { parseGitfileTarget } from "../../project/worktreeContainer.ts";
 -import { quoteColonPlainScalars } from "./skillFrontmatter.ts";
 -
@@ -348,13 +348,24 @@ index d5e291863a..9ad302e520 100644
 -  };
 -}
 -
- // A caller-supplied environment is a plain object, without Windows' case-insensitive keys.
- function windowsEnvironmentValue(environment: NodeJS.ProcessEnv, name: string) {
-   const key = name.toLowerCase();
-@@ -157,615 +69,6 @@ function claudeSettingsPaths(
-   ];
- }
- 
+-/** The project's Claude Code settings files, lowest precedence first; Claude's own are its to read. */
+-function claudeSettingsPaths(
+-  path: Path.Path,
+-  cwd: string | undefined,
+-  repositoryRoot?: string,
+-): ReadonlyArray<string> {
+-  const root = repositoryRoot !== undefined && repositoryRoot !== cwd ? repositoryRoot : undefined;
+-  return [
+-    ...(cwd
+-      ? [
+-          path.join(cwd, ".claude", "settings.json"),
+-          path.join(cwd, ".claude", "settings.local.json"),
+-        ]
+-      : []),
+-    ...(root ? [path.join(root, ".claude", "settings.local.json")] : []),
+-  ];
+-}
+-
 -// Untraced: skill discovery resolves every distinct plugin project path, too often for spans.
 -const findRepositoryRoot = Effect.fnUntraced(function* (
 -  cwd: string,
@@ -452,32 +463,19 @@ index d5e291863a..9ad302e520 100644
 -  }
 -}
 -
--const readSkillSettings = Effect.fn("readSkillSettings")(function* (
--  configDirPath: string,
--  cwd: string | undefined,
--  environment: NodeJS.ProcessEnv,
--) {
+-const readSkillSettings = Effect.fn("readSkillSettings")(function* (cwd: string | undefined) {
 -  const fileSystem = yield* FileSystem.FileSystem;
 -  const path = yield* Path.Path;
--  const platform = yield* HostProcess.Platform;
 -  const overridesByName = new Map<string, SkillOverride>();
 -  const enabledPlugins = new Map<string, boolean>();
 -  const managedPluginNames = new Set<string>();
--  const managedPaths = new Set(claudeManagedSettingsPaths(path, platform, environment));
 -  let syncedPluginsHidden = false;
 -  let syncedSkillsHidden = false;
 -  const repositoryRoot = cwd === undefined ? undefined : yield* findRepositoryRoot(cwd);
 -  const projectSettingsPath =
 -    cwd === undefined ? undefined : path.join(cwd, ".claude", "settings.json");
 -
--  for (const settingsPath of claudeSettingsPaths(
--    path,
--    configDirPath,
--    cwd,
--    platform,
--    environment,
--    repositoryRoot,
--  )) {
+-  for (const settingsPath of claudeSettingsPaths(path, cwd, repositoryRoot)) {
 -    const contents = yield* fileSystem
 -      .readFileString(settingsPath)
 -      .pipe(Effect.orElseSucceed(() => undefined));
@@ -500,9 +498,6 @@ index d5e291863a..9ad302e520 100644
 -    for (const [key, enabled] of Object.entries(parsed?.enabledPlugins ?? {})) {
 -      if (typeof enabled === "boolean") {
 -        enabledPlugins.set(key, enabled);
--        if (managedPaths.has(settingsPath) && key.includes("@")) {
--          managedPluginNames.add(pluginNameKey(key.slice(0, key.indexOf("@"))));
--        }
 -      } else {
 -        // Extended formats replace lower-precedence values without enabling the plugin here.
 -        enabledPlugins.delete(key);
@@ -964,10 +959,28 @@ index d5e291863a..9ad302e520 100644
 -  ];
 -});
 -
- const resolveClaudeConfigDirPath = Effect.fn("resolveClaudeConfigDirPath")(function* (
-   config: Pick<ClaudeSettings, "homePath">,
-   environment: NodeJS.ProcessEnv,
-@@ -898,157 +201,3 @@ export function claudeLaunchArgPluginDirectories(launchArgs?: string): ReadonlyA
+-const resolveClaudeConfigDirPath = Effect.fn("resolveClaudeConfigDirPath")(function* (
+-  config: Pick<ClaudeSettings, "homePath">,
+-  environment: NodeJS.ProcessEnv,
+-  cwd?: string,
+-): Effect.fn.Return<string, never, Path.Path> {
+-  const path = yield* Path.Path;
+-  const home = yield* HostProcess.HomeDirectory;
+-  const homePath = config.homePath.trim();
+-  if (homePath.length > 0) {
+-    return path.resolve(expandHomePath(homePath, home));
+-  }
+-  // Match the spawned CLI: preserve a literal ~ and resolve relative config against workspace cwd.
+-  const environmentConfigDir = environment.CLAUDE_CONFIG_DIR?.trim() ?? "";
+-  if (environmentConfigDir.length > 0) {
+-    return cwd ? path.resolve(cwd, environmentConfigDir) : path.resolve(environmentConfigDir);
+-  }
+-  return path.join(home, ".claude");
+-});
+ 
+ const SettingsEnv = Schema.Struct({
+   ANTHROPIC_BASE_URL: Schema.optional(Schema.String),
+@@ -811,153 +89,3 @@ export function claudeLaunchArgPluginDirectories(launchArgs?: string): ReadonlyA
    }
    return directories;
  }
@@ -988,8 +1001,7 @@ index d5e291863a..9ad302e520 100644
 -    managedPluginNames,
 -    syncedPluginsHidden,
 -    syncedSkillsHidden,
--  } = yield* readSkillSettings(configDirPath, cwd, env);
--  const managedDirectory = claudeManagedDirectory(path, yield* HostProcess.Platform, env);
+-  } = yield* readSkillSettings(cwd);
 -  // Most installs have no synced folder; skip reading `.claude.json` for them.
 -  const hasSyncedPlugins =
 -    !syncedPluginsHidden &&
@@ -1012,9 +1024,6 @@ index d5e291863a..9ad302e520 100644
 -  );
 -
 -  const roots: ReadonlyArray<ClaudeSkillRoot> = [
--    ...(managedDirectory
--      ? [{ directory: path.join(managedDirectory, ".claude", "skills"), scope: "user" as const }]
--      : []),
 -    { directory: path.join(configDirPath, "skills"), scope: "user" },
 -    ...(cwd ? [{ directory: path.join(cwd, ".claude", "skills"), scope: "project" as const }] : []),
 -    ...claudeLaunchArgDirectories(config.launchArgs)
@@ -1126,7 +1135,7 @@ index d5e291863a..9ad302e520 100644
 -  return [...skillsByName.values()].sort((left, right) => left.name.localeCompare(right.name));
 -});
 diff --git a/apps/server/src/provider/ProviderRegistry.test.ts b/apps/server/src/provider/ProviderRegistry.test.ts
-index 25d8cdd4fd..1c08482ca9 100644
+index 781fc5884e..e0b187a78e 100644
 --- a/apps/server/src/provider/ProviderRegistry.test.ts
 +++ b/apps/server/src/provider/ProviderRegistry.test.ts
 @@ -3504,7 +3504,7 @@ it.layer(
