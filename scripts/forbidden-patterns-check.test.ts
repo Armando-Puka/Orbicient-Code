@@ -485,6 +485,8 @@ describe("the T3-name category", () => {
             "const temporary = `${target}.t3-${randomUUID()}`;",
             "const key = `branch.${branch}.t3-merge-base`;",
             'readonly attribution: "automation" | "agent" | "t3code" | null;',
+            " * Markdown reads `C:\\work\\.t3` as `C:\\work.t3`.",
+            "const link = /^https:\\/\\/app\\.t3\\.codes/;",
           ].join("\n"),
         },
         { path: "apps/server/src/identity.test.ts", text: "process.env.T3CODE_HOME;" },

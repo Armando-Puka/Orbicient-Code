@@ -101,7 +101,7 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   },
   {
     category: "t3-identity",
-    pattern: /(?<![\w.-])\.t3(?=["'`/\\]|$)/,
+    pattern: /(?<![\w.\\-])\.t3(?=["'`/\\]|$)/,
     reason: "T3 Code's data folder ~/.t3",
   },
   {
