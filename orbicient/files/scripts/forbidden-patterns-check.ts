@@ -620,43 +620,19 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "an existence check only, never a read: refuses text generation that a custom Cursor sandbox could widen beyond its workspace",
   },
   {
-    path: "packages/shared/src/dataFolder.ts",
-    category: "other-app-folders",
-    pattern: /distinct from T3 Code's ~\/\.t3/,
-    reason: "names T3 Code's folder only to say Orbicient's data never shares it",
-  },
-  {
-    path: "apps/server/scripts/migrate-dev-db.ts",
-    category: "other-app-folders",
-    pattern: /Refusing to rebuild a live database \(~\/\.orbicient, or T3 Code's ~\/\.t3\)/,
-    reason: "the dev script's refusal to touch a live database, T3 Code's included",
-  },
-  {
-    path: "apps/server/scripts/orbicient-sqlite-state.ts",
-    category: "other-app-folders",
-    pattern: /Refusing to mutate a live database \(~\/\.orbicient, or T3 Code's ~\/\.t3\)/,
-    reason: "the dev script's refusal to touch a live database, T3 Code's included",
-  },
-  {
-    path: "evals/mcp-tool-use/secret-grading.ts",
-    category: "other-app-folders",
-    pattern: /as in S=~\/\.t3\/userdata\/secrets\/files/,
-    reason: "describes the secret paths the grader matches in transcripts captured under T3 Code",
-  },
-  {
-    path: "patches/@cursor__sdk@1.5.4.patch",
+    path: "patches/@cursor__sdk@1.5.5.patch",
     category: "other-app-folders",
     pattern: /./,
     reason: "Cursor's own SDK code, quoted whole on each line of this patch to it",
   },
   {
-    path: "patches/@cursor__sdk@1.5.4.patch",
+    path: "patches/@cursor__sdk@1.5.5.patch",
     category: "private-endpoints",
     pattern: /./,
     reason: "Cursor's own SDK talking to Cursor's servers, quoted inside this patch to it",
   },
   {
-    path: "patches/@cursor__sdk@1.5.4.patch",
+    path: "patches/@cursor__sdk@1.5.5.patch",
     category: "other-app-secrets",
     pattern: /./,
     reason: "Cursor's own SDK reading its own saved login, quoted inside this patch to it",
@@ -678,7 +654,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "apps/server/src/provider/antigravityUsageLimits.ts",
     category: "other-app-folders",
-    pattern: /^\s*"\.gemini",$/,
+    pattern: /"usage-home", "\.gemini", "antigravity-cli"|path\.join\(usageHome, "\.gemini", "antigravity-cli"\)/,
     reason: "a .gemini folder inside Orbicient's own private Antigravity profile, not the user's",
   },
   {
@@ -710,8 +686,8 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "apps/server/src/provider/antigravityAuthSupport.ts",
     category: "other-app-folders",
-    pattern: /so it runs with a private home/,
-    reason: "a comment explaining why Antigravity runs with a private home",
+    pattern: /reads its sign-in under `\$HOME\/\.gemini`, so `home` points it/,
+    reason: "a comment explaining why `agy usage` runs with a private home",
   },
   {
     path: "apps/server/src/provider/acp/AntigravityTurnOutcome.ts",
@@ -741,14 +717,14 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "D10b: workflow agent transcripts of a session Orbicient launched, bounded and contained",
   },
   {
-    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
     category: "other-app-folders",
     pattern: /^\s*: yield\* resolveClaudeHomePath\(\{ homePath: "" \}\);$/,
     reason: "D38: the task list of a session Orbicient launched, read by its id",
   },
   // Claude's and Codex's home paths, handed to them or compared, never opened.
   {
-    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
     category: "other-app-folders",
     pattern:
       /path\.resolve\(environment\.CLAUDE_CONFIG_DIR \?\? path\.join\(homeDirectory, "\.claude"\)\);$/,
@@ -777,8 +753,59 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "apps/server/src/provider/Drivers/CodexHomeLayout.ts",
     category: "other-app-folders",
-    pattern: /: path\.join\(home, "\.codex"\),$/,
+    pattern: /: path\.join\(home, "\.codex"\);$/,
     reason: "Codex's default home path, handed to Codex as CODEX_HOME; never opened",
+  },
+  // Task 5c: forms like the ones above, in files T3 added or renamed since the first fork.
+  {
+    path: "apps/server/src/provider/Drivers/ClaudeDriver.ts",
+    category: "other-app-folders",
+    pattern: /^\s*const configDir = yield\* resolveClaudeHomePath\(effectiveConfig, processEnv\);$/,
+    reason: "a usage-limit key from the home path; the folder is never opened",
+  },
+  {
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
+    category: "other-app-folders",
+    pattern:
+      /path\.join\(localDirectory, "\.claude", "settings\.local\.json"\)|path\.join\(cwd, "\.claude", "settings(\.local)?\.json"\)/,
+    reason:
+      "a project's own .claude settings inside the user's repository; Claude's home settings are not read",
+  },
+  {
+    path: "packages/provider-fx/src/server/skills.ts",
+    category: "other-app-folders",
+    pattern: /^ \* fx's menu order: managed `~\/\.fx\/skills`, then the workspace's `\.fx\/skills`/,
+    reason: "a comment describing fx's own menu order; home folders are not read",
+  },
+  {
+    path: "packages/provider-pi/src/server/fakePi.testkit.ts",
+    category: "other-app-folders",
+    pattern: /FAKE_SESSION_FILE = "\/fake\/\.pi\/agent\/sessions\//,
+    reason: "a made-up session path in a test double, never opened",
+  },
+  {
+    path: "packages/client-runtime/stories/ServerLifecycle.story.ts",
+    category: "other-app-folders",
+    pattern: /skill\("(lint|ship)", "user", "\/(repo|main)\/\.claude\/skills"\)/,
+    reason: "made-up skill paths in a story fixture, never opened",
+  },
+  {
+    path: "packages/client-runtime/src/contractLabels.ts",
+    category: "other-app-folders",
+    pattern: /codeberg\.org\/forgejo-contrib\/forgejo-cli/,
+    reason: "the Forgejo CLI's public install page in an install hint, not its folder",
+  },
+  {
+    path: "packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.ts",
+    category: "other-app-folders",
+    pattern: /codeberg\.org\/forgejo-contrib\/forgejo-cli/,
+    reason: "the Forgejo CLI's public install page in an install hint, not its folder",
+  },
+  {
+    path: "packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts",
+    category: "other-app-folders",
+    pattern: /codeberg\.org\/forgejo-contrib\/forgejo-cli/,
+    reason: "the Forgejo CLI's public install page in an install hint, not its folder",
   },
   // Text that names another app's folder or file without opening it.
   {
@@ -806,7 +833,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "a settings field's placeholder text",
   },
   {
-    path: "packages/provider-kiro/src/server/acpSupport.ts",
+    path: "packages/provider-kiro/src/server/constants.ts",
     category: "other-app-folders",
     pattern: /^ \* `~\/\.kiro\/agents`, and the workspace's `\.kiro\/agents`\)/,
     reason: "a comment describing the agents Kiro itself offers",
@@ -957,12 +984,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /~\/\.t3|T3 Code's/,
     reason: "the rule never to touch T3 Code's live ~/.t3 install",
   })),
-  ...[
-    "AGENTS.md",
-    "docs/operations/00_development.md",
-    ".agents/skills/test-app/SKILL.md",
-    ".agents/skills/test-mobile/SKILL.md",
-  ].map((path) => ({
+  ...["AGENTS.md", "docs/operations/00_development.md"].map((path) => ({
     path,
     category: "other-app-folders" as const,
     pattern: /~\/\.t3\b/,

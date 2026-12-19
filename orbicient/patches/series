@@ -23,6 +23,17 @@
 0122-no-connect-leftovers.patch
 0123-docs-without-t3-services.patch
 0124-no-usage-hub-dialog.patch
+0150-no-local-speech-synthesis.patch
+0151-no-other-apps-speech-models.patch
+0152-no-expo-login-read.patch
+0153-no-usage-reads-from-other-apps.patch
+0154-no-pi-settings-read.patch
+0155-no-claude-home-reads.patch
+0156-no-codex-home-links.patch
+0157-no-gemini-home-links.patch
+0158-no-kimi-session-logs.patch
+0159-no-cursor-config-reads.patch
+0160-no-fx-profile-read.patch
 0200-refuse-t3-data-folder.patch
 0201-no-t3-profile-reads.patch
 0202-mcp-tool-names.patch
