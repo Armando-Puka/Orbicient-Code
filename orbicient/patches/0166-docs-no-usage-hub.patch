@@ -1,0 +1,34 @@
+diff --git a/docs/user/README.md b/docs/user/README.md
+index feab1f1a0c..7fcf185554 100644
+--- a/docs/user/README.md
++++ b/docs/user/README.md
+@@ -113,3 +113,3 @@ T3 Code is an open-source control plane for coding agents. It gives the coding a
+ - [Updating T3 Code](./updating.md) — Updating desktop, servers, providers, Stable/Nightly tracks, and restart continuation.
+-- [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, CLIProxyAPI hubs, and HTTP quota sources.
++- [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, and HTTP quota sources.
+ - [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `t3 trace`.
+diff --git a/docs/user/faq.md b/docs/user/faq.md
+index b0c26034ef..a4c6aabf0f 100644
+--- a/docs/user/faq.md
++++ b/docs/user/faq.md
+@@ -45,3 +45,3 @@ No. T3 Code stays within the TOS of Claude Code, Codex, Google Antigravity, Grok
+ 
+-T3 Code intentionally does not include an automatic multi-account switcher to avoid risking provider TOS bans. Adding a separate work/personal account is supported ([Codex](./providers-codex.md#use-multiple-accounts), [Claude](./providers-claude.md#multiple-accounts-and-presets)). For larger pools managed externally (e.g. via [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)), T3 Code can display pooled limits under Usage ([Connect a hub](./usage.md#connect-a-cliproxyapi-hub)).
++Orbicient Code intentionally does not include an automatic multi-account switcher to avoid risking provider TOS bans. Adding a separate work/personal account is supported ([Codex](./providers-codex.md#use-multiple-accounts), [Claude](./providers-claude.md#multiple-accounts-and-presets)).
+ 
+diff --git a/docs/user/usage.md b/docs/user/usage.md
+index fe5bd270ab..3a0de67aa2 100644
+--- a/docs/user/usage.md
++++ b/docs/user/usage.md
+@@ -47,3 +47,3 @@ t3 usage cost --since 2026-09-01 --until 2026-09-26
+ 
+-**Usage → Limits** pools subscription quotas per provider across connected environments and hubs (deduplicating the same account signed in on multiple machines).
++**Usage → Limits** pools subscription quotas per provider across connected environments and quota sources (deduplicating the same account signed in on multiple machines).
+ 
+@@ -59,6 +59,2 @@ t3 usage cost --since 2026-09-01 --until 2026-09-26
+ 
+-## Connect a CLIProxyAPI hub
+-
+-Open **Settings → Providers → Usage providers → Add hub**, choose the environment, and enter the hub URL and management key. Pools Codex, Claude, and Grok accounts under **Usage → Limits** (including Codex **Use reset**). Configure the provider's endpoint to the same URL if you want threads to display that hub's limits.
+-
+ ## Connect an HTTP quota source
