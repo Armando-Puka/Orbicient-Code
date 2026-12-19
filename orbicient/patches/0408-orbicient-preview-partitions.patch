@@ -1,21 +1,21 @@
-diff --git a/apps/desktop/src/app/DesktopClerk.ts b/apps/desktop/src/app/DesktopClerk.ts
-index 32d27a2e2d..00f9d412a9 100644
---- a/apps/desktop/src/app/DesktopClerk.ts
-+++ b/apps/desktop/src/app/DesktopClerk.ts
-@@ -29,6 +29,7 @@ import * as DesktopUserData from "./DesktopUserData.ts";
- import * as DesktopEnvironment from "./DesktopEnvironment.ts";
- import * as DesktopState from "./DesktopState.ts";
- import * as DesktopWebLinks from "./DesktopWebLinks.ts";
+diff --git a/apps/desktop/src/app/DesktopApp.ts b/apps/desktop/src/app/DesktopApp.ts
+index bfd7bb0dee..3ba9ce7fac 100644
+--- a/apps/desktop/src/app/DesktopApp.ts
++++ b/apps/desktop/src/app/DesktopApp.ts
+@@ -48,6 +48,7 @@ import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts"
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import { msg } from "gt-i18n";
+ import { m } from "../i18n/messages.ts";
 +import { copyBackPreviewPartitions } from "./orbicientPreviewPartitions.ts";
  
- declare const __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: string | undefined;
- 
-@@ -148,6 +149,8 @@ export const make = Effect.gen(function* () {
-     userDataPath,
-     electronVersion: process.versions.electron,
-   });
-+  // After the lock, so a second instance never copies under a running one.
+ const DEFAULT_DESKTOP_BACKEND_PORT = 3773;
+ const MAX_TCP_PORT = 65_535;
+@@ -408,6 +409,8 @@ const startup = Effect.gen(function* () {
+   }
+   const userDataPath = yield* appIdentity.resolveUserDataPath;
+   yield* electronApp.setPath("userData", userDataPath);
++  // The runtime layers took the single-instance lock; no preview session opens before ready.
 +  yield* copyBackPreviewPartitions(userDataPath);
+   yield* logStartupInfo("runtime logging configured", { logDir: environment.logDir });
+   yield* desktopSettings.load;
  
-   const pendingSecondInstances: Array<readonly [readonly string[], unknown]> = [];
-   let handleSecondInstance = (argv: readonly string[], additionalData?: unknown) => {

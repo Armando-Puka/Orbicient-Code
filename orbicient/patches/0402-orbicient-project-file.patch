@@ -19,28 +19,6 @@ index 96f0893208..d39e64cf06 100644
      .pipe(Effect.orElseSucceed(() => null));
    return resolveProjectFileBackedSetting(
      "defaultThreadEnvMode",
-@@ -759,11 +760,16 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
-           threads,
-           caller.id,
-           (group) =>
--            forwarding.value.call(scope, ThreadToolkit.tools.orbicient_thread_group, environmentId, {
--              threadId: launched.threadId,
--              action: "group",
--              group,
--            }),
-+            forwarding.value.call(
-+              scope,
-+              ThreadToolkit.tools.orbicient_thread_group,
-+              environmentId,
-+              {
-+                threadId: launched.threadId,
-+                action: "group",
-+                group,
-+              },
-+            ),
-           `${environmentId}:${launched.threadId}`,
-         );
-         return launched;
 diff --git a/apps/server/src/peer/handoff/HandoffGit.ts b/apps/server/src/peer/handoff/HandoffGit.ts
 index 1e5046fef0..4c0a60e331 100644
 --- a/apps/server/src/peer/handoff/HandoffGit.ts
