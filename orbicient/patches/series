@@ -61,6 +61,7 @@
 0210-docs-no-t3-sites.patch
 0211-docs-no-removed-pages.patch
 0212-agents-guide-intro.patch
+0214-live-t3-install-warning.patch
 0300-layer-tooling-scripts.patch
 0301-layer-tooling-check-changed.patch
 0302-along-reader.patch

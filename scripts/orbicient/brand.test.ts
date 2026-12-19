@@ -224,6 +224,41 @@ describe("applyBranding", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.effect("the layer keeps the warning about T3 Code's live install in the agent guides", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const warnings = {
+        "AGENTS.md":
+          "`~/.t3` is the developer's live T3 Code install and is stricter still: never write to it, start a server against it, or clean it up, and read or copy from it only with the developer's yes each time. The server refuses it as a data folder.",
+        "docs/operations/00_development.md":
+          "`~/.t3` is T3 Code's live install, if you have it: never open it (the server refuses it as a data folder).",
+        ".agents/skills/test-app/SKILL.md": "or `~/.t3` (T3 Code's live install)",
+        ".agents/skills/test-mobile/SKILL.md": "or `~/.t3` (T3 Code's live install)",
+      };
+      const { after } = yield* brandTree(
+        Object.fromEntries(Object.entries(warnings).map(([file, line]) => [file, `${line}\n`])),
+      );
+      for (const [file, line] of Object.entries(warnings)) expect(after[file]).toBe(`${line}\n`);
+
+      const patchesDir = new URL("../../orbicient/patches", import.meta.url).pathname;
+      const series = (yield* fs.readFileString(path.join(patchesDir, "series")))
+        .split("\n")
+        .filter((name) => name.trim() !== "");
+      const added: Record<string, string> = {};
+      for (const name of series) {
+        let target: string | undefined;
+        for (const line of (yield* fs.readFileString(path.join(patchesDir, name))).split("\n")) {
+          if (line.startsWith("+++ ")) target = line.slice("+++ b/".length);
+          else if (target !== undefined && line.startsWith("+"))
+            added[target] = `${added[target] ?? ""}${line.slice(1)}\n`;
+        }
+      }
+      for (const [file, line] of Object.entries(warnings))
+        expect(added[file]?.replace(/\n/g, " ") ?? "").toContain(line);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.effect("identity swaps only in listed files", () =>
     Effect.gen(function* () {
       const { after, report } = yield* brandTree({

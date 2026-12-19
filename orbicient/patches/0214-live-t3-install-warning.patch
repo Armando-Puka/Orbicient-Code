@@ -1,0 +1,54 @@
+diff --git a/.agents/skills/test-app/SKILL.md b/.agents/skills/test-app/SKILL.md
+index 9627a02283..b6badb1ed9 100644
+--- a/.agents/skills/test-app/SKILL.md
++++ b/.agents/skills/test-app/SKILL.md
+@@ -15,7 +15,8 @@ automation system. For native mobile testing, use
+ Reuse this task's healthy dev server. Otherwise run `vp run dev` from the
+ repository root and retain its terminal session. Use the worktree's ignored
+ `.orbicient` state and read the actual ports and pairing URL from the dev-runner output.
+-Never run against `~/.orbicient/userdata` or set `VITE_HTTP_URL` or `VITE_WS_URL`.
++Never run against `~/.orbicient/userdata` (the live database) or `~/.t3` (T3 Code's
++live install), and never set `VITE_HTTP_URL` or `VITE_WS_URL`.
+ 
+ Test with meaningful project and thread data. Read
+ [references/sqlite-fixtures.md](references/sqlite-fixtures.md) only when
+diff --git a/.agents/skills/test-mobile/SKILL.md b/.agents/skills/test-mobile/SKILL.md
+index 25c464da17..37c5a778cb 100644
+--- a/.agents/skills/test-mobile/SKILL.md
++++ b/.agents/skills/test-mobile/SKILL.md
+@@ -20,7 +20,8 @@ and stop verification. Do not install or switch to another automation system.
+ Reuse this task's healthy backend. Otherwise run `vp run dev` from the
+ repository root, retain its terminal session, and read the actual backend port
+ from the dev-runner output. Use the worktree's ignored `.orbicient` state. Never run
+-against `~/.orbicient/userdata`. The Browser panel is not required for this workflow.
++against `~/.orbicient/userdata` (the live database) or `~/.t3` (T3 Code's live
++install). The Browser panel is not required for this workflow.
+ 
+ Test with meaningful project and thread data. Read the shared
+ [SQLite fixture reference](../test-app/references/sqlite-fixtures.md) only
+diff --git a/AGENTS.md b/AGENTS.md
+index 55e695bbd2..e436dc32ea 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -46,7 +46,7 @@ Of note: Most Orbicient Code contributions will come from Orbicient Code itself,
+ ## The three ways to hurt yourself
+ 
+ 1. **Killing by pattern.** Never `pkill -f`, `pgrep | kill`, or `kill` a PID you found by matching a name, path, or worktree string. Your own agent process has this worktree's path in its argv, and this machine runs several other dev servers at once. Kill only a PID you captured at spawn, or the owner of your port from `ss -H -ltnp` after confirming `/proc/<pid>/cwd` is your worktree.
+-2. **Writing to the live install.** `~/.orbicient/userdata` is the developer's real Orbicient Code database, in use while you work. Reading or copying from it is fine. Never start a server against it, never open it read-write, never clean it up.
++2. **Writing to the live install.** `~/.orbicient/userdata` is the developer's real Orbicient Code database, in use while you work. Reading or copying from it is fine. Never start a server against it, never open it read-write, never clean it up. `~/.t3` is the developer's live T3 Code install and is stricter still: never write to it, start a server against it, or clean it up, and read or copy from it only with the developer's yes each time. The server refuses it as a data folder.
+ 3. **Baking in origins.** Never set `VITE_HTTP_URL` or `VITE_WS_URL` for dev. Dev is single-origin and Vite proxies `/api`, `/ws`, `/oauth`, and `/.well-known`. Setting them bakes localhost into the bundle and silently breaks every remote browser.
+ 
+ ## Hit every surface
+diff --git a/docs/operations/00_development.md b/docs/operations/00_development.md
+index 02e8e527d8..73ea73e7f4 100644
+--- a/docs/operations/00_development.md
++++ b/docs/operations/00_development.md
+@@ -29,7 +29,7 @@ Open the pairing URL printed by the dev runner (the bare origin does not authent
+ - `vp run dev` (server + web), `vp run dev:desktop` (Electron), `vp run dev:server`, `vp run dev:web`. See [apps/mobile/README.md](../../apps/mobile/README.md) for mobile.
+ - To hot reload a trusted worktree in the desktop app you already have open, run `vp run dev:web` in that worktree and paste its **Local** URL into **View → Use Custom Frontend…**. This starts only Vite. The checkout needs the desktop frontend plugin in its Vite config and a compatible desktop bridge and server API. See [custom frontends](../user/custom-frontends.md) for LAN and Tailscale setup, verification and recovery.
+ - Pass flags directly after the task name (e.g. `vp run dev --home-dir /tmp/orbicient-dev`, `--browser`).
+-- **State and ports:** Linked worktrees default to `<worktree>/.orbicient/userdata` (outranking `ORBICIENT_HOME`) and seed on first start from a read-only snapshot of `~/.orbicient/userdata/statev2.sqlite` when it is at most 500 MiB (`--no-seed` or `T3CODE_DEV_SEED=0` skips; `vp run migrate-dev-db` refreshes manually). Plain clones and the main checkout default to `~/.orbicient/dev`. Never point a dev server at `~/.orbicient/userdata`. Read actual ports from `[dev-runner]` output (`T3CODE_PORT_OFFSET` / `T3CODE_DEV_INSTANCE` override).
++- **State and ports:** Linked worktrees default to `<worktree>/.orbicient/userdata` (outranking `ORBICIENT_HOME`) and seed on first start from a read-only snapshot of `~/.orbicient/userdata/statev2.sqlite` when it is at most 500 MiB (`--no-seed` or `T3CODE_DEV_SEED=0` skips; `vp run migrate-dev-db` refreshes manually). Plain clones and the main checkout default to `~/.orbicient/dev`. Never point a dev server at `~/.orbicient/userdata`, the live database. `~/.t3` is T3 Code's live install, if you have it: never open it (the server refuses it as a data folder). Read actual ports from `[dev-runner]` output (`T3CODE_PORT_OFFSET` / `T3CODE_DEV_INSTANCE` override).
+ - **Resource monitor:** First start builds `native/resource-monitor` via Cargo when missing; without Rust, dev starts without process telemetry.
+ - **Sharing:** `vp run dev --share` exposes the web port over Tailscale and prints a pairing URL. Add `--built` to serve `apps/web/dist` via `vp build --watch` (no HMR, faster over slow links). Never set `VITE_HTTP_URL` or `VITE_WS_URL` in dev—Vite proxies `/api` and `/ws` single-origin.
+ - **Startup profiling:** `vp run profile:startup` captures the first 20 s of Node processes under `.orbicient/startup-profiles/<timestamp>`.
