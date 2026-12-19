@@ -457,6 +457,7 @@ describe("the T3-name category", () => {
       'const host = env["T3CODE_HOST"];',
       'export const SERVICE_LAUNCHER_CONTEXT_ENV = "T3_SERVICE_LAUNCHER_CONTEXT";',
       'export const SERVICE_UNIT_ENV = "T3_BOOT_SERVICE_UNIT";',
+      'bin_dir="${T3CODE_INSTALL_BIN_DIR:-$HOME/.local/bin}"',
       'return join(yield* HostProcess.HomeDirectory, ".t3");',
       'STATE_DIR="$HOME/.t3/ssh-launch/$STATE_KEY"',
       'const APP_BUNDLE_ID = "com.t3tools.t3code";',

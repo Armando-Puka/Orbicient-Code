@@ -14,6 +14,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import { resolveServerConfig } from "./cli/config.ts";
+import { renderBootServiceUnit } from "./cloud/bootService.ts";
 import { AttachmentToolkit } from "./mcp/toolkits/attachment/tools.ts";
 import { EnvironmentToolkit } from "./mcp/toolkits/environment/tools.ts";
 import { FeedbackToolkit } from "./mcp/toolkits/feedback/tools.ts";
@@ -112,6 +113,18 @@ it.layer(NodeServices.layer)("Orbicient machine identity", (it) => {
     );
     expect(toolNames).toContain("orbicient_thread_read");
     expect(toolNames.filter((name) => name.startsWith("t3_"))).toEqual([]);
+  });
+
+  it("the background service keeps the orbicient command's folder in ORBICIENT_INSTALL_BIN_DIR", () => {
+    const unit = renderBootServiceUnit({
+      program: ["/home/someone/.orbicient/runtime/bin/orbicient", "__service-launcher"],
+      baseDir: "/home/someone/.orbicient",
+      logPath: "/home/someone/.orbicient/service.log",
+      unitPath: "/home/someone/.config/systemd/user/orbicient.service",
+      installBinDir: "/home/someone/bin",
+    });
+    expect(unit).toContain("Environment=ORBICIENT_INSTALL_BIN_DIR=/home/someone/bin");
+    expect(unit).not.toContain("T3CODE_INSTALL_BIN_DIR");
   });
 
   it("the worktree branch prefix default is orbicient/", () => {

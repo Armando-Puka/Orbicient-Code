@@ -95,9 +95,9 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   {
     category: "t3-identity",
     pattern:
-      /(?<![A-Za-z0-9_])(?:T3CODE_HOME|T3CODE_PORT|T3CODE_HOST|T3_SERVICE_LAUNCHER_CONTEXT|T3_BOOT_SERVICE_UNIT)(?![A-Za-z0-9_])/,
+      /(?<![A-Za-z0-9_])(?:T3CODE_HOME|T3CODE_PORT|T3CODE_HOST|T3CODE_INSTALL_BIN_DIR|T3_SERVICE_LAUNCHER_CONTEXT|T3_BOOT_SERVICE_UNIT)(?![A-Za-z0-9_])/,
     reason:
-      "a variable that chooses T3 Code's home, port or service, which a T3 Code shell passes on",
+      "a variable that chooses T3 Code's home, port, command folder or service, which a T3 Code shell passes on",
   },
   {
     category: "t3-identity",
