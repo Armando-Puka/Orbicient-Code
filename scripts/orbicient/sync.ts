@@ -653,9 +653,18 @@ const repairableText = (repairable: LayerManifest["repairable"]) => ({
   repairableFiles: quoted(repairable.files),
 });
 
-/** Files a patch writes or reads, from its `--- a/` and `+++ b/` lines. */
+/**
+ * Files a patch touches: its `diff --git` headers (the only line a binary, mode-only or empty-file
+ * change has; patches are written without renames, so both sides name one path) and its
+ * `--- a/` and `+++ b/` lines.
+ */
 const patchPaths = (text: string) =>
-  [...new Set([...text.matchAll(/^(?:\+\+\+ b|--- a)\/(.+)$/gm)].map((match) => match[1]!))].sort();
+  [
+    ...new Set([
+      ...[...text.matchAll(/^diff --git a\/(.+) b\/\1$/gm)].map((match) => match[1]!),
+      ...[...text.matchAll(/^(?:\+\+\+ b|--- a)\/(.+)$/gm)].map((match) => match[1]!),
+    ]),
+  ].sort();
 
 /** The fixed prompt in repair-prompt.md, filled in. */
 export const repairPrompt = Effect.fn("sync.repairPrompt")(function* (parts: {
@@ -926,6 +935,11 @@ export const compareLayers = Effect.fn("sync.compareLayers")(function* (
     (name) => !newSeries.includes(name) || !next.get(patchDir + name)?.trim(),
   );
   const privacy: string[] = [];
+  const protectedPaths = new Map<string, string>();
+  for (const name of oldSeries)
+    if (!matchesAny(name, repairable.patches))
+      for (const written of patchPaths(old.get(patchDir + name) ?? ""))
+        protectedPaths.set(written, name);
   const kept = oldSeries.filter((name) => newSeries.includes(name));
   if (kept.length !== newSeries.length || kept.some((name, index) => name !== newSeries[index]))
     privacy.push(`the patch series changed: ${newSeries.join(", ")}`);
@@ -939,9 +953,13 @@ export const compareLayers = Effect.fn("sync.compareLayers")(function* (
         continue;
       }
       const wrote = new Set(patchPaths(old.get(file) ?? ""));
-      for (const written of patchPaths(next.get(file) ?? ""))
+      for (const written of patchPaths(next.get(file) ?? "")) {
         if (!wrote.has(written))
           privacy.push(`${name} now writes ${written}, which it did not before`);
+        // A file a protected patch also writes could lose that patch's lines inside this one.
+        const sharer = protectedPaths.get(written);
+        if (sharer) privacy.push(`${name} writes ${written}, which ${sharer} also writes`);
+      }
     } else if (
       !file.startsWith(ownDir) ||
       !matchesAny(file.slice(ownDir.length), repairable.files)

@@ -8,7 +8,14 @@ import * as Path from "effect/Path";
 import * as TestClock from "effect/testing/TestClock";
 import { ChildProcessSpawner } from "effect/process";
 import { generateCatalogsStandIn, layerFixture } from "./layerFixture.ts";
-import { type CommandResult, type Exec, execCommand, failingTests, runSync } from "./sync.ts";
+import {
+  type CommandResult,
+  type Exec,
+  compareLayers,
+  execCommand,
+  failingTests,
+  runSync,
+} from "./sync.ts";
 import { verifyLayer } from "./verifyLayer.ts";
 
 type Call = { dir: string; command: ReadonlyArray<string>; env?: Record<string, string> };
@@ -747,6 +754,71 @@ it.layer(NodeServices.layer)("sync", (it) => {
           undefined,
           editingAgent({ "src/b.ts": "b1\nBEE\nb3\n", "src/other.ts": "other\n" }),
         ),
+      });
+
+      expect(result).toMatchObject({ status: "held", holds: ["privacy-repair"] });
+      expect(yield* f.originMain()).toBe(previous);
+      const report = yield* (yield* FileSystem.FileSystem).readFileString(result.reportPath);
+      expect(report).toContain("0001-first.patch now writes src/other.ts");
+    }),
+  );
+
+  it.effect("a repairable patch that shares a file with a protected patch is held", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped();
+      const edit = (from: string, to: string) =>
+        `diff --git a/src/shared.ts b/src/shared.ts\n--- a/src/shared.ts\n+++ b/src/shared.ts\n@@ -1 +1 @@\n-${from}\n+${to}\n`;
+      const layer = Effect.fn("test.layer")(function* (name: string, feature: string) {
+        const dir = path.join(root, name, "orbicient");
+        yield* fs.makeDirectory(path.join(dir, "patches"), { recursive: true });
+        yield* fs.writeFileString(
+          path.join(dir, "layer.json"),
+          JSON.stringify({
+            removePaths: [],
+            repairable: { patches: ["0300-feature.patch"], files: [] },
+            ownFilesDir: "orbicient/files",
+            patchSeries: "orbicient/patches/series",
+          }),
+        );
+        yield* fs.writeFileString(
+          path.join(dir, "patches", "series"),
+          "0100-privacy.patch\n0300-feature.patch\n",
+        );
+        yield* fs.writeFileString(path.join(dir, "patches", "0100-privacy.patch"), edit("a", "b"));
+        yield* fs.writeFileString(path.join(dir, "patches", "0300-feature.patch"), feature);
+        return path.join(root, name);
+      });
+      const before = yield* layer("before", edit("b", "c"));
+      const after = yield* layer("after", edit("b", "d"));
+
+      const compared = yield* compareLayers(before, after);
+
+      expect(compared.privacy).toContain(
+        "0300-feature.patch writes src/shared.ts, which 0100-privacy.patch also writes",
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("a patch repair that only changes another file's mode is held", () =>
+    Effect.gen(function* () {
+      const f = yield* syncFixture();
+      const previous = f.layered;
+      yield* f.t3Commit({ "src/b.ts": "b1\nbee\nb3\n" });
+      // A mode change writes no ---/+++ lines, only the diff --git header.
+      const chmodAgent: FakeAgent = (dir) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          yield* fs.writeFileString(path.join(dir, "src/b.ts"), "b1\nBEE\nb3\n");
+          yield* fs.chmod(path.join(dir, "src/other.ts"), 0o755);
+          return { ok: true, output: "repaired" };
+        }).pipe(Effect.orDie);
+
+      const result = yield* runSync({
+        ...f.options("quick"),
+        exec: fakeExec([], undefined, chmodAgent),
       });
 
       expect(result).toMatchObject({ status: "held", holds: ["privacy-repair"] });
