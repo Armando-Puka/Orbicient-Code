@@ -17,5 +17,6 @@
     "bugsnag*",
     "rollbar*",
     "logrocket*"
-  ]
+  ],
+  "approved": []
 }

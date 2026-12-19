@@ -509,6 +509,110 @@ describe("a T3 Connect file moved to a new folder", () => {
   });
 });
 
+describe("the Orbicient layer's own data", () => {
+  const patchPath = "orbicient/patches/0001-remove-connect.patch";
+  const patch = (target: string, body: ReadonlyArray<string>) =>
+    [
+      `diff --git a/${target} b/${target}`,
+      `--- a/${target}`,
+      `+++ b/${target}`,
+      "@@ -1,3 +1,3 @@",
+      ...body,
+    ].join("\n");
+  const scan = (files: ReadonlyArray<{ path: string; text: string }>) =>
+    findForbiddenHits({
+      files,
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+      pathCategories: PATH_CATEGORIES,
+    }).hits;
+
+  it("a Connect line added by a layer patch fails", () => {
+    const text = patch("apps/web/src/remote/Link.ts", [
+      " const keep = 1;",
+      '-import { ClerkProvider } from "@clerk/react";',
+      '+import * as ManagedRelay from "@t3tools/client-runtime/relay";',
+      " const end = 2;",
+    ]);
+
+    expect(
+      scan([{ path: patchPath, text }]).map((hit) => [hit.category, hit.path, hit.line]),
+    ).toEqual([["connect", patchPath, 7]]);
+
+    const address = '+const sink = "https://collector.new-vendor.com";';
+    const allowed: AllowedAddresses = {
+      note: "test list",
+      providerSources: { purpose: "none", hosts: [] },
+      groups: [],
+    };
+    const shippedPatch = patch("apps/server/src/sink.ts", [address]);
+    const toolingPatch = patch("scripts/sink.ts", [address]);
+    expect(
+      findAddressHits({ files: [{ path: patchPath, text: shippedPatch }], allowed }).map((hit) => [
+        hit.path,
+        hit.line,
+      ]),
+    ).toEqual([[patchPath, 5]]);
+    expect(findAddressHits({ files: [{ path: patchPath, text: toolingPatch }], allowed })).toEqual(
+      [],
+    );
+  });
+
+  it("a Connect line removed by a layer patch passes", () => {
+    const text = patch("apps/web/src/remote/Link.ts", [
+      " const keep = 1;",
+      '-import { ClerkProvider } from "@clerk/react";',
+      '-import * as ManagedRelay from "@t3tools/client-runtime/relay";',
+      '-const relay = "https://relay.t3.codes/v1";',
+      " const end = 2;",
+    ]);
+
+    expect(scan([{ path: patchPath, text }])).toEqual([]);
+  });
+
+  it("an own file under orbicient/files is checked as shipped code", () => {
+    const ownPath = "orbicient/files/apps/server/src/Own.ts";
+    const text =
+      'const sink = "https://collector.new-vendor.com";\nprocess.dlopen(module, binaryPath);';
+    const allowed: AllowedAddresses = {
+      note: "test list",
+      providerSources: { purpose: "none", hosts: [] },
+      groups: [],
+    };
+
+    expect(
+      findAddressHits({ files: [{ path: ownPath, text }], allowed }).map((hit) => [
+        hit.path,
+        hit.line,
+      ]),
+    ).toEqual([[ownPath, 1]]);
+    expect(
+      scan([{ path: ownPath, text }]).map((hit) => [hit.category, hit.path, hit.line]),
+    ).toEqual([["native-loader", ownPath, 2]]);
+
+    const { hits, unusedAllowances } = findForbiddenHits({
+      files: [{ path: ownPath, text }],
+      rules: FORBIDDEN_RULES,
+      allowed: [
+        {
+          path: "apps/server/src/Own.ts",
+          category: "native-loader",
+          pattern: /process\.dlopen/,
+          reason: "an allowance at the path the file ships to",
+        },
+      ],
+    });
+    expect(hits).toEqual([]);
+    expect(unusedAllowances).toEqual([]);
+  });
+
+  it("brand.json is not scanned", () => {
+    expect(isScannedPath("orbicient/brand.json")).toBe(false);
+    expect(isScannedPath("orbicient/layer.json")).toBe(false);
+    expect(isScannedPath("orbicient/patches/series")).toBe(true);
+  });
+});
+
 describe("the native-loader category", () => {
   it("a native loader is flagged", () => {
     const loaders = [
@@ -606,6 +710,52 @@ describe("the new-address category", () => {
     expect(addressHits("apps/server/scripts/fetch-schema.ts", unlisted)).toEqual([]);
     expect(addressHits("apps/web/src/i18n/translations/en.json", unlisted)).not.toEqual([]);
   });
+
+  it("a host in a constant ending in .dev fails", () => {
+    const hits = addressHits(
+      "apps/server/src/example.ts",
+      [
+        'const HOST = "ingest.vendor.dev";',
+        'const BADGES = ["preview.vendor.app/"];',
+        'const endpoint = "collector.vendor.cloud:443";',
+      ].join("\n"),
+    );
+
+    expect(hits.map((hit) => [hit.line, hit.reason.split(" ")[0]])).toEqual([
+      [1, "ingest.vendor.dev"],
+      [2, "preview.vendor.app"],
+      [3, "collector.vendor.cloud"],
+    ]);
+  });
+
+  it("a host ending in .sh fails", () => {
+    const hits = addressHits(
+      "packages/shared/src/example.ts",
+      'const T3_DOMAIN = "t3.sh";\nconst installer = "t3.sh/install";',
+    );
+
+    expect(hits.map((hit) => [hit.line, hit.reason.split(" ")[0]])).toEqual([
+      [1, "t3.sh"],
+      [2, "t3.sh"],
+    ]);
+  });
+
+  it("a file name like config.json is not an address", () => {
+    const text = [
+      'const settings = "config.json";',
+      'const doc = join(root, "README.md");',
+      'const helperPath = path.join(directory, "ssh-askpass.sh");',
+      'const library = "libtranscribe.so";',
+      'Effect.withSpan("desktop.app");',
+      'const key = t("chat.new");',
+      'Image({ systemName: "checkmark.circle" });',
+      '"server.host": serverConfig.host,',
+      'const appId = "com.orbicient.code.dev";',
+      "// `allocator.cc:217` names a file, not a host and port.",
+    ].join("\n");
+
+    expect(addressHits("apps/server/src/example.ts", text)).toEqual([]);
+  });
 });
 
 describe("the dependency category", () => {
@@ -646,7 +796,41 @@ describe("the dependency category", () => {
     expect(hits[0]?.reason).toContain("left-pad");
   });
 
+  it("an approved new package passes", () => {
+    const approved: DependencyPolicy = {
+      ...policy,
+      approved: [
+        { name: "left-pad", purpose: "pads strings", approvedOn: "2026-12-19" },
+        { name: "posthog-js", purpose: "approval cannot lift a denial", approvedOn: "2026-12-19" },
+      ],
+    };
+    const hits = findDependencyHits({
+      manifests: [manifest({ effect: "1.0.0", "left-pad": "1.3.0", "posthog-js": "1.0.0" })],
+      previousPackages: new Set(["effect"]),
+      policy: approved,
+    });
+
+    expect(hits.map((hit) => hit.reason)).toEqual([
+      expect.stringContaining("posthog-js is denied"),
+    ]);
+  });
+
+  it("a new package hit names its purpose", () => {
+    const hits = findDependencyHits({
+      manifests: [manifest({ effect: "1.0.0", "left-pad": "1.3.0", "right-pad": "1.0.0" })],
+      previousPackages: new Set(["effect"]),
+      policy,
+      descriptions: new Map([["left-pad", "String left pad"]]),
+    });
+
+    expect(hits.map((hit) => hit.reason)).toEqual([
+      expect.stringMatching(/left-pad.*String left pad/),
+      expect.stringMatching(/right-pad.*no description available/),
+    ]);
+  });
+
   it("the policy denies the known tracking libraries", () => {
+    expect(policy.approved).toEqual([]);
     expect(policy.deny).toEqual([
       "@clerk/*",
       "expo-observe",

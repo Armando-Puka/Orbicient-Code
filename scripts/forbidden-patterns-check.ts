@@ -16,6 +16,8 @@ import * as Stream from "effect/Stream";
 import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { TOP_LEVEL_DOMAINS } from "./lib/top-level-domains.ts";
+
 export type ForbiddenCategory =
   | "other-app-secrets"
   | "private-endpoints"
@@ -1209,12 +1211,66 @@ const SKIPPED_FOLDERS = [".repos/"];
 
 const ALLOWED_ADDRESSES_FILE = "orbicient/allowed-addresses.json";
 const DEPENDENCY_POLICY_FILE = "orbicient/dependency-policy.json";
-// The check and its own lists name everything they forbid.
+// The check and its own lists name everything they forbid, and the layer's data names what it swaps.
 const SKIPPED_FILES: ReadonlySet<string> = new Set([
   "scripts/forbidden-patterns-check.ts",
   ALLOWED_ADDRESSES_FILE,
   DEPENDENCY_POLICY_FILE,
+  "orbicient/brand.json",
+  "orbicient/layer.json",
 ]);
+
+const OWN_FILES_FOLDER = "orbicient/files/";
+const LAYER_PATCH = /^orbicient\/patches\/[^/]+\.patch$/;
+
+interface ScannedFile {
+  readonly path: string;
+  readonly text: string;
+  readonly pathOnly?: boolean;
+}
+
+/** A file as the check reads it: `path` picks the rules and allowances, `source` is where hits are reported. */
+interface FileView extends ScannedFile {
+  readonly source: string;
+}
+
+/**
+ * Reads the Orbicient layer as it ships. An own file under orbicient/files counts at the path it is
+ * copied to. A patch counts only for the lines it adds, under the file its `+++ b/` header names;
+ * its removed and context lines are not read, and its line numbers stay the patch's own.
+ */
+function layerViews(file: ScannedFile): Array<FileView> {
+  if (file.path.startsWith(OWN_FILES_FOLDER)) {
+    return [{ ...file, path: file.path.slice(OWN_FILES_FOLDER.length), source: file.path }];
+  }
+  if (!LAYER_PATCH.test(file.path) || file.pathOnly === true) {
+    return [{ ...file, source: file.path }];
+  }
+  const lines = file.text.split("\n");
+  const targets: Array<{ path: string; added: Array<string> }> = [];
+  let current: Array<string> | undefined;
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index] ?? "";
+    if (line.startsWith("+++ ") && (lines[index - 1] ?? "").startsWith("--- ")) {
+      const target = line.slice(4).replace(/\t.*$/, "");
+      current = undefined;
+      if (target.startsWith("b/")) {
+        current = lines.map(() => "");
+        targets.push({ path: target.slice(2), added: current });
+      }
+      continue;
+    }
+    if (current !== undefined && line.startsWith("+")) current[index] = line.slice(1);
+  }
+  return [
+    { path: file.path, source: file.path, text: "", pathOnly: true },
+    ...targets.map((target) => ({
+      path: target.path,
+      source: file.path,
+      text: target.added.join("\n"),
+    })),
+  ];
+}
 
 /** Whether a path's own name is checked: every file outside vendored and skipped folders. */
 export function isNamedPath(path: string): boolean {
@@ -1250,13 +1306,10 @@ const matches = (pattern: RegExp, text: string): boolean => text.search(pattern)
 /**
  * Finds every line that matches a forbidden rule and is not allowed, plus allowances nothing used.
  * `pathCategories` also check each file's path, reported as line 0. A `pathOnly` file (binary, or a test) has only its path checked.
+ * Layer files are read as they ship (see `layerViews`).
  */
 export function findForbiddenHits(input: {
-  readonly files: ReadonlyArray<{
-    readonly path: string;
-    readonly text: string;
-    readonly pathOnly?: boolean;
-  }>;
+  readonly files: ReadonlyArray<ScannedFile>;
   readonly rules: ReadonlyArray<ForbiddenRule>;
   readonly allowed: ReadonlyArray<AllowedHit>;
   readonly pathCategories?: ReadonlySet<ForbiddenCategory>;
@@ -1264,7 +1317,7 @@ export function findForbiddenHits(input: {
   const hits: Array<ForbiddenHit> = [];
   const usedAllowances = new Set<AllowedHit>();
 
-  for (const file of input.files) {
+  for (const file of input.files.flatMap(layerViews)) {
     const visible = isVisibleSurface(file.path);
     const shipped = isShippedCode(file.path);
     const rules = input.rules.filter(
@@ -1300,7 +1353,7 @@ export function findForbiddenHits(input: {
 
         hits.push({
           category: rule.category,
-          path: file.path,
+          path: file.source,
           line: index,
           text: lineText.trim().slice(0, 160),
           reason: rule.reason,
@@ -1327,12 +1380,23 @@ const AllowedAddressesSchema = Schema.Struct({
 /** The approved outside hosts by purpose; `providerSources` is each provider's own download source. A `*.` host covers its subdomains. */
 export type AllowedAddresses = typeof AllowedAddressesSchema.Type;
 
-const DependencyPolicySchema = Schema.Struct({ deny: Schema.Array(Schema.String) });
+const DependencyPolicySchema = Schema.Struct({
+  deny: Schema.Array(Schema.String),
+  approved: Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      purpose: Schema.String,
+      approvedOn: Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/)),
+    }),
+  ),
+});
 
+/** Libraries that always fail, and new libraries the owner approved, each with its purpose and date. */
 export type DependencyPolicy = typeof DependencyPolicySchema.Type;
 
 const PackageManifest = Schema.Struct({
   name: Schema.optional(Schema.String),
+  description: Schema.optional(Schema.String),
   dependencies: Schema.optional(Schema.Record(Schema.String, Schema.String)),
   devDependencies: Schema.optional(Schema.Record(Schema.String, Schema.String)),
   optionalDependencies: Schema.optional(Schema.Record(Schema.String, Schema.String)),
@@ -1352,8 +1416,42 @@ export function isShippedCode(path: string): boolean {
 }
 
 const URL_HOST = /\b(?:https?|wss?):\/\/([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g;
-// Only common web endings, so file names and reverse-domain IDs are not read as hosts.
-const QUOTED_HOST = /["'`]((?:[A-Za-z0-9-]+\.)+(?:com|org|net|io|ai|co|gg|codes))(?=["'`/:])/g;
+const QUOTED_NAME = /["'`]((?:[A-Za-z0-9-]+\.)+([A-Za-z0-9-]+))(?=["'`/:])/g;
+// A quoted name with one of these endings is a host wherever it appears.
+const ALWAYS_HOST_ENDING = /^(?:com|org|net|io|ai|co|gg|codes)$/;
+const ADDRESS_WORD =
+  /^(?:host|hosts|hostname|url|urls|uri|domain|domains|origin|origins|endpoint|endpoints)$/;
+const QUOTED_TEXT = /(["'`])(?:\\.|(?!\1).)*\1/g;
+const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|#)/;
+
+/** Whether code on the line, outside its strings, names a host, URL, domain, origin or endpoint. */
+const namesAnAddress = (lineText: string): boolean =>
+  (lineText.replace(QUOTED_TEXT, "").match(/[A-Za-z_$][\w$]*/g) ?? []).some((identifier) =>
+    ADDRESS_WORD.test(
+      identifier
+        .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+        .toLowerCase()
+        .split("_")
+        .findLast((word) => word !== "") ?? "",
+    ),
+  );
+
+/**
+ * Most top-level domains are everyday words, so event, symbol and translation names end in them too
+ * ("thread.pin", "query.open:1"). Past the always-host endings, a name counts only with a path or a
+ * host, URL or domain named in code on its line; mixed case, reverse-domain IDs, keys and comments never.
+ */
+function isQuotedHost(lineText: string, match: RegExpMatchArray): boolean {
+  const name = match[1] ?? "";
+  const labels = name.split(".");
+  if (ALWAYS_HOST_ENDING.test(match[2] ?? "")) return true;
+  if (!TOP_LEVEL_DOMAINS.has(match[2] ?? "") || name !== name.toLowerCase()) return false;
+  if (ALWAYS_HOST_ENDING.test(labels[0] ?? "") || COMMENT_LINE.test(lineText)) return false;
+  const end = (match.index ?? 0) + match[0].length;
+  if (lineText[end] === "/") return true;
+  if (lineText[end + 1] === ":") return false;
+  return namesAnAddress(lineText);
+}
 
 const isReservedHost = (host: string): boolean =>
   host === "localhost" ||
@@ -1366,7 +1464,7 @@ const hostListed = (host: string, hosts: ReadonlyArray<string>): boolean =>
 
 /** Every outside host in shipped code that is neither approved nor a provider's own download source. */
 export function findAddressHits(input: {
-  readonly files: ReadonlyArray<{ readonly path: string; readonly text: string }>;
+  readonly files: ReadonlyArray<ScannedFile>;
   readonly allowed: AllowedAddresses;
 }): Array<ForbiddenHit> {
   const approved = [
@@ -1374,17 +1472,18 @@ export function findAddressHits(input: {
     ...input.allowed.groups.flatMap((group) => group.hosts),
   ];
   const hits: Array<ForbiddenHit> = [];
-  for (const file of input.files) {
-    if (!isShippedCode(file.path)) continue;
+  for (const file of input.files.flatMap(layerViews)) {
+    if (file.pathOnly === true || !isShippedCode(file.path)) continue;
     const lines = file.text.split("\n");
     for (let index = 0; index < lines.length; index++) {
       const lineText = lines[index] ?? "";
       const hosts = new Set<string>();
-      for (const pattern of [URL_HOST, QUOTED_HOST]) {
+      for (const pattern of [URL_HOST, QUOTED_NAME]) {
         for (const match of lineText.matchAll(pattern)) {
           const end = (match.index ?? 0) + match[0].length;
           // A host cut short by an interpolation, as in `api.${domain}`, is not an address.
           if (/^\.(?:\$\{|\{)/.test(lineText.slice(end))) continue;
+          if (pattern === QUOTED_NAME && !isQuotedHost(lineText, match)) continue;
           hosts.add((match[1] ?? "").toLowerCase());
         }
       }
@@ -1392,7 +1491,7 @@ export function findAddressHits(input: {
         if (isReservedHost(host) || hostListed(host, approved)) continue;
         hits.push({
           category: "new-address",
-          path: file.path,
+          path: file.source,
           line: index + 1,
           text: lineText.trim().slice(0, 160),
           reason: `${host} is not on ${ALLOWED_ADDRESSES_FILE}`,
@@ -1425,13 +1524,18 @@ export function dependencyNames(manifests: ReadonlyArray<string>): Set<string> {
   return new Set(manifests.flatMap((text) => manifestPackages(text).dependencies));
 }
 
-/** Denied libraries, and libraries absent from `previousPackages` (the comparison commit's), named in package.json files. */
+/**
+ * Denied libraries, and libraries neither in `previousPackages` (the comparison commit's) nor
+ * approved, named in package.json files. `descriptions` gives a new library's purpose.
+ */
 export function findDependencyHits(input: {
   readonly manifests: ReadonlyArray<{ readonly path: string; readonly text: string }>;
   readonly previousPackages: ReadonlySet<string>;
   readonly policy: DependencyPolicy;
+  readonly descriptions?: ReadonlyMap<string, string>;
 }): Array<ForbiddenHit> {
   const denied = input.policy.deny.map((glob) => ({ glob, pattern: globPattern(glob) }));
+  const approved = new Set(input.policy.approved.map((entry) => entry.name));
   const parsed = input.manifests.map((manifest) => ({
     ...manifest,
     ...manifestPackages(manifest.text),
@@ -1442,7 +1546,8 @@ export function findDependencyHits(input: {
     const lines = manifest.text.split("\n");
     for (const name of new Set(manifest.dependencies)) {
       const denial = denied.find((entry) => entry.pattern.test(name));
-      const isNew = !input.previousPackages.has(name) && !workspacePackages.has(name);
+      const isNew =
+        !input.previousPackages.has(name) && !workspacePackages.has(name) && !approved.has(name);
       if (denial === undefined && !isNew) continue;
       const index = lines.findIndex((line) => line.includes(`"${name}"`));
       hits.push({
@@ -1453,7 +1558,7 @@ export function findDependencyHits(input: {
         reason:
           denial !== undefined
             ? `${name} is denied by ${DEPENDENCY_POLICY_FILE} (${denial.glob})`
-            : `${name} is a new package since the comparison commit; the owner approves each one`,
+            : `${name} is a new package since the comparison commit (${input.descriptions?.get(name) ?? "no description available"}); the owner approves each one in ${DEPENDENCY_POLICY_FILE}`,
       });
     }
   }
@@ -1611,6 +1716,28 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* (packagesSince: st
     yield* fs.readFileString(path.join(repoRoot, DEPENDENCY_POLICY_FILE)),
   );
   const readFiles = files.filter((file) => !file.pathOnly);
+  const manifests = readFiles.filter((file) => file.path.endsWith("package.json"));
+
+  const descriptions = new Map<string, string>();
+  for (const manifest of manifests) {
+    for (const name of dependencyNames([manifest.text])) {
+      if (previousPackages.has(name) || descriptions.has(name)) continue;
+      for (const folder of [path.dirname(manifest.path), "."]) {
+        const installed = yield* fs
+          .readFileString(path.join(repoRoot, folder, "node_modules", name, "package.json"))
+          .pipe(Effect.option);
+        const description = Option.flatMap(installed, (text) =>
+          Option.flatMap(decodeManifest(text), (parsed) =>
+            Option.fromNullishOr(parsed.description),
+          ),
+        );
+        if (Option.isSome(description)) {
+          descriptions.set(name, description.value);
+          break;
+        }
+      }
+    }
+  }
 
   const found = findForbiddenHits({
     files,
@@ -1621,11 +1748,7 @@ const runCheck = Effect.fn("forbiddenPatterns.run")(function* (packagesSince: st
   const hits = [
     ...found.hits,
     ...findAddressHits({ files: readFiles, allowed: allowedAddresses }),
-    ...findDependencyHits({
-      manifests: readFiles.filter((file) => file.path.endsWith("package.json")),
-      previousPackages,
-      policy: dependencyPolicy,
-    }),
+    ...findDependencyHits({ manifests, previousPackages, policy: dependencyPolicy, descriptions }),
   ];
 
   const report = formatCheckReport({
