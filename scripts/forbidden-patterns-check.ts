@@ -430,13 +430,6 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
-    path: "scripts/orbicient/",
-    category: "t3-name",
-    pattern: /T3|t3/,
-    reason:
-      "the layer tooling rebuilds Orbicient from T3 commits, so it names the T3 parent and fixture T3 trees",
-  },
-  {
     path: "scripts/upstream-sync.ts",
     category: "t3-name",
     pattern:
