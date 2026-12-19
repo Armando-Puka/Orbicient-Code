@@ -1,0 +1,54 @@
+diff --git a/apps/mobile/src/components/CompactBrandTitle.tsx b/apps/mobile/src/components/CompactBrandTitle.tsx
+index 2d564538f6..fa4af88777 100644
+--- a/apps/mobile/src/components/CompactBrandTitle.tsx
++++ b/apps/mobile/src/components/CompactBrandTitle.tsx
+@@ -5,7 +5,7 @@ import { useState } from "react";
+ import { Platform, View } from "react-native";
+ 
+ import { AppText as Text } from "./ui/AppText";
+-import { T3Wordmark } from "./T3Wordmark";
++import { OrbicientWordmark } from "./OrbicientBrand";
+ import { IPAD_HOME_TITLE_OFFSET } from "../lib/layoutMetrics";
+ import { resolveMobileStageLabel } from "../lib/mobileBranding";
+ import { useAndroidControlSizing } from "./ui/useAndroidControlSizing";
+@@ -53,8 +53,13 @@ export function CompactBrandTitle(
+         props.fit && { flexShrink: 0 },
+       ]}
+     >
+-      <T3Wordmark colorClassName="accent-icon" height={Math.round(15 * scale)} />
+-      {/* A logo beside a fixed-size wordmark: it may grow with Dynamic Type, not crowd the bar. */}
++      {/* The wordmark may grow with Dynamic Type, but not enough to crowd the bar. */}
++      <OrbicientWordmark
++        allowFontScaling={props.allowFontScaling}
++        maxFontSizeMultiplier={BRAND_MAX_FONT_SCALE}
++        className="font-t3-medium text-foreground"
++        style={{ fontSize: 21 * scale, letterSpacing: -0.5 * scale }}
++      />
+       <Text
+         allowFontScaling={props.allowFontScaling}
+         maxFontSizeMultiplier={BRAND_MAX_FONT_SCALE}
+diff --git a/apps/mobile/src/features/threads/thread-work-log.tsx b/apps/mobile/src/features/threads/thread-work-log.tsx
+index db69013d8f..b5586dbeba 100644
+--- a/apps/mobile/src/features/threads/thread-work-log.tsx
++++ b/apps/mobile/src/features/threads/thread-work-log.tsx
+@@ -75,7 +75,7 @@ import {
+ } from "@t3tools/client-runtime/work-log/command-label";
+ 
+ import { AppText as Text, type AppTextProps } from "../../components/ui/AppText";
+-import { T3Wordmark } from "../../components/T3Wordmark";
++import { OrbicientMark } from "../../components/OrbicientBrand";
+ import { BrowserAppIcon } from "./BrowserAppIcon";
+ import { useAppActive, useReduceMotionEnabled } from "../../lib/appState";
+ import { cn } from "../../lib/cn";
+@@ -157,7 +157,10 @@ function WorkLogIcon(props: {
+   const colorClassName = props.highlighted ? "accent-foreground" : props.colorClassName;
+   if (props.icon === "t3-code") {
+     return (
+-      <T3Wordmark height={10} {...(colorClassName ? { colorClassName } : { color: props.color })} />
++      <OrbicientMark
++        height={10}
++        {...(colorClassName ? { colorClassName } : { color: props.color })}
++      />
+     );
+   }
+   if (props.icon === "computer") {
