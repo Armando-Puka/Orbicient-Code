@@ -1,0 +1,47 @@
+diff --git a/packages/shared/src/t3McpToolPresentation.ts b/packages/shared/src/t3McpToolPresentation.ts
+index dd0c786db1..52f393ae16 100644
+--- a/packages/shared/src/t3McpToolPresentation.ts
++++ b/packages/shared/src/t3McpToolPresentation.ts
+@@ -115,8 +115,10 @@ function tool(
+   return { displayName, labels, icon, summaryAction };
+ }
+ 
+-// Codex registers "orbicient-direct" for Orbicient tools kept out of Code Mode.
++// Codex registers "orbicient-direct" for Orbicient tools kept out of Code Mode. The T3 names
++// stay so threads recorded before the rename still show their tools.
+ const T3_MCP_SERVER_ALIASES = new Set([
++  "orbicient",
+   "t3-code",
+   "t3_code",
+   "t3code",
+@@ -520,6 +522,8 @@ function resolveT3McpToolName(value: string): string | null {
+ // ACP tool prefixes vary; match loosely but require a known display-name entry.
+ function parseT3McpToolName(value: string): string | null {
+   const label = normalizeT3McpToolLabel(value);
++  // Tool ids start with the server name, so a bare id must not lose its first word as a prefix.
++  if (Object.hasOwn(T3_MCP_TOOLS, label)) return label;
+   const mcpMatch = /^mcp__(?<server>.+?)__(?<tool>.+)$/i.exec(label);
+   if (mcpMatch?.groups) {
+     const { server, tool } = mcpMatch.groups;
+@@ -531,18 +535,18 @@ function parseT3McpToolName(value: string): string | null {
+   }
+ 
+   const namespaceMatch =
+-    /^(?<server>t3[-_]code[-_]direct|t3-code|t3_code|t3code)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
++    /^(?<server>orbicient[-_]direct|orbicient|t3[-_]code[-_]direct|t3-code|t3_code|t3code)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
+       label,
+     );
+   if (namespaceMatch?.groups) {
+     return namespaceMatch.groups.tool ?? null;
+   }
+ 
+-  const prefixed = /^(?:mcp[-_]{1,2})?t3[-_ ]?code(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
++  const prefixed = /^(?:mcp[-_]{1,2})?(?:orbicient(?:[-_ ]?code)?|t3[-_ ]?code)(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
+   const candidate = prefixed?.groups?.tool ?? label;
+   if (Object.hasOwn(T3_MCP_TOOLS, candidate)) return candidate;
+   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.
+-  if (!/^orbicient-/i.test(label)) return null;
++  if (!/^(?:orbicient|t3-code)-/i.test(label)) return null;
+   let longest: string | null = null;
+   for (const tool of Object.keys(T3_MCP_TOOLS)) {
+     if (label.endsWith(`_${tool}`) && tool.length > (longest?.length ?? 0)) longest = tool;

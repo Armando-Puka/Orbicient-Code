@@ -1,0 +1,87 @@
+diff --git a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
+index 791a5f14a8..bfe46c46a5 100644
+--- a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
++++ b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
+@@ -4,7 +4,7 @@ import { type ToolActivityIcon } from "@t3tools/contracts";
+ import { toolActivityFaviconUrl } from "@t3tools/shared/favicon";
+ import { getProjectFaviconCacheKey } from "@t3tools/shared/projectFavicon";
+ import { use, useState } from "react";
+-import { T3Wordmark } from "../T3Wordmark";
++import { OrbicientMark } from "../OrbicientBrand";
+ import {
+   BotIcon,
+   BrainIcon,
+@@ -224,7 +224,7 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
+     case "device":
+       return <SmartphoneIcon className={className} aria-hidden />;
+     case "t3-code":
+-      return <T3Wordmark className={className} aria-hidden />;
++      return <OrbicientMark className={className} aria-hidden />;
+     case "check":
+       return <CheckIcon className={className} aria-hidden />;
+     case "list-todo":
+diff --git a/apps/web/src/components/chat/V2LifecycleRow.tsx b/apps/web/src/components/chat/V2LifecycleRow.tsx
+index f028df5782..c73f999342 100644
+--- a/apps/web/src/components/chat/V2LifecycleRow.tsx
++++ b/apps/web/src/components/chat/V2LifecycleRow.tsx
+@@ -83,7 +83,7 @@ import { cn } from "~/lib/utils";
+ import { TimelineSystemDivider } from "./TimelineSystemDivider";
+ import { subagentResumedSince } from "./V2LifecycleRow.logic";
+ import { Button, InlineButton } from "../ui/button";
+-import { T3Wordmark } from "../T3Wordmark";
++import { OrbicientMark } from "../OrbicientBrand";
+ 
+ export type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
+ 
+@@ -180,7 +180,7 @@ export function V2LifecycleRow(props: {
+     return (
+       <WorkLogRow
+         data-v2-item-type={item.type}
+-        icon={<T3Wordmark className="size-4 text-icon-muted" aria-hidden />}
++        icon={<OrbicientMark className="size-4 text-icon-muted" aria-hidden />}
+         label={
+           item.title ? (
+             <T>
+diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
+index dbb762809e..4ad6f0bd79 100644
+--- a/apps/web/src/components/sidebar/SidebarChrome.tsx
++++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
+@@ -17,7 +17,7 @@ import { hasMcpFailuresAtom } from "../../state/presentation";
+ import { primaryServerKeybindingsAtom } from "../../state/server";
+ import { cn } from "../../lib/utils";
+ import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
+-import { T3Wordmark } from "../T3Wordmark";
++import { OrbicientWordmark } from "../OrbicientBrand";
+ import {
+   resolveEnvironmentIdentificationPillLabel,
+   resolveSidebarStageBackdropVariant,
+@@ -190,7 +190,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
+   return (
+     <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
+-      <T3Wordmark aria-label="T3" className="h-[1cap] w-auto shrink-0" />
++      <OrbicientWordmark className="shrink-0 [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1" />
+       <span
+         className={cn(
+           "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
+diff --git a/apps/web/src/components/ui/standalone-page.tsx b/apps/web/src/components/ui/standalone-page.tsx
+index 919e3d294c..cffa43106a 100644
+--- a/apps/web/src/components/ui/standalone-page.tsx
++++ b/apps/web/src/components/ui/standalone-page.tsx
+@@ -1,6 +1,6 @@
+ import type { ReactNode } from "react";
+ 
+-import { T3Wordmark } from "../T3Wordmark";
++import { OrbicientMark } from "../OrbicientBrand";
+ 
+ export function StandalonePage({ children }: { readonly children: ReactNode }) {
+   return (
+@@ -24,7 +24,7 @@ export function StandalonePageHeader({
+     <>
+       <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
+         <span className="flex items-baseline gap-1.5" role="img" aria-label="Orbicient Code">
+-          <T3Wordmark className="h-3 w-auto shrink-0 text-foreground" aria-hidden />
++          <OrbicientMark className="h-3 w-auto shrink-0 text-foreground" aria-hidden />
+           {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
+           <span className="text-lg font-medium tracking-tight">Code</span>
+         </span>

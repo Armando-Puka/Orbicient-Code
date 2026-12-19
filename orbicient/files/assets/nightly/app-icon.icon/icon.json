@@ -1,0 +1,32 @@
+{
+  "fill": {
+    "solid": "srgb:0.02353,0.00392,0.16863,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "galaxy.png",
+          "name": "Galaxy",
+          "position": {
+            "scale": 0.535,
+            "translation-in-points": [0, 0]
+          }
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": ["watchOS"],
+    "squares": "shared"
+  }
+}

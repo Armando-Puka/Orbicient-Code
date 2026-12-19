@@ -1,0 +1,13 @@
+diff --git a/apps/server/src/terminal/Manager.ts b/apps/server/src/terminal/Manager.ts
+index 226f61fa3a..f161e4bcc4 100644
+--- a/apps/server/src/terminal/Manager.ts
++++ b/apps/server/src/terminal/Manager.ts
+@@ -1928,7 +1928,7 @@ function toSessionKey(threadId: string, terminalId: string): string {
+ 
+ function shouldExcludeTerminalEnvKey(key: string): boolean {
+   const normalizedKey = key.toUpperCase();
+-  if (normalizedKey.startsWith("T3CODE_")) {
++  if (normalizedKey.startsWith("T3CODE_") || normalizedKey.startsWith("ORBICIENT_")) {
+     return true;
+   }
+   if (normalizedKey.startsWith("VITE_")) {

@@ -1,0 +1,66 @@
+diff --git a/apps/desktop/src/app/DesktopEnvironment.ts b/apps/desktop/src/app/DesktopEnvironment.ts
+index 7eb01a9e9d..58ca32255a 100644
+--- a/apps/desktop/src/app/DesktopEnvironment.ts
++++ b/apps/desktop/src/app/DesktopEnvironment.ts
+@@ -110,7 +110,7 @@ export function resolveDesktopAppBranding(input: {
+   return {
+     baseName: APP_BASE_NAME,
+     stageLabel,
+-    displayName: `${APP_BASE_NAME} (${stageLabel})`,
++    displayName: stageLabel === "Beta" ? APP_BASE_NAME : `${APP_BASE_NAME} (${stageLabel})`,
+   };
+ }
+ 
+diff --git a/apps/desktop/src/app/DesktopPreReadyPlatform.test.ts b/apps/desktop/src/app/DesktopPreReadyPlatform.test.ts
+index deb4e9c10c..4f04f231c9 100644
+--- a/apps/desktop/src/app/DesktopPreReadyPlatform.test.ts
++++ b/apps/desktop/src/app/DesktopPreReadyPlatform.test.ts
+@@ -129,7 +129,7 @@ describe("DesktopPreReadyPlatform", () => {
+         assert.include(identity.desktopEntry ?? "", "Exec=/xdg/com.orbicient.code/open-url %U");
+         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
+         assert.include(identity.handler ?? "", "ORBICIENT_HOME='/home/alice/.orbicient-desktop'");
+-        assert.include(identity.desktopEntry ?? "", "Name=Orbicient Code (Beta)");
++        assert.include(identity.desktopEntry ?? "", "Name=Orbicient Code\n");
+         assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/orbicient;");
+         assert.include(
+           identity.desktopEntry ?? "",
+diff --git a/apps/desktop/src/app/DesktopAppIdentity.test.ts b/apps/desktop/src/app/DesktopAppIdentity.test.ts
+index abbd0dd042..7091f65873 100644
+--- a/apps/desktop/src/app/DesktopAppIdentity.test.ts
++++ b/apps/desktop/src/app/DesktopAppIdentity.test.ts
+@@ -162,7 +162,7 @@ describe("DesktopAppIdentity", () => {
+ 
+   it.effect.each([{ stage: "Beta", environment: {} }])(
+     "uses a valid native User-Agent product name for $stage",
+-    ({ stage, environment }) => {
++    ({ environment }) => {
+       const calls: ElectronAppCalls = {
+         setAboutPanelOptions: [],
+         setDockIcon: [],
+@@ -176,9 +176,9 @@ describe("DesktopAppIdentity", () => {
+ 
+           const runtimeName = calls.setName[0];
+           assert.isDefined(runtimeName);
+-          assert.equal(runtimeName, `Orbicient Code ${stage}`);
++          assert.equal(runtimeName, "Orbicient Code");
+           assert.match(runtimeName.replaceAll(" ", ""), /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/);
+-          assert.equal(calls.setAboutPanelOptions[0]?.applicationName, `Orbicient Code (${stage})`);
++          assert.equal(calls.setAboutPanelOptions[0]?.applicationName, "Orbicient Code");
+         }),
+         { calls, environment },
+       );
+diff --git a/apps/desktop/src/app/DesktopAppIdentity.ts b/apps/desktop/src/app/DesktopAppIdentity.ts
+index 5fd6983c66..4dd54af7b6 100644
+--- a/apps/desktop/src/app/DesktopAppIdentity.ts
++++ b/apps/desktop/src/app/DesktopAppIdentity.ts
+@@ -93,7 +93,9 @@ export const make = Effect.gen(function* () {
+     const commitHash = yield* resolveAboutCommitHash;
+     // Electron strips spaces but keeps parentheses in its User-Agent token, breaking Turnstile in preview sessions.
+     yield* electronApp.setName(
+-      `${environment.branding.baseName} ${environment.branding.stageLabel}`,
++      environment.displayName === environment.branding.baseName
++        ? environment.branding.baseName
++        : `${environment.branding.baseName} ${environment.branding.stageLabel}`,
+     );
+     yield* electronApp.setAboutPanelOptions({
+       applicationName: environment.displayName,

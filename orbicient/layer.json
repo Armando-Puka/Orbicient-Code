@@ -1,5 +1,24 @@
 {
-  "removePaths": [],
+  "removePaths": [
+    "apps/desktop/resources/linux/com.t3tools.t3code.metainfo.xml",
+    "apps/web/src/components/T3Wordmark.tsx",
+    "assets/prod/logo.svg",
+    "assets/dev/app-icon.icon/Assets/annotations.svg",
+    "assets/dev/app-icon.icon/Assets/background.svg",
+    "assets/dev/app-icon.icon/Assets/text.svg",
+    "assets/nightly/app-icon.icon/Assets/background.svg",
+    "assets/nightly/app-icon.icon/Assets/cloud-lower-left.svg",
+    "assets/nightly/app-icon.icon/Assets/cloud-upper-right.svg",
+    "assets/nightly/app-icon.icon/Assets/text.svg",
+    "assets/prod/app-icon.icon/Assets/text.svg",
+    "assets/prod/t3-black-windows.ico",
+    "assets/prod/t3-black-web-favicon.ico",
+    "assets/prod/t3-black-web-favicon-16x16.png",
+    "assets/prod/t3-black-web-favicon-32x32.png",
+    "assets/prod/t3-black-web-apple-touch-180.png",
+    "assets/prod/t3-black-web-icon-192x192.png",
+    "assets/prod/t3-black-web-icon-512x512.png"
+  ],
   "ownFilesDir": "orbicient/files",
   "patchSeries": "orbicient/patches/series"
 }

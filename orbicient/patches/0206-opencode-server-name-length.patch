@@ -1,0 +1,67 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts b/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts
+index 250e38c283..9cdcde5d33 100644
+--- a/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts
+@@ -113,7 +113,7 @@ const ev = (
+ 
+ const mcpRules = [
+   rule("orbicient-*", "*", "deny"),
+-  rule("orbicient-c26f2f1fb6fbbcc2_*", "*", "allow"),
++  rule("orbicient-c26f2f1fb6fbb_*", "*", "allow"),
+   rule("t3u-*", "*", "deny"),
+ ];
+ const t3Rules = [rule("*", "*", "allow"), ...mcpRules];
+@@ -2688,7 +2688,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
+       Effect.gen(function* () {
+         const mcp = yield* McpProviderSessions.McpProviderSessions;
+         yield* Effect.addFinalizer(() => mcp.clear(threadId));
+-        const server = "orbicient-c26f2f1fb6fbbcc2";
++        const server = "orbicient-c26f2f1fb6fbb";
+         const pages = [
+           { html: "<p>orbits</p>", title: "Orbits", height: 480 },
+           { html: "<p>scale</p>", title: "Scale", height: 1490 },
+@@ -2905,7 +2905,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
+         const mcp = yield* McpProviderSessions.McpProviderSessions;
+         yield* Effect.addFinalizer(() => mcp.clear(threadId));
+         yield* setMcpSession(mcp);
+-        const server = "orbicient-c26f2f1fb6fbbcc2";
++        const server = "orbicient-c26f2f1fb6fbb";
+         const addT3 = out("mcp.add", {
+           server,
+           "location[directory]": WORK,
+@@ -2952,11 +2952,11 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
+         ];
+         const names = yield* Effect.forEach(ids, t3McpServerName);
+         for (const name of names) {
+-          assert.match(name, /^orbicient-[0-9a-f]{16}$/);
++          assert.match(name, /^orbicient-[0-9a-f]{13}$/);
+           for (const tool of T3_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
+         }
+         assert.equal(new Set(names).size, ids.length);
+-        assert.equal(names[0], "orbicient-63abb5df2b188bdd");
++        assert.equal(names[0], "orbicient-63abb5df2b188");
+         assert.equal(yield* t3McpServerName(threadId), server);
+       }),
+   );
+@@ -3814,7 +3814,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
+             permissions: [
+               rule("*", "*", "allow"),
+               rule("orbicient-*", "*", "deny"),
+-              rule("orbicient-7c81f4ba96860743_*", "*", "allow"),
++              rule("orbicient-7c81f4ba96860_*", "*", "allow"),
+               rule("t3u-*", "*", "deny"),
+             ],
+           }),
+diff --git a/packages/provider-opencode/src/server/v2/adapter.ts b/packages/provider-opencode/src/server/v2/adapter.ts
+index e341c9bfc4..b283ac448a 100644
+--- a/packages/provider-opencode/src/server/v2/adapter.ts
++++ b/packages/provider-opencode/src/server/v2/adapter.ts
+@@ -365,7 +365,7 @@ export const t3McpServerName = Effect.fn("t3McpServerName")(function* (threadId:
+   const digest = yield* crypto
+     .digest(Digest.sha256, new TextEncoder().encode(threadId))
+     .pipe(Effect.orDie);
+-  return `orbicient-${Hex.encode(digest).slice(0, 16)}`;
++  return `orbicient-${Hex.encode(digest).slice(0, 13)}`;
+ });
+ 
+ /**
