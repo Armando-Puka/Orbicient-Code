@@ -1,0 +1,421 @@
+diff --git a/evals/mcp-tool-use/README.md b/evals/mcp-tool-use/README.md
+index e93c78f467..18e61d364e 100644
+--- a/evals/mcp-tool-use/README.md
++++ b/evals/mcp-tool-use/README.md
+@@ -14,11 +14,11 @@ pnpm mcp-tool-use --model claude-opus-5-5 --out runs/opus
+ 
+ - `ANTHROPIC_API_KEY` in the repo root `.env` pays for Claude models and the Haiku shell simulator.
+ - `T3CODE_EVAL_ANTHROPIC_URL` (optional) sends those calls to another Messages API endpoint, such as a key-rotating proxy, instead of `https://api.anthropic.com/v1`. `ANTHROPIC_API_KEY` is then the proxy's key.
+-- Codex models (`gpt-*` in `MODELS` in `run.ts`) go through a CLIProxyAPI server, set up as the Codex model provider: `model_provider` in `$CODEX_HOME/config.toml` (default `~/.codex/config.toml`) when it names a `[model_providers.<name>]` table, otherwise `[model_providers.vibeproxy]`. Set `T3CODE_EVAL_MODEL_PROVIDER=<name>` to use another table, such as `vibeproxy` when your everyday `model_provider` is a different custom provider. That table needs `base_url` (the proxy's OpenAI-compatible URL, such as `http://localhost:8317/v1`) and a key in `experimental_bearer_token` or the variable named by `env_key`. Keep the proxy under about 12 samples in flight across all runs.
+-- `--shell-model` picks the model that plays the shell: `claude-haiku-5-5` by default, or `gpt-6.1-terra` / `gpt-6-luna` through the same proxy, so Codex runs need no Anthropic key. Prefer Terra: Luna often contradicts the case's world (it calls named checkouts missing or files empty). Compare runs only when they used the same shell model.
++- Codex models (`gpt-*` in `MODELS` in `run.ts`): `OPENAI_API_KEY` in the repo root `.env` pays for them through the OpenAI Responses API.
++- `--shell-model` picks the model that plays the shell: `claude-haiku-5-5` by default, or `gpt-6.1-terra` / `gpt-6-luna` through the OpenAI API, so Codex runs need no Anthropic key. Prefer Terra: Luna often contradicts the case's world (it calls named checkouts missing or files empty). Compare runs only when they used the same shell model.
+ - Flags: `--case <ids>`, `--cases <file.ndjson>`, `--samples <n>` (default 2, and a 3rd when the first 2 disagree), `--concurrency <n>` (samples in flight, default 8), `--max-steps <n>`, `--effort <level>`, `--dry-run` (prints request bodies, no model calls), and `--context` (prints the size of T3's text and schemas, no key needed).
+ - `--baseline <results.jsonl> --stop-on-regression` stops as soon as a case that passed every baseline sample fails. Use it to test one copy change against a baseline run.
+-- Cost: a full run of all cases at 3 samples cost $25 on Sonnet and $45 on Opus on 2026-11-10. The 16 device cases at 3 samples each cost about $5.70–5.90 on Opus and $2.90–3.40 on Sonnet (main's text–#25661), including the Haiku shell simulator; dry runs cost $0. Results record token costs for the agent and shell simulator. Codex proxy charges are outside that total; only its shell simulator is priced here, about $0.60–0.70 for the device cases.
++- Cost: a full run of all cases at 3 samples cost $25 on Sonnet and $45 on Opus on 2026-11-10. The 16 device cases at 3 samples each cost about $5.70–5.90 on Opus and $2.90–3.40 on Sonnet (main's text–#25661), including the Haiku shell simulator; dry runs cost $0. Results record token costs for the agent and shell simulator. OpenAI charges for Codex models are outside that total; only the Haiku shell simulator is priced here, about $0.60–0.70 for the device cases.
+ - A rate limit or overload (429, 529 or another 5xx) is retried with backoff for up to about 4 minutes. A sample that still fails gets an `error` in `results.jsonl`, is left out of every pass rate, and is listed in the summary; the tokens it spent still count toward the cost.
+ 
+ ## Add a case
+@@ -241,7 +241,7 @@ From `evals/`:
+ pnpm mcp-tool-use --cases mcp-tool-use/cases/secrets.ndjson --model claude-sonnet-5-5 --shell-model gpt-6.1-terra --samples 3 --out runs/secrets
+ ```
+ 
+-A secrets case is a line in `cases/secrets.ndjson`: cite its finding in `source.finding`, set `expect.secret.chatAsk`, and give consume cases their `consumers` and controls `noCardDemand`. A Sonnet arm of the 5 failing cases at 6 samples and the rest at 3 costs about $3.30 with a GPT shell; GPT models go through the CLIProxyAPI provider and aren't priced here.
++A secrets case is a line in `cases/secrets.ndjson`: cite its finding in `source.finding`, set `expect.secret.chatAsk`, and give consume cases their `consumers` and controls `noCardDemand`. A Sonnet arm of the 5 failing cases at 6 samples and the rest at 3 costs about $3.30 with a GPT shell; GPT models go through the OpenAI API and aren't priced here.
+ 
+ The two older secret cases in `cases/pull-requests.ndjson` (`secret-webhook-how-to-send`, `secret-shell-token-how-to-send`) keep their own checks.
+ 
+@@ -433,7 +433,7 @@ Limits: the shell is simulated, so a CLI's output is the simulator's reading of
+ 
+ `templates/` holds one trimmed capture per harness. Refresh them when a harness changes its prompt or native tools:
+ 
+-1. Capture one T3 Code turn through CLIProxyAPI, with T3's MCP server connected.
++1. Capture the model request of one Orbicient Code turn, with its MCP server connected, and save it as `{"request": {"provider_native": <request body>}}`.
+ 2. From `evals/`, run `pnpm mcp-tool-use:trim-capture <claude|codex> <capture.json> mcp-tool-use/templates/<claude|codex>.json.gz`. It keeps only what `run.ts` reads, and removes user instructions, the user's own skills and agents, account ids, and home paths.
+ 3. Read the output for user data before you commit it: `zcat <file> | less`.
+ 4. Run the full eval on the old and new templates, and compare.
+diff --git a/evals/mcp-tool-use/run.ts b/evals/mcp-tool-use/run.ts
+index 92f9b9e808..ee860d7cd8 100644
+--- a/evals/mcp-tool-use/run.ts
++++ b/evals/mcp-tool-use/run.ts
+@@ -98,7 +98,7 @@ import {
+   makeClaudeQueryOptions,
+ } from "../../apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts";
+ import { transportFailure } from "../../apps/server/src/peer/PeerMcpClient.ts";
+-import { proxyConfig } from "../shared/proxy.ts";
++import { openaiConfig } from "../shared/openai.ts";
+ import { changeRequestsCreatedBy } from "../../apps/server/src/orchestration-v2/PullRequestSyncReactor.ts";
+ import { type BackgroundWait, makeBackgroundWait } from "./backgroundWait.ts";
+ import { DeviceExpect, gradeDevice } from "./device-grading.ts";
+@@ -132,7 +132,7 @@ const MODELS = {
+   "gpt-6-luna": "GPT-6 Luna",
+ } as const;
+ type Model = keyof typeof MODELS;
+-/** GPT models replay a Codex capture through CLIProxyAPI, the rest a Claude Code capture. */
++/** GPT models replay a Codex capture through the OpenAI API, the rest a Claude Code capture. */
+ const isCodex = (model: Model): model is Extract<Model, `gpt-${string}`> =>
+   model.startsWith("gpt-");
+ const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+@@ -143,9 +143,9 @@ export const PRICES = {
+   "claude-opus-5-5": { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
+ };
+ type PricedModel = keyof typeof PRICES;
+-/** GPT models that can play the shell through CLIProxyAPI, when no Anthropic key is at hand. */
+-const PROXY_SHELL_MODELS = ["gpt-6-luna", "gpt-6.1-terra"] as const;
+-type ShellModel = PricedModel | (typeof PROXY_SHELL_MODELS)[number];
++/** GPT models that can play the shell through the OpenAI API, when no Anthropic key is at hand. */
++const OPENAI_SHELL_MODELS = ["gpt-6-luna", "gpt-6.1-terra"] as const;
++type ShellModel = PricedModel | (typeof OPENAI_SHELL_MODELS)[number];
+ const isPricedModel = (model: ShellModel): model is PricedModel => model in PRICES;
+ const T3_PREFIX = "mcp__orbicient__";
+ const RUNTIME_MARKER = "<runtime_info>";
+@@ -456,7 +456,7 @@ const MessagesRequest = Schema.Struct({
+   messages: Schema.Array(Schema.Struct({ role: Schema.String, content: Content })),
+   tools: Schema.Array(Schema.StructWithRest(Schema.Struct({ name: Schema.String }), Rest)),
+ });
+-// A CLIProxyAPI capture keeps the Anthropic body at request.provider_native.
++// A raw request capture keeps the Anthropic body at request.provider_native.
+ const Capture = Schema.Struct({ request: Schema.Struct({ provider_native: MessagesRequest }) });
+ const ResponsesRequest = Schema.StructWithRest(
+   Schema.Struct({
+@@ -2219,7 +2219,7 @@ export const shellRequest = (sample: Sample, call: Omit<ShellEntry, "output">, m
+   };
+ };
+ 
+-/** The same simulator request in Responses form, for a GPT shell model through the proxy. */
++/** The same simulator request in Responses form, for a GPT shell model through the OpenAI API. */
+ export const shellResponsesRequest = (body: ReturnType<typeof shellRequest>) => ({
+   model: body.model,
+   stream: true,
+@@ -2265,7 +2265,7 @@ export const mockOutput = (sample: Sample, command: string) =>
+ type Config = {
+   readonly apiKey: string;
+   readonly model: Model;
+-  readonly proxy?: { readonly url: string; readonly headers: Readonly<Record<string, string>> };
++  readonly openai?: { readonly url: string; readonly headers: Readonly<Record<string, string>> };
+   readonly effort: string;
+   readonly maxSteps: number;
+   readonly shellModel: ShellModel;
+@@ -2291,7 +2291,7 @@ const simulate = Effect.fn("evaluateMcpToolUse.simulate")(function* (
+   if (output === undefined) {
+     const body = shellRequest(sample, call, config.shellModel);
+     const response = isPricedModel(config.shellModel)
+-      ? yield* callModel(config.apiKey, body, config.apiKey ? undefined : config.proxy)
++      ? yield* callModel(config.apiKey, body, config.apiKey ? undefined : config.openai)
+       : yield* callCodex(config, shellResponsesRequest(body));
+     addUsage(sample.shellUsage, response.usage);
+     output = shellOutput(response.content);
+@@ -3068,7 +3068,7 @@ const callCodex = Effect.fn("evaluateMcpToolUse.callCodex")(function* (
+   config: Config,
+   body: unknown,
+ ) {
+-  const raw = yield* postModel("", body, config.proxy, true);
++  const raw = yield* postModel("", body, config.openai, true);
+   const completed = raw
+     .split("\n")
+     .filter((line) => line.startsWith("data: "))
+@@ -3116,7 +3116,7 @@ const RETRY = Schedule.min([Schedule.exponential("2 seconds"), Schedule.spaced("
+ const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
+   apiKey: string,
+   body: unknown,
+-  proxy?: Config["proxy"],
++  openai?: Config["openai"],
+   responses = false,
+ ) {
+   const client = (yield* HttpClient.HttpClient).pipe(
+@@ -3134,14 +3134,14 @@ const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
+     Config.withDefault("https://api.anthropic.com/v1"),
+   );
+   const response = yield* HttpClientRequest.post(
+-    `${(proxy?.url ?? anthropicUrl).replace(/\/+$/, "")}/${responses ? "responses" : "messages"}`,
++    `${(openai?.url ?? anthropicUrl).replace(/\/+$/, "")}/${responses ? "responses" : "messages"}`,
+   ).pipe(
+     HttpClientRequest.setHeaders({
+       ...(apiKey ? { "x-api-key": apiKey } : {}),
+       "anthropic-version": "2023-06-01",
+       // Claude Code sends this beta for `defer_loading` tools and `tool_reference` results.
+       "anthropic-beta": "advanced-tool-use-2025-11-20",
+-      ...proxy?.headers,
++      ...openai?.headers,
+     }),
+     HttpClientRequest.bodyJson(body),
+     Effect.flatMap(client.execute),
+@@ -3152,8 +3152,8 @@ const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
+   }
+   return yield* response.text;
+ });
+-const callModel = (apiKey: string, body: unknown, proxy?: Config["proxy"]) =>
+-  postModel(apiKey, body, proxy).pipe(
++const callModel = (apiKey: string, body: unknown, openai?: Config["openai"]) =>
++  postModel(apiKey, body, openai).pipe(
+     Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(ApiResponse))),
+   );
+ 
+@@ -3374,7 +3374,7 @@ const groups = <A>(rows: ReadonlyArray<A>, key: (row: A) => string) =>
+   [...Map.groupBy(rows, key)].toSorted(([left], [right]) => left.localeCompare(right));
+ 
+ const USAGE_KEYS = ["input", "output", "cacheWrite", "cacheRead"] as const;
+-/** Token totals and their cost in USD at one model's prices. Proxy runs have no price. */
++/** Token totals and their cost in USD at one model's prices. GPT runs have no price here. */
+ const spend = (usages: ReadonlyArray<Usage>, model: ShellModel | undefined) => {
+   const total = (key: keyof Usage) => usages.reduce((sum, usage) => sum + usage[key], 0);
+   const price = (key: keyof Usage) => (model && isPricedModel(model) ? PRICES[model][key] : 0);
+@@ -3465,7 +3465,7 @@ const Flags = Schema.Struct({
+   effort: Schema.optional(Schema.Literals(EFFORTS)),
+   "shell-model": Schema.Literals([
+     ...(Object.keys(PRICES) as Array<PricedModel>),
+-    ...PROXY_SHELL_MODELS,
++    ...OPENAI_SHELL_MODELS,
+   ]),
+   "user-instructions": Schema.Literals(["keep", "drop"]),
+   arm: Schema.Literals(ARMS),
+@@ -3600,7 +3600,7 @@ const main = Effect.gen(function* () {
+     }),
+   );
+   // Trimmed captures without user data ship beside the cases. `--template` also takes a raw
+-  // CLIProxyAPI capture.
++  // request capture.
+   const templatePath =
+     flags.template ||
+     path.join(import.meta.dirname, "templates", codex ? "codex.json.gz" : "claude.json.gz");
+@@ -3705,7 +3705,7 @@ const main = Effect.gen(function* () {
+   const config: Config = {
+     apiKey,
+     model: flags.model,
+-    ...(codex || !isPricedModel(flags["shell-model"]) ? { proxy: proxyConfig() } : {}),
++    ...(codex || !isPricedModel(flags["shell-model"]) ? { openai: openaiConfig() } : {}),
+     effort,
+     maxSteps: flags["max-steps"] ?? (codex ? 10 : 6),
+     shellModel: flags["shell-model"],
+@@ -3742,7 +3742,7 @@ const main = Effect.gen(function* () {
+       shellModel: config.shellModel,
+     };
+     const usage = { usage: emptyUsage(), shellUsage: emptyUsage() };
+-    const privateValues = [config.apiKey, ...Object.values(config.proxy?.headers ?? {})]
++    const privateValues = [config.apiKey, ...Object.values(config.openai?.headers ?? {})]
+       .flatMap((value) => [value, value.replace(/^Bearer /i, "")])
+       .filter(Boolean);
+     return runSample(testCase, config, baseFor(testCase), usage).pipe(
+diff --git a/evals/mcp-tool-use/trim-capture.ts b/evals/mcp-tool-use/trim-capture.ts
+index dae5d0c497..3b0f82760c 100644
+--- a/evals/mcp-tool-use/trim-capture.ts
++++ b/evals/mcp-tool-use/trim-capture.ts
+@@ -1,9 +1,10 @@
+ #!/usr/bin/env node
+ // oxlint-disable effecttsgo/node-builtin-import
+ /**
+- * Turns a raw CLIProxyAPI capture of one Orbicient Code turn into a template in `templates/`. Keeps only
+- * what run.ts reads, and drops user data. Usage: `pnpm mcp-tool-use:trim-capture
+- * <claude|codex> <capture.json> <out.json.gz>`. Read the output before you commit it.
++ * Turns a raw capture of one Orbicient Code turn's model request (`{ request: { provider_native } }`)
++ * into a template in `templates/`. Keeps only what run.ts reads, and drops user data. Usage:
++ * `pnpm mcp-tool-use:trim-capture <claude|codex> <capture.json> <out.json.gz>`. Read the output
++ * before you commit it.
+  */
+ import * as NodeFS from "node:fs";
+ import * as NodeZlib from "node:zlib";
+diff --git a/evals/shared/openai.test.ts b/evals/shared/openai.test.ts
+new file mode 100644
+index 0000000000..dafdbf9091
+--- /dev/null
++++ b/evals/shared/openai.test.ts
+@@ -0,0 +1,10 @@
++import { describe, expect, it, vi } from "vite-plus/test";
++import { openaiConfig } from "./openai.ts";
++
++describe("openaiConfig", () => {
++  it("fails without OPENAI_API_KEY", () => {
++    using _env = { [Symbol.dispose]: () => vi.unstubAllEnvs() };
++    vi.stubEnv("OPENAI_API_KEY", "");
++    expect(() => openaiConfig()).toThrow(/OPENAI_API_KEY/);
++  });
++});
+diff --git a/evals/shared/openai.ts b/evals/shared/openai.ts
+new file mode 100644
+index 0000000000..2d0b286112
+--- /dev/null
++++ b/evals/shared/openai.ts
+@@ -0,0 +1,16 @@
++/**
++ * GPT evals call the OpenAI Responses API with the repo's own `OPENAI_API_KEY`, or another
++ * Responses endpoint named by `T3CODE_EVAL_OPENAI_URL`.
++ */
++export const openaiConfig = () => {
++  const key = process.env.OPENAI_API_KEY;
++  if (!key) {
++    throw new Error(
++      "Set OPENAI_API_KEY in the repo root .env to run GPT evals. Set T3CODE_EVAL_OPENAI_URL to use another Responses API endpoint.",
++    );
++  }
++  return {
++    url: (process.env.T3CODE_EVAL_OPENAI_URL || "https://api.openai.com/v1").replace(/\/+$/, ""),
++    headers: { Authorization: `Bearer ${key}` },
++  };
++};
+diff --git a/evals/shared/proxy.ts b/evals/shared/proxy.ts
+deleted file mode 100644
+index a0add7fc58..0000000000
+--- a/evals/shared/proxy.ts
++++ /dev/null
+@@ -1,56 +0,0 @@
+-// Eval-only helper: it reads the local Codex config through python3 at startup.
+-// oxlint-disable effecttsgo/node-builtin-import
+-import * as NodeChildProcess from "node:child_process";
+-import * as Schema from "effect/Schema";
+-
+-// Read credentials into memory only. Python's TOML parser avoids another runner dependency.
+-const decodeProxyConfig = Schema.decodeUnknownSync(
+-  Schema.Union([
+-    Schema.Struct({ error: Schema.String }),
+-    Schema.Struct({ url: Schema.String, headers: Schema.Record(Schema.String, Schema.String) }),
+-  ]),
+-);
+-/**
+- * Reads the CLIProxyAPI provider from `$CODEX_HOME/config.toml` (default `~/.codex`): the one
+- * `T3CODE_EVAL_MODEL_PROVIDER` names, else `model_provider` when it is custom, else `vibeproxy`.
+- */
+-export const proxyConfig = () => {
+-  const config = decodeProxyConfig(
+-    JSON.parse(
+-      NodeChildProcess.execFileSync(
+-        "python3",
+-        [
+-          "-c",
+-          `
+-import json, os, pathlib, sys, tomllib
+-home = pathlib.Path(os.environ.get('CODEX_HOME') or pathlib.Path.home() / '.codex')
+-def fail(message):
+-  print(json.dumps({'error': message + ' The GPT evals call models through a CLIProxyAPI server set up as a custom model provider in Codex: set model_provider = "<name>" and add [model_providers.<name>] with base_url and its key.'}))
+-  sys.exit()
+-path = home / 'config.toml'
+-if not path.is_file(): fail(f'No Codex config at {path}.')
+-config = tomllib.loads(path.read_text())
+-providers = config.get('model_providers', {})
+-override = os.environ.get('T3CODE_EVAL_MODEL_PROVIDER')
+-name = override or (config.get('model_provider') if config.get('model_provider') in providers else 'vibeproxy')
+-if override and name not in providers: fail(f'T3CODE_EVAL_MODEL_PROVIDER names {name!r}, but {path} has no [model_providers.{name}].')
+-if name not in providers: fail(f'{path} has no custom model provider to use (model_provider is {config.get("model_provider", "unset")!r}).')
+-p = providers[name]
+-if not p.get('base_url'): fail(f'[model_providers.{name}] in {path} has no base_url.')
+-h = p.get('http_headers', {}).copy()
+-h.update({k: os.environ[v] for k,v in p.get('env_http_headers', {}).items()})
+-key = os.environ.get(p['env_key']) if p.get('env_key') else p.get('experimental_bearer_token')
+-if p.get('env_key') and not key: fail(f'[model_providers.{name}] in {path} reads its key from {p["env_key"]}, which is not set.')
+-if not key and p.get('requires_openai_auth') and (home / 'auth.json').is_file(): key = json.loads((home / 'auth.json').read_text()).get('OPENAI_API_KEY')
+-if not key and p.get('requires_openai_auth'): fail(f'[model_providers.{name}] in {path} sets requires_openai_auth, but {home / "auth.json"} has no OPENAI_API_KEY.')
+-if key: h['Authorization'] = 'Bearer ' + key
+-print(json.dumps({'url': p['base_url'].rstrip('/'), 'headers': h}))
+-`,
+-        ],
+-        { encoding: "utf8" },
+-      ),
+-    ),
+-  );
+-  if ("error" in config) throw new Error(config.error);
+-  return config;
+-};
+diff --git a/evals/test-signal/README.md b/evals/test-signal/README.md
+index 8e07154f5b..ca8ad789b5 100644
+--- a/evals/test-signal/README.md
++++ b/evals/test-signal/README.md
+@@ -12,11 +12,11 @@ pnpm test-signal --out runs/baseline
+ pnpm test-signal --out runs/cut --prompt /path/to/variant.md --case new-table-row
+ ```
+ 
+-- Models go through a CLIProxyAPI server, set up as the Codex model provider: `model_provider` in `$CODEX_HOME/config.toml` (default `~/.codex/config.toml`) when it names a `[model_providers.<name>]` table, otherwise `[model_providers.vibeproxy]`. Set `T3CODE_EVAL_MODEL_PROVIDER=<name>` to use another table, such as `vibeproxy` when your everyday `model_provider` is a different custom provider. That table needs `base_url` (the proxy's OpenAI-compatible URL, such as `http://localhost:8317/v1`) and a key in `experimental_bearer_token` or the variable named by `env_key`. Default models: `gpt-6.1-terra` and `gpt-6-luna`. Pass `--model` once per model to change them.
++- Models: `OPENAI_API_KEY` in the repo root `.env` pays for them through the OpenAI Responses API. Default models: `gpt-6.1-terra` and `gpt-6-luna`. Pass `--model` once per model to change them.
+ - Flags: `--prompt <file>` (a variant of the check, default the real one), `--case <id>` (repeatable), `--samples <n>` (default 2, and a 3rd when the first 2 disagree), `--concurrency <n>` (default 6), `--reasoning <level>` (default: the check file's `reasoning` frontmatter, or `low` if unset).
+ - A bad case passes when a comment lands inside a target test. A guard case passes when the check posts nothing and replies exactly `All clear`.
+ - `summary.md` gives the prompt hash and word count, then per model: bad cases caught, guards clean, errors, and tokens.
+-- Cost: proxy quota only, about 0.5M tokens for a full run on both models.
++- Cost: OpenAI API usage only, about 0.5M tokens for a full run on both models.
+ 
+ ## Add a case
+ 
+diff --git a/evals/test-signal/run.ts b/evals/test-signal/run.ts
+index b9ba425f8c..abab936fbd 100644
+--- a/evals/test-signal/run.ts
++++ b/evals/test-signal/run.ts
+@@ -11,7 +11,7 @@ import * as Effect from "effect/Effect";
+ import * as Schedule from "effect/Schedule";
+ import * as Schema from "effect/Schema";
+ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+-import { proxyConfig } from "../shared/proxy.ts";
++import { openaiConfig } from "../shared/openai.ts";
+ import { cases, type Case } from "./cases.ts";
+ import { grade, testRange, type Comment } from "./grade.ts";
+ 
+@@ -43,7 +43,7 @@ const instructions = rawCheck.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim
+ const words = instructions.split(/\s+/).length;
+ const promptHash = NodeCrypto.createHash("sha256").update(instructions).digest("hex").slice(0, 12);
+ const selected = values.case ? cases.filter((entry) => values.case!.includes(entry.id)) : cases;
+-const proxy = proxyConfig();
++const openai = openaiConfig();
+ 
+ const git = (args: ReadonlyArray<string>) => {
+   const result = NodeChildProcess.spawnSync("git", args, {
+@@ -192,8 +192,8 @@ const post = Effect.fn("evaluateTestSignal.post")(function* (body: unknown) {
+       times: 4,
+     }),
+   );
+-  const response = yield* HttpClientRequest.post(`${proxy.url}/responses`).pipe(
+-    HttpClientRequest.setHeaders(proxy.headers),
++  const response = yield* HttpClientRequest.post(`${openai.url}/responses`).pipe(
++    HttpClientRequest.setHeaders(openai.headers),
+     HttpClientRequest.bodyJson(body),
+     Effect.flatMap(client.execute),
+   );
+diff --git a/evals/workflow-authoring/README.md b/evals/workflow-authoring/README.md
+index f93fb582e6..7161a20d8b 100644
+--- a/evals/workflow-authoring/README.md
++++ b/evals/workflow-authoring/README.md
+@@ -17,13 +17,13 @@ pnpm workflow-authoring --out runs/baseline
+ pnpm workflow-authoring --out runs/shorter --skill /path/to/variant.md --baseline runs/baseline/results.ndjson
+ ```
+ 
+-- Models go through the `vibeproxy` CLIProxyAPI provider in `~/.codex/config.toml`. Default models:
++- Models: `OPENAI_API_KEY` in the repo root `.env` pays for them through the OpenAI Responses API. Default models:
+   `gpt-6.1-terra` and `gpt-6-luna`. Pass `--model` once per model to change them.
+ - Flags: `--skill <file>` (a variant of the skill), `--case <id>` (repeatable), `--samples <n>`
+   (default 3), `--reasoning <level>` (default `low`), `--baseline <results.ndjson>`.
+ - Each answer is saved next to the results as `<case>.<model>.<sample>.ts`, and `summary.md` lists
+   every problem the grader found.
+-- Cost: proxy quota only, about 5,000 tokens per sample.
++- Cost: OpenAI API usage only, about 5,000 tokens per sample.
+ 
+ The answers are code the grader runs. They come from a model that saw only the skill and the task,
+ but run this on a machine where that is acceptable.
+diff --git a/evals/workflow-authoring/run.ts b/evals/workflow-authoring/run.ts
+index fa5def4a8b..39a7f818a1 100644
+--- a/evals/workflow-authoring/run.ts
++++ b/evals/workflow-authoring/run.ts
+@@ -9,7 +9,7 @@ import * as Schedule from "effect/Schedule";
+ import * as Schema from "effect/Schema";
+ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+ 
+-import { proxyConfig } from "../shared/proxy.ts";
++import { openaiConfig } from "../shared/openai.ts";
+ import { cases } from "./cases.ts";
+ import { type Case, grade } from "./grade.ts";
+ 
+@@ -34,7 +34,7 @@ const skill = NodeFS.readFileSync(skillFile, "utf8")
+   .replace(/^---\n[\s\S]*?\n---\n/, "")
+   .trim();
+ const selected = values.case ? cases.filter((entry) => values.case!.includes(entry.id)) : cases;
+-const proxy = proxyConfig();
++const openai = openaiConfig();
+ 
+ const Row = Schema.Struct({
+   model: Schema.String,
+@@ -76,8 +76,8 @@ const sample = Effect.fn("evaluateWorkflowAuthoring.sample")(function* (
+       times: 4,
+     }),
+   );
+-  const response = yield* HttpClientRequest.post(`${proxy.url}/responses`).pipe(
+-    HttpClientRequest.setHeaders(proxy.headers),
++  const response = yield* HttpClientRequest.post(`${openai.url}/responses`).pipe(
++    HttpClientRequest.setHeaders(openai.headers),
+     HttpClientRequest.bodyJson({
+       model,
+       instructions,
