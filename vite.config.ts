@@ -12,6 +12,8 @@ const TEST_EXCLUDE = [
   "**/dist/**",
   "**/dist-electron/**",
   "**/.{idea,git,cache,output,temp}/**",
+  // Own files ship into T3's tree and run their tests in the candidate.
+  "orbicient/files/**",
 ];
 
 // Directories whose tests belong to a package's own test config. desktop also
