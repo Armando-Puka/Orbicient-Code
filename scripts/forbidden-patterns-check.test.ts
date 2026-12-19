@@ -668,6 +668,10 @@ describe("the Orbicient layer's own data", () => {
     expect(isScannedPath("orbicient/layer.json")).toBe(false);
     expect(isScannedPath("orbicient/patches/series")).toBe(true);
   });
+
+  it("the layer's copy of the check is not scanned, as the check itself is not", () => {
+    expect(isScannedPath("orbicient/files/scripts/forbidden-patterns-check.ts")).toBe(false);
+  });
 });
 
 describe("the native-loader category", () => {

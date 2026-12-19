@@ -1293,6 +1293,7 @@ const DEPENDENCY_POLICY_FILE = "orbicient/dependency-policy.json";
 // The check and its own lists name everything they forbid, and the layer's data names what it swaps.
 const SKIPPED_FILES: ReadonlySet<string> = new Set([
   "scripts/forbidden-patterns-check.ts",
+  "orbicient/files/scripts/forbidden-patterns-check.ts",
   ALLOWED_ADDRESSES_FILE,
   DEPENDENCY_POLICY_FILE,
   "orbicient/brand.json",
