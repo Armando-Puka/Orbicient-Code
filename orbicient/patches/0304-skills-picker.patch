@@ -145,7 +145,7 @@ index 2748d4df41..bf34c106ae 100644
                      // Stop state belongs to one thread; the composer stays mounted across threads.
                      key={`${environmentId}:${activeThreadId ?? "new"}`}
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index e304f061dd..86182bb545 100644
+index be0165ddff..0d248a52af 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
 @@ -177,6 +177,14 @@ Type `/` for commands or `$` for skills from the selected environment and provid

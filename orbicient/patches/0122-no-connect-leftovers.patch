@@ -150,10 +150,10 @@ index b45f2927a0..6c976b2817 100644
        "tailscale-https",
        "wsl-backend",
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index ebe82e096e..fafe14f897 100644
+index 556831e912..7b7d94dca2 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
-@@ -1594,16 +1594,6 @@ const SETTINGS_SEARCH_ITEMS = [
+@@ -1602,16 +1602,6 @@ const SETTINGS_SEARCH_ITEMS = [
      localBackendManagementOnly: true,
      wslAvailableOnly: true,
    },
@@ -171,7 +171,7 @@ index ebe82e096e..fafe14f897 100644
      id: "mcp-url",
      localEnvironmentOnly: true,
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index b3671cbc88..1b6195011c 100644
+index 26f69b30a2..380e6e335a 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
 @@ -1,5 +1,4 @@

@@ -81,17 +81,50 @@ describe("applyBranding", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.effect("docs name the orbicient command, its home, tools and skills", () =>
+    Effect.gen(function* () {
+      const { after } = yield* brandTree({
+        "docs/user/cli.md":
+          "Run `t3 up` on a T3 Code host, or `t3 --help`. State lives in `~/.t3/userdata` (`T3CODE_HOME`).\nAgents call `t3_thread_launch`; copy the `t3-workflows` skill. A T3 terminal opens in T3.\nT3 keeps `T3-Mode-Limit`, T3 Tools, `T3CODE_TERMINAL_SHELL` and `t3.json`.\n",
+        ".agents/skills/test-t3-app/SKILL.md": "name: test-t3-app\nUse T3's Browser panel.\n",
+      });
+      expect(after["docs/user/cli.md"]).toBe(
+        "Run `orbicient up` on an Orbicient Code host, or `orbicient --help`. State lives in `~/.orbicient/userdata` (`ORBICIENT_HOME`).\nAgents call `orbicient_thread_launch`; copy the `orbicient-workflows` skill. An Orbicient terminal opens in Orbicient.\nOrbicient keeps `T3-Mode-Limit`, T3 Tools, `T3CODE_TERMINAL_SHELL` and `t3.json`.\n",
+      );
+      expect(after[".agents/skills/test-t3-app/SKILL.md"]).toBe(
+        "name: test-app\nUse Orbicient's Browser panel.\n",
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("interface copy names the orbicient command and the Orbicient team", () =>
+    Effect.gen(function* () {
+      const { after } = yield* brandTree({
+        "packages/client-runtime/src/state/server.ts":
+          'msg`The t3@${{ version }} update failed.`;\nmsg("Feedback for the T3 team");\nmsg("t3 command");\n',
+        "apps/web/src/i18n/translations/de.json":
+          '{\n  "a1": ["Das Update auf t3@", ["version"], " ist fehlgeschlagen."],\n  "a2": "Feedback für das T3-Team",\n  "a3": "t3 konnte nicht installiert werden",\n  "a4": "Die Haftung von T3 Tools ist beschränkt.",\n  "a5": {"t": "code", "c": "t3"}\n}\n',
+      });
+      expect(after["packages/client-runtime/src/state/server.ts"]).toBe(
+        'msg`The orbicient@${{ version }} update failed.`;\nmsg("Feedback for the Orbicient team");\nmsg("orbicient command");\n',
+      );
+      expect(after["apps/web/src/i18n/translations/de.json"]).toBe(
+        '{\n  "a1": ["Das Update auf orbicient@", ["version"], " ist fehlgeschlagen."],\n  "a2": "Feedback für das Orbicient-Team",\n  "a3": "orbicient konnte nicht installiert werden",\n  "a4": "Die Haftung von T3 Tools ist beschränkt.",\n  "a5": {"t": "code", "c": "orbicient"}\n}\n',
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.effect("identity swaps only in listed files", () =>
     Effect.gen(function* () {
       const { after, report } = yield* brandTree({
         "apps/desktop/scripts/electron-launcher.mjs":
           'const APP_BUNDLE_ID = isDevelopment\n  ? `com.t3tools.t3code.dev.${suffix}`\n  : "com.t3tools.t3code";\nconst APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];\n',
-        "docs/user/install.md": "Bundle id: com.t3tools.t3code\n",
+        "infra/notes.txt": "Bundle id: com.t3tools.t3code\n",
       });
       expect(after["apps/desktop/scripts/electron-launcher.mjs"]).toBe(
         'const APP_BUNDLE_ID = isDevelopment\n  ? `com.orbicient.code.dev.${suffix}`\n  : "com.orbicient.code";\nconst APP_PROTOCOL_SCHEMES = isDevelopment ? ["orbicient-dev"] : ["orbicient"];\n',
       );
-      expect(after["docs/user/install.md"]).toBe("Bundle id: com.t3tools.t3code\n");
+      expect(after["infra/notes.txt"]).toBe("Bundle id: com.t3tools.t3code\n");
       expect(report.changed).toEqual(["apps/desktop/scripts/electron-launcher.mjs"]);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );

@@ -1906,7 +1906,7 @@ index 7e5d786c0e..c14496358e 100644
    );
  }
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index ffefb168e7..f2e097adb8 100644
+index 3ebc85b5e4..be93ad2406 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
 @@ -1165,14 +1165,6 @@ const SETTINGS_SEARCH_ITEMS = [
@@ -1960,7 +1960,7 @@ index 602c5ebd30..8e3f72a4f3 100644
  const layerCapabilities = Layer.effectContext(
    Effect.sync(() => {
 diff --git a/packages/client-runtime/src/state/server.ts b/packages/client-runtime/src/state/server.ts
-index 8ff22cf858..6f2e8b3754 100644
+index 1adead84c9..7a89bd733e 100644
 --- a/packages/client-runtime/src/state/server.ts
 +++ b/packages/client-runtime/src/state/server.ts
 @@ -2223,10 +2223,6 @@ export function createServerEnvironmentAtoms<R, E>(
@@ -2071,7 +2071,7 @@ index c278dbbc57..8f7ee4bee2 100644
  export const ServerPrepareTriageInput = Schema.Struct({
    client: AuthClientPresentationMetadata,
 diff --git a/scripts/dev-runner.test.ts b/scripts/dev-runner.test.ts
-index fca2b0c174..09576c733e 100644
+index 08d74e305d..dadeba7d34 100644
 --- a/scripts/dev-runner.test.ts
 +++ b/scripts/dev-runner.test.ts
 @@ -92,31 +92,6 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
@@ -2107,7 +2107,7 @@ index fca2b0c174..09576c733e 100644
        Effect.gen(function* () {
          const env = yield* createDevRunnerEnv({
 diff --git a/scripts/dev-runner.ts b/scripts/dev-runner.ts
-index 5fcaade627..c20de000bd 100644
+index e683a15b2e..5e3cfd4478 100644
 --- a/scripts/dev-runner.ts
 +++ b/scripts/dev-runner.ts
 @@ -352,10 +352,6 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
@@ -2136,7 +2136,7 @@ index db92e791b0..5e87ba2915 100644
          extendEnv: false,
        },
 diff --git a/scripts/smoke-desktop-app.ts b/scripts/smoke-desktop-app.ts
-index fd6d28c281..84fc6ae15e 100644
+index 4769cf3307..ac19ea802a 100644
 --- a/scripts/smoke-desktop-app.ts
 +++ b/scripts/smoke-desktop-app.ts
 @@ -91,7 +91,6 @@ try {

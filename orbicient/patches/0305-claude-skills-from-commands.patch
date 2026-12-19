@@ -1151,7 +1151,7 @@ index 25d8cdd4fd..1c08482ca9 100644
          Effect.provide(
            layerMockSpawner((args) => {
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index 86182bb545..c6a2cdbb7a 100644
+index 0d248a52af..536f3ae51c 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
 @@ -173,7 +173,7 @@ If you stop the agent or the server restarts, queued messages pause in order. Cl
@@ -1164,7 +1164,7 @@ index 86182bb545..c6a2cdbb7a 100644
  Type `:skill-name` to use the same skill picker as a text expander on web, desktop, or mobile. Choosing a local skill inserts its instructions into your draft, without the YAML metadata. Edit or remove the text before sending; the skill file stays available for reuse. Unreadable or truncated files leave your draft unchanged. Remote-only skills still use `$` invocation.
  
 diff --git a/docs/user/providers-claude.md b/docs/user/providers-claude.md
-index c3557a5f3e..0a48392265 100644
+index eb25fe8aca..4edffc30d1 100644
 --- a/docs/user/providers-claude.md
 +++ b/docs/user/providers-claude.md
 @@ -46,7 +46,7 @@ Add a second Claude instance in **Settings → Providers** (or **Add Claude acco
@@ -1173,6 +1173,6 @@ index c3557a5f3e..0a48392265 100644
  
 -- **Skills**: Loaded from `<CLAUDE_CONFIG_DIR>/skills`, the project's `.claude/skills` (config dir wins on name collisions), and enabled Claude plugins (e.g. `plugin:review`). Invoke via `$`. Send `disable-model-invocation` skills one per message.
 +- **Skills**: Claude Code lists its own skills, commands and plugin commands; they appear in the `/` menu. Start a message with `/name` to run one.
- - **MCP OAuth**: When a Claude MCP server needs sign-in, open **Settings → Tools**, select **Sign in** next to the server, approve in your browser, and paste the final redirect URL into T3 Code (**Finish sign-in**). Connectors added on `claude.ai` authenticate there instead.
+ - **MCP OAuth**: When a Claude MCP server needs sign-in, open **Settings → Tools**, select **Sign in** next to the server, approve in your browser, and paste the final redirect URL into Orbicient Code (**Finish sign-in**). Connectors added on `claude.ai` authenticate there instead.
  
  ## Claude in Chrome

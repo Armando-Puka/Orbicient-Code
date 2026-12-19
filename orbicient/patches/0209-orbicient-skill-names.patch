@@ -1,0 +1,28 @@
+diff --git a/.agents/skills/test-t3-app/SKILL.md b/.agents/skills/test-app/SKILL.md
+similarity index 100%
+rename from .agents/skills/test-t3-app/SKILL.md
+rename to .agents/skills/test-app/SKILL.md
+diff --git a/.agents/skills/test-t3-app/agents/openai.yaml b/.agents/skills/test-app/agents/openai.yaml
+similarity index 100%
+rename from .agents/skills/test-t3-app/agents/openai.yaml
+rename to .agents/skills/test-app/agents/openai.yaml
+diff --git a/.agents/skills/test-t3-app/references/sqlite-fixtures.md b/.agents/skills/test-app/references/sqlite-fixtures.md
+similarity index 100%
+rename from .agents/skills/test-t3-app/references/sqlite-fixtures.md
+rename to .agents/skills/test-app/references/sqlite-fixtures.md
+diff --git a/.agents/skills/test-t3-mobile/SKILL.md b/.agents/skills/test-mobile/SKILL.md
+similarity index 100%
+rename from .agents/skills/test-t3-mobile/SKILL.md
+rename to .agents/skills/test-mobile/SKILL.md
+diff --git a/.agents/skills/test-t3-mobile/agents/openai.yaml b/.agents/skills/test-mobile/agents/openai.yaml
+similarity index 100%
+rename from .agents/skills/test-t3-mobile/agents/openai.yaml
+rename to .agents/skills/test-mobile/agents/openai.yaml
+diff --git a/.agents/skills/test-t3-mobile/scripts/pair-client.sh b/.agents/skills/test-mobile/scripts/pair-client.sh
+similarity index 100%
+rename from .agents/skills/test-t3-mobile/scripts/pair-client.sh
+rename to .agents/skills/test-mobile/scripts/pair-client.sh
+diff --git a/skills/t3-workflows/SKILL.md b/skills/orbicient-workflows/SKILL.md
+similarity index 100%
+rename from skills/t3-workflows/SKILL.md
+rename to skills/orbicient-workflows/SKILL.md

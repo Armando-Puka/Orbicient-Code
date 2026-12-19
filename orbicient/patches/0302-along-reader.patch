@@ -141,7 +141,7 @@ index 834b54424b..2748d4df41 100644
              <ComposerBanner.Attachment>
                <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 7a778cb8e7..b01ef68b1d 100644
+index 7381bcd369..442d2cdd09 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -1428,6 +1428,20 @@ const CITATION_REQUEST = {
@@ -547,7 +547,7 @@ index c7fd917359..71e8c8a921 100644
    );
  }
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index 155e98ed9b..ebe82e096e 100644
+index 39fa9da5c5..35e47dbcf4 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
 @@ -700,14 +700,6 @@ const SETTINGS_SEARCH_ITEMS = [
@@ -566,10 +566,10 @@ index 155e98ed9b..ebe82e096e 100644
      id: "voice-microphone",
      title: msg("Microphone"),
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index ef4e76fd53..b3671cbc88 100644
+index 380e6e335a..c4f21bf917 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
-@@ -492,6 +492,19 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -491,6 +491,19 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    );
  }
  
@@ -722,7 +722,7 @@ index c23de6dd5c..86a71da857 100644
  const isText = (node: Node): node is Text => node.nodeType === Node.TEXT_NODE;
  
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index 1e42bb0666..e304f061dd 100644
+index 9d3ae5a68a..be0165ddff 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
 @@ -107,9 +107,17 @@ On web and desktop, press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux) to stash t

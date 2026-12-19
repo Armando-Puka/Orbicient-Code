@@ -11,9 +11,233 @@
     "scripts/build-desktop-artifact.ts",
     "evals/**/*.ts",
     ".github/triage/PLAYBOOK.md",
-    "apps/server/testkit/fixtures/**/*.ndjson"
+    "apps/server/testkit/fixtures/**/*.ndjson",
+    "**/*.md",
+    "**/*.mdc",
+    "docs/**/*.svg",
+    ".agents/**/*.{md,yaml}",
+    ".github/**/*.md",
+    ".cursor/**/*.mdc",
+    ".macroscope/**/*.md",
+    ".devcontainer/*",
+    "native/**/*.{rs,c}",
+    "apps/desktop/gnome-extension/*.{js,json}",
+    "apps/desktop/scripts/*.{mjs,ts}",
+    "scripts/*.ts",
+    "scripts/{metrics,mobile-behavior,mobile-e2e}/**/*.ts",
+    "apps/server/benchmarks/*.ts",
+    "apps/server/scripts/*.ts",
+    "apps/web/vite/*.ts",
+    "apps/web/src/**/*.css",
+    "packages/*/scripts/*.ts"
   ],
   "copyRules": [
+    {
+      "pattern": "(?<![\\w@./:$~\\\\-])(?<!npx )t3(?=(?:\\.cmd|\\.exe)?(?:[ `'\\\"|)]|$))(?! [-–—] )",
+      "flags": "m",
+      "replacement": "orbicient",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ]
+    },
+    {
+      "pattern": "(?<![\\w@./-])t3@(?=[\\d<$`{])",
+      "replacement": "orbicient@",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ]
+    },
+    {
+      "pattern": "(?<![\\w.-])\\.t3(?=[/`}\\s)'\\\"]|$)",
+      "flags": "m",
+      "replacement": ".orbicient",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ]
+    },
+    {
+      "pattern": "\\bt3-home\\b",
+      "replacement": "orbicient-home",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ]
+    },
+    {
+      "pattern": "(?<=#host-scripts-)t3(?=-)",
+      "replacement": "orbicient",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ]
+    },
+    {
+      "pattern": "(?<=default `)t3/(?=`)",
+      "replacement": "orbicient/",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ]
+    },
+    {
+      "pattern": "\\bcom\\.example\\.t3code\\b",
+      "replacement": "com.example.orbicient",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ]
+    },
+    {
+      "pattern": "(?<![A-Za-z0-9])t3_(?=[a-z*])",
+      "replacement": "orbicient_",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ]
+    },
+    {
+      "pattern": "\\btest-t3-(?=app\\b|mobile\\b)",
+      "replacement": "test-",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
+      ]
+    },
+    {
+      "pattern": "\\bt3-workflows\\b",
+      "replacement": "orbicient-workflows",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md",
+        "evals/workflow-authoring/*.ts"
+      ]
+    },
+    {
+      "pattern": "(?<=/tmp/)t3code(?=-dev\\b)|\\bt3code(?=-devcontainer\\b)|(?<=projects/)t3code(?=/)|(?<=example\\.com/)t3code(?=/)",
+      "replacement": "orbicient",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ]
+    },
+    {
+      "pattern": "(?<![\\w./-])t3@(?=\\$\\{\\{)",
+      "replacement": "orbicient@",
+      "paths": [
+        "apps/{web,mobile,desktop,server}/src/**/*.{ts,tsx}",
+        "packages/*/src/**/*.{ts,tsx}"
+      ]
+    },
+    {
+      "pattern": "(?<![\\w./-])t3@(?=\\\")",
+      "replacement": "orbicient@",
+      "paths": ["apps/*/src/i18n/translations/*.json"]
+    },
+    {
+      "pattern": "(?<=<code className=\\\"font-mono\\\">)t3(?=</code>)",
+      "replacement": "orbicient",
+      "paths": ["apps/{web,mobile}/src/**/*.tsx"]
+    },
+    {
+      "pattern": "(?<=\\\"c\\\": \\\")t3(?=\\\")",
+      "replacement": "orbicient",
+      "paths": ["apps/*/src/i18n/translations/*.json"]
+    },
+    {
+      "pattern": "\\b([Aa]) t3(?= command\\b)",
+      "replacement": "$1n orbicient",
+      "paths": [
+        "apps/{web,mobile,desktop,server}/src/**/*.{ts,tsx}",
+        "packages/*/src/**/*.{ts,tsx}",
+        "apps/*/src/i18n/translations/*.json"
+      ]
+    },
+    {
+      "pattern": "\\bt3(?= command\\b)",
+      "replacement": "orbicient",
+      "paths": [
+        "apps/{web,mobile,desktop,server}/src/**/*.{ts,tsx}",
+        "packages/*/src/**/*.{ts,tsx}",
+        "apps/*/src/i18n/translations/*.json"
+      ]
+    },
+    {
+      "pattern": "\\bT3(?= (?:team|feedback)\\b)",
+      "replacement": "Orbicient",
+      "paths": [
+        "apps/{web,mobile,desktop,server}/src/**/*.{ts,tsx}",
+        "packages/*/src/**/*.{ts,tsx}",
+        "apps/*/src/i18n/translations/*.json"
+      ]
+    },
+    {
+      "pattern": "\\bt3(?= team\\b)",
+      "replacement": "orbicient",
+      "paths": [
+        "apps/{web,mobile,desktop,server}/src/**/*.{ts,tsx}",
+        "packages/*/src/**/*.{ts,tsx}",
+        "apps/*/src/i18n/translations/*.json"
+      ]
+    },
     {
       "pattern": "\\b([dD])(?:e|u) T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|tools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
       "replacement": "$1’Orbicient",
@@ -122,6 +346,47 @@
       "paths": ["apps/*/src/i18n/translations/{de,es,fr,ja,ko,pl,pt-BR,ru,sv,zh}.json"]
     },
     {
+      "pattern": "\\b([Aa]) T3\\b(?!-Mode-Limit\\b)(?! Tools\\b)(?![ -]?(?:Connect|Chat)\\b)",
+      "replacement": "$1n Orbicient",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ]
+    },
+    {
+      "pattern": "\\bT3\\b(?!-Mode-Limit\\b)(?! Tools\\b)(?![ -]?(?:Connect|Chat)\\b)(?! as of\\b)",
+      "replacement": "Orbicient",
+      "paths": [
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ]
+    },
+    {
+      "pattern": "(?<![\\w/.-])t3code(?![\\w/.:-])",
+      "replacement": "orbicient",
+      "paths": ["apps/*/src/i18n/translations/{de,es,fr,ja,ko,pl,pt-BR,ru,sv,zh}.json"]
+    },
+    {
+      "pattern": "(?<![\\w@./:$~-])t3(?![\\w.@:]|/\\w)(?!-(?!kommando))",
+      "replacement": "orbicient",
+      "paths": ["apps/*/src/i18n/translations/{de,es,fr,ja,ko,pl,pt-BR,ru,sv,zh}.json"]
+    },
+    {
+      "pattern": "\\bT3\\b(?![ -]?(?:Connect|Chat)\\b)(?! Tools\\b)",
+      "replacement": "Orbicient",
+      "paths": ["apps/*/src/i18n/translations/{de,es,fr,ja,ko,pl,pt-BR,ru,sv,zh}.json"]
+    },
+    {
       "pattern": "\\b([dD])e Orbicient\\b",
       "replacement": "$1’Orbicient",
       "paths": ["apps/*/src/i18n/translations/fr.json"]
@@ -216,7 +481,19 @@
       "swaps": [["\"t3code@users.noreply.github.com\"", "\"noreply@orbicient.invalid\""]]
     },
     {
-      "paths": ["apps/**", "packages/**", "scripts/**", "evals/**"],
+      "paths": [
+        "apps/**",
+        "packages/**",
+        "scripts/**",
+        "evals/**",
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ],
       "swaps": [
         ["T3CODE_HOME", "ORBICIENT_HOME"],
         ["T3CODE_PORT", "ORBICIENT_PORT"],
@@ -338,7 +615,14 @@
         "packages/**",
         "scripts/**",
         "evals/**",
-        "apps/web/public/.well-known/*.json"
+        "apps/web/public/.well-known/*.json",
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
       ],
       "swaps": [
         ["com.t3tools.t3code", "com.orbicient.code"],
@@ -420,7 +704,18 @@
       ]
     },
     {
-      "paths": ["apps/**", "packages/**", "scripts/**"],
+      "paths": [
+        "apps/**",
+        "packages/**",
+        "scripts/**",
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ],
       "swaps": [
         ["t3code.service", "orbicient.service"],
         ["\"user-agent\": \"t3code\"", "\"user-agent\": \"orbicient\""]
@@ -484,7 +779,17 @@
       "swaps": [["\"t3code\"", "\"orbicient\""]]
     },
     {
-      "paths": ["apps/server/src/cli/policy*.ts", "apps/server/src/policy/policyTemplates*.ts"],
+      "paths": [
+        "apps/server/src/cli/policy*.ts",
+        "apps/server/src/policy/policyTemplates*.ts",
+        "**/*.md",
+        "**/*.mdc",
+        "docs/**/*.svg",
+        ".agents/**/*.{md,yaml}",
+        ".github/**/*.md",
+        ".cursor/**/*.mdc",
+        ".macroscope/**/*.md"
+      ],
       "swaps": [
         ["t3code.admx", "orbicient.admx"],
         ["t3code.adml", "orbicient.adml"],
@@ -734,6 +1039,19 @@
         "apps/*/src/i18n/translations/*.json"
       ],
       "swaps": [["--transport http t3 ", "--transport http orbicient "]]
+    },
+    {
+      "paths": ["docs/**/*.md"],
+      "swaps": [
+        [
+          "HKLM\\SOFTWARE\\Policies\\T3Tools\\T3Code",
+          "HKLM\\SOFTWARE\\Policies\\Orbicient\\OrbicientCode"
+        ],
+        ["C:\\Program Files\\T3Code\\", "C:\\Program Files\\Orbicient\\"],
+        ["/Library/Application Support/T3Code/", "/Library/Application Support/Orbicient/"],
+        ["/etc/t3code/", "/etc/orbicient/"],
+        ["`t3code-<domain>-<user>`", "`orbicient-<domain>-<user>`"]
+      ]
     }
   ],
   "exceptions": {

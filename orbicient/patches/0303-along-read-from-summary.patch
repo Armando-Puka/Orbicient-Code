@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index b01ef68b1d..597865635c 100644
+index 442d2cdd09..4542ab0a81 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -40,6 +40,7 @@ import { act, fakeTimers, render, stubGlobal } from "../../../test/render";

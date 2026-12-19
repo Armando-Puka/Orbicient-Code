@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/i18n/translations/de.json b/apps/mobile/src/i18n/translations/de.json
-index 63ba4018c8..8d04d7fffb 100644
+index e954d1ed3e..4f8e383cd9 100644
 --- a/apps/mobile/src/i18n/translations/de.json
 +++ b/apps/mobile/src/i18n/translations/de.json
 @@ -7182,7 +7182,9 @@
@@ -13,7 +13,7 @@ index 63ba4018c8..8d04d7fffb 100644
    "ff740b9a85183f7a": "Läuft als Teil anderer Workflows",
    "3a22d6e521b377c5": "Wird von Hand gestartet",
 diff --git a/apps/mobile/src/i18n/translations/en.json b/apps/mobile/src/i18n/translations/en.json
-index 57cfb86184..506e48b8db 100644
+index 05a7c39487..8a8982e9af 100644
 --- a/apps/mobile/src/i18n/translations/en.json
 +++ b/apps/mobile/src/i18n/translations/en.json
 @@ -7084,7 +7084,9 @@
@@ -27,7 +27,7 @@ index 57cfb86184..506e48b8db 100644
    "ff740b9a85183f7a": "Runs as part of other workflows",
    "3a22d6e521b377c5": "Started by hand",
 diff --git a/apps/mobile/src/i18n/translations/es.json b/apps/mobile/src/i18n/translations/es.json
-index 55013bea2b..0bf8125720 100644
+index a7574f855d..d186b7a70b 100644
 --- a/apps/mobile/src/i18n/translations/es.json
 +++ b/apps/mobile/src/i18n/translations/es.json
 @@ -7190,7 +7190,9 @@
@@ -41,7 +41,7 @@ index 55013bea2b..0bf8125720 100644
    "ff740b9a85183f7a": "Se ejecuta como parte de otros flujos de trabajo",
    "3a22d6e521b377c5": "Se inicia a mano",
 diff --git a/apps/mobile/src/i18n/translations/fr.json b/apps/mobile/src/i18n/translations/fr.json
-index d760a5d2a3..289e4f7f17 100644
+index 007e5ec819..34790a3160 100644
 --- a/apps/mobile/src/i18n/translations/fr.json
 +++ b/apps/mobile/src/i18n/translations/fr.json
 @@ -7217,7 +7217,9 @@
@@ -55,7 +55,7 @@ index d760a5d2a3..289e4f7f17 100644
    "ff740b9a85183f7a": "S’exécute dans le cadre d’autres workflows",
    "3a22d6e521b377c5": "Démarré à la main",
 diff --git a/apps/mobile/src/i18n/translations/ja.json b/apps/mobile/src/i18n/translations/ja.json
-index a0db9fa190..eb18a35b65 100644
+index e3b2eec168..e63cd7de7c 100644
 --- a/apps/mobile/src/i18n/translations/ja.json
 +++ b/apps/mobile/src/i18n/translations/ja.json
 @@ -6764,7 +6764,9 @@
@@ -69,7 +69,7 @@ index a0db9fa190..eb18a35b65 100644
    "ff740b9a85183f7a": "他のワークフローの一部として実行",
    "3a22d6e521b377c5": "手動で開始",
 diff --git a/apps/mobile/src/i18n/translations/ko.json b/apps/mobile/src/i18n/translations/ko.json
-index 07eca0e67a..865b49f70a 100644
+index b693240870..5643179c53 100644
 --- a/apps/mobile/src/i18n/translations/ko.json
 +++ b/apps/mobile/src/i18n/translations/ko.json
 @@ -6728,7 +6728,9 @@
@@ -83,7 +83,7 @@ index 07eca0e67a..865b49f70a 100644
    "ff740b9a85183f7a": "다른 워크플로의 일부로 실행",
    "3a22d6e521b377c5": "수동으로 시작",
 diff --git a/apps/mobile/src/i18n/translations/pl.json b/apps/mobile/src/i18n/translations/pl.json
-index 8f54dc105e..e8af274993 100644
+index e5292af428..361d409977 100644
 --- a/apps/mobile/src/i18n/translations/pl.json
 +++ b/apps/mobile/src/i18n/translations/pl.json
 @@ -7915,7 +7915,9 @@
@@ -97,7 +97,7 @@ index 8f54dc105e..e8af274993 100644
    "ff740b9a85183f7a": "Uruchamia się jako część innych workflowów",
    "3a22d6e521b377c5": "Uruchomione ręcznie",
 diff --git a/apps/mobile/src/i18n/translations/pt-BR.json b/apps/mobile/src/i18n/translations/pt-BR.json
-index 4d886513c3..8209484e35 100644
+index 8e1f6ad411..878e3f7e40 100644
 --- a/apps/mobile/src/i18n/translations/pt-BR.json
 +++ b/apps/mobile/src/i18n/translations/pt-BR.json
 @@ -7178,7 +7178,9 @@
@@ -111,7 +111,7 @@ index 4d886513c3..8209484e35 100644
    "ff740b9a85183f7a": "Executa como parte de outros workflows",
    "3a22d6e521b377c5": "Iniciado manualmente",
 diff --git a/apps/mobile/src/i18n/translations/ru.json b/apps/mobile/src/i18n/translations/ru.json
-index 3f4a915cc0..a48cb4e013 100644
+index d0fb6c072d..1c6d82a9f4 100644
 --- a/apps/mobile/src/i18n/translations/ru.json
 +++ b/apps/mobile/src/i18n/translations/ru.json
 @@ -7895,7 +7895,9 @@
@@ -125,7 +125,7 @@ index 3f4a915cc0..a48cb4e013 100644
    "ff740b9a85183f7a": "Запускается в составе других воркфлоу",
    "3a22d6e521b377c5": "Запускается вручную",
 diff --git a/apps/mobile/src/i18n/translations/sv.json b/apps/mobile/src/i18n/translations/sv.json
-index 207e1f0822..d46d3dfb38 100644
+index b75f195618..50f81fff95 100644
 --- a/apps/mobile/src/i18n/translations/sv.json
 +++ b/apps/mobile/src/i18n/translations/sv.json
 @@ -7149,7 +7149,9 @@
@@ -139,7 +139,7 @@ index 207e1f0822..d46d3dfb38 100644
    "ff740b9a85183f7a": "Körs som en del av andra arbetsflöden",
    "3a22d6e521b377c5": "Startas manuellt",
 diff --git a/apps/mobile/src/i18n/translations/zh.json b/apps/mobile/src/i18n/translations/zh.json
-index 13117890d3..a17eb87cad 100644
+index edc486b9a6..abd5aa375e 100644
 --- a/apps/mobile/src/i18n/translations/zh.json
 +++ b/apps/mobile/src/i18n/translations/zh.json
 @@ -6568,7 +6568,9 @@
@@ -153,7 +153,7 @@ index 13117890d3..a17eb87cad 100644
    "ff740b9a85183f7a": "作为其他工作流的一部分运行",
    "3a22d6e521b377c5": "手动启动",
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index d64b68e83b..4a5329a579 100644
+index 3fb522392b..cad7c45c03 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -2696,7 +2696,9 @@
@@ -167,7 +167,7 @@ index d64b68e83b..4a5329a579 100644
    "ff740b9a85183f7a": "Läuft als Teil anderer Workflows",
    "3a22d6e521b377c5": "Wird von Hand gestartet",
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 0d9af5825f..469c9b6199 100644
+index 26ccafc3b0..71b121127f 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -2645,7 +2645,9 @@
@@ -181,7 +181,7 @@ index 0d9af5825f..469c9b6199 100644
    "ff740b9a85183f7a": "Runs as part of other workflows",
    "3a22d6e521b377c5": "Started by hand",
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 2bafc87caf..4ca9626c3e 100644
+index 8babee6119..a7bd256b5d 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -2681,7 +2681,9 @@
@@ -195,7 +195,7 @@ index 2bafc87caf..4ca9626c3e 100644
    "ff740b9a85183f7a": "Se ejecuta como parte de otros flujos de trabajo",
    "3a22d6e521b377c5": "Se inicia a mano",
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 03ac1a47da..623943a8b0 100644
+index 162bb0cbb0..b4e580fa3d 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -2690,7 +2690,9 @@
@@ -209,7 +209,7 @@ index 03ac1a47da..623943a8b0 100644
    "ff740b9a85183f7a": "S’exécute dans le cadre d’autres workflows",
    "3a22d6e521b377c5": "Démarré à la main",
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index f9a4f7e5f4..b73689ab41 100644
+index 473451cc03..17c4a869eb 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -2403,7 +2403,9 @@
@@ -223,7 +223,7 @@ index f9a4f7e5f4..b73689ab41 100644
    "ff740b9a85183f7a": "他のワークフローの一部として実行",
    "3a22d6e521b377c5": "手動で開始",
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index fcf650a2be..5d7883c28c 100644
+index 507ebe86de..05bc35f780 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -2358,7 +2358,9 @@
@@ -237,7 +237,7 @@ index fcf650a2be..5d7883c28c 100644
    "ff740b9a85183f7a": "다른 워크플로의 일부로 실행",
    "3a22d6e521b377c5": "수동으로 시작",
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 9be646312c..edcedc27a4 100644
+index 4b91364118..7aabae4c23 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -3329,7 +3329,9 @@
@@ -251,7 +251,7 @@ index 9be646312c..edcedc27a4 100644
    "ff740b9a85183f7a": "Uruchamia się w ramach innych przepływów pracy",
    "3a22d6e521b377c5": "Uruchomione ręcznie",
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 72365b14b7..42a5f433fe 100644
+index 4a173fcced..0823aaf577 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -2675,7 +2675,9 @@
@@ -265,7 +265,7 @@ index 72365b14b7..42a5f433fe 100644
    "ff740b9a85183f7a": "Executa como parte de outros workflows",
    "3a22d6e521b377c5": "Iniciado manualmente",
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 6aaf5d6cb2..486d356ffc 100644
+index dd8cb1c35d..2a87428c92 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -3264,7 +3264,9 @@
@@ -279,7 +279,7 @@ index 6aaf5d6cb2..486d356ffc 100644
    "ff740b9a85183f7a": "Запускается в составе других воркфлоу",
    "3a22d6e521b377c5": "Запускается вручную",
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index faaf08033d..e9b7221d2a 100644
+index 770321b327..0e80ab70e1 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -2682,7 +2682,9 @@
@@ -293,7 +293,7 @@ index faaf08033d..e9b7221d2a 100644
    "ff740b9a85183f7a": "Körs som en del av andra arbetsflöden",
    "3a22d6e521b377c5": "Startas manuellt",
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 24ed04db13..eae6c86406 100644
+index 87ccf41faf..dde9c488ed 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -2320,7 +2320,9 @@

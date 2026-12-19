@@ -1362,6 +1362,145 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /System\.loadLibrary\("(?:ghostty-vt|t3terminal)"\)/,
     reason: "loads the terminal emulator libraries this module bundles",
   },
+  // Visible T3 names that stay T3's: the app reads or writes them under these names.
+  ...["docs/", "apps/web/src/i18n/translations/", "apps/mobile/src/i18n/translations/"].map(
+    (path) => ({
+      path,
+      category: "t3-name" as const,
+      pattern: /\bt3\.json\b/,
+      reason:
+        "t3.json is the project file the app reads and writes; orbicient.json is only read as the first fork's fallback (patch 0402)",
+    }),
+  ),
+  {
+    path: "docs/",
+    category: "t3-name",
+    pattern: /\bt3-json\.md\b/,
+    reason: "the page that documents t3.json is named after that file",
+  },
+  ...["docs/", "SECURITY.md", "apps/mobile/README.md", "evals/", "skills/"].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /\bT3CODE_(?!HOME\b|PORT\b|HOST\b|INSTALL_BIN_DIR\b)[A-Z0-9_]+/,
+    reason:
+      "a setting the server reads under T3's variable name; only the home, port, host and command-folder variables are Orbicient's own",
+  })),
+  ...["docs/", "apps/mobile/README.md"].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /\bT3_(?!SERVICE_LAUNCHER_CONTEXT\b|BOOT_SERVICE_UNIT\b)[A-Z0-9_]+/,
+    reason:
+      "a variable that project scripts, scenario runs or native-client builds read under T3's name",
+  })),
+  ...["docs/", "AGENTS.md"].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /\bt3code\/(?:no|require)-[a-z-]+/,
+    reason: "a lint rule's name; the lint prefix stays T3's",
+  })),
+  ...["docs/", ".macroscope/"].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /@t3tools\//,
+    reason: "T3's package scope, which the workspace packages keep",
+  })),
+  ...["SECURITY.md", "docs/internals/05_remote.md"].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /`t3code-peer-link`|`T3-Mode-Limit`/,
+    reason: "the OAuth client id and HTTP header the server uses under T3's names",
+  })),
+  {
+    path: "docs/internals/02_effect-services.md",
+    category: "t3-name",
+    pattern: /T3ProjectFileLoader\.ts|"t3\/area\/Foo"/,
+    reason: "a source file's name and the service-tag form T3's code uses",
+  },
+  {
+    path: "docs/internals/15_testing.md",
+    category: "t3-name",
+    pattern: /\.\/t3(?:-mobile)?\.ts`|`t3\.(?:project|thread|open)\b/,
+    reason: "the scenario harness's files and object, named as T3's code names them",
+  },
+  {
+    path: ".agents/skills/test-app/SKILL.md",
+    category: "t3-name",
+    pattern: /`window\.t3dev\./,
+    reason: "the dev-build hook T3's web client exposes under this name",
+  },
+  {
+    path: ".agents/skills/test-app/references/sqlite-fixtures.md",
+    category: "t3-name",
+    pattern: /scripts\/t3-sqlite-state\.ts|\/tmp\/t3-seed\.sql/,
+    reason: "T3's state script, named as the repository names it, and its seed file",
+  },
+  {
+    path: ".macroscope/ignore.md",
+    category: "t3-name",
+    pattern: /^# ---- t3code ----$/,
+    reason: "a section header in the code-review bot's ignore list, which users never see",
+  },
+  {
+    path: "apps/mobile/README.md",
+    category: "t3-name",
+    pattern: /~\/\.cache\/t3code\/native-clients|~\/\.config\/t3-task-cache\//,
+    reason: "build caches the native-client helper keeps under T3's names",
+  },
+  {
+    path: "apps/mobile/deps/README.md",
+    category: "t3-name",
+    pattern: /t3-screens-fork|pack:t3|pack-t3\.mjs|\/t3code\/apps\/mobile\/deps|fork\/t3-mobile/,
+    reason:
+      "maintainer notes on T3's forks of two native dependencies, named as those forks name them",
+  },
+  {
+    path: "docs/user/appearance.md",
+    category: "t3-name",
+    pattern: /`orbicient theme set t3-chat`/,
+    reason: "the built-in theme's id",
+  },
+  {
+    path: "docs/user/remote-access.md",
+    category: "t3-name",
+    pattern: /`t3code\/moved\/…`/,
+    reason: "the branch prefix handoffs push, which stays T3's",
+  },
+  {
+    path: "evals/mcp-tool-use/README.md",
+    category: "t3-name",
+    pattern:
+      /github\.com\/pingdotgg\/t3code\/(?:pull|issues)\/\d+|worktree named `t3code`|\bon T3 as of `[0-9a-f]+`/,
+    reason:
+      "eval cases cite the T3 issues and pull requests they came from, the captured template's folder, and a result recorded on T3's code",
+  },
+  {
+    path: "apps/desktop/resources/installer.nsh",
+    category: "t3-name",
+    pattern: /'T3 Code \(Alpha\)'|"T3 Code \(Alpha\)"/,
+    reason:
+      "the installer still recognizes a running app by T3's old (Alpha) name in its own install folder",
+  },
+  {
+    path: "README.md",
+    category: "t3-name",
+    pattern: /built on T3 Code by T3 Tools, Inc\.; it is an unofficial project/,
+    reason:
+      "credits the upstream project and says Orbicient is unofficial, as T3's trademark terms ask of forks",
+  },
+  {
+    path: "apps/mobile/assets/widget/T3Mark.svg",
+    category: "t3-name",
+    pattern: /T3Mark\.svg$/,
+    reason:
+      "the widget asset's file name, which the widget build plugin reads; its content is Orbicient's mark (own file)",
+  },
+  {
+    path: "docs/user/faq.md",
+    category: "t3-name",
+    pattern: /not affiliated with T3 Tools, Inc\.$/,
+    reason:
+      "patch 0123 rewrites T3's fork paragraph and patch 0210 removes it; only 0123's added line names T3 Tools",
+  },
 ];
 
 const SKIPPED_FOLDERS = [".repos/"];

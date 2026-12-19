@@ -809,7 +809,7 @@ index 80eb2b4a99..0cb6a7157c 100644
    );
  });
 diff --git a/apps/web/src/components/settings/LabsSettingsPanel.tsx b/apps/web/src/components/settings/LabsSettingsPanel.tsx
-index 923f5323cd..efe8d4abfd 100644
+index 5f13eceb20..2a5c04d371 100644
 --- a/apps/web/src/components/settings/LabsSettingsPanel.tsx
 +++ b/apps/web/src/components/settings/LabsSettingsPanel.tsx
 @@ -1,9 +1,5 @@
@@ -929,7 +929,7 @@ index 923f5323cd..efe8d4abfd 100644
    const searchableSetting = useSearchableSetting();
    const settings = useScopedSettings();
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index f2e097adb8..155e98ed9b 100644
+index be93ad2406..556831e912 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
 @@ -641,13 +641,6 @@ const SETTINGS_SEARCH_ITEMS = [
@@ -1224,7 +1224,7 @@ index f2db30d33c..922286ea5c 100644
    readonly guestMessageId: GuestMessageId;
    readonly decision: "send" | "dismiss";
 diff --git a/packages/client-runtime/src/state/server.ts b/packages/client-runtime/src/state/server.ts
-index 6f2e8b3754..09269f6ef0 100644
+index 7a89bd733e..44fdd4094a 100644
 --- a/packages/client-runtime/src/state/server.ts
 +++ b/packages/client-runtime/src/state/server.ts
 @@ -2152,10 +2152,6 @@ export function createServerEnvironmentAtoms<R, E>(

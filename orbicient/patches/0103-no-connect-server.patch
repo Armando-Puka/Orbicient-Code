@@ -356,7 +356,7 @@ index 8d22d2199a..0d5e804f90 100644
    }),
  );
 diff --git a/apps/server/src/binCli.ts b/apps/server/src/binCli.ts
-index 212cf5c34b..f386df649f 100644
+index b4b71abb82..e79aa6f885 100644
 --- a/apps/server/src/binCli.ts
 +++ b/apps/server/src/binCli.ts
 @@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
@@ -1232,12 +1232,12 @@ index 6e29146542..1630e1f207 100644
    });
    type RuntimeFields = Effect.Success<typeof readRuntimeFields>;
 diff --git a/apps/server/src/feedback/FeedbackReport.test.ts b/apps/server/src/feedback/FeedbackReport.test.ts
-index 53a4d5a64b..83cf8f7a38 100644
+index 6739749b6e..b4c8346f27 100644
 --- a/apps/server/src/feedback/FeedbackReport.test.ts
 +++ b/apps/server/src/feedback/FeedbackReport.test.ts
 @@ -20,7 +20,7 @@ const listedPaths = (command: Command.Command.Any, prefix: string): ReadonlyArra
  describe("resolveFeedbackSubject", () => {
-   it.effect("keeps every listed t3 command as the subject", () =>
+   it.effect("keeps every listed orbicient command as the subject", () =>
      Effect.gen(function* () {
 -      const paths = listedPaths(yield* makeCli({ cloudEnabled: true }), "");
 +      const paths = listedPaths(yield* makeCli(), "");

@@ -1,10 +1,10 @@
 diff --git a/apps/desktop/gnome-extension/metadata.json b/apps/desktop/gnome-extension/metadata.json
-index ce9d435c59..1975d2ba31 100644
+index a7dc9363b6..5b6c64e67b 100644
 --- a/apps/desktop/gnome-extension/metadata.json
 +++ b/apps/desktop/gnome-extension/metadata.json
 @@ -3,6 +3,5 @@
-   "name": "T3 Code SnapShots",
-   "description": "Allows T3 Code to capture the focused window, identify it for optional accessibility text, and animate it into T3 Code. Disable this extension to revoke access.",
+   "name": "Orbicient Code SnapShots",
+   "description": "Allows Orbicient Code to capture the focused window, identify it for optional accessibility text, and animate it into Orbicient Code. Disable this extension to revoke access.",
    "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
 -  "version": 3,
 -  "url": "https://github.com/pingdotgg/t3code"
@@ -27,7 +27,7 @@ index fc8e84e5cf..459c79c43a 100644
      "t3": "./dist/bin.mjs"
    },
 diff --git a/apps/server/scripts/acp-mock-agent.ts b/apps/server/scripts/acp-mock-agent.ts
-index d0a17faa5d..2e762e4215 100644
+index c900ab6208..ac7b2f52cd 100644
 --- a/apps/server/scripts/acp-mock-agent.ts
 +++ b/apps/server/scripts/acp-mock-agent.ts
 @@ -1388,7 +1388,6 @@ const program = Effect.gen(function* () {

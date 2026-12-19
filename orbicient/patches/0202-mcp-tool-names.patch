@@ -1,5 +1,5 @@
 diff --git a/packages/shared/src/t3McpToolPresentation.ts b/packages/shared/src/t3McpToolPresentation.ts
-index dd0c786db1..52f393ae16 100644
+index ae00f9c0d6..359cbc92ae 100644
 --- a/packages/shared/src/t3McpToolPresentation.ts
 +++ b/packages/shared/src/t3McpToolPresentation.ts
 @@ -115,8 +115,10 @@ function tool(

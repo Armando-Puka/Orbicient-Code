@@ -221,7 +221,7 @@ index d6737800d3..caeade7b90 100644
    state.scanPending = false;
    state.runningTerminalIds = Atom.make<ReadonlyArray<string>>([]).pipe(Atom.keepAlive);
 diff --git a/apps/web/src/components/onboarding/WelcomePage.tsx b/apps/web/src/components/onboarding/WelcomePage.tsx
-index a02753a40a..4c3ef83b17 100644
+index accfda42e6..9fee133945 100644
 --- a/apps/web/src/components/onboarding/WelcomePage.tsx
 +++ b/apps/web/src/components/onboarding/WelcomePage.tsx
 @@ -1,4 +1,3 @@

@@ -299,7 +299,9 @@
     "apps/server/src/provider/Drivers/ClaudeChrome.ts",
     "packages/provider-acp-registry/src/server/kimiAcp.ts",
     "packages/provider-acp-registry/src/server/kimiAcp.test.ts",
-    "packages/provider-cursor/src/server/workspaceMcpServers.ts"
+    "packages/provider-cursor/src/server/workspaceMcpServers.ts",
+    "CONTRIBUTING.md",
+    "docs/user/browser-import.md"
   ],
   "repairable": {
     "patches": [

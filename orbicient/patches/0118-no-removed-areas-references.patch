@@ -15,14 +15,14 @@ index 92d1cb0568..6ac54e047f 100644
      files: "SECURITY.md",
      applyTo:
 diff --git a/.devcontainer/on-create.sh b/.devcontainer/on-create.sh
-index e5b8252577..e4600d0300 100755
+index 73a69e9f71..aa5e2f13d0 100755
 --- a/.devcontainer/on-create.sh
 +++ b/.devcontainer/on-create.sh
-@@ -31,8 +31,6 @@ T3 Code devcontainer
+@@ -31,8 +31,6 @@ Orbicient Code devcontainer
  
    vp run dev            start server + web, then open the pairing URL it
                          prints (the bare forwarded port will not authenticate)
--  cp .env.example .env  optional: enable T3 Connect cloud features
+-  cp .env.example .env  optional: enable Connect cloud features
 -                        (public identifiers, not secrets)
  
  Details: docs/operations/01_devcontainer.md
@@ -69,7 +69,7 @@ index 1d95f16746..406619e6d9 100644
  
  ## Effect functions and tracing
 diff --git a/.macroscope/ignore.md b/.macroscope/ignore.md
-index 7e67d1d059..48d0b89383 100644
+index d9292c0f9e..b659d30745 100644
 --- a/.macroscope/ignore.md
 +++ b/.macroscope/ignore.md
 @@ -263,7 +263,6 @@ ENV/**
@@ -186,7 +186,7 @@ index 027eb02fc1..ddc1d42194 100644
      "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist apps/*/dist-electron packages/*/dist .vite-plus apps/*/.vite-plus packages/*/.vite-plus",
      "sync:repos": "node scripts/sync-reference-repos.ts"
 diff --git a/scripts/build-desktop-artifact.test.ts b/scripts/build-desktop-artifact.test.ts
-index 5c727636c0..e6c8f152b2 100644
+index ca3639bf6f..d056e36e2d 100644
 --- a/scripts/build-desktop-artifact.test.ts
 +++ b/scripts/build-desktop-artifact.test.ts
 @@ -11,9 +11,7 @@ import * as Cause from "effect/Cause";
@@ -262,7 +262,7 @@ index 300349d6f6..dce4b936da 100644
    if (affected.includes("t3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
    const { vitestTests, nodeTests } = splitTests(tests, platform);
 diff --git a/scripts/mobile-native-client.ts b/scripts/mobile-native-client.ts
-index 1128f469bc..06cb0c9b4e 100644
+index 18460f2e14..f1c29ab65e 100644
 --- a/scripts/mobile-native-client.ts
 +++ b/scripts/mobile-native-client.ts
 @@ -1024,7 +1024,11 @@ const buildOnBlacksmith = Effect.fn("nativeClient.buildOnBlacksmith")(

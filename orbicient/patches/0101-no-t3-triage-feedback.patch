@@ -88,7 +88,7 @@ index 28ffad3d61..11f432e6e1 100644
    ]);
    const rankedMessageKeys = useMemo(() => {
 diff --git a/apps/server/src/binCli.ts b/apps/server/src/binCli.ts
-index 6f029e34c0..212cf5c34b 100644
+index 0c44e5a6a5..b4b71abb82 100644
 --- a/apps/server/src/binCli.ts
 +++ b/apps/server/src/binCli.ts
 @@ -35,7 +35,6 @@ import type { sshHelperCommand } from "./cli/sshHelper.ts";

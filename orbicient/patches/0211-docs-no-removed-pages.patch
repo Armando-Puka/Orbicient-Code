@@ -1,0 +1,101 @@
+diff --git a/.agents/skills/test-mobile/SKILL.md b/.agents/skills/test-mobile/SKILL.md
+index 0697cccb03..25c464da17 100644
+--- a/.agents/skills/test-mobile/SKILL.md
++++ b/.agents/skills/test-mobile/SKILL.md
+@@ -53,12 +53,6 @@ against Metro). Without a cached build for this checkout it builds first, which
+ outlast the lease, so run `vp run mobile:install <ios|android> --prepare` (with
+ the same `--abi`) before you open the device.
+ 
+-For the Nitro UI client (`apps/mobile-nitro`), add `--app nitro` to the same
+-commands instead of building it with Xcode or Gradle. It installs
+-`com.t3tools.nitrotrial.dev` (Android: `com.t3tools.nitrotrial`); run
+-`vp run start` in `apps/mobile-nitro` and pass the dev server as launch
+-arguments: `-NitroUIDevServerURL <url>` on iOS, `--es NitroUIDevServerURL <url>`
+-on Android (`--metro <url>` does this for a session).
+ 
+ Start `vp run dev:client` from `apps/mobile`, or reuse a healthy Metro belonging
+ to this checkout. Open its printed development-client URL with AgentDevice
+diff --git a/.github/pull_request_template.md b/.github/pull_request_template.md
+index d2c1ab0a91..5777a07bd0 100644
+--- a/.github/pull_request_template.md
++++ b/.github/pull_request_template.md
+@@ -1,7 +1,5 @@
+ <!--
+-Read CONTRIBUTING.md before opening a PR. Review capacity is limited, and meeting
+-the requirements does not guarantee review or merging. Solve one underlying problem.
+-The same requirements apply to drafts. Draft status does not defer triage or closure.
++Solve one underlying problem.
+ Use a conventional commit title in plain language, such as "fix(web): new threads no longer spike CPU".
+ -->
+ 
+diff --git a/AGENTS.md b/AGENTS.md
+index d59773d23a..21860ed2b6 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -93,7 +93,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
+ - Conventional commit titles, plain language: `fix(web): new threads no longer spike CPU`.
+ - Body: the problem in a sentence or two, then how you fixed it. In Verification, list your proof (including ephemeral repro output or captures); `Tests kept: none` is normal when a fix does not clear the keep bar. End with the model and harness that did the work.
+ - UI changes need before/after images; motion or timing needs a short video. Upload PR evidence to GitHub—never commit PR-only screenshots or assets.
+-- One request is one PR. Split only when asked. Outside contributions follow [CONTRIBUTING.md](CONTRIBUTING.md#one-problem).
++- One request is one PR. Split only when asked.
+ - When babysitting: call `watch_pull_request` and end your turn. Do not poll or sleep. Verify each bot finding against the source, fix real ones, dismiss false positives with a written reason. Stay quiet when nothing is new; stop when bots are green on the latest commit.
+ 
+ ## Documentation
+diff --git a/docs/README.md b/docs/README.md
+index 7b9b740220..ed706b8410 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -13,7 +13,7 @@ New to Orbicient Code? Start with the **[User Guide & Index](./user/README.md)**
+ 
+ ### Workspace tools & automation
+ 
+-- [Built-in browser](./user/browser.md) ([import sessions](./user/browser-import.md) · [default browser](./user/default-browser.md)) · [Devices](./user/devices.md)
++- [Built-in browser](./user/browser.md) ([default browser](./user/default-browser.md)) · [Devices](./user/devices.md)
+ - [Terminal](./user/terminal.md) · [Visual replies & MCP apps](./user/html-renders.md) · [SnapShots](./user/snap-shot.md) · [Voice input](./user/voice-input.md)
+ - [Workflows](./user/workflows.md) · [Text generation models](./user/text-generation.md) · [Prompt links](./user/prompt-links.md) · [MCP servers and skills](./user/tools.md)
+ - [Activity log](./user/activity-log.md) · [Appearance and themes](./user/appearance.md) · [Keybindings](./user/keybindings.md) · [Keyboard focus](./user/keyboard-focus.md)
+@@ -33,8 +33,7 @@ New to Orbicient Code? Start with the **[User Guide & Index](./user/README.md)**
+ 
+ ## Working on Orbicient Code
+ 
+-Start with the [development runbook](./operations/00_development.md) and
+-[contribution policy](../CONTRIBUTING.md).
++Start with the [development runbook](./operations/00_development.md).
+ 
+ Internal docs preserve architectural decisions, trust boundaries, conventions, and cross-cutting
+ traps that the source alone does not explain. Most code changes do not need an internal
+diff --git a/docs/user/README.md b/docs/user/README.md
+index 0d47d6a590..0dd8691d2b 100644
+--- a/docs/user/README.md
++++ b/docs/user/README.md
+@@ -63,7 +63,6 @@ Orbicient Code is an open-source control plane for coding agents. It gives the c
+ ### Workspace tools & media
+ 
+ - [Built-in browser](./browser.md) — Preview tabs, profiles, viewports, element picker, annotations, recordings, and agent browser access.
+-- [Import browser sessions](./browser-import.md) — Copying cookies from Chrome, Safari, Firefox, Zen, or Helium into the desktop preview browser.
+ - [Use Orbicient Code as your default browser](./default-browser.md) — Opening links and HTML files in Orbicient Code on macOS.
+ - [Devices](./devices.md) — Live iOS Simulators, Android Emulators, physical Android devices, SSH device hosts, and Simlock pools.
+ - [Visual replies and MCP apps](./html-renders.md) — Inline HTML charts/diagrams/mockups and interactive MCP Apps.
+diff --git a/docs/user/browser.md b/docs/user/browser.md
+index 0b613b28fb..9ae6b71c35 100644
+--- a/docs/user/browser.md
++++ b/docs/user/browser.md
+@@ -14,7 +14,7 @@ Orbicient Code includes a built-in preview browser beside your conversation so y
+ 
+ Configure defaults in **Settings → Browser**:
+ 
+-- **Browser profiles**: Maintain separate cookie/storage profiles and set a **Default browser profile**. Desktop users can copy signed-in cookies from Chrome, Safari, Firefox, Zen, or Helium ([Import browser sessions](./browser-import.md)).
++- **Browser profiles**: Maintain separate cookie/storage profiles and set a **Default browser profile**.
+ - **Viewport, zoom & appearance**: Set **Default browser viewport** (fill, freeform, or phone/tablet presets with portrait/landscape rotation), **Default browser zoom**, and **Default browser appearance** (system/light/dark).
+ - **Links & search**: Configure **Open links in** and **Search engine**.
+ 
+diff --git a/docs/user/cli.md b/docs/user/cli.md
+index c3bf669f82..a3d05e1411 100644
+--- a/docs/user/cli.md
++++ b/docs/user/cli.md
+@@ -49,5 +49,4 @@ See [Install Orbicient Code](./install.md#command-line) for installation.
+ | `orbicient browser setup` | One-time Linux host setup (AppArmor sandbox profile, libraries, fonts) for the headless preview browser.   |
+ | `orbicient browser open`  | Open a URL in the thread's built-in browser or the default browser; Linux terminals use it as `BROWSER`.   |
+ | `orbicient trace summary` | Summarize local server trace latency and errors (`--since 30m`, `--limit 50`).                             |
+-| `orbicient triage`        | Launch Claude Code, Codex, or Antigravity in your terminal with the Orbicient triage playbook.                    |
+ | `orbicient feedback`      | Send or inspect agent feedback reports (`list [--json]`, `--kind`, `--subject`, `--expected`, `--actual`). |

@@ -43,6 +43,11 @@
 0206-opencode-server-name-length.patch
 0207-agent-context-budget.patch
 0208-mobile-brand-mark.patch
+0209-orbicient-skill-names.patch
+0210-docs-no-t3-sites.patch
+0211-docs-no-removed-pages.patch
+0212-agents-guide-intro.patch
+0213-custom-frontend-no-t3-terms.patch
 0300-layer-tooling-scripts.patch
 0301-layer-tooling-check-changed.patch
 0302-along-reader.patch

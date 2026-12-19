@@ -185,10 +185,10 @@ index fde0d39158..d8b838e19d 100644
              if (!open) setAdding(null);
            }}
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index fafe14f897..73cf9cd86f 100644
+index 7b7d94dca2..39fa9da5c5 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
-@@ -1246,9 +1246,7 @@ const SETTINGS_SEARCH_ITEMS = [
+@@ -1254,9 +1254,7 @@ const SETTINGS_SEARCH_ITEMS = [
      title: msg("Usage providers"),
      to: "/settings/providers",
      searchTerms: [
