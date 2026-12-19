@@ -463,6 +463,13 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
+    path: "apps/server/src/persistence/orbicientDataSteps.ts",
+    category: "t3-name",
+    pattern: /'T3 Code (?:Web|Desktop|Mobile)'/,
+    reason:
+      "the data step renames session labels clients stored under T3 Code's name, so it must name them",
+  },
+  {
     path: "apps/server/src/orbicientDataFolder.ts",
     category: "t3-name",
     pattern: /T3 Code's/,
