@@ -1,0 +1,323 @@
+diff --git a/.coderabbit.config.ts b/.coderabbit.config.ts
+index 92d1cb0568..6ac54e047f 100644
+--- a/.coderabbit.config.ts
++++ b/.coderabbit.config.ts
+@@ -37,11 +37,6 @@ const DOC_RULES = [
+     instructions:
+       "Hold remote route, peer link, SSH, and preview tunnel changes to docs/internals/05_remote.md.",
+   },
+-  {
+-    files: "docs/internals/06_t3-connect.md",
+-    applyTo: "{infra/relay/src,apps/server/src/cloud}/**/*.ts",
+-    instructions: "Hold relay and T3 Connect changes to docs/internals/06_t3-connect.md.",
+-  },
+   {
+     files: "SECURITY.md",
+     applyTo:
+diff --git a/.devcontainer/on-create.sh b/.devcontainer/on-create.sh
+index e5b8252577..e4600d0300 100755
+--- a/.devcontainer/on-create.sh
++++ b/.devcontainer/on-create.sh
+@@ -31,8 +31,6 @@ T3 Code devcontainer
+ 
+   vp run dev            start server + web, then open the pairing URL it
+                         prints (the bare forwarded port will not authenticate)
+-  cp .env.example .env  optional: enable T3 Connect cloud features
+-                        (public identifiers, not secrets)
+ 
+ Details: docs/operations/01_devcontainer.md
+ EOF
+diff --git a/.github/scripts/ci-changes.cjs b/.github/scripts/ci-changes.cjs
+index 58c035f896..6e9c2b5294 100644
+--- a/.github/scripts/ci-changes.cjs
++++ b/.github/scripts/ci-changes.cjs
+@@ -26,22 +26,7 @@ const EXTRA_OWNERS = [
+   [/^apps\/desktop\/gnome-extension\//, ["@t3tools/scripts"]],
+   [/^native\/browser-secret\//, ["@t3tools/desktop"]],
+   [/^native\/kde-snap-shot\//, ["@t3tools/desktop"]],
+-  [/^native\/libghostty-vt\//, ["@t3tools/web", "@t3tools/mobile-nitro"]],
+-  // apps/server/src/cloud/ConnectReachability.test.ts checks the guide's headings.
+-  [/^docs\/user\/t3-connect-troubleshooting\.md$/, ["t3"]],
+-  // apps/mobile-nitro imports/bundles/symlinks shared catalogs, assets, browser streams, and native sources from apps/mobile.
+-  [/^apps\/mobile\/gt\.config\.json$/, ["@t3tools/mobile-nitro"]],
+-  [/^apps\/mobile\/src\/i18n\/translations\//, ["@t3tools/mobile-nitro"]],
+-  [/^apps\/mobile\/assets\//, ["@t3tools/mobile-nitro"]],
+-  [
+-    /^apps\/mobile\/src\/features\/(browser\/preview-stream|devices\/device-stream)\.browser\.ts$/,
+-    ["@t3tools/mobile-nitro"],
+-  ],
+-  [/^apps\/mobile\/modules\/(t3-highlights|t3-terminal)\//, ["@t3tools/mobile-nitro"]],
+-  [
+-    /^apps\/mobile\/modules\/t3-preview-tunnel\/ios\/T3SocksListener\.swift$/,
+-    ["@t3tools/mobile-nitro"],
+-  ],
++  [/^native\/libghostty-vt\//, ["@t3tools/web"]],
+ ];
+ const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
+ 
+diff --git a/.macroscope/check-run-agents/effect-service-conventions.md b/.macroscope/check-run-agents/effect-service-conventions.md
+index 1d95f16746..406619e6d9 100644
+--- a/.macroscope/check-run-agents/effect-service-conventions.md
++++ b/.macroscope/check-run-agents/effect-service-conventions.md
+@@ -41,7 +41,7 @@ Review changed TypeScript for the conventions below. They apply when a pull requ
+ - One canonical module per service in this order: imports, error and schema declarations, the `Context.Service` tag with its interface inline, `make`, then `layer`.
+ - Define the interface inline in `Context.Service`. Do not add a standalone `FooShape` interface; refer to the inferred type as `Foo["Service"]`.
+ - Define a real `make` when the module owns construction, and export it only when another module imports it; knip fails CI on an unused export, so do not ask for an export nothing uses. Do not write `make = Effect.succeed(...)` only to force `Layer.effect`; use `Layer.succeed`, `Layer.scoped`, or whichever constructor matches.
+-- Use plain `make` and `layer` in a module named for its implementation (`BunPtyAdapter.ts`). Keep implementation-specific names when one abstract port module holds several implementations (`makeCloudflaredRelayClient`, `layerCloudflared` in `RelayClient.ts`). `infra/relay/src/db.ts` may keep its inline `Layer.succeed(RelayDb, db)`.
++- Use plain `make` and `layer` in a module named for its implementation (`BunPtyAdapter.ts`). Keep implementation-specific names when one abstract port module holds several implementations.
+ - When a service moves, delete the old files and update every consumer, including orchestration, MCP, tests, and integration harnesses. Do not leave compatibility re-export shims.
+ 
+ ## Effect functions and tracing
+diff --git a/.macroscope/ignore.md b/.macroscope/ignore.md
+index 7e67d1d059..48d0b89383 100644
+--- a/.macroscope/ignore.md
++++ b/.macroscope/ignore.md
+@@ -263,7 +263,6 @@ ENV/**
+ apps/server/schema/expo.graphql
+ packages/source-control-github/schema/github.graphql
+ apps/mobile/generated-uniwind-*
+-apps/mobile/clerk-theme.json
+ apps/server/src/testUtils/shardWeights.json
+ infra/relay/migrations/**/snapshot.json
+ 
+diff --git a/oxlint-plugin-t3code/legacy-mock-soup-allowlist.json b/oxlint-plugin-t3code/legacy-mock-soup-allowlist.json
+index 5a92d6c838..4c473a97f2 100644
+--- a/oxlint-plugin-t3code/legacy-mock-soup-allowlist.json
++++ b/oxlint-plugin-t3code/legacy-mock-soup-allowlist.json
+@@ -1,7 +1,6 @@
+ [
+   "apps/desktop/gnome-extension/captureFeedback.test.js",
+   "apps/desktop/src/app/DesktopApp.test.ts",
+-  "apps/desktop/src/app/DesktopClerk.test.ts",
+   "apps/desktop/src/app/DesktopCustomFrontend.test.ts",
+   "apps/desktop/src/app/DesktopLifecycle.test.ts",
+   "apps/desktop/src/app/DesktopPreReadyPlatform.test.ts",
+@@ -21,8 +20,6 @@
+   "apps/desktop/src/ipc/methods/preview.test.ts",
+   "apps/desktop/src/ipc/methods/window.test.ts",
+   "apps/desktop/src/permissions/MacSettingsWindow.test.ts",
+-  "apps/desktop/src/preview/BrowserImport/BrowserImport.test.ts",
+-  "apps/desktop/src/preview/BrowserImport/ChromiumKeys.test.ts",
+   "apps/desktop/src/preview/BrowserSession.test.ts",
+   "apps/desktop/src/preview/LoopbackTunnel.test.ts",
+   "apps/desktop/src/preview/Manager.test.ts",
+@@ -42,13 +39,6 @@
+   "apps/desktop/src/window/ContextMenuImage.test.ts",
+   "apps/desktop/src/window/DesktopApplicationMenu.test.ts",
+   "apps/desktop/src/window/DesktopWindow.test.ts",
+-  "apps/mobile-nitro/src/features/home/threadUndoNotice.test.ts",
+-  "apps/mobile-nitro/src/features/usage/usageLimitsRefresh.test.ts",
+-  "apps/mobile-nitro/src/state/composerAttachments.test.ts",
+-  "apps/mobile-nitro/src/state/composerDrafts.test.ts",
+-  "apps/mobile-nitro/src/state/newChat.test.ts",
+-  "apps/mobile-nitro/src/state/projectClones.test.ts",
+-  "apps/mobile-nitro/src/state/reviewComments.test.ts",
+   "apps/mobile/app.config.test.ts",
+   "apps/mobile/src/components/ComposerEditor.ios.test.tsx",
+   "apps/mobile/src/components/ui/AppBar.android.test.tsx",
+@@ -57,15 +47,8 @@
+   "apps/mobile/src/components/ui/FilePreviewSession.test.tsx",
+   "apps/mobile/src/components/ui/SearchField.test.tsx",
+   "apps/mobile/src/connection/storage.test.ts",
+-  "apps/mobile/src/features/agent-awareness/liveActivityPreferences.test.ts",
+-  "apps/mobile/src/features/agent-awareness/notificationNavigation.test.ts",
+-  "apps/mobile/src/features/agent-awareness/remoteRegistration.test.ts",
+   "apps/mobile/src/features/browser/LocalPreviewRouteScreen.test.tsx",
+-  "apps/mobile/src/features/cloud/CloudAuthProvider.test.ts",
+-  "apps/mobile/src/features/cloud/connectOnboarding.test.ts",
+   "apps/mobile/src/features/cloud/dpop.test.ts",
+-  "apps/mobile/src/features/cloud/linkEnvironment.test.ts",
+-  "apps/mobile/src/features/cloud/managedRelayLayer.test.ts",
+   "apps/mobile/src/features/connection/ConnectionsNewRouteScreen.test.tsx",
+   "apps/mobile/src/features/connection/devAutoConnect.test.ts",
+   "apps/mobile/src/features/diffs/nativeReviewDiffHighlighter.test.ts",
+@@ -79,7 +62,6 @@
+   "apps/mobile/src/features/keyboard/keyboardControllerState.test.tsx",
+   "apps/mobile/src/features/layout/workspace/workspace-selection-store.test.ts",
+   "apps/mobile/src/features/layout/workspace/workspace-tabs-state.test.ts",
+-  "apps/mobile/src/features/observability/tracing.test.ts",
+   "apps/mobile/src/features/projects/AddProjectScreen.test.ts",
+   "apps/mobile/src/features/prompt-links/threadPromptLink.test.ts",
+   "apps/mobile/src/features/pull-requests/PullRequestInlineCommentScreen.test.tsx",
+@@ -102,7 +84,6 @@
+   "apps/mobile/src/features/terminal/NativeTerminalSurface.test.tsx",
+   "apps/mobile/src/features/terminal/useTerminalExitNavigation.test.tsx",
+   "apps/mobile/src/features/threads/NewTaskDraftRouteScreen.test.tsx",
+-  "apps/mobile/src/features/threads/ThreadGuestShareSheet.test.tsx",
+   "apps/mobile/src/features/threads/ThreadMarkdownImage.test.tsx",
+   "apps/mobile/src/features/threads/ThreadScreenHost.test.tsx",
+   "apps/mobile/src/features/threads/UsageLimitRecoveryCard.test.tsx",
+@@ -189,9 +170,6 @@
+   "apps/web/src/browser/desktopTabLifetime.test.ts",
+   "apps/web/src/browserFaviconStore.test.ts",
+   "apps/web/src/browserHistoryStore.test.ts",
+-  "apps/web/src/cloud/linkEnvironment.test.ts",
+-  "apps/web/src/cloud/managedAuth.test.ts",
+-  "apps/web/src/cloud/useCloudLinkController.browser.test.tsx",
+   "apps/web/src/components/AddProjectToMachineDialog.browser.test.tsx",
+   "apps/web/src/components/AppRouteModal.browser.test.tsx",
+   "apps/web/src/components/AppSidebarLayout.browser.test.tsx",
+@@ -323,7 +301,6 @@
+   "apps/web/src/components/settings/ScheduledTasksSettings.browser.test.tsx",
+   "apps/web/src/components/settings/SettingsSidebarNav.composition.browser.test.tsx",
+   "apps/web/src/components/settings/StorageSettings.browser.test.tsx",
+-  "apps/web/src/components/settings/TelemetryExportSettings.browser.test.tsx",
+   "apps/web/src/components/settings/ThemeImportDialog.browser.test.tsx",
+   "apps/web/src/components/settings/TypographySettings.browser.test.tsx",
+   "apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx",
+@@ -380,7 +357,6 @@
+   "apps/web/src/themeBackground.test.ts",
+   "apps/web/src/versionSkew.test.ts",
+   "apps/web/src/worktreeLayoutApproval.test.ts",
+-  "infra/task-cache/src/Cache.test.ts",
+   "oxlint-plugin-t3code/rules/no-wall-clock-in-tests.test.ts",
+   "packages/provider-cursor/src/server/CursorAgentSdk.test.ts",
+   "packages/provider-cursor/src/server/CursorSdk.test.ts",
+diff --git a/package.json b/package.json
+index 027eb02fc1..ddc1d42194 100644
+--- a/package.json
++++ b/package.json
+@@ -67,7 +67,6 @@
+     "dist:desktop:win": "node scripts/build-desktop-artifact.ts --platform win --target nsis",
+     "dist:desktop:win:arm64": "node scripts/build-desktop-artifact.ts --platform win --target nsis --arch arm64",
+     "dist:desktop:win:x64": "node scripts/build-desktop-artifact.ts --platform win --target nsis --arch x64",
+-    "release:smoke": "node scripts/release-smoke.ts",
+     "clip:whats-new": "node scripts/whats-new-clip.ts",
+     "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist apps/*/dist-electron packages/*/dist .vite-plus apps/*/.vite-plus packages/*/.vite-plus",
+     "sync:repos": "node scripts/sync-reference-repos.ts"
+diff --git a/scripts/build-desktop-artifact.test.ts b/scripts/build-desktop-artifact.test.ts
+index 5c727636c0..e6c8f152b2 100644
+--- a/scripts/build-desktop-artifact.test.ts
++++ b/scripts/build-desktop-artifact.test.ts
+@@ -11,9 +11,7 @@ import * as Cause from "effect/Cause";
+ import * as Effect from "effect/Effect";
+ import * as Exit from "effect/Exit";
+ import * as Path from "effect/Path";
+-import * as Schema from "effect/Schema";
+ import { ChildProcess, ChildProcessSpawner } from "effect/process";
+-import { fromYaml } from "@t3tools/shared/schemaYaml";
+ 
+ import {
+   buildDesktopBundles,
+@@ -857,36 +855,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+     ),
+   );
+ 
+-  it.effect("packages the macOS preview's PR bundle as untrusted", () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem;
+-      const path = yield* Path.Path;
+-      const workflow = yield* fs.readFileString(
+-        yield* path.fromFileUrl(
+-          new URL("../.github/workflows/desktop-macos-preview-publish.yml", import.meta.url),
+-        ),
+-      );
+-      const { jobs } = yield* Schema.decodeEffect(
+-        fromYaml(
+-          Schema.Struct({
+-            jobs: Schema.Record(
+-              Schema.String,
+-              Schema.Struct({
+-                uses: Schema.optional(Schema.String),
+-                with: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+-              }),
+-            ),
+-          }),
+-        ),
+-      )(workflow);
+-      const packaging = Object.values(jobs).filter(
+-        (job) => job.uses === "./.github/workflows/release-desktop.yml",
+-      );
+-      assert.isNotEmpty(packaging);
+-      for (const job of packaging) assert.strictEqual(job.with?.untrusted_bundle, true);
+-    }),
+-  );
+-
+   it("normalizes explicit macOS passkey RP domains and renders required entitlements", () => {
+     const configuration = resolveMacPasskeySigningConfiguration({
+       T3CODE_APPLE_TEAM_ID: "ABC1234567",
+diff --git a/scripts/check-changed.ts b/scripts/check-changed.ts
+index 300349d6f6..dce4b936da 100644
+--- a/scripts/check-changed.ts
++++ b/scripts/check-changed.ts
+@@ -334,12 +334,6 @@ const override = Effect.fn("checkChanged.override")(function* (
+   return value;
+ });
+ 
+-// Tests that read a doc; a changed doc has no test beside it to select them.
+-export const docReaderTests = (files: ReadonlyArray<string>) =>
+-  files.includes("docs/user/t3-connect-troubleshooting.md")
+-    ? ["apps/server/src/cloud/ConnectReachability.test.ts"]
+-    : [];
+-
+ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+   readonly ref: Option.Option<string>;
+   readonly concurrency: Option.Option<number>;
+@@ -553,7 +547,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+       }
+     }
+   }
+-  for (const test of docReaderTests(files)) tests.add(test);
+   // It reads files other than the ones beside it, so no changed file selects it.
+   if (affected.includes("t3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
+   const { vitestTests, nodeTests } = splitTests(tests, platform);
+diff --git a/scripts/mobile-native-client.ts b/scripts/mobile-native-client.ts
+index 1128f469bc..06cb0c9b4e 100644
+--- a/scripts/mobile-native-client.ts
++++ b/scripts/mobile-native-client.ts
+@@ -1024,7 +1024,11 @@ const buildOnBlacksmith = Effect.fn("nativeClient.buildOnBlacksmith")(
+       yield* Console.error("gh is not installed, so Blacksmith cannot build this client.");
+       return false;
+     }
+-    const repository = environment.T3_NATIVE_CLIENT_REPOSITORY ?? "pingdotgg/t3code";
++    const repository = environment.T3_NATIVE_CLIENT_REPOSITORY;
++    if (!repository) {
++      yield* Console.error("T3_NATIVE_CLIENT_REPOSITORY is not set, so no remote build runs.");
++      return false;
++    }
+     const { repo } = yield* roots;
+     const sha = yield* command("git", ["rev-parse", "HEAD"], false, repo);
+     const pushed = yield* command(
+diff --git a/vite.config.ts b/vite.config.ts
+index 72815aa083..b9d3e16229 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -1,7 +1,6 @@
+ import "vite-plus/test/config";
+ import { defineConfig } from "vite-plus";
+ import * as NodeURL from "node:url";
+-import { remoteCacheUrl } from "./infra/task-cache/src/remoteCache.ts";
+ import { cachedTestInclude, cachedTestTasks } from "./scripts/lib/cached-tests.ts";
+ import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
+ import legacyMockSoupAllowlist from "./oxlint-plugin-t3code/legacy-mock-soup-allowlist.json" with { type: "json" };
+@@ -20,7 +19,6 @@ const TEST_EXCLUDE = [
+ const TEST_CONFIG_PACKAGES = [
+   "apps/desktop",
+   "apps/mobile",
+-  "apps/mobile-nitro",
+   "apps/server",
+   "apps/web",
+   "packages/client-runtime",
+@@ -107,13 +105,6 @@ const RESTRICTED_PULL_REQUEST_GLYPH_IMPORTS = {
+     "Pick a glyph by meaning from PullRequestGlyph in apps/web/src/components/pullRequest/pullRequestIcons.tsx so every surface draws the same pull request the same way.",
+ };
+ 
+-// Vite+ supports remote configuration before its published types include it.
+-const cacheUrl = remoteCacheUrl(import.meta.dirname);
+-const taskCacheConfig = {
+-  scripts: false,
+-  ...(cacheUrl ? { remote: { url: cacheUrl } } : {}),
+-};
+-
+ // Every Effect diagnostic is listed: an unlisted one runs at its upstream default.
+ const EFFECT_RULES = {
+   "effecttsgo/abort-controller-in-effect": "error",
+@@ -316,7 +307,7 @@ export const untranslatedCopy = {
+ 
+ export default defineConfig({
+   run: {
+-    cache: taskCacheConfig,
++    cache: { scripts: false },
+     tasks: {
+       ...cachedTestTasks(process.env.T3_CACHED_TESTS_FILE),
+     },

@@ -1,0 +1,10 @@
+{
+  "41a7f2ef7615b5eb": "Outro servidor do Orbicient Code, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `orbicient update`. Se o inicializador mais antigo não conseguir atualizar, execute `orbicient service uninstall` e, se quiser, reinstale com `orbicient service install` a partir de uma CLI atual. Passe `--base-dir` com o Orbicient home do serviço em cada comando. Depois, reabra o Orbicient Code. Você também pode definir um ORBICIENT_HOME separado e parear com o servidor em execução.",
+  "f8a2c83ad84459c8": [
+    "Outro servidor do Orbicient Code, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `orbicient update`. Se o inicializador mais antigo não conseguir atualizar, execute `orbicient service uninstall` e, se quiser, reinstale com `orbicient service install` a partir de uma CLI atual. Passe `",
+    [
+      "flag"
+    ],
+    "` em cada comando. Depois, reabra o Orbicient Code. Você também pode definir um ORBICIENT_HOME separado e parear com o servidor em execução."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "41a7f2ef7615b5eb": "Inny serwer Orbicient Code, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `orbicient update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `orbicient service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `orbicient service install` z aktualnego interfejsu CLI. Do każdego polecenia przekaż `--base-dir` z katalogiem domowym Orbicient usługi. Następnie otwórz Orbicient Code ponownie. Możesz też ustawić oddzielne ORBICIENT_HOME i sparować się z uruchomionym serwerem.",
+  "f8a2c83ad84459c8": [
+    "Inny serwer Orbicient Code, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `orbicient update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `orbicient service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `orbicient service install` z aktualnego interfejsu CLI. Do każdego polecenia przekaż `",
+    [
+      "flag"
+    ],
+    "`. Następnie otwórz Orbicient Code ponownie. Możesz też ustawić oddzielne ORBICIENT_HOME i sparować się z uruchomionym serwerem."
+  ]
+}
