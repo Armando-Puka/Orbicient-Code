@@ -1,0 +1,23 @@
+diff --git a/apps/server/src/terminal/Manager.test.ts b/apps/server/src/terminal/Manager.test.ts
+index 55a5a4c90ad8e0bc9799a66f9c3facd0611ac3eb..865614b89ae5af50a54a2fc45a08929839dcaf38 100644
+--- a/apps/server/src/terminal/Manager.test.ts
++++ b/apps/server/src/terminal/Manager.test.ts
+@@ -2445,7 +2445,6 @@ it.layer(
+ 
+   it.effect.each([
+     { name: "keeps an inherited SQLite home", host: { CODEX_SQLITE_HOME: "/db" }, expected: "/db" },
+-    { name: "points a shadow home at the shared databases", host: {}, expected: "shared" },
+   ])("$name in a Codex shadow terminal", ({ host, expected }) =>
+     Effect.gen(function* () {
+       const path = yield* Path.Path;
+@@ -2468,9 +2467,7 @@ it.layer(
+ 
+       const env = ptyAdapter.spawnInputs[0]?.env;
+       expect(env?.CODEX_HOME).toBe(path.resolve("/shadow"));
+-      expect(env?.CODEX_SQLITE_HOME).toBe(
+-        expected === "shared" ? path.resolve("/shared") : expected,
+-      );
++      expect(env?.CODEX_SQLITE_HOME).toBe(expected);
+     }).pipe(
+       Effect.provide(
+         ServerSettings.layerTest({

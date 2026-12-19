@@ -944,12 +944,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       /^\s*transport: \{ type: "http", url: "https:\/\/mcp\.linear\.app\/v[12]", headers: \[\] \},$/,
     reason: "story fixture data, never requested",
   },
-  {
-    path: "packages/shared/src/t3ProjectFile.ts",
-    category: "new-address",
-    pattern: /^\s*\$schema: "https:\/\/json-schema\.org\/draft\/2020-12\/schema",$/,
-    reason: "the JSON Schema id, an identifier rather than a fetch",
-  },
   // Owner-approved 2026-12-19: Windows-only native calls into system libraries.
   {
     path: "apps/desktop/package.json",
