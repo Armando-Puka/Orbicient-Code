@@ -19,6 +19,8 @@
     "icons:check": "node scripts/export-brand-icons.ts --check",
     "i18n:check": "node scripts/i18n-check.ts",
     "forbidden:check": "node scripts/forbidden-patterns-check.ts",
+    "orbicient:verify": "node scripts/orbicient/verifyLayer.ts",
+    "orbicient:refresh": "node scripts/orbicient/refreshLayer.ts",
     "licenses:sync": "node scripts/sync-third-party-license-notices.ts",
     "icons:export:android": "node scripts/export-android-icons.ts",
     "build": "vp run --filter './apps/*' build",

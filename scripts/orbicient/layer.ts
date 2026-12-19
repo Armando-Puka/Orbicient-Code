@@ -13,7 +13,14 @@ export const LayerManifest = Schema.Struct({
 export type LayerManifest = typeof LayerManifest.Type;
 const decodeManifest = Schema.decodeEffect(Schema.fromJsonString(LayerManifest));
 
-export type PatchResult = { name: string; result: "applied" | "conflict" | "missing-context" };
+export type PatchResult = {
+  name: string;
+  result: "applied" | "conflict" | "missing-context";
+  /** Applied only through the 3-way fallback: its recorded context no longer matches the tree. */
+  contextMoved?: true;
+  /** The index tree before and after this patch, when asked for with `recordTrees`. */
+  trees?: { before: string; after: string };
+};
 export type ApplyReport = { removed: string[]; copied: string[]; patches: PatchResult[] };
 
 export class LayerError extends Schema.TaggedError<LayerError>()("LayerError", {
@@ -22,10 +29,11 @@ export class LayerError extends Schema.TaggedError<LayerError>()("LayerError", {
 
 const fail = (message: string) => Effect.fail(new LayerError({ message }));
 
-const git = Effect.fn("layer.git")(function* (
+export const git = Effect.fn("layer.git")(function* (
   cwd: string,
   args: ReadonlyArray<string>,
   input?: string,
+  env?: Record<string, string>,
 ) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   return yield* Effect.scoped(
@@ -34,6 +42,7 @@ const git = Effect.fn("layer.git")(function* (
         ChildProcess.make("git", args, {
           cwd,
           stdin: input === undefined ? "ignore" : Stream.make(new TextEncoder().encode(input)),
+          ...(env ? { env, extendEnv: true } : {}),
         }),
       );
       const [stdout, stderr, exit] = yield* Effect.all(
@@ -49,12 +58,13 @@ const git = Effect.fn("layer.git")(function* (
   ).pipe(Effect.catch((error) => fail("git " + args[0] + " could not run: " + String(error))));
 });
 
-const gitOk = Effect.fn("layer.gitOk")(function* (
+export const gitOk = Effect.fn("layer.gitOk")(function* (
   cwd: string,
   args: ReadonlyArray<string>,
   input?: string,
+  env?: Record<string, string>,
 ) {
-  const result = yield* git(cwd, args, input);
+  const result = yield* git(cwd, args, input, env);
   if (result.exit !== 0) return yield* fail("git " + args[0] + " failed: " + result.stderr);
   return result.stdout;
 });
@@ -132,10 +142,7 @@ export const copyOwnFiles = Effect.fn("layer.copyOwnFiles")(function* (
   return copied;
 });
 
-export const applyPatchSeries = Effect.fn("layer.applyPatchSeries")(function* (
-  treeDir: string,
-  layerDir: string,
-) {
+export const readPatchSeries = Effect.fn("layer.readPatchSeries")(function* (layerDir: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { patchSeries } = yield* readLayerManifest(layerDir);
@@ -147,16 +154,35 @@ export const applyPatchSeries = Effect.fn("layer.applyPatchSeries")(function* (
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#"));
+  return { seriesFile, names };
+});
+
+export const applyPatchSeries = Effect.fn("layer.applyPatchSeries")(function* (
+  treeDir: string,
+  layerDir: string,
+  options: { recordTrees?: boolean } = {},
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const { seriesFile, names } = yield* readPatchSeries(layerDir);
   // `git apply --3way` refuses files whose working copy differs from the index, as after branding.
   if (names.length > 0) yield* gitOk(treeDir, ["add", "-u"]);
   const patches: PatchResult[] = [];
+  const indexTree = () => gitOk(treeDir, ["write-tree"]).pipe(Effect.map((out) => out.trim()));
   for (const name of names) {
     const file = path.join(path.dirname(seriesFile), name);
     if (!(yield* fs.exists(file).pipe(Effect.orElseSucceed(() => false))))
       return yield* fail("Patch " + name + " is listed in the series but missing");
+    const before = options.recordTrees ? yield* indexTree() : undefined;
+    const exact = yield* git(treeDir, ["apply", "--check", "--whitespace=nowarn", file]);
     const applied = yield* git(treeDir, ["apply", "--3way", "--whitespace=nowarn", file]);
     if (applied.exit === 0) {
-      patches.push({ name, result: "applied" });
+      patches.push({
+        name,
+        result: "applied",
+        ...(exact.exit === 0 ? {} : { contextMoved: true as const }),
+        ...(before === undefined ? {} : { trees: { before, after: yield* indexTree() } }),
+      });
       continue;
     }
     const unmerged = yield* gitOk(treeDir, ["ls-files", "-u", "-z"]);

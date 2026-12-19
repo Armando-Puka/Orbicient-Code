@@ -41,6 +41,8 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { SERVER_PACKAGE, decide, readWorkspace } from "../.github/scripts/ci-changes.cjs";
 import { vitePlusCommand } from "./check-changed-command.ts";
+import { layeredBase } from "./orbicient/candidate.ts";
+import { touchesLayer } from "./orbicient/verifyLayer.ts";
 
 const GiB = 1024 ** 3;
 
@@ -409,6 +411,14 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       path.basename(file) === "package.json",
   );
 
+  // orbicient:verify checks the HEAD commit, so uncommitted edits to layered paths wait for the
+  // next commit (or orbicient:refresh). Without a sync on HEAD's first-parent line there is no
+  // upstream parent to rebuild.
+  const layered = yield* layeredBase(root, "HEAD").pipe(Effect.mapError((error) => error.message));
+  const runLayerVerify =
+    layered !== undefined &&
+    (yield* touchesLayer(root, files).pipe(Effect.mapError((error) => error.message)));
+
   // Output is piped, so keep the colors a terminal would get.
   const env = process.stdout.isTTY ? { FORCE_COLOR: "1" } : {};
   const vp = (args: ReadonlyArray<string>, cwd = root) =>
@@ -490,6 +500,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     ...(runKnip ? [command("knip", ["run", "knip:check"])] : []),
     // The tripwire for other apps' secrets, telemetry, T3 hosts and T3 names scans the whole repo in seconds.
     ...(files.length > 0 ? [command("forbidden patterns", ["run", "forbidden:check"])] : []),
+    ...(runLayerVerify ? [command("orbicient layer", ["run", "orbicient:verify"])] : []),
     ...graphql.map((dir) =>
       command(`graphql (${dir})`, ["run", "--filter", `./${dir}`, "generate", "--check"]),
     ),
@@ -578,6 +589,12 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   }
   if (!runPatchCheck) summary.push("  unused patch check skipped: no dependency files changed");
   if (!runKnip) summary.push("  knip skipped: no code or manifest changed");
+  if (!runLayerVerify)
+    summary.push(
+      layered
+        ? "  orbicient layer verify skipped: no layered path changed"
+        : "  orbicient layer verify skipped: HEAD is not layered",
+    );
   yield* Console.log(`\n${summary.join("\n")}`);
 
   if (results.some((result) => result.outcome !== "pass")) return false;

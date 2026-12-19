@@ -39,7 +39,7 @@ export const loadBrandRules = Effect.fn("brand.loadRules")(function* (file: stri
   return yield* decodeBrandRules(yield* fs.readFileString(file));
 });
 
-const matchesAny = (file: string, globs: ReadonlyArray<string>) =>
+export const matchesAny = (file: string, globs: ReadonlyArray<string>) =>
   globs.some((glob) => NodePath.matchesGlob(file, glob));
 
 const globalRegExp = (pattern: string, flags = "") =>

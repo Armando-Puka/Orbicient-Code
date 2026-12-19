@@ -1,0 +1,92 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import { layerFixture } from "./layerFixture.ts";
+import { refreshLayer } from "./refreshLayer.ts";
+import { verifyLayer } from "./verifyLayer.ts";
+
+it.layer(NodeServices.layer)("refresh layer", (it) => {
+  it.effect("refresh turns a hand edit into the owning patch", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir } = yield* t.sample();
+      const firstBefore = yield* t.read(dir, "orbicient/patches/0001-first.patch");
+      const edited = "// Orbicient Code\none\ntwo\ntwo and a half\nTHREE\nfour\n";
+      yield* t.write(dir, "src/app.ts", edited);
+
+      const report = yield* refreshLayer({ repo: dir });
+
+      expect(report).toEqual({
+        ownFiles: [],
+        patches: [{ name: "0002-second.patch", files: ["src/app.ts"] }],
+        unowned: [],
+        newPatch: undefined,
+      });
+      expect(yield* t.read(dir, "orbicient/patches/0001-first.patch")).toBe(firstBefore);
+      expect(yield* t.read(dir, "orbicient/patches/0002-second.patch")).toContain("+four");
+      expect(yield* t.read(dir, "orbicient/patches/series")).toBe(
+        "0001-first.patch\n0002-second.patch\n",
+      );
+      expect(yield* t.read(dir, "src/app.ts")).toBe(edited);
+      expect(yield* t.git(dir, "diff", "--cached", "--name-only")).toBe("");
+      expect(yield* t.worktrees(dir)).toBe(1);
+
+      yield* t.git(dir, "commit", "-qam", "refreshed");
+      expect(yield* verifyLayer("HEAD", { repo: dir })).toMatchObject({
+        equal: true,
+        differences: [],
+      });
+    }),
+  );
+
+  it.effect("refresh copies an edited own file back into the layer", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir } = yield* t.sample();
+      yield* t.write(dir, "src/guard.ts", "guard, edited\n");
+
+      const report = yield* refreshLayer({ repo: dir });
+
+      expect(report).toMatchObject({ ownFiles: ["src/guard.ts"], patches: [], unowned: [] });
+      expect(yield* t.read(dir, "orbicient/files/src/guard.ts")).toBe("guard, edited\n");
+    }),
+  );
+
+  it.effect("refresh lists an unowned change and appends it as a new patch when asked", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir } = yield* t.sample();
+      yield* t.write(dir, "src/other.ts", "other, Orbicient's way\n");
+
+      const listed = yield* refreshLayer({ repo: dir });
+      expect(listed).toMatchObject({ unowned: ["src/other.ts"], newPatch: undefined });
+      expect(yield* t.exists(dir, "orbicient/patches/0003-other.patch")).toBe(false);
+
+      const appended = yield* refreshLayer({ repo: dir, newPatch: "0003-other.patch" });
+      expect(appended).toMatchObject({ unowned: ["src/other.ts"], newPatch: "0003-other.patch" });
+      expect(yield* t.read(dir, "orbicient/patches/series")).toBe(
+        "0001-first.patch\n0002-second.patch\n0003-other.patch\n",
+      );
+
+      yield* t.git(dir, "add", "-A");
+      yield* t.git(dir, "commit", "-qm", "refreshed");
+      expect(yield* verifyLayer("HEAD", { repo: dir })).toMatchObject({ equal: true });
+    }),
+  );
+
+  it.effect("refresh rewrites a patch whose context moved so verify passes again", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir } = yield* t.movedContext();
+
+      const report = yield* refreshLayer({ repo: dir });
+
+      expect(report.patches).toEqual([{ name: "m.patch", files: [] }]);
+      yield* t.git(dir, "commit", "-qam", "refreshed");
+      expect(yield* verifyLayer("HEAD", { repo: dir })).toMatchObject({
+        equal: true,
+        differences: [],
+      });
+    }),
+  );
+});

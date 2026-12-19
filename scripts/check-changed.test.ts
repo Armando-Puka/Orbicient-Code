@@ -410,6 +410,11 @@ function launcherFixture() {
   for (const file of [
     "scripts/check-changed.ts",
     "scripts/check-changed-command.ts",
+    "scripts/orbicient/brand.ts",
+    "scripts/orbicient/candidate.ts",
+    "scripts/orbicient/layer.ts",
+    "scripts/orbicient/rekeyCatalogs.ts",
+    "scripts/orbicient/verifyLayer.ts",
     ".github/scripts/ci-changes.cjs",
   ]) {
     write(file, NodeFS.readFileSync(NodePath.join(import.meta.dirname, "..", file), "utf8"));
