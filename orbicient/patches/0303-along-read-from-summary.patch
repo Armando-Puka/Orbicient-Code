@@ -1,0 +1,146 @@
+diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+index b01ef68b1d..597865635c 100644
+--- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
++++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+@@ -40,6 +40,7 @@ import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
+ import { observeResize } from "~/lib/observeResize";
+ import { RevertConfirmHost, openRevertConfirm } from "./ChatOverlayHosts";
+ import { MessagesTimeline } from "./MessagesTimeline";
++import { stopAlong } from "~/lib/along";
+ import { TimelineMinimap } from "./TimelineMinimap";
+ import { OwnerWindowContext } from "../../lib/ownerWindow";
+ import { PortalContainerContext } from "../ui/portal-container";
+@@ -346,6 +347,40 @@ it("opens Edit on the first destination prompt and only offers a conversation re
+ });
+ 
+ describe("MessagesTimeline work rows", () => {
++  it("reads the matching reply from the right edge without toggling the work details", async () => {
++    const runId = RunId.make("first-run");
++    const second = RunId.make("second-run");
++    await using screen = await renderTimeline([
++      message("First question"),
++      message("Progress only", { role: "assistant", runId }, "progress"),
++      work("check", { runId, label: "Ran check", tone: "tool" }),
++      message("First **answer**.", { role: "assistant", runId }, "first-answer"),
++      message("Second question", {}, "second-question"),
++      work("search", { runId: second, label: "Searched", tone: "tool" }),
++      message("Later answer.", { role: "assistant", runId: second }, "second-answer"),
++    ]);
++    const read = screen.getByRole("button", { name: "Read reply" }).first();
++    const heading = screen.getByRole("button", { name: /^Worked for/ }).first();
++    await expect.element(read).toHaveStyle({ pointerEvents: "auto" });
++    const rect = read.element().getBoundingClientRect();
++    const row = heading.element().parentElement!.getBoundingClientRect();
++    expect(Math.abs(rect.right - row.right)).toBeLessThan(2);
++    expect(Math.abs(rect.top + rect.height / 2 - row.top - row.height / 2)).toBeLessThan(2);
++    const along = vi.fn(async () => null);
++    using _bridge = stubGlobal("desktopBridge", { ...window.desktopBridge, along });
++    onTestFinished(stopAlong);
++    await userEvent.click(read);
++    expect(along).toHaveBeenCalledExactlyOnceWith(
++      expect.objectContaining({ text: "First answer." }),
++    );
++    await expect.element(heading).toHaveAttribute("aria-expanded", "false");
++    await userEvent.click(heading);
++    await expect.element(heading).toHaveAttribute("aria-expanded", "true");
++    await userEvent.click(read);
++    expect(along).toHaveBeenLastCalledWith(expect.objectContaining({ text: "First answer." }));
++    expect(along).toHaveBeenCalledTimes(2);
++  });
++
+   it("stays at the end when a shorter question reveals an unmeasured earlier reply", async () => {
+     setup();
+     const props = baseProps();
+diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
+index 05b66ca151..d4e2b18e7e 100644
+--- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
++++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
+@@ -664,6 +664,7 @@ type MessagesTimelineRowContent =
+     }
+   | {
+       kind: "turn-fold";
++      replyId?: MessageId;
+       agents?: TurnAgents | undefined;
+       deferredWorkItemIds?: ReadonlyArray<string>;
+       id: string;
+@@ -2387,17 +2388,29 @@ export function deriveMessagesTimelineRows(
+     const turnFold = foldsByAnchorEntryId.get(timelineEntry.id);
+     if (turnFold) {
+       const expanded = input.expandedRunIds?.has(turnFold.runId) ?? false;
+-      const deferredWorkItemIds = [...turnFold.entryIds].flatMap((entryId) => {
++      let replyId: MessageId | undefined;
++      const deferredWorkItemIds: string[] = [];
++      for (const entryId of turnFold.entryIds) {
+         const entry = timelineEntryById.get(entryId);
+-        return entry?.kind === "work" &&
++        if (
++          entry?.kind === "message" &&
++          terminalAssistantMessageIds.has(entry.message.id) &&
++          /\S/.test(entry.message.text)
++        ) {
++          replyId = entry.message.id;
++        }
++        if (
++          entry?.kind === "work" &&
+           entry.entry.projectedItem?.item.deferredWork &&
+           !supersededWorkItemIds.has(String(entry.entry.projectedItem.sourceItemId))
+-          ? [String(entry.entry.projectedItem.sourceItemId)]
+-          : [];
+-      });
++        ) {
++          deferredWorkItemIds.push(String(entry.entry.projectedItem.sourceItemId));
++        }
++      }
+       nextRows.push({
+         kind: "turn-fold",
+         id: `turn-fold:${turnFold.runId}`,
++        ...(replyId ? { replyId } : {}),
+         ...(deferredWorkItemIds.length > 0 ? { deferredWorkItemIds } : {}),
+         createdAt: turnFold.createdAt,
+         historyEndOrdinal: expanded
+@@ -3328,6 +3341,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+     case "attempt-fold":
+     case "turn-fold": {
+       const bf = b as typeof a;
++      if (a.kind === "turn-fold" && bf.kind === "turn-fold" && a.replyId !== bf.replyId)
++        return false;
+       const anchors = a.deferredWorkItemIds ?? [];
+       const nextAnchors = bf.deferredWorkItemIds ?? [];
+       return (
+diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
+index e3d635b04a..e2b465f6aa 100644
+--- a/apps/web/src/components/chat/MessagesTimeline.tsx
++++ b/apps/web/src/components/chat/MessagesTimeline.tsx
+@@ -89,6 +89,7 @@ import {
+ } from "lucide-react";
+ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
+ import { Skeleton } from "../ui/skeleton";
++import { AlongReplyButton } from "./AlongReplyButton";
+ import { ExpandedImagePreview } from "./ExpandedImagePreview";
+ import {
+   CHAT_TIMELINE_ANCHOR_OFFSET,
+@@ -2406,7 +2407,7 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
+ 
+   return (
+     <div className="group/timeline-row border-b border-border/60 pb-2 pe-0.5 pt-1">
+-      <div className="relative flex items-center gap-1">
++      <div className="@container relative flex items-center gap-1">
+         <WorkDisclosure
+           expanded={row.expanded}
+           loading={loading}
+@@ -2414,11 +2415,10 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
+           agents={row.agents}
+           label={error ? `${row.label} · ${error}` : row.label}
+         />
+-        <TimelineRowTimestamp
+-          createdAt={row.createdAt}
+-          timestampFormat={ctx.timestampFormat}
+-          className="ms-auto"
+-        />
++        <div className="ms-auto flex shrink-0 items-center gap-1">
++          <TimelineRowTimestamp createdAt={row.createdAt} timestampFormat={ctx.timestampFormat} />
++          {row.replyId ? <AlongReplyButton replyId={row.replyId} listRef={ctx.listRef} /> : null}
++        </div>
+       </div>
+       {loading ? <WorkHistorySkeleton /> : null}
+     </div>
