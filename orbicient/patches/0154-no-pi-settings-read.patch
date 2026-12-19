@@ -1,0 +1,100 @@
+diff --git a/packages/provider-pi/src/server/maintenance.test.ts b/packages/provider-pi/src/server/maintenance.test.ts
+index b04fefd784..202ea02ac5 100644
+--- a/packages/provider-pi/src/server/maintenance.test.ts
++++ b/packages/provider-pi/src/server/maintenance.test.ts
+@@ -15,7 +15,7 @@ const noSpawn = ChildProcessSpawner.make(() =>
+ 
+ const resolveStandalone = Effect.fn(function* (
+   env: NodeJS.ProcessEnv,
+-  options?: { readonly quotedWrapper?: boolean },
++  options?: { readonly quotedWrapper?: boolean; readonly agentSettings?: string },
+ ) {
+   const fileSystem = yield* FileSystem.FileSystem;
+   const path = yield* Path.Path;
+@@ -32,6 +32,10 @@ const resolveStandalone = Effect.fn(function* (
+     yield* fileSystem.writeFileString(binaryPath, `#!/bin/sh\nexec "${releaseBinary}" "$@"\n`);
+     yield* fileSystem.chmod(binaryPath, 0o755);
+   }
++  if (options?.agentSettings) {
++    yield* fileSystem.makeDirectory(path.join(root, "agent"));
++    yield* fileSystem.writeFileString(path.join(root, "agent", "settings.json"), options.agentSettings);
++  }
+   return yield* resolveProviderMaintenanceCapabilitiesEffect(PiMaintenanceResolver, {
+     binaryPath,
+     env: { PATH: "", PI_CODING_AGENT_DIR: path.join(root, "agent"), ...env },
+@@ -45,6 +49,9 @@ it.layer(NodeServices.layer)("PiMaintenanceResolver", (it) => {
+       Effect.gen(function* () {
+         assert.isNull((yield* resolveStandalone({})).update);
+         assert.isNull((yield* resolveStandalone({}, { quotedWrapper: true })).update);
++        // Pi's own settings file is Pi's to read, so only the variable counts here.
++        const piSettings = JSON.stringify({ selfUpdateCommand: ["my-updater"] });
++        assert.isNull((yield* resolveStandalone({}, { agentSettings: piSettings })).update);
+         const configured = yield* resolveStandalone({ PI_SELF_UPDATE_COMMAND: "my-updater" });
+         assert.deepEqual(configured.update?.args, ["update", "--self"]);
+       }).pipe(Effect.scoped),
+diff --git a/packages/provider-pi/src/server/maintenance.ts b/packages/provider-pi/src/server/maintenance.ts
+index 2ac125cd9e..7f95e64367 100644
+--- a/packages/provider-pi/src/server/maintenance.ts
++++ b/packages/provider-pi/src/server/maintenance.ts
+@@ -1,9 +1,7 @@
+ import { ProviderDriverKind } from "@t3tools/contracts";
+ import * as Effect from "effect/Effect";
+ import * as FileSystem from "effect/FileSystem";
+-import * as Option from "effect/Option";
+ import * as Path from "effect/Path";
+-import * as Schema from "effect/Schema";
+ 
+ import {
+   makeManualOnlyProviderMaintenanceCapabilities,
+@@ -12,10 +10,6 @@ import {
+   type ProviderMaintenanceCapabilitiesResolver,
+   type ProviderMaintenanceResolutionContext,
+ } from "@t3tools/provider-core/server/maintenanceResolver";
+-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+-import * as HostProcess from "@t3tools/shared/HostProcess";
+-
+-import { piHome } from "./usage.ts";
+ 
+ const DRIVER_KIND = ProviderDriverKind.make("pi");
+ const NPM_PACKAGE_NAME = "@earendil-works/pi-coding-agent";
+@@ -27,30 +21,6 @@ const packageManaged = makePackageManagedProviderMaintenanceResolver({
+   nativeUpdate: { args: ["update", "--self"] },
+ });
+ 
+-const decodePiGlobalSettings = Schema.decodeUnknownOption(
+-  Schema.fromJsonString(
+-    Schema.Struct({ selfUpdateCommand: Schema.optional(Schema.Array(Schema.String)) }),
+-  ),
+-);
+-
+-// Pi runs PI_SELF_UPDATE_COMMAND or the global `selfUpdateCommand` setting for any install.
+-const hasConfiguredSelfUpdateCommand = Effect.fn("PiMaintenance.hasConfiguredSelfUpdateCommand")(
+-  function* (context: ProviderMaintenanceResolutionContext) {
+-    if (context.env.PI_SELF_UPDATE_COMMAND?.trim()) return true;
+-    const fileSystem = yield* FileSystem.FileSystem;
+-    const path = yield* Path.Path;
+-    const home = piHome(context.env, yield* HostProcess.HomeDirectory, context.platform);
+-    const agentDir = context.env.PI_CODING_AGENT_DIR
+-      ? expandHomePath(context.env.PI_CODING_AGENT_DIR, home)
+-      : path.join(home, ".pi", "agent");
+-    const settings = yield* fileSystem
+-      .readFileString(path.join(agentDir, "settings.json"))
+-      .pipe(Effect.orElseSucceed(() => ""));
+-    const command = Option.getOrUndefined(decodePiGlobalSettings(settings))?.selfUpdateCommand;
+-    return (command?.length ?? 0) > 0;
+-  },
+-);
+-
+ /**
+  * Pi's standalone bun-binary release ships export-html/ beside the executable (npm installs keep it
+  * under dist/). Distro packages launch it from a wrapper script that `exec`s the release binary.
+@@ -83,7 +53,8 @@ const resolvePiProviderMaintenance = Effect.fn("resolvePiProviderMaintenance")(f
+     !context ||
+     update?.lockKey !== `${DRIVER_KIND}-native` ||
+     !(yield* isBunBinaryRelease(update.executable)) ||
+-    (yield* hasConfiguredSelfUpdateCommand(context))
++    // Pi also reads a `selfUpdateCommand` from its own settings file, which is Pi's alone to open.
++    context.env.PI_SELF_UPDATE_COMMAND?.trim()
+   ) {
+     return capabilities;
+   }
