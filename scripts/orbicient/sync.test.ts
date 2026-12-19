@@ -1,27 +1,53 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it, vi } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as TestClock from "effect/testing/TestClock";
 import { ChildProcessSpawner } from "effect/process";
 import { generateCatalogsStandIn, layerFixture } from "./layerFixture.ts";
-import { type Exec, runSync } from "./sync.ts";
+import { type CommandResult, type Exec, execCommand, failingTests, runSync } from "./sync.ts";
 import { verifyLayer } from "./verifyLayer.ts";
 
 type Call = { dir: string; command: ReadonlyArray<string>; env?: Record<string, string> };
 
 /**
+ * What `vp run -r test` prints for one package whose vitest run fails `names`: `file > title` for
+ * a failed test, a bare file for a test file that failed to load.
+ */
+const suiteOutput = (names: ReadonlyArray<string>): CommandResult => {
+  if (names.length === 0)
+    return { ok: true, output: " Test Files  1 passed (1)\n      Tests  3 passed (3)\n" };
+  const tests = names.filter((name) => name.includes(" > "));
+  const files = new Set(names.map((name) => name.split(" > ")[0]));
+  return {
+    ok: false,
+    output: [
+      ...names.map((name) =>
+        name.includes(" > ") ? ` FAIL  ${name}` : ` FAIL  ${name} [ ${name} ]`,
+      ),
+      ` Test Files  ${files.size} failed (${files.size})`,
+      `      Tests  ${tests.length > 0 ? `${tests.length} failed | 3 passed (${tests.length + 3})` : "no tests"}`,
+      "",
+      "---",
+      "vp run: 0/1 successful. (Run `vp run --last-details` for full details)",
+    ].join("\n"),
+  };
+};
+
+/**
  * Stands in for the commands the sync runs in a tree. The guard reports an outside address when the
- * tree holds src/tracker.ts; the full suite reports the failures `failing` gives for the tree.
+ * tree holds src/tracker.ts; the full suite prints what `suite` gives for the tree.
  */
 const fakeExec = (
   calls: Call[],
-  failing: (layered: boolean) => ReadonlyArray<string> = () => [],
+  suite: (layered: boolean) => CommandResult = () => suiteOutput([]),
 ): Exec =>
-  Effect.fn("fakeExec")(function* (dir, command, env) {
+  Effect.fn("fakeExec")(function* (dir, command, options) {
     const fs = yield* FileSystem.FileSystem;
-    calls.push({ dir, command, ...(env ? { env } : {}) });
+    calls.push({ dir, command, ...(options?.env ? { env: options.env } : {}) });
     const line = command.join(" ");
     if (line.includes("forbidden-patterns-check")) {
       const tracker = yield* fs
@@ -41,14 +67,25 @@ const fakeExec = (
       const layered = yield* fs
         .exists(dir + "/orbicient/layer.json")
         .pipe(Effect.orElseSucceed(() => false));
-      const failures = failing(layered);
-      return {
-        ok: failures.length === 0,
-        output: failures.map((name) => ` FAIL  ${name}`).join("\n"),
-      };
+      return suite(layered);
     }
     return { ok: true, output: "" };
   });
+
+const REAL_HOME = process.env.HOME;
+
+const isAlive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const failingIn =
+  (t3: ReadonlyArray<string>, layered: ReadonlyArray<string>) => (isLayered: boolean) =>
+    suiteOutput(isLayered ? layered : t3);
 
 /**
  * The sample layered repository with a bare `origin` holding its main and a bare `upstream` whose
@@ -92,7 +129,26 @@ const syncFixture = Effect.fn("syncFixture")(function* () {
   });
   const reportDir = path.join(t.root, "reports");
   const stateDir = path.join(t.root, "state");
-  return { t, dir, t3, layered, origin, t3Commit, originMain, layerCommit, reportDir, stateDir };
+  const options = (mode: "quick" | "full") => ({
+    mode,
+    repo: dir,
+    reportDir,
+    stateDir,
+    generateCatalogs: generateCatalogsStandIn,
+  });
+  return {
+    t,
+    dir,
+    t3,
+    layered,
+    origin,
+    t3Commit,
+    originMain,
+    layerCommit,
+    reportDir,
+    stateDir,
+    options,
+  };
 });
 
 it.layer(NodeServices.layer)("sync", (it) => {
@@ -203,10 +259,12 @@ it.layer(NodeServices.layer)("sync", (it) => {
       const t3Next = yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
       const calls: Call[] = [];
       // T3's own failure and a known machine failure fail the layered run; neither holds it.
-      const exec = fakeExec(calls, (layered) =>
-        layered
-          ? ["src/t3.test.ts > broken in T3", "src/machine.test.ts > needs a GPU"]
-          : ["src/t3.test.ts > broken in T3"],
+      const exec = fakeExec(
+        calls,
+        failingIn(
+          ["src/t3.test.ts > broken in T3"],
+          ["src/t3.test.ts > broken in T3", "src/machine.test.ts > needs a GPU"],
+        ),
       );
       // The machine baseline is layer data, committed on main after the last sync.
       const previous = yield* f.layerCommit({
@@ -245,10 +303,12 @@ it.layer(NodeServices.layer)("sync", (it) => {
       const f = yield* syncFixture();
       yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
       const calls: Call[] = [];
-      const exec = fakeExec(calls, (layered) =>
-        layered
-          ? ["src/t3.test.ts > broken in T3", "src/app.test.ts > broken by the layer"]
-          : ["src/t3.test.ts > broken in T3"],
+      const exec = fakeExec(
+        calls,
+        failingIn(
+          ["src/t3.test.ts > broken in T3"],
+          ["src/t3.test.ts > broken in T3", "src/app.test.ts > broken by the layer"],
+        ),
       );
       const options = {
         mode: "full" as const,
@@ -319,6 +379,220 @@ it.layer(NodeServices.layer)("sync", (it) => {
       );
       const imports = [...source.matchAll(/^import .* from "(.+)";$/gm)].map((match) => match[1]);
       expect(imports.filter((module) => /install|nightly/i.test(module!))).toEqual([]);
+    }),
+  );
+  it.effect(
+    "a test file that fails to load holds the sync even when a known failure is present",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const f = yield* syncFixture();
+        yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
+
+        const result = yield* runSync({
+          ...f.options("full"),
+          exec: fakeExec(
+            [],
+            failingIn(
+              ["src/t3.test.ts > broken in T3"],
+              ["src/t3.test.ts > broken in T3", "src/loads.test.ts"],
+            ),
+          ),
+        });
+
+        expect(result).toMatchObject({ status: "held", holds: ["tests-beyond-baseline"] });
+        expect(yield* f.originMain()).toBe(f.layered);
+        expect(yield* fs.readFileString(result.reportPath)).toContain(
+          "tests-beyond-baseline: src/loads.test.ts",
+        );
+      }),
+  );
+
+  it.effect("a package whose test script dies before vitest starts holds the sync", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
+      const known = ["src/t3.test.ts > broken in T3"];
+      // One package fails only on the known test; the other dies before vitest prints anything.
+      const died: CommandResult = {
+        ok: false,
+        output: [
+          " FAIL  src/t3.test.ts > broken in T3",
+          " Test Files  1 failed (1)",
+          "      Tests  1 failed | 3 passed (4)",
+          "",
+          "sh: vitest: command not found",
+          "",
+          "---",
+          "vp run: 0/2 successful. (Run `vp run --last-details` for full details)",
+        ].join("\n"),
+      };
+
+      const result = yield* runSync({
+        ...f.options("full"),
+        exec: fakeExec([], (layered) => (layered ? died : suiteOutput(known))),
+      });
+
+      expect(result).toMatchObject({ status: "held", holds: ["tests-beyond-baseline"] });
+      expect(yield* f.originMain()).toBe(f.layered);
+      expect(yield* fs.readFileString(result.reportPath)).toContain("no test name accounts for");
+    }),
+  );
+
+  it("failing test names account for every failure the run reports", () => {
+    const unnamed = (output: string, ok = false) =>
+      failingTests({ ok, output }).some((name) => name.includes("no test name accounts for"));
+    expect(failingTests(suiteOutput(["src/a.test.ts > one", "src/b.test.ts"]))).toEqual([
+      "src/a.test.ts > one",
+      "src/b.test.ts",
+    ]);
+    expect(failingTests(suiteOutput([]))).toEqual([]);
+    expect(unnamed("Segmentation fault")).toBe(true);
+    expect(
+      unnamed(" FAIL  src/a.test.ts > one\n Test Files  1 failed (1)\n      Tests  2 failed (2)"),
+    ).toBe(true);
+    expect(
+      unnamed(
+        " FAIL  src/a.test.ts > one\n Test Files  1 failed (1)\n      Tests  1 failed (1)\n     Errors  1 error\nvp run: 0/1 successful.",
+      ),
+    ).toBe(true);
+  });
+
+  it.effect("a second run while one is running is skipped", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
+      const lockFile = path.join(f.stateDir, "sync.lock");
+      const lock = JSON.stringify({ pid: process.pid, startedAt: "2026-12-19T03:00:00.000Z" });
+      yield* fs.makeDirectory(f.stateDir, { recursive: true });
+      yield* fs.writeFileString(lockFile, lock);
+      const calls: Call[] = [];
+
+      const result = yield* runSync({ ...f.options("quick"), exec: fakeExec(calls) });
+
+      expect(result).toMatchObject({ status: "skipped", holds: [] });
+      expect(result.orbicientCommit).toBeUndefined();
+      expect(calls).toEqual([]);
+      // It did not even fetch.
+      const fetched = yield* Effect.exit(
+        f.t.git(f.dir, "rev-parse", "--verify", "-q", "refs/remotes/upstream/main"),
+      );
+      expect(Exit.isFailure(fetched)).toBe(true);
+      expect(yield* f.originMain()).toBe(f.layered);
+      expect(yield* fs.readFileString(lockFile)).toBe(lock);
+      const report = yield* fs.readFileString(result.reportPath);
+      expect(report).toContain("skipped");
+      expect(report).toContain(`pid ${process.pid}`);
+    }),
+  );
+
+  it.effect("a stale lock is taken over", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
+      const lockFile = path.join(f.stateDir, "sync.lock");
+      yield* fs.makeDirectory(f.stateDir, { recursive: true });
+      yield* fs.writeFileString(
+        lockFile,
+        JSON.stringify({ pid: 99_999_999, startedAt: "2026-12-18T03:00:00.000Z" }),
+      );
+
+      const result = yield* runSync({ ...f.options("quick"), exec: fakeExec([]) });
+
+      expect(result.status).toBe("shipped");
+      expect(yield* f.originMain()).toBe(result.orbicientCommit);
+      expect(yield* fs.exists(lockFile)).toBe(false);
+    }),
+  );
+
+  it.effect("a step that exceeds its timeout fails the run and its process is stopped", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
+      const calls: Call[] = [];
+      const pidFile = path.join(f.t.root, "typecheck.pid");
+      const hang = `require("fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`;
+      const exec: Exec = (dir, command, options) =>
+        command.join(" ") === "vp run typecheck"
+          ? execCommand(dir, ["node", "-e", hang], options)
+          : fakeExec(calls)(dir, command, options);
+
+      // The time limit runs on the real clock, not the test clock.
+      const result = yield* TestClock.withLive(
+        runSync({ ...f.options("quick"), exec, timeouts: { typecheck: "2 seconds" } }),
+      );
+
+      expect(result.status).toBe("failed");
+      expect(yield* f.originMain()).toBe(f.layered);
+      const report = yield* fs.readFileString(result.reportPath);
+      expect(report).toContain("- typecheck: FAIL");
+      expect(report).toContain("ran longer than");
+      expect(isAlive(Number(yield* fs.readFileString(pidFile)))).toBe(false);
+      expect(calls.map((call) => call.command.join(" "))).toContain("vp run icons:check");
+    }),
+  );
+
+  it.effect("a baseline failure branding renames still matches the layered failure", () =>
+    Effect.gen(function* () {
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
+
+      const result = yield* runSync({
+        ...f.options("full"),
+        exec: fakeExec(
+          [],
+          failingIn(
+            ["src/app.test.ts > shows T3 Code"],
+            ["src/app.test.ts > shows Orbicient Code"],
+          ),
+        ),
+      });
+
+      expect(result).toMatchObject({ status: "shipped", label: "fully tested", holds: [] });
+    }),
+  );
+
+  it.effect("the layer tests run under a scratch HOME", () =>
+    Effect.gen(function* () {
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
+      yield* f.layerCommit({ "orbicient/files/src/guard.test.ts": "guard test\n" });
+      const calls: Call[] = [];
+
+      const result = yield* runSync({ ...f.options("quick"), exec: fakeExec(calls) });
+
+      expect(result.status).toBe("shipped");
+      const layerTests = calls.find((call) => call.command.slice(0, 3).join(" ") === "vp test run");
+      expect(layerTests?.command).toContain("src/guard.test.ts");
+      expect(layerTests?.env?.HOME).toBeDefined();
+      expect(layerTests?.env?.HOME).not.toBe(REAL_HOME);
+    }),
+  );
+
+  it.effect("the command runner reports the exit code and the merged output without colours", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const dir = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-exec-" });
+
+      const failed = yield* execCommand(dir, [
+        "node",
+        "-e",
+        'process.stdout.write("\\u001b[31mout\\u001b[39m\\n"); process.stderr.write("err\\n"); process.exit(3)',
+      ]);
+      const passed = yield* execCommand(dir, ["node", "-e", "console.log('fine')"]);
+
+      expect(failed.ok).toBe(false);
+      expect(failed.output).toContain("out\n");
+      expect(failed.output).toContain("err\n");
+      expect(failed.output).not.toContain("\u001b");
+      expect(passed).toEqual({ ok: true, output: "fine\n" });
     }),
   );
 });

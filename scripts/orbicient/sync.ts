@@ -5,14 +5,16 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
 import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { regenerateCatalogs } from "./brand.ts";
+import { brandText, loadBrandRules, regenerateCatalogs } from "./brand.ts";
 import {
   type CatalogGenerator,
   buildCandidate,
@@ -33,7 +35,8 @@ export type Hold =
   | "patch-unrepaired";
 
 export type SyncResult = {
-  status: "shipped" | "held" | "failed";
+  /** `skipped`: another sync was running, so this one did nothing. */
+  status: "shipped" | "held" | "failed" | "skipped";
   t3Commit: string;
   orbicientCommit?: string;
   label?: "quick-checked" | "fully tested";
@@ -45,11 +48,16 @@ export type CommandResult = { ok: boolean; output: string };
 export type CheckResult = CommandResult & { name: string };
 export type HoldReason = { hold: Hold; reason: string };
 
-/** Runs `command` in `dir`. The default spawns it; tests pass a stand-in. */
+export type ExecOptions = { env?: Record<string, string>; timeout?: Duration.Input };
+
+/**
+ * Runs `command` in `dir`. The default spawns it, and past `timeout` stops it and fails; tests
+ * pass a stand-in.
+ */
 export type Exec = (
   dir: string,
   command: ReadonlyArray<string>,
-  env?: Record<string, string>,
+  options?: ExecOptions,
 ) => Effect.Effect<
   CommandResult,
   never,
@@ -70,27 +78,102 @@ export type SyncOptions = {
   stateDir?: string;
   exec?: Exec;
   generateCatalogs?: CatalogGenerator;
+  /** Time limits per step, over {@link DEFAULT_TIMEOUTS}. */
+  timeouts?: Partial<Timeouts>;
 };
 
-export const execCommand: Exec = (dir, command, env) =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const [name = "", ...args] = command;
-      const handle = yield* spawner.spawn(
-        ChildProcess.make(name, args, {
-          cwd: dir,
-          ...(env ? { env, extendEnv: true } : {}),
-          forceKillAfter: "5 seconds",
-        }),
-      );
-      const [output, exit] = yield* Effect.all(
-        [Stream.mkString(Stream.decodeText(handle.all)), handle.exitCode],
-        { concurrency: 2 },
-      );
-      return { ok: exit === 0, output };
-    }),
-  ).pipe(Effect.catch((error) => Effect.succeed({ ok: false, output: String(error) })));
+export type Step =
+  | "fetch"
+  | "build"
+  | "dependencies"
+  | "guard"
+  | "typecheck"
+  | "layer tests"
+  | "lint"
+  | "i18n"
+  | "icons"
+  | "full suite"
+  | "push";
+export type Timeouts = Record<Step, Duration.Input>;
+
+export const DEFAULT_TIMEOUTS: Timeouts = {
+  fetch: "10 minutes",
+  build: "30 minutes",
+  dependencies: "20 minutes",
+  guard: "10 minutes",
+  typecheck: "30 minutes",
+  "layer tests": "30 minutes",
+  lint: "20 minutes",
+  i18n: "10 minutes",
+  icons: "10 minutes",
+  "full suite": "3 hours",
+  push: "5 minutes",
+};
+
+const ranLonger = (timeout: Duration.Input) =>
+  `ran longer than ${Duration.format(Duration.fromInputUnsafe(timeout))} and was stopped`;
+
+/** Fails `effect` with a LayerError once it runs past `timeout`; interrupting it stops its processes. */
+const withTimeout =
+  (step: Step, timeout: Duration.Input) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    effect.pipe(
+      Effect.timeoutOrElse({
+        duration: timeout,
+        orElse: () => Effect.fail(new LayerError({ message: `${step} ${ranLonger(timeout)}` })),
+      }),
+    );
+
+const ANSI = /\u001b\[[0-9;?]*[A-Za-z]/g;
+
+/** Spawns `command` with stdout and stderr merged and colour codes removed. */
+export const execCommand: Exec = (dir, command, options = {}) =>
+  Effect.suspend(() => {
+    let output = "";
+    const plain = () => output.replace(ANSI, "");
+    const run = Effect.scoped(
+      Effect.gen(function* () {
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+        const [name = "", ...args] = command;
+        const handle = yield* spawner.spawn(
+          ChildProcess.make(name, args, {
+            cwd: dir,
+            ...(options.env ? { env: options.env, extendEnv: true } : {}),
+            forceKillAfter: "5 seconds",
+          }),
+        );
+        const [, exit] = yield* Effect.all(
+          [
+            Stream.runForEach(Stream.decodeText(handle.all), (chunk) =>
+              Effect.sync(() => {
+                output += chunk;
+              }),
+            ),
+            handle.exitCode,
+          ],
+          { concurrency: 2 },
+        );
+        return { ok: exit === 0, output: plain() };
+      }),
+    );
+    const { timeout } = options;
+    return (
+      timeout === undefined
+        ? run
+        : run.pipe(
+            Effect.timeoutOrElse({
+              duration: timeout,
+              orElse: () =>
+                Effect.sync(() => ({
+                  ok: false,
+                  output: `${plain().trimEnd()}\n(${command.join(" ")} ${ranLonger(timeout)})`,
+                })),
+            }),
+          )
+    ).pipe(
+      Effect.catch((error) => Effect.succeed({ ok: false, output: `${plain()}${String(error)}` })),
+    );
+  });
 
 export type SyncSources = {
   previous: string;
@@ -274,10 +357,21 @@ export const runQuickChecks = Effect.fn("sync.runQuickChecks")(function* (
   layerDir: string,
   previous: string,
   exec: Exec,
+  timeouts: Timeouts = DEFAULT_TIMEOUTS,
 ) {
   const checks: CheckResult[] = [];
-  const run = Effect.fn("sync.check")(function* (name: string, command: ReadonlyArray<string>) {
-    const result = { name, ...(yield* exec(tree, command)) };
+  const run = Effect.fn("sync.check")(function* (
+    step: Step,
+    command: ReadonlyArray<string>,
+    options: { name?: string; env?: Record<string, string> } = {},
+  ) {
+    const result = {
+      name: options.name ?? step,
+      ...(yield* exec(tree, command, {
+        ...(options.env ? { env: options.env } : {}),
+        timeout: timeouts[step],
+      })),
+    };
     checks.push(result);
     return result;
   });
@@ -292,41 +386,77 @@ export const runQuickChecks = Effect.fn("sync.runQuickChecks")(function* (
   yield* run("typecheck", ["vp", "run", "typecheck"]);
   const tests = yield* layerTestFiles(tree, layerDir);
   if (tests.length > 0)
-    yield* run(`layer tests (${tests.length} files)`, [
-      "vp",
-      "test",
-      "run",
-      "--passWithNoTests",
-      ...tests,
-    ]);
+    yield* withScratchHome((home) =>
+      run("layer tests", ["vp", "test", "run", "--passWithNoTests", ...tests], {
+        name: `layer tests (${tests.length} files)`,
+        env: { HOME: home },
+      }),
+    );
   yield* run("lint", ["vp", "run", "lint"]);
   yield* run("i18n", ["vp", "run", "i18n:check"]);
   yield* run("icons", ["vp", "run", "icons:check"]);
   return { checks, holds: guard.ok ? [] : guardHolds(guard.output) };
 });
 
-const UNNAMED = "(the suite failed without naming a failing test)";
+const UNNAMED = "(a failure no test name accounts for)";
 
-/** Failing test names in a vitest run's output (`file > suite > test`), without project labels. */
+const sumOf = (text: string, pattern: RegExp) =>
+  [...text.matchAll(pattern)].reduce((sum, match) => sum + Number(match[1]), 0);
+
+/**
+ * Failing test names in `vp run -r test` output (`file > test`, or the file when it failed to
+ * load), without project labels. Failures the names do not account for, per vitest's summaries
+ * and vp's task count, add a marker no baseline excuses.
+ */
 export const failingTests = (result: CommandResult) => {
-  const plain = result.output.replace(/\u001b\[[0-9;]*m/g, "");
-  const names = new Set<string>();
+  const plain = result.output.replace(ANSI, "");
+  const tests = new Set<string>();
+  const files = new Set<string>();
   for (const match of plain.matchAll(
-    /\bFAIL\s+(?:\|[^|\n]+\|\s+)?(\S+\.(?:test|spec)\.[cm]?[jt]sx?\s+>\s+.+?)\s*$/gm,
-  ))
-    names.add(match[1]!);
-  if (!result.ok && names.size === 0) names.add(UNNAMED);
-  return [...names].sort();
+    /\bFAIL\s+(?:\|[^|\n]+\|\s+)?(\S+\.(?:test|spec)\.[cm]?[jt]sx?)(?:\s+>\s+(.+?)|\s+\[[^\]\n]*\])\s*$/gm,
+  )) {
+    files.add(match[1]!);
+    if (match[2]) tests.add(`${match[1]} > ${match[2]}`);
+  }
+  const failedFiles = sumOf(plain, /\bTest Files\s+(\d+) failed/g);
+  const failedTests = sumOf(plain, /^\s*Tests\s+(\d+) failed/gm);
+  const errors = sumOf(plain, /^\s*Errors\s+(\d+) errors?/gm);
+  const failingRuns = [...plain.matchAll(/\bTest Files\s+\d+ failed/g)].length;
+  const tasks = /\bvp run: (\d+)\/(\d+) successful/.exec(plain);
+  const failedTasks = tasks ? Number(tasks[2]) - Number(tasks[1]) : undefined;
+  const accounted =
+    errors === 0 &&
+    files.size >= failedFiles &&
+    tests.size >= failedTests &&
+    (result.ok || (failedTasks !== undefined && failedTasks > 0 && failedTasks <= failingRuns));
+  const names = [
+    ...[...files].filter((file) => ![...tests].some((test) => test.startsWith(file + " > "))),
+    ...tests,
+  ];
+  if (!accounted) names.push(UNNAMED);
+  return names.sort();
 };
 
-const fullSuite = (tree: string, exec: Exec) =>
+const withScratchHome = <A, E, R>(use: (home: string) => Effect.Effect<A, E, R>) =>
   Effect.scoped(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-sync-home-" });
-      return yield* exec(tree, ["vp", "run", "-r", "test"], { HOME: home });
+      return yield* use(yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-sync-home-" }));
     }),
   );
+
+const fullSuite = (tree: string, exec: Exec, timeout: Duration.Input) =>
+  withScratchHome((home) =>
+    exec(tree, ["vp", "run", "-r", "test"], { env: { HOME: home }, timeout }),
+  );
+
+/** Writes `text` to `file` through a temporary file and a rename, so no reader sees half of it. */
+const writeAtomic = Effect.fn("sync.writeAtomic")(function* (file: string, text: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const temp = `${file}.${process.pid}.tmp`;
+  yield* fs.writeFileString(temp, text);
+  yield* fs.rename(temp, file);
+});
 
 const T3Baseline = Schema.fromJsonString(
   Schema.Struct({ t3Commit: Schema.String, failures: Schema.Array(Schema.String) }),
@@ -350,6 +480,7 @@ export const t3Baseline = Effect.fn("sync.t3Baseline")(function* (
   t3Commit: string,
   stateDir: string,
   exec: Exec,
+  timeouts: Timeouts = DEFAULT_TIMEOUTS,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -363,17 +494,19 @@ export const t3Baseline = Effect.fn("sync.t3Baseline")(function* (
     t3Commit,
     (tree) =>
       Effect.gen(function* () {
-        const install = yield* exec(tree, ["vp", "i", "--frozen-lockfile"]);
+        const install = yield* exec(tree, ["vp", "i", "--frozen-lockfile"], {
+          timeout: timeouts.dependencies,
+        });
         if (!install.ok)
           return yield* new LayerError({
             message: `T3 ${t3Commit} did not install, so its baseline is unknown:\n${tail(install.output)}`,
           });
-        return failingTests(yield* fullSuite(tree, exec));
+        return failingTests(yield* fullSuite(tree, exec, timeouts["full suite"]));
       }),
     { linkDependencies: false },
   );
   yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-  yield* fs.writeFileString(file, yield* encodeT3Baseline({ t3Commit, failures }));
+  yield* writeAtomic(file, yield* encodeT3Baseline({ t3Commit, failures }));
   return failures;
 });
 
@@ -387,13 +520,30 @@ export const machineBaseline = Effect.fn("sync.machineBaseline")(function* (laye
   return baseline.failures.map((failure) => failure.test);
 });
 
+/**
+ * T3's failing test names as the layered tree names them: each name stays as T3 wrote it and is
+ * also listed branded, since branding renames text only in the files it covers.
+ */
+export const brandBaseline = Effect.fn("sync.brandBaseline")(function* (
+  layerDir: string,
+  names: ReadonlyArray<string>,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(layerDir, "orbicient/brand.json");
+  if (!(yield* fs.exists(file))) return names;
+  const rules = yield* loadBrandRules(file);
+  return [...new Set(names.flatMap((name) => [name, brandText(rules, name)]))];
+});
+
 /** The full suite on the candidate; any failure in neither baseline holds the sync. */
 export const runFullTests = Effect.fn("sync.runFullTests")(function* (
   tree: string,
   baseline: ReadonlyArray<string>,
   exec: Exec,
+  timeout: Duration.Input = DEFAULT_TIMEOUTS["full suite"],
 ) {
-  const result = yield* fullSuite(tree, exec);
+  const result = yield* fullSuite(tree, exec, timeout);
   const known = new Set(baseline.filter((name) => name !== UNNAMED));
   const beyond = failingTests(result).filter((name) => !known.has(name));
   const check: CheckResult = {
@@ -424,6 +574,8 @@ export type SyncReport = {
   mode: "quick" | "full";
   time: string;
   result: Omit<SyncResult, "reportPath">;
+  /** The sync that was already running when this one was skipped. */
+  running?: SyncLock;
   sources?: SyncSources;
   incoming: ReadonlyArray<string>;
   candidate?: CandidateCommit;
@@ -447,6 +599,11 @@ export const renderReport = (report: SyncReport) => {
         : `kept ${short(sources?.previous)}`
     }`,
   ];
+  if (report.running)
+    lines.push(
+      "",
+      `Another sync (pid ${report.running.pid}, started ${report.running.startedAt}) was running, so this one did nothing.`,
+    );
   if (report.error) lines.push("", "### Error", "", "```", report.error, "```");
   if (report.holds.length > 0) {
     lines.push("", "### Holds", "");
@@ -487,8 +644,68 @@ export const writeReport = Effect.fn("sync.writeReport")(function* (
   const existing = (yield* fs.exists(file))
     ? yield* fs.readFileString(file)
     : `# Orbicient sync ${report.time.slice(0, 10)}\n`;
-  yield* fs.writeFileString(file, existing + "\n" + renderReport(report));
+  yield* writeAtomic(file, existing + "\n" + renderReport(report));
   return file;
+});
+
+const SyncLock = Schema.Struct({ pid: Schema.Number, startedAt: Schema.String });
+export type SyncLock = typeof SyncLock.Type;
+const SyncLockJson = Schema.fromJsonString(SyncLock);
+const decodeLock = Schema.decodeEffect(SyncLockJson);
+const encodeLock = Schema.encodeEffect(SyncLockJson);
+
+/** Signal 0 sends nothing; it only asks whether the process exists. */
+const isAlive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error instanceof Error && "code" in error && error.code === "EPERM";
+  }
+};
+
+/**
+ * Takes `<stateDir>/sync.lock` for this process, or returns the live sync that holds it. A lock
+ * whose process is gone is taken over. The lock is linked into place whole, so a reader never
+ * sees it half-written.
+ */
+export const acquireLock = Effect.fn("sync.acquireLock")(function* (
+  stateDir: string,
+  startedAt: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(stateDir, "sync.lock");
+  const mine: SyncLock = { pid: process.pid, startedAt };
+  yield* fs.makeDirectory(stateDir, { recursive: true });
+  const temp = `${file}.${process.pid}.tmp`;
+  yield* fs.writeFileString(temp, yield* encodeLock(mine));
+  const taken = yield* Effect.gen(function* () {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const linked = yield* fs.link(temp, file).pipe(
+        Effect.as(true),
+        Effect.orElseSucceed(() => false),
+      );
+      if (linked) return { file, lock: mine };
+      const holder = yield* fs.readFileString(file).pipe(Effect.flatMap(decodeLock), Effect.option);
+      if (Option.isSome(holder) && isAlive(holder.value.pid)) return { running: holder.value };
+      yield* fs.remove(file, { force: true });
+    }
+    return yield* new LayerError({ message: `Could not take the sync lock at ${file}` });
+  }).pipe(Effect.ensuring(fs.remove(temp, { force: true }).pipe(Effect.ignore)));
+  return taken;
+});
+
+/** Removes the lock if it is still this run's. */
+const releaseLock = Effect.fn("sync.releaseLock")(function* (file: string, lock: SyncLock) {
+  const fs = yield* FileSystem.FileSystem;
+  const holder = yield* fs.readFileString(file).pipe(Effect.flatMap(decodeLock), Effect.option);
+  if (
+    Option.isSome(holder) &&
+    holder.value.pid === lock.pid &&
+    holder.value.startedAt === lock.startedAt
+  )
+    yield* fs.remove(file).pipe(Effect.ignore);
 });
 
 const statusOf = (holds: ReadonlyArray<HoldReason>, checks: ReadonlyArray<CheckResult>) =>
@@ -517,6 +734,7 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
       "dev-journal/orbicient-code/active/t3-strip-out/sync-reports",
     );
   const stateDir = options.stateDir ?? path.join(repo, ".orbicient-dev/sync");
+  const timeouts: Timeouts = { ...DEFAULT_TIMEOUTS, ...options.timeouts };
   const time = DateTime.formatIso(yield* DateTime.now);
 
   const report: SyncReport = {
@@ -527,9 +745,17 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
     checks: [],
     holds: [],
   };
+  const taken = yield* acquireLock(stateDir, time);
+  if ("running" in taken) {
+    report.running = taken.running;
+    report.result.status = "skipped";
+    const reportPath = yield* writeReport(reportDir, report);
+    const skipped: SyncResult = { ...report.result, reportPath };
+    return skipped;
+  }
   const sync = Effect.scoped(
     Effect.gen(function* () {
-      const sources = yield* fetchSources(repo, remotes);
+      const sources = yield* fetchSources(repo, remotes).pipe(withTimeout("fetch", timeouts.fetch));
       report.sources = sources;
       report.result.t3Commit = sources.t3Commit;
       report.incoming = yield* incomingCommits(repo, sources);
@@ -540,7 +766,7 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
         sources,
         layerDir,
         options.generateCatalogs,
-      );
+      ).pipe(withTimeout("build", timeouts.build));
       report.candidate = candidate;
       if (candidate.failedPatch || !candidate.commit) {
         const patch = candidate.failedPatch;
@@ -558,16 +784,17 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
         commit,
         (tree) =>
           Effect.gen(function* () {
-            const quick = yield* runQuickChecks(tree, layerDir, sources.previous, exec);
+            const quick = yield* runQuickChecks(tree, layerDir, sources.previous, exec, timeouts);
             report.checks = quick.checks;
             report.holds = quick.holds;
             if (options.mode !== "full" || statusOf(quick.holds, quick.checks) !== "shipped")
               return;
+            const t3Failures = yield* t3Baseline(repo, sources.t3Commit, stateDir, exec, timeouts);
             const baseline = [
-              ...(yield* t3Baseline(repo, sources.t3Commit, stateDir, exec)),
+              ...(yield* brandBaseline(layerDir, t3Failures)),
               ...(yield* machineBaseline(layerDir)),
             ];
-            const full = yield* runFullTests(tree, baseline, exec);
+            const full = yield* runFullTests(tree, baseline, exec, timeouts["full suite"]);
             report.checks = [...report.checks, full.check];
             report.holds = full.holds;
           }),
@@ -575,7 +802,10 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
       );
       const status = statusOf(report.holds, report.checks);
       if (status !== "shipped") return;
-      if (!candidate.unchanged) yield* pushSync(repo, commit, remotes.originRemote, remotes.branch);
+      if (!candidate.unchanged)
+        yield* pushSync(repo, commit, remotes.originRemote, remotes.branch).pipe(
+          withTimeout("push", timeouts.push),
+        );
       report.result.orbicientCommit = commit;
       report.result.label = options.mode === "full" ? "fully tested" : "quick-checked";
     }),
@@ -586,12 +816,14 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
       }),
     ),
   );
-  yield* sync;
-  report.result.holds = [...new Set(report.holds.map((hold) => hold.hold))];
-  report.result.status = report.error ? "failed" : statusOf(report.holds, report.checks);
-  const reportPath = yield* writeReport(reportDir, report);
-  const result: SyncResult = { ...report.result, reportPath };
-  return result;
+  return yield* Effect.gen(function* () {
+    yield* sync;
+    report.result.holds = [...new Set(report.holds.map((hold) => hold.hold))];
+    report.result.status = report.error ? "failed" : statusOf(report.holds, report.checks);
+    const reportPath = yield* writeReport(reportDir, report);
+    const result: SyncResult = { ...report.result, reportPath };
+    return result;
+  }).pipe(Effect.ensuring(releaseLock(taken.file, taken.lock)));
 });
 
 const command = Command.make(

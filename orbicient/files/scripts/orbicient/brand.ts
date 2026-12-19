@@ -160,6 +160,20 @@ export const applyBranding = Effect.fn("brand.apply")(function* (
 });
 export type BrandReport = Effect.Success<ReturnType<typeof applyBranding>>;
 
+/**
+ * Brands a line of text that has no file of its own, such as a test name, with the copy rules
+ * that apply wherever copy is branded: rules scoped to their own paths are left out.
+ */
+export const brandText = (rules: BrandRules, text: string) => {
+  const compiled = compile({
+    ...rules,
+    copyRules: rules.copyRules.filter((rule) => rule.paths === undefined),
+  });
+  return swapOutside(text, compiled.protectedText, (masked) =>
+    compiled.copy.reduce((next, rule) => next.replace(rule.regex, rule.replacement), masked),
+  );
+};
+
 const run = Effect.fn("brand.run")(function* (
   cwd: string,
   command: string,
