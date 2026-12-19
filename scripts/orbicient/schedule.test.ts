@@ -7,30 +7,43 @@ import * as Path from "effect/Path";
 import * as TestClock from "effect/testing/TestClock";
 import Plist from "plist";
 import { layerFixture } from "./layerFixture.ts";
+import { LayerError } from "./layer.ts";
+import type { NightlyLabel } from "./nightly.ts";
 import {
   type Launchctl,
   type Notify,
+  type RunOptions,
   installSchedule,
   modeAt,
   plainExec,
   removeSchedule,
   runScheduled,
+  scheduleStatus,
   schedulePaths,
 } from "./schedule.ts";
 import type { Exec } from "./sync.ts";
 
-/** A stand-in for sync.ts: does what outcome.txt says, writes its report, prints the CLI's lines. */
+/**
+ * A stand-in for sync.ts: does what outcome.txt says (`<status> [holds or shipped commit]`), writes
+ * its report, and prints the CLI's lines.
+ */
 const FAKE_SYNC = `import * as fs from "node:fs";
-const status = fs.readFileSync(new URL("../../outcome.txt", import.meta.url), "utf8").trim();
+const [status, detail] = fs.readFileSync(new URL("../../outcome.txt", import.meta.url), "utf8").trim().split(" ");
 const dir = process.env.HOME + "/dev-journal/orbicient-code/active/t3-strip-out/sync-reports";
 fs.mkdirSync(dir, { recursive: true });
 const report = dir + "/2026-12-19.md";
 const leaked = Object.keys(process.env).filter((key) => /^(ORBICIENT|T3CODE)_/.test(key));
 fs.appendFileSync(report, "## " + status + " run (" + process.argv.slice(2).join(" ") + ") leaked: " + (leaked.join(",") || "none") + "\\n");
-console.log("orbicient:sync " + status + (status === "held" ? ", holds: new-address" : ""));
+const label = process.argv.includes("--full") ? "fully tested" : "quick-checked";
+console.log("orbicient:sync " + status +
+  (status === "held" ? ", holds: " + (detail ?? "new-address") : "") +
+  (status === "shipped" ? " (" + label + "), commit: " + detail : ""));
 console.log("report: " + report);
 if (status === "failed") process.exitCode = 1;
 `;
+
+const COMMIT_A = "a".repeat(40);
+const COMMIT_B = "b".repeat(40);
 
 const scheduleFixture = Effect.fn("scheduleFixture")(function* () {
   const path = yield* Path.Path;
@@ -67,7 +80,53 @@ const scheduleFixture = Effect.fn("scheduleFixture")(function* () {
     vpDir: "/opt/vite-plus/bin",
     launchctl,
   };
-  return { t, repo, origin, home, ship, launchctl, launchctlCalls, options };
+  /** Stubs for everything a run would post or build, so no test notifies or builds for real. */
+  const harness = Effect.fn("scheduleFixture.harness")(function* (
+    buildResult: "ok" | "fail" = "ok",
+  ) {
+    const fs = yield* FileSystem.FileSystem;
+    const notes: Array<{ title: string; message: string }> = [];
+    const builds: Array<{ commit: string; label: NightlyLabel }> = [];
+    const installs: string[] = [];
+    const notify: Notify = (title, message) =>
+      Effect.sync(() => {
+        notes.push({ title, message });
+      });
+    const exec: Exec = (dir, command, execOptions) =>
+      command[0] === "vp"
+        ? Effect.gen(function* () {
+            installs.push(command.join(" "));
+            yield* fs.makeDirectory(dir + "/node_modules", { recursive: true }).pipe(Effect.orDie);
+            return { ok: true, output: "" };
+          })
+        : plainExec(dir, command, execOptions);
+    const buildsDir = path.join(t.root, "upgrades");
+    const nightly: NonNullable<RunOptions["buildNightly"]> = (commit, label) =>
+      Effect.gen(function* () {
+        builds.push({ commit, label });
+        if (buildResult === "fail")
+          return yield* new LayerError({
+            message: "dist:desktop:artifact failed with exit code 1",
+          });
+        const dir = path.join(buildsDir, `Orbicient-Nightly-20261219.${builds.length}`);
+        yield* fs.makeDirectory(dir, { recursive: true }).pipe(Effect.orDie);
+        yield* fs
+          .writeFileString(
+            path.join(dir, "nightly.json"),
+            JSON.stringify({
+              version: `0.0.1-nightly.20261219.${builds.length}`,
+              commit,
+              label,
+              app: "Orbicient Code (Nightly).app",
+            }),
+          )
+          .pipe(Effect.orDie);
+      });
+    const run: RunOptions = { home, exec, notify, buildNightly: nightly, buildsDir };
+    return { notes, builds, installs, run };
+  });
+  const outcome = (text: string) => ship({ "outcome.txt": text + "\n" });
+  return { t, repo, origin, home, ship, outcome, harness, launchctl, launchctlCalls, options };
 });
 
 const at = (day: number, hour: number) =>
@@ -162,24 +221,7 @@ it.layer(NodeServices.layer)("schedule", (it) => {
       vi.stubEnv("ORBICIENT_HOME", "/somewhere/else");
       vi.stubEnv("T3CODE_THREAD_ID", "thread-1");
       yield* Effect.addFinalizer(() => Effect.sync(() => vi.unstubAllEnvs()));
-
-      const notes: Array<{ title: string; message: string }> = [];
-      const notify: Notify = (title, message) =>
-        Effect.sync(() => {
-          notes.push({ title, message });
-        });
-      const installs: string[] = [];
-      const exec: Exec = (dir, command, options) =>
-        command[0] === "vp"
-          ? Effect.gen(function* () {
-              installs.push(command.join(" "));
-              yield* fs
-                .makeDirectory(dir + "/node_modules", { recursive: true })
-                .pipe(Effect.orDie);
-              return { ok: true, output: "" };
-            })
-          : plainExec(dir, command, options);
-      const run = { home: f.home, exec, notify };
+      const { notes, installs, run } = yield* f.harness();
       yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 12)));
 
       const held = yield* runScheduled(run);
@@ -196,7 +238,7 @@ it.layer(NodeServices.layer)("schedule", (it) => {
       ]);
       expect(installs).toEqual(["vp i --frozen-lockfile"]);
 
-      yield* f.ship({ "outcome.txt": "shipped\n" });
+      yield* f.outcome(`shipped ${COMMIT_A}`);
       yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 20)));
       const shipped = yield* runScheduled(run);
       expect(shipped).toMatchObject({ mode: "quick", status: "shipped" });
@@ -215,6 +257,200 @@ it.layer(NodeServices.layer)("schedule", (it) => {
         title: "Orbicient sync",
         message: `Failed. Report: sync-reports/${isoDay(at(19, 20))}.md`,
       });
+    }).pipe(Effect.scoped),
+  );
+  it.effect("a shipped run builds a Nightly with the sync's label", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* scheduleFixture();
+      yield* installSchedule(f.options);
+      const { notes, builds, run } = yield* f.harness();
+      yield* f.outcome(`shipped ${COMMIT_A}`);
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 3)));
+
+      const full = yield* runScheduled(run);
+      expect(full).toMatchObject({
+        mode: "full",
+        status: "shipped",
+        label: "fully tested",
+        commit: COMMIT_A,
+        nightly: "built",
+      });
+      expect(builds).toEqual([{ commit: COMMIT_A, label: "fully tested" }]);
+
+      yield* f.outcome(`shipped ${COMMIT_B}`);
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 4)));
+      const quick = yield* runScheduled(run);
+      expect(quick).toMatchObject({ mode: "quick", label: "quick-checked", nightly: "built" });
+      expect(builds.at(-1)).toEqual({ commit: COMMIT_B, label: "quick-checked" });
+      expect(notes).toEqual([]);
+      expect(yield* fs.readFileString(quick.reportPath ?? "")).not.toContain("Nightly");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("an unchanged commit is not rebuilt unless its label goes up", () =>
+    Effect.gen(function* () {
+      const f = yield* scheduleFixture();
+      yield* installSchedule(f.options);
+      const { builds, run } = yield* f.harness();
+      yield* f.outcome(`shipped ${COMMIT_A}`);
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 3)));
+      yield* runScheduled(run);
+      expect(builds).toEqual([{ commit: COMMIT_A, label: "fully tested" }]);
+
+      // A quick-checked run of the same commit never takes its label down.
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 4)));
+      expect(yield* runScheduled(run)).toMatchObject({ status: "shipped", nightly: "exists" });
+      expect(builds).toHaveLength(1);
+
+      yield* f.outcome(`shipped ${COMMIT_B}`);
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 12)));
+      yield* runScheduled(run);
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 20)));
+      expect(yield* runScheduled(run)).toMatchObject({ nightly: "exists" });
+      expect(builds).toHaveLength(2);
+
+      // The next day's full run of the same commit raises it to fully tested.
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(20, 3)));
+      expect(yield* runScheduled(run)).toMatchObject({ mode: "full", nightly: "built" });
+      expect(builds).toEqual([
+        { commit: COMMIT_A, label: "fully tested" },
+        { commit: COMMIT_B, label: "quick-checked" },
+        { commit: COMMIT_B, label: "fully tested" },
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("a failed Nightly build notifies and leaves the sync shipped", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* scheduleFixture();
+      yield* installSchedule(f.options);
+      const { notes, builds, run } = yield* f.harness("fail");
+      yield* f.outcome(`shipped ${COMMIT_A}`);
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 4)));
+      yield* runScheduled(run);
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 12)));
+
+      const shipped = yield* runScheduled(run);
+      expect(shipped).toMatchObject({ status: "shipped", nightly: "failed" });
+      const report = yield* fs.readFileString(shipped.reportPath ?? "");
+      expect(report).toContain("### Nightly build failed");
+      expect(report).toContain("dist:desktop:artifact failed with exit code 1");
+      // Retried each run, but the same failure for the same commit is posted once.
+      expect(builds).toHaveLength(2);
+      expect(notes).toEqual([
+        {
+          title: "Orbicient sync",
+          message: "Shipped, but the Nightly build failed. Report: sync-reports/2026-12-19.md",
+        },
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("a skipped run does not use up the day's full run", () =>
+    Effect.gen(function* () {
+      const f = yield* scheduleFixture();
+      yield* installSchedule(f.options);
+      const { notes, builds, run } = yield* f.harness();
+      yield* f.outcome("skipped");
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 3)));
+      expect(yield* runScheduled(run)).toMatchObject({ mode: "full", status: "skipped" });
+
+      yield* f.outcome("held");
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 4)));
+      expect(yield* runScheduled(run)).toMatchObject({ mode: "full", status: "held" });
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 12)));
+      expect(yield* runScheduled(run)).toMatchObject({ mode: "quick" });
+      expect(notes).toHaveLength(1);
+      expect(builds).toEqual([]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("repeated identical holds stay quiet; a changed hold or failure notifies", () =>
+    Effect.gen(function* () {
+      const f = yield* scheduleFixture();
+      yield* installSchedule(f.options);
+      const { notes, run } = yield* f.harness();
+      const runAt = (hour: number) =>
+        TestClock.setTime(DateTime.toEpochMillis(at(19, hour))).pipe(
+          Effect.andThen(runScheduled(run)),
+        );
+      yield* runAt(3);
+      yield* runAt(4);
+      expect(notes.map((note) => note.message)).toEqual([
+        "Held (new-address). Report: sync-reports/2026-12-19.md",
+      ]);
+
+      yield* f.outcome("held new-library");
+      yield* runAt(12);
+      yield* f.outcome("failed");
+      yield* runAt(13);
+      yield* runAt(14);
+      yield* f.outcome("skipped");
+      yield* runAt(15);
+      yield* f.outcome("failed");
+      yield* runAt(16);
+      yield* f.outcome(`shipped ${COMMIT_A}`);
+      yield* runAt(17);
+      yield* f.outcome("held new-library");
+      yield* runAt(20);
+      expect(notes.map((note) => note.message)).toEqual([
+        "Held (new-address). Report: sync-reports/2026-12-19.md",
+        "Held (new-library). Report: sync-reports/2026-12-19.md",
+        "Failed. Report: sync-reports/2026-12-19.md",
+        "Held (new-library). Report: sync-reports/2026-12-19.md",
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("install and remove refuse while a sync holds the lock", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* scheduleFixture();
+      const paths = schedulePaths(f.home);
+      yield* installSchedule(f.options);
+      const calls = f.launchctlCalls.length;
+      const startedAt = DateTime.formatIso(yield* DateTime.now);
+      yield* fs.makeDirectory(paths.lock.slice(0, paths.lock.lastIndexOf("/")), {
+        recursive: true,
+      });
+      yield* fs.writeFileString(paths.lock, JSON.stringify({ pid: process.pid, startedAt }));
+
+      const install = yield* installSchedule(f.options).pipe(Effect.flip);
+      expect(install.message).toContain("A sync is running");
+      const remove = yield* removeSchedule(f.options).pipe(Effect.flip);
+      expect(remove.message).toContain("A sync is running");
+      expect(f.launchctlCalls).toHaveLength(calls);
+      expect(yield* fs.exists(paths.plist)).toBe(true);
+
+      // A lock whose process is gone does not block.
+      yield* fs.writeFileString(paths.lock, JSON.stringify({ pid: 2 ** 22 + 7, startedAt }));
+      yield* removeSchedule(f.options);
+      expect(yield* fs.exists(paths.plist)).toBe(false);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("status shows the job's last exit status", () =>
+    Effect.gen(function* () {
+      const f = yield* scheduleFixture();
+      yield* installSchedule(f.options);
+      const launchctl: Launchctl = (args) =>
+        Effect.succeed(
+          args[0] === "print"
+            ? { ok: true, output: "\tstate = not running\n\tlast exit code = 78: EX_CONFIG\n" }
+            : { ok: true, output: "" },
+        );
+      const status = yield* scheduleStatus({ ...f.options, launchctl });
+      expect(status).toContain("(loaded)");
+      expect(status).toContain("last exit: 78: EX_CONFIG");
+
+      const unloaded = yield* scheduleStatus({
+        ...f.options,
+        launchctl: () => Effect.succeed({ ok: false, output: "Could not find service" }),
+      });
+      expect(unloaded).toContain("(not loaded)");
+      expect(unloaded).toContain("last exit: unknown");
     }).pipe(Effect.scoped),
   );
 });

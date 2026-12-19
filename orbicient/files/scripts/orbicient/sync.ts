@@ -848,6 +848,7 @@ const command = Command.make(
         Effect.gen(function* () {
           yield* Console.log(
             `orbicient:sync ${result.status}${result.label ? ` (${result.label})` : ""}` +
+              `${result.orbicientCommit ? `, commit: ${result.orbicientCommit}` : ""}` +
               `${result.holds.length > 0 ? `, holds: ${result.holds.join(", ")}` : ""}` +
               `\nreport: ${result.reportPath}`,
           );

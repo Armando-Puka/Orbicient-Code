@@ -55,7 +55,9 @@ A section gives the result, the T3 commit and the previous sync's T3 commit, the
 
 ## Building and installing a Nightly
 
-A shipped commit becomes an app only when a Nightly is built from it. Build one from the commit in the report, with the label the sync gave it:
+After a shipped scheduled run, the job builds a Nightly of the shipped commit with the label the sync gave it, unless that commit already has one with the same or a better label. So a commit is built once as `quick-checked` and again only when a full run raises it to `fully tested`; a label never goes down. A failed build leaves the sync shipped: the job adds a "Nightly build failed" section to the run's report and notifies.
+
+Building by hand is the fallback, for a failed build or a manual sync. Use the commit in the report and the label the sync gave it:
 
 ```sh
 vp run orbicient:nightly -- <commit> --label quick-checked   # or fully-tested
@@ -75,7 +77,7 @@ It waits for Orbicient Code to quit, backs up the data folder and the app profil
 
 ```sh
 vp run orbicient:schedule -- install   # write the launchd job and load it
-vp run orbicient:schedule -- status    # installed, loaded, checkout, last full run
+vp run orbicient:schedule -- status    # installed, loaded, last exit, checkout, last full run
 vp run orbicient:schedule -- remove    # unload the job and delete it
 ```
 
@@ -87,11 +89,19 @@ The job never runs from your checkout. It uses its own sync checkout, a git work
 ~/Library/Application Support/Orbicient Sync/checkout
 ```
 
+It shares this repository's refs and objects. Its fetch moves your `origin/main`, and a held privacy repair's branch (`orbicient/held-repair-<date>`) shows up in your branch list.
+
 `install` creates it at `origin/main` if it is missing. Before each run, the job fetches `origin/main`, checks the latest commit out there (discarding any change in that checkout), and runs `vp i --frozen-lockfile` only when the lockfile changed or dependencies are missing. It then runs the sync from that checkout, so every run uses the scripts that last shipped. The sync's lock and T3 baseline cache live in that checkout too.
 
 The job runs with a plain environment: home, a fixed path to Node 26 and Vite+, and the few system variables git needs. Nothing named `ORBICIENT_*` or `T3CODE_*` reaches it. Its output goes to `sync.log` beside the reports.
 
-When a run is `held` or `failed`, a macOS notification names the report. A shipped or skipped run stays quiet. If the job cannot update its checkout, or the sync ends without a report, the job writes the failure into the day's report itself and notifies.
+When a run is `held` or `failed`, or its Nightly build fails, a macOS notification names the report, but only when that differs from the last run that had something to say: the same holds again, or another failure of the same kind, stay quiet, while each run still appends to the report. A shipped or skipped run stays quiet. If the job cannot update its checkout, or the sync ends without a report, the job writes the failure into the day's report itself and notifies.
+
+A skipped run does not count as the day's full run; the next slot runs it.
+
+`status` shows the job's last exit status from launchd, so a job that cannot start at all (for example after the Node version it names was removed) is visible there.
+
+`install` and `remove` refuse while a sync is running, since reloading or unloading the job would stop it halfway. Run them after it ends.
 
 `remove` keeps the sync checkout. Delete it with `git worktree remove --force` on the path above.
 

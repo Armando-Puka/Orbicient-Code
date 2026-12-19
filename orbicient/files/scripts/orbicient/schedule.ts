@@ -10,12 +10,14 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { Command } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import Plist from "plist";
 import { repoRoot } from "./candidate.ts";
 import { LayerError, git, gitOk } from "./layer.ts";
+import { type NightlyLabel, buildNightly, listNightlies, upgradesRoot } from "./nightly.ts";
 import { type CommandResult, type Exec, type SyncResult, writeReport } from "./sync.ts";
 
 export const LABEL = "com.orbicient.sync";
@@ -28,6 +30,9 @@ const NOTIFY_TITLE = "Orbicient sync";
 const SYSTEM_PATH = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"];
 /** What a scheduled run passes on to the processes it starts; everything else stays behind. */
 const PLAIN_ENV_KEYS = ["HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "LANG", "SSH_AUTH_SOCK"];
+// sync.ts takes over a lock this old, so it no longer means a sync is running.
+const LOCK_MAX_AGE_MS = 8 * 60 * 60 * 1000;
+const LABEL_RANK: Record<NightlyLabel, number> = { "quick-checked": 0, "fully tested": 1 };
 
 const fail = (message: string) => Effect.fail(new LayerError({ message }));
 
@@ -39,6 +44,10 @@ export const schedulePaths = (home: string) => {
     supportDir,
     checkout: `${supportDir}/checkout`,
     lastFullRun: `${supportDir}/last-full-run`,
+    /** What the last run that said anything ended with, so a repeat is not posted again. */
+    lastOutcome: `${supportDir}/last-outcome`,
+    /** The lock the sync takes in the sync checkout (its default state folder). */
+    lock: `${supportDir}/checkout/.orbicient-dev/sync/sync.lock`,
     reportDir,
     log: `${reportDir}/sync.log`,
   };
@@ -214,11 +223,47 @@ const writeAtomic = Effect.fn("schedule.writeAtomic")(function* (file: string, t
   yield* fs.rename(temp, file);
 });
 
+const LockJson = Schema.fromJsonString(
+  Schema.Struct({ pid: Schema.Number, startedAt: Schema.String }),
+);
+
+/** Signal 0 sends nothing; it only asks whether the process exists. */
+const isAlive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error instanceof Error && "code" in error && error.code === "EPERM";
+  }
+};
+
+/**
+ * Fails while a sync holds the lock: booting the job out would stop that sync mid-run and leave
+ * its lock behind.
+ */
+const refuseWhileSyncing = Effect.fn("schedule.refuseWhileSyncing")(function* (
+  lockFile: string,
+  action: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const holder = yield* fs
+    .readFileString(lockFile)
+    .pipe(Effect.flatMap(Schema.decodeEffect(LockJson)), Effect.option);
+  if (Option.isNone(holder)) return;
+  const now = DateTime.toEpochMillis(yield* DateTime.now);
+  const { pid, startedAt } = holder.value;
+  if (isAlive(pid) && now - Date.parse(startedAt) < LOCK_MAX_AGE_MS)
+    return yield* fail(
+      `A sync is running (process ${pid}, started ${startedAt}). ${action} after it ends, so it is not stopped halfway.`,
+    );
+});
+
 /** Makes the sync checkout, writes the job, and (re)loads it into launchd. */
 export const installSchedule = Effect.fn("schedule.install")(function* (options: ScheduleOptions) {
   const fs = yield* FileSystem.FileSystem;
   const paths = schedulePaths(options.home);
   const launchctl = options.launchctl ?? launchctlCommand;
+  yield* refuseWhileSyncing(paths.lock, "Install");
   yield* ensureCheckout(options.repo, paths.checkout);
   yield* fs.makeDirectory(paths.reportDir, { recursive: true });
   yield* writeAtomic(paths.plist, Plist.build(syncJob(options)));
@@ -235,6 +280,7 @@ export const removeSchedule = Effect.fn("schedule.remove")(function* (
   const fs = yield* FileSystem.FileSystem;
   const paths = schedulePaths(options.home);
   const launchctl = options.launchctl ?? launchctlCommand;
+  yield* refuseWhileSyncing(paths.lock, "Remove the schedule");
   yield* launchctl(["bootout", `gui/${options.uid}/${LABEL}`]);
   yield* fs.remove(paths.plist, { force: true });
   return paths;
@@ -253,13 +299,16 @@ export const scheduleStatus = Effect.fn("schedule.status")(function* (
   const paths = schedulePaths(options.home);
   const launchctl = options.launchctl ?? launchctlCommand;
   const installed = yield* fs.exists(paths.plist);
-  const loaded = (yield* launchctl(["print", `gui/${options.uid}/${LABEL}`])).ok;
+  const printed = yield* launchctl(["print", `gui/${options.uid}/${LABEL}`]);
+  const loaded = printed.ok;
+  const lastExit = loaded ? /last exit code = (.+)/.exec(printed.output)?.[1]?.trim() : undefined;
   const head = (yield* fs.exists(paths.checkout))
     ? (yield* git(paths.checkout, ["log", "-1", "--format=%h %s"])).stdout.trim()
     : "";
   const lastFull = yield* readLastFullRun(paths.lastFullRun);
   return [
     `job: ${installed ? paths.plist : "not installed"}${installed ? (loaded ? " (loaded)" : " (not loaded)") : ""}`,
+    `last exit: ${lastExit ?? "unknown"}`,
     `runs: full at 0${FULL_HOUR}:00, quick at ${QUICK_HOURS.map((hour) => `${String(hour).padStart(2, "0")}:00`).join(", ")}`,
     `sync checkout: ${head ? `${paths.checkout} at ${head}` : "none"}`,
     `last full run started: ${lastFull ? DateTime.formatIso(lastFull) : "never"}`,
@@ -272,6 +321,17 @@ export type RunOptions = {
   home: string;
   exec?: Exec;
   notify?: Notify;
+  /** Builds the Nightly of a shipped commit; defaults to `buildNightly` from the sync checkout. */
+  buildNightly?: (
+    commit: string,
+    label: NightlyLabel,
+  ) => Effect.Effect<
+    unknown,
+    { readonly message: string },
+    ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
+  >;
+  /** Where Nightly builds live; defaults to the upgrades folder. */
+  buildsDir?: string;
 };
 
 export type ScheduledRun = {
@@ -279,6 +339,12 @@ export type ScheduledRun = {
   status: SyncResult["status"];
   holds: ReadonlyArray<string>;
   reportPath?: string;
+  label?: NightlyLabel;
+  commit?: string;
+  /** After a shipped run: whether a Nightly was built, one at least as good existed, or the build failed. */
+  nightly?: "built" | "exists" | "failed";
+  /** What went wrong, for a `failed` run; repeats of the same kind are not posted again. */
+  failure?: "checkout" | "no-report" | "sync";
 };
 
 /** Moves the checkout to the shipping branch's latest commit, installing only when the lockfile changed. */
@@ -307,22 +373,82 @@ const updateCheckout = Effect.fn("schedule.updateCheckout")(function* (
     );
 });
 
-/** Reads the status, holds and report path from what `orbicient:sync` prints. */
+/** Reads the status, label, shipped commit, holds and report path from what `orbicient:sync` prints. */
 const parseSyncOutput = (output: string) => {
-  const status = /^orbicient:sync (shipped|held|failed|skipped)\b/m.exec(output)?.[1];
-  const holds = /^orbicient:sync \w+.*, holds: (.+)$/m.exec(output)?.[1]?.split(", ") ?? [];
+  const line = /^orbicient:sync (shipped|held|failed|skipped)\b.*$/m.exec(output);
+  const status = line?.[1];
+  const summary = line?.[0] ?? "";
+  const holds = /, holds: (.+)$/.exec(summary)?.[1]?.split(", ") ?? [];
+  const label = /\((quick-checked|fully tested)\)/.exec(summary)?.[1];
+  const commit = /, commit: ([0-9a-f]{7,40})\b/.exec(summary)?.[1];
   const reportPath = /^report: (.+)$/m.exec(output)?.[1]?.trim();
   return status === "shipped" || status === "held" || status === "failed" || status === "skipped"
-    ? { status, holds, reportPath }
+    ? {
+        status,
+        holds,
+        reportPath,
+        label: label === "quick-checked" || label === "fully tested" ? label : undefined,
+        commit,
+      }
     : undefined;
+};
+
+/** What a run ended with, for telling a new problem from a repeat; a skipped run says nothing. */
+const outcomeKey = (run: ScheduledRun) => {
+  if (run.status === "held") return `held: ${[...run.holds].sort().join(", ")}`;
+  if (run.status === "failed") return `failed: ${run.failure ?? "sync"}`;
+  if (run.status === "shipped")
+    return run.nightly === "failed" ? `nightly failed: ${run.commit ?? ""}` : "shipped";
+  return undefined;
 };
 
 const notification = (run: ScheduledRun) => {
   const report = run.reportPath ? ` Report: ${run.reportPath.split("/").slice(-2).join("/")}` : "";
-  return run.status === "held"
-    ? `Held${run.holds.length > 0 ? ` (${run.holds.join(", ")})` : ""}.${report}`
-    : `Failed.${report}`;
+  if (run.status === "held")
+    return `Held${run.holds.length > 0 ? ` (${run.holds.join(", ")})` : ""}.${report}`;
+  if (run.status === "failed") return `Failed.${report}`;
+  if (run.nightly === "failed") return `Shipped, but the Nightly build failed.${report}`;
+  return undefined;
 };
+
+/**
+ * Builds the Nightly of a shipped commit unless one with the same or a better label exists, so a
+ * label never goes down and an unchanged commit is not rebuilt. A failure is written to the report.
+ */
+const nightlyAfterShip = Effect.fn("schedule.nightlyAfterShip")(function* (
+  run: ScheduledRun,
+  build: NonNullable<RunOptions["buildNightly"]>,
+  buildsDir: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const { commit, label } = run;
+  const failure =
+    commit && label
+      ? yield* Effect.gen(function* () {
+          const existing = (yield* listNightlies(buildsDir)).filter((record) =>
+            record.commit.startsWith(commit),
+          );
+          if (existing.some((record) => LABEL_RANK[record.label] >= LABEL_RANK[label]))
+            return "exists" as const;
+          yield* Console.log(`building the ${label} Nightly of ${commit}`);
+          yield* build(commit, label);
+          return undefined;
+        }).pipe(Effect.catch((error) => Effect.succeed(error.message)))
+      : "The sync did not print the shipped commit and its label.";
+  if (failure === "exists") return "exists" as const;
+  if (failure === undefined) return "built" as const;
+  if (run.reportPath) {
+    const existing = (yield* fs.exists(run.reportPath))
+      ? yield* fs.readFileString(run.reportPath)
+      : "";
+    const tail = failure.trimEnd().split("\n").slice(-40).join("\n");
+    yield* writeAtomic(
+      run.reportPath,
+      `${existing}\n### Nightly build failed\n\nThe sync shipped ${commit ? "`" + commit.slice(0, 10) + "`" : "a commit"}${label ? ` (${label})` : ""}, but its Nightly was not built. Build it by hand: \`vp run orbicient:nightly -- <commit> --label …\`.\n\n\`\`\`\n${tail}\n\`\`\`\n`,
+    );
+  }
+  return "failed" as const;
+});
 
 /**
  * What launchd runs: picks the mode, moves the sync checkout to the latest shipped commit, runs the
@@ -333,13 +459,20 @@ export const runScheduled = Effect.fn("schedule.run")(function* (options: RunOpt
   const paths = schedulePaths(options.home);
   const exec = options.exec ?? plainExec;
   const notify = options.notify ?? osascriptNotify;
+  const build =
+    options.buildNightly ??
+    ((commit: string, label: NightlyLabel) =>
+      buildNightly(commit, label, { repo: paths.checkout }));
   const now = DateTime.setZone(yield* DateTime.now, DateTime.zoneMakeLocal());
   const time = DateTime.formatIso(now);
   const mode = modeAt(now, yield* readLastFullRun(paths.lastFullRun));
   const env = { ...plainEnv(process.env), HOME: options.home };
   yield* Console.log(`${time} scheduled ${mode} run`);
 
-  const failedRun = Effect.fn("schedule.failedRun")(function* (message: string) {
+  const failedRun = Effect.fn("schedule.failedRun")(function* (
+    failure: "checkout" | "no-report",
+    message: string,
+  ) {
     const reportPath = yield* writeReport(paths.reportDir, {
       mode,
       time,
@@ -349,7 +482,7 @@ export const runScheduled = Effect.fn("schedule.run")(function* (options: RunOpt
       holds: [],
       error: message,
     });
-    const run: ScheduledRun = { mode, status: "failed", holds: [], reportPath };
+    const run: ScheduledRun = { mode, status: "failed", holds: [], reportPath, failure };
     return run;
   });
 
@@ -363,25 +496,52 @@ export const runScheduled = Effect.fn("schedule.run")(function* (options: RunOpt
       Effect.catch((error) => Effect.succeed(error.message)),
     );
     if (updated !== undefined)
-      return yield* failedRun(`The scheduled run could not update its checkout: ${updated}`);
-    if (mode === "full") yield* writeAtomic(paths.lastFullRun, time + "\n");
+      return yield* failedRun(
+        "checkout",
+        `The scheduled run could not update its checkout: ${updated}`,
+      );
     const sync = yield* exec(
       paths.checkout,
       [process.execPath, "scripts/orbicient/sync.ts", ...(mode === "full" ? ["--full"] : [])],
       { env },
     );
     const parsed = parseSyncOutput(sync.output);
+    // A full run that held or failed still counts, so it is not retried at every later slot.
+    if (mode === "full" && parsed?.status !== "skipped")
+      yield* writeAtomic(paths.lastFullRun, time + "\n");
     const reportPath = parsed?.reportPath;
     if (!parsed || !reportPath)
       return yield* failedRun(
+        "no-report",
         `The sync ended without a report:\n${sync.output.trimEnd().split("\n").slice(-40).join("\n")}`,
       );
-    const result: ScheduledRun = { mode, status: parsed.status, holds: parsed.holds, reportPath };
+    const result: ScheduledRun = {
+      mode,
+      status: parsed.status,
+      holds: parsed.holds,
+      reportPath,
+      ...(parsed.label ? { label: parsed.label } : {}),
+      ...(parsed.commit ? { commit: parsed.commit } : {}),
+    };
+    if (result.status === "shipped")
+      result.nightly = yield* nightlyAfterShip(
+        result,
+        build,
+        options.buildsDir ?? (yield* upgradesRoot()),
+      );
     return result;
   });
 
-  if (run.status === "held" || run.status === "failed")
-    yield* notify(NOTIFY_TITLE, notification(run));
+  const key = outcomeKey(run);
+  if (key !== undefined) {
+    const fs = yield* FileSystem.FileSystem;
+    const previous = (yield* fs.exists(paths.lastOutcome))
+      ? (yield* fs.readFileString(paths.lastOutcome)).trim()
+      : undefined;
+    const message = notification(run);
+    if (message !== undefined && key !== previous) yield* notify(NOTIFY_TITLE, message);
+    yield* writeAtomic(paths.lastOutcome, key + "\n");
+  }
   return run;
 });
 
