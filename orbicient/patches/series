@@ -40,6 +40,7 @@
 0164-docs-codex-accounts-own-home.patch
 0165-installer-no-t3-process-name.patch
 0166-docs-no-usage-hub.patch
+0167-stack-rebase-orbicient-address.patch
 0200-refuse-t3-data-folder.patch
 0201-no-t3-profile-reads.patch
 0202-mcp-tool-names.patch

@@ -499,6 +499,45 @@ describe("the T3-name category", () => {
     expect(hits).toEqual([]);
   });
 
+  it("an email address on a T3 domain fails in shipped code", () => {
+    const lines = [
+      '    GIT_CONFIG_VALUE_2: "noreply@t3.codes",',
+      "  s.author = { 'T3 Tools' => 'hello@t3tools.com' }",
+      'const support = "help@mail.t3.gg";',
+      'const chat = "team@t3.chat";',
+    ];
+    const { hits } = findForbiddenHits({
+      files: [
+        { path: "packages/source-control-github/src/server/rebase.ts", text: lines.join("\n") },
+      ],
+      rules: FORBIDDEN_RULES.filter((rule) => rule.category === "t3-identity"),
+      allowed: [],
+    });
+
+    expect(hits.map((hit) => hit.line)).toEqual(lines.map((_, index) => index + 1));
+  });
+
+  it("Orbicient's own address and T3 links without an address pass the email check", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        {
+          path: "packages/source-control-github/src/server/rebase.ts",
+          text: [
+            '    GIT_CONFIG_VALUE_2: "noreply@orbicient.invalid",',
+            'const docs = "https://t3.codes/docs";',
+            'const pkg = "t3@1.2.3";',
+            'const scoped = "@t3tools/contracts";',
+          ].join("\n"),
+        },
+        { path: "scripts/metrics/core/forge.ts", text: '"user.email=bench@t3.codes",' },
+      ],
+      rules: FORBIDDEN_RULES.filter((rule) => rule.category === "t3-identity"),
+      allowed: [],
+    });
+
+    expect(hits).toEqual([]);
+  });
+
   it("visible T3 copy still fails", () => {
     const { hits } = findForbiddenHits({
       files: [

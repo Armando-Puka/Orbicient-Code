@@ -121,6 +121,11 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
     reason: "T3 Code's app or profile folder name",
   },
   {
+    category: "t3-identity",
+    pattern: /[\w.+-]@(?:[\w-]+\.)*(?:t3\.(?:codes|gg|chat|sh|tools)|t3tools\.com)\b/i,
+    reason: "an email address on a T3 domain, so the app would speak or commit as T3",
+  },
+  {
     category: "other-app-secrets",
     pattern: /\.credentials\.json|\.claude\.json/,
     reason: "Claude Code's saved login or account file",
@@ -1302,6 +1307,27 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /^01(?:08|14|15)-[\w-]*clerk[\w-]*\.patch$/,
     reason: "the names of the patches that remove Clerk",
   },
+  ...[
+    "apps/mobile/modules/t3-highlights/T3HighlightsNative.podspec",
+    "apps/mobile/modules/t3-review-diff/T3ReviewDiffNative.podspec",
+    "apps/mobile/modules/t3-source-text/T3SourceText.podspec",
+    "apps/mobile/modules/t3-terminal/T3TerminalNative.podspec",
+  ].map((path) => ({
+    path,
+    category: "t3-identity" as const,
+    pattern: /^\s*s\.author\s*= /,
+    reason:
+      "the author field of a local CocoaPods spec, never sent or committed as; renamed at the first phone build (D82)",
+  })),
+  ...["apps/desktop/gnome-extension/metadata.json", "apps/desktop/gnome-extension/bundle.json"].map(
+    (path) => ({
+      path,
+      category: "t3-identity" as const,
+      pattern: /"uuid": "snap-shot@t3\.codes",$/,
+      reason:
+        "the GNOME extension's id, an address-shaped name nothing sends to; renaming it is deferred",
+    }),
+  ),
 ];
 
 const SKIPPED_FOLDERS = [".repos/"];

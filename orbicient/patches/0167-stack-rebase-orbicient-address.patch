@@ -1,0 +1,42 @@
+diff --git a/packages/source-control-github/src/server/githubStackRebase.test.ts b/packages/source-control-github/src/server/githubStackRebase.test.ts
+index 9a8bac764d..0a70093a9a 100644
+--- a/packages/source-control-github/src/server/githubStackRebase.test.ts
++++ b/packages/source-control-github/src/server/githubStackRebase.test.ts
+@@ -92,6 +92,24 @@ it.layer(layer)("cascadeRebaseStack", (it) => {
+     }),
+   );
+ 
++  it.effect("commits the rebased layers as Orbicient Code, never under a T3 address", () =>
++    Effect.gen(function* () {
++      const repo = yield* setup;
++      yield* cascadeRebaseStack({
++        host: "github.com",
++        repository: "acme/web",
++        base: "main",
++        layers: repo.layers,
++        remote: repo.remote,
++      });
++
++      const top = yield* repo.head("feat/answer-doc");
++      expect(yield* repo.git("log", "-1", "--format=%cn <%ce>", top)).toBe(
++        "Orbicient Code <noreply@orbicient.invalid>",
++      );
++    }),
++  );
++
+   it.effect("rebases a clean stack when the user's git config signs commits", () =>
+     Effect.gen(function* () {
+       const repo = yield* setup;
+diff --git a/packages/source-control-github/src/server/githubStackRebase.ts b/packages/source-control-github/src/server/githubStackRebase.ts
+index 058f1c7145..14c7a1225c 100644
+--- a/packages/source-control-github/src/server/githubStackRebase.ts
++++ b/packages/source-control-github/src/server/githubStackRebase.ts
+@@ -73,7 +73,7 @@ export const cascadeRebaseStack = Effect.fn("cascadeRebaseStack")(function* (inp
+     GIT_CONFIG_KEY_1: "user.name",
+     GIT_CONFIG_VALUE_1: "Orbicient Code",
+     GIT_CONFIG_KEY_2: "user.email",
+-    GIT_CONFIG_VALUE_2: "noreply@t3.codes",
++    GIT_CONFIG_VALUE_2: "noreply@orbicient.invalid",
+     // Commits are made as Orbicient Code, which the user's signing key cannot sign for.
+     GIT_CONFIG_KEY_3: "commit.gpgsign",
+     GIT_CONFIG_VALUE_3: "false",
