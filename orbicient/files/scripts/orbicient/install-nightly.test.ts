@@ -167,6 +167,7 @@ it.layer(NodeServices.layer)("install nightly", (it) => {
         { CLAUDECODE: "1" },
         { CODEX_THREAD_ID: "thread" },
         { ORBICIENT_THREAD_ID: "thread" },
+        { T3CODE_THREAD_ID: "thread" },
       ]) {
         let asked = false;
         const error = yield* installNightly(t.incoming, {

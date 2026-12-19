@@ -329,7 +329,7 @@ export type InstallOptions = {
   host?: InstallHost;
 };
 
-/** Variables Claude Code, Codex and Orbicient's own agent and terminal shells set. */
+/** Variables Claude Code, Codex and Orbicient's own agent and terminal shells set (the base sets T3's name). */
 const agentVariable = (env: Readonly<Record<string, string | undefined>>) =>
   Object.keys(env).find(
     (name) =>
@@ -337,6 +337,7 @@ const agentVariable = (env: Readonly<Record<string, string | undefined>>) =>
       (name === "CLAUDECODE" ||
         name === "CLAUDE_CODE_ENTRYPOINT" ||
         name === "ORBICIENT_THREAD_ID" ||
+        name === "T3CODE_THREAD_ID" ||
         name.startsWith("CODEX_")),
   );
 
