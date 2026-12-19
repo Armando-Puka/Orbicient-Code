@@ -1,0 +1,1231 @@
+diff --git a/apps/mobile/src/features/settings/ReadAloudSection.tsx b/apps/mobile/src/features/settings/ReadAloudSection.tsx
+index 59c1b39b4f..b092145594 100644
+--- a/apps/mobile/src/features/settings/ReadAloudSection.tsx
++++ b/apps/mobile/src/features/settings/ReadAloudSection.tsx
+@@ -537,29 +537,6 @@ export function ReadAloudSection() {
+                     />
+                   ))}
+                 </ListSection>
+-                {environments.length > 0 && (
+-                  <ListSection title={gt`On an environment`}>
+-                    {environments.map((environment) => (
+-                      <ListChoiceRow
+-                        key={environment.environmentId}
+-                        label={environment.label}
+-                        selected={
+-                          settings.provider === "local" &&
+-                          settings.environmentId === environment.environmentId
+-                        }
+-                        onPress={() => {
+-                          change({
+-                            provider: "local",
+-                            environmentId: environment.environmentId,
+-                            model: "",
+-                            voice: "",
+-                          });
+-                          setSheet(null);
+-                        }}
+-                      />
+-                    ))}
+-                  </ListSection>
+-                )}
+                 {environments.map((environment) => (
+                   <ListSection
+                     key={environment.environmentId}
+diff --git a/apps/server/package.json b/apps/server/package.json
+index fc8e84e5cf..6e474ff83b 100644
+--- a/apps/server/package.json
++++ b/apps/server/package.json
+@@ -92,7 +92,6 @@
+     "@effect/vitest": "catalog:",
+     "@handy-computer/models": "0.5.0",
+     "@opencode-ai/sdk": "^1.3.15",
+-    "@t3tools/audio-cpp": "workspace:*",
+     "@t3tools/contracts": "workspace:*",
+     "@t3tools/provider-testing": "workspace:*",
+     "@t3tools/secret-provider-core": "workspace:*",
+diff --git a/apps/server/src/binMain.ts b/apps/server/src/binMain.ts
+index 693c6e1fca..a5161a3b49 100644
+--- a/apps/server/src/binMain.ts
++++ b/apps/server/src/binMain.ts
+@@ -52,11 +52,6 @@ export async function runCliCommand() {
+     runPeerNameLookupWorker();
+   } else if (command === "__speech-worker") {
+     const mode = process.argv[3];
+-    if (mode === "synthesis") {
+-      const { runLocalSynthesisWorker } = await import("./speech/localSynthesisWorker.ts");
+-      await runLocalSynthesisWorker();
+-      return;
+-    }
+     if (mode !== "discover" && mode !== "model") throw new Error("Unknown speech worker mode.");
+     const { runNativeSpeechWorker } = await import("./speech/native.ts");
+     await runNativeSpeechWorker(mode, process.argv[4]);
+diff --git a/apps/server/src/cli/speechWorker.ts b/apps/server/src/cli/speechWorker.ts
+index 5cf740462f..68be39836e 100644
+--- a/apps/server/src/cli/speechWorker.ts
++++ b/apps/server/src/cli/speechWorker.ts
+@@ -1,18 +1,15 @@
+ import * as Effect from "effect/Effect";
+ import { Argument, Command } from "effect/cli";
+-import { runLocalSynthesisWorker } from "../speech/localSynthesisWorker.ts";
+ import { runNativeSpeechWorker } from "../speech/native.ts";
+ 
+ export const speechWorkerCommand = Command.make("__speech-worker", {
+-  mode: Argument.Literals("mode", ["discover", "model", "synthesis"]),
++  mode: Argument.Literals("mode", ["discover", "model"]),
+   moduleUrl: Argument.String("module-url").pipe(Argument.optional),
+ }).pipe(
+   Command.unlisted,
+   Command.withHandler(({ mode, moduleUrl }) =>
+     Effect.promise(() =>
+-      mode === "synthesis"
+-        ? runLocalSynthesisWorker()
+-        : runNativeSpeechWorker(mode, moduleUrl._tag === "Some" ? moduleUrl.value : undefined),
++      runNativeSpeechWorker(mode, moduleUrl._tag === "Some" ? moduleUrl.value : undefined),
+     ),
+   ),
+ );
+diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
+index 9e237516ca..80cd3d8509 100644
+--- a/apps/server/src/server.ts
++++ b/apps/server/src/server.ts
+@@ -61,9 +61,7 @@ import * as PreviewHttp from "./preview/http.ts";
+ import * as ThreadBrowser from "./preview/ThreadBrowser.ts";
+ import * as SpeechCleanupTagger from "./speech/cleanup/CleanupTagger.ts";
+ import * as SpeechModelStore from "./speech/SpeechModelStore.ts";
+-import * as LocalSpeechSynthesis from "./speech/LocalSpeechSynthesis.ts";
+ import * as MathSpeech from "./speech/MathSpeech.ts";
+-import * as SpeechAligner from "./speech/SpeechAligner.ts";
+ import * as SpeechService from "./speech/SpeechService.ts";
+ import * as CloudSpeech from "./speech/CloudSpeech.ts";
+ import { speechHttpApiLayer } from "./speech/http.ts";
+@@ -977,7 +975,6 @@ const layerMakeRoutes = Layer.mergeAll(
+             Layer.provide(layerServerSettings),
+             Layer.provide(SpeechCleanupTagger.layer),
+           ),
+-          SpeechAligner.layer.pipe(Layer.provideMerge(LocalSpeechSynthesis.layer)),
+           MathSpeech.layer,
+         ).pipe(Layer.provide(SpeechModelStore.layer)),
+       ),
+diff --git a/apps/server/src/speech/http.test.ts b/apps/server/src/speech/http.test.ts
+index dec6a17c41..b39fc273ad 100644
+--- a/apps/server/src/speech/http.test.ts
++++ b/apps/server/src/speech/http.test.ts
+@@ -44,7 +44,6 @@ import * as SpeechCleanupTagger from "./cleanup/CleanupTagger.ts";
+ import * as SpeechModelStore from "./SpeechModelStore.ts";
+ import * as SpeechService from "./SpeechService.ts";
+ import * as CloudSpeech from "./CloudSpeech.ts";
+-import * as LocalSpeechSynthesis from "./LocalSpeechSynthesis.ts";
+ import * as SpeechSynthesisStreams from "./synthesisStreams.ts";
+ import * as ServerSettings from "../serverSettings.ts";
+ import * as TextGeneration from "../textGeneration/TextGeneration.ts";
+@@ -95,25 +94,6 @@ const makeCloudSpeech = (overrides: Partial<CloudSpeech.CloudSpeech["Service"]>
+     }),
+   );
+ 
+-const makeLocalSpeechSynthesis = (
+-  overrides: Partial<LocalSpeechSynthesis.LocalSpeechSynthesis["Service"]> = {},
+-) =>
+-  Layer.succeed(
+-    LocalSpeechSynthesis.LocalSpeechSynthesis,
+-    LocalSpeechSynthesis.LocalSpeechSynthesis.of({
+-      catalog: Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG),
+-      download: () => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG),
+-      cancel: () => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG),
+-      prepare: () => Effect.void,
+-      link: () => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG),
+-      remove: () => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG),
+-      stream: () => Stream.empty,
+-      wordTiming: Effect.undefined,
+-      align: () => Effect.succeed([]),
+-      ...overrides,
+-    }),
+-  );
+-
+ const makeSpeechSynthesisStreams = (
+   overrides: Partial<SpeechSynthesisStreams.SpeechSynthesisStreams["Service"]> = {},
+ ) =>
+@@ -184,7 +164,6 @@ const baseDependencies = Layer.mergeAll(
+ const makeVoiceRoutes = (options: {
+   readonly auth: Layer.Layer<EnvironmentAuthenticatedAuth>;
+   readonly cloud?: Partial<CloudSpeech.CloudSpeech["Service"]>;
+-  readonly local?: Partial<LocalSpeechSynthesis.LocalSpeechSynthesis["Service"]>;
+   readonly streams?: Partial<SpeechSynthesisStreams.SpeechSynthesisStreams["Service"]>;
+   readonly speech?: Partial<SpeechService.SpeechService["Service"]>;
+   readonly speechLayer?: Layer.Layer<SpeechService.SpeechService>;
+@@ -200,7 +179,6 @@ const makeVoiceRoutes = (options: {
+       ),
+     ),
+     Layer.provide(cloudLayer),
+-    Layer.provide(makeLocalSpeechSynthesis(options.local)),
+     Layer.provide(makeSpeechSynthesisStreams(options.streams)),
+     Layer.provide(options.speechLayer ?? makeSpeechService(options.speech)),
+     Layer.provide(options.auth),
+@@ -216,15 +194,10 @@ effectIt.effect.each([false, true])(
+         Effect.succeed("stream-token"),
+       );
+       const synthesisModels = vi.fn(() => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG));
+-      const local = {
+-        download: vi.fn(() => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG)),
+-        wordTiming: Effect.succeed({ state: "downloadable" as const, size: 205 }),
+-      };
+       const { handler, dispose } = HttpRouter.toWebHandler(
+         makeVoiceRoutes({
+           auth: principal(allowed ? AuthOrchestrationOperateScope : AuthSettingsWriteScope),
+           cloud: { synthesisModels },
+-          local,
+           streams: { start },
+         }).pipe(Layer.provide(HttpServer.layerServices), Layer.provide(NodeServices.layer)),
+         { disableLogger: true },
+@@ -255,16 +228,13 @@ effectIt.effect.each([false, true])(
+       );
+       expect(response.status).toBe(allowed ? 200 : 403);
+       expect(catalog.status).toBe(allowed ? 200 : 403);
+-      // A provider without word timings offers the model that times them.
++      // No model is offered for download to time the words of a provider without timings.
+       if (allowed)
+         expect(
+           (yield* Effect.promise(() => catalog.json() as Promise<SpeechSynthesisCatalog>))
+             .wordTimingModel,
+-        ).toEqual({
+-          state: "downloadable",
+-          size: 205,
+-        });
+-      // Installing a local model downloads hundreds of megabytes, so it needs settings access.
++        ).toBeUndefined();
++      // Local synthesis models are never downloaded; the route still needs settings access.
+       const install = yield* Effect.promise(() =>
+         handler(
+           new Request("http://localhost/api/voice/synthesis/local/models/download", {
+@@ -275,16 +245,13 @@ effectIt.effect.each([false, true])(
+           context,
+         ),
+       );
+-      expect(install.status).toBe(allowed ? 403 : 200);
+-      expect(local.download).toHaveBeenCalledTimes(allowed ? 0 : 1);
+-      expect((yield* call(payload.text, "local")).status).toBe(allowed ? 200 : 403);
+-      expect(start).toHaveBeenCalledTimes(allowed ? 2 : 0);
++      expect(install.status).toBe(allowed ? 403 : 400);
++      expect(start).toHaveBeenCalledTimes(allowed ? 1 : 0);
+       if (allowed) {
+         expect(yield* Effect.promise(() => response.json())).toEqual({ token: "stream-token" });
+         expect(start).toHaveBeenCalledWith("xai", payload);
+-        expect(start).toHaveBeenCalledWith("local", payload);
+         expect((yield* call("a".repeat(SPEECH_SYNTHESIS_MAX_TEXT + 1))).status).toBe(400);
+-        expect(start).toHaveBeenCalledTimes(2);
++        expect(start).toHaveBeenCalledTimes(1);
+         start.mockReturnValueOnce(
+           Effect.fail(
+             new SpeechSynthesisError({
+@@ -377,7 +344,6 @@ effectIt.effect(
+       const configured = vi.fn();
+       const save = vi.fn();
+       const transcribe = vi.fn();
+-      const linkSynthesis = vi.fn();
+       const linkedModel: EnvironmentSpeechModel = {
+         id: "fixture/model",
+         name: "Fixture",
+@@ -423,27 +389,6 @@ effectIt.effect(
+               );
+             },
+           },
+-          local: {
+-            catalog: Effect.succeed({
+-              ...EMPTY_SPEECH_SYNTHESIS_CATALOG,
+-              models: [
+-                {
+-                  id: "fixture-voice",
+-                  name: "Fixture voice",
+-                  voices: [],
+-                  install: {
+-                    state: "installed",
+-                    size: 1,
+-                    linkedFrom: "/home/someone/models/voice.gguf",
+-                  },
+-                },
+-              ],
+-            }),
+-            link: (source) => {
+-              linkSynthesis(source);
+-              return Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG);
+-            },
+-          },
+           speech: {
+             models: () => Effect.succeed({ models: [linkedModel] }),
+             downloadModel: () => Effect.succeed({ models: [linkedModel], cancelled: true }),
+@@ -531,11 +476,10 @@ effectIt.effect(
+         ),
+       );
+       expect(linkSynthesisModel.status).toBe(403);
+-      expect(linkSynthesis).not.toHaveBeenCalled();
+       const synthesisModels = yield* Effect.promise(() =>
+         handler(new Request("http://localhost/api/voice/synthesis/local/models"), context),
+       );
+-      expect(yield* Effect.promise(() => synthesisModels.text())).not.toContain("/home/someone");
++      expect(synthesisModels.status).toBe(422);
+       const link = yield* Effect.promise(() =>
+         handler(
+           new Request("http://localhost/api/voice/models/link", {
+diff --git a/apps/server/src/speech/http.ts b/apps/server/src/speech/http.ts
+index a1086f4d35..4630ca603e 100644
+--- a/apps/server/src/speech/http.ts
++++ b/apps/server/src/speech/http.ts
+@@ -33,7 +33,6 @@ import * as SpeechPostProcessing from "./postProcessing.ts";
+ import * as CloudSpeech from "./CloudSpeech.ts";
+ import * as OpenRouterSignIn from "./OpenRouterSignIn.ts";
+ import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+-import * as LocalSpeechSynthesis from "./LocalSpeechSynthesis.ts";
+ import * as SpeechModelStore from "./SpeechModelStore.ts";
+ import * as SpeechService from "./SpeechService.ts";
+ import * as MathSpeech from "./MathSpeech.ts";
+@@ -94,20 +93,6 @@ const withoutHostPaths = Effect.fnUntraced(function* <Fields extends Environment
+   };
+ });
+ 
+-// Untraced: it runs inside each handler's own span.
+-const withoutCatalogHostPaths = Effect.fnUntraced(function* (catalog: SpeechSynthesisCatalog) {
+-  const session = yield* EnvironmentAuthenticatedPrincipal;
+-  if (session.scopes.has(AuthFilesystemReadScope)) return catalog;
+-  return {
+-    ...catalog,
+-    models: catalog.models.map(({ install, ...model }) => {
+-      if (!install) return model;
+-      const { linkedFrom: _, ...visible } = install;
+-      return { ...model, install: visible };
+-    }),
+-  };
+-});
+-
+ const OPENROUTER_CALLBACK_PATH = "/api/voice/cloud/openrouter/callback";
+ 
+ /** OpenRouter returns only to https, or to this machine over http. */
+@@ -148,35 +133,10 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
+     const cloud = yield* CloudSpeech.CloudSpeech;
+     const openRouter = yield* OpenRouterSignIn.OpenRouterSignIn;
+     const environment = yield* ServerEnvironment.ServerEnvironment;
+-    const local = yield* LocalSpeechSynthesis.LocalSpeechSynthesis;
+-    // Estimated words can be timed on this environment once its word timing model is installed.
+-    const withWordTiming = Effect.fnUntraced(function* (catalog: SpeechSynthesisCatalog) {
+-      if (catalog.wordTimings === "provider") return catalog;
+-      const wordTimingModel = yield* local.wordTiming;
+-      return wordTimingModel ? { ...catalog, wordTimingModel } : catalog;
+-    });
+     const synthesisStreams = yield* SpeechSynthesisStreams.SpeechSynthesisStreams;
+     const mathSpeech = yield* MathSpeech.MathSpeech;
+-    const mapInstallError =
+-      (includeDownloadDetail = false) =>
+-      <A, R>(effect: Effect.Effect<A, LocalSpeechSynthesis.LocalSynthesisInstallError, R>) =>
+-        effect.pipe(
+-          Effect.catchTags({
+-            LocalSynthesisUnknownModel: () => failEnvironmentInvalidRequest("invalid_command"),
+-            LocalSynthesisModelNotFound: () => failEnvironmentInvalidRequest("invalid_command"),
+-            LocalSynthesisBusy: () => failEnvironmentInvalidRequest("speech_busy"),
+-            LocalSynthesisUnsupportedPlatform: () =>
+-              failEnvironmentInvalidRequest("speech_unavailable"),
+-            LocalSynthesisInstallFailed: (error) =>
+-              failEnvironmentInternal(
+-                "internal_error",
+-                error,
+-                includeDownloadDetail
+-                  ? SpeechModelStore.describeSpeechModelDownloadFailure(error.cause)
+-                  : undefined,
+-              ),
+-          }),
+-        );
++    // Local synthesis would download a speech runtime and voices; this environment offers none.
++    const localSynthesisUnavailable = failEnvironmentInvalidRequest("speech_unavailable");
+     const postProcessing = yield* SpeechPostProcessing.SpeechPostProcessing;
+     const guard = Effect.fnUntraced(function* (
+       endpoint: string,
+@@ -190,10 +150,9 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
+         "synthesisModels",
+         Effect.fn("environment.voice.synthesisModels")(function* (args) {
+           yield* guard(args.endpoint.identifier);
+-          const catalog =
+-            args.params.provider === "local"
+-              ? yield* local.catalog.pipe(Effect.flatMap(withoutCatalogHostPaths))
+-              : yield* cloud.synthesisModels(args.params.provider).pipe(
++          if (args.params.provider === "local")
++            return yield* new SpeechSynthesisError({ provider: "local", reason: "unavailable" });
++          return yield* cloud.synthesisModels(args.params.provider).pipe(
+                   Effect.catchTags({
+                     SpeechSynthesisError: (error) =>
+                       Effect.fail(
+@@ -202,11 +161,9 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
+                           reason: error.reason,
+                         }),
+                       ),
+-                    ServerSettingsError: (error) =>
+-                      failEnvironmentInternal("internal_error", error),
+-                  }),
+-                );
+-          return yield* withWordTiming(catalog);
++              ServerSettingsError: (error) => failEnvironmentInternal("internal_error", error),
++            }),
++          );
+         }),
+       )
+       .handle(
+@@ -249,42 +206,28 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
+         "prepareSynthesisModel",
+         Effect.fn("environment.voice.prepareSynthesisModel")(function* (args) {
+           yield* guard(args.endpoint.identifier);
+-          yield* local.prepare(args.payload.model);
++          return yield* localSynthesisUnavailable;
+         }),
+       )
+       .handle(
+         "downloadSynthesisModel",
+         Effect.fn("environment.voice.downloadSynthesisModel")(function* (args) {
+           yield* guard(args.endpoint.identifier, AuthSettingsWriteScope);
+-          return yield* local
+-            .download(args.payload.modelId)
+-            .pipe(
+-              mapInstallError(true),
+-              Effect.flatMap(withoutCatalogHostPaths),
+-              Effect.flatMap(withWordTiming),
+-            );
++          return yield* localSynthesisUnavailable;
+         }),
+       )
+       .handle(
+         "cancelSynthesisModel",
+         Effect.fn("environment.voice.cancelSynthesisModel")(function* (args) {
+           yield* guard(args.endpoint.identifier, AuthSettingsWriteScope);
+-          return yield* local
+-            .cancel(args.payload.modelId)
+-            .pipe(Effect.flatMap(withoutCatalogHostPaths), Effect.flatMap(withWordTiming));
++          return yield* localSynthesisUnavailable;
+         }),
+       )
+       .handle(
+         "removeSynthesisModel",
+         Effect.fn("environment.voice.removeSynthesisModel")(function* (args) {
+           yield* guard(args.endpoint.identifier, AuthSettingsWriteScope);
+-          return yield* local
+-            .remove(args.payload.modelId)
+-            .pipe(
+-              mapInstallError(),
+-              Effect.flatMap(withoutCatalogHostPaths),
+-              Effect.flatMap(withWordTiming),
+-            );
++          return yield* localSynthesisUnavailable;
+         }),
+       )
+       .handle(
+@@ -293,7 +236,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
+           yield* guard(args.endpoint.identifier, AuthSettingsWriteScope);
+           // The request names a path on this machine and the result reveals what is there.
+           yield* requireEnvironmentScope(AuthFilesystemReadScope);
+-          return yield* local.link(args.payload.path).pipe(mapInstallError(true));
++          return yield* localSynthesisUnavailable;
+         }),
+       )
+       .handle(
+diff --git a/apps/server/src/speech/synthesis.test.ts b/apps/server/src/speech/synthesis.test.ts
+index c776f022c2..142edbde43 100644
+--- a/apps/server/src/speech/synthesis.test.ts
++++ b/apps/server/src/speech/synthesis.test.ts
+@@ -12,126 +12,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
+ import * as SecretResolverLayer from "../secrets/SecretResolver.ts";
+ import * as ServerSettings from "../serverSettings.ts";
+ import * as CloudSpeech from "./CloudSpeech.ts";
+-import { localSynthesisLanguage, localSynthesisRuntime } from "./LocalSpeechSynthesis.ts";
+-import {
+-  encodeMp3,
+-  pcm16Mono,
+-  peakLimiter,
+-  speechSentenceSpans,
+-  splitAtPunctuation,
+-  supertonicText,
+-  wavAudio,
+-} from "./synthesisAudio.ts";
+-
+-it("reads the samples of a 16-bit PCM WAV past any chunk before its data", () => {
+-  const samples = Int16Array.of(0, 16384, -32768, 32767);
+-  const bytes = new Uint8Array(44 + 10 + samples.byteLength);
+-  const view = new DataView(bytes.buffer);
+-  const tag = (at: number, id: string) => bytes.set(new TextEncoder().encode(id), at);
+-  tag(0, "RIFF");
+-  tag(8, "WAVE");
+-  tag(12, "fmt ");
+-  view.setUint32(16, 16, true);
+-  view.setUint16(20, 1, true);
+-  view.setUint16(22, 1, true);
+-  view.setUint32(24, 24_000, true);
+-  view.setUint16(34, 16, true);
+-  tag(36, "LIST");
+-  view.setUint32(40, 2, true);
+-  tag(46, "data");
+-  view.setUint32(50, samples.byteLength, true);
+-  bytes.set(new Uint8Array(samples.buffer), 54);
+-  expect(wavAudio(bytes)).toEqual({
+-    samples: Float32Array.of(0, 0.5, -1, 32767 / 32768),
+-    sampleRate: 24_000,
+-    channels: 1,
+-  });
+-});
+-
+-it("turns down peaks a model overshoots without touching quieter speech", () => {
+-  const rate = 24_000;
+-  const tone = (amplitude: number, seconds: number) =>
+-    Float32Array.from(
+-      { length: rate * seconds },
+-      (_, index) => amplitude * Math.sin((2 * Math.PI * 220 * index) / rate),
+-    );
+-  const { limit, flush } = peakLimiter(rate, 1);
+-  // A streaming model's parts can split a word; a peak right after a split is still caught.
+-  const loud = tone(1.2, 0.5);
+-  const quiet = tone(0.5, 0.1);
+-  const out = [
+-    ...limit(loud.subarray(0, 4_000)),
+-    ...limit(loud.subarray(4_000)),
+-    ...limit(new Float32Array(rate)),
+-    ...limit(quiet),
+-    ...flush(),
+-  ];
+-  expect(out).toHaveLength(rate / 200 + loud.length + rate + quiet.length);
+-  expect(Math.max(...out.slice(0, rate / 200 + loud.length).map(Math.abs))).toBeLessThanOrEqual(
+-    0.89,
+-  );
+-  // Once the release recovers, quiet speech passes through at its own level.
+-  const drift = out.slice(-quiet.length).map((sample, index) => Math.abs(sample - quiet[index]!));
+-  expect(Math.max(...drift)).toBeLessThan(0.001);
+-});
+-
+-it("limits the same however a model splits its parts, even shorter than the lookahead", () => {
+-  const rate = 24_000;
+-  const audio = Float32Array.from(
+-    { length: 2_000 },
+-    (_, index) => (index % 300 < 40 ? 1.5 : 0.4) * Math.sin(index / 3),
+-  );
+-  const whole = peakLimiter(rate, 1);
+-  const expected = [...whole.limit(audio), ...whole.flush()];
+-  const split = peakLimiter(rate, 1);
+-  const out: number[] = [];
+-  for (let at = 0; at < audio.length; at += 37)
+-    out.push(...split.limit(audio.subarray(at, at + 37)));
+-  out.push(...split.flush());
+-  expect(out).toEqual(expected);
+-});
+-
+-it("encodes model samples as clipped mono 16-bit PCM", () => {
+-  const pcm = pcm16Mono(Float32Array.of(0, 1, -1, 2, -2, Number.NaN, 0.5), 1);
+-  expect([...pcm]).toEqual([0, 32767, -32768, 32767, -32768, 0, 16383]);
+-  expect([...pcm16Mono(Float32Array.of(1, -1, 0.5, 0.5), 2)]).toEqual([0, 16383]);
+-});
+-
+-it("speaks one sentence at a time and halves a refused one at its latest break before the middle", () => {
+-  const text = "Fixed it.\n\nIt took 2.06 min. Version v1.2.3 ships.\n设定已确认。好的";
+-  expect(
+-    speechSentenceSpans(text).map((span) => [span.text, text.slice(span.start, span.end)]),
+-  ).toEqual(
+-    ["Fixed it.", "It took 2.06 min.", "Version v1.2.3 ships.", "设定已确认。", "好的"].map(
+-      (sentence) => [sentence, sentence],
+-    ),
+-  );
+-  // Kokoro's reference waterfall: sentence ends, then clauses, then commas, then any space.
+-  expect(splitAtPunctuation("It took 2 min. Memory fell 66%. Version 1.2.3 ships today.")).toEqual([
+-    "It took 2 min. ",
+-    "Memory fell 66%. Version 1.2.3 ships today.",
+-  ]);
+-  expect(splitAtPunctuation("First, second, third, fourth and fifth")).toEqual([
+-    "First, second, ",
+-    "third, fourth and fifth",
+-  ]);
+-  expect(splitAtPunctuation("由于客户端只知道长度，高亮会偏移。现在服务器会报告时间。")).toEqual([
+-    "由于客户端只知道长度，高亮会偏移。",
+-    "现在服务器会报告时间。",
+-  ]);
+-  expect(splitAtPunctuation("クライアントは長さしか知らなかった")).toEqual([
+-    "クライアントは長",
+-    "さしか知らなかった",
+-  ]);
+-  expect(splitAtPunctuation("😀😀")).toEqual(["😀", "😀"]);
+-  expect(splitAtPunctuation("a")).toBeUndefined();
+-});
+-
+-it("cleans text the way Supertonic's reference implementation does before it reads it", () => {
+-  expect(supertonicText("Done 🎉 — all 12 pass 👍.\n✅ passing, “quoted” at @claude")).toBe(
+-    'Done - all 12 pass.\npassing, "quoted" at at claude',
+-  );
+-});
++import { streamingMp3Encoder } from "./synthesisAudio.ts";
+ 
+ // An MPEG audio frame header's version bits and sample-rate index give the encoded rate.
+ function mp3SampleRate(bytes: Uint8Array) {
+@@ -143,72 +24,11 @@ function mp3SampleRate(bytes: Uint8Array) {
+ // lamejs's resampler turns speech into near-silence, so the encoded rate must match the input.
+ it.effect.each([8000, 32000, 48000])("encodes %i Hz speech without resampling it", (rate) =>
+   Effect.gen(function* () {
+-    const pcm = new Uint8Array(rate * 2);
+-    const [first] = yield* Stream.runCollect(Stream.take(encodeMp3(pcm, rate), 1));
+-    expect(mp3SampleRate(first!)).toBe(rate);
++    const encoder = yield* Effect.promise(() => streamingMp3Encoder(rate, 1));
++    expect(mp3SampleRate(encoder.push(new Uint8Array(rate * 2)).mp3)).toBe(rate);
+   }),
+ );
+ 
+-it.each([
+-  ["en-US", ["en", "pt", "ko"], "en"],
+-  ["PT", ["en", "pt", "ko"], "pt"],
+-  ["auto", ["en", "pt", "ko"], undefined],
+-  ["xx", ["en", "pt", "ko"], undefined],
+-  ["pt", ["en", "pt-BR"], "pt-BR"],
+-])("maps the %s reading language onto a local model language", (setting, supported, expected) => {
+-  expect(localSynthesisLanguage(setting, supported)).toBe(expected);
+-});
+-
+-it.each([
+-  {
+-    platform: "darwin",
+-    architecture: "arm64",
+-    libc: undefined,
+-    glibc: undefined,
+-    backend: "metal",
+-  },
+-  { platform: "darwin", architecture: "x64", libc: undefined, glibc: undefined, backend: "cpu" },
+-  { platform: "win32", architecture: "x64", libc: undefined, glibc: undefined, backend: "vulkan" },
+-  { platform: "linux", architecture: "x64", libc: "gnu", glibc: "2.28", backend: "vulkan" },
+-  { platform: "linux", architecture: "arm64", libc: "gnu", glibc: "2.39", backend: "vulkan" },
+-  {
+-    platform: "linux",
+-    architecture: "x64",
+-    libc: "gnu",
+-    glibc: "2.17",
+-    error: "glibc 2.28 or newer",
+-  },
+-  {
+-    platform: "linux",
+-    architecture: "x64",
+-    libc: "musl",
+-    glibc: undefined,
+-    error: "not available",
+-  },
+-  {
+-    platform: "freebsd",
+-    architecture: "x64",
+-    libc: undefined,
+-    glibc: undefined,
+-    error: "not available",
+-  },
+-  {
+-    platform: "win32",
+-    architecture: "arm64",
+-    libc: undefined,
+-    glibc: undefined,
+-    backend: "vulkan",
+-  },
+-] as const)(
+-  "installs the speech build that loads on $platform-$architecture with glibc $glibc",
+-  ({ backend, error, ...host }) => {
+-    const result = localSynthesisRuntime(host);
+-    expect(result.runtime?.backend).toBe(backend);
+-    if (error) expect(result.error).toContain(error);
+-    else expect(result.error).toBeUndefined();
+-  },
+-);
+-
+ it.effect("lists ElevenLabs voices by name and sends its key only in its own header", () =>
+   Effect.gen(function* () {
+     const upstream = vi.fn<typeof fetch>(async (url) =>
+diff --git a/apps/server/src/speech/synthesisAudio.ts b/apps/server/src/speech/synthesisAudio.ts
+index d3256e58a1..7cf07a2d53 100644
+--- a/apps/server/src/speech/synthesisAudio.ts
++++ b/apps/server/src/speech/synthesisAudio.ts
+@@ -3,8 +3,6 @@ import * as NodeFSP from "node:fs/promises";
+ import * as NodeModule from "node:module";
+ import * as NodePath from "node:path";
+ import * as NodeURL from "node:url";
+-import * as Effect from "effect/Effect";
+-import * as Stream from "effect/Stream";
+ 
+ // lamejs stays external, and single-executables cannot import disk packages. Its `require`
+ // entry is an IIFE that exports nothing, so import its ES module by path instead.
+@@ -22,84 +20,17 @@ export const MAX_SYNTHESIS_BYTES = 32 * 1024 * 1024;
+ 
+ /**
+  * The lowest bitrate at which LAME keeps the input rate: lamejs's resampler turns speech into
+- * near-silence. Self-contained so the synthesis worker can inline it with `toString()`.
++ * near-silence.
+  */
+-export function mp3Kbps(sampleRate: number) {
++function mp3Kbps(sampleRate: number) {
+   return sampleRate > 32000 ? 64 : 48;
+ }
+-/**
+- * The sentences of `text`'s lines, and where each sits in `text`. Each is spoken and timed on its
+- * own, so its first audio comes sooner and its words are timed once it is said, not its paragraph.
+- */
+-export function speechSentenceSpans(text: string) {
+-  const sentences = new Intl.Segmenter(undefined, { granularity: "sentence" });
+-  return [...text.matchAll(/[^\n]+/g)].flatMap((line) =>
+-    [...sentences.segment(line[0])].flatMap(({ segment, index }) => {
+-      const sentence = segment.trim();
+-      const start = line.index + index + segment.length - segment.trimStart().length;
+-      return sentence ? [{ text: sentence, start, end: start + sentence.length }] : [];
+-    }),
+-  );
+-}
+-
+-/**
+- * Halves `text` that a model refused as too long, as Kokoro's reference pipeline does: at a
+- * sentence end, else clause, comma, or space, before the middle. Text with no break, such as
+- * unpunctuated Chinese, is halved between characters. Self-contained so the worker can inline it.
+- */
+-export function splitAtPunctuation(text: string) {
+-  const middle = Math.floor(text.length / 2);
+-  for (const marks of [/[!.?…]\s|[。！？]/g, /[:;]\s|[：；]/g, /[,—]\s|[，、]/g, /\s/g]) {
+-    const breaks = [...text.matchAll(marks)].map((match) => match.index + match[0].length);
+-    const at = breaks.filter((index) => index <= middle).at(-1) ?? breaks[0];
+-    if (at !== undefined && at > 0 && at < text.length) return [text.slice(0, at), text.slice(at)];
+-  }
+-  const characters = Array.from(text);
+-  if (characters.length < 2) return undefined;
+-  const half = Math.floor(characters.length / 2);
+-  return [characters.slice(0, half).join(""), characters.slice(half).join("")];
+-}
+-
+-// Supertonic's reference text preprocessing (supertone-inc/supertonic `py/helper.py`): its
+-// indexer has no entry for emoji and some symbols, and rejects the whole text over one.
+-const SUPERTONIC_EMOJI =
+-  /[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E6}-\u{1F1FF}]|\u{FE0F}|\u{200D}/gu;
+-const SUPERTONIC_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
+-  [/[–‑—]/g, "-"],
+-  [/_/g, " "],
+-  [/[“”]/g, '"'],
+-  [/[‘’´`]/g, "'"],
+-  [/[[\]|/#→←]/g, " "],
+-  [/[♥☆♡©\\]/g, ""],
+-  [/@/g, " at "],
+-  [/\be\.g\.,/g, "for example,"],
+-  [/\bi\.e\.,/g, "that is,"],
+-];
+-
+-/** Text Supertonic can speak, cleaned the way its reference implementation cleans it. */
+-export function supertonicText(text: string) {
+-  let cleaned = text.normalize("NFKD").replace(SUPERTONIC_EMOJI, "");
+-  for (const [pattern, replacement] of SUPERTONIC_REPLACEMENTS)
+-    cleaned = cleaned.replace(pattern, replacement);
+-  return cleaned
+-    .split("\n")
+-    .map((line) =>
+-      line
+-        .replace(/\s+([,.!?;:'])/g, "$1")
+-        .replace(/[ \t]+/g, " ")
+-        .trim(),
+-    )
+-    .join("\n");
+-}
+ const MP3_SAMPLE_RATES = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000];
+ // About half a second at 44.1 kHz, which encodes in about 15 ms.
+-export const ENCODE_SLICE_SAMPLES = 1152 * 20;
++const ENCODE_SLICE_SAMPLES = 1152 * 20;
+ 
+-/**
+- * Downmixes to mono 16-bit PCM, clipping out-of-range and non-finite samples.
+- * Self-contained so the synthesis worker can inline it with `toString()`.
+- */
+-export function pcm16Mono(samples: Float32Array, channels: number) {
++/** Downmixes to mono 16-bit PCM, clipping out-of-range and non-finite samples. */
++function pcm16Mono(samples: Float32Array, channels: number) {
+   const pcm = new Int16Array(Math.floor(samples.length / channels));
+   for (let frame = 0; frame < pcm.length; frame++) {
+     let sum = 0;
+@@ -111,106 +42,7 @@ export function pcm16Mono(samples: Float32Array, channels: number) {
+   return pcm;
+ }
+ 
+-/** Whether `encodeMp3` takes this little-endian 16-bit PCM. */
+-function isEncodablePcm(pcm: Uint8Array, rate: number, channels: number) {
+-  return (
+-    MP3_SAMPLE_RATES.includes(rate) &&
+-    (channels === 1 || channels === 2) &&
+-    pcm.length > 0 &&
+-    pcm.length % (channels * 2) === 0 &&
+-    pcm.length <= MAX_SYNTHESIS_BYTES
+-  );
+-}
+-
+ /** Whether MP3 can carry PCM at this rate and channel count unchanged. */
+-/**
+- * The samples of a 16-bit PCM WAV, such as a voice clip. The synthesis worker inlines it, so it
+- * references nothing outside itself.
+- */
+-export function wavAudio(bytes: Uint8Array) {
+-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+-  let channels = 0;
+-  let sampleRate = 0;
+-  let bits = 0;
+-  for (let at = 12; at + 8 <= bytes.length;) {
+-    const id = String.fromCharCode(...bytes.subarray(at, at + 4));
+-    const size = view.getUint32(at + 4, true);
+-    if (id === "fmt ") {
+-      channels = view.getUint16(at + 10, true);
+-      sampleRate = view.getUint32(at + 12, true);
+-      bits = view.getUint16(at + 22, true);
+-    } else if (id === "data") {
+-      if (bits !== 16 || !channels) throw new Error("Voice clips must be 16-bit PCM WAV.");
+-      const samples = new Float32Array(Math.floor(Math.min(size, bytes.length - at - 8) / 2));
+-      for (let index = 0; index < samples.length; index++)
+-        samples[index] = view.getInt16(at + 8 + index * 2, true) / 0x8000;
+-      return { samples, sampleRate, channels };
+-    }
+-    at += 8 + size + (size & 1);
+-  }
+-  throw new Error("The voice clip has no audio.");
+-}
+-
+-/**
+- * Turns down peaks above `ceiling` smoothly instead of clipping them, which sounds like a pop.
+- * Several local models overshoot full scale, most of all at the start of a call. It holds back
+- * the last few milliseconds of each part to see the peaks ahead, so call `flush` after the last
+- * part of a reply. The synthesis worker inlines it, so it references nothing outside itself.
+- */
+-export function peakLimiter(sampleRate: number, channels: number, ceiling = 0.89) {
+-  const span = Math.max(1, Math.round(sampleRate * 0.005));
+-  const release = 1 - Math.exp(-1 / (sampleRate * 0.15));
+-  // Starts with a span of silence, so even a peak at the very start ramps down in time.
+-  let held = new Float32Array(span * channels);
+-  // The targets of the last frames out, so a ramp continues across parts.
+-  const recent = new Float32Array(span).fill(1);
+-  let gain = 1;
+-  const run = (input: Float32Array, final: boolean) => {
+-    const samples = new Float32Array(held.length + input.length);
+-    samples.set(held);
+-    samples.set(input, held.length);
+-    const frames = Math.floor(samples.length / channels);
+-    const ready = final ? frames : Math.max(0, frames - span);
+-    const needed = new Float32Array(frames);
+-    for (let frame = 0; frame < frames; frame++) {
+-      let peak = 0;
+-      for (let channel = 0; channel < channels; channel++)
+-        peak = Math.max(peak, Math.abs(samples[frame * channels + channel]! || 0));
+-      needed[frame] = peak > ceiling ? ceiling / peak : 1;
+-    }
+-    // Each frame's target is the lowest gain due within the next span; averaging the targets
+-    // over the last span ramps the gain down to each peak's by the time the peak plays.
+-    const ahead = new Float32Array(frames);
+-    const deque = new Int32Array(frames);
+-    let head = 0;
+-    let tail = 0;
+-    for (let frame = frames - 1; frame >= 0; frame--) {
+-      while (tail > head && needed[deque[tail - 1]!]! >= needed[frame]!) tail--;
+-      deque[tail++] = frame;
+-      if (deque[head]! >= frame + span) head++;
+-      ahead[frame] = needed[deque[head]!]!;
+-    }
+-    let sum = 0;
+-    for (const target of recent) sum += target;
+-    const out = new Float32Array(ready * channels);
+-    for (let frame = 0; frame < ready; frame++) {
+-      sum += ahead[frame]! - (frame < span ? recent[frame]! : ahead[frame - span]!);
+-      const ramp = sum / span;
+-      gain = ramp < gain ? ramp : gain + (ramp - gain) * release;
+-      for (let channel = 0; channel < channels; channel++)
+-        out[frame * channels + channel] = samples[frame * channels + channel]! * gain;
+-    }
+-    if (ready >= span) recent.set(ahead.subarray(ready - span, ready));
+-    else recent.copyWithin(0, ready).set(ahead.subarray(0, ready), span - ready);
+-    held = samples.slice(ready * channels);
+-    return out;
+-  };
+-  return {
+-    limit: (samples: Float32Array) => run(samples, false),
+-    flush: () => run(new Float32Array(0), true),
+-  };
+-}
+-
+ export function isEncodableFormat(rate: number, channels: number) {
+   return MP3_SAMPLE_RATES.includes(rate) && (channels === 1 || channels === 2);
+ }
+@@ -256,37 +88,6 @@ function monoPcm16(pcm: Uint8Array, channels: number) {
+   return pcm16Mono(samples, channels);
+ }
+ 
+-/** Encodes little-endian 16-bit PCM to MP3 in slices, so a long clip never holds the event loop. */
+-export function encodeMp3(
+-  pcm: Uint8Array,
+-  rate: number,
+-  channels = 1,
+-): Stream.Stream<Uint8Array, Error> {
+-  if (!isEncodablePcm(pcm, rate, channels)) return Stream.fail(new Error("Invalid speech audio."));
+-  const mono = monoPcm16(pcm, channels);
+-  const slices = Math.ceil(mono.length / ENCODE_SLICE_SAMPLES);
+-  // A missing encoder package is a packaging defect, not a recoverable failure.
+-  return Effect.promise(loadLamejs).pipe(
+-    Effect.map(({ Mp3Encoder }) => {
+-      const encoder = new Mp3Encoder(1, rate, mp3Kbps(rate));
+-      return Stream.range(0, slices - 1).pipe(
+-        Stream.mapEffect((slice) =>
+-          Effect.sync(() => {
+-            const start = slice * ENCODE_SLICE_SAMPLES;
+-            const parts = [
+-              encoder.encodeBuffer(mono.subarray(start, start + ENCODE_SLICE_SAMPLES)),
+-            ];
+-            if (slice === slices - 1) parts.push(encoder.flush());
+-            return concat(parts);
+-          }).pipe(Effect.tap(() => Effect.yieldNow)),
+-        ),
+-      );
+-    }),
+-    Stream.unwrap,
+-    Stream.filter((bytes) => bytes.length > 0),
+-  );
+-}
+-
+ // lamejs returns Int8Array despite its types; copying into Uint8Array keeps byte values unsigned.
+ function concat(parts: readonly Uint8Array[]) {
+   const bytes = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
+diff --git a/apps/server/src/speech/synthesisStreams.test.ts b/apps/server/src/speech/synthesisStreams.test.ts
+index f8fc0c8a75..aebd7cb752 100644
+--- a/apps/server/src/speech/synthesisStreams.test.ts
++++ b/apps/server/src/speech/synthesisStreams.test.ts
+@@ -1,6 +1,6 @@
+ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+ import { it } from "@effect/vitest";
+-import { expect, vi } from "vite-plus/test";
++import { expect } from "vite-plus/test";
+ import {
+   EMPTY_SPEECH_SYNTHESIS_CATALOG,
+   SpeechSynthesisError,
+@@ -16,8 +16,6 @@ import * as Queue from "effect/Queue";
+ import * as Stream from "effect/Stream";
+ import * as TestClock from "effect/testing/TestClock";
+ import * as CloudSpeech from "./CloudSpeech.ts";
+-import * as LocalSpeechSynthesis from "./LocalSpeechSynthesis.ts";
+-import * as SpeechAligner from "./SpeechAligner.ts";
+ import * as SpeechSynthesisStreams from "./synthesisStreams.ts";
+ 
+ const request: SpeechSynthesisRequest = {
+@@ -28,25 +26,8 @@ const request: SpeechSynthesisRequest = {
+   language: "en",
+ };
+ 
+-const withSource = (
+-  source: Stream.Stream<CloudSpeech.SpeechSynthesisPart, SpeechSynthesisError>,
+-  aligner?: SpeechAligner.SpeechAligner["Service"],
+-) => {
+-  const localLayer = Layer.succeed(
+-    LocalSpeechSynthesis.LocalSpeechSynthesis,
+-    LocalSpeechSynthesis.LocalSpeechSynthesis.of({
+-      catalog: Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG),
+-      download: () => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG),
+-      cancel: () => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG),
+-      prepare: () => Effect.void,
+-      link: () => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG),
+-      remove: () => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG),
+-      stream: () => Stream.empty,
+-      wordTiming: Effect.undefined,
+-      align: () => Effect.succeed([]),
+-    }),
+-  );
+-  return SpeechSynthesisStreams.layer.pipe(
++const withSource = (source: Stream.Stream<CloudSpeech.SpeechSynthesisPart, SpeechSynthesisError>) =>
++  SpeechSynthesisStreams.layer.pipe(
+     Layer.provide(
+       Layer.succeed(
+         CloudSpeech.CloudSpeech,
+@@ -66,15 +47,8 @@ const withSource = (
+         }),
+       ),
+     ),
+-    Layer.provide(
+-      aligner
+-        ? Layer.succeed(SpeechAligner.SpeechAligner, SpeechAligner.SpeechAligner.of(aligner))
+-        : SpeechAligner.layer,
+-    ),
+-    Layer.provide(localLayer),
+     Layer.provide(NodeCrypto.layerSecureRandom),
+   );
+-};
+ 
+ const audio = (stream: Stream.Stream<Uint8Array> | undefined) =>
+   Stream.runCollect(stream ?? Stream.die("expired")).pipe(
+@@ -153,7 +127,15 @@ it.effect("answers word timings as they arrive and the audio length once synthes
+   }),
+ );
+ 
+-it.effect("times PCM-only audio with the aligner and ends timings once it has finished", () =>
++it.effect("never synthesizes on this environment, which downloads no speech runtime", () =>
++  Effect.gen(function* () {
++    const streams = yield* SpeechSynthesisStreams.SpeechSynthesisStreams;
++    const error = yield* Effect.flip(streams.start("local", request));
++    expect(error).toMatchObject({ provider: "local", reason: "unavailable" });
++  }).pipe(Effect.provide(withSource(Stream.empty))),
++);
++
++it.effect("ends the timings of PCM-only audio with synthesis, leaving its words untimed", () =>
+   Effect.gen(function* () {
+     const source = yield* Queue.unbounded<
+       CloudSpeech.SpeechSynthesisPart,
+@@ -162,19 +144,6 @@ it.effect("times PCM-only audio with the aligner and ends timings once it has fi
+     const frame = Uint8Array.from({ length: 208 }, (_, index) =>
+       index === 0 ? 0xff : index === 1 ? 0xfb : index === 2 ? 0x50 : 0,
+     );
+-    const word = (start: number) => ({ start, end: start + 4, startSeconds: start, endSeconds: 1 });
+-    const finishing = yield* Deferred.make<void>();
+-    const pushed: SpeechAligner.AlignmentAudio[] = [];
+-    const session = vi.fn(() =>
+-      Effect.succeed({
+-        push: (part: SpeechAligner.AlignmentAudio) =>
+-          Effect.sync(() => {
+-            pushed.push(part);
+-            return [word(0)];
+-          }),
+-        finish: Deferred.await(finishing).pipe(Effect.as([word(5)])),
+-      }),
+-    );
+     yield* Effect.gen(function* () {
+       const streams = yield* SpeechSynthesisStreams.SpeechSynthesisStreams;
+       const part = {
+@@ -185,21 +154,14 @@ it.effect("times PCM-only audio with the aligner and ends timings once it has fi
+       };
+       yield* Queue.offerAll(source, [part, frame]);
+       const token = yield* streams.start("xai", request);
+-      expect(yield* streams.timings(token, 0)).toEqual({ words: [word(0)], done: false });
+-      expect(session).toHaveBeenCalledWith(request.text, "en");
+-      expect(pushed).toEqual([part]);
+       yield* Queue.end(source);
+-      // Synthesis has ended, but the last words are still being timed.
+-      const waiting = yield* Effect.forkChild(streams.timings(token, 1));
+-      yield* Deferred.succeed(finishing, undefined);
+-      expect(yield* Fiber.join(waiting)).toEqual({ words: [word(5)], done: false });
+-      expect(yield* streams.timings(token, 2)).toEqual({
++      expect(yield* audio(yield* streams.read(token))).toEqual([...frame]);
++      expect(yield* streams.timings(token, 0)).toEqual({
+         words: [],
+         done: true,
+         durationSeconds: 1152 / 44100,
+       });
+-      expect(yield* audio(yield* streams.read(token))).toEqual([...frame]);
+-    }).pipe(Effect.provide(withSource(Stream.fromQueue(source), { session })));
++    }).pipe(Effect.provide(withSource(Stream.fromQueue(source))));
+   }),
+ );
+ 
+@@ -249,7 +211,7 @@ it.effect("starts audio picked up mid-sentence at its word, keeping the lead-in
+   }),
+ );
+ 
+-it.effect("reports the loudness of PCM audio on the MP3's clock, shifted with a lead-in", () =>
++it.effect("reports the loudness of PCM audio on the MP3's clock", () =>
+   Effect.gen(function* () {
+     const rate = 15_000;
+     // A tenth of a second of silence, then a tenth at full scale, starting one second in.
+@@ -267,14 +229,6 @@ it.effect("reports the loudness of PCM audio on the MP3's clock, shifted with a
+           CloudSpeech.SpeechSynthesisPart,
+           SpeechSynthesisError | Cause.Done
+         >();
+-        // "this" is timed at the start of the second frame, so a lead-in is cut there.
+-        const session = () =>
+-          Effect.succeed({
+-            push: () => Effect.succeed([]),
+-            finish: Effect.succeed([
+-              { start: 5, end: 9, startSeconds: 1152 / 44100, endSeconds: 1 },
+-            ]),
+-          });
+         return yield* Effect.gen(function* () {
+           const streams = yield* SpeechSynthesisStreams.SpeechSynthesisStreams;
+           yield* Queue.offerAll(source, [part, frame, frame]);
+@@ -289,17 +243,13 @@ it.effect("reports the loudness of PCM audio on the MP3's clock, shifted with a
+           const all = (yield* streams.timings(token, 0, 0)).levels!;
+           expect((yield* streams.timings(token, 0, 1)).levels).toEqual(all.slice(1));
+           return all;
+-        }).pipe(Effect.provide(withSource(Stream.fromQueue(source), { session })));
++        }).pipe(Effect.provide(withSource(Stream.fromQueue(source))));
+       });
+     const levels = yield* reading();
+     expect(levels.map((level) => level.level)).toEqual([0, 0, 1, 1]);
+     expect(levels[0]!.seconds).toBeCloseTo(1 + delay + 0.025, 3);
+-    // From "this", the audio starts at its frame and the levels before it are dropped.
+-    const cut = 1152 / 44100;
+-    const shifted = yield* reading(5);
+-    expect(shifted.map((level) => level.seconds)).toEqual(
+-      levels.map((level) => Math.round((level.seconds - cut) * 1000) / 1000),
+-    );
++    // PCM audio carries no word times, so a lead-in plays whole and its levels keep their times.
++    expect(yield* reading(5)).toEqual(levels);
+   }),
+ );
+ 
+@@ -323,9 +273,7 @@ it.effect("plays the lead-in at once when no model can time the word picked", ()
+       yield* Queue.offer(source, frame);
+       yield* Queue.end(source);
+       expect(yield* audio(yield* streams.read(token))).toEqual([...frame, ...frame]);
+-    }).pipe(
+-      Effect.provide(withSource(Stream.fromQueue(source), { session: () => Effect.undefined })),
+-    );
++    }).pipe(Effect.provide(withSource(Stream.fromQueue(source))));
+   }),
+ );
+ 
+diff --git a/apps/server/src/speech/synthesisStreams.ts b/apps/server/src/speech/synthesisStreams.ts
+index afa8b3cf7e..4a3a999820 100644
+--- a/apps/server/src/speech/synthesisStreams.ts
++++ b/apps/server/src/speech/synthesisStreams.ts
+@@ -8,7 +8,6 @@ import {
+   type SpeechSynthesisTimings,
+   type SpeechSynthesisWord,
+ } from "@t3tools/contracts";
+-import type * as Cause from "effect/Cause";
+ import * as Context from "effect/Context";
+ import * as SecureRandom from "effect/crypto/SecureRandom";
+ import * as Deferred from "effect/Deferred";
+@@ -18,14 +17,11 @@ import * as Exit from "effect/Exit";
+ import * as Fiber from "effect/Fiber";
+ import * as Layer from "effect/Layer";
+ import * as Option from "effect/Option";
+-import * as Queue from "effect/Queue";
+ import * as Stream from "effect/Stream";
+ import * as SubscriptionRef from "effect/SubscriptionRef";
+ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+ 
+ import * as CloudSpeech from "./CloudSpeech.ts";
+-import * as LocalSpeechSynthesis from "./LocalSpeechSynthesis.ts";
+-import * as SpeechAligner from "./SpeechAligner.ts";
+ import {
+   MP3_ENCODER_DELAY_SAMPLES,
+   mp3Duration,
+@@ -54,6 +50,8 @@ function joined(chunks: ReadonlyArray<Uint8Array>) {
+   return bytes;
+ }
+ 
++type PcmAudio = Extract<CloudSpeech.SpeechSynthesisPart, { readonly pcm: Int16Array }>;
++
+ type Job = {
+   readonly chunks: Uint8Array[];
+   readonly words: SpeechSynthesisWord[];
+@@ -64,11 +62,10 @@ type Job = {
+     readonly words: number;
+     readonly levels: number;
+     readonly done: boolean;
+-    /** Every word is timed; can trail `done` while the last audio is aligned. */
++    /** Every word is timed. */
+     readonly timed: boolean;
+   }>;
+   fiber?: Fiber.Fiber<void>;
+-  alignment?: Fiber.Fiber<void>;
+   failed: boolean;
+   readers: number;
+   everRead: boolean;
+@@ -105,8 +102,6 @@ export class SpeechSynthesisStreams extends Context.Service<
+ 
+ const make = Effect.gen(function* () {
+   const cloud = yield* CloudSpeech.CloudSpeech;
+-  const local = yield* LocalSpeechSynthesis.LocalSpeechSynthesis;
+-  const aligner = yield* SpeechAligner.SpeechAligner;
+   const random = yield* SecureRandom.SecureRandom;
+   const scope = yield* Effect.scope;
+   const jobs = new Map<string, Job>();
+@@ -119,7 +114,6 @@ const make = Effect.gen(function* () {
+     if (job.idle !== generation || job.readers > 0) return;
+     jobs.delete(token);
+     if (job.fiber) yield* Fiber.interrupt(job.fiber);
+-    if (job.alignment) yield* Fiber.interrupt(job.alignment);
+   });
+ 
+   const start = Effect.fn("SpeechSynthesisStreams.start")(function* (
+@@ -129,7 +123,10 @@ const make = Effect.gen(function* () {
+     const source: Stream.Stream<
+       CloudSpeech.SpeechSynthesisPart,
+       SpeechSynthesisError | ServerSettingsError
+-    > = provider === "local" ? local.stream(request) : cloud.stream(provider, request);
++    > =
++      provider === "local"
++        ? Stream.fail(new SpeechSynthesisError({ provider, reason: "unavailable" }))
++        : cloud.stream(provider, request);
+     const first = yield* Deferred.make<void, SpeechSynthesisError | ServerSettingsError>();
+     const job: Job = {
+       chunks: [],
+@@ -241,7 +238,7 @@ const make = Effect.gen(function* () {
+       return release(false);
+     };
+     // Loudness is measured on the PCM, which is what the MP3 holds after its encoder delay.
+-    const addLevels = (audio: SpeechAligner.AlignmentAudio) => {
++    const addLevels = (audio: PcmAudio) => {
+       const levels = speechLevels(
+         audio.pcm,
+         audio.rate,
+@@ -259,49 +256,22 @@ const make = Effect.gen(function* () {
+       lead.held.push(chunk);
+       return release(false);
+     };
+-    // Audio that comes without word timings is timed from its PCM, off the audio's own path.
+-    const pcm = yield* Queue.unbounded<SpeechAligner.AlignmentAudio, Cause.Done>();
+-    job.alignment = yield* Effect.gen(function* () {
+-      // Opened on the first PCM, so providers with their own timings never load a model.
+-      const opened: { session?: SpeechAligner.AlignmentSession | undefined } = {};
+-      yield* Stream.fromQueue(pcm).pipe(
+-        Stream.runForEach((part) =>
+-          Effect.gen(function* () {
+-            if (!("session" in opened)) {
+-              opened.session = yield* aligner.session(request.text, request.language);
+-              // Without a timing model the word is never timed; play from the lead-in instead.
+-              if (!opened.session) yield* release(true);
+-            }
+-            if (opened.session) yield* addWords(yield* opened.session.push(part));
+-          }),
+-        ),
+-      );
+-      if (opened.session && !job.failed) yield* addWords(yield* opened.session.finish);
+-      yield* release(true);
+-    }).pipe(
+-      Effect.ensuring(
+-        SubscriptionRef.update(job.progress, (progress) => ({ ...progress, timed: true })),
+-      ),
+-      Effect.forkIn(scope),
+-    );
+     job.fiber = yield* source.pipe(
+       Stream.runForEach((part) => {
+-        if ("pcm" in part) return addLevels(part).pipe(Effect.andThen(Queue.offer(pcm, part)));
++        // Its words are untimed, so a lead-in plays from its start.
++        if ("pcm" in part) return addLevels(part).pipe(Effect.andThen(release(true)));
+         if (!(part instanceof Uint8Array)) return addWords(part.words);
+         return addChunk(part);
+       }),
+       Effect.onExit((exit) => {
+         job.failed = Exit.isFailure(exit);
+-        Queue.endUnsafe(pcm);
+-        const alignment = job.alignment;
+-        // Held audio is released by the alignment once it has timed the last of it.
+-        return (lead && alignment ? Fiber.await(alignment) : Effect.void).pipe(
+-          Effect.andThen(release(true)),
++        return release(true).pipe(
+           Effect.andThen(
+             SubscriptionRef.update(job.progress, (progress) => ({
+               ...progress,
+               count: job.chunks.length,
+               done: true,
++              timed: true,
+             })).pipe(
+               Effect.andThen(
+                 Exit.isFailure(exit)
+diff --git a/packages/contracts/src/readAloud.ts b/packages/contracts/src/readAloud.ts
+index 94edba70de..e26607abd1 100644
+--- a/packages/contracts/src/readAloud.ts
++++ b/packages/contracts/src/readAloud.ts
+@@ -35,7 +35,9 @@ export const ReadAloudSettings = Schema.Struct({
+     Schema.decodeTo(
+       Schema.Literals(["off", "system", "local", "xai", "openrouter", "elevenlabs"]),
+       SchemaTransformation.transform({
+-        decode: (value) => (value === "chatgpt" || value === "openai" ? ("off" as const) : value),
++        // Local synthesis is not offered: it would download a speech runtime and voices.
++        decode: (value): "off" | "system" | "local" | "xai" | "openrouter" | "elevenlabs" =>
++          value === "chatgpt" || value === "openai" || value === "local" ? "off" : value,
+         encode: (value) => value,
+       }),
+     ),
+diff --git a/packages/contracts/src/settings.test.ts b/packages/contracts/src/settings.test.ts
+index d5b7f29962..7e22cc9054 100644
+--- a/packages/contracts/src/settings.test.ts
++++ b/packages/contracts/src/settings.test.ts
+@@ -382,7 +382,7 @@ describe("server model preferences", () => {
+   });
+ });
+ 
+-it.each(["chatgpt", "openai"])(
++it.each(["chatgpt", "openai", "local"])(
+   "disables retired %s read aloud without resetting other preferences",
+   (provider) => {
+     const settings = decodeClientSettings({

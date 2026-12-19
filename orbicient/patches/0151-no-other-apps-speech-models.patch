@@ -1,0 +1,112 @@
+diff --git a/apps/server/src/speech/SpeechModelStore.test.ts b/apps/server/src/speech/SpeechModelStore.test.ts
+index 11103b437b..9eb3cc32e1 100644
+--- a/apps/server/src/speech/SpeechModelStore.test.ts
++++ b/apps/server/src/speech/SpeechModelStore.test.ts
+@@ -13,6 +13,8 @@ import * as PlatformError from "effect/PlatformError";
+ import * as Stream from "effect/Stream";
+ import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
+ 
++import * as HostProcess from "@t3tools/shared/HostProcess";
++
+ import * as ServerConfig from "../config.ts";
+ import { getSpeechModel } from "./model.ts";
+ import * as SpeechModelStore from "./SpeechModelStore.ts";
+@@ -142,6 +144,37 @@ it.effect("resumes an interrupted transfer, replaces a corrupt same-size file, a
+   }).pipe(Effect.provide(dependencies)),
+ );
+ 
++it.effect("downloads rather than opening the Hugging Face cache or another app's models", () =>
++  Effect.gen(function* () {
++    const path = yield* Path.Path;
++    const fs = yield* FileSystem.FileSystem;
++    const config = yield* ServerConfig.ServerConfig;
++    const home = path.join(config.stateDir, "home");
++    const snapshot = path.join(
++      home,
++      ".cache",
++      "huggingface",
++      "hub",
++      "models--fixture--speech-model",
++      "snapshots",
++      "a".repeat(40),
++    );
++    const handy = path.join(home, "Library", "Application Support", "com.pais.handy", "models");
++    for (const folder of [snapshot, handy]) {
++      yield* fs.makeDirectory(folder, { recursive: true });
++      yield* fs.writeFile(path.join(folder, "model.gguf"), bytes);
++    }
++    const h = yield* harness.pipe(
++      Effect.provideService(HostProcess.HomeDirectory, home),
++      Effect.provideService(HostProcess.Platform, "darwin"),
++    );
++    h.bodies.current = () => Stream.succeed(bytes);
++    yield* h.store.download(h.model);
++    expect(h.requests).toHaveLength(1);
++    expect(yield* h.store.linkedFrom(h.model)).toBeUndefined();
++  }).pipe(Effect.provide(dependencies)),
++);
++
+ it.effect("fetches a file from its own URL and keeps a repository subfolder out of the store", () =>
+   Effect.gen(function* () {
+     const h = yield* harness;
+diff --git a/apps/server/src/speech/SpeechModelStore.ts b/apps/server/src/speech/SpeechModelStore.ts
+index fa39f28c98..818c5aa535 100644
+--- a/apps/server/src/speech/SpeechModelStore.ts
++++ b/apps/server/src/speech/SpeechModelStore.ts
+@@ -128,7 +128,7 @@ export class SpeechModelStore extends Context.Service<
+     readonly isReady: (model: ModelFile) => Effect.Effect<boolean>;
+     /** The installed file once its SHA-256 has been verified, hashing it on first use. */
+     readonly installedPath: (model: ModelFile) => Effect.Effect<string | undefined>;
+-    /** Links a copy the Hugging Face cache or Handy already holds; fetches only without one. */
++    /** Fetches the file unless a verified copy is already installed. */
+     readonly download: (
+       model: ModelFile,
+       progress?: SpeechModelDownloadProgress,
+@@ -162,7 +162,6 @@ const make = Effect.gen(function* () {
+   const fs = yield* FileSystem.FileSystem;
+   const path = yield* Path.Path;
+   const home = yield* HostProcess.HomeDirectory;
+-  const platform = yield* HostProcess.Platform;
+   const http = yield* HttpClient.HttpClient;
+   const random = yield* SecureRandom.SecureRandom;
+   const config = yield* ServerConfig.ServerConfig;
+@@ -174,28 +173,6 @@ const make = Effect.gen(function* () {
+     }
+   }
+   const modelPath = (model: ModelFile) => path.join(directory, path.basename(model.filename));
+-  const appDataDirectories =
+-    platform === "darwin"
+-      ? [path.join(home, "Library", "Application Support")]
+-      : platform === "win32"
+-        ? [path.join(home, "AppData", "Roaming")]
+-        : [path.join(home, ".local", "share"), path.join(home, ".config")];
+-  // Where the Hugging Face cache and Handy keep these same pinned files.
+-  const knownCopies = (model: ModelFile) => [
+-    path.join(
+-      home,
+-      ".cache",
+-      "huggingface",
+-      "hub",
+-      `models--${model.id.replace("/", "--")}`,
+-      "snapshots",
+-      model.revision,
+-      model.filename,
+-    ),
+-    ...appDataDirectories.map((appData) =>
+-      path.join(appData, "com.pais.handy", "models", path.basename(model.filename)),
+-    ),
+-  ];
+   // Files whose digest failed, by identity, so status polls stop calling them ready.
+   const corrupt = new Map<string, string>();
+ 
+@@ -384,10 +361,6 @@ const make = Effect.gen(function* () {
+       const finalPath = modelPath(model);
+       yield* fs.makeDirectory(directory, { recursive: true });
+       if (yield* verifiedPath(model, finalPath, progress.onVerificationStart)) return finalPath;
+-      for (const copy of knownCopies(model)) {
+-        const linked = yield* link([model], copy).pipe(Effect.orElseSucceed(() => []));
+-        if (linked.length > 0) return finalPath;
+-      }
+       // A fixed name lets a later download, or one after a restart, resume the bytes received.
+       const partialPath = `${finalPath}.part`;
+       const url =

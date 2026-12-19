@@ -1,0 +1,266 @@
+diff --git a/apps/server/src/device/ExpoApi.test.ts b/apps/server/src/device/ExpoApi.test.ts
+index 31b019f58b..7cafd80c9f 100644
+--- a/apps/server/src/device/ExpoApi.test.ts
++++ b/apps/server/src/device/ExpoApi.test.ts
+@@ -17,15 +17,15 @@ const header = (credential: ExpoCredential) => ({
+ });
+ 
+ describe("Expo credentials", () => {
+-  it.effect("prefer the saved token, then EXPO_TOKEN, then the eas login session", () =>
++  it.effect("prefer the saved token, then EXPO_TOKEN, and never read Expo's own login", () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem;
+       const path = yield* Path.Path;
+-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-expo-home-" });
++      const home = yield* fs.makeTempDirectoryScoped({ prefix: "expo-home-" });
+       yield* fs.makeDirectory(path.join(home, ".expo"));
+       yield* fs.writeFileString(
+         path.join(home, ".expo", "state.json"),
+-        JSON.stringify({ auth: { sessionSecret: "session-secret", username: "julius" } }),
++        JSON.stringify({ auth: { sessionSecret: "saved-token", username: "someone" } }),
+       );
+       const resolve = (saved: string, env: NodeJS.ProcessEnv) =>
+         resolveExpoCredential(saved).pipe(
+@@ -43,17 +43,9 @@ describe("Expo credentials", () => {
+         name: "authorization",
+         value: "Bearer env-token",
+       });
+-      expect(yield* resolve("", {})).toEqual({
+-        source: "eas-login",
+-        name: "expo-session",
+-        value: "session-secret",
+-      });
+-      yield* fs.writeFileString(
+-        path.join(home, ".expo", "state.json"),
+-        JSON.stringify({ auth: null }),
+-      );
+       const missing = yield* resolve("", {}).pipe(Effect.exit);
+-      expect(Exit.isFailure(missing) && missing.cause.toString()).toContain("eas login");
++      expect(Exit.isFailure(missing) && missing.cause.toString()).toContain("EXPO_TOKEN");
++      expect(Exit.isFailure(missing) && missing.cause.toString()).not.toContain("eas login");
+     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+   );
+ 
+@@ -73,8 +65,8 @@ describe("Expo credentials", () => {
+ 
+ describe("Expo API", () => {
+   const credential: ExpoCredential = {
+-    source: "eas-login",
+-    header: { name: "expo-session", value: Redacted.make("session-secret") },
++    source: "settings",
++    header: { name: "authorization", value: Redacted.make("Bearer saved-token") },
+   };
+ 
+   it.effect("sends the credential and reads session endpoints once the simulator is ready", () =>
+@@ -110,7 +102,7 @@ describe("Expo API", () => {
+         }),
+       );
+       const session = yield* makeExpoApi(http, credential).session("session-1");
+-      expect(requests[0]?.headers["expo-session"]).toBe("session-secret");
++      expect(requests[0]?.headers["authorization"]).toBe("Bearer saved-token");
+       expect(requests[0]?.body).toMatchObject({ variables: { id: "session-1" } });
+       expect(session.status).toBe("IN_PROGRESS");
+       expect(session.endpoints?.agentDevice.url).toBe("https://agent.test");
+@@ -134,7 +126,7 @@ describe("Expo API", () => {
+       );
+       const error = yield* makeExpoApi(http, credential).viewer.pipe(Effect.flip);
+       expect(error.message).toContain("Expo's API is unreachable");
+-      expect(JSON.stringify(error)).not.toContain("session-secret");
++      expect(JSON.stringify(error)).not.toContain("saved-token");
+       expect(error.cause).toBeUndefined();
+       // No answer: a mutation may have run.
+       expect(error.rejected).toBe(false);
+@@ -156,7 +148,7 @@ describe("Expo API", () => {
+         .stop("session-1")
+         .pipe(Effect.flip);
+       expect(rejected.message).toBe(
+-        "Expo could not stop a simulator session: the eas login session was rejected (HTTP 401)",
++        "Expo could not stop a simulator session: the access token was rejected (HTTP 401)",
+       );
+       const serverError = yield* makeExpoApi(
+         respond(Response.json({ errors: [{ message: "Internal server error" }] }, { status: 502 })),
+@@ -246,7 +238,7 @@ describe("Expo API", () => {
+       const echoed = yield* makeExpoApi(
+         respond(
+           Response.json({
+-            errors: [{ message: `Session session-secret is not yours (${"x".repeat(400)})` }],
++            errors: [{ message: `Session saved-token is not yours (${"x".repeat(400)})` }],
+           }),
+         ),
+         credential,
+@@ -255,7 +247,7 @@ describe("Expo API", () => {
+         .pipe(Effect.flip);
+       // A message that echoes the credential loses it, and is bounded.
+       expect(echoed.message).toContain("Session [redacted] is not yours");
+-      expect(echoed.message).not.toContain("session-secret");
++      expect(echoed.message).not.toContain("saved-token");
+       expect(echoed.message.length).toBeLessThan(400);
+       const userError = yield* makeExpoApi(
+         respond(
+diff --git a/apps/server/src/device/ExpoApi.ts b/apps/server/src/device/ExpoApi.ts
+index 9e28a0331b..a264301580 100644
+--- a/apps/server/src/device/ExpoApi.ts
++++ b/apps/server/src/device/ExpoApi.ts
+@@ -4,10 +4,7 @@
+  * client is generated from `schema/expo.graphql` (`vp run generate`).
+  */
+ import * as Effect from "effect/Effect";
+-import * as FileSystem from "effect/FileSystem";
+ import * as Layer from "effect/Layer";
+-import * as Option from "effect/Option";
+-import * as Path from "effect/Path";
+ import * as Redacted from "effect/Redacted";
+ import * as Schema from "effect/Schema";
+ import {
+@@ -27,12 +24,12 @@ import type { DeviceRunSessionStatus } from "../../schema/expo.graphql.ts";
+ const EXPO_GRAPHQL_URL = "https://api.expo.dev/graphql";
+ const REQUEST_TIMEOUT = "30 seconds";
+ 
+-export type ExpoCredentialSource = "settings" | "env" | "eas-login";
++export type ExpoCredentialSource = "settings" | "env";
+ 
+ export interface ExpoCredential {
+   readonly source: ExpoCredentialSource;
+   readonly header: {
+-    readonly name: "authorization" | "expo-session";
++    readonly name: "authorization";
+     readonly value: Redacted.Redacted<string>;
+   };
+ }
+@@ -42,19 +39,18 @@ export class ExpoNotSignedInError extends Schema.TaggedError<ExpoNotSignedInErro
+   {},
+ ) {
+   override get message(): string {
+-    return "No Expo credential on the server: save an access token for this host, set EXPO_TOKEN, or run `eas login`.";
++    return "No Expo credential on the server: save an access token for this host, or set EXPO_TOKEN.";
+   }
+ }
+ 
+ const CREDENTIAL_SOURCE_NAMES: Record<ExpoCredentialSource, string> = {
+   settings: "The access token saved for this host",
+   env: "EXPO_TOKEN",
+-  "eas-login": "The eas login session",
+ };
+ 
+ export class ExpoInvalidCredentialError extends Schema.TaggedError<ExpoInvalidCredentialError>()(
+   "ExpoInvalidCredentialError",
+-  { source: Schema.Literals(["settings", "env", "eas-login"]) },
++  { source: Schema.Literals(["settings", "env"]) },
+ ) {
+   override get message(): string {
+     return `${CREDENTIAL_SOURCE_NAMES[this.source]} is not a usable Expo credential. Replace it.`;
+@@ -66,18 +62,11 @@ export class ExpoInvalidCredentialError extends Schema.TaggedError<ExpoInvalidCr
+  * placeholder, a pasted newline) would fail inside fetch with the header
+  * value in its message, so it is refused here.
+  */
+-const credential = (
+-  source: ExpoCredentialSource,
+-  header: ExpoCredential["header"]["name"],
+-  value: string,
+-) =>
++const credential = (source: ExpoCredentialSource, value: string) =>
+   /^[\x21-\x7e]+$/.test(value)
+     ? Effect.succeed({
+         source,
+-        header: {
+-          name: header,
+-          value: Redacted.make(header === "authorization" ? `Bearer ${value}` : value),
+-        },
++        header: { name: "authorization", value: Redacted.make(`Bearer ${value}`) },
+       } satisfies ExpoCredential)
+     : Effect.fail(new ExpoInvalidCredentialError({ source }));
+ 
+@@ -97,35 +86,15 @@ export class ExpoApiError extends Schema.TaggedError<ExpoApiError>()("ExpoApiErr
+   }
+ }
+ 
+-/** `eas login` and `expo login` keep the session secret here. */
+-const ExpoState = Schema.fromJsonString(
+-  Schema.Struct({
+-    auth: Schema.optional(
+-      Schema.NullOr(
+-        Schema.Struct({ sessionSecret: Schema.optional(Schema.NullOr(Schema.String)) }),
+-      ),
+-    ),
+-  }),
+-);
+-const decodeExpoState = Schema.decodeUnknownOption(ExpoState);
+-
+-/** A token saved for the host, then EXPO_TOKEN, then the `eas login` session. */
++/** A token saved for the host, then EXPO_TOKEN. The Expo CLI's own login is never read. */
+ export const resolveExpoCredential = Effect.fn("ExpoApi.resolveExpoCredential")(function* (
+   savedToken: string,
+ ) {
+   const saved = savedToken.trim();
+-  if (saved !== "") return yield* credential("settings", "authorization", saved);
++  if (saved !== "") return yield* credential("settings", saved);
+   const fromEnv = (yield* HostProcess.Environment).EXPO_TOKEN?.trim();
+-  if (fromEnv) return yield* credential("env", "authorization", fromEnv);
+-  const fs = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const statePath = path.join(yield* HostProcess.HomeDirectory, ".expo", "state.json");
+-  const state = yield* fs.readFileString(statePath).pipe(Effect.option);
+-  const secret = Option.flatMap(state, decodeExpoState).pipe(
+-    Option.flatMap((value) => Option.fromNullishOr(value.auth?.sessionSecret?.trim() || null)),
+-  );
+-  if (Option.isNone(secret)) return yield* new ExpoNotSignedInError();
+-  return yield* credential("eas-login", "expo-session", secret.value);
++  if (fromEnv) return yield* credential("env", fromEnv);
++  return yield* new ExpoNotSignedInError();
+ });
+ 
+ export type EasSessionStatus = DeviceRunSessionStatus;
+@@ -206,8 +175,7 @@ const toExpoApiError = (
+       ...(status !== undefined ? { status } : {}),
+     });
+   if (status === 401 || status === 403) {
+-    const what = credential.source === "eas-login" ? "eas login session" : "access token";
+-    return failure(`the ${what} was rejected (HTTP ${status})`);
++    return failure(`the access token was rejected (HTTP ${status})`);
+   }
+   switch (reason._tag) {
+     case "ResponseError":
+diff --git a/apps/web/src/components/settings/EasDeviceHostEditor.tsx b/apps/web/src/components/settings/EasDeviceHostEditor.tsx
+index d7c3fe1b32..b047a1a696 100644
+--- a/apps/web/src/components/settings/EasDeviceHostEditor.tsx
++++ b/apps/web/src/components/settings/EasDeviceHostEditor.tsx
+@@ -41,8 +41,6 @@ const SIGNED_IN_MESSAGES: Record<
+     msg`Signed in as ${{ account }} with the access token saved here.`,
+   env: ({ account }: { account: string }) =>
+     msg`Signed in as ${{ account }} with EXPO_TOKEN on the server.`,
+-  "eas-login": ({ account }: { account: string }) =>
+-    msg`Signed in as ${{ account }} with the server's eas login.`,
+ };
+ 
+ const failureMessage = (cause: Cause.Cause<unknown>, m: M) => {
+@@ -190,7 +188,7 @@ export function EasDeviceHostEditor(props: {
+             <DialogDescription>
+               <T>
+                 The environment's server signs in to Expo and starts the sessions. Without a token
+-                here it uses EXPO_TOKEN, then its eas login.
++                here it uses EXPO_TOKEN.
+               </T>
+             </DialogDescription>
+           </DialogHeader>
+diff --git a/packages/contracts/src/device.ts b/packages/contracts/src/device.ts
+index 59767896b0..ad3f32d4c0 100644
+--- a/packages/contracts/src/device.ts
++++ b/packages/contracts/src/device.ts
+@@ -42,7 +42,7 @@ export const EasDeviceHostConfig = Schema.Struct({
+   appId: Schema.optional(TrimmedNonEmptyString),
+   /**
+    * Expo access token, kept in the secret store, or the secret provider to read
+-   * it from. When empty the server uses EXPO_TOKEN, then the `eas login` session.
++   * it from. When empty the server uses EXPO_TOKEN.
+    * This is `secretSetting` from settings.ts, which imports this module.
+    */
+   accessToken: SettingsSecretValue.pipe(
+@@ -126,7 +126,7 @@ export type DeviceEasAccountInput = typeof DeviceEasAccountInput.Type;
+ 
+ export const DeviceEasAccount = Schema.Struct({
+   signedInAs: Schema.String,
+-  credentialSource: Schema.Literals(["settings", "env", "eas-login"]),
++  credentialSource: Schema.Literals(["settings", "env"]),
+   apps: Schema.Array(Schema.Struct({ id: Schema.String, fullName: Schema.String })),
+ });
+ export type DeviceEasAccount = typeof DeviceEasAccount.Type;
