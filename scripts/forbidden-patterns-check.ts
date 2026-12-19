@@ -475,12 +475,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "the data step renames session labels clients stored under T3 Code's name, so it must name them",
   },
   {
-    path: "pnpm-workspace.yaml",
-    category: "connect",
-    pattern: /^\s*(?:- )?"@clerk\/[\w.-]+(?:>[\w@/.-]+)?(?:@[\w.-]+)?":?(?: |$)/,
-    reason: "inert version pin: no package depends on it; removing it forces a full re-resolve",
-  },
-  {
     path: "apps/server/src/orbicientDataFolder.ts",
     category: "t3-name",
     pattern: /T3 Code's/,
@@ -727,7 +721,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "other-app-folders",
     pattern: /NodePath\.join\(home, "\.claude"\), "projects"\);$/,
     reason:
-      "D10b: workflow agent transcripts of a session Orbicient launched, bounded and contained",
+      "D10b: workflow agent transcripts of a session Orbicient launched, bounded and contained; joins the Claude transcript lookups, allowed pending the owner's decision on the hook-path rework",
   },
   {
     path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
@@ -1332,6 +1326,73 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "native-loader",
     pattern: /System\.loadLibrary\("(?:ghostty-vt|t3terminal)"\)/,
     reason: "loads the terminal emulator libraries this module bundles",
+  },
+  // The layer's own patches and files, read as they ship: the same allowances as the layer's copy.
+  {
+    path: "docs/",
+    category: "t3-name",
+    pattern: /\bt3-json\.md\b/,
+    reason: "the page that documents t3.json is named after that file",
+  },
+  {
+    path: "docs/",
+    category: "t3-name",
+    pattern: /\bT3CODE_(?!HOME\b|PORT\b|HOST\b|INSTALL_BIN_DIR\b)[A-Z0-9_]+/,
+    reason:
+      "a setting the server reads under T3's variable name; only the home, port, host and command-folder variables are Orbicient's own",
+  },
+  {
+    path: "apps/mobile/README.md",
+    category: "t3-name",
+    pattern: /\bT3_(?!SERVICE_LAUNCHER_CONTEXT\b|BOOT_SERVICE_UNIT\b)[A-Z0-9_]+/,
+    reason:
+      "a variable that project scripts, scenario runs or native-client builds read under T3's name",
+  },
+  {
+    path: "apps/mobile/README.md",
+    category: "t3-name",
+    pattern: /~\/\.cache\/t3code\/native-clients|~\/\.config\/t3-task-cache\//,
+    reason: "build caches the native-client helper keeps under T3's names",
+  },
+  {
+    path: "README.md",
+    category: "t3-name",
+    pattern: /built on T3 Code by T3 Tools, Inc\.; it is an unofficial project/,
+    reason:
+      "credits the upstream project and says Orbicient is unofficial, as T3's trademark terms ask of forks",
+  },
+  {
+    path: "apps/mobile/assets/widget/T3Mark.svg",
+    category: "t3-name",
+    pattern: /T3Mark\.svg$/,
+    reason:
+      "the widget asset's file name, which the widget build plugin reads; its content is Orbicient's mark (own file)",
+  },
+  {
+    path: "docs/user/faq.md",
+    category: "t3-name",
+    pattern: /not affiliated with T3 Tools, Inc\.$/,
+    reason:
+      "patch 0123 rewrites T3's fork paragraph and patch 0210 removes it; only 0123's added line names T3 Tools",
+  },
+  {
+    path: "apps/server/src/provider/Drivers/ClaudeSkills.ts",
+    category: "other-app-secrets",
+    pattern:
+      /T3 read the signed-in account from Claude's `\.claude\.json`; Orbicient never opens it/,
+    reason: "the comment 0112 adds to say Orbicient never opens Claude's account file",
+  },
+  {
+    path: "docs/user/workflows.md",
+    category: "other-app-folders",
+    pattern: /your agent's skills folder \(e\.g\. `~\/\.claude\/skills\/`/,
+    reason: "tells the user where their own agent loads skills; Orbicient opens none",
+  },
+  {
+    path: "orbicient/patches/series",
+    category: "connect",
+    pattern: /^01(?:08|14|15)-[\w-]*clerk[\w-]*\.patch$/,
+    reason: "the names of the patches that remove Clerk",
   },
   ...[
     "apps/mobile/modules/t3-highlights/T3HighlightsNative.podspec",

@@ -700,7 +700,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "other-app-folders",
     pattern: /NodePath\.join\(home, "\.claude"\), "projects"\);$/,
     reason:
-      "D10b: workflow agent transcripts of a session Orbicient launched, bounded and contained",
+      "D10b: workflow agent transcripts of a session Orbicient launched, bounded and contained; joins the Claude transcript lookups, allowed pending the owner's decision on the hook-path rework",
   },
   {
     path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
