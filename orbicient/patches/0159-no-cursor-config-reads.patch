@@ -1,0 +1,390 @@
+diff --git a/packages/provider-cursor/src/server/CursorSdk.test.ts b/packages/provider-cursor/src/server/CursorSdk.test.ts
+index a2d85ba821..1e28fb6ec3 100644
+--- a/packages/provider-cursor/src/server/CursorSdk.test.ts
++++ b/packages/provider-cursor/src/server/CursorSdk.test.ts
+@@ -86,21 +86,21 @@ describe("CursorSdk agent transport", () => {
+       env: { CURSOR_CONFIG_DIR: "config", XDG_CONFIG_HOME: "xdg" },
+       file: "config/cli-config.json",
+       text: http1,
+-      expected: true,
++      expected: undefined,
+     },
+     {
+       name: "when set in XDG_CONFIG_HOME",
+       env: { XDG_CONFIG_HOME: "xdg" },
+       file: "xdg/cursor/cli-config.json",
+       text: http1,
+-      expected: true,
++      expected: undefined,
+     },
+     {
+       name: "when set in the home directory",
+       env: {},
+       file: "home/.cursor/cli-config.json",
+       text: http1,
+-      expected: true,
++      expected: undefined,
+     },
+     {
+       name: "when it is off",
+@@ -115,10 +115,9 @@ describe("CursorSdk agent transport", () => {
+       file: "home/.cursor/cli-config.json",
+       text: "{",
+       expected: undefined,
+-      warns: true,
+     },
+     { name: "when there is no file", env: {}, file: undefined, text: "", expected: undefined },
+-  ])("follows the Cursor CLI's HTTP/1.1 setting $name", ({ env, file, text, expected, warns }) =>
++  ])("leaves the Cursor CLI's HTTP/1.1 setting to the CLI $name", ({ env, file, text, expected }) =>
+     Effect.gen(function* () {
+       const fileSystem = yield* FileSystem.FileSystem;
+       const path = yield* Path.Path;
+@@ -145,7 +144,7 @@ describe("CursorSdk agent transport", () => {
+         Effect.provide(Logger.layer([captureWarnings], { mergeWithExisting: false })),
+       );
+       assert.isUndefined(sdkDefaults.useHttp1ForAgent);
+-      assert.lengthOf(warnings, warns ? 1 : 0);
++      assert.lengthOf(warnings, 0);
+     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+   );
+ });
+diff --git a/packages/provider-cursor/src/server/CursorSdk.ts b/packages/provider-cursor/src/server/CursorSdk.ts
+index 463947a3a1..23279a475c 100644
+--- a/packages/provider-cursor/src/server/CursorSdk.ts
++++ b/packages/provider-cursor/src/server/CursorSdk.ts
+@@ -1,11 +1,9 @@
+ // oxlint-disable effecttsgo/global-console -- The guard runs in Node's unhandled-rejection callback, outside an Effect runtime. stderr must match Node's default unhandled-rejection print.
+-import * as HostProcess from "@t3tools/shared/HostProcess";
++
+ import * as Context from "effect/Context";
+ import * as Effect from "effect/Effect";
+-import * as FileSystem from "effect/FileSystem";
++
+ import * as Layer from "effect/Layer";
+-import * as Path from "effect/Path";
+-import * as Schema from "effect/Schema";
+ 
+ import { loadCursorSdk, loadCursorSqlite } from "./sdk.ts";
+ 
+@@ -89,39 +87,6 @@ function onUnhandledRejection(reason: unknown): void {
+   process.exit(1);
+ }
+ 
+-const decodeCursorCliConfig = Schema.decodeEffect(
+-  Schema.fromJsonString(
+-    Schema.Struct({
+-      network: Schema.optionalKey(
+-        Schema.Struct({ useHttp1ForAgent: Schema.optionalKey(Schema.Boolean) }),
+-      ),
+-    }),
+-  ),
+-);
+-
+-// Proxies without HTTP/2 need this Cursor CLI setting, which the SDK never reads itself.
+-const readCursorCliUseHttp1ForAgent = Effect.gen(function* () {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const { CURSOR_CONFIG_DIR, XDG_CONFIG_HOME } = yield* HostProcess.Environment;
+-  const configDirectory = CURSOR_CONFIG_DIR?.trim()
+-    ? CURSOR_CONFIG_DIR
+-    : XDG_CONFIG_HOME?.trim()
+-      ? path.join(XDG_CONFIG_HOME, "cursor")
+-      : path.join(yield* HostProcess.HomeDirectory, ".cursor");
+-  const configPath = path.join(configDirectory, "cli-config.json");
+-  const config = yield* fileSystem.readFileString(configPath).pipe(
+-    Effect.flatMap(decodeCursorCliConfig),
+-    Effect.catchReason("PlatformError", "NotFound", () => Effect.undefined),
+-    Effect.catch(() =>
+-      Effect.logWarning("Cursor CLI config could not be read; using the default agent transport", {
+-        path: configPath,
+-      }).pipe(Effect.as(undefined)),
+-    ),
+-  );
+-  return config?.network?.useHttp1ForAgent === true;
+-}).pipe(Effect.withSpan("CursorSdk.readCliUseHttp1ForAgent"));
+-
+ /** Keeps the shell spawn guard armed while in-process agents run. */
+ export class CursorSdk extends Context.Service<
+   CursorSdk,
+@@ -144,23 +109,9 @@ export const layer = Layer.effect(
+           process.off("unhandledRejection", onUnhandledRejection);
+         }),
+     );
+-    // The SDK picks the agent transport per process, so no provider instance can own this.
+-    const useHttp1ForAgent = yield* readCursorCliUseHttp1ForAgent;
+-    let configured = false;
+-    yield* Effect.addFinalizer(() =>
+-      Effect.sync(() => {
+-        if (configured) loadCursorSdk().Cursor.configure({ local: { useHttp1ForAgent: null } });
+-      }),
+-    );
++    // The Cursor CLI's own config file (its agent transport setting) is the CLI's to read.
+     return CursorSdk.of({
+-      load: () => {
+-        const sdk = loadCursorSdk();
+-        if (useHttp1ForAgent && !configured) {
+-          sdk.Cursor.configure({ local: { useHttp1ForAgent: true } });
+-          configured = true;
+-        }
+-        return sdk;
+-      },
++      load: loadCursorSdk,
+       loadSqlite: loadCursorSqlite,
+     });
+   }),
+diff --git a/packages/provider-cursor/src/server/adapter.test.ts b/packages/provider-cursor/src/server/adapter.test.ts
+index 59642e63f6..cf0cd0cb70 100644
+--- a/packages/provider-cursor/src/server/adapter.test.ts
++++ b/packages/provider-cursor/src/server/adapter.test.ts
+@@ -20,8 +20,7 @@ import {
+ import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+ import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
+-import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
+-import * as HostProcess from "@t3tools/shared/HostProcess";
++
+ import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
+ import { toolOutputImages } from "@t3tools/shared/toolOutput";
+ import * as Cause from "effect/Cause";
+@@ -31,14 +30,13 @@ import * as Exit from "effect/Exit";
+ import * as FileSystem from "effect/FileSystem";
+ import * as Option from "effect/Option";
+ import * as Path from "effect/Path";
+-import * as ChildProcess from "effect/process/ChildProcess";
++
+ import { vi } from "vite-plus/test";
+ 
+ import { cursorMcpServers, cursorRuntimeAgentPolicy, makeCursorAgentOptions } from "./adapter.ts";
+ import * as CursorAgentSdk from "./CursorAgentSdk.ts";
+ import * as CursorSdk from "./CursorSdk.ts";
+ import { CURSOR_TEST_LAYER, cursorRunResult, openCursorHarness } from "./fakeCursorRunner.ts";
+-import { cursorWorkspaceMcpServers } from "./workspaceMcpServers.ts";
+ 
+ // The SDK reads CURSOR_BACKEND_URL once when it loads, before any test body runs.
+ const cursorBackendUrl = await vi.hoisted(async () => {
+@@ -1680,168 +1678,6 @@ describe("CursorAdapter", () => {
+     }
+   });
+ 
+-  it.effect.skipIf(!symlinksSupported)(
+-    "starts mcp.json servers that use Cursor's workspace variables",
+-    () =>
+-      Effect.gen(function* () {
+-        const fileSystem = yield* FileSystem.FileSystem;
+-        const path = yield* Path.Path;
+-        const scratch = yield* fileSystem.realPath(
+-          yield* fileSystem.makeTempDirectoryScoped({ prefix: "cursor-v2-mcp-" }),
+-        );
+-        const workspace = path.join(scratch, "workspace");
+-        const home = path.join(scratch, "home");
+-        // Cursor resolves the project root through symlinks, as git does.
+-        yield* fileSystem.makeDirectory(path.join(workspace, "packages", "app"), {
+-          recursive: true,
+-        });
+-        yield* fileSystem.symlink(workspace, path.join(scratch, "link"));
+-        const cwd = path.join(scratch, "link", "packages", "app");
+-        yield* spawnAndCollect("git", ChildProcess.make("git", ["init", workspace]));
+-        const projectRoot = (yield* spawnAndCollect(
+-          "git",
+-          ChildProcess.make("git", ["rev-parse", "--show-toplevel"], { cwd }),
+-        )).stdout.trim();
+-        yield* fileSystem.makeDirectory(path.join(workspace, ".cursor"), { recursive: true });
+-        yield* fileSystem.makeDirectory(path.join(home, ".cursor"), { recursive: true });
+-        yield* fileSystem.writeFileString(
+-          path.join(workspace, ".cursor", "mcp.json"),
+-          `{
+-          // Cursor's editor accepts comments here.
+-          "mcpServers": {
+-            "repro": { "command": "node", "args": ["\${workspaceFolder}/server.mjs"], "startupTimeoutSec": 120 },
+-            "plain": { "command": "node", "args": ["server.mjs"] },
+-            "argument-only": { "command": "node", "args": ["server.mjs", "--workspace", "\${workspaceFolder}"] },
+-            "env-only": { "command": "node", "args": ["server.mjs"], "env": { "PROJECT_ROOT": "\${workspaceFolder}" } },
+-            "cwd-only": { "command": "node", "args": ["server.mjs"], "cwd": "\${workspaceFolder}" },
+-            "unset-env": { "command": "node", "env": { "CONFIG": "\${env:T3_MCP_UNSET}" } },
+-            "wrapped": { "command": "proto", "args": ["run", "node", "--", "\${workspaceFolder}/server.mjs"] },
+-            "label": { "command": "node", "args": ["server.mjs", "--label", "\${workspaceFolder}/client"] },
+-            "env-file": { "command": "node", "args": ["\${workspaceFolder}/server.mjs"], "envFile": ".env.mcp" },
+-            "tool-filter": { "command": "node", "args": ["\${workspaceFolder}/server.mjs"], "enabledTools": ["read_file"] },
+-            "off": { "command": "node", "args": ["\${workspaceFolder}/off.mjs"] },
+-            "typed": { "type": "\${env:MCP_TYPE}", "command": "node", "args": ["server.mjs"] },
+-            "plugin-docs-search": { "command": "node", "args": ["\${workspaceFolder}/search.mjs"] },
+-          },
+-        }`,
+-        );
+-        yield* fileSystem.writeFileString(
+-          path.join(home, ".cursor", "mcp.json"),
+-          JSON.stringify({
+-            mcpServers: {
+-              repro: { command: "node", args: ["${userHome}/shadowed.mjs"] },
+-              docs: {
+-                url: "https://docs.example/${workspaceFolderBasename}",
+-                headers: { Authorization: "Bearer ${env:DOCS_TOKEN}" },
+-                tls: { caBundle: "${userHome}/ca.pem" },
+-              },
+-            },
+-          }),
+-        );
+-        const projectDir = workspace.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "");
+-        const disabledPath = path.join(
+-          home,
+-          ".cursor",
+-          "projects",
+-          projectDir,
+-          "mcp-disabled.json",
+-        );
+-        yield* fileSystem.makeDirectory(path.dirname(disabledPath), { recursive: true });
+-        yield* fileSystem.writeFileString(disabledPath, JSON.stringify(["off"]));
+-
+-        const threadId = ThreadId.make("cursor-mcp-thread");
+-        const mcpSessions = yield* seedMcpSession(threadId, { browserToolsAvailable: false });
+-        const t3Servers = cursorMcpServers(yield* mcpSessions.read(threadId));
+-        let openedWith: CursorAgentSdk.CursorAgentSdkOpenInput["options"] | undefined;
+-        const sentWith: Array<Record<string, unknown> | undefined> = [];
+-        const withHomeEnv = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+-          effect.pipe(
+-            Effect.provideService(HostProcess.HomeDirectory, home),
+-            Effect.provideService(HostProcess.Environment, {}),
+-          );
+-
+-        const { thread } = yield* withHomeEnv(
+-          openCursorHarness({
+-            threadId,
+-            cwd,
+-            environment: {
+-              HOME: path.join(scratch, "override"),
+-              CURSOR_DATA_DIR: path.join(scratch, "override"),
+-              DOCS_TOKEN: "docs-token",
+-              MCP_TYPE: "stdio",
+-            },
+-            open: (input) =>
+-              Effect.sync(() => {
+-                openedWith = input.options;
+-                return {
+-                  agentId: "native-cursor-mcp",
+-                  listMessages: Effect.succeed([]),
+-                  close: Effect.void,
+-                  send: (sendInput) => {
+-                    sentWith.push(sendInput.options?.mcpServers);
+-                    return Effect.die("sent");
+-                  },
+-                };
+-              }),
+-          }),
+-        );
+-        const sendTurn = (
+-          runtimeMode?: ProviderAdapter.ProviderAdapterRuntimePolicy["runtimeMode"],
+-        ) =>
+-          withHomeEnv(
+-            Effect.exit(
+-              thread.startTurn("Hello.", runtimeMode ? { runtimePolicy: { runtimeMode } } : {}),
+-            ),
+-          );
+-
+-        const expectedServers = {
+-          repro: {
+-            command: "node",
+-            args: [`${projectRoot}/server.mjs`],
+-            startupTimeoutSec: 120,
+-            cwd: projectRoot,
+-          },
+-          "cwd-only": { command: "node", args: ["server.mjs"], cwd: projectRoot },
+-        };
+-        // Cursor checks an agent's own servers against team policy, so every server goes with each turn.
+-        assert.isUndefined(openedWith?.mcpServers);
+-        yield* sendTurn();
+-        assert.deepEqual(sentWith[0], { ...expectedServers, ...t3Servers });
+-
+-        yield* fileSystem.writeFileString(disabledPath, JSON.stringify(["off", "repro"]));
+-        yield* sendTurn();
+-        const { repro: _disabled, ...stillEnabled } = expectedServers;
+-        assert.deepEqual(sentWith[1], { ...stillEnabled, ...t3Servers });
+-
+-        yield* fileSystem.writeFileString(disabledPath, "[");
+-        yield* sendTurn();
+-        assert.deepEqual(sentWith[2], t3Servers);
+-
+-        yield* fileSystem.writeFileString(disabledPath, "[]");
+-        for (const [index, runtimeMode] of (
+-          ["approval-required", "auto-accept-edits", "auto"] as const
+-        ).entries()) {
+-          yield* sendTurn(runtimeMode);
+-          assert.deepEqual(sentWith[3 + index], {
+-            repro: { command: "node", args: [`${home}/shadowed.mjs`], cwd: projectRoot },
+-            ...t3Servers,
+-          });
+-        }
+-
+-        yield* fileSystem.writeFileString(
+-          path.join(workspace, ".cursor", "mcp.json"),
+-          JSON.stringify({ mcpServers: { plain: { command: "node", args: ["server.mjs"] } } }),
+-        );
+-        yield* fileSystem.remove(path.join(home, ".cursor", "mcp.json"));
+-        assert.deepEqual(
+-          yield* withHomeEnv(
+-            cursorWorkspaceMcpServers(cwd, { MCP_TYPE: "stdio" }, { includeProject: true }),
+-          ),
+-          {},
+-        );
+-      }).pipe(Effect.scoped, Effect.provide(CURSOR_TEST_LAYER)),
+-  );
+-
+   it.effect(
+     "rewrites skills on live steers and returns a decline without waiting for completion",
+     () =>
+diff --git a/packages/provider-cursor/src/server/adapter.ts b/packages/provider-cursor/src/server/adapter.ts
+index 2e2e35d36b..495490c661 100644
+--- a/packages/provider-cursor/src/server/adapter.ts
++++ b/packages/provider-cursor/src/server/adapter.ts
+@@ -66,7 +66,6 @@ import {
+   hasCursorSkillMention,
+   rewriteCursorSkillMentions,
+ } from "./skills.ts";
+-import { cursorWorkspaceMcpServers } from "./workspaceMcpServers.ts";
+ import { t3OrchestrationPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
+ import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
+ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+@@ -2753,28 +2752,6 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
+           }
+         };
+ 
+-        const resolveWorkspaceMcpServers = (
+-          runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy,
+-        ) => {
+-          const { cwd } = runtimePolicy;
+-          return cwd === null
+-            ? Effect.succeed({})
+-            : cursorWorkspaceMcpServers(cwd, adapterOptions.environment, {
+-                includeProject: cursorLoadsProjectConfig(runtimePolicy, platform),
+-              }).pipe(
+-                Effect.provideService(FileSystem.FileSystem, fileSystem),
+-                Effect.provideService(Path.Path, path),
+-                Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+-                // Unreadable Cursor state leaves startup to the SDK rather than failing the turn.
+-                Effect.catch((cause) =>
+-                  Effect.logWarning("orchestration-v2.cursor-workspace-mcp-unresolved", {
+-                    cwd,
+-                    cause,
+-                  }).pipe(Effect.as({})),
+-                ),
+-              );
+-        };
+-
+         const openAgent = Effect.fnUntraced(function* (openInput: {
+           readonly operation: "create" | "resume";
+           readonly threadId: ThreadId;
+@@ -3088,12 +3065,9 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
+                         dropped?.text,
+                       );
+               const compacted = resume === undefined && prompt === undefined;
+-              // Every inline server goes only here, read again each turn: Cursor checks an agent's own
+-              // servers against team MCP policy on every run, even when a send replaces them.
+-              const turnMcpServers: Record<string, McpServerConfig> = {
+-                ...(yield* resolveWorkspaceMcpServers(turnInput.runtimePolicy)),
+-                ...mcpServers,
+-              };
++              // Every inline server goes only here: Cursor checks an agent's own servers against team
++              // MCP policy on every run. Cursor's own MCP config files are Cursor's to read.
++              const turnMcpServers: Record<string, McpServerConfig> = { ...mcpServers };
+               for (const name of blocked) delete turnMcpServers[name];
+               const sdkRun = yield* agent.session
+                 .send({

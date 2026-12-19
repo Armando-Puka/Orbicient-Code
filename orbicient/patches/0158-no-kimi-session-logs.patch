@@ -1,0 +1,63 @@
+diff --git a/packages/provider-acp-registry/src/server/adapter.ts b/packages/provider-acp-registry/src/server/adapter.ts
+index 58a1b514cc..7ad3ea0aeb 100644
+--- a/packages/provider-acp-registry/src/server/adapter.ts
++++ b/packages/provider-acp-registry/src/server/adapter.ts
+@@ -7,7 +7,6 @@ import {
+   rewriteDevinSkillMentions,
+ } from "./devinAcp.ts";
+ import { extractDroidElicitationForm } from "./droidAcp.ts";
+-import { makeKimiPromptOutcomeWatch } from "./kimiAcp.ts";
+ import { extractOmpElicitationForm } from "./ompAcp.ts";
+ import { extractOpenCodeElicitationForm } from "./opencodeAcp.ts";
+ import { extractAcpSubagentSessionEvent } from "./subagentSessions.ts";
+@@ -32,7 +31,7 @@ import * as Option from "effect/Option";
+ import * as Schema from "effect/Schema";
+ import type * as Scope from "effect/Scope";
+ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+-import type * as EffectAcpSchema from "effect-acp/compat";
++
+ import * as EffectAcpErrors from "effect-acp/errors";
+ 
+ import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+@@ -216,10 +215,6 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
+     registryAgentId === "github-copilot-cli" ||
+     (options.settings.source === "local" &&
+       /^copilot(\.exe|\.cmd)?$/i.test(options.settings.commandPath.split(/[\\/]/).pop() ?? ""));
+-  const isKimi =
+-    registryAgentId === "kimi-code" ||
+-    (options.settings.source === "local" &&
+-      /^kimi(\.exe|\.cmd)?$/i.test(options.settings.commandPath.split(/[\\/]/).pop() ?? ""));
+   const isClaude =
+     registryAgentId === "claude-acp" ||
+     (options.settings.source === "local" &&
+@@ -254,9 +249,6 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
+         },
+       }
+     : options;
+-  const watchKimiPromptOutcome = isKimi
+-    ? yield* makeKimiPromptOutcomeWatch(options.environment.KIMI_CODE_HOME)
+-    : undefined;
+   const copilotRouting = isCopilot ? makeCopilotSubagentRouting() : undefined;
+   // Copilot CLI 1.0.105 rejects stdio MCP servers from the client, and Command Code cannot
+   // start the stdio bridge on Windows (it spawns MCP commands through cmd.exe, which splits
+@@ -288,20 +280,6 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
+           : {}),
+     // glm-acp-agent is the one agent whose per-turn usage a live probe has verified.
+     ...(isGlm ? { reportsPerTurnPromptUsage: true } : {}),
+-    ...(watchKimiPromptOutcome === undefined
+-      ? {}
+-      : {
+-          watchPromptOutcome: (sessionId: string) =>
+-            Effect.map(
+-              watchKimiPromptOutcome(sessionId),
+-              (check) => (result: EffectAcpSchema.PromptResponse) =>
+-                Effect.map(check(result), (failure) =>
+-                  failure === undefined
+-                    ? undefined
+-                    : { failure, threadDisposition: "reusable" as const },
+-                ),
+-            ),
+-        }),
+     ...(isVibe ? { registerExtensions: registerMistralVibeAcpExtensions } : {}),
+     // Both take effect only when the agent negotiates ACP v2.
+     followAgentWorkState: true,
