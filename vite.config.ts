@@ -218,6 +218,8 @@ export default defineConfig({
     ignorePatterns: [
       ".repos",
       ".repos/**",
+      // Layer files ship into T3's tree and are linted there, by T3's rules.
+      "orbicient/files/**",
       "dist",
       "dist-electron",
       "node_modules",
