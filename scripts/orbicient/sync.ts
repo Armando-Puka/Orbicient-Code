@@ -654,6 +654,9 @@ const SyncLockJson = Schema.fromJsonString(SyncLock);
 const decodeLock = Schema.decodeEffect(SyncLockJson);
 const encodeLock = Schema.encodeEffect(SyncLockJson);
 
+// No run lasts a whole sync interval; an older lock's PID may since belong to another process.
+const LOCK_MAX_AGE_MS = 8 * 60 * 60 * 1000;
+
 /** Signal 0 sends nothing; it only asks whether the process exists. */
 const isAlive = (pid: number) => {
   try {
@@ -666,7 +669,7 @@ const isAlive = (pid: number) => {
 
 /**
  * Takes `<stateDir>/sync.lock` for this process, or returns the live sync that holds it. A lock
- * whose process is gone is taken over. The lock is linked into place whole, so a reader never
+ * whose process is gone, or that is older than a sync interval, is taken over. The lock is linked into place whole, so a reader never
  * sees it half-written.
  */
 export const acquireLock = Effect.fn("sync.acquireLock")(function* (
@@ -688,7 +691,12 @@ export const acquireLock = Effect.fn("sync.acquireLock")(function* (
       );
       if (linked) return { file, lock: mine };
       const holder = yield* fs.readFileString(file).pipe(Effect.flatMap(decodeLock), Effect.option);
-      if (Option.isSome(holder) && isAlive(holder.value.pid)) return { running: holder.value };
+      if (
+        Option.isSome(holder) &&
+        isAlive(holder.value.pid) &&
+        Date.parse(startedAt) - Date.parse(holder.value.startedAt) < LOCK_MAX_AGE_MS
+      )
+        return { running: holder.value };
       yield* fs.remove(file, { force: true });
     }
     return yield* new LayerError({ message: `Could not take the sync lock at ${file}` });

@@ -510,6 +510,27 @@ it.layer(NodeServices.layer)("sync", (it) => {
     }),
   );
 
+  it.effect("a lock older than a sync interval is taken over even if its process is alive", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
+      const lockFile = path.join(f.stateDir, "sync.lock");
+      yield* fs.makeDirectory(f.stateDir, { recursive: true });
+      // The test runner's PID stands in for a reused one; the test clock starts at 1970.
+      yield* fs.writeFileString(
+        lockFile,
+        JSON.stringify({ pid: process.pid, startedAt: "1969-12-31T00:00:00.000Z" }),
+      );
+
+      const result = yield* runSync({ ...f.options("quick"), exec: fakeExec([]) });
+
+      expect(result.status).toBe("shipped");
+      expect(yield* fs.exists(lockFile)).toBe(false);
+    }),
+  );
+
   it.effect("a step that exceeds its timeout fails the run and its process is stopped", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
