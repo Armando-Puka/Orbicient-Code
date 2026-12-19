@@ -12,6 +12,98 @@ index 3d09e9a241..da96f992a4 100644
        environmentId: EnvironmentId.make("remote-one"),
        instanceId: ProviderInstanceId.make("work"),
        flowId: "flow-one",
+diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
+index 6963246a96..36b31005c3 100644
+--- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
++++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
+@@ -564,7 +564,7 @@ it("treats a thread link on the app's own origin as a thread, not a web page", a
+     <ChatMarkdown
+       cwd={undefined}
+       text={[
+-        "- [Hosted](https://app.t3.codes/threads/env-1/thread-1)",
++        "- [Hosted](http://localhost:3773/threads/env-1/thread-1)",
+         `- [Short](${origin}/env-1/thread-1)`,
+         `- [Canonical](${origin}/threads/env-1/thread-1)`,
+         `- [Elsewhere](${otherPort.origin}/threads/env-1/thread-1)`,
+diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
+index 33bc0dbea6..528dd604e8 100644
+--- a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
++++ b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
+@@ -501,7 +501,7 @@ it("keeps a pasted web link beside an imported thread chip", async () => {
+   const editor = editorIn(screen.container);
+   await act(async () => {
+     const clipboardData = new DataTransfer();
+-    const thread = "https://app.t3.codes/threads/env-1/thread-1";
++    const thread = "http://localhost:3773/threads/env-1/thread-1";
+     clipboardData.setData("text/plain", `${thread} and Setup guide`);
+     clipboardData.setData(
+       "text/html",
+diff --git a/apps/web/src/components/chat/McpAppFrame.browser.test.tsx b/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
+index 7c018ad5fd..9dd26e0d6f 100644
+--- a/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
++++ b/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
+@@ -190,7 +190,7 @@ describe("McpAppFrame", () => {
+   });
+ 
+   it("opens a same-environment thread link in Orbicient instead of a browser tab", async () => {
+-    const target = "https://app.t3.codes/threads/environment/other-thread";
++    const target = "http://localhost:3773/threads/environment/other-thread";
+     setup(
+       injectMcpAppDocumentBootstrap(
+         `<script>
+diff --git a/apps/web/src/components/composerInlineTokenPaste.test.ts b/apps/web/src/components/composerInlineTokenPaste.test.ts
+index 3e1e988553..5e772ac04b 100644
+--- a/apps/web/src/components/composerInlineTokenPaste.test.ts
++++ b/apps/web/src/components/composerInlineTokenPaste.test.ts
+@@ -48,7 +48,7 @@ describe("importPastedComposerText", () => {
+     );
+     expect(text).toBe(chip("Login"));
+     const withBrackets = clipboard({
+-      "text/plain": String.raw`[Fix \[login\]](https://app.t3.codes/threads/env-1/thread-1)`,
++      "text/plain": String.raw`[Fix \[login\]](http://localhost:3773/threads/env-1/thread-1)`,
+     });
+     expect(importPastedComposerText(withBrackets, importAll([]))).toBe(chip("Fix login"));
+   });
+diff --git a/apps/web/src/hooks/useCopyToClipboard.test.ts b/apps/web/src/hooks/useCopyToClipboard.test.ts
+index 87d61c6aa6..abc5adc0fa 100644
+--- a/apps/web/src/hooks/useCopyToClipboard.test.ts
++++ b/apps/web/src/hooks/useCopyToClipboard.test.ts
+@@ -110,7 +110,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
+       }),
+     ).toMatchObject({
+       kind: "thread",
+-      value: "https://app.t3.codes/threads/env-1/thread-1",
++      value: "http://localhost:3773/threads/env-1/thread-1",
+       paletteTitle: "Copy thread",
+       successTitle: "Thread copied",
+     });
+@@ -281,7 +281,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
+       }),
+     ).toMatchObject({
+       kind: "thread",
+-      value: "https://app.t3.codes/threads/env-1/side-1",
++      value: "http://localhost:3773/threads/env-1/side-1",
+       description: "Side investigation",
+       successTitle: "Thread copied",
+     });
+@@ -301,7 +301,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
+       }),
+     ).toMatchObject({
+       kind: "thread",
+-      value: "https://app.t3.codes/threads/env-2/remote-1",
++      value: "http://localhost:3773/threads/env-2/remote-1",
+       description: "Remote thread",
+       successTitle: "Thread copied",
+     });
+@@ -315,7 +315,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
+       }),
+     ).toMatchObject({
+       kind: "thread",
+-      value: "https://app.t3.codes/threads/env-1/thread-1",
++      value: "http://localhost:3773/threads/env-1/thread-1",
+     });
+ 
+     expect(
 diff --git a/apps/web/src/hostedPairing.ts b/apps/web/src/hostedPairing.ts
 index 6a0998e6b3..7affde249e 100644
 --- a/apps/web/src/hostedPairing.ts
@@ -54,6 +146,19 @@ index 6a0998e6b3..7affde249e 100644
    return hostedOrigin !== null && (url ?? new URL(window.location.href)).origin === hostedOrigin;
  }
  
+diff --git a/packages/client-runtime/src/threadReference.test.ts b/packages/client-runtime/src/threadReference.test.ts
+index b080875f71..eadfb1b185 100644
+--- a/packages/client-runtime/src/threadReference.test.ts
++++ b/packages/client-runtime/src/threadReference.test.ts
+@@ -62,7 +62,7 @@ describe("resolveThreadReferenceCopyTarget", () => {
+       ],
+     });
+     // The plain text opens the thread anywhere and pastes back as the copied record's chip.
+-    expect(target!.value).toBe("https://app.t3.codes/threads/env-1/thread-1");
++    expect(target!.value).toBe("http://localhost:3773/threads/env-1/thread-1");
+     expect(threadLinkContextReferences(target!.value, pasted!.records, () => undefined)).toEqual({
+       text: `[Fix the login flow](t3-context://v1/thread/${pasted!.records[0]!.contextId})`,
+       records: pasted!.records,
 diff --git a/packages/shared/src/codexAuthHandoff.test.ts b/packages/shared/src/codexAuthHandoff.test.ts
 index 6e6f225c68..5e75c935ef 100644
 --- a/packages/shared/src/codexAuthHandoff.test.ts
@@ -314,108 +419,3 @@ index b78dd46126..118c6f1dee 100644
  import { UNFINISHED_DRIVE_PATH } from "./markdownLinks.ts";
  import { remarkKeepWindowsPaths } from "./markdownWindowsPaths.ts";
  import { parseUrl } from "./url.ts";
-diff --git a/packages/client-runtime/src/threadReference.test.ts b/packages/client-runtime/src/threadReference.test.ts
-index b080875f71..eadfb1b185 100644
---- a/packages/client-runtime/src/threadReference.test.ts
-+++ b/packages/client-runtime/src/threadReference.test.ts
-@@ -62,7 +62,7 @@ describe("resolveThreadReferenceCopyTarget", () => {
-       ],
-     });
-     // The plain text opens the thread anywhere and pastes back as the copied record's chip.
--    expect(target!.value).toBe("https://app.t3.codes/threads/env-1/thread-1");
-+    expect(target!.value).toBe("http://localhost:3773/threads/env-1/thread-1");
-     expect(threadLinkContextReferences(target!.value, pasted!.records, () => undefined)).toEqual({
-       text: `[Fix the login flow](t3-context://v1/thread/${pasted!.records[0]!.contextId})`,
-       records: pasted!.records,
-diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index 6963246a96..36b31005c3 100644
---- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
-+++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-@@ -564,7 +564,7 @@ it("treats a thread link on the app's own origin as a thread, not a web page", a
-     <ChatMarkdown
-       cwd={undefined}
-       text={[
--        "- [Hosted](https://app.t3.codes/threads/env-1/thread-1)",
-+        "- [Hosted](http://localhost:3773/threads/env-1/thread-1)",
-         `- [Short](${origin}/env-1/thread-1)`,
-         `- [Canonical](${origin}/threads/env-1/thread-1)`,
-         `- [Elsewhere](${otherPort.origin}/threads/env-1/thread-1)`,
-diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-index 33bc0dbea6..528dd604e8 100644
---- a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-+++ b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-@@ -501,7 +501,7 @@ it("keeps a pasted web link beside an imported thread chip", async () => {
-   const editor = editorIn(screen.container);
-   await act(async () => {
-     const clipboardData = new DataTransfer();
--    const thread = "https://app.t3.codes/threads/env-1/thread-1";
-+    const thread = "http://localhost:3773/threads/env-1/thread-1";
-     clipboardData.setData("text/plain", `${thread} and Setup guide`);
-     clipboardData.setData(
-       "text/html",
-diff --git a/apps/web/src/components/chat/McpAppFrame.browser.test.tsx b/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
-index 1d888f834b..e8ddc030ec 100644
---- a/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
-+++ b/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
-@@ -190,7 +190,7 @@ describe("McpAppFrame", () => {
-   });
- 
-   it("opens a same-environment thread link in T3 instead of a browser tab", async () => {
--    const target = "https://app.t3.codes/threads/environment/other-thread";
-+    const target = "http://localhost:3773/threads/environment/other-thread";
-     setup(
-       injectMcpAppDocumentBootstrap(
-         `<script>
-diff --git a/apps/web/src/components/composerInlineTokenPaste.test.ts b/apps/web/src/components/composerInlineTokenPaste.test.ts
-index fdb655ed50..de4e68f061 100644
---- a/apps/web/src/components/composerInlineTokenPaste.test.ts
-+++ b/apps/web/src/components/composerInlineTokenPaste.test.ts
-@@ -48,7 +48,7 @@ describe("importPastedComposerText", () => {
-     );
-     expect(text).toBe(chip("Login"));
-     const withBrackets = clipboard({
--      "text/plain": String.raw`[Fix \[login\]](https://app.t3.codes/threads/env-1/thread-1)`,
-+      "text/plain": String.raw`[Fix \[login\]](http://localhost:3773/threads/env-1/thread-1)`,
-     });
-     expect(importPastedComposerText(withBrackets, importAll([]))).toBe(chip("Fix login"));
-   });
-diff --git a/apps/web/src/hooks/useCopyToClipboard.test.ts b/apps/web/src/hooks/useCopyToClipboard.test.ts
-index 87d61c6aa6..abc5adc0fa 100644
---- a/apps/web/src/hooks/useCopyToClipboard.test.ts
-+++ b/apps/web/src/hooks/useCopyToClipboard.test.ts
-@@ -110,7 +110,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
-       }),
-     ).toMatchObject({
-       kind: "thread",
--      value: "https://app.t3.codes/threads/env-1/thread-1",
-+      value: "http://localhost:3773/threads/env-1/thread-1",
-       paletteTitle: "Copy thread",
-       successTitle: "Thread copied",
-     });
-@@ -281,7 +281,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
-       }),
-     ).toMatchObject({
-       kind: "thread",
--      value: "https://app.t3.codes/threads/env-1/side-1",
-+      value: "http://localhost:3773/threads/env-1/side-1",
-       description: "Side investigation",
-       successTitle: "Thread copied",
-     });
-@@ -301,7 +301,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
-       }),
-     ).toMatchObject({
-       kind: "thread",
--      value: "https://app.t3.codes/threads/env-2/remote-1",
-+      value: "http://localhost:3773/threads/env-2/remote-1",
-       description: "Remote thread",
-       successTitle: "Thread copied",
-     });
-@@ -315,7 +315,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
-       }),
-     ).toMatchObject({
-       kind: "thread",
--      value: "https://app.t3.codes/threads/env-1/thread-1",
-+      value: "http://localhost:3773/threads/env-1/thread-1",
-     });
- 
-     expect(

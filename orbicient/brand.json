@@ -29,7 +29,9 @@
     "apps/server/scripts/*.ts",
     "apps/web/vite/*.ts",
     "apps/web/src/**/*.css",
-    "packages/*/scripts/*.ts"
+    "packages/*/scripts/*.ts",
+    "evals/**/*.ndjson",
+    "apps/server/replays/*.ts"
   ],
   "copyRules": [
     {
@@ -43,7 +45,8 @@
         ".agents/**/*.{md,yaml}",
         ".github/**/*.md",
         ".cursor/**/*.mdc",
-        ".macroscope/**/*.md"
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
       ]
     },
     {
@@ -56,7 +59,8 @@
         ".agents/**/*.{md,yaml}",
         ".github/**/*.md",
         ".cursor/**/*.mdc",
-        ".macroscope/**/*.md"
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
       ]
     },
     {
@@ -70,7 +74,8 @@
         ".agents/**/*.{md,yaml}",
         ".github/**/*.md",
         ".cursor/**/*.mdc",
-        ".macroscope/**/*.md"
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
       ]
     },
     {
@@ -83,7 +88,8 @@
         ".agents/**/*.{md,yaml}",
         ".github/**/*.md",
         ".cursor/**/*.mdc",
-        ".macroscope/**/*.md"
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
       ]
     },
     {
@@ -96,7 +102,8 @@
         ".agents/**/*.{md,yaml}",
         ".github/**/*.md",
         ".cursor/**/*.mdc",
-        ".macroscope/**/*.md"
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
       ]
     },
     {
@@ -109,7 +116,8 @@
         ".agents/**/*.{md,yaml}",
         ".github/**/*.md",
         ".cursor/**/*.mdc",
-        ".macroscope/**/*.md"
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
       ]
     },
     {
@@ -122,11 +130,12 @@
         ".agents/**/*.{md,yaml}",
         ".github/**/*.md",
         ".cursor/**/*.mdc",
-        ".macroscope/**/*.md"
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
       ]
     },
     {
-      "pattern": "(?<![A-Za-z0-9])t3_(?=[a-z*])",
+      "pattern": "(?<![A-Za-z0-9])t3_(?=(?:attachment|background|environment|feedback|mcp|pending|preview|project|queue|submit|theme|thread|widget|workflow|worktree)_)",
       "replacement": "orbicient_",
       "paths": [
         "**/*.md",
@@ -135,7 +144,8 @@
         ".agents/**/*.{md,yaml}",
         ".github/**/*.md",
         ".cursor/**/*.mdc",
-        ".macroscope/**/*.md"
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
       ]
     },
     {
@@ -163,7 +173,8 @@
         ".github/**/*.md",
         ".cursor/**/*.mdc",
         ".macroscope/**/*.md",
-        "evals/workflow-authoring/*.ts"
+        "evals/workflow-authoring/*.ts",
+        "evals/**/*.ndjson"
       ]
     },
     {
@@ -176,7 +187,8 @@
         ".agents/**/*.{md,yaml}",
         ".github/**/*.md",
         ".cursor/**/*.mdc",
-        ".macroscope/**/*.md"
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
       ]
     },
     {
@@ -341,6 +353,54 @@
       "exclude": ["apps/*/src/i18n/translations/{de,es,fr,ja,ko,pl,pt-BR,ru,sv,zh}.json"]
     },
     {
+      "pattern": "(?<=<strong>)T3(?=</strong> Code)",
+      "replacement": "Orbicient"
+    },
+    {
+      "pattern": "\\bT3%20Code\\b",
+      "replacement": "Orbicient%20Code"
+    },
+    {
+      "pattern": "\\bT3(?=\\.workflow(?: was called\\b|\\(…\\)|` returned\\b))",
+      "replacement": "Orbicient"
+    },
+    {
+      "pattern": "(?<=\\{ workflow, step, agent, ask, stop \\} = )T3(?=;)",
+      "replacement": "Orbicient",
+      "paths": ["apps/web/src/components/workflows/WorkflowDefinitionEditor.tsx"]
+    },
+    {
+      "pattern": "(?<=title: \")t3code(?=\",\\n\\s*projectIcon: \\{ kind: \"monogram\", text: \"T3\")|(?<=\"preview-project-app\", \")t3code(?=\", \"T3\")",
+      "replacement": "orbicient-code",
+      "paths": [
+        "apps/mobile/src/features/settings/SettingsThreadRowsRouteScreen.tsx",
+        "packages/client-runtime/src/threadRowPreviewThreads.ts"
+      ]
+    },
+    {
+      "pattern": "(?<=kind: \"monogram\", text: \")T3(?=\")|(?<=\"preview-project-app\", \"orbicient-code\", \")T3(?=\")",
+      "replacement": "OC",
+      "paths": [
+        "apps/mobile/src/features/settings/SettingsThreadRowsRouteScreen.tsx",
+        "packages/client-runtime/src/threadRowPreviewThreads.ts"
+      ]
+    },
+    {
+      "pattern": "(?<=text-muted-foreground\">)T3(?=</span>)",
+      "replacement": "Orbicient",
+      "paths": ["apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx"]
+    },
+    {
+      "pattern": "(?<!^[ \\t]*(?:\\/\\/|\\/?\\*|#).*)(?<![\\/\\\\])\\b([Aa]) T3\\b(?![ -]?(?:Code|Connect|Chat|Tools)\\b)(?! as of\\b)(?=(?:'s)? [A-Za-z(]|'s\\b|\\/[a-z])",
+      "flags": "m",
+      "replacement": "$1n Orbicient"
+    },
+    {
+      "pattern": "(?<!^[ \\t]*(?:\\/\\/|\\/?\\*|#).*)(?<![\\/\\\\])\\bT3\\b(?![ -]?(?:Code|Connect|Chat|Tools)\\b)(?! as of\\b)(?=(?:'s)? [A-Za-z(]|'s\\b|\\/[a-z])",
+      "flags": "m",
+      "replacement": "Orbicient"
+    },
+    {
       "pattern": "(?<!(?:[Ff]eedback|[Tt]eam|[Éé]quipe|[Ee]quipo|[Ee]quipe|[Zz]espo|[Кк]оманд|[Кк]онт|[Oo]tzyw|[Оо]тзыв|[Oo]pini|[Rr]etroalimenta|[Cc]ommentaire|[Cc]omentario|[Rr]etour|[Åå]terkoppling|[Kk]onto|[Kk]ontot|[Cc]ompte|[Cc]uenta|[Cc]onta|[Aa]ccount|[Аа]ккаунт|учётн|учетн|チーム|팀|团队|團隊|アカウント|계정|账户|帐户|フィードバック|피드백|反馈|回馈|Connect)[^\"\\n]{0,30})\\bT3\\b(?![ -]?(?:Connect|Chat|Tools|Code))(?![^\"\\n]{0,30}(?:[Ff]eedback|[Tt]eam|[Éé]quipe|[Ee]quipo|[Ee]quipe|[Zz]espo|[Кк]оманд|[Кк]онт|[Oo]tzyw|[Оо]тзыв|[Oo]pini|[Rr]etroalimenta|[Cc]ommentaire|[Cc]omentario|[Rr]etour|[Åå]terkoppling|[Kk]onto|[Kk]ontot|[Cc]ompte|[Cc]uenta|[Cc]onta|[Aa]ccount|[Аа]ккаунт|учётн|учетн|チーム|팀|团队|團隊|アカウント|계정|账户|帐户|フィードバック|피드백|反馈|回馈|Connect))",
       "replacement": "Orbicient",
       "paths": ["apps/*/src/i18n/translations/{de,es,fr,ja,ko,pl,pt-BR,ru,sv,zh}.json"]
@@ -355,7 +415,8 @@
         ".agents/**/*.{md,yaml}",
         ".github/**/*.md",
         ".cursor/**/*.mdc",
-        ".macroscope/**/*.md"
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
       ]
     },
     {
@@ -368,7 +429,8 @@
         ".agents/**/*.{md,yaml}",
         ".github/**/*.md",
         ".cursor/**/*.mdc",
-        ".macroscope/**/*.md"
+        ".macroscope/**/*.md",
+        "evals/**/*.ndjson"
       ]
     },
     {
@@ -1070,7 +1132,13 @@
       "https://github\\.com/apps/t3-code-for-github",
       "https://apps\\.apple\\.com/us/app/t3-code-remote-claude-more",
       "T3 Code vs Gemini Token Volume",
-      "(?<![A-Za-z0-9_])[A-Z]:[\\\\/][^\"'`\\s]*\\.t3\\b"
+      "(?<![A-Za-z0-9_])[A-Z]:[\\\\/][^\"'`\\s]*\\.t3\\b",
+      "\\[T3 Screens fork\\]",
+      "(?<=signed in through the )T3 Code for GitHub(?= app)",
+      "`~/\\.t3` is the developer's live T3 Code install",
+      "`~/\\.t3` is T3 Code's live install",
+      "`~/\\.t3` \\(T3 Code's(?=\\s+live)",
+      "\"source\": ?\\{[^{}]*\\}"
     ]
   }
 }

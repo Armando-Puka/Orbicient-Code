@@ -114,6 +114,116 @@ describe("applyBranding", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.effect(
+    "code strings say Orbicient where T3 meant the app; comments and T3's internal names stay",
+    () =>
+      Effect.gen(function* () {
+        const { after } = yield* brandTree({
+          "apps/server/src/preview/PreviewBrowser.ts": [
+            "// T3 keeps one browser per server.",
+            "return `T3 could not install its headless browser: ${detail}`;",
+            'return "T3\'s headless browser is not available.";',
+            '"Could not prepare the listener. Restart T3 and retry."',
+            'const HEAD_MARK_TRAILER = "T3-Head-Moved-At";',
+            "const script = `Add-Type -Name Power -Namespace T3 -PassThru`;",
+            "const api = { T3: { ...t3, workflow } };",
+            'const theme = { label: "T3 Chat" };',
+            'const home = "/home/alice/T3\'s $HOME";',
+            "",
+          ].join("\n"),
+          "apps/web/src/components/mcp/mcpApps.ts":
+            "const link = `https://claude.ai/new?connectorName=T3%20Code&url=${url}`;\n",
+          "apps/server/src/provider/CodexAuthCallbackPage.ts":
+            '<div class="brand"><strong>T3</strong> Code</div>\n',
+          "apps/server/src/workflows/WorkflowRuntime.ts":
+            '"T3.workflow was called after its file finished loading."\n"Call T3.workflow(…), or export what it returned."\n"Export only what `T3.workflow` returned."\n',
+          "apps/web/src/components/workflows/WorkflowDefinitionEditor.tsx":
+            "const NEW_FILE = `const { workflow, step, agent, ask, stop } = T3;\n\nworkflow(\n",
+          "apps/mobile/src/features/settings/SettingsThreadRowsRouteScreen.tsx":
+            '      title: "t3code",\n      projectIcon: { kind: "monogram", text: "T3", color: "blue" },\n',
+          "packages/client-runtime/src/threadRowPreviewThreads.ts":
+            '    project("preview-project-app", "t3code", "T3", "blue"),\n',
+          "apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx":
+            '<span className="shrink-0 text-3xs text-muted-foreground">T3</span>\n',
+        });
+        expect(after["apps/server/src/preview/PreviewBrowser.ts"]).toBe(
+          [
+            "// T3 keeps one browser per server.",
+            "return `Orbicient could not install its headless browser: ${detail}`;",
+            'return "Orbicient\'s headless browser is not available.";',
+            '"Could not prepare the listener. Restart Orbicient and retry."',
+            'const HEAD_MARK_TRAILER = "T3-Head-Moved-At";',
+            "const script = `Add-Type -Name Power -Namespace T3 -PassThru`;",
+            "const api = { T3: { ...t3, workflow } };",
+            'const theme = { label: "T3 Chat" };',
+            'const home = "/home/alice/T3\'s $HOME";',
+            "",
+          ].join("\n"),
+        );
+        expect(after["apps/web/src/components/mcp/mcpApps.ts"]).toBe(
+          "const link = `https://claude.ai/new?connectorName=Orbicient%20Code&url=${url}`;\n",
+        );
+        expect(after["apps/server/src/provider/CodexAuthCallbackPage.ts"]).toBe(
+          '<div class="brand"><strong>Orbicient</strong> Code</div>\n',
+        );
+        expect(after["apps/server/src/workflows/WorkflowRuntime.ts"]).toBe(
+          '"Orbicient.workflow was called after its file finished loading."\n"Call Orbicient.workflow(…), or export what it returned."\n"Export only what `Orbicient.workflow` returned."\n',
+        );
+        expect(after["apps/web/src/components/workflows/WorkflowDefinitionEditor.tsx"]).toBe(
+          "const NEW_FILE = `const { workflow, step, agent, ask, stop } = Orbicient;\n\nworkflow(\n",
+        );
+        expect(after["apps/mobile/src/features/settings/SettingsThreadRowsRouteScreen.tsx"]).toBe(
+          '      title: "orbicient-code",\n      projectIcon: { kind: "monogram", text: "OC", color: "blue" },\n',
+        );
+        expect(after["packages/client-runtime/src/threadRowPreviewThreads.ts"]).toBe(
+          '    project("preview-project-app", "orbicient-code", "OC", "blue"),\n',
+        );
+        expect(after["apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx"]).toBe(
+          '<span className="shrink-0 text-3xs text-muted-foreground">Orbicient</span>\n',
+        );
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("eval cases say Orbicient like the text models see, and their sources stay T3's", () =>
+    Effect.gen(function* () {
+      const { after } = yield* brandTree({
+        "evals/mcp-tool-use/cases/themes.ndjson":
+          '{"experience": "Asked to restyle T3 Code, it edited T3\'s source.", "source": {"report": "T3 Code 2026-12: a T3 user", "pullRequest": "https://github.com/pingdotgg/t3code/pull/1"}, "setup": {"world": {"remote": "github.com/pingdotgg/t3code", "note": "You are running through the OpenCode provider in T3."}}, "prompt": "Run t3 thread show and ask the T3 team.", "rule": "orbicient_theme_set: Restyle T3 Code itself"}\n',
+      });
+      expect(after["evals/mcp-tool-use/cases/themes.ndjson"]).toBe(
+        '{"experience": "Asked to restyle Orbicient Code, it edited Orbicient\'s source.", "source": {"report": "T3 Code 2026-12: a T3 user", "pullRequest": "https://github.com/pingdotgg/t3code/pull/1"}, "setup": {"world": {"remote": "github.com/pingdotgg/t3code", "note": "You are running through the OpenCode provider in Orbicient."}}, "prompt": "Run orbicient thread show and ask the Orbicient team.", "rule": "orbicient_theme_set: Restyle Orbicient Code itself"}\n',
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("tool ids are swapped only for Orbicient's tool names", () =>
+    Effect.gen(function* () {
+      const { after } = yield* brandTree({
+        ".macroscope/ignore.md":
+          "cpp/t3_highlights.c\nUse `t3_thread_launch` and `t3_preview_*`.\n",
+      });
+      expect(after[".macroscope/ignore.md"]).toBe(
+        "cpp/t3_highlights.c\nUse `orbicient_thread_launch` and `orbicient_preview_*`.\n",
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("true statements about T3 stay true", () =>
+    Effect.gen(function* () {
+      const deps =
+        "Built from the [T3 Screens fork](https://github.com/pingdotgg/react-native-screens).\n";
+      const { after } = yield* brandTree({
+        "apps/mobile/deps/README.md": deps,
+        "evals/mcp-tool-use/README.md":
+          "- `cli-auth-missing` assume T3 is signed in through the T3 Code for GitHub app, whose quota is separate.\n3 samples per case, on T3 as of `6d6ca60`.\n",
+      });
+      expect(after["apps/mobile/deps/README.md"]).toBe(deps);
+      expect(after["evals/mcp-tool-use/README.md"]).toBe(
+        "- `cli-auth-missing` assume Orbicient is signed in through the T3 Code for GitHub app, whose quota is separate.\n3 samples per case, on T3 as of `6d6ca60`.\n",
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.effect("identity swaps only in listed files", () =>
     Effect.gen(function* () {
       const { after, report } = yield* brandTree({
