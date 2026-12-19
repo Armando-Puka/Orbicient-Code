@@ -565,6 +565,39 @@ describe("the T3-name category", () => {
       ]),
     );
   });
+
+  it("bare T3 in a string or interface text fails in code, and T3's internal names pass", () => {
+    const named = [
+      '      "T3 could not confirm whether conversation history reached the provider.",',
+      "    return `T3's headless browser is not available on ${platform}.`;",
+      '                  <span className="shrink-0 text-3xs text-muted-foreground">T3</span>',
+      "      link: (url) => `https://claude.ai/new?connectorName=T3%20Code&url=${url}`,",
+      "  }, never settings.json, and T3's source only when asked to edit it.",
+      '        "T3.workflow was called after its file finished loading.",',
+      '      projectIcon: { kind: "monogram", text: "T3", color: "blue" },',
+    ];
+    const internal = [
+      "    T3: { ...t3, workflow },",
+      'const HEAD_MARK_TRAILER = "T3-Head-Moved-At";',
+      '    message: "T3-Mode-Limit must be <runtimeMode>/<interactionMode>.",',
+      "  [void][T3.Env]::SendMessageTimeout([System.IntPtr]0xffff, 'Environment')",
+      "// T3 keeps this in sync with the server.",
+      " * T3 reads the file before the server starts.",
+      'const file = T3ProjectFile.load("a");',
+      "export interface T3 extends T3State {",
+      '  label: "T3 Chat",',
+      '  owner: "T3 Tools",',
+    ];
+    const { hits } = findForbiddenHits({
+      files: [{ path: "apps/server/src/example.ts", text: [...named, ...internal].join("\n") }],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+    });
+
+    expect(hits.filter((hit) => hit.category === "t3-name").map((hit) => hit.line)).toEqual(
+      named.map((_, index) => index + 1),
+    );
+  });
 });
 
 describe("a T3 Connect file moved to a new folder", () => {

@@ -390,6 +390,13 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   { category: "t3-name", pattern: /\bT3\b(?![ -]Code\b)/, reason: "T3 as a word" },
   {
     category: "t3-name",
+    pattern:
+      /^(?!\s*(?:\/\/|\/\*|\*|#))(?:.*?["'`>][^"'`<>]*?|.*?\b(?!(?:interface|class|type|namespace|enum|const|let|var|function|new|extends|implements) )[a-z]+[,.;:]? )\bT3\b(?![ -]Code\b)(?!-[A-Za-z])(?! (?:Chat|Connect|Tools)\b)/,
+    reason: "T3 as the app's name in a string or interface text, which users and agents read",
+    everywhere: true,
+  },
+  {
+    category: "t3-name",
     pattern: /(?<![A-Za-z0-9])t3_[a-z]/,
     reason: "a t3_ name (agent tools, cookie, metrics, native symbols)",
   },
@@ -1328,6 +1335,57 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
         "the GNOME extension's id, an address-shaped name nothing sends to; renaming it is deferred",
     }),
   ),
+    "AGENTS.md",
+    "docs/operations/00_development.md",
+    ".agents/skills/test-app/SKILL.md",
+    ".agents/skills/test-mobile/SKILL.md",
+  ].flatMap((path) =>
+    (["t3-name", "other-app-folders"] as const)
+      // 00_development's line also names T3CODE_ settings; the docs allowance for those covers it.
+      .filter((category) => category !== "t3-name" || path !== "docs/operations/00_development.md")
+      .map((category) => ({
+        path,
+        category,
+        pattern:
+          /`~\/\.t3` (?:is the developer's live T3 Code install|is T3 Code's live install|\(T3 Code's)/,
+        reason:
+          "the live T3 Code install warning: agents must never write to the owner's T3 Code data",
+      })),
+  ),
+  {
+    path: "evals/mcp-tool-use/README.md",
+    category: "t3-name",
+    pattern: /signed in through the T3 Code for GitHub app/,
+    reason: "the GitHub app these cases sign in through is T3's, named as GitHub lists it",
+  },
+  {
+    path: "apps/server/src/background/KeepAwake.ts",
+    category: "t3-name",
+    pattern: /-Namespace T3 -PassThru/,
+    reason: "a PowerShell type namespace inside the keep-awake script; nobody sees it",
+  },
+  {
+    path: "scripts/orbicient/",
+    category: "t3-name",
+    pattern: /\bT3\b(?![ -]Code\b)/,
+    reason: "the layer's own tooling names T3, the upstream it builds on and syncs with",
+  },
+  ...[
+    "scripts/lib/dev-runner-lock.ts",
+    "scripts/scenarios/start-app.ts",
+    "scripts/seed-issue-21397.py",
+    "apps/mobile/scripts/generate-device-stream.mts",
+    "apps/mobile/scripts/sync-pierre-file-icons.mjs",
+    "apps/server/stories/RunExecution.story.ts",
+    "native/hyprland-snap-shot/src/ipc.rs",
+    "scripts/metrics/core/report.ts",
+  ].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /\bT3\b(?![ -]Code\b)/,
+    reason:
+      "maintainer scripts, stories and unit-test data as T3 wrote them; no user or agent reads them",
+  })),
 ];
 
 const SKIPPED_FOLDERS = [".repos/"];

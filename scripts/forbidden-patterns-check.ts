@@ -390,6 +390,13 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   { category: "t3-name", pattern: /\bT3\b(?![ -]Code\b)/, reason: "T3 as a word" },
   {
     category: "t3-name",
+    pattern:
+      /^(?!\s*(?:\/\/|\/\*|\*|#))(?:.*?["'`>][^"'`<>]*?|.*?\b(?!(?:interface|class|type|namespace|enum|const|let|var|function|new|extends|implements) )[a-z]+[,.;:]? )\bT3\b(?![ -]Code\b)(?!-[A-Za-z])(?! (?:Chat|Connect|Tools)\b)/,
+    reason: "T3 as the app's name in a string or interface text, which users and agents read",
+    everywhere: true,
+  },
+  {
+    category: "t3-name",
     pattern: /(?<![A-Za-z0-9])t3_[a-z]/,
     reason: "a t3_ name (agent tools, cookie, metrics, native symbols)",
   },
@@ -1406,6 +1413,38 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason:
       "the author field of a local CocoaPods spec, never sent or committed as; renamed at the first phone build (D82)",
   })),
+  {
+    path: "scripts/orbicient/",
+    category: "t3-name",
+    pattern: /\bT3\b(?![ -]Code\b)/,
+    reason: "the layer's own tooling names T3, the upstream it builds on and syncs with",
+  },
+  {
+    path: "docs/user/home-screen-widgets.md",
+    category: "t3-name",
+    pattern: /`T3CODE_FEATURE_FLAGS=home_widgets`/,
+    reason: "a setting the server reads under T3's name (patch 0216's line)",
+  },
+  {
+    path: "evals/mcp-tool-use/README.md",
+    category: "t3-name",
+    pattern: /worktree named `t3code`, which models read as the source of T3 Code/,
+    reason: "the eval template's worktree is named after T3 Code's repository (patch 0216's line)",
+  },
+  {
+    path: "apps/server/src/mcp/OrchestratorMcpService.ts",
+    category: "t3-name",
+    pattern: /report about \$\{item\.preview\.subject\} for the T3 team/,
+    reason:
+      "transitional: the current fork's tree; the thin-layer candidate replaces it at Task 10, then remove this",
+  },
+  {
+    path: "packages/client-runtime/src/errors/transport.ts",
+    category: "t3-name",
+    pattern: /Unable to connect to the T3 server WebSocket/,
+    reason:
+      "transitional: the current fork's tree; the thin-layer candidate replaces it at Task 10, then remove this",
+  },
 ];
 
 const SKIPPED_FOLDERS = [".repos/"];
