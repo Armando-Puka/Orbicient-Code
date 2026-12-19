@@ -70,7 +70,7 @@ export interface OrbicientDatabaseCopy {
   readonly renamedKeys?: Readonly<Record<string, string>>;
 }
 
-export const ORBICIENT_DATABASE_COPIES: ReadonlyArray<OrbicientDatabaseCopy> = [
+const ORBICIENT_DATABASE_COPIES: ReadonlyArray<OrbicientDatabaseCopy> = [
   {
     from: "orbicient:device-key",
     to: "t3code:cloud-auth",

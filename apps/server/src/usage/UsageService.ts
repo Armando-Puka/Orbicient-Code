@@ -325,7 +325,7 @@ export class UsageService extends Context.Service<
   }
 >()("t3/usage/UsageService") {}
 
-export const make = Effect.gen(function* () {
+const make = Effect.gen(function* () {
   const serviceScope = yield* Effect.scope;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;

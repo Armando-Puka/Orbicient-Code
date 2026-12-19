@@ -356,7 +356,7 @@ index dea4648451a7f182d946ed3e65b79f1dc40a5fdd..1b9339a8664a3d69640e5204e7075975
        for (const { dir: directory, transcriptDirs, fileName, refreshing } of directories) {
          if (refreshing) {
 diff --git a/packages/provider-cursor/package.json b/packages/provider-cursor/package.json
-index f9df43119787f0c46f80bbb189a6f7eddd61da2e..46185e745a455f91e7b9d3e5d2c0a308d896e278 100644
+index f9df43119787f0c46f80bbb189a6f7eddd61da2e..9984eb1b12509f483c8f8036ff611ba3bf9e16c8 100644
 --- a/packages/provider-cursor/package.json
 +++ b/packages/provider-cursor/package.json
 @@ -31,18 +31,6 @@
@@ -378,6 +378,14 @@ index f9df43119787f0c46f80bbb189a6f7eddd61da2e..46185e745a455f91e7b9d3e5d2c0a308
      "./server/CursorSdk": {
        "types": "./src/server/CursorSdk.ts",
        "import": "./src/server/CursorSdk.ts"
+@@ -57,7 +45,6 @@
+     "@t3tools/provider-core": "workspace:*",
+     "@t3tools/shared": "workspace:*",
+     "effect": "catalog:",
+-    "jsonc-parser": "catalog:",
+     "yaml": "catalog:"
+   },
+   "devDependencies": {
 diff --git a/packages/provider-cursor/src/server/driver.ts b/packages/provider-cursor/src/server/driver.ts
 index 2b88d7723155902ba54b7ae8965903f2a1d8db1d..005f6f9a528ca3957f090f80c6ec1ef4f62d9a15 100644
 --- a/packages/provider-cursor/src/server/driver.ts

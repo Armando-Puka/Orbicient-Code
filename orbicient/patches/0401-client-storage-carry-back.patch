@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/bootstrap.ts b/apps/web/src/bootstrap.ts
-index bb68a57a87..37d1e10584 100644
+index bb68a57a871cb9b34d386be83ef4d411b9ed5352..37d1e10584218773b08fa815d6ac9d0107ee7b15 100644
 --- a/apps/web/src/bootstrap.ts
 +++ b/apps/web/src/bootstrap.ts
 @@ -1,3 +1,4 @@
@@ -19,13 +19,14 @@ index bb68a57a87..37d1e10584 100644
    .catch((error: unknown) => {
      if (!chunkLoadState.reloadScheduled) showBootError(error);
 diff --git a/packages/client-runtime/package.json b/packages/client-runtime/package.json
-index 670f6ffd2e..9da6b7304f 100644
+index 2959970548ab07275696395f25996094236cd2f8..c27faa186b40518f4742a288c415b08606016dba 100644
 --- a/packages/client-runtime/package.json
 +++ b/packages/client-runtime/package.json
-@@ -8,6 +8,7 @@
+@@ -7,7 +7,7 @@
+     "./mobile-thread-title": "./src/mobileThreadTitle.ts",
      "./list-format": "./src/listFormat.ts",
      "./read-aloud": "./src/readAloud.ts",
-     "./welcome-motion": "./src/welcomeMotion.ts",
+-    "./welcome-motion": "./src/welcomeMotion.ts",
 +    "./orbicient-storage-carry-back": "./src/orbicientStorageCarryBack.ts",
      "./navigation-entries": {
        "types": "./src/navigationEntries.ts",

@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/app.config.test.ts b/apps/mobile/app.config.test.ts
-index 22344c7a2d..9aaf3a4d25 100644
+index 22344c7a2d78f875d7b37ae422d4051f045feb69..9aaf3a4d25588584d798c9413504b07d58dc03be 100644
 --- a/apps/mobile/app.config.test.ts
 +++ b/apps/mobile/app.config.test.ts
 @@ -1,9 +1,5 @@
@@ -28,7 +28,7 @@ index 22344c7a2d..9aaf3a4d25 100644
 -  expect(assetLinks.map((link) => link.target.package_name)).toContain(identifier);
  });
 diff --git a/apps/mobile/app.config.ts b/apps/mobile/app.config.ts
-index 4c42404daf..eefa15ce33 100644
+index 4c42404daf90af6d5f95f4fa982ef918c6eb1ade..eefa15ce33b88cad4fd054930b3d1ee816dd36a4 100644
 --- a/apps/mobile/app.config.ts
 +++ b/apps/mobile/app.config.ts
 @@ -71,7 +71,6 @@ const VARIANT_CONFIG = {
@@ -190,7 +190,7 @@ index 4c42404daf..eefa15ce33 100644
      // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.
      reactCompiler: true,
 diff --git a/apps/mobile/generated-uniwind-themes.css b/apps/mobile/generated-uniwind-themes.css
-index 039c7d694e..f52d949e16 100644
+index 039c7d694ed5b083d28ef4f0abf44d1f0605f4c0..f52d949e16294fac5321a40c17c63da1869d83f7 100644
 --- a/apps/mobile/generated-uniwind-themes.css
 +++ b/apps/mobile/generated-uniwind-themes.css
 @@ -157,11 +157,6 @@
@@ -338,7 +338,7 @@ index 039c7d694e..f52d949e16 100644
    }
  }
 diff --git a/apps/mobile/modules/t3-composer-editor/android/src/main/java/expo/modules/t3composereditor/T3ComposerEditorModule.kt b/apps/mobile/modules/t3-composer-editor/android/src/main/java/expo/modules/t3composereditor/T3ComposerEditorModule.kt
-index 57883bb0c5..39062180d7 100644
+index 57883bb0c5cb46ea530ea526c79799142739a24c..39062180d77e9950062293e357dda931c8c84aba 100644
 --- a/apps/mobile/modules/t3-composer-editor/android/src/main/java/expo/modules/t3composereditor/T3ComposerEditorModule.kt
 +++ b/apps/mobile/modules/t3-composer-editor/android/src/main/java/expo/modules/t3composereditor/T3ComposerEditorModule.kt
 @@ -11,7 +11,7 @@ import org.json.JSONArray
@@ -351,7 +351,7 @@ index 57883bb0c5..39062180d7 100644
    // Clipboard bridges can echo our text back without its HTML context metadata.
    private var copiedContext: Pair<String, String>? = null
 diff --git a/apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorModule.swift b/apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorModule.swift
-index f97dccb575..2ea6582f97 100644
+index f97dccb575fb32c3d6792a6726f449e57464b15d..2ea6582f97f2ca5606c9593b4bdfbb80b7cb5ac1 100644
 --- a/apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorModule.swift
 +++ b/apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorModule.swift
 @@ -6,7 +6,7 @@ enum T3ComposerClipboard {
@@ -364,7 +364,7 @@ index f97dccb575..2ea6582f97 100644
  
    private static func filteredFragment(for text: String, fragment: String) -> (encoded: Data, attribute: String)? {
 diff --git a/apps/mobile/package.json b/apps/mobile/package.json
-index c67e4a4542..508353e33e 100644
+index c67e4a454243957108c614f65b677d06ba4fe945..b5ffec01af09e26f47301afd30ec6eda952ec3c7 100644
 --- a/apps/mobile/package.json
 +++ b/apps/mobile/package.json
 @@ -52,8 +52,6 @@
@@ -376,7 +376,15 @@ index c67e4a4542..508353e33e 100644
      "@effect/atom-react": "catalog:",
      "@exodus/bytes": "1.15.1",
      "@expo-google-fonts/dm-sans": "^0.4.2",
-@@ -106,7 +104,6 @@
+@@ -86,7 +84,6 @@
+     "expo-application": "~58.1.2",
+     "expo-asset": "~58.0.21",
+     "expo-audio": "58.0.12",
+-    "expo-auth-session": "~58.0.19",
+     "expo-blur": "58.0.6",
+     "expo-build-properties": "~58.0.12",
+     "expo-camera": "~58.0.14",
+@@ -106,7 +103,6 @@
      "expo-keep-awake": "~58.0.4",
      "expo-linking": "~58.0.17",
      "expo-network": "~58.0.5",
@@ -384,7 +392,7 @@ index c67e4a4542..508353e33e 100644
      "expo-paste-input": "^0.2.2",
      "expo-quick-actions": "^6.0.2",
      "expo-secure-store": "~58.0.3",
-@@ -177,7 +174,6 @@
+@@ -177,7 +173,6 @@
        "buildFromSource": [
          "@expo/ui",
          "expo-ui",
@@ -393,7 +401,7 @@ index c67e4a4542..508353e33e 100644
          "react-native-reanimated",
          "@react-native-menu/menu",
 diff --git a/apps/mobile/scripts/generate-uniwind-themes.mts b/apps/mobile/scripts/generate-uniwind-themes.mts
-index 7f087395ad..a174452928 100644
+index 7f087395ad3c6158cd659112efd5509066b4cd81..a17445292826dac0673dc7aeff1c984f439eaf0a 100644
 --- a/apps/mobile/scripts/generate-uniwind-themes.mts
 +++ b/apps/mobile/scripts/generate-uniwind-themes.mts
 @@ -6,8 +6,6 @@ import tailwindColors from "tailwindcss/colors";
@@ -479,7 +487,7 @@ index 7f087395ad..a174452928 100644
  
  const writeFileAtomically = (filename: string, contents: string) => {
 diff --git a/apps/mobile/src/App.tsx b/apps/mobile/src/App.tsx
-index 941c7b5643..11b1af8cc7 100644
+index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c093300fbd4454 100644
 --- a/apps/mobile/src/App.tsx
 +++ b/apps/mobile/src/App.tsx
 @@ -5,7 +5,7 @@ import * as Linking from "expo-linking";
@@ -704,7 +712,7 @@ index 941c7b5643..11b1af8cc7 100644
          </KeyboardProvider>
        </GestureHandlerRootView>
 diff --git a/apps/mobile/src/Stack.tsx b/apps/mobile/src/Stack.tsx
-index 945fbb1f07..ab46a57594 100644
+index 945fbb1f07c57b229e41232cf0b343cfaeba595f..ab46a5759430ceb207f9d3d31d11b9ce2b4be6e4 100644
 --- a/apps/mobile/src/Stack.tsx
 +++ b/apps/mobile/src/Stack.tsx
 @@ -51,7 +51,6 @@ import {
@@ -831,7 +839,7 @@ index 945fbb1f07..ab46a57594 100644
    const { width, height } = useWindowDimensions();
    const nativeMetrics = useNativeLayoutMetrics();
 diff --git a/apps/mobile/src/connection/platform.ts b/apps/mobile/src/connection/platform.ts
-index fd78710a5a..3cbbe6a3e4 100644
+index fd78710a5af6409f52c8c4354ad2d643fdbb8840..3cbbe6a3e4fbcceba7047d21168f74ca6810ccee 100644
 --- a/apps/mobile/src/connection/platform.ts
 +++ b/apps/mobile/src/connection/platform.ts
 @@ -1,17 +1,11 @@
@@ -1020,7 +1028,7 @@ index fd78710a5a..3cbbe6a3e4 100644
  
  const layerPlatformConnectionSource = Layer.succeed(
 diff --git a/apps/mobile/src/features/cloud/dpop.test.ts b/apps/mobile/src/features/cloud/dpop.test.ts
-index 618c31eda6..0967972ee0 100644
+index 618c31eda6b4e826c68650b35a7c758251b20ea9..0967972ee0db9ae25dc1d6cdd7c29dbdab39954c 100644
 --- a/apps/mobile/src/features/cloud/dpop.test.ts
 +++ b/apps/mobile/src/features/cloud/dpop.test.ts
 @@ -4,7 +4,7 @@ import * as NodeCrypto from "node:crypto";
@@ -1033,7 +1041,7 @@ index 618c31eda6..0967972ee0 100644
  import * as Effect from "effect/Effect";
  
 diff --git a/apps/mobile/src/features/cloud/dpop.ts b/apps/mobile/src/features/cloud/dpop.ts
-index 15941ccf03..463dbd9fec 100644
+index 15941ccf0338956a5a5f30186e06974001e24120..463dbd9fecbd9af3a42a89f5a9f3cbd19ca0ddaf 100644
 --- a/apps/mobile/src/features/cloud/dpop.ts
 +++ b/apps/mobile/src/features/cloud/dpop.ts
 @@ -11,7 +11,7 @@ import { msg } from "gt-react-native";
@@ -1046,7 +1054,7 @@ index 15941ccf03..463dbd9fec 100644
  import * as Layer from "effect/Layer";
  
 diff --git a/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.test.tsx b/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.test.tsx
-index 147f117457..c2f74942bb 100644
+index 147f117457a8cca7ff39876fac2c6548cf47419e..c2f74942bbd768c5c74a569e316fcf1e2c9c5911 100644
 --- a/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.test.tsx
 +++ b/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.test.tsx
 @@ -43,7 +43,6 @@ vi.mock("@react-navigation/native", () => ({
@@ -1071,7 +1079,7 @@ index 147f117457..c2f74942bb 100644
    autoConnectReport: () => ({ connecting: false, error: null }),
    devAutoConnectAttemptAtom: {},
 diff --git a/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx b/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx
-index 04438f0420..c1ac84170c 100644
+index 04438f04204a4787e2fe5c336ad2c7f72ea5495d..c1ac84170c02cce502ba6ecf1ad49232a8461d9c 100644
 --- a/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx
 +++ b/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx
 @@ -1,10 +1,8 @@
@@ -1229,7 +1237,7 @@ index 04438f0420..c1ac84170c 100644
    label,
    ...inputProps
 diff --git a/apps/mobile/src/features/connection/environmentSections.test.ts b/apps/mobile/src/features/connection/environmentSections.test.ts
-index bba873283b..83e6acc41e 100644
+index bba873283bb0c926ce57c009b959cdfbaa28f5b7..83e6acc41ea2b296a09099be2d9bde182160e516 100644
 --- a/apps/mobile/src/features/connection/environmentSections.test.ts
 +++ b/apps/mobile/src/features/connection/environmentSections.test.ts
 @@ -1,5 +1,4 @@
@@ -1277,7 +1285,7 @@ index bba873283b..83e6acc41e 100644
    });
  });
 diff --git a/apps/mobile/src/features/connection/environmentSections.ts b/apps/mobile/src/features/connection/environmentSections.ts
-index fc8fd958ae..dc555feb10 100644
+index fc8fd958ae2e732dbcebe7231eef3f8f5d3323f2..dc555feb10c53848eb66116468017c94470b4e47 100644
 --- a/apps/mobile/src/features/connection/environmentSections.ts
 +++ b/apps/mobile/src/features/connection/environmentSections.ts
 @@ -1,16 +1,14 @@
@@ -1317,7 +1325,7 @@ index fc8fd958ae..dc555feb10 100644
    };
  }
 diff --git a/apps/mobile/src/features/connection/useConnectionController.ts b/apps/mobile/src/features/connection/useConnectionController.ts
-index 52d87e46df..5d1868c926 100644
+index 52d87e46df92576126a213eae4db9180092b7ca1..5d1868c9260705bf10f1f443a0ff2c293ba55a4e 100644
 --- a/apps/mobile/src/features/connection/useConnectionController.ts
 +++ b/apps/mobile/src/features/connection/useConnectionController.ts
 @@ -1,17 +1,4 @@
@@ -1434,7 +1442,7 @@ index 52d87e46df..5d1868c926 100644
    };
  }
 diff --git a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
-index 84127bb54d..dcce965b24 100644
+index 84127bb54daea90fed25ea0c1ff7c2674b34a6fa..dcce965b244e03ff5da744abdc155c182f99b25f 100644
 --- a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
 +++ b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
 @@ -15,10 +15,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -1479,7 +1487,7 @@ index 84127bb54d..dcce965b24 100644
    readonly icon: "exclamationmark.triangle" | "checkmark.circle";
    readonly title: string;
 diff --git a/apps/mobile/src/features/home/HomeScreen.tsx b/apps/mobile/src/features/home/HomeScreen.tsx
-index 7c309a7416..cce68590c6 100644
+index 7c309a7416bc891b73a8e5b1776df90402d66a5f..cce68590c636fb313f2fc3faa8d97a437a02ebef 100644
 --- a/apps/mobile/src/features/home/HomeScreen.tsx
 +++ b/apps/mobile/src/features/home/HomeScreen.tsx
 @@ -76,7 +76,6 @@ import { useThreadListNow } from "../threads/use-thread-list-now";
@@ -1508,7 +1516,7 @@ index 7c309a7416..cce68590c6 100644
      <ThreadUndoNotice
        visible={props.visible}
 diff --git a/apps/mobile/src/features/layout/workspace-overlay-routes.ts b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
-index 105ec61af6..d0407ddbba 100644
+index 105ec61af670026d7a21da253a3299899ef7ab28..d0407ddbba7e8b37f81ccf902aeb6bf4727dffb8 100644
 --- a/apps/mobile/src/features/layout/workspace-overlay-routes.ts
 +++ b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
 @@ -5,7 +5,6 @@
@@ -1520,7 +1528,7 @@ index 105ec61af6..d0407ddbba 100644
    "ConnectionsNew",
    "GitBranches",
 diff --git a/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
-index 87ccdf8aae..992282fdba 100644
+index 87ccdf8aae75eadc28c58a969300498ee3d0d3f5..992282fdba975cdf10227eb3d2fa15f158e4327e 100644
 --- a/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
 +++ b/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
 @@ -1,30 +1,21 @@
@@ -1655,7 +1663,7 @@ index 87ccdf8aae..992282fdba 100644
        </ScrollView>
      </SettingsScreen>
 diff --git a/apps/mobile/src/features/settings/SettingsRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsRouteScreen.tsx
-index 7cafcd132d..d555050bae 100644
+index 7cafcd132d323cc44df08cd9841b67d6ee4f5694..d555050bae4dbfc249829d5ac20080122fe073cb 100644
 --- a/apps/mobile/src/features/settings/SettingsRouteScreen.tsx
 +++ b/apps/mobile/src/features/settings/SettingsRouteScreen.tsx
 @@ -14,7 +14,6 @@ import {
@@ -1733,7 +1741,7 @@ index 7cafcd132d..d555050bae 100644
    const gt = useGT();
    const { savedConnectionsById } = useSavedRemoteConnections();
 diff --git a/apps/mobile/src/features/settings/components/settings-page-targets.ts b/apps/mobile/src/features/settings/components/settings-page-targets.ts
-index 26cc7cfb78..26cc46be6c 100644
+index 26cc7cfb783db0a937768b01271e725e6d54556f..26cc46be6c94b9c31c7c3e5aa758ea00f77c6bae 100644
 --- a/apps/mobile/src/features/settings/components/settings-page-targets.ts
 +++ b/apps/mobile/src/features/settings/components/settings-page-targets.ts
 @@ -1,7 +1,6 @@
@@ -1745,7 +1753,7 @@ index 26cc7cfb78..26cc46be6c 100644
    "SettingsAbout",
    "SettingsArchive",
 diff --git a/apps/mobile/src/features/settings/settings-search.ts b/apps/mobile/src/features/settings/settings-search.ts
-index c971d8550a..dbe8a68b84 100644
+index c971d8550a24c2212cbc8ebb1201cca95c48f75a..dbe8a68b84ca06583698734746d7965102d16211 100644
 --- a/apps/mobile/src/features/settings/settings-search.ts
 +++ b/apps/mobile/src/features/settings/settings-search.ts
 @@ -7,13 +7,6 @@ import type { SettingsPageTarget } from "./components/settings-page-targets";
@@ -1776,7 +1784,7 @@ index c971d8550a..dbe8a68b84 100644
      msg({ context: "settings search keyword" })`show usage consumed`,
      msg({ context: "settings search keyword" })`usage limits`,
 diff --git a/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx b/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx
-index 18f2a1a4e0..fe0fdcf5b0 100644
+index 18f2a1a4e0495fd5880b1e3cc805995ed02ac9c5..fe0fdcf5b01b1d4154f11ab5fb87b8770322c827 100644
 --- a/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx
 +++ b/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx
 @@ -1,4 +1,3 @@
@@ -1895,7 +1903,7 @@ index 18f2a1a4e0..fe0fdcf5b0 100644
      readiness = null;
      setReadyScene(null);
 diff --git a/apps/mobile/src/features/showcase/nativeShowcaseScene.ts b/apps/mobile/src/features/showcase/nativeShowcaseScene.ts
-index 3d7bdd004c..b0e30a47ac 100644
+index 3d7bdd004cec4f3732a63b338b600d23510809c6..b0e30a47ac4ac9ad218d6c19a6534c4943819d21 100644
 --- a/apps/mobile/src/features/showcase/nativeShowcaseScene.ts
 +++ b/apps/mobile/src/features/showcase/nativeShowcaseScene.ts
 @@ -2,14 +2,7 @@ import { requireOptionalNativeModule } from "expo";
@@ -1915,7 +1923,7 @@ index 3d7bdd004c..b0e30a47ac 100644
  
  export type ShowcaseOrientation = "portrait" | "landscape";
 diff --git a/apps/mobile/src/features/showcase/showcaseCaptureModel.ts b/apps/mobile/src/features/showcase/showcaseCaptureModel.ts
-index c47c58621c..3ae267f1bb 100644
+index c47c58621c5ad097cc05414e382de5dae60fbde9..3ae267f1bbbf1de60cfb7574d8e3f03505278998 100644
 --- a/apps/mobile/src/features/showcase/showcaseCaptureModel.ts
 +++ b/apps/mobile/src/features/showcase/showcaseCaptureModel.ts
 @@ -16,15 +16,11 @@ function sceneFromPathname(pathname: string): ShowcaseScene | null {
@@ -1953,7 +1961,7 @@ index c47c58621c..3ae267f1bb 100644
        scene,
        themeId: input.themeId,
 diff --git a/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts b/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts
-index 6c0fc24edc..ebecd8ca8a 100644
+index 6c0fc24edcd8d0a7f7672a334d2f8a9fd258a1d3..ebecd8ca8a57e186d20027305301eec27b82ea1b 100644
 --- a/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts
 +++ b/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts
 @@ -1,11 +1,8 @@
@@ -2017,7 +2025,7 @@ index 6c0fc24edc..ebecd8ca8a 100644
 -  },
 -];
 diff --git a/apps/mobile/src/features/threads/ThreadComposer.tsx b/apps/mobile/src/features/threads/ThreadComposer.tsx
-index 562b97b2f0..f81d11ad1f 100644
+index 562b97b2f017ceebebb1040bd58eafe5304e403f..f81d11ad1fecd4430fd9a46406926c35a279fad9 100644
 --- a/apps/mobile/src/features/threads/ThreadComposer.tsx
 +++ b/apps/mobile/src/features/threads/ThreadComposer.tsx
 @@ -60,7 +60,6 @@ import Animated, {
@@ -2042,7 +2050,7 @@ index 562b97b2f0..f81d11ad1f 100644
  
    const handleDictationSend = (followUp?: ActiveTurnComposerAction) => {
 diff --git a/apps/mobile/src/features/threads/ThreadQueueControl.tsx b/apps/mobile/src/features/threads/ThreadQueueControl.tsx
-index c91e96f7a1..6edc81a3d7 100644
+index c91e96f7a1062ac1c747ee6510479d9fa5c22673..6edc81a3d7f4e1aa1f260b5febe5290e9981b192 100644
 --- a/apps/mobile/src/features/threads/ThreadQueueControl.tsx
 +++ b/apps/mobile/src/features/threads/ThreadQueueControl.tsx
 @@ -45,11 +45,10 @@ import { Menu } from "../../components/ui/Menu";
@@ -2073,7 +2081,7 @@ index c91e96f7a1..6edc81a3d7 100644
            />
          </View>
 diff --git a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
-index 33692fbaa8..f18b89eb85 100644
+index 33692fbaa8f94250f4f0b7c1af29d2efc29df886..f18b89eb8564cb770753602db5618027dacf2e16 100644
 --- a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
 +++ b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
 @@ -5,7 +5,6 @@ import { useRememberThreadProject } from "./useRememberThreadProject";
@@ -2109,7 +2117,7 @@ index 33692fbaa8..f18b89eb85 100644
        StackActions.replace("Thread", {
          environmentId: String(selectedThread.environmentId),
 diff --git a/apps/mobile/src/features/threads/useStartSideChat.ts b/apps/mobile/src/features/threads/useStartSideChat.ts
-index 2779b63803..b48296d087 100644
+index 2779b6380376290a91b432789f7e4a3003d86d82..b48296d087e7c6a71e4dc2019b400df8cece4bc5 100644
 --- a/apps/mobile/src/features/threads/useStartSideChat.ts
 +++ b/apps/mobile/src/features/threads/useStartSideChat.ts
 @@ -25,10 +25,8 @@ import { useMessages, msg, useGT } from "gt-react-native";
@@ -2138,7 +2146,7 @@ index 2779b63803..b48296d087 100644
      return true;
    };
 diff --git a/apps/mobile/src/lib/composerContextClipboard.test.ts b/apps/mobile/src/lib/composerContextClipboard.test.ts
-index 71567de1c3..eff5b9231a 100644
+index 71567de1c3026056535d63e8f0c83e21372ea54f..eff5b9231aaaeee108c53a22289eae1eca24c2a9 100644
 --- a/apps/mobile/src/lib/composerContextClipboard.test.ts
 +++ b/apps/mobile/src/lib/composerContextClipboard.test.ts
 @@ -255,7 +255,7 @@ describe("mobile context clipboard imports", () => {
@@ -2151,7 +2159,7 @@ index 71567de1c3..eff5b9231a 100644
      ].join(" ");
      const result = await importComposerContextClipboard(
 diff --git a/apps/mobile/src/lib/protectedData.test.ts b/apps/mobile/src/lib/protectedData.test.ts
-index d8a7fd7f02..03fe8a487c 100644
+index d8a7fd7f025eae95cded098bb9f61f07f8369e8b..03fe8a487c27265aa8d4bad7b9333cb21de986da 100644
 --- a/apps/mobile/src/lib/protectedData.test.ts
 +++ b/apps/mobile/src/lib/protectedData.test.ts
 @@ -43,17 +43,12 @@ vi.mock("../persistence/layer", async () => {
@@ -2176,7 +2184,7 @@ index d8a7fd7f02..03fe8a487c 100644
    const Layer = await import("effect/Layer");
    return { layerRemoteHttpClient: () => Layer.empty };
 diff --git a/apps/mobile/src/lib/runtime.ts b/apps/mobile/src/lib/runtime.ts
-index 64b98d42f5..5d71bbc133 100644
+index 64b98d42f5344790ab804ad4625dd67461246be2..5d71bbc13321d983704c1d55815f460560245345 100644
 --- a/apps/mobile/src/lib/runtime.ts
 +++ b/apps/mobile/src/lib/runtime.ts
 @@ -2,12 +2,10 @@ import * as Effect from "effect/Effect";
@@ -2229,7 +2237,7 @@ index 64b98d42f5..5d71bbc133 100644
    // These layers read the keychain and the database while they build, and a
    // failed build is kept for the life of the process.
 diff --git a/apps/mobile/src/state/peerLinks.ts b/apps/mobile/src/state/peerLinks.ts
-index b757de164c..8139d38605 100644
+index b757de164c9557bb3fd65aeb6bc775eaac475b28..8139d3860580b0c9a8776cc7a693025674cd2616 100644
 --- a/apps/mobile/src/state/peerLinks.ts
 +++ b/apps/mobile/src/state/peerLinks.ts
 @@ -16,9 +16,7 @@ import {
@@ -2269,7 +2277,7 @@ index b757de164c..8139d38605 100644
    });
  }
 diff --git a/apps/mobile/src/state/use-remote-environment-registry.ts b/apps/mobile/src/state/use-remote-environment-registry.ts
-index a3a39c8796..6807cb9faa 100644
+index a3a39c879612f65e2ce471acab4ac1900969ac59..6807cb9faa08be017ebc391102946e8099ff0ce9 100644
 --- a/apps/mobile/src/state/use-remote-environment-registry.ts
 +++ b/apps/mobile/src/state/use-remote-environment-registry.ts
 @@ -1,15 +1,12 @@
@@ -2334,7 +2342,7 @@ index a3a39c8796..6807cb9faa 100644
        m(msg("Remove from this device?")),
        m(
 diff --git a/apps/mobile/src/widgets/SubscriptionUsageCoordinator.test.tsx b/apps/mobile/src/widgets/SubscriptionUsageCoordinator.test.tsx
-index de1f0f77dc..75f300ceec 100644
+index de1f0f77dc14a93b5fbdde9b1a03074c65295812..75f300ceec9d001e86873c88e793dcc09920331c 100644
 --- a/apps/mobile/src/widgets/SubscriptionUsageCoordinator.test.tsx
 +++ b/apps/mobile/src/widgets/SubscriptionUsageCoordinator.test.tsx
 @@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
@@ -2367,7 +2375,7 @@ index de1f0f77dc..75f300ceec 100644
      const container = document.createElement("div");
      const root = createRoot(container);
 diff --git a/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx b/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx
-index 09a460b2e7..d5271f8f66 100644
+index 09a460b2e794780e75ef7d320a1b331647585a71..d5271f8f661a4f87c62732504823683646d67eaf 100644
 --- a/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx
 +++ b/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx
 @@ -2,12 +2,11 @@ import { useAtomValue } from "@effect/atom-react";

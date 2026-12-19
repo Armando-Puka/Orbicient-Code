@@ -1946,7 +1946,7 @@ index 8e3f72a4f3aea5e82310620cad8d84706b4e5028..a1173936d4b4e417188605dcdfbb0ade
        Context.add(ClientCapabilities.SshEnvironmentGateway, ssh),
      );
 diff --git a/apps/web/src/lib/runtime.ts b/apps/web/src/lib/runtime.ts
-index 51af0894686d49b41d0ccb924efd8fecebbad441..b933a32fb9b615c8c62f54092690ba2ed93134e7 100644
+index 51af0894686d49b41d0ccb924efd8fecebbad441..e202ef143d698ac8abcff6f982be29dee066a20a 100644
 --- a/apps/web/src/lib/runtime.ts
 +++ b/apps/web/src/lib/runtime.ts
 @@ -4,43 +4,26 @@ import * as Layer from "effect/Layer";
@@ -2000,7 +2000,7 @@ index 51af0894686d49b41d0ccb924efd8fecebbad441..b933a32fb9b615c8c62f54092690ba2e
  
  const primaryHttpRuntime = ManagedRuntime.make(
    PrimaryEnvironmentHttpClient.layer.pipe(Layer.provide(PrimaryEnvironmentHttpLayer.layer)),
-@@ -68,10 +51,7 @@ const layerRuntime = Layer.mergeAll(
+@@ -68,13 +51,10 @@ const layerRuntime = Layer.mergeAll(
    Dpop.layer,
    Socket.layerWebSocketConstructorGlobal,
    ClientTracer.layer,
@@ -2011,7 +2011,11 @@ index 51af0894686d49b41d0ccb924efd8fecebbad441..b933a32fb9b615c8c62f54092690ba2e
 +  layerDpopSigner.pipe(Layer.provide(Dpop.layer)),
  );
  
- export const runtime: ManagedRuntime.ManagedRuntime<
+-export const runtime: ManagedRuntime.ManagedRuntime<
++const runtime: ManagedRuntime.ManagedRuntime<
+   Layer.Success<RuntimeLayerSource>,
+   Layer.Error<RuntimeLayerSource>
+ > = ManagedRuntime.make(layerRuntime);
 diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
 index 21a4ca668d954908af26b87e224e9f2efc891511..fd8b4656b1b43981acb298caeee4c9008810e5a1 100644
 --- a/apps/web/src/main.tsx

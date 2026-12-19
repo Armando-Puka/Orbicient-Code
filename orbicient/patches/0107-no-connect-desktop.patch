@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index 6d72d73904..bef9e5dbdc 100644
+index 6d72d739040032b52ea6f5e8e5da864676da6e27..bef9e5dbdcd066ba42c31717c22dc4d46f0f1b86 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
 @@ -11,8 +11,6 @@
@@ -12,7 +12,7 @@ index 6d72d73904..bef9e5dbdc 100644
      "@effect/platform-node": "catalog:",
      "@napi-rs/keyring": "^1.3.0",
 diff --git a/apps/desktop/scripts/verify-preload-bundle.mjs b/apps/desktop/scripts/verify-preload-bundle.mjs
-index cd45e5f136..70849e2464 100644
+index cd45e5f1360f62db2198f070c73b15e270929292..70849e2464da985e93a13b8f2cc5ac5af5349cad 100644
 --- a/apps/desktop/scripts/verify-preload-bundle.mjs
 +++ b/apps/desktop/scripts/verify-preload-bundle.mjs
 @@ -12,7 +12,6 @@ const expectedDesktopBridgeApis = [
@@ -32,7 +32,7 @@ index cd45e5f136..70849e2464 100644
    if (missingApis.length > 0) {
      throw new Error(`Desktop preload bundle is missing executable APIs: ${missingApis.join(", ")}`);
 diff --git a/apps/desktop/src/app/DesktopApp.test.ts b/apps/desktop/src/app/DesktopApp.test.ts
-index 1de7dd6fe2..a81e29d9b3 100644
+index 1de7dd6fe240f3d8aff690f358e6bb35553ad17f..a81e29d9b3b65ba3586a91162a2dd3029775fdec 100644
 --- a/apps/desktop/src/app/DesktopApp.test.ts
 +++ b/apps/desktop/src/app/DesktopApp.test.ts
 @@ -17,8 +17,6 @@ import * as Stream from "effect/Stream";
@@ -66,7 +66,7 @@ index 1de7dd6fe2..a81e29d9b3 100644
            selectedStorageBackend: Effect.succeedNone,
          } as unknown as ElectronSafeStorage.ElectronSafeStorage["Service"]),
 diff --git a/apps/desktop/src/app/DesktopApp.ts b/apps/desktop/src/app/DesktopApp.ts
-index bfd7bb0dee..71bb36f32d 100644
+index bfd7bb0dee26d8658ba12987331aa224b54ff745..71bb36f32d04d260b87cd2883dfb08e6749e8ce5 100644
 --- a/apps/desktop/src/app/DesktopApp.ts
 +++ b/apps/desktop/src/app/DesktopApp.ts
 @@ -17,7 +17,7 @@ import * as ElectronSafeStorage from "../electron/ElectronSafeStorage.ts";
@@ -104,631 +104,9 @@ index bfd7bb0dee..71bb36f32d 100644
      relaunch: (reason, execPath, reportFailure) =>
        lifecycle
          .relaunch(reason, { execPath, reportFailure })
-diff --git a/apps/desktop/src/app/DesktopPreReadyFileSystem.ts b/apps/desktop/src/app/DesktopPreReadyFileSystem.ts
-index 9853c70dc9..f9417019fa 100644
---- a/apps/desktop/src/app/DesktopPreReadyFileSystem.ts
-+++ b/apps/desktop/src/app/DesktopPreReadyFileSystem.ts
-@@ -1,4 +1,4 @@
--// oxlint-disable effecttsgo/node-builtin-import -- Effect's Node FileSystem is async, and pre-ready startup must not yield before the Clerk bridge registers its privileged scheme.
-+// oxlint-disable effecttsgo/node-builtin-import -- Effect's Node FileSystem is async, and pre-ready startup must not yield before it takes the single-instance lock and registers its privileged scheme.
- import * as NodeFS from "node:fs";
- import * as Effect from "effect/Effect";
- import * as FileSystem from "effect/FileSystem";
-diff --git a/apps/desktop/src/electron/ElectronProtocol.test.ts b/apps/desktop/src/electron/ElectronProtocol.test.ts
-index 7350424141..1e6b87d075 100644
---- a/apps/desktop/src/electron/ElectronProtocol.test.ts
-+++ b/apps/desktop/src/electron/ElectronProtocol.test.ts
-@@ -71,7 +71,6 @@ describe("ElectronProtocol", () => {
-         scheme: "orbicient",
-         custom: () => undefined,
-         assetDirectory: directory,
--        clerkFrontendApiHostname: undefined,
-       });
-       const request = (pathname: string, init?: RequestInit) =>
-         Effect.promise(() => handler!(new Request(`orbicient://app${pathname}`, init)));
-@@ -128,7 +127,6 @@ describe("ElectronProtocol", () => {
-           scheme: "orbicient",
-           assetDirectory: directory,
-           custom: frontend.current,
--          clerkFrontendApiHostname: undefined,
-         });
-         const document = () =>
-           Effect.promise(() =>
-@@ -171,7 +169,6 @@ describe("ElectronProtocol", () => {
-           scheme: "orbicient",
-           custom: frontend.current,
-           assetDirectory: directory,
--          clerkFrontendApiHostname: undefined,
-         });
-         const request = (path: string) =>
-           Effect.promise(() => handler!(new Request(`orbicient://app${path}`)));
-@@ -273,7 +270,6 @@ describe("ElectronProtocol", () => {
-             scheme: "orbicient-dev",
-             custom: () => undefined,
-             targetOrigin: new URL("http://127.0.0.1:3773/"),
--            clerkFrontendApiHostname: "clerk.t3.codes",
-           });
-           assert.isDefined(handler);
- 
-@@ -292,7 +288,7 @@ describe("ElectronProtocol", () => {
-           assert.equal(yield* Effect.promise(() => response.text()), "ok");
-           assert.include(
-             response.headers.get("content-security-policy") ?? "",
--            "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://clerk.t3.codes https://challenges.cloudflare.com",
-+            "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
-           );
-           assert.include(
-             response.headers.get("content-security-policy") ?? "",
-diff --git a/apps/desktop/src/electron/ElectronProtocol.ts b/apps/desktop/src/electron/ElectronProtocol.ts
-index 0446c97741..009e0ed566 100644
---- a/apps/desktop/src/electron/ElectronProtocol.ts
-+++ b/apps/desktop/src/electron/ElectronProtocol.ts
-@@ -57,7 +57,6 @@ export class ElectronProtocolUnregistrationError extends Schema.TaggedError<Elec
- 
- export type DesktopProtocolRegistrationInput = {
-   readonly scheme: string;
--  readonly clerkFrontendApiHostname: string | undefined;
-   readonly custom: () => CustomFrontendSource | undefined;
- } & ({ readonly assetDirectory: string } | { readonly targetOrigin: URL });
- 
-@@ -71,16 +70,7 @@ export class ElectronProtocol extends Context.Service<
- >()("@t3tools/desktop/electron/ElectronProtocol") {}
- 
- function makeDesktopContentSecurityPolicy(input: DesktopProtocolRegistrationInput): string {
--  const clerkOrigin = input.clerkFrontendApiHostname
--    ? `https://${input.clerkFrontendApiHostname}`
--    : undefined;
--  const scriptSources = [
--    "'self'",
--    "'unsafe-inline'",
--    "'wasm-unsafe-eval'",
--    ...(clerkOrigin ? [clerkOrigin] : []),
--    "https://challenges.cloudflare.com",
--  ];
-+  const scriptSources = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'"];
- 
-   // User-configured environment origins are unknown here, so allow supported network schemes.
-   // GLTFLoader fetches embedded textures through blob URLs.
-diff --git a/apps/desktop/src/ipc/DesktopIpcHandlers.ts b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-index b702470851..1a0f4283f0 100644
---- a/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-+++ b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-@@ -48,7 +48,6 @@ import {
-   getDatabaseMigrationProgress,
-   getLocalEnvironmentBootstraps,
-   getLocalEnvironmentBearerToken,
--  installRelayTelemetryEnabled,
-   getSystemLocale,
-   getPreferredSystemLanguages,
-   getPrimaryPasteEnabled,
-@@ -117,7 +116,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
-   yield* ipc.handle(restoreBundledFrontend);
-   yield* ipc.handle(chooseCustomFrontend);
-   yield* ipc.handle(getDatabaseMigrationProgress);
--  yield* installRelayTelemetryEnabled();
-   yield* ipc.handleSync(getSystemLocale);
-   yield* ipc.handleSync(getPreferredSystemLanguages);
-   yield* ipc.handleSync(getPrimaryPasteEnabled);
-diff --git a/apps/desktop/src/ipc/channels.ts b/apps/desktop/src/ipc/channels.ts
-index 159cd1af2f..1f48ec2809 100644
---- a/apps/desktop/src/ipc/channels.ts
-+++ b/apps/desktop/src/ipc/channels.ts
-@@ -40,7 +40,6 @@ export const CLI_COMMAND_UNINSTALL_CHANNEL = "desktop:cli-command-uninstall";
- export const CLI_COMMAND_ADD_TO_PATH_CHANNEL = "desktop:cli-command-add-to-path";
- export const GET_APP_BRANDING_CHANNEL = "desktop:get-app-branding";
- export const GET_DATABASE_MIGRATION_PROGRESS_CHANNEL = "desktop:get-database-migration-progress";
--export const GET_RELAY_TELEMETRY_ENABLED_CHANNEL = "desktop:get-relay-telemetry-enabled";
- export const GET_SYSTEM_LOCALE_CHANNEL = "desktop:get-system-locale";
- export const GET_PREFERRED_SYSTEM_LANGUAGES_CHANNEL = "desktop:get-preferred-system-languages";
- export const GET_PRIMARY_PASTE_ENABLED_CHANNEL = "desktop:get-primary-paste-enabled";
-diff --git a/apps/desktop/src/ipc/methods/window.test.ts b/apps/desktop/src/ipc/methods/window.test.ts
-index 2e6908a48b..7dee101d76 100644
---- a/apps/desktop/src/ipc/methods/window.test.ts
-+++ b/apps/desktop/src/ipc/methods/window.test.ts
-@@ -1,14 +1,11 @@
- import { assert, describe, it } from "@effect/vitest";
- import * as NodeServices from "@effect/platform-node/NodeServices";
--import type { ManagedPolicyLimits } from "@t3tools/contracts";
- import * as HostProcess from "@t3tools/shared/HostProcess";
--import { ManagedPolicyFileError } from "@t3tools/shared/managedPolicyFile";
- import * as FileSystem from "effect/FileSystem";
- import * as Path from "effect/Path";
- import * as Effect from "effect/Effect";
- import * as Layer from "effect/Layer";
- import * as Option from "effect/Option";
--import * as Stream from "effect/Stream";
- import { vi } from "vite-plus/test";
- import type * as Electron from "electron";
- 
-@@ -26,16 +23,11 @@ import * as DesktopBackendConfiguration from "../../backend/DesktopBackendConfig
- import * as DesktopBackendManager from "../../backend/DesktopBackendManager.ts";
- import * as DesktopBackendPool from "../../backend/DesktopBackendPool.ts";
- import * as DesktopAppSettings from "../../settings/DesktopAppSettings.ts";
--import * as DesktopShellEnvironment from "../../shell/DesktopShellEnvironment.ts";
--import * as DesktopManagedPolicy from "../../app/DesktopManagedPolicy.ts";
- import * as DesktopWslEnvironment from "../../wsl/DesktopWslEnvironment.ts";
- import * as ElectronDialog from "../../electron/ElectronDialog.ts";
- import * as ElectronWindow from "../../electron/ElectronWindow.ts";
--import * as IpcChannels from "../channels.ts";
--import * as DesktopIpc from "../DesktopIpc.ts";
- import {
-   getLocalEnvironmentBootstraps,
--  installRelayTelemetryEnabled,
-   pickFolder,
-   probeRemoteEditors,
-   readMedia,
-@@ -267,85 +259,6 @@ describe("toLocalBackendPath", () => {
-   );
- });
- 
--describe("installRelayTelemetryEnabled", () => {
--  // The renderer reads this over sync IPC, so the answer must not wait on the filesystem.
--  const relayTelemetryEnabled = (
--    env: NodeJS.ProcessEnv,
--    policy?: Parameters<typeof DesktopManagedPolicy.layerTest>[0],
--    loginShellEnv: NodeJS.ProcessEnv = {},
--  ) =>
--    Effect.gen(function* () {
--      const listeners = new Map<string, DesktopIpc.DesktopIpcSyncListener>();
--      const ipcMain: DesktopIpc.DesktopIpcMain = {
--        removeHandler: () => undefined,
--        handle: () => undefined,
--        removeAllListeners: (channel) => void listeners.delete(channel),
--        on: (channel, listener) => void listeners.set(channel, listener),
--      };
--      let discoveryFinished = false;
--      const ask = () => {
--        const event = { returnValue: undefined as unknown };
--        listeners.get(IpcChannels.GET_RELAY_TELEMETRY_ENABLED_CHANNEL)?.(event as never);
--        return event.returnValue;
--      };
--      yield* installRelayTelemetryEnabled().pipe(
--        Effect.provideService(HostProcess.Environment, env),
--        Effect.provideService(DesktopShellEnvironment.DesktopShellEnvironment, {
--          installIntoProcess: Effect.succeed(true),
--          awaitDiscovery: Effect.succeed(true),
--          awaitUserShellDiscovery: Effect.succeed(true),
--          discoveryFinished: Effect.sync(() => discoveryFinished),
--          updates: Stream.empty,
--        }),
--        Effect.provide(
--          Layer.mergeAll(DesktopIpc.layerTest(ipcMain), DesktopManagedPolicy.layerTest(policy)),
--        ),
--      );
--      const beforeDiscovery = ask();
--      // The login shell's values land in the process env after startup has installed handlers.
--      Object.assign(env, loginShellEnv);
--      discoveryFinished = true;
--      return { beforeDiscovery, afterDiscovery: ask() };
--    }).pipe(Effect.scoped);
--
--  it.effect("reads the desktop host opt-out before returning the renderer policy", () =>
--    Effect.gen(function* () {
--      assert.deepEqual(yield* relayTelemetryEnabled({ T3CODE_TELEMETRY_ENABLED: "false" }), {
--        beforeDiscovery: false,
--        afterDiscovery: false,
--      });
--      // Undecided until the login shell is read, so the renderer asks again instead of opting out.
--      assert.deepEqual(yield* relayTelemetryEnabled({}), {
--        beforeDiscovery: null,
--        afterDiscovery: true,
--      });
--      assert.deepEqual(
--        yield* relayTelemetryEnabled({}, undefined, { T3CODE_TELEMETRY_ENABLED: "false" }),
--        { beforeDiscovery: null, afterDiscovery: false },
--      );
--    }),
--  );
--
--  it.effect("turns relay tracing off when the managed policy turns telemetry off", () =>
--    Effect.gen(function* () {
--      const policy = (limits: ManagedPolicyLimits) => ({
--        schemaVersion: 1 as const,
--        organization: "Example Corp",
--        limits,
--      });
--      const after = function* (...args: Parameters<typeof relayTelemetryEnabled>) {
--        return (yield* relayTelemetryEnabled(...args)).afterDiscovery;
--      };
--      assert.isFalse(yield* after({}, policy({ telemetry: false })));
--      assert.isTrue(yield* after({}, policy({ webhookTasks: false })));
--      // A policy that cannot be read fails closed.
--      assert.isFalse(
--        yield* after({}, new ManagedPolicyFileError({ path: "/test", reason: "bad JSON" })),
--      );
--    }),
--  );
--});
--
- describe("readMedia", () => {
-   it.effect("reads http(s) media only for the main window", () =>
-     Effect.gen(function* () {
-diff --git a/apps/desktop/src/ipc/methods/window.ts b/apps/desktop/src/ipc/methods/window.ts
-index 71f54aee8c..038bffd256 100644
---- a/apps/desktop/src/ipc/methods/window.ts
-+++ b/apps/desktop/src/ipc/methods/window.ts
-@@ -19,7 +19,6 @@ import {
- import { PROJECT_FAVICON_EXTENSIONS } from "@t3tools/shared/projectFavicon";
- import { resolveEditorCommand } from "@t3tools/shared/editor";
- import * as HostProcess from "@t3tools/shared/HostProcess";
--import { isRelayTracingEnabled } from "@t3tools/shared/otelEnvironment";
- import * as FileSystem from "effect/FileSystem";
- import * as Path from "effect/Path";
- import * as Effect from "effect/Effect";
-@@ -35,10 +34,8 @@ import * as DesktopLocalEnvironmentAuth from "../../backend/DesktopLocalEnvironm
- import * as DesktopClockFormat from "../../app/DesktopClockFormat.ts";
- import * as DesktopCustomFrontend from "../../app/DesktopCustomFrontend.ts";
- import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
--import * as DesktopManagedPolicy from "../../app/DesktopManagedPolicy.ts";
- import * as DesktopPrimaryPaste from "../../app/DesktopPrimaryPaste.ts";
- import * as DesktopAppSettings from "../../settings/DesktopAppSettings.ts";
--import * as DesktopShellEnvironment from "../../shell/DesktopShellEnvironment.ts";
- import * as DesktopWslBackend from "../../wsl/DesktopWslBackend.ts";
- import * as DesktopWslEnvironment from "../../wsl/DesktopWslEnvironment.ts";
- import * as ElectronApp from "../../electron/ElectronApp.ts";
-@@ -130,35 +127,6 @@ export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
-   }),
- });
- 
--/**
-- * Relay traces leave the machine, so a policy with `telemetry: false`, or one that cannot be read,
-- * stops them. Read once here: a sync IPC handler cannot wait on the filesystem. Until the login
-- * shell's environment (which may opt out) is known, answer null so the renderer asks again.
-- */
--export const installRelayTelemetryEnabled = Effect.fn("desktop.ipc.window.installRelayTelemetry")(
--  function* () {
--    const ipc = yield* DesktopIpc.DesktopIpc;
--    const env = yield* HostProcess.Environment;
--    const policyAllows = yield* (yield* DesktopManagedPolicy.DesktopManagedPolicy).read.pipe(
--      Effect.map((found) => found?.document.limits?.telemetry !== false),
--      Effect.orElseSucceed(() => false),
--    );
--    const shellEnvironment = yield* DesktopShellEnvironment.DesktopShellEnvironment;
--    yield* ipc.handleSync(
--      DesktopIpc.makeSyncIpcMethod({
--        channel: IpcChannels.GET_RELAY_TELEMETRY_ENABLED_CHANNEL,
--        result: Schema.NullOr(Schema.Boolean),
--        handler: () =>
--          shellEnvironment.discoveryFinished.pipe(
--            Effect.map((known) =>
--              !policyAllows || !isRelayTracingEnabled(env) ? false : known ? true : null,
--            ),
--          ),
--      }),
--    );
--  },
--);
--
- export const getSystemLocale = DesktopIpc.makeSyncIpcMethod({
-   channel: IpcChannels.GET_SYSTEM_LOCALE_CHANNEL,
-   result: Schema.String,
-diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 2b21823d7b..605132c9c4 100644
---- a/apps/desktop/src/main.ts
-+++ b/apps/desktop/src/main.ts
-@@ -39,7 +39,7 @@ import * as DesktopAppActivation from "./app/DesktopAppActivation.ts";
- import * as DesktopWebLinks from "./app/DesktopWebLinks.ts";
- import * as DesktopAppIdentity from "./app/DesktopAppIdentity.ts";
- import * as DesktopConnectionCatalogStore from "./app/DesktopConnectionCatalogStore.ts";
--import * as DesktopClerk from "./app/DesktopClerk.ts";
-+import * as DesktopLaunch from "./app/DesktopLaunch.ts";
- import * as DesktopCustomFrontend from "./app/DesktopCustomFrontend.ts";
- import * as DesktopCliCommand from "./app/DesktopCliCommand.ts";
- import * as DesktopApplicationMenu from "./window/DesktopApplicationMenu.ts";
-@@ -262,8 +262,8 @@ const layerDesktopApplication = Layer.mergeAll(
-   Layer.provideMerge(layerDesktopLocalEnvironmentAuth),
- );
- 
--// Clerk resolves userData before Electron is ready, so it gets the synchronous FileSystem.
--const layerDesktopClerk = DesktopClerk.layer.pipe(
-+// Launch resolves userData before Electron is ready, so it gets the synchronous FileSystem.
-+const layerDesktopLaunch = DesktopLaunch.layer.pipe(
-   Layer.provide(DesktopPreReadyFileSystem.layer),
-   Layer.provideMerge(ElectronShell.layer),
-   Layer.provideMerge(layerDesktopEnvironment),
-@@ -278,10 +278,10 @@ const layerDesktopApplicationRuntime = layerDesktopApplication.pipe(
-   Layer.provideMerge(layerElectron),
- );
- 
--// Pre-ready setup and Clerk must not yield before Clerk registers its scheme.
--const layerDesktopRuntime = layerDesktopClerk.pipe(
--  Layer.flatMap((clerkContext) =>
--    layerDesktopApplicationRuntime.pipe(Layer.provideMerge(Layer.succeedContext(clerkContext))),
-+// Pre-ready setup must not yield before the single-instance lock is taken.
-+const layerDesktopRuntime = layerDesktopLaunch.pipe(
-+  Layer.flatMap((launchContext) =>
-+    layerDesktopApplicationRuntime.pipe(Layer.provideMerge(Layer.succeedContext(launchContext))),
-   ),
-   Layer.provideMerge(DesktopPreReadyPlatform.layer),
- );
-diff --git a/apps/desktop/src/preload.ts b/apps/desktop/src/preload.ts
-index 8b11918b68..ed95da62f8 100644
---- a/apps/desktop/src/preload.ts
-+++ b/apps/desktop/src/preload.ts
-@@ -8,14 +8,11 @@ import type {
-   DesktopPreviewTabState,
-   DesktopSnapShotEvent,
- } from "@t3tools/contracts";
--import { exposeClerkBridge } from "@clerk/electron/preload";
- import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
- 
- import * as IpcChannels from "./ipc/channels.ts";
- import { mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
- 
--declare const __T3CODE_BUILD_CONNECT_CONFIG__: NonNullable<DesktopBridge["connectConfig"]> | null;
--
- const SNAP_SHOT_EVENT_TYPES = new Set([
-   "requested",
-   "started",
-@@ -33,8 +30,6 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
-   );
- }
- 
--exposeClerkBridge({ passkeys: true });
--
- // Runs before any app script reads localStorage. See DesktopLegacyLocalStorage.
- try {
-   const legacyItems: unknown = ipcRenderer.sendSync(IpcChannels.TAKE_LEGACY_LOCAL_STORAGE_CHANNEL);
-@@ -109,7 +104,6 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
- let cachedLocalEnvironmentEnabled: boolean | undefined;
- 
- contextBridge.exposeInMainWorld("desktopBridge", {
--  connectConfig: __T3CODE_BUILD_CONNECT_CONFIG__,
-   isCustomFrontend: () => ipcRenderer.sendSync(IpcChannels.IS_CUSTOM_FRONTEND_CHANNEL) === true,
-   restoreBundledFrontend: () => ipcRenderer.invoke(IpcChannels.RESTORE_BUNDLED_FRONTEND_CHANNEL),
-   chooseCustomFrontend: () => ipcRenderer.invoke(IpcChannels.CHOOSE_CUSTOM_FRONTEND_CHANNEL),
-@@ -122,10 +116,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
-     }
-     return result as ReturnType<DesktopBridge["getAppBranding"]>;
-   },
--  getRelayTelemetryEnabled: () => {
--    const enabled = ipcRenderer.sendSync(IpcChannels.GET_RELAY_TELEMETRY_ENABLED_CHANNEL);
--    return enabled === null ? null : enabled === true;
--  },
-   getPathForFile: (file: File) => webUtils.getPathForFile(file),
-   getClientPlatform: () => clientPlatform,
-   restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
-diff --git a/apps/desktop/src/window/DesktopWindow.ts b/apps/desktop/src/window/DesktopWindow.ts
-index 889a04395d..1055909fdb 100644
---- a/apps/desktop/src/window/DesktopWindow.ts
-+++ b/apps/desktop/src/window/DesktopWindow.ts
-@@ -19,7 +19,6 @@ import {
- } from "@t3tools/contracts";
- 
- import * as DesktopAssets from "../app/DesktopAssets.ts";
--import * as DesktopClerk from "../app/DesktopClerk.ts";
- import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
- import * as DesktopPrimaryPaste from "../app/DesktopPrimaryPaste.ts";
- import { makeComponentLogger } from "../app/DesktopObservability.ts";
-@@ -1217,7 +1216,6 @@ export const make = Effect.gen(function* () {
-       {
-         desktopOrigin: getDesktopOrigin(environment.isDevelopment),
-         mainWebContentsId: window.webContents.id,
--        clerkFrontendApiHostname: DesktopClerk.desktopClerkFrontendApiHostname,
-         devServerOrigin: Option.getOrUndefined(
-           Option.map(environment.devServerUrl, (url) => url.origin),
-         ),
-diff --git a/apps/desktop/src/window/RemoteRequestHeaders.test.ts b/apps/desktop/src/window/RemoteRequestHeaders.test.ts
-index b03b23bf8b..159fa0280e 100644
---- a/apps/desktop/src/window/RemoteRequestHeaders.test.ts
-+++ b/apps/desktop/src/window/RemoteRequestHeaders.test.ts
-@@ -8,7 +8,6 @@ import {
- const packagedPolicy: MainWindowRequestHeaderPolicy = {
-   desktopOrigin: "orbicient://app",
-   mainWebContentsId: 42,
--  clerkFrontendApiHostname: "clerk.t3.codes",
-   isDevelopment: false,
- };
- 
-@@ -55,21 +54,6 @@ describe("RemoteRequestHeaders", () => {
-     });
-   });
- 
--  it("preserves headers for Clerk frontend API requests", () => {
--    for (const url of ["https://clerk.t3.codes/v1/client", "https://CLERK.T3.CODES./v1/client"]) {
--      const headers = stripDesktopOriginHeaders(packagedPolicy, {
--        url,
--        webContentsId: 42,
--        frame: { parent: null },
--        requestHeaders: {
--          Origin: "orbicient://app",
--          "Sec-Fetch-Site": "cross-site",
--        },
--      });
--      assert.isUndefined(headers);
--    }
--  });
--
-   it("never touches sandboxed iframes (Origin: null), subframes, or other webContents", () => {
-     assert.isUndefined(
-       stripDesktopOriginHeaders(packagedPolicy, {
-diff --git a/apps/desktop/src/window/RemoteRequestHeaders.ts b/apps/desktop/src/window/RemoteRequestHeaders.ts
-index 0f48ef0711..c00cb31693 100644
---- a/apps/desktop/src/window/RemoteRequestHeaders.ts
-+++ b/apps/desktop/src/window/RemoteRequestHeaders.ts
-@@ -8,7 +8,6 @@ const REMOTE_REQUEST_URL_PATTERNS = ["http://*/*", "https://*/*", "ws://*/*", "w
- export interface MainWindowRequestHeaderPolicy {
-   readonly desktopOrigin: string;
-   readonly mainWebContentsId: number;
--  readonly clerkFrontendApiHostname?: string | undefined;
-   readonly devServerOrigin?: string | undefined;
-   readonly isDevelopment: boolean;
- }
-@@ -71,12 +70,6 @@ function hasExactDesktopOriginHeader(
- 
- function shouldPreserveOriginHeader(policy: MainWindowRequestHeaderPolicy, url: URL): boolean {
-   const hostname = normalizeHostname(url.hostname);
--  if (
--    policy.clerkFrontendApiHostname !== undefined &&
--    hostname === normalizeHostname(policy.clerkFrontendApiHostname)
--  ) {
--    return true;
--  }
-   if (!policy.isDevelopment) return false;
-   if (policy.devServerOrigin !== undefined && toHttpOrigin(url) === policy.devServerOrigin) {
-     return true;
-diff --git a/apps/desktop/vite.config.ts b/apps/desktop/vite.config.ts
-index 30b77b4087..b2b0846661 100644
---- a/apps/desktop/vite.config.ts
-+++ b/apps/desktop/vite.config.ts
-@@ -1,14 +1,11 @@
- import "vite-plus/test/config";
- import * as NodeOS from "node:os";
- 
--import type { DesktopBridge } from "@t3tools/contracts";
- import { defaultInclude, defineConfig } from "vite-plus";
- import { Rolldown } from "vite-plus/pack";
- 
- import { isDesktopRuntimeExternalDependency } from "../../scripts/lib/desktop-external-packages.ts";
--import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
- 
--const repoEnv = loadRepoEnv();
- const domTests = ["src/preview/PickPreload.test.ts"];
- 
- // Install only bundle externals; the server bundle already carries its dependency tree.
-@@ -22,17 +19,6 @@ const devElectronCommand =
-   NodeOS.platform() === "win32"
-     ? "node scripts/dev-electron.mjs"
-     : "exec node scripts/dev-electron.mjs";
--const clerkPublishableKey = repoEnv.T3CODE_CLERK_PUBLISHABLE_KEY?.trim();
--const clerkJwtTemplate = repoEnv.T3CODE_CLERK_JWT_TEMPLATE?.trim();
--const relayUrl = repoEnv.T3CODE_RELAY_URL?.trim();
--const connectConfig: DesktopBridge["connectConfig"] =
--  clerkPublishableKey && clerkJwtTemplate && relayUrl
--    ? { clerkPublishableKey, clerkJwtTemplate, relayUrl }
--    : null;
--const publicConfigDefine = {
--  __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(clerkPublishableKey ?? ""),
--  __T3CODE_BUILD_CONNECT_CONFIG__: JSON.stringify(connectConfig),
--};
- 
- const PAGE_WORLD_MODULE = /[\\/]src[\\/]preview[\\/]PageWorld\.ts$/;
- 
-@@ -96,7 +82,6 @@ export default defineConfig({
-       dts: false,
-       sourcemap: true,
-       outExtensions: () => ({ js: ".cjs" }),
--      define: publicConfigDefine,
-       // Main only uses a small set of schemas; avoid pulling unused client/RPC re-exports at boot.
-       inputOptions: {
-         treeshake: {
-@@ -125,7 +110,6 @@ export default defineConfig({
-       dts: false,
-       sourcemap: true,
-       outExtensions: () => ({ js: ".cjs" }),
--      define: publicConfigDefine,
-       entry: [
-         "src/backend/DesktopBackendRecoveryWorker.ts",
-         "src/electron/WindowsForegroundFocusWorker.ts",
-@@ -159,12 +143,7 @@ export default defineConfig({
-       dts: false,
-       sourcemap: true,
-       outExtensions: () => ({ js: ".cjs" }),
--      define: publicConfigDefine,
-       entry: ["src/preload.ts"],
--      deps: {
--        // Sandboxed preloads cannot resolve imports inside ASAR; bundle Clerk's bridge.
--        alwaysBundle: (id) => id === "@clerk/electron" || id.startsWith("@clerk/electron/"),
--      },
-     },
-     {
-       format: "cjs",
-diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
-index 4e11d16900..bb7a4ae086 100644
---- a/packages/contracts/src/ipc.ts
-+++ b/packages/contracts/src/ipc.ts
-@@ -1132,15 +1132,8 @@ export interface DesktopBridge {
-   isCustomFrontend?: () => boolean;
-   restoreBundledFrontend?: () => Promise<void>;
-   chooseCustomFrontend?: () => Promise<void>;
--  readonly connectConfig?: {
--    readonly clerkPublishableKey: string;
--    readonly clerkJwtTemplate: string;
--    readonly relayUrl: string;
--  } | null;
-   getAppBranding: () => DesktopAppBranding | null;
-   getDatabaseMigrationProgress?: () => Promise<DatabaseMigrationProgress | null>;
--  /** `null` until the desktop host has read the login shell's environment; ask again later. */
--  getRelayTelemetryEnabled: () => boolean | null;
-   getPathForFile: (file: File) => string;
-   getClientPlatform: () => string;
-   restartAudioService?: () => Promise<boolean>;
-diff --git a/packages/shared/package.json b/packages/shared/package.json
-index 5d605bbd65..42409a5dbd 100644
---- a/packages/shared/package.json
-+++ b/packages/shared/package.json
-@@ -142,10 +142,6 @@
-       "types": "./src/observability.ts",
-       "import": "./src/observability.ts"
-     },
--    "./otelEnvironment": {
--      "types": "./src/otelEnvironment.ts",
--      "import": "./src/otelEnvironment.ts"
--    },
-     "./httpObservability": {
-       "types": "./src/httpObservability.ts",
-       "import": "./src/httpObservability.ts"
-@@ -302,18 +298,6 @@
-       "types": "./src/telemetryId.ts",
-       "import": "./src/telemetryId.ts"
-     },
--    "./relayAuth": {
--      "types": "./src/relayAuth.ts",
--      "import": "./src/relayAuth.ts"
--    },
--    "./relayUrl": {
--      "types": "./src/relayUrl.ts",
--      "import": "./src/relayUrl.ts"
--    },
--    "./relayJwt": {
--      "types": "./src/relayJwt.ts",
--      "import": "./src/relayJwt.ts"
--    },
-     "./oauthScope": {
-       "types": "./src/oauthScope.ts",
-       "import": "./src/oauthScope.ts"
-@@ -330,9 +314,9 @@
-       "types": "./src/cliArgs.ts",
-       "import": "./src/cliArgs.ts"
-     },
--    "./connectAuth": {
--      "types": "./src/connectAuth.ts",
--      "import": "./src/connectAuth.ts"
-+    "./hostedAppUrl": {
-+      "types": "./src/hostedAppUrl.ts",
-+      "import": "./src/hostedAppUrl.ts"
-     },
-     "./symlink": {
-       "types": "./src/symlink.ts",
-@@ -426,14 +410,6 @@
-       "types": "./src/terminalLabels.ts",
-       "import": "./src/terminalLabels.ts"
-     },
--    "./relayClient": {
--      "types": "./src/relayClient.ts",
--      "import": "./src/relayClient.ts"
--    },
--    "./relayTracing": {
--      "types": "./src/relayTracing.ts",
--      "import": "./src/relayTracing.ts"
--    },
-     "./preview": {
-       "types": "./src/preview.ts",
-       "import": "./src/preview.ts"
-@@ -794,10 +770,6 @@
-       "types": "./src/assistantInsights.ts",
-       "import": "./src/assistantInsights.ts"
-     },
--    "./hostRequest": {
--      "types": "./src/hostRequest.ts",
--      "import": "./src/hostRequest.ts"
--    },
-     "./turnFoldReplies": {
-       "types": "./src/turnFoldReplies.ts",
-       "import": "./src/turnFoldReplies.ts"
 diff --git a/apps/desktop/src/app/DesktopLaunch.test.ts b/apps/desktop/src/app/DesktopLaunch.test.ts
 new file mode 100644
-index 0000000000..9ed51d31a0
+index 0000000000000000000000000000000000000000..9ed51d31a00ec06d33fe6d57d9963bcdccd7d56a
 --- /dev/null
 +++ b/apps/desktop/src/app/DesktopLaunch.test.ts
 @@ -0,0 +1,610 @@
@@ -1342,3 +720,634 @@ index 0000000000..9ed51d31a0
 +    );
 +  }),
 +);
+diff --git a/apps/desktop/src/app/DesktopPreReadyFileSystem.ts b/apps/desktop/src/app/DesktopPreReadyFileSystem.ts
+index 9853c70dc91408be09bc135c986dfc759ef2da46..f9417019fa619f898026a030fcd451f835d66253 100644
+--- a/apps/desktop/src/app/DesktopPreReadyFileSystem.ts
++++ b/apps/desktop/src/app/DesktopPreReadyFileSystem.ts
+@@ -1,4 +1,4 @@
+-// oxlint-disable effecttsgo/node-builtin-import -- Effect's Node FileSystem is async, and pre-ready startup must not yield before the Clerk bridge registers its privileged scheme.
++// oxlint-disable effecttsgo/node-builtin-import -- Effect's Node FileSystem is async, and pre-ready startup must not yield before it takes the single-instance lock and registers its privileged scheme.
+ import * as NodeFS from "node:fs";
+ import * as Effect from "effect/Effect";
+ import * as FileSystem from "effect/FileSystem";
+diff --git a/apps/desktop/src/electron/ElectronProtocol.test.ts b/apps/desktop/src/electron/ElectronProtocol.test.ts
+index 7350424141048be9e008c9bf41c0d76446cee30f..1e6b87d0757cd1de6bc8a188099139dcbbe64eff 100644
+--- a/apps/desktop/src/electron/ElectronProtocol.test.ts
++++ b/apps/desktop/src/electron/ElectronProtocol.test.ts
+@@ -71,7 +71,6 @@ describe("ElectronProtocol", () => {
+         scheme: "orbicient",
+         custom: () => undefined,
+         assetDirectory: directory,
+-        clerkFrontendApiHostname: undefined,
+       });
+       const request = (pathname: string, init?: RequestInit) =>
+         Effect.promise(() => handler!(new Request(`orbicient://app${pathname}`, init)));
+@@ -128,7 +127,6 @@ describe("ElectronProtocol", () => {
+           scheme: "orbicient",
+           assetDirectory: directory,
+           custom: frontend.current,
+-          clerkFrontendApiHostname: undefined,
+         });
+         const document = () =>
+           Effect.promise(() =>
+@@ -171,7 +169,6 @@ describe("ElectronProtocol", () => {
+           scheme: "orbicient",
+           custom: frontend.current,
+           assetDirectory: directory,
+-          clerkFrontendApiHostname: undefined,
+         });
+         const request = (path: string) =>
+           Effect.promise(() => handler!(new Request(`orbicient://app${path}`)));
+@@ -273,7 +270,6 @@ describe("ElectronProtocol", () => {
+             scheme: "orbicient-dev",
+             custom: () => undefined,
+             targetOrigin: new URL("http://127.0.0.1:3773/"),
+-            clerkFrontendApiHostname: "clerk.t3.codes",
+           });
+           assert.isDefined(handler);
+ 
+@@ -292,7 +288,7 @@ describe("ElectronProtocol", () => {
+           assert.equal(yield* Effect.promise(() => response.text()), "ok");
+           assert.include(
+             response.headers.get("content-security-policy") ?? "",
+-            "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://clerk.t3.codes https://challenges.cloudflare.com",
++            "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+           );
+           assert.include(
+             response.headers.get("content-security-policy") ?? "",
+diff --git a/apps/desktop/src/electron/ElectronProtocol.ts b/apps/desktop/src/electron/ElectronProtocol.ts
+index 0446c97741253498470b1bf4aabf5053e102ba45..353b5099a6c06f3e8011174cde0aa5e5a7d40a7c 100644
+--- a/apps/desktop/src/electron/ElectronProtocol.ts
++++ b/apps/desktop/src/electron/ElectronProtocol.ts
+@@ -15,7 +15,7 @@ import type { CustomFrontendSource } from "../app/DesktopCustomFrontend.ts";
+ import { unavailableHtml } from "../window/DesktopFrontendPages.ts";
+ import { proxyRequest } from "./FrontendServer.ts";
+ 
+-export const DESKTOP_HOST = "app";
++const DESKTOP_HOST = "app";
+ const DESKTOP_PRODUCTION_SCHEME = "orbicient";
+ const DESKTOP_DEVELOPMENT_SCHEME = "orbicient-dev";
+ 
+@@ -57,7 +57,6 @@ export class ElectronProtocolUnregistrationError extends Schema.TaggedError<Elec
+ 
+ export type DesktopProtocolRegistrationInput = {
+   readonly scheme: string;
+-  readonly clerkFrontendApiHostname: string | undefined;
+   readonly custom: () => CustomFrontendSource | undefined;
+ } & ({ readonly assetDirectory: string } | { readonly targetOrigin: URL });
+ 
+@@ -71,16 +70,7 @@ export class ElectronProtocol extends Context.Service<
+ >()("@t3tools/desktop/electron/ElectronProtocol") {}
+ 
+ function makeDesktopContentSecurityPolicy(input: DesktopProtocolRegistrationInput): string {
+-  const clerkOrigin = input.clerkFrontendApiHostname
+-    ? `https://${input.clerkFrontendApiHostname}`
+-    : undefined;
+-  const scriptSources = [
+-    "'self'",
+-    "'unsafe-inline'",
+-    "'wasm-unsafe-eval'",
+-    ...(clerkOrigin ? [clerkOrigin] : []),
+-    "https://challenges.cloudflare.com",
+-  ];
++  const scriptSources = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'"];
+ 
+   // User-configured environment origins are unknown here, so allow supported network schemes.
+   // GLTFLoader fetches embedded textures through blob URLs.
+diff --git a/apps/desktop/src/ipc/DesktopIpcHandlers.ts b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
+index b70247085150ca609597e3a3175004ca80b2a6e0..1a0f4283f0ffc8d0745361c941aa957d0d67ca4e 100644
+--- a/apps/desktop/src/ipc/DesktopIpcHandlers.ts
++++ b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
+@@ -48,7 +48,6 @@ import {
+   getDatabaseMigrationProgress,
+   getLocalEnvironmentBootstraps,
+   getLocalEnvironmentBearerToken,
+-  installRelayTelemetryEnabled,
+   getSystemLocale,
+   getPreferredSystemLanguages,
+   getPrimaryPasteEnabled,
+@@ -117,7 +116,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
+   yield* ipc.handle(restoreBundledFrontend);
+   yield* ipc.handle(chooseCustomFrontend);
+   yield* ipc.handle(getDatabaseMigrationProgress);
+-  yield* installRelayTelemetryEnabled();
+   yield* ipc.handleSync(getSystemLocale);
+   yield* ipc.handleSync(getPreferredSystemLanguages);
+   yield* ipc.handleSync(getPrimaryPasteEnabled);
+diff --git a/apps/desktop/src/ipc/channels.ts b/apps/desktop/src/ipc/channels.ts
+index 159cd1af2f32498b685e499d16e8179b94079c75..1f48ec28098b9a24fd9ee20dccd129308c5918e6 100644
+--- a/apps/desktop/src/ipc/channels.ts
++++ b/apps/desktop/src/ipc/channels.ts
+@@ -40,7 +40,6 @@ export const CLI_COMMAND_UNINSTALL_CHANNEL = "desktop:cli-command-uninstall";
+ export const CLI_COMMAND_ADD_TO_PATH_CHANNEL = "desktop:cli-command-add-to-path";
+ export const GET_APP_BRANDING_CHANNEL = "desktop:get-app-branding";
+ export const GET_DATABASE_MIGRATION_PROGRESS_CHANNEL = "desktop:get-database-migration-progress";
+-export const GET_RELAY_TELEMETRY_ENABLED_CHANNEL = "desktop:get-relay-telemetry-enabled";
+ export const GET_SYSTEM_LOCALE_CHANNEL = "desktop:get-system-locale";
+ export const GET_PREFERRED_SYSTEM_LANGUAGES_CHANNEL = "desktop:get-preferred-system-languages";
+ export const GET_PRIMARY_PASTE_ENABLED_CHANNEL = "desktop:get-primary-paste-enabled";
+diff --git a/apps/desktop/src/ipc/methods/window.test.ts b/apps/desktop/src/ipc/methods/window.test.ts
+index 2e6908a48ba30f7b4d7a6a2d571dde9308d37987..7dee101d767c9cb180b14cbdf04e13ab1cecbd05 100644
+--- a/apps/desktop/src/ipc/methods/window.test.ts
++++ b/apps/desktop/src/ipc/methods/window.test.ts
+@@ -1,14 +1,11 @@
+ import { assert, describe, it } from "@effect/vitest";
+ import * as NodeServices from "@effect/platform-node/NodeServices";
+-import type { ManagedPolicyLimits } from "@t3tools/contracts";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+-import { ManagedPolicyFileError } from "@t3tools/shared/managedPolicyFile";
+ import * as FileSystem from "effect/FileSystem";
+ import * as Path from "effect/Path";
+ import * as Effect from "effect/Effect";
+ import * as Layer from "effect/Layer";
+ import * as Option from "effect/Option";
+-import * as Stream from "effect/Stream";
+ import { vi } from "vite-plus/test";
+ import type * as Electron from "electron";
+ 
+@@ -26,16 +23,11 @@ import * as DesktopBackendConfiguration from "../../backend/DesktopBackendConfig
+ import * as DesktopBackendManager from "../../backend/DesktopBackendManager.ts";
+ import * as DesktopBackendPool from "../../backend/DesktopBackendPool.ts";
+ import * as DesktopAppSettings from "../../settings/DesktopAppSettings.ts";
+-import * as DesktopShellEnvironment from "../../shell/DesktopShellEnvironment.ts";
+-import * as DesktopManagedPolicy from "../../app/DesktopManagedPolicy.ts";
+ import * as DesktopWslEnvironment from "../../wsl/DesktopWslEnvironment.ts";
+ import * as ElectronDialog from "../../electron/ElectronDialog.ts";
+ import * as ElectronWindow from "../../electron/ElectronWindow.ts";
+-import * as IpcChannels from "../channels.ts";
+-import * as DesktopIpc from "../DesktopIpc.ts";
+ import {
+   getLocalEnvironmentBootstraps,
+-  installRelayTelemetryEnabled,
+   pickFolder,
+   probeRemoteEditors,
+   readMedia,
+@@ -267,85 +259,6 @@ describe("toLocalBackendPath", () => {
+   );
+ });
+ 
+-describe("installRelayTelemetryEnabled", () => {
+-  // The renderer reads this over sync IPC, so the answer must not wait on the filesystem.
+-  const relayTelemetryEnabled = (
+-    env: NodeJS.ProcessEnv,
+-    policy?: Parameters<typeof DesktopManagedPolicy.layerTest>[0],
+-    loginShellEnv: NodeJS.ProcessEnv = {},
+-  ) =>
+-    Effect.gen(function* () {
+-      const listeners = new Map<string, DesktopIpc.DesktopIpcSyncListener>();
+-      const ipcMain: DesktopIpc.DesktopIpcMain = {
+-        removeHandler: () => undefined,
+-        handle: () => undefined,
+-        removeAllListeners: (channel) => void listeners.delete(channel),
+-        on: (channel, listener) => void listeners.set(channel, listener),
+-      };
+-      let discoveryFinished = false;
+-      const ask = () => {
+-        const event = { returnValue: undefined as unknown };
+-        listeners.get(IpcChannels.GET_RELAY_TELEMETRY_ENABLED_CHANNEL)?.(event as never);
+-        return event.returnValue;
+-      };
+-      yield* installRelayTelemetryEnabled().pipe(
+-        Effect.provideService(HostProcess.Environment, env),
+-        Effect.provideService(DesktopShellEnvironment.DesktopShellEnvironment, {
+-          installIntoProcess: Effect.succeed(true),
+-          awaitDiscovery: Effect.succeed(true),
+-          awaitUserShellDiscovery: Effect.succeed(true),
+-          discoveryFinished: Effect.sync(() => discoveryFinished),
+-          updates: Stream.empty,
+-        }),
+-        Effect.provide(
+-          Layer.mergeAll(DesktopIpc.layerTest(ipcMain), DesktopManagedPolicy.layerTest(policy)),
+-        ),
+-      );
+-      const beforeDiscovery = ask();
+-      // The login shell's values land in the process env after startup has installed handlers.
+-      Object.assign(env, loginShellEnv);
+-      discoveryFinished = true;
+-      return { beforeDiscovery, afterDiscovery: ask() };
+-    }).pipe(Effect.scoped);
+-
+-  it.effect("reads the desktop host opt-out before returning the renderer policy", () =>
+-    Effect.gen(function* () {
+-      assert.deepEqual(yield* relayTelemetryEnabled({ T3CODE_TELEMETRY_ENABLED: "false" }), {
+-        beforeDiscovery: false,
+-        afterDiscovery: false,
+-      });
+-      // Undecided until the login shell is read, so the renderer asks again instead of opting out.
+-      assert.deepEqual(yield* relayTelemetryEnabled({}), {
+-        beforeDiscovery: null,
+-        afterDiscovery: true,
+-      });
+-      assert.deepEqual(
+-        yield* relayTelemetryEnabled({}, undefined, { T3CODE_TELEMETRY_ENABLED: "false" }),
+-        { beforeDiscovery: null, afterDiscovery: false },
+-      );
+-    }),
+-  );
+-
+-  it.effect("turns relay tracing off when the managed policy turns telemetry off", () =>
+-    Effect.gen(function* () {
+-      const policy = (limits: ManagedPolicyLimits) => ({
+-        schemaVersion: 1 as const,
+-        organization: "Example Corp",
+-        limits,
+-      });
+-      const after = function* (...args: Parameters<typeof relayTelemetryEnabled>) {
+-        return (yield* relayTelemetryEnabled(...args)).afterDiscovery;
+-      };
+-      assert.isFalse(yield* after({}, policy({ telemetry: false })));
+-      assert.isTrue(yield* after({}, policy({ webhookTasks: false })));
+-      // A policy that cannot be read fails closed.
+-      assert.isFalse(
+-        yield* after({}, new ManagedPolicyFileError({ path: "/test", reason: "bad JSON" })),
+-      );
+-    }),
+-  );
+-});
+-
+ describe("readMedia", () => {
+   it.effect("reads http(s) media only for the main window", () =>
+     Effect.gen(function* () {
+diff --git a/apps/desktop/src/ipc/methods/window.ts b/apps/desktop/src/ipc/methods/window.ts
+index 71f54aee8cbf1f6250aa8c27ec4d97fd4102e352..038bffd256b641d16c37263f2e012820928b4c43 100644
+--- a/apps/desktop/src/ipc/methods/window.ts
++++ b/apps/desktop/src/ipc/methods/window.ts
+@@ -19,7 +19,6 @@ import {
+ import { PROJECT_FAVICON_EXTENSIONS } from "@t3tools/shared/projectFavicon";
+ import { resolveEditorCommand } from "@t3tools/shared/editor";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+-import { isRelayTracingEnabled } from "@t3tools/shared/otelEnvironment";
+ import * as FileSystem from "effect/FileSystem";
+ import * as Path from "effect/Path";
+ import * as Effect from "effect/Effect";
+@@ -35,10 +34,8 @@ import * as DesktopLocalEnvironmentAuth from "../../backend/DesktopLocalEnvironm
+ import * as DesktopClockFormat from "../../app/DesktopClockFormat.ts";
+ import * as DesktopCustomFrontend from "../../app/DesktopCustomFrontend.ts";
+ import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
+-import * as DesktopManagedPolicy from "../../app/DesktopManagedPolicy.ts";
+ import * as DesktopPrimaryPaste from "../../app/DesktopPrimaryPaste.ts";
+ import * as DesktopAppSettings from "../../settings/DesktopAppSettings.ts";
+-import * as DesktopShellEnvironment from "../../shell/DesktopShellEnvironment.ts";
+ import * as DesktopWslBackend from "../../wsl/DesktopWslBackend.ts";
+ import * as DesktopWslEnvironment from "../../wsl/DesktopWslEnvironment.ts";
+ import * as ElectronApp from "../../electron/ElectronApp.ts";
+@@ -130,35 +127,6 @@ export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
+   }),
+ });
+ 
+-/**
+- * Relay traces leave the machine, so a policy with `telemetry: false`, or one that cannot be read,
+- * stops them. Read once here: a sync IPC handler cannot wait on the filesystem. Until the login
+- * shell's environment (which may opt out) is known, answer null so the renderer asks again.
+- */
+-export const installRelayTelemetryEnabled = Effect.fn("desktop.ipc.window.installRelayTelemetry")(
+-  function* () {
+-    const ipc = yield* DesktopIpc.DesktopIpc;
+-    const env = yield* HostProcess.Environment;
+-    const policyAllows = yield* (yield* DesktopManagedPolicy.DesktopManagedPolicy).read.pipe(
+-      Effect.map((found) => found?.document.limits?.telemetry !== false),
+-      Effect.orElseSucceed(() => false),
+-    );
+-    const shellEnvironment = yield* DesktopShellEnvironment.DesktopShellEnvironment;
+-    yield* ipc.handleSync(
+-      DesktopIpc.makeSyncIpcMethod({
+-        channel: IpcChannels.GET_RELAY_TELEMETRY_ENABLED_CHANNEL,
+-        result: Schema.NullOr(Schema.Boolean),
+-        handler: () =>
+-          shellEnvironment.discoveryFinished.pipe(
+-            Effect.map((known) =>
+-              !policyAllows || !isRelayTracingEnabled(env) ? false : known ? true : null,
+-            ),
+-          ),
+-      }),
+-    );
+-  },
+-);
+-
+ export const getSystemLocale = DesktopIpc.makeSyncIpcMethod({
+   channel: IpcChannels.GET_SYSTEM_LOCALE_CHANNEL,
+   result: Schema.String,
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 2b21823d7be3beb93aa10cf57800e9ade61fc9f7..605132c9c4c9cf2951e535718ac61b5bd5769c51 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -39,7 +39,7 @@ import * as DesktopAppActivation from "./app/DesktopAppActivation.ts";
+ import * as DesktopWebLinks from "./app/DesktopWebLinks.ts";
+ import * as DesktopAppIdentity from "./app/DesktopAppIdentity.ts";
+ import * as DesktopConnectionCatalogStore from "./app/DesktopConnectionCatalogStore.ts";
+-import * as DesktopClerk from "./app/DesktopClerk.ts";
++import * as DesktopLaunch from "./app/DesktopLaunch.ts";
+ import * as DesktopCustomFrontend from "./app/DesktopCustomFrontend.ts";
+ import * as DesktopCliCommand from "./app/DesktopCliCommand.ts";
+ import * as DesktopApplicationMenu from "./window/DesktopApplicationMenu.ts";
+@@ -262,8 +262,8 @@ const layerDesktopApplication = Layer.mergeAll(
+   Layer.provideMerge(layerDesktopLocalEnvironmentAuth),
+ );
+ 
+-// Clerk resolves userData before Electron is ready, so it gets the synchronous FileSystem.
+-const layerDesktopClerk = DesktopClerk.layer.pipe(
++// Launch resolves userData before Electron is ready, so it gets the synchronous FileSystem.
++const layerDesktopLaunch = DesktopLaunch.layer.pipe(
+   Layer.provide(DesktopPreReadyFileSystem.layer),
+   Layer.provideMerge(ElectronShell.layer),
+   Layer.provideMerge(layerDesktopEnvironment),
+@@ -278,10 +278,10 @@ const layerDesktopApplicationRuntime = layerDesktopApplication.pipe(
+   Layer.provideMerge(layerElectron),
+ );
+ 
+-// Pre-ready setup and Clerk must not yield before Clerk registers its scheme.
+-const layerDesktopRuntime = layerDesktopClerk.pipe(
+-  Layer.flatMap((clerkContext) =>
+-    layerDesktopApplicationRuntime.pipe(Layer.provideMerge(Layer.succeedContext(clerkContext))),
++// Pre-ready setup must not yield before the single-instance lock is taken.
++const layerDesktopRuntime = layerDesktopLaunch.pipe(
++  Layer.flatMap((launchContext) =>
++    layerDesktopApplicationRuntime.pipe(Layer.provideMerge(Layer.succeedContext(launchContext))),
+   ),
+   Layer.provideMerge(DesktopPreReadyPlatform.layer),
+ );
+diff --git a/apps/desktop/src/preload.ts b/apps/desktop/src/preload.ts
+index 8b11918b68029c8b3de374fa423265055627ed67..ed95da62f8a868198525ce6dac51bdeac7ffe53d 100644
+--- a/apps/desktop/src/preload.ts
++++ b/apps/desktop/src/preload.ts
+@@ -8,14 +8,11 @@ import type {
+   DesktopPreviewTabState,
+   DesktopSnapShotEvent,
+ } from "@t3tools/contracts";
+-import { exposeClerkBridge } from "@clerk/electron/preload";
+ import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
+ 
+ import * as IpcChannels from "./ipc/channels.ts";
+ import { mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
+ 
+-declare const __T3CODE_BUILD_CONNECT_CONFIG__: NonNullable<DesktopBridge["connectConfig"]> | null;
+-
+ const SNAP_SHOT_EVENT_TYPES = new Set([
+   "requested",
+   "started",
+@@ -33,8 +30,6 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
+   );
+ }
+ 
+-exposeClerkBridge({ passkeys: true });
+-
+ // Runs before any app script reads localStorage. See DesktopLegacyLocalStorage.
+ try {
+   const legacyItems: unknown = ipcRenderer.sendSync(IpcChannels.TAKE_LEGACY_LOCAL_STORAGE_CHANNEL);
+@@ -109,7 +104,6 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
+ let cachedLocalEnvironmentEnabled: boolean | undefined;
+ 
+ contextBridge.exposeInMainWorld("desktopBridge", {
+-  connectConfig: __T3CODE_BUILD_CONNECT_CONFIG__,
+   isCustomFrontend: () => ipcRenderer.sendSync(IpcChannels.IS_CUSTOM_FRONTEND_CHANNEL) === true,
+   restoreBundledFrontend: () => ipcRenderer.invoke(IpcChannels.RESTORE_BUNDLED_FRONTEND_CHANNEL),
+   chooseCustomFrontend: () => ipcRenderer.invoke(IpcChannels.CHOOSE_CUSTOM_FRONTEND_CHANNEL),
+@@ -122,10 +116,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
+     }
+     return result as ReturnType<DesktopBridge["getAppBranding"]>;
+   },
+-  getRelayTelemetryEnabled: () => {
+-    const enabled = ipcRenderer.sendSync(IpcChannels.GET_RELAY_TELEMETRY_ENABLED_CHANNEL);
+-    return enabled === null ? null : enabled === true;
+-  },
+   getPathForFile: (file: File) => webUtils.getPathForFile(file),
+   getClientPlatform: () => clientPlatform,
+   restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
+diff --git a/apps/desktop/src/window/DesktopWindow.ts b/apps/desktop/src/window/DesktopWindow.ts
+index 889a04395d0b44b722fd6c193c175d19ea661485..1055909fdbadea1a97c225154d3ed6fdf26f94e8 100644
+--- a/apps/desktop/src/window/DesktopWindow.ts
++++ b/apps/desktop/src/window/DesktopWindow.ts
+@@ -19,7 +19,6 @@ import {
+ } from "@t3tools/contracts";
+ 
+ import * as DesktopAssets from "../app/DesktopAssets.ts";
+-import * as DesktopClerk from "../app/DesktopClerk.ts";
+ import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+ import * as DesktopPrimaryPaste from "../app/DesktopPrimaryPaste.ts";
+ import { makeComponentLogger } from "../app/DesktopObservability.ts";
+@@ -1217,7 +1216,6 @@ export const make = Effect.gen(function* () {
+       {
+         desktopOrigin: getDesktopOrigin(environment.isDevelopment),
+         mainWebContentsId: window.webContents.id,
+-        clerkFrontendApiHostname: DesktopClerk.desktopClerkFrontendApiHostname,
+         devServerOrigin: Option.getOrUndefined(
+           Option.map(environment.devServerUrl, (url) => url.origin),
+         ),
+diff --git a/apps/desktop/src/window/RemoteRequestHeaders.test.ts b/apps/desktop/src/window/RemoteRequestHeaders.test.ts
+index b03b23bf8b8a43c4f09ba37ff438451cb0e9328d..159fa0280e3938b9c8c348b78101e2d1c85643c2 100644
+--- a/apps/desktop/src/window/RemoteRequestHeaders.test.ts
++++ b/apps/desktop/src/window/RemoteRequestHeaders.test.ts
+@@ -8,7 +8,6 @@ import {
+ const packagedPolicy: MainWindowRequestHeaderPolicy = {
+   desktopOrigin: "orbicient://app",
+   mainWebContentsId: 42,
+-  clerkFrontendApiHostname: "clerk.t3.codes",
+   isDevelopment: false,
+ };
+ 
+@@ -55,21 +54,6 @@ describe("RemoteRequestHeaders", () => {
+     });
+   });
+ 
+-  it("preserves headers for Clerk frontend API requests", () => {
+-    for (const url of ["https://clerk.t3.codes/v1/client", "https://CLERK.T3.CODES./v1/client"]) {
+-      const headers = stripDesktopOriginHeaders(packagedPolicy, {
+-        url,
+-        webContentsId: 42,
+-        frame: { parent: null },
+-        requestHeaders: {
+-          Origin: "orbicient://app",
+-          "Sec-Fetch-Site": "cross-site",
+-        },
+-      });
+-      assert.isUndefined(headers);
+-    }
+-  });
+-
+   it("never touches sandboxed iframes (Origin: null), subframes, or other webContents", () => {
+     assert.isUndefined(
+       stripDesktopOriginHeaders(packagedPolicy, {
+diff --git a/apps/desktop/src/window/RemoteRequestHeaders.ts b/apps/desktop/src/window/RemoteRequestHeaders.ts
+index 0f48ef0711cdaeed09060a5319ee0ffd77fcb536..c00cb31693b8f23ae9c61af867d1d3487187b4db 100644
+--- a/apps/desktop/src/window/RemoteRequestHeaders.ts
++++ b/apps/desktop/src/window/RemoteRequestHeaders.ts
+@@ -8,7 +8,6 @@ const REMOTE_REQUEST_URL_PATTERNS = ["http://*/*", "https://*/*", "ws://*/*", "w
+ export interface MainWindowRequestHeaderPolicy {
+   readonly desktopOrigin: string;
+   readonly mainWebContentsId: number;
+-  readonly clerkFrontendApiHostname?: string | undefined;
+   readonly devServerOrigin?: string | undefined;
+   readonly isDevelopment: boolean;
+ }
+@@ -71,12 +70,6 @@ function hasExactDesktopOriginHeader(
+ 
+ function shouldPreserveOriginHeader(policy: MainWindowRequestHeaderPolicy, url: URL): boolean {
+   const hostname = normalizeHostname(url.hostname);
+-  if (
+-    policy.clerkFrontendApiHostname !== undefined &&
+-    hostname === normalizeHostname(policy.clerkFrontendApiHostname)
+-  ) {
+-    return true;
+-  }
+   if (!policy.isDevelopment) return false;
+   if (policy.devServerOrigin !== undefined && toHttpOrigin(url) === policy.devServerOrigin) {
+     return true;
+diff --git a/apps/desktop/vite.config.ts b/apps/desktop/vite.config.ts
+index 30b77b4087ed88bd550a94e479c2f7d32073d662..b2b08466618fa609fcb8495b03cdee9ad8041961 100644
+--- a/apps/desktop/vite.config.ts
++++ b/apps/desktop/vite.config.ts
+@@ -1,14 +1,11 @@
+ import "vite-plus/test/config";
+ import * as NodeOS from "node:os";
+ 
+-import type { DesktopBridge } from "@t3tools/contracts";
+ import { defaultInclude, defineConfig } from "vite-plus";
+ import { Rolldown } from "vite-plus/pack";
+ 
+ import { isDesktopRuntimeExternalDependency } from "../../scripts/lib/desktop-external-packages.ts";
+-import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
+ 
+-const repoEnv = loadRepoEnv();
+ const domTests = ["src/preview/PickPreload.test.ts"];
+ 
+ // Install only bundle externals; the server bundle already carries its dependency tree.
+@@ -22,17 +19,6 @@ const devElectronCommand =
+   NodeOS.platform() === "win32"
+     ? "node scripts/dev-electron.mjs"
+     : "exec node scripts/dev-electron.mjs";
+-const clerkPublishableKey = repoEnv.T3CODE_CLERK_PUBLISHABLE_KEY?.trim();
+-const clerkJwtTemplate = repoEnv.T3CODE_CLERK_JWT_TEMPLATE?.trim();
+-const relayUrl = repoEnv.T3CODE_RELAY_URL?.trim();
+-const connectConfig: DesktopBridge["connectConfig"] =
+-  clerkPublishableKey && clerkJwtTemplate && relayUrl
+-    ? { clerkPublishableKey, clerkJwtTemplate, relayUrl }
+-    : null;
+-const publicConfigDefine = {
+-  __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(clerkPublishableKey ?? ""),
+-  __T3CODE_BUILD_CONNECT_CONFIG__: JSON.stringify(connectConfig),
+-};
+ 
+ const PAGE_WORLD_MODULE = /[\\/]src[\\/]preview[\\/]PageWorld\.ts$/;
+ 
+@@ -96,7 +82,6 @@ export default defineConfig({
+       dts: false,
+       sourcemap: true,
+       outExtensions: () => ({ js: ".cjs" }),
+-      define: publicConfigDefine,
+       // Main only uses a small set of schemas; avoid pulling unused client/RPC re-exports at boot.
+       inputOptions: {
+         treeshake: {
+@@ -125,7 +110,6 @@ export default defineConfig({
+       dts: false,
+       sourcemap: true,
+       outExtensions: () => ({ js: ".cjs" }),
+-      define: publicConfigDefine,
+       entry: [
+         "src/backend/DesktopBackendRecoveryWorker.ts",
+         "src/electron/WindowsForegroundFocusWorker.ts",
+@@ -159,12 +143,7 @@ export default defineConfig({
+       dts: false,
+       sourcemap: true,
+       outExtensions: () => ({ js: ".cjs" }),
+-      define: publicConfigDefine,
+       entry: ["src/preload.ts"],
+-      deps: {
+-        // Sandboxed preloads cannot resolve imports inside ASAR; bundle Clerk's bridge.
+-        alwaysBundle: (id) => id === "@clerk/electron" || id.startsWith("@clerk/electron/"),
+-      },
+     },
+     {
+       format: "cjs",
+diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
+index 4e11d1690042d4e6e3440be09712a94a64035e0d..bb7a4ae086125fa3cf38cff435e02850dd650554 100644
+--- a/packages/contracts/src/ipc.ts
++++ b/packages/contracts/src/ipc.ts
+@@ -1132,15 +1132,8 @@ export interface DesktopBridge {
+   isCustomFrontend?: () => boolean;
+   restoreBundledFrontend?: () => Promise<void>;
+   chooseCustomFrontend?: () => Promise<void>;
+-  readonly connectConfig?: {
+-    readonly clerkPublishableKey: string;
+-    readonly clerkJwtTemplate: string;
+-    readonly relayUrl: string;
+-  } | null;
+   getAppBranding: () => DesktopAppBranding | null;
+   getDatabaseMigrationProgress?: () => Promise<DatabaseMigrationProgress | null>;
+-  /** `null` until the desktop host has read the login shell's environment; ask again later. */
+-  getRelayTelemetryEnabled: () => boolean | null;
+   getPathForFile: (file: File) => string;
+   getClientPlatform: () => string;
+   restartAudioService?: () => Promise<boolean>;
+diff --git a/packages/shared/package.json b/packages/shared/package.json
+index 5d605bbd65a4f3bf168b95bde8a1f4e0019f249a..42409a5dbdfd6c466cbea28f567bd16df82d284b 100644
+--- a/packages/shared/package.json
++++ b/packages/shared/package.json
+@@ -142,10 +142,6 @@
+       "types": "./src/observability.ts",
+       "import": "./src/observability.ts"
+     },
+-    "./otelEnvironment": {
+-      "types": "./src/otelEnvironment.ts",
+-      "import": "./src/otelEnvironment.ts"
+-    },
+     "./httpObservability": {
+       "types": "./src/httpObservability.ts",
+       "import": "./src/httpObservability.ts"
+@@ -302,18 +298,6 @@
+       "types": "./src/telemetryId.ts",
+       "import": "./src/telemetryId.ts"
+     },
+-    "./relayAuth": {
+-      "types": "./src/relayAuth.ts",
+-      "import": "./src/relayAuth.ts"
+-    },
+-    "./relayUrl": {
+-      "types": "./src/relayUrl.ts",
+-      "import": "./src/relayUrl.ts"
+-    },
+-    "./relayJwt": {
+-      "types": "./src/relayJwt.ts",
+-      "import": "./src/relayJwt.ts"
+-    },
+     "./oauthScope": {
+       "types": "./src/oauthScope.ts",
+       "import": "./src/oauthScope.ts"
+@@ -330,9 +314,9 @@
+       "types": "./src/cliArgs.ts",
+       "import": "./src/cliArgs.ts"
+     },
+-    "./connectAuth": {
+-      "types": "./src/connectAuth.ts",
+-      "import": "./src/connectAuth.ts"
++    "./hostedAppUrl": {
++      "types": "./src/hostedAppUrl.ts",
++      "import": "./src/hostedAppUrl.ts"
+     },
+     "./symlink": {
+       "types": "./src/symlink.ts",
+@@ -426,14 +410,6 @@
+       "types": "./src/terminalLabels.ts",
+       "import": "./src/terminalLabels.ts"
+     },
+-    "./relayClient": {
+-      "types": "./src/relayClient.ts",
+-      "import": "./src/relayClient.ts"
+-    },
+-    "./relayTracing": {
+-      "types": "./src/relayTracing.ts",
+-      "import": "./src/relayTracing.ts"
+-    },
+     "./preview": {
+       "types": "./src/preview.ts",
+       "import": "./src/preview.ts"
+@@ -794,10 +770,6 @@
+       "types": "./src/assistantInsights.ts",
+       "import": "./src/assistantInsights.ts"
+     },
+-    "./hostRequest": {
+-      "types": "./src/hostRequest.ts",
+-      "import": "./src/hostRequest.ts"
+-    },
+     "./turnFoldReplies": {
+       "types": "./src/turnFoldReplies.ts",
+       "import": "./src/turnFoldReplies.ts"

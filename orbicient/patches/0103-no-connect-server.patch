@@ -2584,7 +2584,7 @@ index f2b3e82489321a12702437053c4169010b7e57fe..bbad5bb696f2636acb372073555a8bab
        ThreadLaunch.ThreadLaunchService,
        ThreadLaunch.ThreadLaunchService.of({
 diff --git a/apps/server/src/serverRuntimeStartup.ts b/apps/server/src/serverRuntimeStartup.ts
-index f2ccf2d9535471cc64cc6f37bd318541bad7479b..192358a2d2beb7c8bf3d0c45d442e8fae8b8c31d 100644
+index f2ccf2d9535471cc64cc6f37bd318541bad7479b..1fe0fc6829ea7bc5a0e9df3db7c33962ef6285ca 100644
 --- a/apps/server/src/serverRuntimeStartup.ts
 +++ b/apps/server/src/serverRuntimeStartup.ts
 @@ -49,7 +49,6 @@ import { VcsAutomaticFetchInterval } from "./vcs/VcsAutomaticFetchInterval.ts";
@@ -2595,6 +2595,22 @@ index f2ccf2d9535471cc64cc6f37bd318541bad7479b..192358a2d2beb7c8bf3d0c45d442e8fa
  import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
  import * as ServerSettings from "./serverSettings.ts";
  import { forkParked, forkParkedFiber } from "./serverActivation.ts";
+@@ -384,13 +383,13 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
+ });
+ 
+ /** Prints the one-time admin pairing URL to stdout only; logger records reach trace files and collectors. */
+-export const announceStartupPairingUrl = (pairingUrl: string) =>
++const announceStartupPairingUrl = (pairingUrl: string) =>
+   Effect.logInfo("Authentication required. Open Orbicient Code using the pairing URL.").pipe(
+     Effect.andThen(Console.log(`  pairingUrl: ${pairingUrl}`)),
+   );
+ 
+ // Pairing tokens belong only in announceStartupPairingUrl's stdout output.
+-export const logBrowserAutoOpenUnavailable = Effect.logInfo("browser auto-open unavailable", {
++const logBrowserAutoOpenUnavailable = Effect.logInfo("browser auto-open unavailable", {
+   hint: "Open the pairing URL above in your browser.",
+ });
+ 
 @@ -499,7 +498,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
    const orchestrator = yield* Orchestrator.OrchestratorV2;
    const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;

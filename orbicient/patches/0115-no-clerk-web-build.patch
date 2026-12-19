@@ -1,5 +1,5 @@
 diff --git a/apps/web/package.json b/apps/web/package.json
-index d96ae29561..df6af25aea 100644
+index d96ae29561afa0904759bd2a2976486123826678..45dd3030c260225a45ce72af3a64f78730f476ce 100644
 --- a/apps/web/package.json
 +++ b/apps/web/package.json
 @@ -20,9 +20,6 @@
@@ -12,7 +12,22 @@ index d96ae29561..df6af25aea 100644
      "@daypicker/react": "^10.0.1",
      "@dnd-kit/core": "^6.3.1",
      "@dnd-kit/modifiers": "^9.0.0",
-@@ -94,7 +91,6 @@
+@@ -52,7 +49,6 @@
+     "@tiptap/pm": "^3.31.3",
+     "@tiptap/react": "^3.31.3",
+     "@tiptap/starter-kit": "^3.31.3",
+-    "canvas-confetti": "1.9.4",
+     "class-variance-authority": "^0.7.1",
+     "diff": "9.0.0",
+     "dompurify": "^3.4.17",
+@@ -87,14 +83,12 @@
+     "@generaltranslation/compiler": "12.0.0-samsara.21",
+     "@tailwindcss/vite": "^4.0.0",
+     "@tanstack/router-plugin": "^1.161.0",
+-    "@types/canvas-confetti": "1.9.0",
+     "@types/compression": "^1.8.1",
+     "@types/hast": "^3.0.4",
+     "@types/react": "catalog:",
      "@types/react-dom": "catalog:",
      "@types/sql.js": "1.4.11",
      "@types/use-sync-external-store": "^0.0.6",
@@ -21,7 +36,7 @@ index d96ae29561..df6af25aea 100644
      "@vitest/browser-playwright": "5.1.2",
      "compression": "^1.8.2",
 diff --git a/apps/web/src/vite-env.d.ts b/apps/web/src/vite-env.d.ts
-index 869702f2ea..aa1320175f 100644
+index 869702f2ea6ba958560ea7a581c6eef981ff4237..aa1320175f4ccb0380063ec031399fd42460c872 100644
 --- a/apps/web/src/vite-env.d.ts
 +++ b/apps/web/src/vite-env.d.ts
 @@ -8,13 +8,6 @@ interface ImportMetaEnv {
@@ -39,19 +54,23 @@ index 869702f2ea..aa1320175f 100644
    readonly APP_VERSION: string;
  }
 diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
-index 11114652ea..87a5439f7a 100644
+index 11114652ea9c08c26846faa58bcf6ab91ffe886e..9683d17e26d2c5c342c7998c15ca98d799be583d 100644
 --- a/apps/web/tsconfig.json
 +++ b/apps/web/tsconfig.json
-@@ -18,7 +18,6 @@
+@@ -18,11 +18,8 @@
      "src",
      "vite",
      "vite.config.ts",
 -    "vercel.ts",
      "gt.config.json",
      "test",
-     "scripts/verify-built-boot.ts",
+-    "scripts/verify-built-boot.ts",
+-    "scripts/verify-eager-chunks.ts",
+     "scripts/warm-dep-cache.ts",
+     "../../scripts/lib/cli-test-files.ts",
+     "../../scripts/lib/public-config.ts",
 diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
-index 489dbea21f..5fad32dca5 100644
+index 489dbea21f0e4156b1f07e892a61e38a784c7f3b..5fad32dca509ef8f37eaafda87308a0cab3f9824 100644
 --- a/apps/web/vite.config.ts
 +++ b/apps/web/vite.config.ts
 @@ -39,13 +39,6 @@ const explicitHost = runnerHost && inheritedHost !== runnerHost ? undefined : in

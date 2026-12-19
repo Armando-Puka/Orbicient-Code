@@ -7,7 +7,6 @@
     "./mobile-thread-title": "./src/mobileThreadTitle.ts",
     "./list-format": "./src/listFormat.ts",
     "./read-aloud": "./src/readAloud.ts",
-    "./welcome-motion": "./src/welcomeMotion.ts",
     "./orbicient-storage-carry-back": "./src/orbicientStorageCarryBack.ts",
     "./navigation-entries": {
       "types": "./src/navigationEntries.ts",

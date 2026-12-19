@@ -65,5 +65,14 @@
   "d2614b71329e1781": "Les règles de conception peuvent se contredire. Choisissez une skill principale et indiquez aux autres les détails à affiner.",
   "e2c5949538865ff4": "Lecture",
   "e3cb4e63f234d8c7": "Appel de la skill terminé",
-  "e7b176799e86a16f": "Skills et commandes"
+  "e7b176799e86a16f": "Skills et commandes",
+  "cf4e74d5b2a8f834": [
+    "Obtenez-en un via Utiliser Orbicient Code dans une autre app (MCP), Paramètres → Partage et accès, ou ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "orbicient auth pairing create"
+    },
+    " sur cette machine."
+  ]
 }

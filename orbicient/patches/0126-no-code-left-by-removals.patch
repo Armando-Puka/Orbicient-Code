@@ -1,0 +1,980 @@
+diff --git a/apps/server/src/cloud/alwaysOn.ts b/apps/server/src/cloud/alwaysOn.ts
+index 9318678585b9de1f6ebe6ec95ae4b304f92ba120..387ab0f181333090711ccf6c4d812614b0c6179d 100644
+--- a/apps/server/src/cloud/alwaysOn.ts
++++ b/apps/server/src/cloud/alwaysOn.ts
+@@ -58,27 +58,12 @@ export function classifyAlwaysOn(history: UptimeHistory, nowMillis: number): boo
+ 
+ const HistoryJson = Schema.fromJsonString(UptimeHistory);
+ const decodeHistory = Schema.decodeUnknownOption(HistoryJson);
+-const encodeHistory = Schema.encodeSync(HistoryJson);
+ 
+ const readHistory = (secrets: ServerSecretStore.ServerSecretStore["Service"]) =>
+   secrets
+     .get(UPTIME_HISTORY_SECRET)
+     .pipe(Effect.map(Option.flatMap((bytes) => decodeHistory(new TextDecoder().decode(bytes)))));
+ 
+-/**
+- * Saves that this machine answered now. A failed read or write loses one slot of 288; a
+- * write after a failed read would replace the saved days with one slot.
+- */
+-export const saveUptime = Effect.fn("alwaysOn.saveUptime")(
+-  function* (secrets: ServerSecretStore.ServerSecretStore["Service"]) {
+-    const history = Option.getOrNull(yield* readHistory(secrets));
+-    const next = recordUptime(history, yield* Clock.currentTimeMillis);
+-    if (next === history) return;
+-    yield* secrets.set(UPTIME_HISTORY_SECRET, new TextEncoder().encode(encodeHistory(next)));
+-  },
+-  Effect.ignoreCause({ log: true }),
+-);
+-
+ export const readAlwaysOn = Effect.fn("alwaysOn.readAlwaysOn")(function* (
+   secrets: ServerSecretStore.ServerSecretStore["Service"],
+ ) {
+diff --git a/apps/server/src/observability/Metrics.ts b/apps/server/src/observability/Metrics.ts
+index 3a67449c75267cda3b05e1c37dec9525d8fd8899..d382f00c5741fffdababa71b4a0e69fdc795cc27 100644
+--- a/apps/server/src/observability/Metrics.ts
++++ b/apps/server/src/observability/Metrics.ts
+@@ -38,17 +38,6 @@ export const orchestrationEffectQueueWait = Metric.timer("t3_orchestration_effec
+     "Time from an orchestration effect's temporal availability until claim, including same-thread blocking.",
+ });
+ 
+-// A failed batch (transport errors and 408/429/500/502/503/504 after 3 retries) is dropped with
+-// every push for the next 60 s, logged only at Debug. Incremental exports it as a monotonic counter.
+-export const otlpExportAttemptFailuresTotal = Metric.counter(
+-  "t3_otlp_export_attempt_failures_total",
+-  {
+-    description:
+-      "Failed OTLP export attempts by signal and reason. Retries count too, so a dropped batch counts up to four.",
+-    incremental: true,
+-  },
+-);
+-
+ export const providerSessionsTotal = Metric.counter("t3_provider_sessions_total", {
+   description: "Total provider session lifecycle operations.",
+   incremental: true,
+diff --git a/apps/server/src/orchestration-v2/GuestShareDecider.ts b/apps/server/src/orchestration-v2/GuestShareDecider.ts
+index ae2ce6958fc4616107edf70ab651ad24c311b926..35d793eea5584d27aee56fe891d5292e1731b259 100644
+--- a/apps/server/src/orchestration-v2/GuestShareDecider.ts
++++ b/apps/server/src/orchestration-v2/GuestShareDecider.ts
+@@ -26,7 +26,7 @@ export type GuestShareCommand = Extract<
+ >;
+ 
+ /** Failures a guest may be told about. Any other dispatch failure reaches them as "rejected". */
+-export const GUEST_FAILURE = {
++const GUEST_FAILURE = {
+   inactive: "This guest link is no longer active.",
+   used: "This guest link was already used.",
+   busy: "Wait for the owner to answer your earlier messages.",
+diff --git a/apps/server/src/policy/managedLimits.ts b/apps/server/src/policy/managedLimits.ts
+index 8dcc903942f768eb04528e70002c33f3604741f6..c8ec1c3a7664158a60fd3e643ebcfb585d9ad8cf 100644
+--- a/apps/server/src/policy/managedLimits.ts
++++ b/apps/server/src/policy/managedLimits.ts
+@@ -83,8 +83,6 @@ const refuse = (policy: PolicyDocument, action: string, detail?: string) =>
+     ...(detail === undefined ? {} : { detail }),
+   });
+ 
+-export const refuseConnect = (policy: PolicyDocument) => refuse(policy, "Connect");
+-
+ const isEnotdir = (cause: unknown) =>
+   cause instanceof Error && "code" in cause && cause.code === "ENOTDIR";
+ 
+diff --git a/apps/server/src/project/AgentSessionJson.ts b/apps/server/src/project/AgentSessionJson.ts
+index 25222a62cadd2a07560696aaab8931d07d416a18..078e081f7732e9d5c0754f253c3ec85dcd7bb293 100644
+--- a/apps/server/src/project/AgentSessionJson.ts
++++ b/apps/server/src/project/AgentSessionJson.ts
+@@ -1,5 +1,4 @@
+ import * as Schema from "effect/Schema";
+-import * as SchemaAST from "effect/SchemaAST";
+ import { none, type Many } from "stream-chain/defs.js";
+ import { Assembler } from "stream-json/core/assembler.js";
+ import * as StreamJson from "stream-json/core/parser.js";
+@@ -7,40 +6,6 @@ import type { ParserOptions, Token } from "stream-json/core/parser.js";
+ 
+ type JsonPath = ReadonlyArray<string | number | null>;
+ 
+-export function createTranscriptJsonSelector(schema: { readonly ast: SchemaAST.AST }) {
+-  const ast = SchemaAST.toEncoded(schema.ast);
+-  const includes = (node: SchemaAST.AST, path: JsonPath, index: number): boolean => {
+-    if (index === path.length) return true;
+-    switch (node._tag) {
+-      case "Objects":
+-        if (node.indexSignatures.length > 0) return true;
+-        return node.propertySignatures.some(
+-          (property) =>
+-            String(property.name) === path[index] && includes(property.type, path, index + 1),
+-        );
+-      case "Arrays": {
+-        const key = path[index];
+-        if (typeof key !== "number") return true;
+-        const element = node.elements[key];
+-        if (element) return includes(element, path, index + 1);
+-        return node.rest.length === 0 || node.rest.some((item) => includes(item, path, index + 1));
+-      }
+-      case "Union":
+-        return node.types.some((type) => includes(type, path, index));
+-      case "Suspend":
+-        return includes(node.thunk(), path, index);
+-      case "Unknown":
+-      case "Any":
+-      case "ObjectKeyword":
+-      case "Declaration":
+-        return true;
+-      default:
+-        return false;
+-    }
+-  };
+-  return (path: JsonPath) => includes(ast, path, 0);
+-}
+-
+ export class TranscriptJsonLimitError extends Schema.TaggedError<TranscriptJsonLimitError>()(
+   "TranscriptJsonLimitError",
+   { message: Schema.String },
+diff --git a/apps/server/src/resourceTelemetry/Model.ts b/apps/server/src/resourceTelemetry/Model.ts
+index 6c086cad24418fdfa2543ce856d747e5b57a15e8..eda2d975c1b205334a019c5108eace4b433ea101 100644
+--- a/apps/server/src/resourceTelemetry/Model.ts
++++ b/apps/server/src/resourceTelemetry/Model.ts
+@@ -26,7 +26,7 @@ const PROVIDER_GROUPS = [
+   [/antigravity|gemini/, "antigravity"],
+ ] as const;
+ 
+-export function providerProcessGroup(name: string, command: string) {
++function providerProcessGroup(name: string, command: string) {
+   const lowerName = name.toLowerCase();
+   // A script provider has a runtime name. For other processes the name alone determines the group.
+   const label = SCRIPT_RUNTIME.test(lowerName) ? command.toLowerCase() : lowerName;
+diff --git a/apps/web/src/components/Icons.tsx b/apps/web/src/components/Icons.tsx
+index 7b60c3fae7eb2996b0821e4932b5553de71d190f..ac8d7abe51a17e34f952970515f36d5868b67e41 100644
+--- a/apps/web/src/components/Icons.tsx
++++ b/apps/web/src/components/Icons.tsx
+@@ -558,33 +558,6 @@ export const OnePasswordIcon: Icon = (props) => (
+   </svg>
+ );
+ 
+-export const GitHubIcon: Icon = (props) => (
+-  <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+-    <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+-  </svg>
+-);
+-
+-export const GoogleIcon: Icon = (props) => (
+-  <svg viewBox="0 0 24 24" {...props}>
+-    <path
+-      fill="#4285F4"
+-      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+-    />
+-    <path
+-      fill="#34A853"
+-      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+-    />
+-    <path
+-      fill="#FBBC05"
+-      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+-    />
+-    <path
+-      fill="#EA4335"
+-      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+-    />
+-  </svg>
+-);
+-
+ /** A filled Lucide silhouette with `glyph` cut out of it and `accent` strokes drawn on top. */
+ function FilledGlyphIcon({
+   shape,
+diff --git a/apps/web/src/components/auth/ConnectAgentSurface.tsx b/apps/web/src/components/auth/ConnectAgentSurface.tsx
+index 75b2ed437cbfcc369bca887a7020e5bc1c2508bb..8db3c859af8f67ad1af1760ac6fe8040fd084082 100644
+--- a/apps/web/src/components/auth/ConnectAgentSurface.tsx
++++ b/apps/web/src/components/auth/ConnectAgentSurface.tsx
+@@ -121,7 +121,7 @@ const primaryTransport: McpApprovalTransport = {
+ const decodeAuthorizationRequest = Schema.decodeSync(AuthMcpAuthorizationRequest);
+ 
+ /** The agent's OAuth request from this page's query; other parameters are ignored. */
+-export function readAuthorizationRequest(): AuthMcpAuthorizationRequest {
++function readAuthorizationRequest(): AuthMcpAuthorizationRequest {
+   return decodeAuthorizationRequest(Object.fromEntries(new URL(window.location.href).searchParams));
+ }
+ 
+@@ -134,7 +134,7 @@ export function ConnectAgentSurface() {
+  * The consent screen for one agent sign-in. `acceptsCode` shows the sign-in code field;
+  * `requireLevelChoice` starts with no level picked; `footer` sits under the actions.
+  */
+-export function McpConsent({
++function McpConsent({
+   authorization,
+   transport,
+   acceptsCode = false,
+@@ -354,8 +354,8 @@ export function McpConsent({
+             />
+             <p className="text-xs text-muted-foreground">
+               <T>
+-                Get one from Use Orbicient Code in another app (MCP), Settings → Sharing & access, or{" "}
+-                <code>orbicient auth pairing create</code> on this machine.
++                Get one from Use Orbicient Code in another app (MCP), Settings → Sharing & access,
++                or <code>orbicient auth pairing create</code> on this machine.
+               </T>
+             </p>
+           </div>
+@@ -453,7 +453,7 @@ function ceilingReason(
+ }
+ 
+ /** One access level in a radio group; `description` replaces the level's own, null hides it. */
+-export function AccessOption({
++function AccessOption({
+   access,
+   selected,
+   disabledReason,
+diff --git a/apps/web/src/components/promptLinks/useRawLocationSearch.ts b/apps/web/src/components/promptLinks/useRawLocationSearch.ts
+index e5d96615adaa9a3e4e4e3c04a277bb946a64ab58..b9c60332446f61906f5f3a92fa81f77a4ad529c7 100644
+--- a/apps/web/src/components/promptLinks/useRawLocationSearch.ts
++++ b/apps/web/src/components/promptLinks/useRawLocationSearch.ts
+@@ -16,7 +16,3 @@ function useRawLocation(field: "search" | "href", fallback: (location: ParsedLoc
+ export function useRawLocationSearch() {
+   return useRawLocation("search", (location) => location.searchStr);
+ }
+-
+-export function useRawLocationHref() {
+-  return useRawLocation("href", (location) => location.href);
+-}
+diff --git a/apps/web/src/onboarding/welcomePage.logic.ts b/apps/web/src/onboarding/welcomePage.logic.ts
+index f69c4b7ce06fbf0732f99be0c40f4cbe399971a9..88f435e16b8badd21b801566c79ad058ce8cbe2d 100644
+--- a/apps/web/src/onboarding/welcomePage.logic.ts
++++ b/apps/web/src/onboarding/welcomePage.logic.ts
+@@ -1,7 +1,5 @@
+ import {
+   isProviderAvailable,
+-  managedCapabilityDenial,
+-  type ManagedPolicySummary,
+   type ProviderInstanceConfig,
+   ProviderDriverKind,
+   ProviderInstanceId,
+@@ -127,23 +125,3 @@ export function turnedOnInstance(instance: ProviderInstanceConfig): ProviderInst
+ export function isBrokenVersion(provider: ServerProvider) {
+   return provider.installed && provider.compatibilityAdvisory?.status === "broken";
+ }
+-
+-/**
+- * The phone joins by signing in to Connect, which shares the primary computer. Another
+- * computer, a build without Connect, or a policy that turns it off gets no Phone section.
+- */
+-export function welcomeOffersPhone(input: {
+-  readonly isPrimary: boolean;
+-  readonly cloud: boolean;
+-  // Relay read and write access, which sharing this computer through Connect needs.
+-  readonly canShare: boolean;
+-  readonly policy: ManagedPolicySummary | undefined;
+-}) {
+-  return (
+-    input.isPrimary &&
+-    input.cloud &&
+-    input.canShare &&
+-    managedCapabilityDenial(input.policy, "remoteClients") === undefined &&
+-    managedCapabilityDenial(input.policy, "connect") === undefined
+-  );
+-}
+diff --git a/apps/web/src/state/peerPairingCode.ts b/apps/web/src/state/peerPairingCode.ts
+index 5ae8c7210fba7e1380b3727e6ee99ba63bf7c298..546d6e9bedac1d4b940213ec450ea67d84ba6225 100644
+--- a/apps/web/src/state/peerPairingCode.ts
++++ b/apps/web/src/state/peerPairingCode.ts
+@@ -1,20 +1,12 @@
+-import {
+-  createMcpApprovalCodeCommand,
+-  createPeerPairingCodeCommand,
+-} from "@t3tools/client-runtime/state/peerPairingCode";
++import { createPeerPairingCodeCommand } from "@t3tools/client-runtime/state/peerPairingCode";
+ import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+-import type {
+-  AuthMcpClientAccess,
+-  AuthPairingCredentialResult,
+-  EnvironmentId,
+-} from "@t3tools/contracts";
++import type { AuthMcpClientAccess, EnvironmentId } from "@t3tools/contracts";
+ import * as Result from "effect/Result";
+ 
+ import { connectionAtomRuntime } from "../connection/runtime";
+ import { appAtomRegistry } from "../rpc/atomRegistry";
+ 
+ const mintPairingCode = createPeerPairingCodeCommand(connectionAtomRuntime);
+-const mintMcpApprovalCode = createMcpApprovalCodeCommand(connectionAtomRuntime);
+ 
+ /**
+  * A fresh pairing code minted on `environmentId` with this client's session
+@@ -35,19 +27,3 @@ export async function mintPairingCodeOn(
+     ? Result.succeed(result.value)
+     : Result.fail(squashAtomCommandFailure(result));
+ }
+-
+-/** A fresh code on `environmentId` that approves one app's sign-in at `access`. */
+-export async function mintMcpApprovalCodeOn(
+-  environmentId: EnvironmentId,
+-  access: AuthMcpClientAccess,
+-): Promise<Result.Result<AuthPairingCredentialResult, unknown>> {
+-  const result = await runAtomCommand(
+-    appAtomRegistry,
+-    mintMcpApprovalCode,
+-    { environmentId, input: access },
+-    { reportFailure: false },
+-  );
+-  return result._tag === "Success"
+-    ? Result.succeed(result.value)
+-    : Result.fail(squashAtomCommandFailure(result));
+-}
+diff --git a/packages/client-runtime/src/connection/index.ts b/packages/client-runtime/src/connection/index.ts
+index 02a30adb57faec4810158f6e430f3d933a46a95a..96e17b0f721fd5fe72b0d3a2ee35051bb4ab660d 100644
+--- a/packages/client-runtime/src/connection/index.ts
++++ b/packages/client-runtime/src/connection/index.ts
+@@ -19,6 +19,5 @@ export { EnvironmentNotRegisteredError, PlatformEnvironmentRemovalError } from "
+ export * as EnvironmentSupervisor from "./supervisor.ts";
+ export * as Wakeups from "./wakeups.ts";
+ 
+-export { orchestrationProtocolCompatibilityError } from "./compatibility.ts";
+ // Flat so consumers' inferred command types can name it.
+ export { OutdatedHostUpdateError } from "./outdatedHostUpdate.ts";
+diff --git a/packages/client-runtime/src/connection/routes.ts b/packages/client-runtime/src/connection/routes.ts
+index 4f067e668176b4d5df240ac345b2a03e1a17b8d0..24a634f887667bead4b4f7fa20c39776d9ca7f0c 100644
+--- a/packages/client-runtime/src/connection/routes.ts
++++ b/packages/client-runtime/src/connection/routes.ts
+@@ -591,11 +591,6 @@ export function pendingRouteOrder(
+   return pending.some((id, index) => id !== savedIds[index]) ? pending : null;
+ }
+ 
+-/** Whether a Connect sign-out removes the whole environment. */
+-export function removedWithRelay(entry: ConnectionCatalogEntry): boolean {
+-  return routesAfterSignOut(connectionRoutes(entry)).length === 0;
+-}
+-
+ export function sshTargetKey(target: DesktopSshEnvironmentTarget): string {
+   return JSON.stringify([target.alias, target.hostname, target.username, target.port]);
+ }
+diff --git a/packages/client-runtime/src/connection/wakeups.ts b/packages/client-runtime/src/connection/wakeups.ts
+index d75f702de9ae879c905d5f64ed9b4dd58ea991d3..e83cb12df5baa9e3ed5326bd95cfb053f71a81af 100644
+--- a/packages/client-runtime/src/connection/wakeups.ts
++++ b/packages/client-runtime/src/connection/wakeups.ts
+@@ -28,15 +28,6 @@ export function shouldResubscribeAfterWakeup(reason: ConnectionWakeup): boolean
+   return reason === "application-active";
+ }
+ 
+-// A brief app switch (the mobile probe) does not justify listing the whole account again.
+-export function shouldRelistAccountAfterWakeup(reason: ConnectionWakeup): boolean {
+-  return (
+-    reason === "application-active" ||
+-    reason === "application-active-long" ||
+-    reason === "application-focused"
+-  );
+-}
+-
+ // Focus fires on every window switch; any wakeup would arm a running probe's silent-socket check.
+ export function reachesConnectionSupervisor(reason: ConnectionWakeup): boolean {
+   return reason !== "application-focused";
+diff --git a/packages/client-runtime/src/errors/index.ts b/packages/client-runtime/src/errors/index.ts
+index 220485de96d8ddf24d73ac464bf718fd57a1053b..e155bbc53ab4b010f2d92ea5fbc7286aa07e24f6 100644
+--- a/packages/client-runtime/src/errors/index.ts
++++ b/packages/client-runtime/src/errors/index.ts
+@@ -1,4 +1,3 @@
+-export * from "./errorTrace.ts";
+ export * from "./git.ts";
+ export * from "./orchestration.ts";
+ export * from "./safeLog.ts";
+diff --git a/packages/client-runtime/src/state/threadListLayout.ts b/packages/client-runtime/src/state/threadListLayout.ts
+index f5494871fbeb7af14e7a9b493bc7fbc65dba8f93..fe5eae2365369a59e96c9ef8e79d4daeaea33470 100644
+--- a/packages/client-runtime/src/state/threadListLayout.ts
++++ b/packages/client-runtime/src/state/threadListLayout.ts
+@@ -1,7 +1,6 @@
+ // oxlint-disable effecttsgo/global-date -- list rows read the wall clock for labels and snooze menus.
+ import {
+   threadGroupRows,
+-  groupRowsEqual,
+   type ThreadGroupRow,
+   adjacentGroupMembers,
+   threadGroupIcons,
+@@ -20,8 +19,7 @@ import { foldSearchQuery } from "@t3tools/shared/paletteSearch";
+ import * as Schema from "effect/Schema";
+ import { mSource, msg, type M } from "gt-i18n";
+ 
+-import { resolveThreadProviderStack, type EnvironmentThreadShell } from "./models.ts";
+-import { createInboxReturnTracker } from "./threadInbox.ts";
++import type { EnvironmentThreadShell } from "./models.ts";
+ import { canMarkThreadUnread } from "./threadSelection.ts";
+ import { threadLimitRecoveryOwnsSnooze } from "./threadExecution.ts";
+ import { threadHandoffClosesComposer } from "./peerLinks.ts";
+@@ -40,7 +38,6 @@ import {
+   type PendingThreadOrder,
+   type ThreadMoveAvailability,
+ } from "./threadOrder.ts";
+-import type { ThreadListProvider } from "./threadListEnvironments.ts";
+ import { filterSearchableThreads, threadSearchMatchKey } from "./threadSearch.ts";
+ import {
+   canSnooze,
+@@ -51,7 +48,6 @@ import {
+   resolveSnoozePresets,
+   snoozeWakeLabel,
+   threadWokeAt,
+-  type SnoozePreset,
+ } from "./threadSettled.ts";
+ import {
+   resolveSettledThreadTimestamp,
+@@ -62,7 +58,6 @@ import {
+ import {
+   hasUnseenCompletion,
+   resolveThreadListRowStatus,
+-  resolveThreadListStatus,
+   type ThreadListRowStatusInput,
+   type ThreadListStatus,
+ } from "./threadStatus.ts";
+@@ -121,28 +116,6 @@ export function relativeTime(
+   return resolve(msg({ context: "compact elapsed days" })`${{ count: String(deltaDays) }}d`);
+ }
+ 
+-export const threadListInboxReturns = createInboxReturnTracker();
+-
+-function resolveThreadListProviderStack(
+-  thread: Pick<EnvironmentThreadShell, "providerInstanceHistory" | "modelSelection" | "runtime">,
+-  providers: ReadonlyArray<ThreadListProvider> | undefined,
+-): ReadonlyArray<ThreadListProvider> {
+-  if (providers === undefined) return [];
+-  const stack = resolveThreadProviderStack(thread).flatMap((instanceId) => {
+-    const provider = providers.find((candidate) => candidate.instanceId === instanceId);
+-    return provider === undefined ? [] : [provider];
+-  });
+-  const currentInstanceId = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
+-  return stack.at(-1)?.instanceId === currentInstanceId ? stack : [];
+-}
+-
+-export function resolveThreadListProviderDrivers(
+-  thread: Pick<EnvironmentThreadShell, "providerInstanceHistory" | "modelSelection" | "runtime">,
+-  providers: ReadonlyArray<ThreadListProvider> | undefined,
+-): ReadonlyArray<string> {
+-  return resolveThreadListProviderStack(thread, providers).map((provider) => provider.driver);
+-}
+-
+ export type { ThreadListStatus };
+ export type ThreadListSwipeAction = "archive" | "settle" | "unsettle" | "snooze" | "unsnooze";
+ 
+@@ -186,49 +159,6 @@ export function threadTitleSnoozes(now: Date, presets: readonly SnoozePresetSett
+   }));
+ }
+ 
+-/**
+- * Presets for a row's snooze menu, read at the list's minute instead of the
+- * clock: the compiler keys a row's memo on its inputs, so a clock read inside
+- * it would keep the times from the row's first render.
+- */
+-export function resolveThreadListSnoozePresets(
+-  input: {
+-    readonly secondary: "snooze" | null;
+-    readonly now: string;
+-    readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
+-  },
+-  resolve: M = mSource,
+-): ReadonlyArray<SnoozePreset> {
+-  return input.secondary === "snooze"
+-    ? resolveSnoozePresets(new Date(input.now), presetOptions(input.presets), resolve)
+-    : [];
+-}
+-
+-function presetOptions(presets: ReadonlyArray<SnoozePresetSetting> | undefined) {
+-  return presets ? { presets } : {};
+-}
+-
+-export function resolveThreadListSnoozeMenuSelection(input: {
+-  readonly event: string;
+-  readonly displayedPresets: ReadonlyArray<SnoozePreset>;
+-  readonly now: Date;
+-  readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
+-  readonly resolve?: M;
+-}):
+-  | { readonly _tag: "selected"; readonly preset: SnoozePreset }
+-  | { readonly _tag: "expired" }
+-  | { readonly _tag: "not-snooze" } {
+-  if (!input.event.startsWith("snooze:")) return { _tag: "not-snooze" };
+-  const preset = pickSnoozePreset({
+-    shown: input.displayedPresets,
+-    id: input.event.slice("snooze:".length),
+-    now: input.now,
+-    ...presetOptions(input.presets),
+-    resolve: input.resolve ?? mSource,
+-  });
+-  return preset ? { _tag: "selected", preset } : { _tag: "expired" };
+-}
+-
+ export function resolveThreadListSwipeActions(input: {
+   readonly variant: ThreadListVariant;
+   readonly settlementSupported: boolean;
+@@ -376,7 +306,7 @@ export function layoutThreadListRowMenuActions<A extends ThreadListMenuAction>(
+   ];
+ }
+ 
+-export function resolveThreadListSnoozeGateExpiryMs(
++function resolveThreadListSnoozeGateExpiryMs(
+   thread: Pick<
+     EnvironmentThreadShell,
+     | "hasPendingApprovals"
+@@ -410,29 +340,6 @@ export function nextSnoozeWakeAfter(
+   return next;
+ }
+ 
+-// Outside search, the clock only changes list membership/order at snooze deadlines.
+-export function threadListLayoutTime(input: {
+-  readonly threads: ReadonlyArray<{ readonly snoozedUntil?: string | null }>;
+-  readonly now: string;
+-  readonly searchQuery: string;
+-}) {
+-  if (input.searchQuery !== "") return input.now;
+-  const nowMs = Date.parse(input.now);
+-  if (!Number.isFinite(nowMs)) return input.now;
+-  let previousWakeAt: number | undefined;
+-  let nextWakeAt: number | undefined;
+-  for (const thread of input.threads) {
+-    if (thread.snoozedUntil == null) continue;
+-    const wakeAt = Date.parse(thread.snoozedUntil);
+-    if (!Number.isFinite(wakeAt)) continue;
+-    if (wakeAt <= nowMs) previousWakeAt = Math.max(previousWakeAt ?? wakeAt, wakeAt);
+-    else nextWakeAt = Math.min(nextWakeAt ?? wakeAt, wakeAt);
+-  }
+-  return new Date(previousWakeAt ?? (nextWakeAt === undefined ? 0 : nextWakeAt - 1)).toISOString();
+-}
+-
+-export { hasUnseenCompletion as threadHasUnseenCompletion };
+-
+ function resolveThreadListWokeAt(
+   thread: EnvironmentThreadShell,
+   options: { readonly now: string },
+@@ -448,8 +355,6 @@ function resolveThreadListWokeAt(
+     : null;
+ }
+ 
+-export { resolveThreadListStatus, resolveThreadListRowStatus };
+-
+ export function getThreadListOrderedSection(input: {
+   readonly threads: readonly EnvironmentThreadShell[];
+   readonly section: "pinned" | "active";
+@@ -901,73 +806,6 @@ export function withThreadGroupHeadings<Row>(
+   return out;
+ }
+ 
+-/** Compare rebuilt items by content so minute ticks and partition runs do not re-render every mounted row. */
+-export function threadListRowsAreEqual<P extends ThreadListPendingTask>(
+-  previous: ThreadListRowItem<P>,
+-  item: ThreadListRowItem<P>,
+-): boolean {
+-  switch (item.type) {
+-    case "list-thread":
+-      return (
+-        previous.type === "list-thread" &&
+-        previous.key === item.key &&
+-        previous.item.thread === item.item.thread &&
+-        groupRowsEqual(previous.item.outline, item.item.outline) &&
+-        previous.item.groupEnd === item.item.groupEnd &&
+-        previous.item.groupActive === item.item.groupActive &&
+-        previous.item.variant === item.item.variant &&
+-        previous.item.snoozed === item.item.snoozed &&
+-        previous.item.pinned === item.item.pinned &&
+-        previous.item.wokeAt === item.item.wokeAt &&
+-        previous.snoozeWakeLabelText === item.snoozeWakeLabelText &&
+-        previous.timeLabel === item.timeLabel &&
+-        previous.snoozePresetMinute === item.snoozePresetMinute &&
+-        previous.showTrailingDivider === item.showTrailingDivider &&
+-        previous.hasQueuedMessages === item.hasQueuedMessages &&
+-        previous.canMoveUp === item.canMoveUp &&
+-        previous.canMoveDown === item.canMoveDown
+-      );
+-    case "list-group":
+-      return (
+-        previous.type === "list-group" &&
+-        previous.sharedWakeLabelText === item.sharedWakeLabelText &&
+-        threadGroupHeadingsEqual(previous.heading, item.heading)
+-      );
+-    case "list-pending":
+-      return (
+-        previous.type === "list-pending" &&
+-        previous.key === item.key &&
+-        previous.pendingTask === item.pendingTask &&
+-        previous.showPendingDivider === item.showPendingDivider &&
+-        previous.showTrailingDivider === item.showTrailingDivider
+-      );
+-    case "list-project-folder":
+-    case "list-project-folder-more":
+-      return projectFolderListItemsAreEqual(previous, item);
+-    case "list-working-shelf":
+-      return (
+-        previous.type === "list-working-shelf" &&
+-        previous.count === item.count &&
+-        previous.expanded === item.expanded &&
+-        previous.disabled === item.disabled
+-      );
+-    case "list-snoozed-shelf":
+-      return (
+-        previous.type === "list-snoozed-shelf" &&
+-        previous.count === item.count &&
+-        previous.expanded === item.expanded &&
+-        previous.disabled === item.disabled
+-      );
+-    case "list-settled-shelf":
+-      return (
+-        previous.type === "list-settled-shelf" &&
+-        previous.count === item.count &&
+-        previous.expanded === item.expanded &&
+-        previous.disabled === item.disabled
+-      );
+-  }
+-}
+-
+ function resolveThreadListItemTimeLabel(
+   item: ThreadListItem,
+   showSnoozeWakeLabel: boolean,
+diff --git a/packages/client-runtime/src/state/threadSearch.ts b/packages/client-runtime/src/state/threadSearch.ts
+index ac45fdd8d9bde3f33b6a2845f09ae887f74f8228..0c381ff3c5b2c95fdaf7d3442de5f432158299f9 100644
+--- a/packages/client-runtime/src/state/threadSearch.ts
++++ b/packages/client-runtime/src/state/threadSearch.ts
+@@ -125,7 +125,6 @@ export function makeThreadOpenLedger(): ThreadOpenLedger {
+ export const appThreadOpens = makeThreadOpenLedger();
+ export const threadSearchSubject = appThreadOpens.subject;
+ export const threadSearchRecency = appThreadOpens.recency;
+-export const claimThreadOpen = appThreadOpens.claim;
+ 
+ /** The client's open ledger, for clients that read client-runtime without atoms. */
+ export class ThreadOpens extends Context.Service<ThreadOpens, ThreadOpenLedger>()(
+diff --git a/packages/provider-cursor/src/server/credentialStore.ts b/packages/provider-cursor/src/server/credentialStore.ts
+index 3470774dface55583f3562c0c52e75acfc9296de..dad663f6871401d01e1a42bc7d444b12781a1c14 100644
+--- a/packages/provider-cursor/src/server/credentialStore.ts
++++ b/packages/provider-cursor/src/server/credentialStore.ts
+@@ -1,6 +1,5 @@
+ import type { SdkCredentialStore } from "@cursor/sdk";
+ import { ProviderSetupError, type ProviderInstanceId } from "@t3tools/contracts";
+-import * as Clock from "effect/Clock";
+ import * as Effect from "effect/Effect";
+ import * as FileSystem from "effect/FileSystem";
+ import * as Option from "effect/Option";
+@@ -91,22 +90,3 @@ export const makeCursorCredentialStore = Effect.fn("makeCursorCredentialStore")(
+   };
+   return { store, binding: credentials.binding };
+ });
+-
+-/** The unexpired API key from this instance's T3 sign-in, read without loading the SDK. */
+-export const readStoredCursorApiKey = Effect.fn("readStoredCursorApiKey")(function* (
+-  instanceId: ProviderInstanceId,
+-) {
+-  const stored = yield* (yield* (yield* ProviderHost.ProviderHost).credentials(
+-    "cursor",
+-    instanceId,
+-  )).get;
+-  if (Option.isNone(stored)) return undefined;
+-  const credentials = yield* decodeCredentials(new TextDecoder().decode(stored.value)).pipe(
+-    Effect.option,
+-  );
+-  if (Option.isNone(credentials)) return undefined;
+-  const { apiKey, apiKeyExpiresAtMs } = credentials.value;
+-  return apiKeyExpiresAtMs === undefined || apiKeyExpiresAtMs > (yield* Clock.currentTimeMillis)
+-    ? apiKey
+-    : undefined;
+-});
+diff --git a/packages/shared/src/HostProcess.ts b/packages/shared/src/HostProcess.ts
+index 0747e56961cd729415091df4e3d255eb8b41920e..14f0343d0110850cc916824c57d60a1bcd59678a 100644
+--- a/packages/shared/src/HostProcess.ts
++++ b/packages/shared/src/HostProcess.ts
+@@ -52,14 +52,6 @@ export const LinuxLibc = Context.Reference<"gnu" | "musl">(
+   },
+ );
+ 
+-/** The running glibc, such as `2.39`; undefined off glibc. */
+-export const GlibcVersion = Context.Reference<string | undefined>(
+-  "@t3tools/shared/HostProcess/GlibcVersion",
+-  {
+-    defaultValue: readGlibcVersionRuntime,
+-  },
+-);
+-
+ export const Hostname = Context.Reference<string>("@t3tools/shared/HostProcess/Hostname", {
+   defaultValue: () => NodeOS.hostname(),
+ });
+diff --git a/packages/shared/src/atomicWrite.ts b/packages/shared/src/atomicWrite.ts
+index db3660b7abb422f6c6dcb385c36ac674ba539603..672d44a66959bb02254654b37fa9881422267207 100644
+--- a/packages/shared/src/atomicWrite.ts
++++ b/packages/shared/src/atomicWrite.ts
+@@ -8,7 +8,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
+ 
+ /** Windows open-file locks block renames; the same codes can mean permanent denial, so bound retries. */
+-export const isWindowsRenameLock = (error: PlatformError.PlatformError) => {
++const isWindowsRenameLock = (error: PlatformError.PlatformError) => {
+   const code = (error.reason.cause as NodeJS.ErrnoException | undefined)?.code;
+   return code === "EBUSY" || code === "EPERM" || code === "EACCES";
+ };
+diff --git a/packages/shared/src/dpop.ts b/packages/shared/src/dpop.ts
+index 2018438896329b8e5db8fe17209bfc24254493c5..911faf9a8fe7afd9a39bf4a31340488c05baa47e 100644
+--- a/packages/shared/src/dpop.ts
++++ b/packages/shared/src/dpop.ts
+@@ -16,7 +16,7 @@ const DPOP_ALG = "ES256";
+  * How far a proof's `iat` may sit from the verifier's clock, in either direction.
+  * Proofs carry the client's clock, so this also bounds tolerated clock skew.
+  */
+-export const DPOP_MAX_CLOCK_SKEW_SECONDS = 300;
++const DPOP_MAX_CLOCK_SKEW_SECONDS = 300;
+ 
+ export const DpopPublicJwk = DpopPublicJwkSchema;
+ export type DpopPublicJwk = DpopPublicJwkType;
+diff --git a/packages/shared/src/markdownLinks.ts b/packages/shared/src/markdownLinks.ts
+index 509b02073bb71e1f6258218dd25feabfc752514a..61f5fc7c298f39cf7f2f51445e058e0309666ee1 100644
+--- a/packages/shared/src/markdownLinks.ts
++++ b/packages/shared/src/markdownLinks.ts
+@@ -23,8 +23,6 @@ import {
+   splitFilePathPosition,
+ } from "./fileLinks.ts";
+ 
+-export { decodeString as decodeMarkdownString };
+-
+ const RELATIVE_PATH_PREFIX_PATTERN = /^(~\/|\.{1,2}\/)/;
+ // Escaped currency (`\$0.50`, `~\$235/mo`), not a rooted or home path.
+ const ESCAPED_CURRENCY_PATTERN = /^~?\\\$\d/;
+@@ -1175,20 +1173,6 @@ function visitLinkTails(
+   }
+ }
+ 
+-/** Preserve offsets, quote markers and list indentation for line-based Markdown scans. */
+-export function maskMultilineCodeSpans(text: string): string {
+-  if (!text.includes("`") || !text.includes("\n")) return text;
+-  let masked = "";
+-  let cursor = 0;
+-  visitLinkTails(text, undefined, (start, end) => {
+-    const span = text.slice(start, end);
+-    if (!span.includes("\n")) return;
+-    masked += text.slice(cursor, start) + span.replace(/[^> \t\r\n]/g, "x");
+-    cursor = end;
+-  });
+-  return cursor === 0 ? text : masked + text.slice(cursor);
+-}
+-
+ export function extractMarkdownLinkHrefs(text: string): string[] {
+   if (!text.includes("](")) return [];
+   const hrefs: Array<{ href: string; offset: number }> = [];
+diff --git a/packages/shared/src/oauthScope.ts b/packages/shared/src/oauthScope.ts
+index fbbd92031fae17b853c9131973abd7b7c3133f0b..2a1166f93e2b19973291949473af739a2f2d4af4 100644
+--- a/packages/shared/src/oauthScope.ts
++++ b/packages/shared/src/oauthScope.ts
+@@ -47,15 +47,6 @@ export function encodeOAuthScope(scopes: ReadonlyArray<string>): string {
+   return scopes.join(" ");
+ }
+ 
+-export function oauthScopeSetEquals(value: string, expectedScopes: ReadonlyArray<string>): boolean {
+-  const scopes = parseOAuthScope(value);
+-  return (
+-    scopes !== null &&
+-    scopes.length === new Set(expectedScopes).size &&
+-    scopes.every((scope) => expectedScopes.includes(scope))
+-  );
+-}
+-
+ export function parseAllowedOAuthScope<Scope extends string>(input: {
+   readonly value: string;
+   readonly allowedScopes: ReadonlySet<Scope>;
+diff --git a/packages/shared/src/observability.ts b/packages/shared/src/observability.ts
+index 1c158d1b954d88fa056eb02226d1c4bfe757e965..61f9aa5651a1202224357eda87deb79036056483 100644
+--- a/packages/shared/src/observability.ts
++++ b/packages/shared/src/observability.ts
+@@ -30,39 +30,6 @@ export interface SignalExport {
+   readonly exportIntervalMs: number;
+ }
+ 
+-/**
+- * `process.runtime.*` resource attributes for a Node process, matching the
+- * OpenTelemetry Node process detector. Electron embeds Node, so an Electron
+- * process reports Node and names Electron in the description.
+- */
+-export const nodeProcessRuntimeAttributes = (): Record<string, string> => ({
+-  "process.runtime.name": "nodejs",
+-  "process.runtime.version": process.versions.node,
+-  "process.runtime.description": process.versions.electron
+-    ? `Electron ${process.versions.electron}`
+-    : "Node.js",
+-});
+-let generatedServiceInstanceId: string | undefined;
+-
+-/**
+- * `service.instance.id` shared by every resource this process exports. Effect lets code
+- * attributes beat `OTEL_RESOURCE_ATTRIBUTES`, so callers pass the operator's in to keep it winning.
+- */
+-export const processServiceInstanceId = (
+-  operatorAttributes: Readonly<Record<string, string>> = {},
+-): string => {
+-  if (operatorAttributes["service.instance.id"]) return operatorAttributes["service.instance.id"];
+-  // oxlint-disable-next-line effecttsgo/crypto-random-uuid -- Resources are built synchronously, outside any Effect.
+-  generatedServiceInstanceId ??= crypto.randomUUID();
+-  return generatedServiceInstanceId;
+-};
+-
+-export const DEFAULT_SIGNAL_EXPORT: SignalExport = {
+-  protocol: "http/json",
+-  headers: undefined,
+-  exportIntervalMs: 10_000,
+-};
+-
+ const FLUSH_BUFFER_THRESHOLD = 256;
+ 
+ export type TraceAttributes = Readonly<Record<string, unknown>>;
+diff --git a/packages/shared/src/remote.ts b/packages/shared/src/remote.ts
+index b888c0cae382a74b3637ace650f976cd97d8eb70..6756a4901e2bff15b4d4df889dcf914edc5123eb 100644
+--- a/packages/shared/src/remote.ts
++++ b/packages/shared/src/remote.ts
+@@ -9,7 +9,7 @@ const PAIRING_APP_LINK_PARAM = "pairingUrl";
+ const APP_LINK_PROTOCOL = /^orbicient(?:-[a-z]+)?:$/;
+ const SUPPORTED_REMOTE_BACKEND_PROTOCOLS = new Set(["http:", "https:", "ws:", "wss:"]);
+ 
+-export const readHashParams = (url: URL): URLSearchParams =>
++const readHashParams = (url: URL): URLSearchParams =>
+   new URLSearchParams(url.hash.startsWith("#") ? url.hash.slice(1) : url.hash);
+ 
+ export class RemoteBackendUrlMissingError extends Schema.TaggedError<RemoteBackendUrlMissingError>()(
+diff --git a/packages/shared/src/serverSettings.ts b/packages/shared/src/serverSettings.ts
+index 433a5d302f73186874b1effa0d6920c455322f61..f6c56809ca02c4f025d50aaeea7e29430c99bf53 100644
+--- a/packages/shared/src/serverSettings.ts
++++ b/packages/shared/src/serverSettings.ts
+@@ -26,11 +26,8 @@ import {
+   type ServerSettingsPatch,
+   withIdleCompaction,
+ } from "@t3tools/contracts";
+-import * as Option from "effect/Option";
+ import * as Predicate from "effect/Predicate";
+-import * as Schema from "effect/Schema";
+ import { deepMerge } from "./Struct.ts";
+-import { fromLenientJson } from "./schemaJson.ts";
+ import { createModelSelection, readCustomModelEntries } from "./model.ts";
+ import {
+   getBackgroundActivityBaseProfile,
+@@ -39,14 +36,6 @@ import {
+   resolveBackgroundActivitySettings,
+ } from "./backgroundActivitySettings.ts";
+ 
+-// Only observability: a value the server migrates on load elsewhere in the file must not drop it.
+-const ServerObservabilitySettingsJson = fromLenientJson(
+-  Schema.Struct({ observability: ServerSettings.fields.observability }),
+-);
+-const decodeServerObservabilitySettingsJson = Schema.decodeUnknownOption(
+-  ServerObservabilitySettingsJson,
+-);
+-
+ export function isModelSelectionProviderEnabled(
+   settings: ServerSettings,
+   selection: ModelSelection,
+@@ -186,37 +175,6 @@ export interface PersistedServerObservabilitySettings {
+   readonly otlpLogsUrl: string | undefined;
+ }
+ 
+-function normalizePersistedServerSettingString(
+-  value: string | null | undefined,
+-): string | undefined {
+-  const trimmed = value?.trim();
+-  return trimmed && trimmed.length > 0 ? trimmed : undefined;
+-}
+-
+-function extractPersistedServerObservabilitySettings(input: {
+-  readonly observability?: {
+-    readonly otlpTracesUrl?: string;
+-    readonly otlpMetricsUrl?: string;
+-    readonly otlpLogsUrl?: string;
+-  };
+-}): PersistedServerObservabilitySettings {
+-  return {
+-    otlpTracesUrl: normalizePersistedServerSettingString(input.observability?.otlpTracesUrl),
+-    otlpMetricsUrl: normalizePersistedServerSettingString(input.observability?.otlpMetricsUrl),
+-    otlpLogsUrl: normalizePersistedServerSettingString(input.observability?.otlpLogsUrl),
+-  };
+-}
+-
+-export function parsePersistedServerObservabilitySettings(
+-  raw: string,
+-): PersistedServerObservabilitySettings {
+-  const decoded = decodeServerObservabilitySettingsJson(raw);
+-  if (Option.isSome(decoded)) {
+-    return extractPersistedServerObservabilitySettings(decoded.value);
+-  }
+-  return { otlpTracesUrl: undefined, otlpMetricsUrl: undefined, otlpLogsUrl: undefined };
+-}
+-
+ function shouldReplaceTextGenerationModelSelection(
+   patch: ServerSettingsPatch["textGenerationModelSelection"] | undefined,
+ ): boolean {
+diff --git a/packages/shared/src/usageLimits.ts b/packages/shared/src/usageLimits.ts
+index 4736764e091a5c35a06b5df98cf33d075b47dd98..b4782561a27a07ef9a83e51788a6ad187a630b1c 100644
+--- a/packages/shared/src/usageLimits.ts
++++ b/packages/shared/src/usageLimits.ts
+@@ -191,7 +191,7 @@ export function usesChatGptSharing(provider: ServerProvider | null | undefined):
+   return provider?.auth.status === "authenticated" && provider.auth.subscriptionSharing === true;
+ }
+ 
+-export const CURSOR_USAGE_WINDOWS = [
++const CURSOR_USAGE_WINDOWS = [
+   {
+     id: "totalPercentUsed",
+     label: "Overall",
+diff --git a/packages/source-control-forgejo/package.json b/packages/source-control-forgejo/package.json
+index 8a50bf1490c508a246b7370650889945f58add21..d7b9098acc66fe78ccdad302fdedbc1912432c3c 100644
+--- a/packages/source-control-forgejo/package.json
++++ b/packages/source-control-forgejo/package.json
+@@ -17,7 +17,6 @@
+   },
+   "dependencies": {
+     "@t3tools/contracts": "workspace:*",
+-    "@t3tools/provider-core": "workspace:*",
+     "@t3tools/shared": "workspace:*",
+     "@t3tools/source-control-core": "workspace:*",
+     "effect": "catalog:"
+diff --git a/packages/tailscale/src/tailscale.ts b/packages/tailscale/src/tailscale.ts
+index a2e109b5f4b6e06953c03b97ce80cc54c3a532ec..8342229bf8e50434c065bbd334df0578ffe7041b 100644
+--- a/packages/tailscale/src/tailscale.ts
++++ b/packages/tailscale/src/tailscale.ts
+@@ -310,57 +310,6 @@ export const readTailscaleStatus = readTailscaleOutput("status", ["status", "--j
+   Effect.flatMap(parseTailscaleStatus),
+ );
+ 
+-const TailscaleExitNodeJson = Schema.Struct({
+-  ExitNodeStatus: Schema.optional(Schema.Struct({ Online: Schema.optional(Schema.Unknown) })),
+-  Peer: Schema.optional(
+-    Schema.Record(
+-      Schema.String,
+-      Schema.Struct({
+-        ExitNode: Schema.optional(Schema.Unknown),
+-        HostName: Schema.optional(Schema.Unknown),
+-        DNSName: Schema.optional(Schema.Unknown),
+-      }),
+-    ),
+-  ),
+-});
+-
+-const decodeTailscaleExitNodeJson = Schema.decodeEffect(
+-  Schema.fromJsonString(TailscaleExitNodeJson),
+-);
+-
+-export interface TailscaleExitNode {
+-  readonly name: string | null;
+-  readonly online: boolean;
+-}
+-
+-/**
+- * `ExitNodeStatus` is present only while an exit node is in use, but it has no
+- * name. The name comes from the peer marked `ExitNode: true`.
+- */
+-const parseTailscaleExitNode = (
+-  rawStatusJson: string,
+-): Effect.Effect<TailscaleExitNode | null, TailscaleStatusParseError> =>
+-  decodeTailscaleExitNodeJson(rawStatusJson).pipe(
+-    Effect.mapError((cause) => new TailscaleStatusParseError({ cause })),
+-    Effect.map((parsed) => {
+-      if (parsed.ExitNodeStatus === undefined) return null;
+-      const peer = Object.values(parsed.Peer ?? {}).find(
+-        (candidate) => candidate.ExitNode === true,
+-      );
+-      // The DNS label is the tailnet machine name; HostName is the OS name and ignores renames.
+-      const dnsLabel = typeof peer?.DNSName === "string" ? (peer.DNSName.split(".")[0] ?? "") : "";
+-      const hostName = typeof peer?.HostName === "string" ? peer.HostName.trim() : "";
+-      return {
+-        name: dnsLabel || hostName || null,
+-        online: parsed.ExitNodeStatus.Online === true,
+-      };
+-    }),
+-  );
+-
+-export const readTailscaleExitNode = readTailscaleOutput("status", ["status", "--json"]).pipe(
+-  Effect.flatMap(parseTailscaleExitNode),
+-);
+-
+ const TailscalePrefsJson = Schema.Struct({
+   RunSSH: Schema.optional(Schema.Unknown),
+   WantRunning: Schema.optional(Schema.Unknown),

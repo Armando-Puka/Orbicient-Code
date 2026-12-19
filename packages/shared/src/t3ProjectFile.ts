@@ -13,15 +13,3 @@ export function parseT3ProjectFile(contents: string): T3ProjectFile | null {
   const decoded = decodeT3ProjectFile(contents);
   return Exit.isSuccess(decoded) ? decoded.value : null;
 }
-
-export function buildT3ProjectFileJsonSchema(): Record<string, unknown> {
-  const document = Schema.toJsonSchemaDocument(T3ProjectFile, { onExcessProperty: "error" });
-  const jsonSchema: Record<string, unknown> = {
-    $schema: "https://json-schema.org/draft/2020-12/schema",
-    ...document.schema,
-  };
-  if (document.definitions && Object.keys(document.definitions).length > 0) {
-    jsonSchema.$defs = document.definitions;
-  }
-  return jsonSchema;
-}

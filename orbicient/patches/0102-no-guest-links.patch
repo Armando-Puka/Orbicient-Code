@@ -1296,28 +1296,41 @@ index ba2e9d9a1d0a4a92b88206bde1d386441c69e54d..7c36a3c1435cc78b539c3f9181e58627
    if (method === WS_METHODS.serverCheckSecretSource) {
      return [AuthSettingsWriteScope, AuthProvidersManageScope];
 diff --git a/packages/contracts/src/guestShare.ts b/packages/contracts/src/guestShare.ts
-index 31ac21879ed2ece5d11ee6e9127f9367a80f9208..399851a73172954facec0dd19edfacc111cca1b0 100644
+index 31ac21879ed2ece5d11ee6e9127f9367a80f9208..206e6223ff0169ee2a2893c31cf79d19e46f49e2 100644
 --- a/packages/contracts/src/guestShare.ts
 +++ b/packages/contracts/src/guestShare.ts
-@@ -5,15 +5,12 @@ import {
-   GuestMessageId,
-   GuestShareId,
-   IsoDateTime,
--  ThreadId,
-   TrimmedNonEmptyString,
--  TrimmedString,
- } from "./baseSchemas.ts";
+@@ -1,29 +1,13 @@
+ import * as Schema from "effect/Schema";
  
- /**
+ import { ChatAttachment } from "./chatAttachment.ts";
+-import {
+-  GuestMessageId,
+-  GuestShareId,
+-  IsoDateTime,
+-  ThreadId,
+-  TrimmedNonEmptyString,
+-  TrimmedString,
+-} from "./baseSchemas.ts";
++import { GuestMessageId, GuestShareId, IsoDateTime, TrimmedNonEmptyString } from "./baseSchemas.ts";
+ 
+-/**
 - * A guest share lets one unauthenticated browser watch a thread over Connect and propose
 - * messages the owner must send or dismiss. The thread projection holds this public state; the
 - * credentials are derived from the share id with a server key and never stored.
-+ * T3's guest share state on a thread. Orbicient keeps the shape so stored threads decode, and
-+ * has no way to create a share: guest links need T3's hosted tunnel.
-  */
- export const GUEST_SHARE_TTL_MS = 24 * 60 * 60 * 1000;
+- */
+-export const GUEST_SHARE_TTL_MS = 24 * 60 * 60 * 1000;
  export const GUEST_MESSAGE_MAX_LENGTH = 4_000;
-@@ -54,95 +51,3 @@ export type ThreadGuestShare = typeof ThreadGuestShare.Type;
+ export const GUEST_NAME_MAX_LENGTH = 40;
+ export const GUEST_PENDING_MESSAGE_LIMIT = 3;
+ /** Resolved messages kept so the guest can see what happened to what they sent. */
+ export const GUEST_RESOLVED_MESSAGE_LIMIT = 20;
+-/** Files a guest can attach to one message, and their total size. */
+-export const GUEST_MESSAGE_MAX_ATTACHMENTS = 4;
+-export const GUEST_MESSAGE_MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+ /** Total size of the files in a share's waiting messages, so a guest cannot fill the disk. */
+ export const GUEST_PENDING_ATTACHMENT_BYTES_LIMIT = 20 * 1024 * 1024;
+ 
+@@ -54,95 +38,3 @@ export type ThreadGuestShare = typeof ThreadGuestShare.Type;
  
  export const pendingGuestMessageCount = (share: ThreadGuestShare | null | undefined): number =>
    share?.messages.filter((message) => message.status === "pending").length ?? 0;

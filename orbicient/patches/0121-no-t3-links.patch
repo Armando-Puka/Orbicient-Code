@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/gnome-extension/metadata.json b/apps/desktop/gnome-extension/metadata.json
-index a7dc9363b6..5b6c64e67b 100644
+index a7dc9363b62b7e4f942d18c8ac49e995a3c58c8d..5b6c64e67b6169c9417b6d71707ebd21511e0464 100644
 --- a/apps/desktop/gnome-extension/metadata.json
 +++ b/apps/desktop/gnome-extension/metadata.json
 @@ -3,6 +3,5 @@
@@ -11,7 +11,7 @@ index a7dc9363b6..5b6c64e67b 100644
 +  "version": 3
  }
 diff --git a/apps/server/package.json b/apps/server/package.json
-index fc8e84e5cf..459c79c43a 100644
+index fc8e84e5cfa82186a40664f92a3052ab6845d48a..459c79c43a261a79f1f8236dc775d29387a03fdb 100644
 --- a/apps/server/package.json
 +++ b/apps/server/package.json
 @@ -2,11 +2,6 @@
@@ -27,7 +27,7 @@ index fc8e84e5cf..459c79c43a 100644
      "t3": "./dist/bin.mjs"
    },
 diff --git a/apps/server/scripts/acp-mock-agent.ts b/apps/server/scripts/acp-mock-agent.ts
-index c900ab6208..ac7b2f52cd 100644
+index c900ab62084fbee5d941d490baa75f6949decf9f..ac7b2f52cdea2f552eb1ba64c79ea7fddb66529f 100644
 --- a/apps/server/scripts/acp-mock-agent.ts
 +++ b/apps/server/scripts/acp-mock-agent.ts
 @@ -1388,7 +1388,6 @@ const program = Effect.gen(function* () {
@@ -39,7 +39,7 @@ index c900ab6208..ac7b2f52cd 100644
                },
                id: "grok-web-search",
 diff --git a/apps/server/stories/ThreadLifecycle.story.ts b/apps/server/stories/ThreadLifecycle.story.ts
-index 4926e6fcd4..dff5f6cb9d 100644
+index 4926e6fcd4c65842df604eeda7ee4ea4dfc8341e..dff5f6cb9d679b010f8b710c9e628a952774b8e0 100644
 --- a/apps/server/stories/ThreadLifecycle.story.ts
 +++ b/apps/server/stories/ThreadLifecycle.story.ts
 @@ -281,7 +281,7 @@ describe("Spec: Thread Lifecycle (Settle and Archive)", () => {
@@ -52,7 +52,7 @@ index 4926e6fcd4..dff5f6cb9d 100644
              kind: "monitor",
              awaited: true,
 diff --git a/apps/server/testkit/story/ThreadCommands.ts b/apps/server/testkit/story/ThreadCommands.ts
-index 261e7d683b..7b31649d06 100644
+index 261e7d683ba205a673793e7fdaa02e206f910980..7b31649d0664159b03a48518404afbbf1f066d0e 100644
 --- a/apps/server/testkit/story/ThreadCommands.ts
 +++ b/apps/server/testkit/story/ThreadCommands.ts
 @@ -630,10 +630,10 @@ export const Thread = {
@@ -82,7 +82,7 @@ index 261e7d683b..7b31649d06 100644
    }),
  
 diff --git a/apps/web/src/appInit.tsx b/apps/web/src/appInit.tsx
-index a0880e9a16..1bb1455826 100644
+index a0880e9a16059d4fa8e0a1e29847cb917c999cd1..1bb1455826fa5ea6b634c02b1a0f9f1fef3ecd47 100644
 --- a/apps/web/src/appInit.tsx
 +++ b/apps/web/src/appInit.tsx
 @@ -22,7 +22,6 @@ import { resolveWindowTitleThreadStatus } from "./components/Sidebar.logic";
@@ -102,7 +102,7 @@ index a0880e9a16..1bb1455826 100644
    if (isElectron) startElectronBrowserHost();
    startPreviewTitleRecording();
 diff --git a/apps/web/src/branding.ts b/apps/web/src/branding.ts
-index 6aaa9e9a7c..7307971134 100644
+index 6aaa9e9a7c65c9ce939fbced0c4cf4c421d71239..730797113420cf985da7d6799cfe319211fdd266 100644
 --- a/apps/web/src/branding.ts
 +++ b/apps/web/src/branding.ts
 @@ -30,6 +30,3 @@ export const APP_DISPLAY_NAME =
@@ -113,7 +113,7 @@ index 6aaa9e9a7c..7307971134 100644
 -// Redirects to the App Store or Google Play to match the phone that opens it.
 -export const MOBILE_APP_URL = "https://t3.codes/mobile";
 diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
-index 02450ff27f..9b84b2eb92 100644
+index 02450ff27fa333b72c9b65fca9f63f683d97b93f..9b84b2eb92214089f8ec24ae7fc303da9a7e4214 100644
 --- a/apps/web/src/components/chat/useComposerSend.ts
 +++ b/apps/web/src/components/chat/useComposerSend.ts
 @@ -69,7 +69,6 @@ import {
@@ -133,7 +133,7 @@ index 02450ff27f..9b84b2eb92 100644
      }
  
 diff --git a/apps/web/src/components/onboarding/FirstRunGate.tsx b/apps/web/src/components/onboarding/FirstRunGate.tsx
-index 783a7a47a8..cb557a078f 100644
+index 783a7a47a80f494ed39dc190d6a6f9345270d4f9..cb557a078f2f76c007f147fd21faf51531defb0f 100644
 --- a/apps/web/src/components/onboarding/FirstRunGate.tsx
 +++ b/apps/web/src/components/onboarding/FirstRunGate.tsx
 @@ -149,7 +149,7 @@ export function FirstRunGate({
@@ -146,7 +146,7 @@ index 783a7a47a8..cb557a078f 100644
    const primaryEnvironmentId = serverConfig?.environment.environmentId ?? null;
    const workspaceFresh =
 diff --git a/apps/web/src/components/settings/MultipleAccountsNote.tsx b/apps/web/src/components/settings/MultipleAccountsNote.tsx
-index 89c73c6601..33d6437329 100644
+index 89c73c660172625bd38477da4eb46dc9fccd6c93..33d6437329ef69168580f67fd37bf48cd3f47db5 100644
 --- a/apps/web/src/components/settings/MultipleAccountsNote.tsx
 +++ b/apps/web/src/components/settings/MultipleAccountsNote.tsx
 @@ -6,9 +6,6 @@ import { InfoIcon } from "lucide-react";
@@ -177,7 +177,7 @@ index 89c73c6601..33d6437329 100644
          </p>
        </AlertDescription>
 diff --git a/apps/web/src/components/workflows/WorkflowInbox.tsx b/apps/web/src/components/workflows/WorkflowInbox.tsx
-index 827e00c1aa..92076ec4ca 100644
+index 827e00c1aa405b68f26ebc97345a5a66826aa9ed..92076ec4cac190e13e361899c7bb0c056ed3982f 100644
 --- a/apps/web/src/components/workflows/WorkflowInbox.tsx
 +++ b/apps/web/src/components/workflows/WorkflowInbox.tsx
 @@ -97,7 +97,6 @@ const workflowReasonsAtom = Atom.family((_environmentId: EnvironmentId) =>
@@ -206,7 +206,7 @@ index 827e00c1aa..92076ec4ca 100644
            }
          />
 diff --git a/apps/web/src/lib/bootError.test.ts b/apps/web/src/lib/bootError.test.ts
-index 9bd978074e..4776fbfec6 100644
+index 9bd978074e160469d750644582242047243adf6b..4776fbfec6d66eca979f51c5e623ab99b136fc44 100644
 --- a/apps/web/src/lib/bootError.test.ts
 +++ b/apps/web/src/lib/bootError.test.ts
 @@ -1,37 +1,6 @@
@@ -249,7 +249,7 @@ index 9bd978074e..4776fbfec6 100644
  const environment: BootErrorEnvironment = {
    version: "0.1.3-nightly.20261026.3707",
 diff --git a/apps/web/src/lib/bootError.ts b/apps/web/src/lib/bootError.ts
-index d3088a7d6c..9f7f64e938 100644
+index d3088a7d6c05021d3cf8c7e73beab030b7f66f39..9f7f64e93872b768cca65a6555c490da3df3a7c9 100644
 --- a/apps/web/src/lib/bootError.ts
 +++ b/apps/web/src/lib/bootError.ts
 @@ -1,8 +1,5 @@
@@ -396,10 +396,10 @@ index d3088a7d6c..9f7f64e938 100644
    ]);
  
 diff --git a/packages/client-runtime/package.json b/packages/client-runtime/package.json
-index ee9fbca78d..f88d4c056d 100644
+index e2488d1291cf15b932abc0da85a03d11ca33d650..2959970548ab07275696395f25996094236cd2f8 100644
 --- a/packages/client-runtime/package.json
 +++ b/packages/client-runtime/package.json
-@@ -213,10 +213,6 @@
+@@ -212,10 +212,6 @@
        "types": "./src/hostPressureDismissals.ts",
        "default": "./src/hostPressureDismissals.ts"
      },
@@ -411,7 +411,7 @@ index ee9fbca78d..f88d4c056d 100644
        "types": "./src/environment/index.ts",
        "default": "./src/environment/index.ts"
 diff --git a/packages/client-runtime/src/threadRowPreviewThreads.ts b/packages/client-runtime/src/threadRowPreviewThreads.ts
-index e183bf9b47..5cb65c352e 100644
+index 7c1759ece8e83477668beca49b6106f56433721a..6406d28caf3d2412d01b11aa301ca33d8effe421 100644
 --- a/packages/client-runtime/src/threadRowPreviewThreads.ts
 +++ b/packages/client-runtime/src/threadRowPreviewThreads.ts
 @@ -325,9 +325,9 @@ function previewThread(
@@ -440,7 +440,7 @@ index e183bf9b47..5cb65c352e 100644
        linkedAt: iso(now, spec.minutesAgo),
        displayKey: `#${41 + issue}`,
 diff --git a/packages/contracts/src/t3ProjectFile.ts b/packages/contracts/src/t3ProjectFile.ts
-index 3504d5f7a8..fe233f7cf8 100644
+index 5040f1c264b0b93f9a337ca3087e4eb105f0b679..375095425c6be5a929f3ac07613e1302cfaded09 100644
 --- a/packages/contracts/src/t3ProjectFile.ts
 +++ b/packages/contracts/src/t3ProjectFile.ts
 @@ -7,7 +7,6 @@ import type { ProjectScopedServerSettingKey, ServerSettings } from "./settings.t
@@ -470,7 +470,7 @@ index 3504d5f7a8..fe233f7cf8 100644
  export type T3ProjectFile = typeof T3ProjectFile.Type;
  
 diff --git a/packages/shared/src/t3ProjectFile.ts b/packages/shared/src/t3ProjectFile.ts
-index 910e78420f..97d68cf9f2 100644
+index 910e78420f46d1656291fd35d726c14381c46582..53ec17754858f7d86f72de731702b4872cb3698b 100644
 --- a/packages/shared/src/t3ProjectFile.ts
 +++ b/packages/shared/src/t3ProjectFile.ts
 @@ -1,7 +1,7 @@
@@ -482,16 +482,25 @@ index 910e78420f..97d68cf9f2 100644
  
  import { fromLenientJson } from "./schemaJson.ts";
  
-@@ -18,7 +18,6 @@ export function buildT3ProjectFileJsonSchema(): Record<string, unknown> {
-   const document = Schema.toJsonSchemaDocument(T3ProjectFile, { onExcessProperty: "error" });
-   const jsonSchema: Record<string, unknown> = {
-     $schema: "https://json-schema.org/draft/2020-12/schema",
+@@ -13,16 +13,3 @@ export function parseT3ProjectFile(contents: string): T3ProjectFile | null {
+   const decoded = decodeT3ProjectFile(contents);
+   return Exit.isSuccess(decoded) ? decoded.value : null;
+ }
+-
+-export function buildT3ProjectFileJsonSchema(): Record<string, unknown> {
+-  const document = Schema.toJsonSchemaDocument(T3ProjectFile, { onExcessProperty: "error" });
+-  const jsonSchema: Record<string, unknown> = {
+-    $schema: "https://json-schema.org/draft/2020-12/schema",
 -    $id: T3_PROJECT_FILE_SCHEMA_URL,
-     ...document.schema,
-   };
-   if (document.definitions && Object.keys(document.definitions).length > 0) {
+-    ...document.schema,
+-  };
+-  if (document.definitions && Object.keys(document.definitions).length > 0) {
+-    jsonSchema.$defs = document.definitions;
+-  }
+-  return jsonSchema;
+-}
 diff --git a/t3.json b/t3.json
-index 959600ea27..8bad790026 100644
+index 959600ea27e6ef364d776077280bb41dff436457..8bad7900269709ad2bdd619154de0d7d174fff52 100644
 --- a/t3.json
 +++ b/t3.json
 @@ -1,5 +1,4 @@

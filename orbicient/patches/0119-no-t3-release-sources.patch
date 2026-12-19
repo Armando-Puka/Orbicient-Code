@@ -1336,11 +1336,13 @@ index e654c551a7aa0d9b70213ee84ae05c357f5ee38a..6fe1f0c4f389d123ca1382e7487ad8f7
    });
  });
 diff --git a/packages/shared/src/cliRelease.ts b/packages/shared/src/cliRelease.ts
-index f918d4a60996bbd113bfb8e569a6bdb85e325509..94c448251c5a309144973993cf5f8cab7a7c1909 100644
+index f918d4a60996bbd113bfb8e569a6bdb85e325509..45b888e0ed2a9009d08cb2dd9d202e6aedabba6e 100644
 --- a/packages/shared/src/cliRelease.ts
 +++ b/packages/shared/src/cliRelease.ts
-@@ -3,11 +3,12 @@ import * as Schema from "effect/Schema";
- 
+@@ -1,13 +1,11 @@
+-import * as Option from "effect/Option";
+-import * as Schema from "effect/Schema";
+-
  import { compareSemverVersions } from "./semver.ts";
  
 -const CLI_RELEASE_REPOSITORY = "pingdotgg/t3code";
@@ -1354,7 +1356,7 @@ index f918d4a60996bbd113bfb8e569a6bdb85e325509..94c448251c5a309144973993cf5f8cab
  // Keep archive keys aligned with the Linux matrix, Windows ARM64 build, and cli_archive rows in release.yml,
  // and with the SSH runner's host check in packages/ssh/src/tunnel.ts.
  // Node single-executables do not support darwin-x64 and segfault at startup.
-@@ -42,15 +43,6 @@ export function cliArchiveFileName(version: string, platformKey: CliArchivePlatf
+@@ -42,15 +40,6 @@ export function cliArchiveFileName(version: string, platformKey: CliArchivePlatf
    return `t3-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
  }
  
@@ -1370,7 +1372,7 @@ index f918d4a60996bbd113bfb8e569a6bdb85e325509..94c448251c5a309144973993cf5f8cab
  /** `segments` added to `baseUrl`'s path, keeping its query, such as a signed mirror URL's token. */
  export function releaseAssetUrl(baseUrl: string, ...segments: ReadonlyArray<string>): string {
    const url = new URL(baseUrl);
-@@ -59,12 +51,8 @@ export function releaseAssetUrl(baseUrl: string, ...segments: ReadonlyArray<stri
+@@ -59,12 +48,8 @@ export function releaseAssetUrl(baseUrl: string, ...segments: ReadonlyArray<stri
  }
  
  /** A file of release `version`, from `baseUrl` laid out as GitHub's release downloads. */
@@ -1385,7 +1387,7 @@ index f918d4a60996bbd113bfb8e569a6bdb85e325509..94c448251c5a309144973993cf5f8cab
  }
  
  export function parseChecksums(text: string): ReadonlyMap<string, string> {
-@@ -103,12 +91,6 @@ export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
+@@ -103,12 +88,6 @@ export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
    return cliReleaseChannelOf(version) === "nightly" ? "nightly" : "latest";
  }
  
@@ -1398,10 +1400,11 @@ index f918d4a60996bbd113bfb8e569a6bdb85e325509..94c448251c5a309144973993cf5f8cab
  /**
   * The update feed file a desktop app on this platform reads, which an update mirror publishes at
   * its root beside the release's CLI archives.
-@@ -137,29 +119,6 @@ export function acceptsTrackSwitchRelease(
+@@ -136,37 +115,3 @@ export function acceptsTrackSwitchRelease(
+     compareSemverVersions(found, checked) >= 0
    );
  }
- 
+-
 -/** Page until the channel matches; nightlies can push preview/stable releases past the first page. */
 -export function cliReleaseIndexPageUrl(page: number, pageSize = 100): string {
 -  return `https://api.github.com/repos/${CLI_RELEASE_REPOSITORY}/releases?per_page=${pageSize}&page=${page}`;
@@ -1425,9 +1428,16 @@ index f918d4a60996bbd113bfb8e569a6bdb85e325509..94c448251c5a309144973993cf5f8cab
 -  return undefined;
 -}
 -
- const NpmReleaseMigrationManifest = Schema.Struct({
-   t3code: Schema.Struct({ databaseMigration: Schema.Int }),
- });
+-const NpmReleaseMigrationManifest = Schema.Struct({
+-  t3code: Schema.Struct({ databaseMigration: Schema.Int }),
+-});
+-const decodeNpmReleaseMigrationManifest = Schema.decodeUnknownOption(NpmReleaseMigrationManifest);
+-
+-/** Highest database migration a release's server knows, from its npm `orbicient` manifest. */
+-export function npmReleaseDatabaseMigration(manifest: unknown): number | undefined {
+-  return Option.getOrUndefined(decodeNpmReleaseMigrationManifest(manifest))?.t3code
+-    .databaseMigration;
+-}
 diff --git a/packages/ssh/src/tunnel.test.ts b/packages/ssh/src/tunnel.test.ts
 index ef3fbea5b3178d6edef9257bc71ea6051e161fa3..326721b2b2f6ae030b3b866f8f9e967ad1d1da85 100644
 --- a/packages/ssh/src/tunnel.test.ts

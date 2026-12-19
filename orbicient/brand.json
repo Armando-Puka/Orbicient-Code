@@ -1066,7 +1066,6 @@
     {
       "paths": ["apps/web/src/components/mcp/mcpApps*.ts", "apps/*/src/i18n/translations/*.json"],
       "swaps": [
-        ["mcp add t3code ", "mcp add orbicient "],
         ["mcp login t3code", "mcp login orbicient"],
         ["Add t3code under", "Add orbicient under"]
       ]

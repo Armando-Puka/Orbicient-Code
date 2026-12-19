@@ -52,14 +52,6 @@ export const LinuxLibc = Context.Reference<"gnu" | "musl">(
   },
 );
 
-/** The running glibc, such as `2.39`; undefined off glibc. */
-export const GlibcVersion = Context.Reference<string | undefined>(
-  "@t3tools/shared/HostProcess/GlibcVersion",
-  {
-    defaultValue: readGlibcVersionRuntime,
-  },
-);
-
 export const Hostname = Context.Reference<string>("@t3tools/shared/HostProcess/Hostname", {
   defaultValue: () => NodeOS.hostname(),
 });

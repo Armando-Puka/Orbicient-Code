@@ -8,7 +8,7 @@ import * as FileSystem from "effect/FileSystem";
 
 // Repositories set up under the first Orbicient fork carry orbicient.json in place of t3.json.
 // It stays readable for good; Orbicient never renames files in the owner's repositories.
-export const ORBICIENT_PROJECT_FILE_NAME = "orbicient.json";
+const ORBICIENT_PROJECT_FILE_NAME = "orbicient.json";
 
 /** `t3Path` when that file exists; otherwise the first fork's file beside it, when that exists. */
 export const projectFilePath = Effect.fn("orbicientProjectFile.path")(function* (t3Path: string) {

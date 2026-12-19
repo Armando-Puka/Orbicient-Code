@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
-index 0f3acc6a5e..c119ebcd82 100644
+index 8b86ef2648523d1b4276aa7d4be7b817f11ac795..6e77889a0d94ebc4d65d4f4d8bcb576cd2d8b036 100644
 --- a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
 +++ b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
-@@ -927,8 +927,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+@@ -923,8 +923,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
          const fs = yield* FileSystem.FileSystem;
          const path = yield* Path.Path;
          const fakeHome = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-home-" });
@@ -14,7 +14,7 @@ index 0f3acc6a5e..c119ebcd82 100644
          yield* fs.makeDirectory(skillDirectory, { recursive: true });
          yield* fs.makeDirectory(configDirectory, { recursive: true });
          yield* fs.writeFileString(path.join(skillDirectory, "SKILL.md"), "---\nname: yagni\n---\n");
-@@ -936,7 +938,6 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+@@ -932,7 +934,6 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
            path.join(configDirectory, "skills.json"),
            JSON.stringify({ entries: [{ path: "~/.agents/skills" }] }),
          );
@@ -23,7 +23,7 @@ index 0f3acc6a5e..c119ebcd82 100644
            yield* h.instance.snapshot.refresh;
            const snapshot = yield* h.instance.snapshotForCwd!(configDirectory);
 diff --git a/apps/server/src/provider/Drivers/AntigravitySkills.test.ts b/apps/server/src/provider/Drivers/AntigravitySkills.test.ts
-index d064a48a11..b3d9c1b2b5 100644
+index d064a48a112942215cde503f1de42d5272f8470d..b3d9c1b2b5917f27d51ca945e138311ba076b087 100644
 --- a/apps/server/src/provider/Drivers/AntigravitySkills.test.ts
 +++ b/apps/server/src/provider/Drivers/AntigravitySkills.test.ts
 @@ -37,10 +37,10 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
@@ -98,18 +98,20 @@ index d064a48a11..b3d9c1b2b5 100644
        yield* fileSystem.writeFileString(
          path.join(globalConfigDir, "skills.json"),
 diff --git a/apps/server/src/provider/Drivers/AntigravitySkills.ts b/apps/server/src/provider/Drivers/AntigravitySkills.ts
-index 7d18d4fab6..15a4b712e4 100644
+index 7d18d4fab67bda1da5dca6938e062b75889ae090..bb0014677daa98192f7a8f99671f7ba7f83d4ad2 100644
 --- a/apps/server/src/provider/Drivers/AntigravitySkills.ts
 +++ b/apps/server/src/provider/Drivers/AntigravitySkills.ts
-@@ -25,7 +25,7 @@ export function resolveAntigravityUserHome(
+@@ -25,8 +25,8 @@ export function resolveAntigravityUserHome(
    return environment.HOME || home;
  }
  
 -/** Global ~/.gemini skill directories; ~/.agents/skills is ignored because .agents/skills is project-only. */
+-export function antigravityUserSkillDirectories(
 +/** The user skill folders agy loads from its GEMINI_HOME; ~/.agents/skills is ignored because .agents/skills is project-only. */
- export function antigravityUserSkillDirectories(
++function antigravityUserSkillDirectories(
    path: Path.Path,
    geminiHome: string,
+ ): readonly [configSkills: string, cliSkills: string] {
 @@ -300,34 +300,12 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
  > {
    const fileSystem = yield* FileSystem.FileSystem;
@@ -170,7 +172,7 @@ index 7d18d4fab6..15a4b712e4 100644
      yield* scanSkillsConfig(
        config.configPath,
 diff --git a/docs/user/providers-antigravity.md b/docs/user/providers-antigravity.md
-index c796508809..c5b92d1b5f 100644
+index c796508809268ddff10da6023be496b4c7b6594a..c5b92d1b5fc2502e658f28b5b588fb223172b391 100644
 --- a/docs/user/providers-antigravity.md
 +++ b/docs/user/providers-antigravity.md
 @@ -41,7 +41,7 @@ API keys are stored outside `settings.json`, and ambient `GEMINI_API_KEY` / Goog
@@ -183,7 +185,7 @@ index c796508809..c5b92d1b5f 100644
  - **Global MCP servers**: Servers in `~/.gemini/config/mcp_config.json` are available in Antigravity threads. A new session gives its profile MCP servers up to 10 seconds to finish starting before the first turn. While that file lists servers, Antigravity does not write titles or commit messages, so Orbicient Code uses another provider for them when one is ready.
  - **Attachments**: Images go directly to the model; PDFs and text files load as documents; videos and other files pass a saved file path (supported videos go natively to Gemini models). Audio goes directly when your Antigravity version accepts audio input and the file is AAC, FLAC, MP3, M4A or MP4 audio, OGG, WAV, or WebM. Each audio file can be up to 20 MiB, and images, audio, and documents in one message share a 50 MiB limit. Audio that does not meet these limits passes a saved file path.
 diff --git a/docs/user/providers-fx.md b/docs/user/providers-fx.md
-index 6638c4cd5b..6a59e5ecb9 100644
+index 6638c4cd5b201fded9990753040c73345c41b35e..6a59e5ecb9a8cda85484918f4256d7c7cb9abea8 100644
 --- a/docs/user/providers-fx.md
 +++ b/docs/user/providers-fx.md
 @@ -19,7 +19,7 @@ All fx instances on a machine share that machine's fx login.
@@ -196,7 +198,7 @@ index 6638c4cd5b..6a59e5ecb9 100644
  ## Permission modes and steering
  
 diff --git a/packages/provider-cursor/src/server/skills.test.ts b/packages/provider-cursor/src/server/skills.test.ts
-index 8c98f0a501..d83e41c8f7 100644
+index 8c98f0a50193dc41ebb15c3d07f58028b9dae14e..d83e41c8f72d59653686450b9e8ecb3547268bce 100644
 --- a/packages/provider-cursor/src/server/skills.test.ts
 +++ b/packages/provider-cursor/src/server/skills.test.ts
 @@ -20,7 +20,7 @@ const runNode = <A, E>(
@@ -240,7 +242,7 @@ index 8c98f0a501..d83e41c8f7 100644
              name: "oversized",
              path: path.join(workspace, ".cursor", "skills", "oversized", "SKILL.md"),
 diff --git a/packages/provider-cursor/src/server/skills.ts b/packages/provider-cursor/src/server/skills.ts
-index 120a5b7df4..44233a1a0b 100644
+index 120a5b7df40eba212131144e5d3fddeda0361362..44233a1a0b224e02af4ea2f9f83b2a7e83066fa5 100644
 --- a/packages/provider-cursor/src/server/skills.ts
 +++ b/packages/provider-cursor/src/server/skills.ts
 @@ -258,17 +258,16 @@ const inspectCursorSkills = Effect.fn("inspectCursorSkills")(function* (
@@ -270,7 +272,7 @@ index 120a5b7df4..44233a1a0b 100644
  
    const skillsByName = new Map<string, ServerProviderSkill>();
 diff --git a/packages/provider-fx/src/server/skills.test.ts b/packages/provider-fx/src/server/skills.test.ts
-index 374d619443..eb5ed424af 100644
+index 374d61944363e19e29749d3eacd1305dc4fcd799..eb5ed424af6878948beb7d0782ff52b60ca0cf8a 100644
 --- a/packages/provider-fx/src/server/skills.test.ts
 +++ b/packages/provider-fx/src/server/skills.test.ts
 @@ -7,10 +7,9 @@ import * as Path from "effect/Path";
@@ -312,7 +314,7 @@ index 374d619443..eb5ed424af 100644
      }).pipe(Effect.provide(NodeServices.layer)),
    );
 diff --git a/packages/provider-fx/src/server/skills.ts b/packages/provider-fx/src/server/skills.ts
-index 7498e3c6e9..aa11e73e46 100644
+index 7498e3c6e9943cdaff95a11624a61c7e2d8ef1b3..aa11e73e4652f225d8595e3fcceec4802a5f455c 100644
 --- a/packages/provider-fx/src/server/skills.ts
 +++ b/packages/provider-fx/src/server/skills.ts
 @@ -35,14 +35,8 @@ const FX_WORKSPACE_ROOTS: ReadonlyArray<SkillRoot> = [

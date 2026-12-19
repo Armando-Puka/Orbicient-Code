@@ -1,6 +1,6 @@
 diff --git a/apps/server/src/usage/UsageService.test.ts b/apps/server/src/usage/UsageService.test.ts
 new file mode 100644
-index 0000000000..4577ab2596
+index 0000000000000000000000000000000000000000..4577ab259603e053e69791e3e926c80ebc4f5557
 --- /dev/null
 +++ b/apps/server/src/usage/UsageService.test.ts
 @@ -0,0 +1,37 @@
@@ -42,7 +42,7 @@ index 0000000000..4577ab2596
 +  }).pipe(Effect.provide(layer));
 +});
 diff --git a/apps/server/src/usage/UsageService.ts b/apps/server/src/usage/UsageService.ts
-index 1b9339a866..1739a73be5 100644
+index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f5658c956 100644
 --- a/apps/server/src/usage/UsageService.ts
 +++ b/apps/server/src/usage/UsageService.ts
 @@ -32,7 +32,6 @@ import * as Option from "effect/Option";
@@ -82,7 +82,14 @@ index 1b9339a866..1739a73be5 100644
  
  const PersistedSummaryCacheFile = Schema.Struct({
    version: Schema.Literal(1),
-@@ -340,7 +331,6 @@ export const make = Effect.gen(function* () {
+@@ -334,13 +325,12 @@ export class UsageService extends Context.Service<
+   }
+ >()("t3/usage/UsageService") {}
+ 
+-export const make = Effect.gen(function* () {
++const make = Effect.gen(function* () {
+   const serviceScope = yield* Effect.scope;
+   const fileSystem = yield* FileSystem.FileSystem;
    const path = yield* Path.Path;
    const config = yield* ServerConfig.ServerConfig;
    const settingsService = yield* ServerSettings.ServerSettingsService;
@@ -360,7 +367,7 @@ index 1b9339a866..1739a73be5 100644
      // Snapshot rates and pricing metadata together before resolveServiceTiers can yield to a concurrent refresh.
      const scanRates = rates;
 diff --git a/apps/server/src/usage/usagePricing.ts b/apps/server/src/usage/usagePricing.ts
-index 978c058691..f63aedbc47 100644
+index 978c058691716ffd26c105d3d0a92043d7c5542d..f63aedbc47d332ff18285c5d1715216ee7fa3dab 100644
 --- a/apps/server/src/usage/usagePricing.ts
 +++ b/apps/server/src/usage/usagePricing.ts
 @@ -376,14 +376,6 @@ export function lookupRate(table: RateTable, model: string): ModelRate | null {
@@ -379,11 +386,15 @@ index 978c058691..f63aedbc47 100644
    const key = stripVariantSuffix(normalizeRateKey(model));
    const bareName = bareModelName(key);
 diff --git a/docs/user/usage.md b/docs/user/usage.md
-index 33cdcdfb33..04614c0c14 100644
+index 33cdcdfb33d0a0b74ccbc5ac3c9474fc8e0e6eb5..04614c0c1403fd5a1d5067a7bbc65ceaac3a143a 100644
 --- a/docs/user/usage.md
 +++ b/docs/user/usage.md
-@@ -11,2 +11,4 @@ Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigr
+@@ -9,6 +9,8 @@ Track token usage, cache hit rates, estimated API-equivalent costs, and pooled s
+ 
+ Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigravity, Pi, and Muse Code from your selected environments. Estimates reflect API-equivalent rates (not your subscription bill); **Premium** shows Fast/Ultrafast surcharge, and **Other** shows unsplit provider-reported costs.
  
 +Orbicient Code downloads no price table, so costs show only for models you give a price under **Usage → Model prices**; other models are listed as unpriced.
 +
  - **Usage access**: Orbicient Code reads an agent's local history only for agents you have turned on and allowed. The first time you open Usage, it asks which agents to include; change your answer per agent in **Settings → Providers → Usage access** (web/desktop). Grok Build, OpenCode Go, and Antigravity limits, Claude reset credits, and matching Claude limits to your account read the agent's sign-in, so they also wait for this permission.
+ - **Retention**: Servers keep scanned usage history for **92 days** by default (preserving Claude history after Claude's 30-day cleanup). Change `usageHistoryRetentionDays` in `<orbicient-home>/userdata/settings.json` (e.g. `365` or `"unlimited"`; views show up to 90 days).
+ - **Legacy Grok Build ACP**: Usage history stays visible for instances previously granted usage access.

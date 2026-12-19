@@ -26,7 +26,7 @@ export function resolveAntigravityUserHome(
 }
 
 /** The user skill folders agy loads from its GEMINI_HOME; ~/.agents/skills is ignored because .agents/skills is project-only. */
-export function antigravityUserSkillDirectories(
+function antigravityUserSkillDirectories(
   path: Path.Path,
   geminiHome: string,
 ): readonly [configSkills: string, cliSkills: string] {
