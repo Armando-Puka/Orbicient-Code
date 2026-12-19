@@ -24,9 +24,7 @@ it.effect("finds no sessions, even beside other agents' session folders", () =>
     const scanner = yield* AgentSessionScanner.AgentSessionScanner.pipe(
       Effect.provide(AgentSessionScanner.layer),
     );
-    const result = yield* scanner.scan.pipe(
-      Effect.provideService(HostProcess.HomeDirectory, home),
-    );
+    const result = yield* scanner.scan.pipe(Effect.provideService(HostProcess.HomeDirectory, home));
     expect(result.candidates).toEqual([]);
     expect(yield* Stream.runCollect(scanner.recentThreads(workspace))).toEqual([]);
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

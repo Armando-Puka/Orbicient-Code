@@ -2,9 +2,7 @@
   "41a7f2ef7615b5eb": "En annan Orbicient Code-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `orbicient update`. Om den äldre startaren inte kan uppdatera kör du `orbicient service uninstall` och installerar eventuellt om med `orbicient service install` från ett aktuellt CLI. Skicka med `--base-dir` med tjänstens Orbicient-hemkatalog till varje kommando. Öppna sedan Orbicient Code igen. Du kan också ange en separat ORBICIENT_HOME och parkoppla med servern som körs.",
   "f8a2c83ad84459c8": [
     "En annan Orbicient Code-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `orbicient update`. Om den äldre startaren inte kan uppdatera kör du `orbicient service uninstall` och installerar eventuellt om med `orbicient service install` från ett aktuellt CLI. Skicka med `",
-    [
-      "flag"
-    ],
+    ["flag"],
     "` till varje kommando. Öppna sedan Orbicient Code igen. Du kan också ange en separat ORBICIENT_HOME och parkoppla med servern som körs."
   ]
 }

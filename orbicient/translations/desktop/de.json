@@ -2,9 +2,7 @@
   "41a7f2ef7615b5eb": "Ein anderer Orbicient-Code-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `orbicient update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `orbicient service uninstall` aus und installiere ihn optional mit `orbicient service install` aus einer aktuellen CLI neu. Übergib jedem Befehl `--base-dir` mit dem Orbicient-Home des Dienstes. Öffne Orbicient Code dann erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln.",
   "f8a2c83ad84459c8": [
     "Ein anderer Orbicient-Code-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `orbicient update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `orbicient service uninstall` aus und installiere ihn optional mit `orbicient service install` aus einer aktuellen CLI neu. Übergib jedem Befehl `",
-    [
-      "flag"
-    ],
+    ["flag"],
     "`. Öffne Orbicient Code dann erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln."
   ]
 }

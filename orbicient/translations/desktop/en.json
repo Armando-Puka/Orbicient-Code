@@ -2,9 +2,7 @@
   "41a7f2ef7615b5eb": "Another Orbicient Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `orbicient update`. If the older launcher cannot update, run `orbicient service uninstall` and optionally reinstall with `orbicient service install` from a current CLI. Pass `--base-dir` with the service's Orbicient home to each command. Then reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server.",
   "f8a2c83ad84459c8": [
     "Another Orbicient Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `orbicient update`. If the older launcher cannot update, run `orbicient service uninstall` and optionally reinstall with `orbicient service install` from a current CLI. Pass `",
-    [
-      "flag"
-    ],
+    ["flag"],
     "` to each command. Then reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ]
 }

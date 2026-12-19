@@ -941,18 +941,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "the translated description of what a Claude home holds",
   })),
   // Prose keepers: docs that must name T3 to stay true.
-  ...["AGENTS.md", "docs/operations/00_development.md"].map((path) => ({
-    path,
-    category: "t3-name" as const,
-    pattern: /~\/\.t3|T3 Code's/,
-    reason: "the rule never to touch T3 Code's live ~/.t3 install",
-  })),
-  ...["AGENTS.md", "docs/operations/00_development.md"].map((path) => ({
-    path,
-    category: "other-app-folders" as const,
-    pattern: /~\/\.t3\b/,
-    reason: "the rule never to touch T3 Code's live ~/.t3 install",
-  })),
   ...["apps/mobile/deps/README.md", "apps/web/deps/README.md"].map((path) => ({
     path,
     category: "t3-name" as const,
@@ -967,22 +955,10 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "a phone native module's file, renamed at the first phone build (D82)",
   },
   {
-    path: "docs/user/orbicient-json.md",
-    category: "t3-name",
-    pattern: /`t3\.json`/,
-    reason: "t3.json is still read when a repository has no orbicient.json",
-  },
-  {
     path: "docs/user/tools.md",
     category: "t3-name",
     pattern: /`t3-code`|`t3-code-direct`/,
     reason: "the old MCP server names stay reserved, since history labels their tools as the app's",
-  },
-  {
-    path: "evals/mcp-tool-use/README.md",
-    category: "t3-name",
-    pattern: /T3 Code for GitHub/,
-    reason: "the real registered GitHub App the sign-in uses",
   },
   {
     path: ".macroscope/ignore.md",
@@ -1010,12 +986,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason:
       "vendored and generated paths inside the phone's native modules, renamed at the first phone build (D82)",
   },
-  ...[".agents/skills/test-app/SKILL.md", ".agents/skills/test-mobile/SKILL.md"].map((path) => ({
-    path,
-    category: "t3-name" as const,
-    pattern: /~\/\.t3|T3 Code's/,
-    reason: "the skill's rule never to run against T3 Code's live ~/.t3 install",
-  })),
   {
     path: "patches/",
     category: "t3-name",
@@ -1219,13 +1189,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "eval cases cite the T3 issues and pull requests they came from, the captured template's folder, and a result recorded on T3's code",
   },
   {
-    path: "apps/desktop/resources/installer.nsh",
-    category: "t3-name",
-    pattern: /'T3 Code \(Alpha\)'|"T3 Code \(Alpha\)"/,
-    reason:
-      "the installer still recognizes a running app by T3's old (Alpha) name in its own install folder",
-  },
-  {
     path: "README.md",
     category: "t3-name",
     pattern: /built on T3 Code by T3 Tools, Inc\.; it is an unofficial project/,
@@ -1258,14 +1221,16 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
     category: "other-app-secrets",
-    pattern: /Claude merges this list from every settings source, so a server from `\.claude\.json`, a$/,
+    pattern:
+      /Claude merges this list from every settings source, so a server from `\.claude\.json`, a$/,
     reason:
       "says why a server is denied by name: Claude merges its own files, which Orbicient neither opens nor edits",
   },
   {
     path: "apps/server/src/provider/Drivers/ClaudeSkills.ts",
     category: "other-app-secrets",
-    pattern: /T3 read the signed-in account from Claude's `\.claude\.json`; Orbicient never opens it/,
+    pattern:
+      /T3 read the signed-in account from Claude's `\.claude\.json`; Orbicient never opens it/,
     reason: "the comment 0112 adds to say Orbicient never opens Claude's account file",
   },
   {

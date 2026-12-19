@@ -2,9 +2,7 @@
   "41a7f2ef7615b5eb": "백그라운드 서비스 같은 다른 Orbicient Code 서버가 이 데이터 디렉터리를 사용 중이거나, 이 디렉터리에 이전 백그라운드 서비스가 설정되어 있습니다. 해당 서버를 중지하거나 `orbicient update`를 실행해 보세요. 이전 실행기를 업데이트할 수 없으면 `orbicient service uninstall`을 실행하고, 필요하면 최신 CLI에서 `orbicient service install`로 다시 설치하세요. 각 명령에 서비스의 Orbicient 홈과 함께 `--base-dir`을 전달하세요. 그런 다음 Orbicient Code를 다시 여세요. 별도의 ORBICIENT_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다.",
   "f8a2c83ad84459c8": [
     "백그라운드 서비스 같은 다른 Orbicient Code 서버가 이 데이터 디렉터리를 사용 중이거나, 이 디렉터리에 이전 백그라운드 서비스가 설정되어 있습니다. 해당 서버를 중지하거나 `orbicient update`를 실행해 보세요. 이전 실행기를 업데이트할 수 없으면 `orbicient service uninstall`을 실행하고, 필요하면 최신 CLI에서 `orbicient service install`로 다시 설치하세요. 각 명령에 `",
-    [
-      "flag"
-    ],
+    ["flag"],
     "`을 전달하세요. 그런 다음 Orbicient Code를 다시 여세요. 별도의 ORBICIENT_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
   ]
 }

@@ -2,9 +2,7 @@
   "41a7f2ef7615b5eb": "バックグラウンドサービスなどの別の Orbicient Code サーバーがこのデータディレクトリを使用しているか、古いバックグラウンドサービスがこのディレクトリ用に設定されています。そのサーバーを停止するか、`orbicient update` を試してください。古いランチャーが更新できない場合は、`orbicient service uninstall` を実行し、必要に応じて最新の CLI から `orbicient service install` で再インストールしてください。各コマンドにサービスの Orbicient ホームを指定した `--base-dir` を渡してください。その後、Orbicient Code を開き直してください。別の ORBICIENT_HOME を設定して、実行中のサーバーとペアリングすることもできます。",
   "f8a2c83ad84459c8": [
     "バックグラウンドサービスなどの別の Orbicient Code サーバーがこのデータディレクトリを使用しているか、古いバックグラウンドサービスがこのディレクトリ用に設定されています。そのサーバーを停止するか、`orbicient update` を試してください。古いランチャーが更新できない場合は、`orbicient service uninstall` を実行し、必要に応じて最新の CLI から `orbicient service install` で再インストールしてください。各コマンドに `",
-    [
-      "flag"
-    ],
+    ["flag"],
     "` を渡してください。その後、Orbicient Code を開き直してください。別の ORBICIENT_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ]
 }
