@@ -8,8 +8,8 @@ import {
   type ProviderOptionDescriptor,
   type ProviderOptionSelection,
   type RuntimeMode,
-} from "@orbicient/contracts";
-import { ACP_SESSION_MODE_OPTION_ID } from "@orbicient/provider-acp/server/sessionConfig";
+} from "@t3tools/contracts";
+import { ACP_SESSION_MODE_OPTION_ID } from "@t3tools/provider-acp/server/sessionConfig";
 import * as Effect from "effect/Effect";
 
 /** How much a runtime mode allows, narrowest first. */
@@ -27,7 +27,7 @@ export function runtimeModeRank(mode: RuntimeMode): number {
 }
 
 /** How much an interaction mode allows: plan, then default. */
-function interactionModeRank(mode: ProviderInteractionMode): number {
+export function interactionModeRank(mode: ProviderInteractionMode): number {
   return mode === "plan" ? 0 : 1;
 }
 
@@ -100,7 +100,7 @@ const isAgentModePick = (
   descriptors.some((descriptor) => descriptor.id === selection.id && descriptor.role === "mode");
 
 /**
- * An agent's own session mode can skip the approvals a runtime mode asks for, and Orbicient cannot rank
+ * An agent's own session mode can skip the approvals a runtime mode asks for, and T3 cannot rank
  * it against one. So only a full-access caller may pick one. `held` is the selection the caller
  * already runs with or the thread already has; repeating it grants nothing new.
  */

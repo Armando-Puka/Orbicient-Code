@@ -6,22 +6,24 @@ import {
   ServerProvider,
   ServerProviderResetCredits,
   ServerProviderUsageWindow,
-} from "@orbicient/contracts";
+  UsageProviderKind,
+} from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { normalizeProviderAccentColor } from "@orbicient/client-runtime/state/provider-instance-display";
-import { resetCreditFailureText } from "@orbicient/client-runtime/state/usage";
+import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
+import { resetCreditFailureText } from "@t3tools/client-runtime/state/usage";
 import {
   type LimitPace,
   paceOf,
   paceRemainingPercent,
   remainingPercent,
+  usageLimitDisplayPercent,
   type ResetCreditChoice,
-} from "@orbicient/shared/usageLimits";
+} from "@t3tools/shared/usageLimits";
 import { GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { Fragment, useLayoutEffect, useState } from "react";
 
-import { usePrimarySettings } from "../../hooks/useSettings";
+import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { observeResize } from "../../lib/observeResize";
 import { environmentPresentations } from "../../state/presentation";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
@@ -39,7 +41,7 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { UsageLimitsPooled } from "./UsageLimitsPooled";
-import { formatResetsIn, resetCreditChoices } from "@orbicient/shared/usageLimitsCopy";
+import { formatResetsIn, resetCreditChoices } from "@t3tools/shared/usageLimitsCopy";
 import { PROVIDER_PRESENTATION } from "./usageProviders";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -109,7 +111,7 @@ function paceMarkStyles(timeLeft: number | null) {
 export function usePaceMark(timeLeft: number | null) {
   const [bar, setBar] = useState<HTMLElement | null>(null);
   const [roomy, setRoomy] = useState(false);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- measures the bar DOM width before paint and remeasures through a ResizeObserver
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the bar DOM width before paint and remeasures through a ResizeObserver
   useLayoutEffect(() => {
     if (!bar) return;
     const measure = () => setRoomy(bar.getBoundingClientRect().width >= 6);
@@ -131,16 +133,27 @@ function WindowBar({
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
   const gt = useGT();
   const m = useMessages();
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const remaining = remainingPercent(window);
+  const displayed = usageLimitDisplayPercent(remaining, showUsed);
   const timeLeft = paceRemainingPercent(window, now);
-  const [barRef, paceMark] = usePaceMark(timeLeft);
+  const [barRef, paceMark] = usePaceMark(
+    timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed),
+  );
   const resetsIn = formatResetsIn(window, now, m);
   const resetsAt = window.resetsAt
     ? formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m)
     : null;
   const label = window.label;
-  const summary =
-    timeLeft === null
+  const summary = showUsed
+    ? timeLeft === null
+      ? resetsIn
+        ? gt`${{ label }}: ${{ used: displayed }}% used, ${{ resetsIn }}`
+        : gt`${{ label }}: ${{ used: displayed }}% used`
+      : resetsIn
+        ? gt`${{ label }}: ${{ used: displayed }}% used, ${{ timeLeft }}% of the window left, ${{ resetsIn }}`
+        : gt`${{ label }}: ${{ used: displayed }}% used, ${{ timeLeft }}% of the window left`
+    : timeLeft === null
       ? resetsIn
         ? gt`${{ label }}: ${{ remaining }}% left, ${{ resetsIn }}`
         : gt`${{ label }}: ${{ remaining }}% left`
@@ -163,9 +176,13 @@ function WindowBar({
         <>
           <div className="flex flex-col gap-0.5">
             <span className="text-foreground">
-              {timeLeft !== null
-                ? gt`${{ remaining }}% left · ${{ timeLeft }}% of the window left`
-                : gt`${{ remaining }}% left`}
+              {showUsed
+                ? timeLeft !== null
+                  ? gt`${{ used: displayed }}% used · ${{ timeLeft }}% of the window left`
+                  : gt`${{ used: displayed }}% used`
+                : timeLeft !== null
+                  ? gt`${{ remaining }}% left · ${{ timeLeft }}% of the window left`
+                  : gt`${{ remaining }}% left`}
             </span>
             {timeLeft !== null ? (
               <span className="text-muted-foreground">
@@ -186,10 +203,10 @@ function WindowBar({
       {/* Clip both layers so the gap exposes even a translucent composer surface. */}
       <div className="absolute inset-0" style={paceMark?.gap}>
         <div className="absolute inset-x-0 inset-y-1.5 rounded-full bg-muted" />
-        {remaining > 0 ? (
+        {displayed > 0 ? (
           <div
             className="absolute inset-y-1.5 left-0 rounded-full"
-            style={{ width: `${remaining}%`, backgroundColor: color }}
+            style={{ width: `${displayed}%`, backgroundColor: color }}
           />
         ) : null}
       </div>
@@ -217,6 +234,7 @@ export function LimitWindows({
   readonly now: number;
   readonly compact?: boolean;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const color = normalizeProviderAccentColor(accentColor) ?? barColor(driver);
   const gt = useGT();
   const m = useMessages();
@@ -236,7 +254,9 @@ export function LimitWindows({
             <span className="flex min-w-0 items-center gap-2 text-xs">
               <span className="truncate text-muted-foreground">{window.label}</span>
               <span className="ms-auto shrink-0 font-medium text-foreground tabular-nums">
-                {gt`${{ remaining: remainingPercent(window) }}% left`}
+                {showUsed
+                  ? gt`${{ used: usageLimitDisplayPercent(remainingPercent(window), true) }}% used`
+                  : gt`${{ remaining: remainingPercent(window) }}% left`}
               </span>
             </span>
             <WindowBar color={color} window={window} now={now} />
@@ -376,15 +396,42 @@ export function ResetCredits({
 /** Advance now only on explicit refresh to avoid page repaints from ticking. */
 export function UsageLimitsSection({
   selectedEnvironmentIds,
+  hiddenProviders,
   now,
 }: {
   readonly selectedEnvironmentIds: ReadonlySet<EnvironmentId> | null;
+  readonly hiddenProviders: ReadonlySet<UsageProviderKind>;
   readonly now: number;
 }) {
   const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
-  const selected =
-    selectedEnvironmentIds === null
-      ? presentations
-      : new Map([...presentations].filter(([id]) => selectedEnvironmentIds.has(id)));
+  const hiddenDrivers = new Set<ServerProvider["driver"]>(
+    [...hiddenProviders].map((provider) => PROVIDER_PRESENTATION[provider].driverKind),
+  );
+  const isVisible = (driver: ServerProvider["driver"]) => !hiddenDrivers.has(driver);
+  const selected = new Map(
+    [...presentations].flatMap(([id, presentation]) => {
+      if (selectedEnvironmentIds !== null && !selectedEnvironmentIds.has(id)) return [];
+      const config = presentation.serverConfig;
+      if (hiddenDrivers.size === 0 || config === null) return [[id, presentation] as const];
+      return [
+        [
+          id,
+          {
+            ...presentation,
+            serverConfig: {
+              ...config,
+              providers: config.providers.filter((provider) => isVisible(provider.driver)),
+              usageLimitSources: config.usageLimitSources?.flatMap((source) => {
+                const accounts = source.accounts.filter((account) => isVisible(account.driver));
+                return accounts.length === 0 && source.accounts.length > 0
+                  ? []
+                  : [{ ...source, accounts }];
+              }),
+            },
+          },
+        ] as const,
+      ];
+    }),
+  );
   return <UsageLimitsPooled presentations={selected} now={now} />;
 }

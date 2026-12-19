@@ -4,7 +4,7 @@ import {
   type OrchestrationV2ThreadShell,
   type ScopedThreadRef,
   type ThreadId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 
 import { threadKey } from "./entities.ts";
 

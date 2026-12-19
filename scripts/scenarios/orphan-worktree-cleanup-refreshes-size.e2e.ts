@@ -1,13 +1,13 @@
-// @effect-diagnostics nodeBuiltinImport:off globalJsonInEffect:off - the scenario seeds an 8 MB file and rewrites settings.json as the repro wrote it.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-json-in-effect -- the scenario seeds an 8 MB file and rewrites settings.json as the repro wrote it.
 import * as NodeCrypto from "node:crypto";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
 
-import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { T3_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./orbicient.ts";
+import { runPromise, test, WEB } from "./t3.ts";
 
 const decodeSettings = Schema.decodeSync(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
@@ -16,13 +16,13 @@ const decodeSettings = Schema.decodeSync(
 test(
   "Cleanup updates the displayed size of a kept worktree",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("cleanup-size", { "README.md": "Example project" });
-    const settingsPath = `${ORBICIENT_HOME}/userdata/settings.json`;
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("cleanup-size", { "README.md": "Example project" });
+    const settingsPath = `${T3_HOME}/userdata/settings.json`;
     const original = await runPromise(
       Effect.flatMap(FileSystem.FileSystem, (fs) => fs.readFileString(settingsPath)),
     );
-    const worktree = `${ORBICIENT_HOME}/worktrees/cleanup-size-orphan`;
+    const worktree = `${T3_HOME}/worktrees/cleanup-size-orphan`;
     const build = `${worktree}/build`;
     const git = (...args: ReadonlyArray<string>) => runPromise(run("git", args, { cwd: project }));
     await git("worktree", "add", "--detach", worktree, "HEAD");
@@ -48,7 +48,7 @@ test(
         }),
       );
 
-      await orbicient.open("/settings/maintenance");
+      await t3.open("/settings/maintenance");
       const runCleanup = screen.getByRole("button", "Delete now", { exact: true });
       await runCleanup.tap();
       await screen.getByRole("button", /^Last run/).tap();

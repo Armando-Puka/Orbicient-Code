@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import {
@@ -5,7 +6,7 @@ import {
   ProviderInstanceId,
   ProviderSessionId,
   ThreadId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
@@ -14,12 +15,12 @@ import * as Sink from "effect/Sink";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as HttpClient from "effect/http/HttpClient";
 import { vi } from "vite-plus/test";
-import * as IdAllocator from "@orbicient/provider-core/server/IdAllocator";
-import * as McpProviderSessions from "@orbicient/provider-core/server/McpProviderSessions";
-import * as ProviderEventLoggers from "@orbicient/provider-core/server/ProviderEventLoggers";
-import * as ProviderLatestVersions from "@orbicient/provider-core/server/ProviderLatestVersions";
-import * as TestProviderHost from "@orbicient/provider-testing/TestProviderHost";
-import * as ProviderAdapter from "@orbicient/provider-core/server/ProviderAdapter";
+import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
+import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
+import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
+import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as sdk from "./sdk.ts";
 import { MuseDriver } from "./driver.ts";
 
@@ -45,6 +46,7 @@ const layerTest = TestProviderHost.layer({
       HttpClient.make(() => Effect.die("Unexpected HTTP request")),
     ),
   ),
+  Layer.provideMerge(NodeCrypto.layer),
 );
 
 function nativeHost() {
@@ -146,7 +148,7 @@ it.layer(layerTest)("MuseDriver usage", (it) => {
         yield* Stream.take(instance.snapshot.streamChanges, 1).pipe(Stream.runDrain);
         expect((yield* instance.snapshot.getSnapshot).status).toBe("ready");
         expect((yield* instance.snapshot.getSnapshot).usageLimits).toBeUndefined();
-        const policy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+        const policy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
           cwd: null,
@@ -160,7 +162,7 @@ it.layer(layerTest)("MuseDriver usage", (it) => {
               modelSelection: { instanceId, model: "muse-wonder-1.0", options: [] },
               runtimePolicy: policy,
             });
-            const events = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterV2Event>();
+            const events = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterEvent>();
             yield* runtime.events.pipe(
               Stream.runForEach((event) => Queue.offer(events, event)),
               Effect.forkScoped,
@@ -207,7 +209,7 @@ it.layer(layerTest)("MuseDriver usage", (it) => {
         expect((yield* instance.snapshot.getSnapshot).usageLimits).toEqual(latest.usageLimits);
         expect((yield* instance.snapshot.getSnapshot).auth.label).toBe("tier-2");
         const callsBeforeUsageRefresh = spawn.mock.calls.length;
-        yield* instance.snapshot.refreshUsage!;
+        yield* instance.snapshot.refreshUsage!();
         expect(spawn.mock.calls.length).toBe(callsBeforeUsageRefresh);
         const refreshed = yield* instance.snapshot.refresh;
         expect(refreshed.usageLimits).toEqual(latest.usageLimits);

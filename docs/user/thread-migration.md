@@ -1,4 +1,4 @@
-# Threads from older versions
+# Threads from older Orbicient Code versions
 
 On your first V2 launch, Orbicient Code automatically copies your V1 database (`state.sqlite`) to `statev2.sqlite` in the same data directory and migrates it. V1 and V2 stay independent afterward (changes in one do not sync to the other), while settings, attachments, and workspace files remain shared.
 

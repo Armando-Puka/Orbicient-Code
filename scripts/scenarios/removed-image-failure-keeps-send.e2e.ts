@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 declare global {
   interface Window {
@@ -12,13 +12,9 @@ declare global {
 test(
   "A removed unreadable image does not cancel sending the remaining image",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("demo");
-    const thread = await orbicient.thread({
-      project,
-      title: "Screenshot work",
-      messages: ["first"],
-    });
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("demo");
+    const thread = await t3.thread({ project, title: "Screenshot work", messages: ["first"] });
     await browser.addInitScript(() => {
       const read = Promise.withResolvers<void>();
       window.finishRemovedImageRead = read.resolve;
@@ -33,7 +29,7 @@ test(
       };
     });
 
-    await orbicient.open(thread);
+    await t3.open(thread);
     await screen.getByText("first fixture turn complete", { exact: false }).waitFor();
     const composer = screen.getByRole("textbox");
     await composer.fill("What is in this screenshot?");

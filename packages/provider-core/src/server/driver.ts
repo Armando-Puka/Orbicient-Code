@@ -11,7 +11,7 @@ import type {
   ProviderRuntimeModeLimit,
   ServerProvider,
   ServerProviderWorkspaceSnapshot,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import type * as Effect from "effect/Effect";
 import type * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
@@ -22,6 +22,7 @@ import type { ProviderAuthController } from "./auth.ts";
 import type { ProviderDriverError } from "./errors.ts";
 import type { ManagedServerProvider } from "./snapshot.ts";
 import type { ProviderTextGeneration } from "./textGeneration.ts";
+import type { ProviderUsageReader } from "./usage.ts";
 
 export interface ProviderDriverMetadata {
   readonly displayName: string;
@@ -65,14 +66,20 @@ export interface ProviderInstance {
   readonly workspaceRescans?: Stream.Stream<string>;
   readonly refreshModels?: () => Effect.Effect<void, ProviderDriverError>;
   readonly invalidateCaches?: Effect.Effect<void>;
+  /** Stops idle processes T3 keeps running from the binary an update is about to replace. */
+  readonly beforeUpdate?: Effect.Effect<void>;
   /** Moves a long-lived service onto a newly updated binary before its version is read back. */
   readonly afterUpdate?: Effect.Effect<void, ProviderDriverError>;
   readonly consumeResetCredit?: (
     creditId: string | undefined,
   ) => Effect.Effect<ProviderConsumeResetCreditOutcome, ProviderDriverError>;
-  readonly orchestrationAdapter: ProviderAdapter.ProviderAdapterV2["Service"];
+  readonly orchestrationAdapter: ProviderAdapter.ProviderAdapter["Service"];
   readonly textGeneration: ProviderTextGeneration;
+  /** Its text generation can investigate a checkout read-only, which review guides need. */
+  readonly investigatesCheckout?: boolean;
   readonly auth?: ProviderAuthController;
+  /** When the login's allowance is narrower than the session credential binding. */
+  readonly usageLimitKey?: string;
   readonly acpSessionManagement?: {
     readonly listSessions: (input: {
       readonly cwd: string;
@@ -119,11 +126,16 @@ export interface ProviderDriverCreateInput<Config> {
   readonly accentColor?: string | undefined;
   readonly environment: ResolvedProviderInstanceEnvironment;
   readonly enabled: boolean;
+  /**
+   * Whether the user lets T3 read this provider's usage files and sign-in. Absent means not
+   * allowed. Read it on each probe: it changes without recreating the instance.
+   */
+  readonly usageAccess?: Effect.Effect<boolean>;
   readonly config: Config;
 }
 
 /** create calls with different instanceId/config must share no mutable state. */
-export interface ProviderDriver<Config, R = never> {
+export interface ProviderDriver<Config, R = never, UsageR = never> {
   readonly driverKind: ProviderDriverKind;
   readonly metadata: ProviderDriverMetadata;
   // Codec keeps DecodingServices = never; Schema would widen it through AnyProviderDriver.
@@ -133,6 +145,10 @@ export interface ProviderDriver<Config, R = never> {
   readonly create: (
     input: ProviderDriverCreateInput<Config>,
   ) => Effect.Effect<ProviderInstance, ProviderDriverError, R | Scope.Scope>;
+  readonly usage?: ProviderUsageReader<Config, UsageR>;
 }
 
-export type AnyProviderDriver<R = never> = ProviderDriver<any, R>;
+export type AnyProviderDriver<R = never, UsageR = unknown> = ProviderDriver<any, R, UsageR>;
+
+export type ProviderUsageReaderEnv<Driver> =
+  Driver extends ProviderDriver<any, any, infer UsageR> ? UsageR : never;

@@ -6,7 +6,7 @@ import {
   PullRequestInvolvement,
   PullRequestListFilters,
   PullRequestListState,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 
 export const PullRequestListSort = Schema.Literals([
   "ready",
@@ -76,7 +76,7 @@ export const PullRequestListPreferencesSchema = Schema.Struct({
 const decodePullRequestListPreferences = Schema.decodeUnknownOption(
   PullRequestListPreferencesSchema,
 );
-const PULL_REQUEST_LIST_PREFERENCES_STORAGE_KEY = "orbicient.pullRequests.preferences";
+const PULL_REQUEST_LIST_PREFERENCES_STORAGE_KEY = "t3.pullRequests.preferences";
 type PreferenceStorage = Pick<Storage, "getItem" | "setItem">;
 
 function resolvePreferenceStorage(
@@ -86,7 +86,7 @@ function resolvePreferenceStorage(
 }
 
 export function pullRequestListPreferences(
-  search: PullRequestListPreferences | Schema.Schema.Type<typeof PullRequestListPreferencesSchema>,
+  search: PullRequestListPreferences | typeof PullRequestListPreferencesSchema.Type,
 ): PullRequestListPreferences {
   return {
     involvement: search.involvement,

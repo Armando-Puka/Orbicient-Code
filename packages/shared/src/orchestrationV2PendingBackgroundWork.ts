@@ -6,11 +6,11 @@ import type {
   OrchestrationV2TurnItem,
   ThreadId,
   ThreadPullRequestLink,
-} from "@orbicient/contracts";
-import { isOrchestrationV2WorkActive } from "@orbicient/contracts";
+} from "@t3tools/contracts";
+import { isOrchestrationV2WorkActive, RunId } from "@t3tools/contracts";
 import * as Predicate from "effect/Predicate";
 
-import { resolveOrbicientMcpToolId } from "./orbicientMcpToolPresentation.ts";
+import { resolveT3McpToolId } from "./t3McpToolPresentation.ts";
 
 const BACKGROUND_TURN_ITEM_TYPES = new Set<OrchestrationV2TurnItem["type"]>([
   "command_execution",
@@ -48,14 +48,6 @@ void TERMINAL_RUN_STATUSES;
 
 export type PendingBackgroundWorkTask = OrchestrationV2PendingBackgroundTask;
 
-/**
- * Turn items that can start or end a subagent's user-only wait: its secret or link card,
- * or a user message that moves past a link card. Filters that drop subagent transcript
- * updates must keep these, or the parent's "Input needed" never appears or never clears.
- */
-export const turnItemCanChangeUserWait = (item: { readonly type: string }) =>
-  item.type === "secret_request" || item.type === "link_request" || item.type === "user_message";
-
 export function turnItemUpdateCanEndBackgroundWork(
   item: Pick<OrchestrationV2TurnItem, "type" | "status">,
 ): boolean {
@@ -79,7 +71,7 @@ export function deriveBlockedOnThreadWait(input: {
       continue;
     }
     if (item.type !== "dynamic_tool") return false;
-    const tool = resolveOrbicientMcpToolId(item.toolName);
+    const tool = resolveT3McpToolId(item.toolName);
     if (
       tool !== "orbicient_thread_wait" &&
       !(
@@ -113,6 +105,13 @@ export function backgroundWorkHoldsCompletion(
   return tasks.some(
     (task) => task.awaited === true || backgroundWorkKindHoldsCompletion(task.kind),
   );
+}
+
+/** The agent waits on work only a person can finish, such as a sign-in link, so the thread asks for input. */
+export function backgroundWorkNeedsUserAction(
+  tasks: ReadonlyArray<Pick<PendingBackgroundWorkTask, "needsUserAction">>,
+): boolean {
+  return tasks.some((task) => task.needsUserAction === true);
 }
 
 // Commands and monitors are as often a dev server or its watchdog as a wait, so they hold
@@ -177,7 +176,17 @@ type PendingBackgroundWorkTurnItem = {
   readonly monitor?: boolean | undefined;
   readonly prompt?: string | undefined;
   readonly childThreadId?: ThreadId | null;
+  readonly remoteChild?: { readonly environmentId: string; readonly threadId: string } | undefined;
+  readonly origin?: string;
+  readonly subagentId?: string;
 };
+
+/** Follow-ups sent to one child thread, here or on a linked environment, are one agent. */
+function subagentChildKey(item: PendingBackgroundWorkTurnItem): string | null {
+  if (item.childThreadId != null) return item.childThreadId;
+  const remote = item.remoteChild;
+  return remote === undefined ? null : `${remote.environmentId}:${remote.threadId}`;
+}
 
 function isLatestRunSettledForBackgroundWait(
   latestRun: PendingBackgroundWorkRun | null | undefined,
@@ -221,7 +230,15 @@ function pendingTaskFromTurnItem(
   item: PendingBackgroundWorkTurnItem,
 ): PendingBackgroundWorkTask {
   const description = descriptionFromTurnItem(item);
-  const named = { taskId, ...(description === undefined ? {} : { description }) };
+  const named = {
+    taskId,
+    ...(item.runId == null ? {} : { runId: RunId.make(item.runId) }),
+    ...(description === undefined ? {} : { description }),
+    // Clients find the turn item by this key when the task id is not the item's.
+    ...(taskId === (item.nativeItemRef?.nativeId || String(item.id))
+      ? {}
+      : { nativeItemId: String(item.id) }),
+  };
   switch (item.type) {
     case "subagent":
       return {
@@ -240,6 +257,10 @@ function pendingTaskFromTurnItem(
 }
 
 function nativeTaskIdFromTurnItem(item: PendingBackgroundWorkTurnItem): string {
+  // A delegated task is addressed by its task id, the one task_status and task_cancel take.
+  if (item.type === "subagent" && item.origin === "app_owned" && item.subagentId) {
+    return item.subagentId;
+  }
   const nativeId = item.nativeItemRef?.nativeId;
   if (typeof nativeId === "string" && nativeId.length > 0) {
     return nativeId;
@@ -317,6 +338,7 @@ export function derivePendingBackgroundWork(input: {
     }
   }
 
+  const remoteChildKeyByTaskId = new Map<string, string>();
   for (const item of pendingBackgroundTurnItems(input)) {
     const taskId = nativeTaskIdFromTurnItem(item);
     if (byTaskId.has(taskId)) {
@@ -324,18 +346,87 @@ export function derivePendingBackgroundWork(input: {
     }
 
     byTaskId.set(taskId, pendingTaskFromTurnItem(taskId, item));
+    const childKey = item.type === "subagent" ? subagentChildKey(item) : null;
+    if (childKey !== null && item.childThreadId == null) {
+      remoteChildKeyByTaskId.set(taskId, childKey);
+    }
   }
 
   for (const task of pullRequestWatchTasks(input.pullRequests)) byTaskId.set(task.taskId, task);
 
   // Follow-up tasks can share a child thread; the pending list counts agents, not messages.
-  const childThreadIds = new Set<ThreadId>();
+  const childKeys = new Set<string>();
   return Array.from(byTaskId.values()).filter((task) => {
-    if (task.kind !== "subagent" || task.childThreadId == null) return true;
-    if (childThreadIds.has(task.childThreadId)) return false;
-    childThreadIds.add(task.childThreadId);
+    if (task.kind !== "subagent") return true;
+    const childKey = task.childThreadId ?? remoteChildKeyByTaskId.get(task.taskId);
+    if (childKey === undefined) return true;
+    if (childKeys.has(childKey)) return false;
+    childKeys.add(childKey);
     return true;
   });
+}
+
+/** Active subagents currently running on a thread, whether or not the parent run is still active. */
+export function deriveRunningSubagentCount(input: {
+  readonly latestRun?: PendingBackgroundWorkRun | null | undefined;
+  readonly providerThreads: ReadonlyArray<PendingBackgroundWorkProviderThread>;
+  readonly turnItems: ReadonlyArray<PendingBackgroundWorkTurnItem>;
+  readonly activeProviderThreadId?: string | null;
+  /** Excludes rolled-back runs; optional only when the caller already filtered them, as SQL shell reads do. */
+  readonly runs?: ReadonlyArray<PendingBackgroundWorkRun>;
+}): number {
+  if (input.latestRun?.status === "rolled_back") {
+    return 0;
+  }
+
+  const byTaskId = new Map<string, string | null>();
+  const providerThreads =
+    input.activeProviderThreadId === undefined || input.activeProviderThreadId === null
+      ? input.providerThreads
+      : input.providerThreads.filter((thread) => thread.id === input.activeProviderThreadId);
+
+  for (const providerThread of providerThreads) {
+    for (const task of providerThread.pendingBackgroundTasks ?? []) {
+      if (task.kind !== "subagent" || task.taskId.length === 0) {
+        continue;
+      }
+      const existing = byTaskId.get(task.taskId);
+      if (existing === undefined) {
+        byTaskId.set(task.taskId, task.childThreadId ?? null);
+      } else if (existing === null && task.childThreadId != null) {
+        byTaskId.set(task.taskId, task.childThreadId);
+      }
+    }
+  }
+
+  for (const item of pendingBackgroundTurnItems(input)) {
+    if (item.type !== "subagent") {
+      continue;
+    }
+    const taskId = nativeTaskIdFromTurnItem(item);
+    const existing = byTaskId.get(taskId);
+    const childKey = subagentChildKey(item);
+    if (existing === undefined || (existing === null && childKey !== null)) {
+      byTaskId.set(taskId, childKey);
+    }
+  }
+
+  const childKeys = new Set<string>();
+  let count = 0;
+  for (const childKey of byTaskId.values()) {
+    if (childKey !== null) {
+      if (childKeys.has(childKey)) continue;
+      childKeys.add(childKey);
+    }
+    count += 1;
+  }
+  return count;
+}
+
+export function pullRequestWatchTaskId(
+  link: Pick<ThreadPullRequestLink, "host" | "repository" | "number">,
+) {
+  return `${PULL_REQUEST_WATCH_TASK_ID}${link.host.toLowerCase()}/${link.repository.toLowerCase()}#${link.number}`;
 }
 
 function pullRequestWatchTasks(
@@ -348,7 +439,7 @@ function pullRequestWatchTasks(
           {
             // Links store their normalized identity, and this id only has to be unique within the
             // thread, so it reads those fields instead of parsing the URL.
-            taskId: `${PULL_REQUEST_WATCH_TASK_ID}${link.host.toLowerCase()}/${link.repository.toLowerCase()}#${link.number}`,
+            taskId: pullRequestWatchTaskId(link),
             description: `Watching pull request #${link.number}`,
             kind: "monitor" as const,
             // Once every check finished, a person moves the PR next: the watch stays on but holds

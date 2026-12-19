@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentThreadShell } from "@orbicient/client-runtime/state/models";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   isListedSettledThread,
   settledShelfFrontier,
@@ -8,8 +8,8 @@ import {
   wantedOlderSettledPages,
   type OlderSettled,
   type OlderSettledScope,
-} from "@orbicient/client-runtime/state/threads";
-import type { EnvironmentId, ProjectId } from "@orbicient/contracts";
+} from "@t3tools/client-runtime/state/threads";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { useEffect, useMemo, useState } from "react";
 
@@ -41,7 +41,7 @@ export function useOlderSettledShelf(input: {
   }));
   const shelfKey = JSON.stringify(shelfScopes);
   const shelf = useAtomValue(olderSettledThreads.shelfAtom(shelfScopes));
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- mounts older settled thread pages into the shared thread registry while the shelf shows them
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mounts older settled thread pages into the shared thread registry while the shelf shows them
   useEffect(() => {
     const releases = (JSON.parse(shelfKey) as typeof shelfScopes).flatMap(({ scope, pages }) =>
       pages === 0
@@ -83,21 +83,27 @@ export function useOlderSettledShelf(input: {
   };
 }
 
-/** A failed page was already counted when it was first asked for, so retrying it shows no more. */
+/**
+ * `failed` is `useOlderSettledShelfGrowth`'s result: a failed page that leaves the shelf short was
+ * already counted when it was first asked for, so retrying it shows no more.
+ */
 export function showMoreOlderSettled(
-  shelf: { readonly failed: boolean; readonly retry: () => void },
+  shelf: { readonly retry: () => void },
+  failed: boolean,
   showMore: () => void,
 ) {
-  const { failed } = shelf;
   shelf.retry();
   if (!failed) showMore();
 }
 
-/** Reads the next pages while the shelf lists fewer rows than it shows. */
+/**
+ * Reads the next pages while the shelf lists fewer rows than it shows. Returns whether a failed page
+ * leaves it short, so only Retry can show more; other environments' loaded rows still reveal.
+ */
 export function useOlderSettledShelfGrowth(
   shelf: ReturnType<typeof useOlderSettledShelf>,
   listedSettledThreads: ReadonlyArray<EnvironmentThreadShell>,
-) {
+): boolean {
   const wanted = wantedOlderSettledPages({
     requested: shelf.pages,
     environments: shelf.environments,
@@ -105,10 +111,11 @@ export function useOlderSettledShelfGrowth(
     visibleCount: shelf.visibleCount,
   });
   const { grow, pages } = shelf;
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- requests more shelf pages when the loaded rows list fewer threads than the shelf shows
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- requests more shelf pages when the loaded rows list fewer threads than the shelf shows
   useEffect(() => {
     if (wanted !== pages) grow(wanted);
   }, [wanted, pages, grow]);
+  return shelf.failed && listedSettledThreads.length < shelf.visibleCount;
 }
 
 /**

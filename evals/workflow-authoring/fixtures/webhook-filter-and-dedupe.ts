@@ -1,6 +1,6 @@
 // Written the way an agent with only the skill would write it.
-// @effect-diagnostics globalDateInEffect:off globalJsonInEffect:off
-const { workflow, agent, stop, webhook, WebhookRequest } = Orbicient;
+// oxlint-disable effecttsgo/global-json-in-effect
+const { workflow, agent, stop, webhook, WebhookRequest } = T3;
 
 export default [
   workflow(

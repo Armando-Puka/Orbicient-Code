@@ -3,12 +3,12 @@ import {
   type DesktopCaptureConfigApplied,
   type DesktopCaptureConfigPreview,
   type DesktopSnapShotState,
-} from "@orbicient/contracts";
-import { parseKeybindingShortcut } from "@orbicient/shared/keybindings";
+} from "@t3tools/contracts";
+import { parseKeybindingShortcut } from "@t3tools/shared/keybindings";
 import { FileDiff } from "@pierre/diffs/react";
 import { T, useGT, Var } from "gt-react";
 import { parseDiffFromFile } from "@pierre/diffs";
-import { settlePromise } from "@orbicient/client-runtime/state/runtime";
+import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import * as Cause from "effect/Cause";
 import { useState } from "react";
 import { getDesktopSnapShotBridge } from "../../lib/desktopSnapShot";
@@ -151,11 +151,9 @@ export function CaptureShortcutConfig({
           {recorder.input}
         </div>
       ) : null}
-      {recorder.recording ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          <T>Press your shortcut. Esc cancels.</T>
-        </p>
-      ) : null}
+      <p role="status" className={recorder.recording ? "text-xs text-muted-foreground" : "sr-only"}>
+        {recorder.recording ? (recorder.hint ?? <T>Press your shortcut. Esc cancels.</T>) : null}
+      </p>
       {result ? (
         <p role="status">
           {result.warning
@@ -224,8 +222,8 @@ export function CaptureShortcutConfig({
         <>
           <p className="text-muted-foreground">
             <T>
-              Allow Orbicient Code to read your desktop settings. You'll review any changes here
-              before saving.
+              Allow Orbicient Code to read your desktop settings. You'll review any changes here before
+              saving.
             </T>
           </p>
           <Button
@@ -343,8 +341,8 @@ export function CaptureShortcutConfig({
           </Button>
           <p>
             <T>
-              Turn capture off in Orbicient Code to stop it. Remove the shortcut from{" "}
-              <Var>{desktop}</Var> to free up the keys.
+              Turn capture off in Orbicient Code to stop it. Remove the shortcut from <Var>{desktop}</Var>{" "}
+              to free up the keys.
             </T>
           </p>
           {state.shortcutActionRegistered === false ? (

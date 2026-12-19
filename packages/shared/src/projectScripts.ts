@@ -1,4 +1,4 @@
-import type { ProjectId, ProjectScript, ServerSettings } from "@orbicient/contracts";
+import type { ProjectId, ProjectScript, ServerSettings } from "@t3tools/contracts";
 
 type ProjectScriptSettings = Pick<
   ServerSettings,
@@ -40,13 +40,10 @@ export function projectScriptCwd(input: {
 export function projectScriptRuntimeEnv(
   input: ProjectScriptRuntimeEnvInput,
 ): Record<string, string> {
-  // Scripts live in users' repos and may still read the names T3 Code set, so both are set.
   const env: Record<string, string> = {
-    ORBICIENT_PROJECT_ROOT: input.project.cwd,
     T3CODE_PROJECT_ROOT: input.project.cwd,
   };
   if (input.worktreePath) {
-    env.ORBICIENT_WORKTREE_PATH = input.worktreePath;
     env.T3CODE_WORKTREE_PATH = input.worktreePath;
   }
   if (input.extraEnv) {
@@ -67,7 +64,8 @@ export function settleProjectScript(scripts: readonly ProjectScript[]): ProjectS
  * Leading spaces omit scripts from Bash history with ignorespace/ignoreboth,
  * zsh with HIST_IGNORE_SPACE, and fish. Only the first line is prefixed, so later
  * entries from multiline input may still enter history. PowerShell/PSReadLine history is not suppressed.
+ * Lines end in CR, the byte Enter sends: PSReadLine does not run a line on a typed LF.
  */
 export function projectScriptTerminalInput(command: string): string {
-  return ` ${command}\r`;
+  return ` ${command.replace(/\r?\n/g, "\r")}\r`;
 }

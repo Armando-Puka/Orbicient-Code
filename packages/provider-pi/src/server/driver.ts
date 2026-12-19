@@ -1,5 +1,5 @@
 // User-wide ~/.pi/agent state makes continuation identity use default instance grouping.
-import { ProviderDriverKind, type ServerProvider } from "@orbicient/contracts";
+import { ProviderDriverKind, type ServerProvider } from "@t3tools/contracts";
 import { PiSettings } from "../settings.ts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -8,48 +8,47 @@ import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import * as ProviderLatestVersions from "@orbicient/provider-core/server/ProviderLatestVersions";
-import * as ProviderHost from "@orbicient/provider-core/server/ProviderHost";
-import { makePiTextGeneration } from "./textGeneration.ts";
-import { PiAdapterV2Driver, type PiAdapterV2DriverEnv } from "./adapter.ts";
-import { ProviderDriverError } from "@orbicient/provider-core/server/errors";
+import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
+import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import {
+  makeLazyProviderAdapter,
+  makeLazyProviderTextGeneration,
+} from "@t3tools/provider-core/server/lazyAdapter";
+import { turnScopedSelectionTransition } from "@t3tools/provider-core/server/selectionTransition";
+import { PiMaintenanceResolver } from "./maintenance.ts";
+import type { PiAdapterDriverEnv } from "./adapter.ts";
+import { PiProviderCapabilities } from "./capabilities.ts";
+import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import {
   buildInitialPiProviderSnapshot,
   checkPiProviderStatus,
   discoverPiCommandsForCwd,
   enrichPiSnapshot,
 } from "./status.ts";
-import { makeManagedServerProvider } from "@orbicient/provider-core/server/managedProvider";
+import { makeManagedServerProvider } from "@t3tools/provider-core/server/managedProvider";
 import {
   defaultProviderContinuationIdentity,
   type ProviderDriver,
   type ProviderInstance,
-} from "@orbicient/provider-core/server/driver";
-import type { ServerProviderDraft } from "@orbicient/provider-core/server/snapshotProbe";
-import { mergeProviderInstanceEnvironment } from "@orbicient/provider-core/server/instanceEnvironment";
+} from "@t3tools/provider-core/server/driver";
+import type { ServerProviderDraft } from "@t3tools/provider-core/server/snapshotProbe";
+import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
 import {
   makeCachedProviderMaintenanceResolution,
-  makePackageManagedProviderMaintenanceResolver,
   resolveProviderMaintenanceCapabilitiesEffect,
-} from "@orbicient/provider-core/server/maintenanceResolver";
+} from "@t3tools/provider-core/server/maintenanceResolver";
 import {
   haveProviderSnapshotSettingsChanged,
   makeProviderSnapshotSettingsSource,
   type ProviderSnapshotSettings,
-} from "@orbicient/provider-core/server/snapshotSettings";
+} from "@t3tools/provider-core/server/snapshotSettings";
 
 const decodePiSettings = Schema.decodeSync(PiSettings);
 
 const DRIVER_KIND = ProviderDriverKind.make("pi");
-const UPDATE = makePackageManagedProviderMaintenanceResolver({
-  provider: DRIVER_KIND,
-  npmPackageName: "@earendil-works/pi-coding-agent",
-  mise: { tool: "pi" },
-  nativeUpdate: { args: ["update", "--self"] },
-});
 
 export type PiDriverEnv =
-  | PiAdapterV2DriverEnv
+  | PiAdapterDriverEnv
   | ProviderHost.ProviderHost
   | ChildProcessSpawner.ChildProcessSpawner
   | FileSystem.FileSystem
@@ -110,7 +109,7 @@ export const PiDriver: ProviderDriver<PiSettings, PiDriverEnv> = {
     });
     const effectiveConfig = { ...config, enabled } satisfies PiSettings;
     const resolveMaintenance = yield* makeCachedProviderMaintenanceResolution(
-      resolveProviderMaintenanceCapabilitiesEffect(UPDATE, {
+      resolveProviderMaintenanceCapabilitiesEffect(PiMaintenanceResolver, {
         binaryPath: effectiveConfig.binaryPath,
         env: processEnv,
         npmCacheDir: pathService.join(host.paths.providerStatusCacheDir, "npm"),
@@ -121,29 +120,30 @@ export const PiDriver: ProviderDriver<PiSettings, PiDriverEnv> = {
       ),
     );
 
-    const orchestrationAdapter = yield* PiAdapterV2Driver.create({
+    const orchestrationAdapter = yield* makeLazyProviderAdapter({
       instanceId,
-      displayName,
-      accentColor,
-      environment,
-      enabled,
-      config,
-    }).pipe(
-      Effect.mapError(
-        (cause) =>
-          new ProviderDriverError({
-            driver: DRIVER_KIND,
-            instanceId,
-            detail: "Failed to build Pi orchestration adapter.",
-            cause,
-          }),
+      driver: DRIVER_KIND,
+      getCapabilities: () => Effect.succeed(PiProviderCapabilities),
+      planSelectionTransition: () => Effect.succeed(turnScopedSelectionTransition()),
+      loadModule: () => import("./adapter.ts"),
+      create: ({ PiAdapterDriver }) =>
+        PiAdapterDriver.create({
+          instanceId,
+          displayName,
+          accentColor,
+          environment,
+          enabled,
+          config,
+        }),
+    });
+    const textGeneration = yield* makeLazyProviderTextGeneration({
+      driver: DRIVER_KIND,
+      load: Effect.promise(() => import("./textGeneration.ts")).pipe(
+        Effect.flatMap(({ makePiTextGeneration }) =>
+          makePiTextGeneration(effectiveConfig, processEnv, host.compatibility),
+        ),
       ),
-    );
-    const textGeneration = yield* makePiTextGeneration(
-      effectiveConfig,
-      processEnv,
-      host.compatibility,
-    );
+    });
 
     const checkProvider = fileSystem
       .makeDirectory(probeCwd, { recursive: true })

@@ -1,6 +1,6 @@
-// @effect-diagnostics nodeBuiltinImport:off - Effect has no incremental digest.
+// oxlint-disable effecttsgo/node-builtin-import -- Effect has no incremental digest.
 import * as EffectNodeStream from "@effect/platform-node/NodeStream";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -133,7 +133,7 @@ export class PreviewBrowser extends Context.Service<
     >;
     readonly installed: Effect.Effect<Option.Option<string>>;
   }
->()("orbicient/preview/PreviewBrowser") {}
+>()("t3/preview/PreviewBrowser") {}
 
 export interface PreviewBrowserOptions {
   readonly baseDir: string;
@@ -299,9 +299,7 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
     },
     Effect.scoped,
     Effect.mapError(
-      wrapFailure(
-        "Could not unpack the browser. Check free disk space in Orbicient's home directory.",
-      ),
+      wrapFailure("Could not unpack the browser. Check free disk space in Orbicient's home directory."),
     ),
   );
 

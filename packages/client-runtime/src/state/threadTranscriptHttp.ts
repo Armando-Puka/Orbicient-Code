@@ -1,10 +1,10 @@
-import type { ThreadId } from "@orbicient/contracts";
+import type { ThreadId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import type * as Option from "effect/Option";
 
 import type { RemoteEnvironmentAuthorization } from "../authorization/service.ts";
 import type { PreparedConnection } from "../connection/model.ts";
-import type { DpopSigner } from "../authorization/dpop.ts";
+import type { DpopSigner } from "../connection/dpopSigner.ts";
 import {
   executeAuthenticatedEnvironmentHttpRequest,
   withOrchestrationProtocolHeader,

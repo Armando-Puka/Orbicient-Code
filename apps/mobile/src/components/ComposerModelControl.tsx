@@ -1,9 +1,9 @@
-import type { ModelSelection, ProviderDriverKind } from "@orbicient/contracts";
+import type { ModelSelection, ProviderDriverKind } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
 import {
   buildTraitsTriggerDisplay,
   getPromptControlledTraits,
-} from "@orbicient/client-runtime/model-traits";
+} from "@t3tools/client-runtime/model-traits";
 import type { ModelOption } from "../lib/modelOptions";
 import { resolveProviderOptionDescriptors } from "../lib/providerOptions";
 import { AppText as Text } from "./ui/AppText";
@@ -72,6 +72,7 @@ export function ComposerModelControl(props: {
             provider={props.modelOption?.providerDriver}
             displayName={badge.displayName}
             accentColor={badge.accentColor}
+            badgeText={badge.initials}
             showBadge
             surfaceColor={props.surfaceColor}
             size={size}

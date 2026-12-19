@@ -5,7 +5,8 @@
  *
  * @module provider-fx/server/skills
  */
-import type { ServerProviderSkill } from "@orbicient/contracts";
+import type { ServerProviderSkill } from "@t3tools/contracts";
+import { resolveEntryType } from "@t3tools/shared/directoryEntries";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -14,13 +15,15 @@ import type * as PlatformError from "effect/PlatformError";
 import * as Stream from "effect/Stream";
 
 /**
- * fx's menu order: the workspace's `.fx/skills` and `skills/`, then every
- * compatibility root (`skillGroupRank` in src/core/skills/skill_runtime.zig).
- * Symlinked skill folders are followed.
+ * fx's menu order: managed `~/.fx/skills`, then the workspace's `.fx/skills`
+ * and `skills/`, then every compatibility root (`skillGroupRank` in
+ * src/core/skills/skill_runtime.zig). Symlinked skill folders are followed
+ * everywhere except the managed root.
  */
 type SkillRoot = {
   readonly relative: string;
-  readonly rank: 1 | 2;
+  readonly rank: 0 | 1 | 2;
+  readonly followsLinks?: false;
 };
 
 const FX_WORKSPACE_ROOTS: ReadonlyArray<SkillRoot> = [
@@ -214,13 +217,14 @@ function validSkillName(name: string): boolean {
 
 /**
  * fx scans the workspace roots of each directory from the workspace up to,
- * not including, HOME, then the shared home root.
+ * not including, HOME, then its managed root, then the home roots.
  */
 function skillRoots(path: Path.Path, cwd: string, home: string) {
   const roots: Array<{
     readonly directory: string;
     readonly scope: string;
     readonly rank: number;
+    readonly followsLinks: boolean;
   }> = [];
   for (let current = cwd; current !== home;) {
     for (const root of FX_WORKSPACE_ROOTS) {
@@ -228,6 +232,7 @@ function skillRoots(path: Path.Path, cwd: string, home: string) {
         directory: path.join(current, root.relative),
         scope: "project",
         rank: root.rank,
+        followsLinks: root.followsLinks ?? true,
       });
     }
     const parent = path.dirname(current);
@@ -239,6 +244,7 @@ function skillRoots(path: Path.Path, cwd: string, home: string) {
       directory: path.join(home, root.relative),
       scope: "user",
       rank: root.rank,
+      followsLinks: root.followsLinks ?? true,
     });
   }
   return roots;
@@ -263,6 +269,7 @@ const skipUnreadable = <A, R>(
 const discoverSkillsInRoot = Effect.fn("discoverFxSkillsInRoot")(function* (input: {
   readonly directory: string;
   readonly scope: string;
+  readonly followsLinks: boolean;
 }): Effect.fn.Return<
   ReadonlyArray<{ readonly skill: ServerProviderSkill; readonly folder: string }>,
   never,
@@ -270,14 +277,35 @@ const discoverSkillsInRoot = Effect.fn("discoverFxSkillsInRoot")(function* (inpu
 > {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const entries = yield* skipUnreadable(input.directory, fileSystem.readDirectory(input.directory));
+  const isLink = (target: string) =>
+    Effect.option(fileSystem.readLink(target)).pipe(Effect.map(Option.isSome));
+  // fx gives its managed root no read authority: it loads nothing through a
+  // link to the root or to a folder or SKILL.md inside it (HOME is already
+  // a real path here, so a linked root changes its real path).
+  if (
+    !input.followsLinks &&
+    (yield* fileSystem.realPath(input.directory).pipe(Effect.option)).pipe(
+      Option.exists((real) => real !== input.directory),
+    )
+  ) {
+    return [];
+  }
+  const entries = yield* skipUnreadable(
+    input.directory,
+    fileSystem.readDirectoryEntries(input.directory),
+  );
   const skills: Array<{ readonly skill: ServerProviderSkill; readonly folder: string }> = [];
   // fx reads a root's folders in UTF-8 byte order; readDirectory promises none.
-  for (const entry of [...(entries ?? [])].sort(compareUtf8)) {
-    // A stray file (`.DS_Store`, a README) is no skill folder.
-    const entryInfo = yield* Effect.option(fileSystem.stat(path.join(input.directory, entry)));
-    if (Option.isNone(entryInfo) || entryInfo.value.type !== "Directory") continue;
+  for (const { name: entry, type } of (entries ?? []).toSorted((a, b) =>
+    compareUtf8(a.name, b.name),
+  )) {
+    if (type === "File") continue;
+    const child = path.join(input.directory, entry);
+    if (!input.followsLinks && (yield* isLink(child))) continue;
+    const childType = yield* resolveEntryType(fileSystem, child, type).pipe(Effect.option);
+    if (!Option.contains(childType, "Directory")) continue;
     const skillPath = path.join(input.directory, entry, "SKILL.md");
+    if (!input.followsLinks && (yield* isLink(skillPath))) continue;
     const skillInfo = yield* skipUnreadable(skillPath, fileSystem.stat(skillPath));
     if (skillInfo?.type !== "File") continue;
     // fx reads only the metadata prefix, so a long body never hides a skill.
@@ -290,12 +318,9 @@ const discoverSkillsInRoot = Effect.fn("discoverFxSkillsInRoot")(function* (inpu
     const metadata =
       prefix === undefined ? undefined : parseSkillMetadata(decodeSkillFile(prefix), entry);
     if (metadata === undefined) continue;
-    const folder = yield* skipUnreadable(
-      skillPath,
-      fileSystem.realPath(path.join(input.directory, entry)),
-    );
+    const folder = yield* skipUnreadable(skillPath, fileSystem.realPath(child));
     skills.push({
-      folder: folder ?? path.join(input.directory, entry),
+      folder: folder ?? child,
       skill: {
         name: metadata.name,
         path: skillPath,

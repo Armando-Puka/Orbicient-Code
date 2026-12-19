@@ -1,16 +1,19 @@
-import { runAtomCommand, squashAtomCommandFailure } from "@orbicient/client-runtime/state/runtime";
-import { errorDisplayMessage } from "@orbicient/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  runAtomCommand,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
   type ModelSelection,
   type ThreadId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 
 import { scopedThreadKey } from "../lib/scopedEntities";
 import * as Dialog from "../components/ui/Dialog";
-import { msg } from "gt-react-native";
-import { m } from "../i18n/messages";
+import { type M, msg } from "gt-react-native";
 import { appAtomRegistry } from "./atom-registry";
 import { activeComposerDraftKey, getQueuedRunEdit, isQueuedRunEditSaving } from "./queued-run-edit";
 import { readEnvironmentScope } from "./session";
@@ -28,6 +31,7 @@ export function selectThreadModel(
     readonly draftKey?: string;
   },
   value: ModelSelection,
+  m: M,
 ): void {
   const threadKey = scopedThreadKey(ref.environmentId, ref.threadId);
   // Its own object, so an older reply for an equal pick cannot release this one.
@@ -58,7 +62,7 @@ export function selectThreadModel(
     // Released on the reply, so a later change from another client shows.
     if (result._tag === "Success") {
       releaseComposerDraftModelSelection(threadKey, modelSelection);
-    } else {
+    } else if (!isAtomCommandInterrupted(result)) {
       const error = squashAtomCommandFailure(result);
       Dialog.alert(
         m(msg("Could not apply model selection")),

@@ -1,10 +1,10 @@
-// @effect-diagnostics nodeBuiltinImport:off -- GNOME's per-user installation is a native adapter boundary.
-// @effect-diagnostics globalTimers:off -- Bound calls into the user's desktop session.
+// oxlint-disable effecttsgo/node-builtin-import -- GNOME's per-user installation is a native adapter boundary.
+// oxlint-disable effecttsgo/global-timers -- Bound calls into the user's desktop session.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import { Message, sessionBus, type MessageBus, type MessageLike } from "dbus-next";
 import * as Schema from "effect/Schema";
-import type { DesktopCaptureExtensionState } from "@orbicient/contracts";
+import type { DesktopCaptureExtensionState } from "@t3tools/contracts";
 
 import { GNOME_CAPTURE_FILES, GNOME_CAPTURE_UUID } from "./gnomeCaptureBundle.ts";
 
@@ -54,11 +54,9 @@ export async function installGnomeCaptureBundle({ bundle, dataHome }: SetupPaths
       await NodeFSP.readFile(NodePath.join(target, "metadata.json"), "utf8"),
     );
     if (installed.version > metadata.version)
-      throw new Error(
-        "A newer extension is installed. Update Orbicient Code instead of replacing it.",
-      );
+      throw new Error("A newer extension is installed. Update Orbicient Code instead of replacing it.");
   }
-  const staged = await NodeFSP.mkdtemp(NodePath.join(parent, ".orbicient-capture-install-"));
+  const staged = await NodeFSP.mkdtemp(NodePath.join(parent, ".t3-capture-install-"));
   let backup: string | undefined;
   try {
     for (const name of GNOME_CAPTURE_FILES) {
@@ -200,8 +198,7 @@ export class GnomeCaptureSetup {
       if (info.state?.value === 1)
         return {
           status: "enabled",
-          message:
-            "The Orbicient Code extension is running. Active-window snapshots are available.",
+          message: "The Orbicient Code extension is running. Active-window snapshots are available.",
         };
       if (info.state?.value === 3 || info.state?.value === 4)
         return {

@@ -2,16 +2,11 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 
-import {
-  claudeTaskOutputFile,
-  claudeTaskOutputRoot,
-  tailClaudeTaskOutput,
-} from "./ClaudeTaskOutputTail.ts";
+import { claudeTaskOutputRoot, tailClaudeTaskOutput } from "./ClaudeTaskOutputTail.ts";
 
 const SESSION_ID = "0c91bb28-9e89-4889-bd22-3de9880233d3";
 const TASK_ID = "bk6xreeye";
@@ -30,10 +25,12 @@ describe("tailClaudeTaskOutput", () => {
     Effect.scoped(
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
-        const { tasks, file } = yield* makeTaskFile;
+        const { root, tasks, file } = yield* makeTaskFile;
         const chunks = yield* Queue.unbounded<string>();
         yield* tailClaudeTaskOutput({
-          file,
+          root,
+          sessionId: SESSION_ID,
+          taskId: TASK_ID,
           stop: yield* Deferred.make<void>(),
           onChunk: (chunk) => Queue.offer(chunks, chunk),
         }).pipe(Effect.forkScoped);
@@ -50,40 +47,18 @@ describe("tailClaudeTaskOutput", () => {
     ).pipe(Effect.provide(NodeServices.layer)),
   );
 
-  it.effect("drops a split character when the file is truncated and rewritten", () =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const { tasks, file } = yield* makeTaskFile;
-        yield* fileSystem.makeDirectory(tasks, { recursive: true });
-        // End the first read inside the two-byte é.
-        yield* fileSystem.writeFile(file, new TextEncoder().encode("café").subarray(0, 4));
-        const chunks = yield* Queue.unbounded<string>();
-        const stop = yield* Deferred.make<void>();
-        yield* tailClaudeTaskOutput({
-          file,
-          stop,
-          onChunk: (chunk) => Queue.offer(chunks, chunk),
-        }).pipe(Effect.forkScoped);
-        assert.equal(yield* Queue.take(chunks), "caf");
-
-        yield* fileSystem.writeFileString(file, "ok\n");
-        yield* Deferred.succeed(stop, undefined);
-        assert.equal(yield* Queue.take(chunks), "ok\n");
-      }),
-    ).pipe(Effect.provide(NodeServices.layer)),
-  );
-
   it.live("skips ahead when the command writes faster than it is read", () =>
     Effect.scoped(
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
-        const { tasks, file } = yield* makeTaskFile;
+        const { root, tasks, file } = yield* makeTaskFile;
         yield* fileSystem.makeDirectory(tasks, { recursive: true });
         yield* fileSystem.writeFileString(file, "start\n");
         const chunks = yield* Queue.unbounded<string>();
         yield* tailClaudeTaskOutput({
-          file,
+          root,
+          sessionId: SESSION_ID,
+          taskId: TASK_ID,
           stop: yield* Deferred.make<void>(),
           onChunk: (chunk) => Queue.offer(chunks, chunk),
         }).pipe(Effect.forkScoped);
@@ -97,51 +72,6 @@ describe("tailClaudeTaskOutput", () => {
         assert.isTrue(flooded.endsWith("é\nend.\n"));
       }),
     ).pipe(Effect.provide(NodeServices.layer)),
-  );
-
-  it.effect("reads what was written last when the tool result stops it", () =>
-    Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const { tasks, file } = yield* makeTaskFile;
-      yield* fileSystem.makeDirectory(tasks, { recursive: true });
-      yield* fileSystem.writeFileString(file, "one\n");
-      const chunks: Array<string> = [];
-      const stop = yield* Deferred.make<void>();
-      const first = yield* Deferred.make<void>();
-      const fiber = yield* tailClaudeTaskOutput({
-        file,
-        stop,
-        onChunk: (chunk) =>
-          Effect.sync(() => chunks.push(chunk)).pipe(
-            Effect.andThen(Deferred.succeed(first, undefined)),
-          ),
-      }).pipe(Effect.forkScoped);
-      yield* Deferred.await(first);
-      yield* fileSystem.writeFileString(file, "one\ntwo\n");
-      yield* Deferred.succeed(stop, undefined);
-      yield* Fiber.join(fiber);
-      assert.deepEqual(chunks, ["one\n", "two\n"]);
-    }).pipe(Effect.provide(NodeServices.layer)),
-  );
-});
-
-describe("claudeTaskOutputFile", () => {
-  it.effect("sits under the transcript's project folder name in the temp root", () =>
-    Effect.gen(function* () {
-      const path = yield* Path.Path;
-      assert.equal(
-        claudeTaskOutputFile(
-          {
-            root: "/tmp/claude-501",
-            transcriptPath: `/home/u/.claude/projects/-work-app/${SESSION_ID}.jsonl`,
-            sessionId: SESSION_ID,
-            taskId: TASK_ID,
-          },
-          path,
-        ),
-        `/tmp/claude-501/-work-app/${SESSION_ID}/tasks/${TASK_ID}.output`,
-      );
-    }).pipe(Effect.provide(NodeServices.layer)),
   );
 });
 

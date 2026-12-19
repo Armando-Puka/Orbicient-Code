@@ -1,5 +1,5 @@
-// @effect-diagnostics globalTimers:off -- The Node socket client owns its response deadline and clears it on every completion path.
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Effect stat follows symlinks; IPC ownership validation requires lstat.
+// oxlint-disable effecttsgo/global-timers -- The Node socket client owns its response deadline and clears it on every completion path.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect stat follows symlinks; IPC ownership validation requires lstat.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
@@ -10,13 +10,13 @@ import {
   DesktopAppActivationResponse,
   type DesktopAppActivationPlatform,
   type DesktopAppActivationRequest,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import {
   MACOS_SOCKET_RECLAIM_INTERVAL_MS,
   resolveDesktopAppControlAddress,
   type DesktopAppControlAddress,
-} from "@orbicient/shared/desktopAppControl";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+} from "@t3tools/shared/desktopAppControl";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -204,10 +204,7 @@ async function sendDesktopAppActivationRequest(
 }
 
 const appEnvironment = Config.all({
-  orbicientHome: Config.String("ORBICIENT_HOME").pipe(
-    Config.option,
-    Config.map(Option.getOrUndefined),
-  ),
+  t3Home: Config.String("ORBICIENT_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
   sshConnection: Config.String("SSH_CONNECTION").pipe(Config.option),
   sshTty: Config.String("SSH_TTY").pipe(Config.option),
 });
@@ -226,9 +223,9 @@ const runAppCommand = Effect.fn("cli.app")(function* (flags: {
   }
 
   const path = yield* Path.Path;
-  const configuredBaseDir = Option.getOrUndefined(flags.baseDir) ?? environment.orbicientHome;
+  const configuredBaseDir = Option.getOrUndefined(flags.baseDir) ?? environment.t3Home;
   const baseDir = yield* resolveBaseDir(configuredBaseDir);
-  const allowDevFallback = Option.isNone(flags.baseDir) && !environment.orbicientHome?.trim();
+  const allowDevFallback = Option.isNone(flags.baseDir) && !environment.t3Home?.trim();
   const rawWorkspaceRoot =
     Option.getOrUndefined(flags.workspaceRoot) ?? (yield* HostProcess.WorkingDirectory);
   const workspaceRoot = path.resolve(yield* expandHomePath(rawWorkspaceRoot));

@@ -6,7 +6,7 @@ import {
   ProjectId,
   ThreadId,
   TrimmedNonEmptyString,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
@@ -53,6 +53,8 @@ const DESCRIPTIONS: Record<MilestoneEventValue["type"], string> = {
   "thread.run_settled": "A thread's turn ended: completed, failed, interrupted or cancelled.",
   "thread.needs_input": "An agent waits on a person to answer a question or approve an action.",
   "thread.input_resolved": "A question or approval an agent waited on was answered, or lapsed.",
+  "thread.guest_request": "A guest on a shared thread asked for something.",
+  "thread.guest_request_resolved": "A guest's request was sent, dismissed, or its link closed.",
   "pr.watch_wake": "A watched pull request changed and woke its thread.",
   "workflow.run_started": "A workflow run started.",
   "workflow.needs_input": "A workflow run asks a person a question.",
@@ -90,7 +92,7 @@ export const make = Effect.gen(function* () {
     );
     return items.pipe(Stream.interruptWhen(revoked));
   });
-  const digest = yield* Effect.service(Digest.Digest).pipe(Effect.provide(Digest.layerWebCrypto));
+  const digest = yield* Digest.Digest;
   // TODO(#41158): drop this bridge for clients predating SEP-3415 (ChatGPT, @ai-sdk/mcp).
   // They take an event's eventId as its webhook-id, which allows only [A-Za-z0-9_-], so the
   // eventId is a hash of the milestone id, the same in every delivery mode.

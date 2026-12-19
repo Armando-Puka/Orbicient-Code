@@ -1,8 +1,7 @@
-// @effect-diagnostics globalTimers:off - Canvas-local wheel gesture expiry.
 import {
   phoneWheelNavigation,
   type createPhoneInteraction,
-} from "@orbicient/client-runtime/device/phone-interaction";
+} from "@t3tools/client-runtime/device/phone-interaction";
 
 /** Safari reports cumulative pinch scale instead of Ctrl-wheel. */
 export function bindPhoneTrackpad(

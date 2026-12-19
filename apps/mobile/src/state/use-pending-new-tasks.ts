@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import { AuthOrchestrationOperateScope } from "@orbicient/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { useMessages } from "gt-react-native";
 import { useMemo } from "react";
-import { threadKey } from "@orbicient/client-runtime/state/entities";
-import type { EnvironmentThreadShell } from "@orbicient/client-runtime/state/shell";
+import { threadKey } from "@t3tools/client-runtime/state/entities";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   buildPendingNewTasks,
   isQueuedCreationSending,
@@ -16,6 +16,7 @@ import { flattenQueuedThreadMessages } from "./thread-outbox-model";
 import { environmentThreadShells } from "./threads";
 import { newTaskComposerDraftsAtom } from "./use-composer-drafts";
 import {
+  editingQueuedMessageIdsAtom,
   retryingQueuedMessageIdsAtom,
   threadOutboxShellStatusesAtom,
   useThreadOutboxMessages,
@@ -45,6 +46,7 @@ const threadOutboxSendGateAtom = Atom.make((get): ThreadOutboxSendGate => {
     ),
     shellStatuses: get(threadOutboxShellStatusesAtom),
     retryingMessageIds: get(retryingQueuedMessageIdsAtom),
+    heldMessageIds: get(editingQueuedMessageIdsAtom),
   };
 }).pipe(Atom.withLabel("mobile:pending-new-tasks:send-gate"));
 

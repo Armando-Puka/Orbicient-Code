@@ -72,9 +72,10 @@ export function ComposerInlineControl(props: {
         style={{ opacity: props.disabled ? 0.45 : 1 }}
       >
         {props.renderIcon ? (
+          // minWidth, not width: an account tab beside the logo makes the icon wider.
           <View
-            className="size-4 shrink-0 items-center justify-center"
-            style={{ width: iconSize, height: iconSize }}
+            className="shrink-0 items-center justify-center"
+            style={{ minWidth: iconSize, height: iconSize }}
           >
             {props.renderIcon(iconSize)}
           </View>
@@ -99,9 +100,7 @@ export function ComposerInlineControl(props: {
           >
             <Text
               className={cn(
-                props.size === "large"
-                  ? "text-base font-orbicient-medium"
-                  : "text-sm font-orbicient-medium",
+                props.size === "large" ? "text-base font-t3-medium" : "text-sm font-t3-medium",
                 props.tone === "warning"
                   ? "text-warning-foreground"
                   : props.emphasized || props.selected
@@ -430,7 +429,7 @@ export function ComposerToolbarButton(props: {
       {props.label ? (
         <Text
           className={cn(
-            "shrink text-center text-sm font-orbicient-bold",
+            "shrink text-center text-sm font-t3-bold",
             variant === "primary"
               ? props.disabled
                 ? "text-foreground-muted"

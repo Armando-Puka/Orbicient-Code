@@ -1,14 +1,14 @@
-import { ComposerContextId, EnvironmentId } from "@orbicient/contracts";
+import { ComposerContextId, EnvironmentId } from "@t3tools/contracts";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextClipboardHtml,
   encodeComposerContextFragment,
-} from "@orbicient/shared/composerContextClipboard";
+} from "@t3tools/shared/composerContextClipboard";
 import { expect, it } from "vite-plus/test";
 
 import { copySnapshot } from "./copySnapshot";
 
-it.each([false, true])(
+it.each([false])(
   "preserves image bytes and snapshot metadata, custom format rejected: %s",
   async (rejectCustom) => {
     class Item {

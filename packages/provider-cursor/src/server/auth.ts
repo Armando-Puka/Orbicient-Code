@@ -3,7 +3,7 @@ import {
   ProviderSetupError,
   type ProviderAuthState,
   type ProviderInstanceId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -19,7 +19,7 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { isCursorSdkError, loadCursorSdk } from "./sdk.ts";
-import type { ProviderAuthController } from "@orbicient/provider-core/server/auth";
+import type { ProviderAuthController } from "@t3tools/provider-core/server/auth";
 
 const AUTH_TIMEOUT_MS = 300_000;
 
@@ -157,9 +157,7 @@ export const makeCursorAuth = Effect.fn("makeCursorAuth")(function* (options: Cu
         );
         return yield* restore(Fiber.await(fiber)).pipe(
           Effect.flatten,
-          Effect.onExit((result) =>
-            Exit.isFailure(result) ? Scope.close(child, Exit.void) : Effect.void,
-          ),
+          Effect.onError(() => Scope.close(child, Exit.void)),
         );
       }),
     );
@@ -326,7 +324,7 @@ export const makeCursorAuth = Effect.fn("makeCursorAuth")(function* (options: Cu
 
   const controller: ProviderAuthController = {
     credentialBinding: options.credentialBinding ?? {
-      owner: "orbicient",
+      owner: "t3",
       key: `cursor:${options.instanceId}`,
     },
     isChangingCredentials: Effect.sync(() => operation !== "idle"),
@@ -474,7 +472,7 @@ export const makeCursorAuth = Effect.fn("makeCursorAuth")(function* (options: Cu
         Stream.map((current) => {
           const state = {
             ...current.state,
-            credentialOwner: "orbicient" as const,
+            credentialOwner: "t3" as const,
             methods: [
               {
                 id: "browser",

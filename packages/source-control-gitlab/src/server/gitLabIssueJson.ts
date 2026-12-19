@@ -20,9 +20,9 @@ import type {
   IssueState,
   IssueTemplate,
   PullRequestState,
-} from "@orbicient/contracts";
-import { decodeJsonResult } from "@orbicient/shared/schemaJson";
-import type { TrackerIssueSummary } from "@orbicient/source-control-core/server/IssueTracker";
+} from "@t3tools/contracts";
+import { decodeJsonResult } from "@t3tools/shared/schemaJson";
+import type { TrackerIssueSummary } from "@t3tools/source-control-core/server/IssueTracker";
 
 /** GitLab's ceiling on `per_page`, which is what every bounded read asks for. */
 export const PAGE_SIZE = 100;
@@ -78,6 +78,13 @@ const RawLabelEventSchema = Schema.Struct({
   label: Schema.optional(Schema.NullOr(Schema.Struct({ name: Schema.optional(Schema.String) }))),
 });
 
+const RawStateEventSchema = Schema.Struct({
+  id: Schema.Int,
+  state: Schema.String,
+  created_at: Schema.String,
+  user: Schema.optional(Schema.NullOr(RawUserSchema)),
+});
+
 const RawLinkedMergeRequestSchema = Schema.Struct({
   iid: Schema.Int,
   title: Schema.String,
@@ -111,6 +118,7 @@ const decodeIssueList = decodeJsonResult(Schema.Array(RawIssueSchema));
 const decodeIssueEntry = Schema.decodeUnknownExit(RawIssueSchema);
 const decodeNoteEntry = Schema.decodeUnknownExit(RawNoteSchema);
 const decodeLabelEventEntry = Schema.decodeUnknownExit(RawLabelEventSchema);
+const decodeStateEventEntry = Schema.decodeUnknownExit(RawStateEventSchema);
 const decodeLinkedMergeRequestEntry = Schema.decodeUnknownExit(RawLinkedMergeRequestSchema);
 const decodeProjectLabelEntry = Schema.decodeUnknownExit(RawProjectLabelSchema);
 const decodeUserEntry = Schema.decodeUnknownExit(RawUserSchema);
@@ -363,11 +371,9 @@ export function decodeIssueNotesJson(raw: string): Result.Result<GitLabIssueNote
   });
 }
 
-export function decodeLabelEventsJson(
-  raw: string,
-): Result.Result<ReadonlyArray<IssueEvent>, DecodeFailure> {
-  return Result.map(decodeUnknownList(raw), (rows) =>
-    rows.flatMap((entry) => {
+export function decodeLabelEventsJson(raw: string) {
+  return Result.map(decodeUnknownList(raw), (rows) => ({
+    events: rows.flatMap((entry): ReadonlyArray<IssueEvent> => {
       const event = decodeLabelEventEntry(entry);
       if (Exit.isFailure(event)) return [];
       const action = event.value.action.trim().toLowerCase();
@@ -375,14 +381,29 @@ export function decodeLabelEventsJson(
       return [
         {
           id: `label-${event.value.id}`,
-          kind: action === "add" ? ("labeled" as const) : ("unlabeled" as const),
+          kind: action === "add" ? "labeled" : "unlabeled",
           actor: toActor(event.value.user),
           createdAt: event.value.created_at,
           detail: trimmed(event.value.label?.name),
         },
       ];
     }),
-  );
+    rawCount: rows.length,
+  }));
+}
+
+/** Closes and reopens. Only GitLab before 13.2 recorded these as system notes. */
+export function decodeStateEventsJson(raw: string) {
+  return Result.map(decodeUnknownList(raw), (rows) => ({
+    events: rows.flatMap((entry): ReadonlyArray<IssueEvent> => {
+      const event = decodeStateEventEntry(entry);
+      if (Exit.isFailure(event)) return [];
+      const { id, state, user, created_at: createdAt } = event.value;
+      if (state !== "closed" && state !== "reopened") return [];
+      return [{ id: `state-${id}`, kind: state, actor: toActor(user), createdAt, detail: null }];
+    }),
+    rawCount: rows.length,
+  }));
 }
 
 function toPullRequestState(value: string | null | undefined): PullRequestState {

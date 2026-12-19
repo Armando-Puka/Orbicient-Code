@@ -8,22 +8,21 @@ import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { type ClaudeSettings, TextGenerationError } from "@orbicient/contracts";
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import { imageMimeTypeFromBytes } from "@orbicient/shared/image";
-import { resolveSpawnCommand } from "@orbicient/shared/shell";
-import { deepMerge } from "@orbicient/shared/Struct";
+import { type ClaudeSettings, TextGenerationError } from "@t3tools/contracts";
+import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
+import { resolveSpawnCommand } from "@t3tools/shared/shell";
+import { deepMerge } from "@t3tools/shared/Struct";
 
-import * as TextGenerationOperations from "@orbicient/provider-core/server/textGenerationOperations";
+import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 import {
   normalizeCliError,
   toJsonSchemaObject,
-} from "@orbicient/provider-core/server/textGenerationUtils";
+} from "@t3tools/provider-core/server/textGenerationUtils";
 import {
   getModelSelectionBooleanOptionValue,
   getModelSelectionStringOptionValue,
   getProviderOptionDescriptors,
-} from "@orbicient/shared/model";
+} from "@t3tools/shared/model";
 import {
   BUNDLED_CLAUDE_MODEL_CATALOG,
   type ClaudeModelCatalog,
@@ -38,11 +37,8 @@ import {
   hasClaudeManagedMcpConfig,
   makeClaudeEnvironment,
 } from "../provider/Drivers/ClaudeHome.ts";
-import {
-  claudeUsesCustomHome,
-  resolveClaudeEffectiveSettings,
-} from "../provider/Drivers/ClaudeSettings.ts";
-import { readClaudeLaunchArgSettings } from "../orchestration-v2/Adapters/ClaudeAdapterV2.ts";
+import { readClaudeUserSettings } from "../provider/Drivers/ClaudeSkills.ts";
+import { readClaudeLaunchArgSettings } from "../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
 
@@ -62,10 +58,10 @@ const CLAUDE_INVESTIGATION_ALLOWED = [
 const CLAUDE_INVESTIGATION_DENIED = ["Bash(git * --output*)", "Bash(git * -o *)"].join(",");
 
 /**
- * Settings for an investigation, which runs with `--setting-sources ""`: the user's settings, as
- * Claude's SDK resolves them, and the launch argument's settings as Claude Code would merge them,
- * keeping from `permissions` only the deny rules. Allow rules, extra directories and a default
- * mode would approve calls beyond the investigation's own list.
+ * Settings for an investigation, which runs with `--setting-sources ""`: the user's settings file
+ * and the launch argument's settings as Claude Code would merge them, keeping from `permissions`
+ * only the deny rules. Allow rules, extra directories and a default mode would approve calls
+ * beyond the investigation's own list.
  */
 function investigationSettings(
   userSettings: Record<string, unknown> | undefined,
@@ -143,12 +139,6 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
   const path = yield* Path.Path;
   const serverConfig = yield* ServerConfig.ServerConfig;
   const claudeEnvironment = yield* makeClaudeEnvironment(claudeSettings, environment);
-  // Claude's SDK resolves only the server's own home, so a custom home's settings stay unread.
-  const resolvesUserSettings = !claudeUsesCustomHome(
-    claudeSettings,
-    claudeEnvironment,
-    yield* HostProcess.Environment,
-  );
   const scopedModelCatalog = modelCatalog.pipe(
     Effect.map((catalog) => scopeClaudeModelCatalog(catalog, claudeSettings.customModels)),
   );
@@ -291,15 +281,10 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
     const settings = {
       ...(investigate
         ? investigationSettings(
-            resolvesUserSettings
-              ? ((yield* resolveClaudeEffectiveSettings({
-                  cwd: workingDirectory,
-                  customHome: false,
-                  sources: ["user"],
-                }))?.sources.find((source) => source.source === "user")?.settings as
-                  | Record<string, unknown>
-                  | undefined)
-              : undefined,
+            yield* readClaudeUserSettings(claudeSettings, workingDirectory, claudeEnvironment).pipe(
+              Effect.provideService(FileSystem.FileSystem, fileSystem),
+              Effect.provideService(Path.Path, path),
+            ),
             launchArgSettings,
           )
         : launchArgSettings),
@@ -316,7 +301,7 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
     // The user's settings can hold credentials; a file keeps them out of the process list.
     const settingsArgument = investigate
       ? yield* fileSystem
-          .makeTempFileScoped({ prefix: "orbicient-claude-settings-", suffix: ".json" })
+          .makeTempFileScoped({ prefix: "t3code-claude-settings-", suffix: ".json" })
           .pipe(
             Effect.tap((filePath) => fileSystem.writeFileString(filePath, settingsJson)),
             Effect.mapError((cause) =>
@@ -510,5 +495,6 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
     "ClaudeTextGeneration",
     <S extends Schema.Top>(request: TextGenerationOperations.Request<S>) =>
       Effect.scoped(runClaudeJson(request)),
+    { enforcesOutputSchema: true },
   );
 });

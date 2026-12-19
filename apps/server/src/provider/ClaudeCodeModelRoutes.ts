@@ -1,8 +1,7 @@
-import {
-  type ModelInfo as ClaudeModelInfo,
-  resolveSettings as resolveClaudeSettings,
-  type SettingSource,
-  type Settings as ClaudeSdkSettings,
+import { loadProviderModule } from "@t3tools/provider-core/server/lazyAdapter";
+import type {
+  ModelInfo as ClaudeModelInfo,
+  Settings as ClaudeSdkSettings,
 } from "@anthropic-ai/claude-agent-sdk";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -42,15 +41,18 @@ class ClaudeModelSettingsReadError extends Schema.TaggedError<ClaudeModelSetting
 ) {}
 
 export const resolveClaudeModelSettingsKey = Effect.fn("resolveClaudeModelSettingsKey")(function* (
-  settingSources: ReadonlyArray<SettingSource>,
   cwd: string | null,
 ) {
   // The SDK reads the local file from cwd, Claude Code from the main checkout's root. No key, so
   // no routes, when that root file touches model settings.
   const localDirectory = cwd === null ? null : yield* claudeLocalSettingsDirectory(cwd);
+  const sdk = yield* loadProviderModule(() => import("@anthropic-ai/claude-agent-sdk")).pipe(
+    Effect.orElseSucceed(() => undefined),
+  );
+  if (!sdk) return undefined;
   if (localDirectory !== null && localDirectory !== cwd) {
     const rootLocal = yield* Effect.tryPromise({
-      try: () => resolveClaudeSettings({ cwd: localDirectory, settingSources: ["local"] }),
+      try: () => sdk.resolveSettings({ cwd: localDirectory, settingSources: ["local"] }),
       catch: (cause) => new ClaudeModelSettingsReadError({ cause }),
     }).pipe(
       Effect.map(({ sources }) => sources.find(({ source }) => source === "local")?.settings),
@@ -60,9 +62,10 @@ export const resolveClaudeModelSettingsKey = Effect.fn("resolveClaudeModelSettin
   }
   return yield* Effect.tryPromise({
     try: () =>
-      resolveClaudeSettings({
+      sdk.resolveSettings({
         ...(cwd === null ? {} : { cwd }),
-        settingSources: [...settingSources],
+        // Claude reads the user's settings in its home itself; Orbicient reads only the project's.
+        settingSources: ["project", "local"],
       }),
     catch: (cause) => new ClaudeModelSettingsReadError({ cause }),
   }).pipe(

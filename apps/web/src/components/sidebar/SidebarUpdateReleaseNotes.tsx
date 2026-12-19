@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopUpdateState } from "@orbicient/contracts";
+import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { ExternalLinkIcon } from "lucide-react";
 
@@ -67,12 +67,12 @@ export function SidebarUpdateReleaseNotes({
   readonly state: DesktopUpdateState;
 }) {
   const gt = useGT();
-  const releaseHistoryUrl = getDesktopUpdateReleaseHistoryUrl();
   const m = useMessages();
   const version = getDesktopUpdateDownloadedVersion(state);
   const releasedAt = state.releaseNotes.find(
     (releaseNote) => releaseNote.version === version,
   )?.releasedAt;
+  const releaseHistoryUrl = getDesktopUpdateReleaseHistoryUrl();
 
   return (
     <div className="flex max-h-[calc(var(--available-height)-0.5rem)] min-h-0 w-fit max-w-[min(24rem,calc(100vw-2rem))] flex-col text-left text-pretty">

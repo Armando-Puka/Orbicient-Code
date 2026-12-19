@@ -1,16 +1,22 @@
 import { useAtomValue } from "@effect/atom-react";
-import { connectionStatusTitle } from "@orbicient/client-runtime/connection";
-import type { PeerLinkHealth } from "@orbicient/client-runtime/state/peerLinks";
-import { AuthMcpClientAccess, resolveEnvironmentMachineKind } from "@orbicient/contracts";
+import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
+import type { PeerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
+import {
+  AuthMcpClientAccess,
+  type EnvironmentId,
+  resolveEnvironmentMachineKind,
+} from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
-import { useGT, useMessages, plural, part, n } from "gt-react";
+import { T, useGT, useMessages, plural, part, n } from "gt-react";
 import { ArrowRightIcon, ClockAlertIcon, PlusIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { LegendList } from "@legendapp/list/react";
 import { type ReactNode, useRef, useState } from "react";
 
 import { environmentCatalog } from "~/connection/catalog";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import type { EnvironmentPresentation } from "~/state/environments";
+import type { AddEnvironmentPrefill } from "~/state/linkedThreadView";
 import { peerLinkEnvironment } from "~/state/peerLinks";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useClientSettings } from "../../hooks/useSettings";
@@ -33,7 +39,7 @@ import {
   isLinkEdge,
   linkNeedsAttention,
   linkTroubleRank,
-} from "./environmentsMap.logic";
+} from "@t3tools/client-runtime/environments-map";
 import { peerLinkStatusText, useForgetPeerLink } from "./LinkedEnvironmentsSettings";
 import { savedBackendStatus } from "./SavedEnvironmentRows";
 
@@ -117,6 +123,8 @@ export interface FleetDetailsProps {
   readonly graph: FleetGraph;
   readonly stacks: ReadonlyArray<FleetStack>;
   readonly environments: ReadonlyArray<EnvironmentPresentation>;
+  /** Why the account's Connect machines are missing from the map, and how to ask again. */
+  readonly connectProblem: { readonly message: string; readonly retry: () => void } | null;
   readonly selection: FleetFocus | null;
   /** The machine a map search landed on inside the selected stack. */
   readonly found: string | null;
@@ -128,14 +136,16 @@ export interface FleetDetailsProps {
   readonly onToggleStack: (stackId: string) => void;
   /** The list's own row for a saved environment, or null where the list has none. */
   readonly renderSavedEnvironment: (environment: EnvironmentPresentation) => ReactNode;
-  readonly onAddEnvironment: (host?: string) => void;
+  readonly renderConnectMachine: (environmentId: EnvironmentId) => ReactNode;
+  /** Pairs with a machine seen only through a link, as that machine and at its address. */
+  readonly onAddEnvironment: (target: AddEnvironmentPrefill) => void;
 }
 
 const SECTION = "px-3 py-3 sm:px-4";
 
 /** What is selected on the map, with the controls the list keeps on each row. */
 export function FleetDetails(props: FleetDetailsProps) {
-  const { graph, stacks, selection, onSelect } = props;
+  const { graph, stacks, selection, onSelect, connectProblem } = props;
   const gt = useGT();
   const panel = useRef<HTMLDivElement>(null);
   const links = graph.edges.filter(isLinkEdge);
@@ -167,6 +177,19 @@ export function FleetDetails(props: FleetDetailsProps) {
         onSelect(null);
       }}
     >
+      {connectProblem ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border/60 px-3 py-2 sm:px-4">
+          <p className="min-w-0 flex-1 text-muted-foreground">
+            <span className="font-medium text-destructive">
+              <T>Could not load Connect environments</T>
+            </span>{" "}
+            {connectProblem.message}
+          </p>
+          <Button size="xs" variant="outline" onClick={connectProblem.retry}>
+            {gt`Try again`}
+          </Button>
+        </div>
+      ) : null}
       {pair ? (
         <div className={SECTION}>
           <p className="mb-3 text-muted-foreground">{gt`Two links, one each way.`}</p>
@@ -306,7 +329,9 @@ function LinkButton({
         onClick={() => onSelect({ kind: "edge", id: edge.id })}
       >
         <AccessMeter access={edge.link.access} className="text-foreground/80" />
-        <span className="truncate font-medium text-foreground">{label}</span>
+        <span className="truncate font-medium text-foreground" dir={textDirection(label)}>
+          {label}
+        </span>
         <span className="truncate text-foreground/80">
           {m(accessConfig[edge.link.access].label)}
         </span>
@@ -546,7 +571,9 @@ function MemberButton({
       className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset lg:grid-cols-[minmax(0,12rem)_minmax(0,10rem)_minmax(0,1fr)_auto]"
       onClick={() => onSelect({ kind: "node", id: member.id })}
     >
-      <span className="truncate font-medium text-foreground">{member.label}</span>
+      <span className="truncate font-medium text-foreground" dir={textDirection(member.label)}>
+        {member.label}
+      </span>
       <span className="truncate text-foreground/80">{member.detail}</span>
       <span className="hidden truncate font-mono text-2xs text-muted-foreground lg:block">
         {member.address}
@@ -664,6 +691,7 @@ function NodeDetails({
   onSelect,
   onLinkFrom,
   renderSavedEnvironment,
+  renderConnectMachine,
   onAddEnvironment,
 }: Omit<FleetDetailsProps, "selection" | "found" | "stacks" | "onToggleStack" | "onSelect"> & {
   readonly node: FleetNode;
@@ -705,15 +733,36 @@ function NodeDetails({
       onSelect={onSelect}
     />
   );
+  if (node.kind === "connect") {
+    return (
+      <>
+        {renderConnectMachine(node.environmentId)}
+        <div className={cn(SECTION, "space-y-3 border-t border-border/60")}>
+          <p className="max-w-2xl text-muted-foreground">
+            {gt`Add ${{ label: node.label }} to this app to connect to it.`}
+          </p>
+          {incoming.length > 0 ? linkedFrom : null}
+        </div>
+      </>
+    );
+  }
   if (node.kind === "target") {
     return (
       <div className={SECTION}>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <Heading detail={gt`Known only through a link`}>{node.label}</Heading>
+          <Heading detail={gt`Known only through a link`}>
+            <span dir={textDirection(node.label)}>{node.label}</span>
+          </Heading>
           <Button
             size="xs"
             variant="outline"
-            onClick={() => onAddEnvironment(node.address ?? undefined)}
+            onClick={() =>
+              onAddEnvironment({
+                environmentId: node.environmentId,
+                label: node.label,
+                host: node.address,
+              })
+            }
           >
             <PlusIcon className="size-3" />
             {gt`Add environment`}

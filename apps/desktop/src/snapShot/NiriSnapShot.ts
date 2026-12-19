@@ -1,5 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Niri exposes its compositor API through a local Unix socket.
-// @effect-diagnostics globalTimers:off -- Bound native socket operations outside Effect fibers.
+// oxlint-disable effecttsgo/node-builtin-import -- Niri exposes its compositor API through a local Unix socket.
+// oxlint-disable effecttsgo/global-timers -- Bound native socket operations outside Effect fibers.
 
 import * as NodeFSP from "node:fs/promises";
 import * as NodeNet from "node:net";
@@ -168,7 +168,7 @@ async function activateNiriWindow(path: string, title: string, signal: AbortSign
       } else if (isWindowClosed(value)) {
         windows.delete(value.WindowClosed.id);
       } else return undefined;
-      // Never activate another process's lookalike window, or guess between multiple Orbicient windows.
+      // Never activate another process's lookalike window, or guess between multiple T3 windows.
       const matches = [...windows.values()].filter(
         (window) => window.pid === process.pid && window.title === title,
       );
@@ -187,9 +187,7 @@ async function activateNiriWindow(path: string, title: string, signal: AbortSign
 }
 
 export async function captureNiriWindow(path: string): Promise<LinuxWindowSnapshot> {
-  const directory = await NodeFSP.mkdtemp(
-    NodePath.join(NodeOS.tmpdir(), "orbicient-niri-capture-"),
-  );
+  const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-niri-capture-"));
   const imagePath = NodePath.join(directory, "capture.png");
   const events = new NiriConnection(path);
   try {

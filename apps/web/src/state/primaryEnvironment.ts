@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@orbicient/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
 import { environmentCatalog } from "../connection/catalog";
@@ -40,6 +40,10 @@ export const localEnvironmentIdAtom = createLocalEnvironmentIdAtom({
   hostEnvironmentIdAtom,
   catalogValueAtom: environmentCatalog.catalogValueAtom,
 });
+
+export function readHostEnvironmentId(): string | null {
+  return appAtomRegistry.get(hostEnvironmentIdAtom);
+}
 
 export function startHostEnvironmentLookup(): void {
   void window.desktopBridge

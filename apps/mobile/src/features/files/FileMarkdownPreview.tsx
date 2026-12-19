@@ -1,8 +1,8 @@
-import { settlePromise } from "@orbicient/client-runtime/state/runtime";
-import type { EnvironmentId, ThreadId } from "@orbicient/contracts";
+import { settlePromise } from "@t3tools/client-runtime/state/runtime";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { resolveMobileMarkdownMediaSource } from "../../lib/markdownMediaSource";
-import { getBrowseDirectoryPath } from "@orbicient/client-runtime/state/projects";
-import { maskMarkdownFrontmatter } from "@orbicient/shared/markdownFrontmatter";
+import { getBrowseDirectoryPath } from "@t3tools/client-runtime/state/projects";
+import { maskMarkdownFrontmatter } from "@t3tools/shared/markdownFrontmatter";
 import { useGT } from "gt-react-native";
 import { useState } from "react";
 import { StackActions, useNavigation } from "@react-navigation/native";
@@ -12,7 +12,7 @@ import {
   LARGE_MARKDOWN_CHUNK_MAX_CHARS,
   splitMarkdown,
   withMarkdownDefinitions,
-} from "@orbicient/shared/markdownChunks";
+} from "@t3tools/shared/markdownChunks";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 
@@ -46,6 +46,8 @@ import {
   resolveWorkspaceFilePath,
 } from "./filePath";
 import { SourceFileSurface } from "./SourceFileSurface";
+import { appAtomRegistry } from "../../state/atom-registry";
+import { serverEnvironment } from "../../state/server";
 
 interface MarkdownPreviewStyles {
   readonly nativeTextStyle: NativeMarkdownTextStyle;
@@ -212,7 +214,12 @@ export function FileMarkdownPreview(props: {
     if (!media || media.kind === "file") {
       const fileLink = resolveMarkdownLinkPresentation(href);
       if (props.captured || fileLink.kind !== "file") return false;
-      const target = resolveMarkdownFileLinkPath(props.cwd, markdownDirectory, fileLink.path);
+      const target = resolveMarkdownFileLinkPath(
+        props.cwd,
+        markdownDirectory,
+        fileLink.path,
+        appAtomRegistry.get(serverEnvironment.configValueAtom(props.environmentId))?.homeDirectory,
+      );
       if (target === null) return false;
       const params = {
         environmentId: String(props.environmentId),

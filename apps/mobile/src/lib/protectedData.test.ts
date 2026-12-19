@@ -41,11 +41,15 @@ vi.mock("../persistence/layer", async () => {
   const Layer = await import("effect/Layer");
   return { layer: Layer.effectDiscard(Effect.promise(mocks.readStorage)) };
 });
-vi.mock("../connection/dpopProofKey", async () => {
+vi.mock("../features/cloud/dpop", async () => ({
+  layer: (await import("effect/Layer")).empty,
+  loadOrCreateProofKey: () => undefined,
+}));
+vi.mock("@t3tools/client-runtime/dpop-proof", async () => {
   const Layer = await import("effect/Layer");
-  return { layerExpoCrypto: Layer.empty, layerSigner: Layer.empty };
+  return { layerSigner: () => Layer.empty };
 });
-vi.mock("@orbicient/client-runtime/rpc", async () => {
+vi.mock("@t3tools/client-runtime/rpc", async () => {
   const Layer = await import("effect/Layer");
   return { layerRemoteHttpClient: () => Layer.empty };
 });

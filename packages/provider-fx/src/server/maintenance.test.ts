@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@orbicient/contracts";
+import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -8,12 +8,12 @@ import * as Path from "effect/Path";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
-import * as ProviderLatestVersions from "@orbicient/provider-core/server/ProviderLatestVersions";
-import { enrichProviderSnapshotWithVersionAdvisory } from "@orbicient/provider-core/server/maintenanceResolver";
+import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
+import { enrichProviderSnapshotWithVersionAdvisory } from "@t3tools/provider-core/server/maintenanceResolver";
 import { fetchLatestFxVersion, makeFxMaintenance } from "./maintenance.ts";
 
 const snapshot: ServerProvider = {
@@ -243,21 +243,6 @@ it.layer(maintenanceLayer)("fx maintenance", (it) => {
         })).update,
       ).not.toBeNull();
     }).pipe(Effect.scoped),
-  );
-
-  it.effect("leaves the latest version unknown when the release file is unusable", () =>
-    Effect.gen(function* () {
-      for (const response of [
-        new Response("<html>not found</html>"),
-        new Response("v0.0.15", { status: 503 }),
-      ]) {
-        const latest = yield* fetchLatestFxVersion().pipe(
-          Effect.provideService(HttpClient.HttpClient, serving(response)),
-        );
-        expect(latest).toBeNull();
-      }
-      expect((yield* makeFxMaintenance(Effect.succeed("0.0.15")).resolve(null)).update).toBeNull();
-    }),
   );
 
   it.effect("offers no update or latest version on macOS 14, which newer fx cannot run on", () =>

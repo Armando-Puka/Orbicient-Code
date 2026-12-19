@@ -1,4 +1,4 @@
-import type { SourceControlMediaRequest } from "@orbicient/source-control-core/server/driver";
+import type { SourceControlMediaRequest } from "@t3tools/source-control-core/server/driver";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import {
@@ -51,7 +51,9 @@ export const make = Effect.gen(function* () {
         );
       // The source may hold a newer token than the one that was refused.
       if (response.status === 401 && host !== null) yield* credentials.invalidate(host);
-      if (response.status < 300 || response.status >= 400) return response;
+      if (response.status === 304 || response.status < 300 || response.status >= 400) {
+        return response;
+      }
       const location = response.headers.location;
       if (!location || hop >= MAX_REDIRECTS) return null;
       target = URL.parse(location, target.href);

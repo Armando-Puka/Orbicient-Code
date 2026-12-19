@@ -11,9 +11,10 @@ import {
   DeviceOperationError,
   type DevicePlatform,
   type DevicePlatformAvailability,
+  type ServerSettingsError,
   type SettingsSecretValue,
   type SimlockDeviceHostConfig,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
@@ -26,11 +27,11 @@ import * as Random from "effect/Random";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import { truncate } from "@orbicient/shared/String";
-import type { NodeRuntimeUnavailableError } from "@orbicient/shared/nodeRuntime";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { truncate } from "@t3tools/shared/String";
+import type { NodeRuntimeUnavailableError } from "@t3tools/shared/nodeRuntime";
 
-import * as SecretResolver from "@orbicient/secret-provider-core/server/SecretResolver";
+import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { requireSettingsSecret } from "../secrets/settingsSecretValue.ts";
@@ -232,7 +233,7 @@ export const simlockIdentity = Effect.fn("SimlockDeviceHost.identity")(function*
     );
 });
 
-/** Orbicient's own agent-device CLI, installed on first use. */
+/** T3's own agent-device CLI, installed on first use. */
 export type AgentDeviceCli = Effect.Effect<
   { readonly nodePath: string; readonly entryPath: string },
   DeviceHost.DeviceHostError | NodeRuntimeUnavailableError
@@ -241,6 +242,10 @@ export type AgentDeviceCli = Effect.Effect<
 export const make = Effect.fn("SimlockDeviceHost.make")(function* (
   config: SimlockDeviceHostConfig,
   agentDeviceCli: AgentDeviceCli,
+  /** This host as settings save it now, which may be newer than `config`. */
+  savedConfig: Effect.Effect<SimlockDeviceHostConfig | undefined, ServerSettingsError>,
+  /** Runs after a lease ends without a close, so sessions on it stop being listed. */
+  onLeaseEnded: Effect.Effect<void>,
 ) {
   const http = yield* HttpClient.HttpClient;
   const fs = yield* FileSystem.FileSystem;
@@ -278,7 +283,10 @@ export const make = Effect.fn("SimlockDeviceHost.make")(function* (
     });
 
   // Read on each use, so a rotated or unlocked secret applies without rebuilding the host.
-  const currentToken = resolveSimlockToken(secrets, config.gatewayUrl, config, environment).pipe(
+  // The saved token may already belong to a gateway that replaced this host's; resolving it
+  // against the current settings only sends it while this host's gateway is still the saved one.
+  const currentToken = savedConfig.pipe(
+    Effect.flatMap((saved) => resolveSimlockToken(secrets, config.gatewayUrl, saved, environment)),
     Effect.mapError((error) => unavailable(error.message, error)),
     Effect.flatMap((token) =>
       token
@@ -324,7 +332,7 @@ export const make = Effect.fn("SimlockDeviceHost.make")(function* (
     ),
   );
 
-  /** Runs Orbicient's own agent-device CLI against the lease's session; its failure message is the reason. */
+  /** Runs T3's own agent-device CLI against the lease's session; its failure message is the reason. */
   const agentDevice = Effect.fn("SimlockDeviceHost.agentDevice")(function* (
     lease: Pick<Lease, "session" | "configPath">,
     args: ReadonlyArray<string>,
@@ -513,7 +521,8 @@ export const make = Effect.fn("SimlockDeviceHost.make")(function* (
         error.reason._tag === "StatusCodeError" &&
         error.reason.response.status === 404
       ) {
-        return yield* forget(lease);
+        yield* forget(lease);
+        return yield* onLeaseEnded;
       }
       yield* Effect.logWarning("Could not renew Simlock lease", { leaseId: lease.leaseId, error });
     }
@@ -521,6 +530,7 @@ export const make = Effect.fn("SimlockDeviceHost.make")(function* (
       leaseId: lease.leaseId,
     });
     yield* release(lease);
+    yield* onLeaseEnded;
   });
 
   const reserveSlot = slotLock.withPermit(
@@ -557,7 +567,7 @@ export const make = Effect.fn("SimlockDeviceHost.make")(function* (
     const dir = path.join(hostDir, suffix);
     const configPath = path.join(dir, "agent-device.json");
     const agentToken = yield* currentToken;
-    yield* writeAgentDeviceConfig(configPath, {
+    yield* writeAgentDeviceConfig(server.stateDir, configPath, {
       baseUrl: agentDeviceUrl,
       token: agentToken,
       stateDir: dir,
@@ -610,13 +620,11 @@ export const make = Effect.fn("SimlockDeviceHost.make")(function* (
       return opened.leaseId;
     }).pipe(
       // A failed or interrupted open may still hold a lease: close the session either way.
-      Effect.onExit((exit) =>
-        exit._tag === "Success"
-          ? Effect.void
-          : agentDevice(pending, ["close"]).pipe(
-              Effect.ignore,
-              Effect.andThen(fs.remove(dir, { recursive: true, force: true }).pipe(Effect.ignore)),
-            ),
+      Effect.onError(() =>
+        agentDevice(pending, ["close"]).pipe(
+          Effect.ignore,
+          Effect.andThen(fs.remove(dir, { recursive: true, force: true }).pipe(Effect.ignore)),
+        ),
       ),
       Effect.mapError((error) =>
         error._tag === "DeviceHostUnavailableError"

@@ -39,7 +39,7 @@ export function WorkLogBlock({
 export function WorkLogList({ children }: { children: ReactNode }) {
   return (
     <GroupedRows value>
-      <div className="flex min-w-0 flex-col">{children}</div>
+      <div className="flex min-w-0 flex-col ps-4">{children}</div>
     </GroupedRows>
   );
 }
@@ -68,8 +68,8 @@ function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowCont
     >
       <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
         {icon ? (
-          <span className="relative w-6 shrink-0 leading-0">
-            <span className="inline-block size-6 overflow-hidden align-[calc(0.5cap_-_0.75rem)]">
+          <span className="relative min-w-6 shrink-0 leading-0">
+            <span className="inline-block h-6 min-w-6 overflow-hidden align-[calc(0.5cap_-_0.75rem)]">
               <span className="flex size-full items-center justify-center">{icon}</span>
             </span>
           </span>
@@ -77,7 +77,8 @@ function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowCont
         <div
           className={cn(
             "min-w-0 flex-1 text-secondary-label",
-            !wrapLabel && "truncate [&_*]:whitespace-nowrap",
+            // A wrapped label with no spaces still has to break, or the lane clips it unmarked.
+            wrapLabel ? "wrap-anywhere" : "truncate [&_*]:whitespace-nowrap",
           )}
         >
           {label}
@@ -161,7 +162,7 @@ export function WorkLogDetails({
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const atLiveEdgeRef = useRef(true);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- pins the scroller's scrollTop to the bottom after each commit while following live output
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pins the scroller's scrollTop to the bottom after each commit while following live output
   useLayoutEffect(() => {
     const scroller = scrollerRef.current;
     if (followLive && atLiveEdgeRef.current && scroller) {

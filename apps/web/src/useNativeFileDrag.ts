@@ -1,20 +1,20 @@
-import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
-import { splitFilePathPosition } from "@orbicient/shared/fileLinks";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { splitFilePathPosition } from "@t3tools/shared/fileLinks";
 import { isMacPlatform, isWindowsPlatform } from "./lib/utils";
 import { useAtomValue } from "@effect/atom-react";
-import { AuthOrchestrationOperateScope, type EnvironmentId } from "@orbicient/contracts";
-import { msg } from "gt-react";
+import { AuthOrchestrationOperateScope, type EnvironmentId } from "@t3tools/contracts";
+import { useMessages, msg } from "gt-react";
 import type { DragEvent } from "react";
 
 import { hostEnvironmentIdAtom } from "./state/primaryEnvironment";
 import { useEnvironmentScope } from "./state/session";
 import { toastManager } from "./components/ui/toast";
-import { m } from "./i18n/messages";
 
 export function useNativeFileDrag(
   environmentId: EnvironmentId | null | undefined,
   resolvePath: () => string | Promise<string>,
 ) {
+  const m = useMessages();
   const hostEnvironmentId = useAtomValue(hostEnvironmentIdAtom);
   const canOperate = useEnvironmentScope(environmentId ?? null, AuthOrchestrationOperateScope);
   const enabled =

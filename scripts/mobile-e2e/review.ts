@@ -1,5 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - Runs the Claude Code CLI as a reviewer.
-
 import * as NodeProcess from "node:process";
 
 import { run } from "./device.ts";
@@ -59,8 +57,8 @@ export async function reviewPose(result: PoseResult, outputDirectory: string): P
       "--add-dir",
       outputDirectory,
       "--no-session-persistence",
-      ...(NodeProcess.env.ORBICIENT_E2E_REVIEW_MODEL
-        ? ["--model", NodeProcess.env.ORBICIENT_E2E_REVIEW_MODEL]
+      ...(NodeProcess.env.T3_E2E_REVIEW_MODEL
+        ? ["--model", NodeProcess.env.T3_E2E_REVIEW_MODEL]
         : []),
     ],
     { cwd: outputDirectory, timeoutMs: 600_000 },

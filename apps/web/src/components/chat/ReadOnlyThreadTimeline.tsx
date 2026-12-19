@@ -3,17 +3,18 @@ import {
   deriveRunlessWorkStartedAt,
   deriveThreadActivityRun,
   deriveThreadStructureRuntime,
-} from "@orbicient/client-runtime/state/thread-execution";
-import { createQuestionHistoryProjector } from "@orbicient/client-runtime/state/thread-requests";
+} from "@t3tools/client-runtime/state/thread-execution";
+import { createQuestionHistoryProjector } from "@t3tools/client-runtime/state/thread-requests";
 import {
   EnvironmentId,
   type OrchestrationV2ProjectedTurnItem,
   type OrchestrationV2ThreadProjection,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { useRef, useState, type ReactNode } from "react";
 
 import { useIncrementalTimelineEntries } from "~/hooks/useIncrementalTimelineEntries";
 import { SideThreadsOpenContext } from "~/hooks/useSideThreadTrigger";
+import { useStableCallback } from "~/hooks/useStableCallback";
 import { useTheme } from "~/hooks/useTheme";
 import { deriveActiveWorkStartedAt, derivePhase } from "~/session-logic";
 import type { ChatFileAttachment } from "~/types";
@@ -34,8 +35,8 @@ const ignore = () => {};
 /**
  * A thread's own timeline, built from its projection alone and read-only: every action that would
  * reach the thread's environment (fork, revert, reply, diffs, files, other threads, shell,
- * approvals) is left out, so its control does not render. A linked environment's thread shows
- * this way.
+ * approvals) is left out, so its control does not render. The guest page and a linked
+ * environment's thread both show a thread this way.
  */
 export function ReadOnlyThreadTimeline(props: {
   /** Keys the list. It holds no ":" so the timeline finds no environment thread behind it. */
@@ -91,6 +92,7 @@ export function ReadOnlyThreadTimeline(props: {
     timelineAnchorMessageId: null,
     setTimelineAnchor: ignore,
   });
+  const scrollToEnd = useStableCallback(() => follow.scrollToEnd(true));
   return (
     <>
       <div className="relative min-h-0 flex-1">
@@ -133,14 +135,10 @@ export function ReadOnlyThreadTimeline(props: {
           />
         </SideThreadsOpenContext>
         {follow.showScrollToBottom ? (
-          <ScrollToEndButton
-            summary={null}
-            bottom={4}
-            onScrollToEnd={() => follow.scrollToEnd(true)}
-          />
+          <ScrollToEndButton summary={null} bottom={4} onScrollToEnd={scrollToEnd} />
         ) : null}
       </div>
-      {props.children({ scrollToEnd: () => follow.scrollToEnd(true) })}
+      {props.children({ scrollToEnd })}
     </>
   );
 }

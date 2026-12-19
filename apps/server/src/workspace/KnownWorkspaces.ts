@@ -1,6 +1,6 @@
 // Client-supplied worktrees count only under managed folders or when Git lists them for the project.
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import * as NodeSqliteClient from "@orbicient/shared/nodeSqliteClient";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -44,7 +44,7 @@ export class KnownWorkspaces extends Context.Service<
     /** Fails unless `cwd` exists and resolves inside a known workspace. */
     readonly assertContains: (cwd: string) => Effect.Effect<void, UnknownWorkspaceError>;
   }
->()("orbicient/workspace/KnownWorkspaces") {}
+>()("t3/workspace/KnownWorkspaces") {}
 
 /** @public */
 export const make = Effect.gen(function* () {
@@ -56,13 +56,13 @@ export const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const git = yield* GitVcsDriver.GitVcsDriver;
 
-  // Missing roots keep lexical paths; other resolution failures and filesystem roots grant nothing.
-  const resolveRoot = (value: string) => {
+  // Registered roots may be missing. Worktree entries must still resolve to grant access.
+  const resolveRoot = (value: string, allowMissing = true) => {
     const resolvedPath = path.resolve(value);
     return fileSystem.realPath(resolvedPath).pipe(
       Effect.catchTags({
         PlatformError: (cause) =>
-          Effect.succeed(cause.reason._tag === "NotFound" ? resolvedPath : null),
+          Effect.succeed(allowMissing && cause.reason._tag === "NotFound" ? resolvedPath : null),
       }),
       Effect.map((root) => (root === null || isFilesystemRoot(root, path) ? null : root)),
     );
@@ -81,9 +81,9 @@ export const make = Effect.gen(function* () {
         path,
         home,
       );
-      const managed = (yield* Effect.forEach(managedDirectories, resolveRoot)).filter(
-        (root) => root !== null,
-      );
+      const managed = (yield* Effect.forEach(managedDirectories, (root) =>
+        resolveRoot(root),
+      )).filter((root) => root !== null);
       if (managed.some(within)) return true;
 
       const projects = yield* projectStore.listShells().pipe(Effect.orElseSucceed(() => []));
@@ -99,10 +99,11 @@ export const make = Effect.gen(function* () {
 
       const threads = yield* sql<{ readonly worktreePath: string; readonly projectId: string }>`
         SELECT DISTINCT
-          json_extract(payload_json, '$.worktreePath') AS "worktreePath",
+          CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.worktreePath') END AS "worktreePath",
           project_id AS "projectId"
         FROM orchestration_v2_projection_threads
-        WHERE deleted_at IS NULL AND json_extract(payload_json, '$.worktreePath') IS NOT NULL
+        WHERE deleted_at IS NULL
+          AND CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.worktreePath') END IS NOT NULL
       `.pipe(
         NodeSqliteClient.readOnly,
         Effect.orElseSucceed(() => []),
@@ -110,31 +111,31 @@ export const make = Effect.gen(function* () {
       const projectWorktrees = new Map<string, ReadonlyArray<string>>();
       const isProjectWorktree = Effect.fnUntraced(function* (
         projectId: string,
-        worktreePath: string,
+        realWorktreePath: string,
       ) {
         const project = projects.find((candidate) => candidate.id === projectId);
         if (project === undefined) return false;
         let listed = projectWorktrees.get(projectId);
         if (listed === undefined) {
           listed = yield* git.listWorktreePaths(project.workspaceRoot).pipe(
-            Effect.flatMap((paths) => Effect.forEach(paths, resolveRoot)),
+            Effect.flatMap((paths) => Effect.forEach(paths, (root) => resolveRoot(root, false))),
             Effect.map((paths) => paths.filter((listedPath) => listedPath !== null)),
             Effect.orElseSucceed((): ReadonlyArray<string> => []),
           );
           projectWorktrees.set(projectId, listed);
         }
-        const real = yield* resolveRoot(worktreePath);
-        return real !== null && listed.includes(real);
+        return listed.includes(realWorktreePath);
       });
       for (const { worktreePath, projectId } of threads) {
         // Relative paths use server cwd; managed paths still need resolution to reject symlinks elsewhere.
         if (!path.isAbsolute(worktreePath)) continue;
-        if (!within(yield* resolveRoot(worktreePath))) continue;
+        const real = yield* resolveRoot(worktreePath, false);
+        if (real === null || !within(real)) continue;
         const lexical = path.resolve(worktreePath);
         if (managedDirectories.some((directory) => isWithinRoot(path, lexical, directory))) {
           return true;
         }
-        if (yield* isProjectWorktree(projectId, worktreePath)) return true;
+        if (yield* isProjectWorktree(projectId, real)) return true;
       }
       return false;
     },

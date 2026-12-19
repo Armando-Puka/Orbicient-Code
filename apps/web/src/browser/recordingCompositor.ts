@@ -1,4 +1,4 @@
-import type { DesktopPreviewRecordingInput } from "@orbicient/contracts";
+import type { DesktopPreviewRecordingInput } from "@t3tools/contracts";
 
 import { readPreviewAnnotationTheme } from "./annotationTheme";
 

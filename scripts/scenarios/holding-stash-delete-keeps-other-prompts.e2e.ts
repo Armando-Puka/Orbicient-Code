@@ -1,13 +1,13 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "holding the stash delete shortcut removes only one prompt",
   WEB,
-  async ({ orbicient, app, screen, browser }) => {
-    await orbicient.project("demo");
-    await orbicient.open();
+  async ({ t3, app, screen, browser }) => {
+    await t3.project("demo");
+    await t3.open();
 
     const composer = screen.getByRole("textbox");
     await composer.fill("Keep this prompt");

@@ -6,7 +6,7 @@ import {
   type NavigationAction,
   type NavigationState,
 } from "@react-navigation/native";
-import { runAtomCommand } from "@orbicient/client-runtime/state/runtime";
+import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
 import { requireOptionalNativeModule } from "expo";
 
@@ -272,7 +272,9 @@ export function installShowcaseCapture(
 
     const navigationReady = rootNavigationRef.isReady();
     const rootState = navigationReady ? rootNavigationRef.getRootState() : undefined;
-    const scene = rootState ? showcaseSceneOnScreen(pathnameFromState(rootState)) : null;
+    const scene = rootState
+      ? showcaseSceneOnScreen(requestedScene, pathnameFromState(rootState))
+      : null;
 
     if (requestedScene !== null && hasFixture && showcaseThread && rootState) {
       const navigation = { requestedScene, scene, thread: showcaseThread };

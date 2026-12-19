@@ -1,23 +1,23 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "A bare citation leaves the file unresolved when the thread project has ambiguous matches",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("support", {
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("support", {
       "current/Handoff.txt": "Current support handoff",
       "archive/HANDOFF.txt": "Archived support handoff",
     });
-    await orbicient.project("reports", { "notes/HANDOFF.txt": "Report handoff" });
-    const thread = await orbicient.thread({
+    await t3.project("reports", { "notes/HANDOFF.txt": "Report handoff" });
+    const thread = await t3.thread({
       project,
       title: "Find the handoff",
       messages: ['See :codex-file-citation{path="handoff.txt" line_range_start="1"}'],
     });
 
-    await orbicient.open(thread);
+    await t3.open(thread);
     await screen.getByRole("button", /^Agent See/).tap();
     await screen.getByRole("link", /^handoff\.txt/).tap();
 

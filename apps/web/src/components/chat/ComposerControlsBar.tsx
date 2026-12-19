@@ -18,8 +18,8 @@ import {
   type ProviderInstanceId,
   type RuntimeMode,
   type ServerProvider,
-} from "@orbicient/contracts";
-import type { EffortDisplay } from "@orbicient/contracts/settings";
+} from "@t3tools/contracts";
+import type { EffortDisplay } from "@t3tools/contracts/settings";
 import { cn } from "~/lib/utils";
 import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
@@ -68,6 +68,7 @@ export function ComposerControlsBar(props: {
   showProviderUnavailable: boolean;
   providerSetupInstanceId: ProviderInstanceId | undefined;
   onOpenProviderSetup: ChatComposerProps["onOpenProviderSetup"];
+  onAddProvider: (() => void) | undefined;
   providerCatalogPending: boolean;
   isSendBusy: boolean;
   multipleModelsEnabled: boolean;
@@ -112,6 +113,7 @@ export function ComposerControlsBar(props: {
     showProviderUnavailable,
     providerSetupInstanceId,
     onOpenProviderSetup,
+    onAddProvider,
     providerCatalogPending,
     isSendBusy,
     multipleModelsEnabled,
@@ -246,6 +248,7 @@ export function ComposerControlsBar(props: {
       onOpenChange={onModelPickerOpenChange}
       getModelDisabledReason={getModelDisabledReason}
       onOpenProviderSetup={onOpenProviderSetup}
+      {...(onAddProvider ? { onAddProvider } : {})}
     />
   );
   return showProviderUnavailable ? (

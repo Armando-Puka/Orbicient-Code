@@ -1,7 +1,7 @@
 import {
   DESKTOP_APP_ACTIVATION_PROTOCOL_VERSION,
   DesktopAppActivationPlatform,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { FolderPlusIcon } from "lucide-react";
 import { useGT } from "gt-react";
@@ -9,7 +9,7 @@ import { useState, type DragEvent, type ReactNode } from "react";
 
 import { useOpenLocalWorkspace } from "../../hooks/useOpenLocalWorkspace";
 import { randomUUID } from "../../lib/utils";
-import { resolveDroppedFolderPath } from "../chat/folderDrop";
+import { resolveLocalFilePath } from "../chat/folderDrop";
 import { splitTransferredFiles } from "../chat/workspaceFileDrop";
 import { setFileDragActive } from "../Sidebar.logic";
 import { toastManager } from "../ui/toast";
@@ -17,12 +17,16 @@ import { stackedThreadToast } from "../ui/toastHelpers";
 
 const isActivationPlatform = Schema.is(DesktopAppActivationPlatform);
 
+// React bubbles events from portals (an open menu, a dialog) through this zone
+// even though they sit outside it on screen, so only count drags over the sidebar.
 function isFileDrag(event: DragEvent) {
-  return event.dataTransfer.types.includes("Files");
+  return (
+    event.dataTransfer.types.includes("Files") && event.currentTarget.contains(event.target as Node)
+  );
 }
 
 /**
- * Folders dropped from the OS file manager open as projects, like `t3 <dir>`.
+ * Folders dropped from the OS file manager open as projects, like `orbicient <dir>`.
  * Thread rows take file drops for themselves by calling preventDefault first;
  * this zone then stays hidden and only picks up folders from the drop.
  * Browsers expose no absolute paths, so only the desktop app can add them.
@@ -58,7 +62,7 @@ export function SidebarFolderDrop(props: { children: ReactNode }) {
     }
     // One at a time, so the last folder is the one left open.
     for (const folder of folders) {
-      const workspaceRoot = resolveDroppedFolderPath(folder, bridge.getPathForFile);
+      const workspaceRoot = resolveLocalFilePath(folder, bridge.getPathForFile);
       const response =
         workspaceRoot === null
           ? null

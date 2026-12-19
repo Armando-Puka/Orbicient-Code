@@ -4,10 +4,10 @@ Connect external agents (Claude Code or Codex in your terminal, ChatGPT, or any 
 
 ## Quick setup
 
-Copy the environment's MCP address with **MCP URL** in **Settings → Sharing & access**, then add it to your agent with the commands below.
+Open the command palette (`Cmd/Ctrl+K`) and run **Use Orbicient Code in another app (MCP)** (or open **Settings → Sharing & access**), pick your app, and follow the prompts.
 
-- Cloud assistants (like ChatGPT or Claude) need an `https://` address they can reach, such as one published with your own proxy.
-- To also reach other machines through the same connection, enable **Settings → Labs → Linked environments** and [link them](./remote-access.md#link-another-environment).
+- To also reach other machines through the same connection, [link them](./remote-access.md#link-another-environment).
+- On a headless host, run `orbicient mcp url` to print the running server's MCP endpoint. Use `orbicient mcp url --json` for machine-readable output.
 - To copy the raw MCP endpoint (`https://<environment-address>/mcp`) of the machine you are on, use **MCP URL** in **Settings → Sharing & access**: it is a `localhost` or `https://` address. For a saved remote environment, open its menu in **Settings → Environments → Copy MCP URL**. OAuth requires `https://` or `localhost` (plain `http://` LAN/Tailscale addresses cannot complete OAuth).
 
 ### CLI clients and ChatGPT
@@ -26,7 +26,7 @@ Copy the environment's MCP address with **MCP URL** in **Settings → Sharing & 
 
 ## Approve access and permissions
 
-The first time an outside agent connects, approve its sign-in page (from an already-authorized browser, or with a one-time pairing code from **Settings → Sharing & access** / `orbicient auth pairing create`).
+The first time an outside agent connects, approve its sign-in page (via an already-authorized browser or a one-time pairing code from **Settings → Sharing & access** / `orbicient auth pairing create`).
 
 - **Read only**: Inspect projects, threads, providers, and models.
 - **Supervised → Full access**: Also launch, message, and stop threads up to the granted permission mode. Managing [workflow runs](./workflows.md) or using approval-skipping agent modes requires **Full access** (or your policy's maximum mode).
@@ -34,11 +34,12 @@ The first time an outside agent connects, approve its sign-in page (from an alre
 
 ## Available tools and limits
 
-Tools that act as a running Orbicient Code thread (`delegate_task`, `create_threads`, `request_secret`, `html_render`, `preview_*`, `device_*`, `orbicient_worktree_handoff`) only work for agents running **inside** Orbicient Code.
+Tools that act as a running Orbicient thread (`delegate_task`, `create_threads`, `request_secret`, `html_render`, `preview_*`, `device_*`, `orbicient_worktree_handoff`) only work for agents running **inside** Orbicient Code.
 
 - Use `orbicient_thread_launch` + `orbicient_thread_wait` / `orbicient_thread_read` to run and follow work.
+- If a launch reply is lost, call `orbicient_thread_list` from the same session with the original `clientRequestId`, project and environment. Use `allProjects: true` for Scratch. An empty list can mean the launch is still in flight. Retrying `orbicient_thread_launch` can start work if the first request never arrived.
 - Pass `projectId` or `threadId` explicitly (or `allProjects: true` on `orbicient_thread_list`).
-- **MCP Events (`io.modelcontextprotocol/events`)**: Bots can poll, stream, or subscribe via HTTPS webhooks (up to 1-hour leases; latest 1,000 milestones buffered in memory) for turn, approval, PR watch, and workflow events. For local webhook testing, set `ORBICIENT_MCP_WEBHOOK_ALLOWED_HOSTS=localhost,127.0.0.1` on the server.
+- **MCP Events (`io.modelcontextprotocol/events`)**: Bots can poll, stream, or subscribe via HTTPS webhooks (up to 1-hour leases; latest 1,000 milestones buffered in memory) for turn, approval, guest, PR watch, and workflow events. For local webhook testing, set `T3CODE_MCP_WEBHOOK_ALLOWED_HOSTS=localhost,127.0.0.1` on the server.
 
 ## Host scripts (`orbicient thread`)
 
@@ -48,8 +49,11 @@ On the server machine itself, drive threads directly without OAuth:
 id=$(orbicient thread start . "Find why the tests are slow")
 orbicient thread send "$id" "Now fix it" --wait
 orbicient thread show "$id"
+orbicient thread configure "$id" --provider codex --model gpt-5.5
 orbicient thread list
 ```
 
 - Pass `--worktree <base-branch>`, `--title` / `--generate-title`, `--provider <id> --model <slug>`, `--option id=value` (e.g. `reasoningEffort=high` for Codex, `effort=high` for Claude), or `-` to read the prompt from stdin.
 - `--wait` prints the reply and exits `1` on failure/stop or `2` when waiting for user input. Add `--json` for structured output including the thread ID.
+- `orbicient thread configure` prints a thread's provider and model. With `--provider` and `--model` (and `--option`), it saves them right away, as the `orbicient_thread_configure` tool does. A running turn keeps its model, and the next turn uses the new one. A running turn blocks a provider change.
+- `orbicient thread list` shows a thread that asked a question as `needs input`. `orbicient thread send` answers that question instead of queuing a new turn.

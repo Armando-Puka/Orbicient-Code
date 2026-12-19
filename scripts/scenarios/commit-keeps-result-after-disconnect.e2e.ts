@@ -4,13 +4,13 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./orbicient.ts";
+import { runPromise, test, WEB } from "./t3.ts";
 
 test(
   "A commit reported complete stays successful when its connection drops",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("demo");
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("demo");
     const git = (...args: string[]) => runPromise(run("git", args, { cwd: project }));
     await git("config", "user.name", "Scenario");
     await git("config", "user.email", "scenario@example.invalid");
@@ -73,7 +73,7 @@ test(
       } as typeof WebSocket.prototype.addEventListener;
     });
 
-    await orbicient.open("/");
+    await t3.open("/", { threadDetailsItems: { gitActions: true } });
     const actions = screen.getByRole("button", "Git action options");
     await actions.tap();
     await screen.getByRole("menuitem", "Commit", { exact: true }).tap();

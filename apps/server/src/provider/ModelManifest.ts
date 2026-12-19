@@ -2,7 +2,7 @@ import {
   ModelCapabilities,
   TrimmedNonEmptyString,
   type ProviderDriverKind,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -16,7 +16,7 @@ import {
   ProviderCompatibilityPolicy,
   resolveProviderCompatibility,
 } from "./providerCompatibility.ts";
-import * as ModelCatalog from "@orbicient/provider-core/server/ModelCatalog";
+import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
 
 const MODEL_NEW_BADGE_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -52,6 +52,7 @@ const ManifestProviderCatalog = Schema.Struct({
 
 const ModelManifestEnvelopeSchema = Schema.Struct({
   version: Schema.Literal(1),
+  /** Older disk caches must not override bundled manifests; absent dates rank below any dated bundle. */
   updatedAt: Schema.optional(Schema.String),
   compatibility: Schema.optional(Schema.Array(ProviderCompatibilityPolicy)),
   currentModels: Schema.Record(Schema.String, Schema.Array(Schema.String)),
@@ -142,24 +143,33 @@ export function resolveProviderCatalog(
 export class ModelManifest extends Context.Service<
   ModelManifest,
   {
+    /**  Snapshot classification reads this, so it never waits on the network. */
     readonly current: Effect.Effect<ModelManifestData>;
     readonly refresh: Effect.Effect<ModelManifestData>;
     readonly forceRefresh: Effect.Effect<ModelManifestData>;
+    /** For a user looking at the model list: tolerates far less staleness than `refresh`. */
     readonly refreshOnDemand: Effect.Effect<ModelManifestData>;
+    /** Process-shared fetches must survive the triggering instance's teardown. */
     readonly refreshInBackground: Effect.Effect<void>;
   }
->()("orbicient/provider/ModelManifest") {}
+>()("t3/provider/ModelManifest") {}
 
-/** Only the copy bundled with the server: Orbicient never downloads a model manifest. */
-export const layer = Layer.succeed(ModelManifest, {
+const BundledOnlyModelManifest: ModelManifest["Service"] = {
   current: Effect.succeed(BUNDLED_MODEL_MANIFEST),
   refresh: Effect.succeed(BUNDLED_MODEL_MANIFEST),
   forceRefresh: Effect.succeed(BUNDLED_MODEL_MANIFEST),
   refreshOnDemand: Effect.succeed(BUNDLED_MODEL_MANIFEST),
   refreshInBackground: Effect.void,
-});
+};
 
-export const layerTest = Layer.suspend(() => layerModelCatalog.pipe(Layer.provideMerge(layer)));
+const layerBundledOnly = Layer.succeed(ModelManifest, BundledOnlyModelManifest);
+
+// The manifest ships with the app and moves with each sync of T3; it is never fetched from T3.
+export const layer = layerBundledOnly;
+
+export const layerTest = Layer.suspend(() =>
+  layerModelCatalog.pipe(Layer.provideMerge(layerBundledOnly)),
+);
 
 export const layerModelCatalog = Layer.effect(
   ModelCatalog.ModelCatalog,

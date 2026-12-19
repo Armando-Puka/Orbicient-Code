@@ -1,8 +1,9 @@
 import { msg, useLocale, useMessages } from "gt-react-native";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { formatDiffCount } from "@orbicient/client-runtime/diff-count";
+import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 
-import { parseReviewInlineComments } from "./reviewCommentSelection";
+import { parseReviewInlineComments, relocateDraftReviewComments } from "./reviewCommentSelection";
+import { setComposerDraftContext, setComposerDraftText } from "../../state/use-composer-drafts";
 import { getCachedNativeReviewDiffData } from "./nativeReviewDiffAdapter";
 import { getCachedReviewParsedDiff } from "./reviewState";
 import {
@@ -19,7 +20,7 @@ import type {
   OrchestrationMessageContext,
   ReviewDiffFileStat,
   ReviewDiffPreviewSource,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -283,12 +284,27 @@ export function useReviewDiffData(input: {
     () => formatHeaderDiffSummary(parsedDiff, selectedSection?.files),
     [parsedDiff, selectedSection?.files],
   );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- queued comments live in the composer draft; a refreshed diff moves the lines they quote, so their chip, range and excerpt follow
+  useEffect(() => {
+    if (!threadKey || !selectedSectionId || parsedDiff.kind !== "files") return;
+    const moved = relocateDraftReviewComments(
+      draftMessage,
+      draftContext,
+      selectedSectionId,
+      parsedDiff.files,
+    );
+    if (!moved) return;
+    setComposerDraftContext(threadKey, moved.context);
+    setComposerDraftText(threadKey, moved.text);
+  }, [draftContext, draftMessage, parsedDiff, selectedSectionId, threadKey]);
   const inlineReviewComments = parseReviewInlineComments(draftMessage, draftContext, messages);
   const selectedSectionInlineComments = useMemo(() => {
     if (!selectedSectionId || inlineReviewComments.length === 0) {
       return EMPTY_INLINE_REVIEW_COMMENTS;
     }
-    return inlineReviewComments.filter((comment) => comment.sectionId === selectedSectionId);
+    return inlineReviewComments.filter(
+      (comment) => comment.sectionId === selectedSectionId && comment.text.trim().length > 0,
+    );
   }, [inlineReviewComments, selectedSectionId]);
   const shownDiff = useMemo(
     () => filterPullRequestTestFiles(parsedDiff, hideTestFiles),
@@ -305,10 +321,12 @@ export function useReviewDiffData(input: {
   const nativeReviewDiffData = getCachedNativeReviewDiffData({
     parsedDiff: fileFilter.parsed,
     comments: selectedSectionInlineComments,
+    locale,
+    resolve: messages,
   });
   const pendingReviewCommentCount = inlineReviewComments.length;
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- records review perf marks and diagnostic logs once a parsed diff has committed
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records review perf marks and diagnostic logs once a parsed diff has committed
   useEffect(() => {
     if (parsedDiff.kind !== "files") {
       return;

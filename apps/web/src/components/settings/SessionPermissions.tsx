@@ -1,8 +1,8 @@
-import { type EnvironmentId, sessionGrantsScope } from "@orbicient/contracts";
+import { type EnvironmentId, sessionGrantsScope } from "@t3tools/contracts";
 import {
   AUTH_SCOPE_OPTIONS,
   sessionPermissionsUnavailableMessage,
-} from "@orbicient/shared/authScopeOptions";
+} from "@t3tools/shared/authScopeOptions";
 import { T, useGT, useMessages } from "gt-react";
 import { useEnvironmentSessionState } from "~/state/session";
 

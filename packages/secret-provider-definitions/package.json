@@ -1,5 +1,5 @@
 {
-  "name": "@orbicient/secret-provider-definitions",
+  "name": "@t3tools/secret-provider-definitions",
   "private": true,
   "type": "module",
   "exports": {
@@ -8,11 +8,8 @@
       "import": "./src/registry.ts"
     }
   },
-  "scripts": {
-    "typecheck": "effect-tsgo tsrs --noEmit"
-  },
   "dependencies": {
-    "@orbicient/secret-provider-core": "workspace:*",
-    "@orbicient/secret-provider-onepassword": "workspace:*"
+    "@t3tools/secret-provider-core": "workspace:*",
+    "@t3tools/secret-provider-onepassword": "workspace:*"
   }
 }

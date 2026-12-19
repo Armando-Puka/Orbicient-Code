@@ -1,6 +1,6 @@
-import { isWindowsAbsolutePath } from "@orbicient/shared/path";
+import { isWindowsAbsolutePath } from "@t3tools/shared/path";
 
-import { safeDecodeURIComponent } from "@orbicient/shared/markdownLinks";
+import { safeDecodeURIComponent } from "@t3tools/shared/markdownLinks";
 
 export type MediaReference =
   | {
@@ -86,5 +86,5 @@ export function mediaReferenceFileName(reference: MediaReference): string | unde
   } catch {
     return undefined;
   }
-  return basename ? safeDecodeURIComponent(basename) : undefined;
+  return basename ? safeDecodeURIComponent(basename).split("/").at(-1) || undefined : undefined;
 }

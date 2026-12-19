@@ -8,8 +8,8 @@ import {
   issueTrackerConnectFailure,
   issueTrackerScopeOptions,
   issueTrackerSummary,
-} from "@orbicient/client-runtime/state/issue-trackers";
-import { squashAtomCommandFailure } from "@orbicient/client-runtime/state/runtime";
+} from "@t3tools/client-runtime/state/issue-trackers";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ExternalLinkIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState, type ElementType } from "react";
@@ -18,7 +18,7 @@ import type {
   IssueTrackerConnection,
   IssueTrackerConnectionList,
   ProjectId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 
 import { useEnvironmentQuery } from "../../state/query";
 import { issueTrackerEnvironment } from "../../state/issueTrackers";
@@ -259,7 +259,9 @@ function TrackerRow({
                       </>
                     ) : null}
                     {failure && !failure.adding ? (
-                      <span className="block text-destructive">{failure.text}</span>
+                      <span role="alert" className="block text-destructive">
+                        {failure.text}
+                      </span>
                     ) : null}
                   </>
                 }
@@ -493,7 +495,11 @@ function AddAccountRow({
         description={
           <>
             {gt`For the new ${{ tracker: tracker.displayName }} account.`}
-            {failure ? <span className="block text-destructive">{failure}</span> : null}
+            {failure ? (
+              <span role="alert" className="block text-destructive">
+                {failure}
+              </span>
+            ) : null}
           </>
         }
         control={

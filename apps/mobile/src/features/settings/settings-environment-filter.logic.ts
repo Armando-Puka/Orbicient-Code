@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@orbicient/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 
 /**
  * Toggles one connected environment in the Settings scope. `null` means every environment.

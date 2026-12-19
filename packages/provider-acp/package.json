@@ -1,5 +1,5 @@
 {
-  "name": "@orbicient/provider-acp",
+  "name": "@t3tools/provider-acp",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,6 +10,10 @@
     "./server/adapter": {
       "types": "./src/server/adapter.ts",
       "import": "./src/server/adapter.ts"
+    },
+    "./server/capabilities": {
+      "types": "./src/server/capabilities.ts",
+      "import": "./src/server/capabilities.ts"
     },
     "./server/clientPolicy": {
       "types": "./src/server/clientPolicy.ts",
@@ -31,6 +35,10 @@
       "types": "./src/server/nativeLogging.ts",
       "import": "./src/server/nativeLogging.ts"
     },
+    "./server/posixProcessTree": {
+      "types": "./src/server/posixProcessTree.ts",
+      "import": "./src/server/posixProcessTree.ts"
+    },
     "./server/runtimeModel": {
       "types": "./src/server/runtimeModel.ts",
       "import": "./src/server/runtimeModel.ts"
@@ -42,16 +50,19 @@
     "./server/stderr": {
       "types": "./src/server/stderr.ts",
       "import": "./src/server/stderr.ts"
+    },
+    "./testing": {
+      "types": "./src/testing.ts",
+      "import": "./src/testing.ts"
     }
   },
   "scripts": {
-    "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@orbicient/contracts": "workspace:*",
-    "@orbicient/provider-core": "workspace:*",
-    "@orbicient/shared": "workspace:*",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/provider-core": "workspace:*",
+    "@t3tools/shared": "workspace:*",
     "diff": "8.0.3",
     "effect": "catalog:"
   },

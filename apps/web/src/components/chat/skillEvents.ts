@@ -1,6 +1,6 @@
-import type { ThreadStructure } from "@orbicient/client-runtime/state/shell";
-import type { OrchestrationV2Run, ServerProviderSkill } from "@orbicient/contracts";
-import { claudeSkillInvocation, collectToolFilePaths } from "@orbicient/shared/toolActivity";
+import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
+import type { OrchestrationV2Run, ServerProviderSkill } from "@t3tools/contracts";
+import { claudeSkillInvocation, collectToolFilePaths } from "@t3tools/shared/toolActivity";
 
 import { mentionedSkills } from "./skillLibrary";
 

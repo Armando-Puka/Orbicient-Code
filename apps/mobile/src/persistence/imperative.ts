@@ -29,6 +29,11 @@ export const updatePreferences = (
   transform: (current: MobilePreferences.Preferences) => Partial<MobilePreferences.Preferences>,
 ) => runPreferences((store) => store.update(transform));
 
+export const loadOrCreateAgentAwarenessDeviceId = () =>
+  runStorage((storage) => storage.loadOrCreateAgentAwarenessDeviceId);
+export const loadAgentAwarenessDeviceId = () =>
+  runStorage((storage) => storage.loadAgentAwarenessDeviceId);
+
 export const loadRecentThreadShortcuts = () =>
   runStorage((storage) => storage.loadRecentThreadShortcuts);
 export const saveRecentThreadShortcuts = (

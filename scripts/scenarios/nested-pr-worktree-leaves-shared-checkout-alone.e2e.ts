@@ -1,15 +1,15 @@
-import { writeFakeCli } from "@orbicient/provider-testing/fakeCli";
+import { writeFakeCli } from "@t3tools/provider-testing/fakeCli";
 import { expect } from "e2e";
 
-import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { T3_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { makeState, runPromise, test, WEB } from "./orbicient.ts";
+import { makeState, runPromise, test, WEB } from "./t3.ts";
 
 test(
   "Worktree checkout from a nested project leaves the shared checkout alone",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("monorepo", {
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("monorepo", {
       "package/README.md": "The package is a project inside the monorepo.\n",
       "package/t3.json": JSON.stringify({ defaultThreadEnvMode: "local" }),
     });
@@ -54,7 +54,7 @@ test(
       target_branch: "main",
     };
     writeFakeCli({
-      directory: `${ORBICIENT_HOME}/bin`,
+      directory: `${T3_HOME}/bin`,
       name: "glab",
       source: `
         const [command, subcommand] = process.argv.slice(2);
@@ -63,20 +63,20 @@ test(
       `,
     });
     const added = await runPromise(
-      makeState(ORBICIENT_HOME).cli(["project", "add", nested, "--title", "Nested package"]),
+      makeState(T3_HOME).cli(["project", "add", nested, "--title", "Nested package"]),
     );
     const nestedProjectId = /Added project (\S+) /.exec(added.stdout)?.[1];
     if (!nestedProjectId) throw new Error("The nested project was not added.");
-    orbicient.trackProject(nestedProjectId);
+    t3.trackProject(nestedProjectId);
 
     // Repository grouping folds the nested project into the monorepo's picker row.
     await browser.addInitScript(() => {
       localStorage.setItem(
-        "orbicient:client-settings:v1",
+        "t3code:client-settings:v1",
         JSON.stringify({ sidebarProjectGroupingMode: "separate" }),
       );
     });
-    await orbicient.open("/");
+    await t3.open("/");
     const projectPicker = browser.locator("[data-draft-project-trigger]");
     await projectPicker.tap();
     await screen.getByRole("option", "Nested package", { exact: true }).tap();

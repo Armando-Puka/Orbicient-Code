@@ -1,29 +1,30 @@
 import {
   pullRequestLinkProject,
   resolveLinkPullRequestInput,
-} from "@orbicient/client-runtime/pull-request-link-input";
-import { errorDisplayMessage } from "@orbicient/client-runtime/errors";
+} from "@t3tools/client-runtime/pull-request-link-input";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
-} from "@orbicient/client-runtime/state/shell";
+} from "@t3tools/client-runtime/state/shell";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@orbicient/client-runtime/state/runtime";
+} from "@t3tools/client-runtime/state/runtime";
 import {
   canStartThreadPullRequestWatch,
   planThreadPullRequestMutation,
-} from "@orbicient/client-runtime/thread-pull-request-compatibility";
-import { sourceControlClients } from "@orbicient/client-runtime/source-control-clients";
+} from "@t3tools/client-runtime/thread-pull-request-compatibility";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
-import { AuthOrchestrationOperateScope, type ThreadPullRequestLink } from "@orbicient/contracts";
+import { AuthOrchestrationOperateScope, type ThreadPullRequestLink } from "@t3tools/contracts";
 import * as Clipboard from "expo-clipboard";
-import { useGT, select } from "gt-react-native";
+import { useMessages, useGT, select } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
-import { m } from "../../i18n/messages";
+
+import { notifyClipboardWriteStart } from "../../lib/clipboardWriteObserver";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import type { MenuProps } from "../../components/ui/Menu.types";
 import type { EnvironmentRuntimeState } from "../../state/remote-runtime-types";
@@ -38,6 +39,7 @@ export function useLinkedPullRequestActions(input: {
   readonly project: EnvironmentProject | null;
   readonly runtime: EnvironmentRuntimeState | null;
 }) {
+  const m = useMessages();
   const gt = useGT();
   const { thread, project, runtime } = input;
   const terminology = sourceControlClients.get(project?.repositoryIdentity?.provider).changeRequest;
@@ -207,8 +209,10 @@ export function useLinkedPullRequestActions(input: {
   };
 
   const onMenuAction = (link: ThreadPullRequestLink, action: string) => {
-    if (action === "copy") void Clipboard.setStringAsync(link.url);
-    else if (action === "browser")
+    if (action === "copy") {
+      notifyClipboardWriteStart();
+      void Clipboard.setStringAsync(link.url);
+    } else if (action === "browser")
       void tryOpenExternalUrl(link.url, "pull-request").then((opened) => {
         if (!opened) {
           const term = changeRequestTermKind(

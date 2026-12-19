@@ -1,35 +1,35 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the Windows cleanup child must outlive this process, and scoped ChildProcess kills children on exit
 // Windows cleanup must outlive this executable to delete its directory; scoped ChildProcess kills children on exit.
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
 
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import { Command, Flag, GlobalFlag, Prompt } from "effect/cli";
 
-import * as BootService from "../service/bootService.ts";
+import * as BootService from "../cloud/bootService.ts";
 import {
   findPosixLauncher,
   generatedWindowsShimTarget,
   isVersionExecutable,
+  launcherOwnsVersionsDir,
   pinnedRuntimeVersionsDir,
   readPosixLauncherTarget,
   resolveLauncherPath,
-} from "../service/pinnedRuntime.ts";
+} from "../cloud/pinnedRuntime.ts";
 import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
 import * as CliService from "./service.ts";
 import { awaitDetachedSpawn } from "../process/windowsVerbatimSpawn.ts";
-import { windowsSystem32Path } from "@orbicient/shared/windowsSystem";
+import { windowsSystem32Path } from "@t3tools/shared/windowsSystem";
 import { findWindowsShim } from "./update.ts";
 
 export class CliUninstallError extends Schema.TaggedError<CliUninstallError>()(
   "CliUninstallError",
-  { reason: Schema.String },
+  { reason: Schema.String, cause: Schema.optional(Schema.Defect()) },
 ) {
   override get message(): string {
     return this.reason;
@@ -52,23 +52,17 @@ export const findOwnedLauncher = Effect.fn("cli.uninstall.find_launcher")(functi
   readonly launchedAs: string | undefined;
   readonly versionsDir: string;
 }) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const platform = yield* HostProcess.Platform;
   if (input.launchedAs === undefined) return undefined;
   if (platform === "win32") {
     const shimPath = yield* findWindowsShim(input.launchedAs);
     if (shimPath === undefined) return undefined;
-    const contents = yield* fs.readFileString(shimPath).pipe(Effect.option);
-    const target = Option.isSome(contents) ? generatedWindowsShimTarget(contents.value) : undefined;
-    return target !== undefined && isVersionExecutable(path, input.versionsDir, target)
-      ? shimPath
-      : undefined;
+    return (yield* ownsLauncher(shimPath, input.versionsDir)) ? shimPath : undefined;
   }
   return yield* findPosixLauncher({ launchedAs: input.launchedAs, versionsDir: input.versionsDir });
 });
 
-/** Whether `launcher` is a link, unedited `orbicient` script, or unedited `orbicient.cmd` into this home's runtime/versions. */
+/** Whether `launcher` is a link, unedited `orbicient` script, or unedited `t3.cmd` into this home's runtime/versions. */
 const ownsLauncher = Effect.fn("cli.uninstall.owns_launcher")(function* (
   launcher: string,
   versionsDir: string,
@@ -79,28 +73,30 @@ const ownsLauncher = Effect.fn("cli.uninstall.owns_launcher")(function* (
   const realVersionsDir = yield* fs
     .realPath(versionsDir)
     .pipe(Effect.orElseSucceed(() => versionsDir));
-  const scriptTarget = platform === "win32" ? undefined : yield* readPosixLauncherTarget(launcher);
-  // The link or script text keeps a pruned (dangling) target; the real path sees through a
-  // symlinked Orbicient home.
-  const targets =
+  const scriptTarget =
     platform === "win32"
-      ? [
-          yield* fs.readFileString(launcher).pipe(
-            Effect.map(generatedWindowsShimTarget),
-            Effect.orElseSucceed(() => undefined),
-          ),
-        ]
+      ? yield* fs.readFileString(launcher).pipe(
+          Effect.map(generatedWindowsShimTarget),
+          Effect.orElseSucceed(() => undefined),
+        )
+      : yield* readPosixLauncherTarget(launcher);
+  // The link or script text keeps a pruned (dangling) target; the real path sees through a
+  // symlinked or junctioned Orbicient home.
+  const targets = [
+    ...(platform === "win32"
+      ? []
       : [
           yield* fs.readLink(launcher).pipe(
             Effect.map((link) => path.resolve(path.dirname(launcher), link)),
             Effect.orElseSucceed(() => undefined),
           ),
           yield* fs.realPath(launcher).pipe(Effect.orElseSucceed(() => undefined)),
-          scriptTarget,
-          scriptTarget !== undefined
-            ? yield* fs.realPath(scriptTarget).pipe(Effect.orElseSucceed(() => undefined))
-            : undefined,
-        ];
+        ]),
+    scriptTarget,
+    scriptTarget !== undefined
+      ? yield* fs.realPath(scriptTarget).pipe(Effect.orElseSucceed(() => undefined))
+      : undefined,
+  ];
   return targets.some(
     (target) =>
       target !== undefined &&
@@ -129,6 +125,35 @@ export const findRecordedLaunchers = Effect.fn("cli.uninstall.find_recorded_laun
   return owned;
 });
 
+/**
+ * The `orbicient` launchers in the install bin dir and on PATH that point into this home's
+ * runtime/versions. Installs from before launchers were recorded left them unrecorded.
+ */
+const findUnrecordedLaunchers = Effect.fn("cli.uninstall.find_unrecorded_launchers")(function* (
+  versionsDir: string,
+) {
+  const path = yield* Path.Path;
+  const platform = yield* HostProcess.Platform;
+  const environment = yield* HostProcess.Environment;
+  const home = yield* HostProcess.HomeDirectory;
+  const candidates = [
+    // Resolved as `orbicient install` resolves it.
+    path.resolve(environment["ORBICIENT_INSTALL_BIN_DIR"]?.trim() || path.join(home, ".local", "bin")),
+    // A relative PATH entry names a different folder in every working directory.
+    ...(environment["PATH"] ?? environment["Path"] ?? "")
+      .split(platform === "win32" ? ";" : ":")
+      .filter((directory) => path.isAbsolute(directory)),
+  ]
+    .map((directory) => path.join(directory, platform === "win32" ? "t3.cmd" : "t3"))
+    // A version's own entry on PATH goes with the runtime directory.
+    .filter((candidate) => !launcherOwnsVersionsDir(path, versionsDir, candidate));
+  const owned: Array<string> = [];
+  for (const launcher of new Set(candidates)) {
+    if (yield* ownsLauncher(launcher, versionsDir)) owned.push(launcher);
+  }
+  return owned;
+});
+
 // cmd.exe needs verbatim quoting and literal paths, with delayed expansion disabled. The shell
 // starts in System32 and runs ping from there, whatever directory `orbicient uninstall` was run in.
 // Detached, it has no console, so ping would open a window of its own without headless conhost.
@@ -142,15 +167,15 @@ export function spawnWindowsRemoval(environment: NodeJS.ProcessEnv, dir: string)
       "/v:off",
       "/s",
       "/c",
-      '"start "" /wait "%ORBICIENT_UNINSTALL_CONHOST%" --headless "%ORBICIENT_UNINSTALL_PING%" -n 3 127.0.0.1 >nul & rmdir /s /q "%ORBICIENT_UNINSTALL_RUNTIME%""',
+      '"start "" /wait "%T3_UNINSTALL_CONHOST%" --headless "%T3_UNINSTALL_PING%" -n 3 127.0.0.1 >nul & rmdir /s /q "%T3_UNINSTALL_RUNTIME%""',
     ],
     {
       cwd: NodePath.win32.dirname(ping),
       env: {
         ...process.env,
-        ORBICIENT_UNINSTALL_CONHOST: conhost,
-        ORBICIENT_UNINSTALL_PING: ping,
-        ORBICIENT_UNINSTALL_RUNTIME: dir,
+        T3_UNINSTALL_CONHOST: conhost,
+        T3_UNINSTALL_PING: ping,
+        T3_UNINSTALL_RUNTIME: dir,
       },
       windowsVerbatimArguments: true,
       detached: true,
@@ -186,6 +211,7 @@ const planUninstall = Effect.fn("cli.uninstall.plan")(function* (input: {
       ...new Set([
         ...(launchedFrom === undefined ? [] : [launchedFrom]),
         ...(yield* findRecordedLaunchers(versionsDir)),
+        ...(yield* findUnrecordedLaunchers(versionsDir)),
       ]),
     ],
     runtimeDir: (yield* fs.exists(runtimeDir).pipe(Effect.orElseSucceed(() => false)))
@@ -207,12 +233,12 @@ export const uninstallCommand = Command.make("uninstall", {
   ),
 }).pipe(
   Command.withDescription(
-    "Remove orbicient from this machine: the background service, the launcher, and every downloaded version. Your projects and threads are kept.",
+    "Remove t3 from this machine: the background service, the launcher, and every downloaded version. Your projects and threads are kept.",
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
       const logLevel = yield* GlobalFlag.LogLevel;
-      const config = yield* resolveCliAuthConfig(flags, logLevel);
+      const config = yield* resolveCliAuthConfig(flags, logLevel, { prepareDirectories: false });
       return yield* runUninstall({ baseDir: config.baseDir, assumeYes: flags.yes }).pipe(
         Effect.provide(CliService.layer(config)),
       );
@@ -242,10 +268,10 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
   const plan = yield* planUninstall({ baseDir: input.baseDir });
 
   if (!plan.service && plan.launchers.length === 0 && plan.runtimeDir === undefined) {
-    yield* Console.log(`Nothing to remove: orbicient is not installed for ${input.baseDir}.`);
+    yield* Console.log(`Nothing to remove: t3 is not installed for ${input.baseDir}.`);
     if (!(yield* HostProcess.IsExecutable)) {
       yield* Console.log(
-        "  This orbicient runs from a Node script, so it was installed by npm or built from source. Remove it the same way you installed it, or delete the checkout.",
+        "  This t3 runs from a Node script, so it was installed by npm or built from source. Remove it the same way (`npm uninstall -g t3`, or delete the checkout).",
       );
     }
     yield* logLeftService(plan);
@@ -270,7 +296,7 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
       });
     }
     const confirmed = yield* Prompt.run(
-      Prompt.Confirm({ message: "Remove orbicient from this machine?", initial: false }),
+      Prompt.Confirm({ message: "Remove t3 from this machine?", initial: false }),
     ).pipe(Effect.catchTags({ QuitError: () => Effect.succeed(false) }));
     if (!confirmed) {
       yield* Console.log("Left as is.");
@@ -287,16 +313,18 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
   }
   for (const launcher of plan.launchers) {
     if (!(yield* ownsLauncher(launcher, plan.versionsDir))) {
-      yield* Console.log(`Left ${launcher}: it no longer runs this orbicient.`);
+      yield* Console.log(`Left ${launcher}: it no longer runs this t3.`);
       continue;
     }
-    yield* fs
-      .remove(launcher, { force: true })
-      .pipe(
-        Effect.mapError(
-          () => new CliUninstallError({ reason: `Could not remove the launcher at ${launcher}.` }),
-        ),
-      );
+    yield* fs.remove(launcher, { force: true }).pipe(
+      Effect.mapError(
+        (cause) =>
+          new CliUninstallError({
+            reason: `Could not remove the launcher at ${launcher}.`,
+            cause,
+          }),
+      ),
+    );
     yield* Console.log(`Removed ${launcher}.`);
   }
   if (plan.runtimeDir !== undefined) {
@@ -310,19 +338,20 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
       yield* awaitDetachedSpawn(() => spawnWindowsRemoval(environment, runtimeDir)).pipe(
         Effect.mapError(notScheduled),
       );
-      yield* Console.log(`${runtimeDir} will be removed once orbicient exits.`);
+      yield* Console.log(`${runtimeDir} will be removed once t3 exits.`);
     } else {
       yield* fs
         .remove(plan.runtimeDir, { recursive: true, force: true })
         .pipe(
           Effect.mapError(
-            () => new CliUninstallError({ reason: `Could not remove ${plan.runtimeDir}.` }),
+            (cause) =>
+              new CliUninstallError({ reason: `Could not remove ${plan.runtimeDir}.`, cause }),
           ),
         );
       yield* Console.log(`Removed ${plan.runtimeDir}.`);
     }
   }
   yield* Console.log("");
-  yield* Console.log("orbicient is uninstalled. Thanks for trying Orbicient Code.");
+  yield* Console.log("t3 is uninstalled. Thanks for trying Orbicient Code.");
   yield* logLeftService(plan);
 });

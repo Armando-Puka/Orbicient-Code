@@ -5,9 +5,8 @@ import {
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
-  RunId,
   ThreadId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -16,13 +15,12 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
-import { userFacingDispatchErrorMessage } from "./UserFacingErrors.ts";
-import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
-import type * as ProviderAdapter from "@orbicient/provider-core/server/ProviderAdapter";
+import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
+import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 
 const instanceId = ProviderInstanceId.make("codex");
 const modelSelection = { instanceId, model: "gpt-5.1-codex" };
@@ -31,11 +29,10 @@ let capabilityGate: Effect.Effect<void> | undefined;
 const adapter = {
   instanceId,
   driver: ProviderDriverKind.make("codex"),
-  getCapabilities: () =>
-    (capabilityGate ?? Effect.void).pipe(Effect.as(CodexProviderCapabilitiesV2)),
+  getCapabilities: () => (capabilityGate ?? Effect.void).pipe(Effect.as(CodexProviderCapabilities)),
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
   openSession: () => Effect.die("No provider process needed for metadata controls"),
-} as ProviderAdapter.ProviderAdapterV2["Service"];
+} as ProviderAdapter.ProviderAdapter["Service"];
 const layerDatabase = SqlitePersistence.layerMemory;
 const layerTest = Layer.mergeAll(
   layerDatabase,
@@ -125,15 +122,15 @@ it.effect("a command id reused concurrently for two threads succeeds for only on
         return yield* getThreadRecords(...args);
       }),
     );
-    const stopIdle = (threadId: ThreadId) =>
+    const closeShare = (threadId: ThreadId) =>
       orchestrator.dispatch({
-        type: "thread.stop",
+        type: "thread.guest-share.close",
         commandId: CommandId.make("command:shared-noop"),
         threadId,
       });
     const noOpExits = yield* Effect.forEach(
       threadIds,
-      (threadId) => Effect.exit(stopIdle(threadId)),
+      (threadId) => Effect.exit(closeShare(threadId)),
       {
         concurrency: "unbounded",
       },
@@ -150,7 +147,7 @@ it.effect("a command id reused concurrently for two threads succeeds for only on
         assert.equal(error.value._tag, "OrchestratorCommandIdConflictError");
       }
     }
-    const noOpReplay = yield* stopIdle(threadIds[noOpWinner]!);
+    const noOpReplay = yield* closeShare(threadIds[noOpWinner]!);
     const noOpSuccess = noOpExits[noOpWinner]!;
     if (Exit.isSuccess(noOpSuccess)) {
       assert.equal(noOpReplay.sequence, noOpSuccess.value.sequence);
@@ -166,44 +163,6 @@ it.effect("a command id reused concurrently for two threads succeeds for only on
         replay.storedEvents.map((stored) => stored.sequence),
         winnerExit.value.storedEvents.map((stored) => stored.sequence),
       );
-    }
-  }).pipe(Effect.provide(layerTest)),
-);
-
-it.effect("preserves actionable error details when replaying a rejected command", () =>
-  Effect.gen(function* () {
-    const orchestrator = yield* Orchestrator.OrchestratorV2;
-    const threadId = ThreadId.make("thread:rejected-replay");
-    yield* orchestrator.dispatch({
-      type: "thread.create",
-      commandId: CommandId.make("create-rejected-replay"),
-      threadId,
-      projectId: ProjectId.make("project:rejected-replay"),
-      title: "Rejected replay",
-      modelSelection,
-      runtimeMode: "full-access",
-      interactionMode: "default",
-      branch: null,
-      worktreePath: null,
-      createdBy: "user",
-      creationSource: "web",
-    });
-
-    const editCommand = {
-      type: "queued-run.edit" as const,
-      commandId: CommandId.make("rejected-replay-edit"),
-      threadId,
-      runId: RunId.make("missing-run"),
-      text: "Valid message",
-    };
-
-    const first = yield* orchestrator.dispatch(editCommand).pipe(Effect.flip);
-    assert.equal(userFacingDispatchErrorMessage(first), "Run missing-run is not queued.");
-
-    const replay = yield* orchestrator.dispatch(editCommand).pipe(Effect.flip);
-    assert.equal(replay._tag, "OrchestratorCommandPreviouslyRejectedError");
-    if (replay._tag === "OrchestratorCommandPreviouslyRejectedError") {
-      assert.equal(replay.detail, "Run missing-run is not queued.");
     }
   }).pipe(Effect.provide(layerTest)),
 );

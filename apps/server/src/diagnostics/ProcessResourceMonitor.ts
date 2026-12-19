@@ -2,7 +2,7 @@ import type {
   ResourceTelemetryProcessCategory,
   ServerProcessResourceHistoryInput,
   ServerProcessResourceHistoryResult,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -17,7 +17,7 @@ export class ProcessResourceMonitor extends Context.Service<
       input: ServerProcessResourceHistoryInput,
     ) => Effect.Effect<ServerProcessResourceHistoryResult>;
   }
->()("orbicient/diagnostics/ProcessResourceMonitor") {}
+>()("t3/diagnostics/ProcessResourceMonitor") {}
 
 function isLegacyBackendCategory(category: ResourceTelemetryProcessCategory): boolean {
   return (
@@ -41,6 +41,7 @@ export const make = Effect.fn("makeProcessResourceMonitor")(function* () {
             pid: entry.identity.pid,
             ppid: entry.ppid,
             command: entry.command || entry.name || "unknown",
+            name: entry.command || entry.name || "unknown",
             depth: entry.depth,
             isServerRoot: entry.category === "server",
             firstSeenAt: entry.firstSeenAt,
@@ -78,6 +79,7 @@ export const make = Effect.fn("makeProcessResourceMonitor")(function* () {
               message,
             })),
           ),
+          ...(history.incremental === true ? { incremental: true } : {}),
         };
       }),
     );

@@ -110,7 +110,7 @@ export function PullRequestDetailTabBar<Tab extends string>({
   const gt = useGT();
   // A pointer passing over a tab is not intent; it must rest like a list row does.
   const pointerIntent = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- A rest timer still pending when the bar unmounts must not read for a closed panel.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A rest timer still pending when the bar unmounts must not read for a closed panel.
   useEffect(() => () => clearTimeout(pointerIntent.current), []);
   return (
     <nav
@@ -119,7 +119,7 @@ export function PullRequestDetailTabBar<Tab extends string>({
       inert={inert}
     >
       <ToggleGroup
-        className="shrink-0"
+        className="max-w-full shrink-0 flex-wrap"
         size="segmented"
         variant="segmented"
         value={[value]}
@@ -161,7 +161,7 @@ export function PullRequestChecksStatusLine({
   return (
     <span
       className={cn(
-        "ml-auto flex h-4 min-w-0 flex-1 flex-wrap content-start items-center justify-end gap-x-1.5 overflow-hidden text-xs",
+        "ml-auto flex h-4 min-w-4 flex-1 flex-wrap content-start items-center justify-end gap-x-1.5 overflow-hidden text-xs",
         className,
       )}
       {...props}

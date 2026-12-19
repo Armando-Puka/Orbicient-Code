@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@orbicient/contracts";
+import { SourceControlProviderKind } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -6,24 +6,25 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
-import { SourceControlProviderError } from "@orbicient/contracts";
-import * as SourceControlHost from "@orbicient/source-control-core/server/SourceControlHost";
+import { SourceControlProviderError } from "@t3tools/contracts";
+import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
 import * as ForgejoCli from "./ForgejoCli.ts";
-import * as SourceControlProvider from "@orbicient/source-control-core/server/SourceControlProvider";
+import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
 import {
   combinedAuthOutput,
   firstSafeAuthLine,
+  isExecutableOnPath,
   isMissingExecutable,
   providerAuth,
   probeSourceControlProvider,
   type SourceControlAuthProbeInput,
   type SourceControlCliDiscoverySpec,
   type SourceControlManagedCliDiscoverySpec,
-} from "@orbicient/source-control-core/server/discovery";
+} from "@t3tools/source-control-core/server/discovery";
 import {
   parseGitRemoteHost,
   unknownRemoteProvider,
-} from "@orbicient/source-control-core/shared/definition";
+} from "@t3tools/source-control-core/shared/definition";
 import { ForgejoPullRequestSchema, toForgejoChangeRequest } from "./forgejoPullRequests.ts";
 import * as ForgejoChangeRequestTemplate from "./forgejoChangeRequestTemplate.ts";
 
@@ -160,6 +161,7 @@ export const makeDiscovery = Effect.gen(function* () {
       }) {
         const remote = ForgejoCli.parseForgejoRemote(input.context.remoteUrl);
         if (!remote) return null;
+        if (!(yield* isExecutableOnPath("gt"))) return null;
         const logins = yield* listLogins({
           cwd: input.cwd,
           remoteUrl: input.context.remoteUrl,
@@ -385,14 +387,17 @@ export const make = Effect.gen(function* () {
         const source = SourceControlProvider.sourceControlRefFromInput(input);
         const branch = SourceControlProvider.sourceBranch(input);
         const limit = input.limit ?? 20;
+        const expectedRepository = source?.repository?.toLowerCase();
+        const expectedOwner = source?.owner?.toLowerCase();
         const matching = (items: Iterable<ForgejoPull>) => {
           const results: ReturnType<typeof toForgejoChangeRequest>[] = [];
           for (const item of items) {
             const normalized = toForgejoChangeRequest(item);
             if (
               normalized.headRefName !== branch ||
-              (source?.repository && item.head.repo?.full_name !== source.repository) ||
-              (source?.owner && item.head.repo?.owner.login !== source.owner)
+              (expectedRepository &&
+                item.head.repo?.full_name.toLowerCase() !== expectedRepository) ||
+              (expectedOwner && item.head.repo?.owner.login.toLowerCase() !== expectedOwner)
             )
               continue;
             if (input.state === "all" || normalized.state === input.state) results.push(normalized);

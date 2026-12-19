@@ -1,7 +1,7 @@
 import type {
   DesktopPreviewAnnotationTheme,
   DesktopPreviewRecordingInput,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 
 import {
   DEFAULT_RECORDING_INPUT_OPTIONS,
@@ -26,10 +26,10 @@ export function installRecordingCursor(
 ) {
   const style = document.createElement("style");
   style.textContent =
-    "html, html * { cursor: none !important; } [data-orbicient-recording-cursor]::backdrop, [data-orbicient-recording-agent-cursor]::backdrop { display: none !important; } @media (prefers-reduced-motion: reduce) { [data-orbicient-recording-agent-cursor] { transition: none !important; } }";
+    "html, html * { cursor: none !important; } [data-t3code-recording-cursor]::backdrop, [data-t3code-recording-agent-cursor]::backdrop { display: none !important; } @media (prefers-reduced-motion: reduce) { [data-t3code-recording-agent-cursor] { transition: none !important; } }";
   const cursor = document.createElement("div");
   cursor.setAttribute("aria-hidden", "true");
-  cursor.setAttribute("data-orbicient-recording-cursor", "");
+  cursor.setAttribute("data-t3code-recording-cursor", "");
   cursor.popover = "manual";
   cursor.style.cssText =
     POPOVER_RESET +
@@ -54,7 +54,7 @@ export function installRecordingCursor(
   );
   const agentCursor = document.createElement("div");
   agentCursor.setAttribute("aria-hidden", "true");
-  agentCursor.setAttribute("data-orbicient-recording-agent-cursor", "");
+  agentCursor.setAttribute("data-t3code-recording-agent-cursor", "");
   agentCursor.popover = "manual";
   agentCursor.style.cssText =
     POPOVER_RESET +
@@ -126,6 +126,7 @@ export function installRecordingCursor(
     agentCursor.style.setProperty("--recording-cursor-background", theme?.background ?? "white");
   };
   let lastKeyLabel: string | null = null;
+  let heldKey: { readonly code: string; readonly withCommand: boolean } | null = null;
   let pointerHeld = false;
   let pointerFrame: number | undefined;
   let pendingPointer: DesktopPreviewRecordingInput | undefined;
@@ -140,6 +141,7 @@ export function installRecordingCursor(
       ? null
       : recordingKeyLabel(input, /Mac/.test(window.navigator.platform));
     lastKeyLabel = label;
+    heldKey = null;
     emit({ type: "key", label, held, width: window.innerWidth });
   };
   const pointer = (
@@ -207,9 +209,14 @@ export function installRecordingCursor(
   const keyDown = (event: KeyboardEvent) => {
     if (event.isComposing || event.repeat) return;
     keyPress(event, true);
+    heldKey = { code: event.code || event.key, withCommand: event.metaKey && event.key !== "Meta" };
   };
-  const keyUp = () => {
-    if (!options.showKeyPresses) return;
+  const keyUp = (event: KeyboardEvent) => {
+    if (!options.showKeyPresses || heldKey === null) return;
+    // macOS never sends keyup for a key pressed with Command, so releasing Command ends it too.
+    const commandReleased = heldKey.withCommand && event.key === "Meta";
+    if (heldKey.code !== (event.code || event.key) && !commandReleased) return;
+    heldKey = null;
     emit({
       type: "key",
       label: recordingKeysAreSensitive(document) ? null : lastKeyLabel,
@@ -218,6 +225,7 @@ export function installRecordingCursor(
     });
   };
   const hide = () => {
+    heldKey = null;
     cursor.style.display = "none";
     pointerHeld = false;
     cancelPendingPointer();

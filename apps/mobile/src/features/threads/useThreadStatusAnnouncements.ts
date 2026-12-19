@@ -2,11 +2,12 @@ import { useIsFocused } from "@react-navigation/native";
 import {
   nextThreadAnnouncement,
   type ThreadAnnouncementMemory,
-} from "@orbicient/client-runtime/state/thread-activity-announcement";
+} from "@t3tools/client-runtime/state/thread-activity-announcement";
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo } from "react-native";
 
-import { m } from "../../i18n/messages";
+import { useMessages } from "gt-react-native";
+
 import { useAppActive } from "../../lib/appState";
 import {
   nextThreadActivitySnapshot,
@@ -33,6 +34,7 @@ export function useThreadStatusAnnouncements({
   /** See isDetailBehindShell. */
   readonly detailBehind: boolean;
 }) {
+  const m = useMessages();
   // A retained route stays mounted under the screen above it; it speaks only while shown,
   // and starts from a silent baseline when it is shown again.
   const focused = useIsFocused();
@@ -46,7 +48,7 @@ export function useThreadStatusAnnouncements({
   const runId = run?.runId ?? null;
   const runStatus = run?.status ?? null;
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- speaks committed status changes through the platform screen reader
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- speaks committed status changes through the platform screen reader
   useEffect(() => {
     if (activeKey === null) {
       memoryRef.current = null;
@@ -72,6 +74,7 @@ export function useThreadStatusAnnouncements({
       );
     }
   }, [
+    m,
     activeKey,
     subject,
     detailBehind,

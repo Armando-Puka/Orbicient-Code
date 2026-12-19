@@ -1,4 +1,4 @@
-import { presentThreadShell } from "@orbicient/client-runtime/state/shell";
+import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type {
   EnvironmentId,
   ThreadId,
@@ -6,11 +6,11 @@ import type {
   ModelSelection,
   RuntimeMode,
   ProviderInteractionMode,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
-import { msg } from "gt-react-native";
+import { mSource, msg } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 
 export function draftThreadShell(
   input: {
@@ -24,7 +24,7 @@ export function draftThreadShell(
     readonly worktreePath: string | null;
     readonly createdAt: string;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ) {
   const timestamp = DateTime.makeUnsafe(input.createdAt);
   return presentThreadShell(input.environmentId, {

@@ -1,20 +1,20 @@
 import { useAtomValue } from "@effect/atom-react";
-import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
-import { scopeThreadRef } from "@orbicient/client-runtime/environment";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   AuthPreviewOperateScope,
   AuthTerminalOperateScope,
   type DiscoveredLocalServer,
   type EnvironmentId,
   type ThreadId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@orbicient/client-runtime/state/runtime";
-import { isLoopbackHost } from "@orbicient/shared/preview";
-import { T, useGT, Var } from "gt-react";
-import { m } from "~/i18n/messages";
+} from "@t3tools/client-runtime/state/runtime";
+import { isLoopbackHost } from "@t3tools/shared/preview";
+import { useMessages, T, useGT, Var } from "gt-react";
+
 import { CableIcon, GlobeIcon, SquareIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { type MouseEvent, useState } from "react";
 
@@ -67,6 +67,7 @@ export function ThreadServersPanel(props: ThreadServersPanelProps) {
 }
 
 function ThreadServersList(props: ThreadServersPanelProps) {
+  const m = useMessages();
   const gt = useGT();
   const servers = useThreadDiscoveredPorts(props);
   const canOpen = useEnvironmentScope(props.environmentId, AuthPreviewOperateScope);
@@ -114,7 +115,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
       // Starting a forward runs the probe; only a confirmed local environment opens directly.
       const forwarding = forwardable && locality !== "local";
       const url = forwarding
-        ? await forwardPort(props.environmentId, server.port).then(
+        ? await forwardPort(props.environmentId, server.port, m).then(
             (forward) => forwardedUrl(forward, server.url),
             (error: unknown) => {
               reportFailure(gt`Could not forward port ${{ port: server.port }}`, error);
@@ -168,7 +169,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
     await (
       forwarded
         ? stopPortForward(props.environmentId, server.port)
-        : forwardPort(props.environmentId, server.port)
+        : forwardPort(props.environmentId, server.port, m)
     ).catch((error: unknown) =>
       reportFailure(gt`Could not forward port ${{ port: server.port }}`, error),
     );

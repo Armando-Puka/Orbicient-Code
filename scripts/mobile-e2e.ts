@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off - Host-side device automation uses Node subprocess and filesystem APIs directly.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Host-side device automation uses Node subprocess and filesystem APIs directly.
 
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
@@ -181,7 +181,7 @@ async function main() {
   const runId = new Date().toISOString().replaceAll(/[:.]/g, "-");
   const outputDirectory = NodePath.join(REPO_ROOT, "artifacts/mobile-e2e", runId);
   await NodeFSP.mkdir(outputDirectory, { recursive: true });
-  const rootDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "orbicient-mobile-e2e-"));
+  const rootDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-mobile-e2e-"));
   const workspace = await NodeFSP.realpath(outputDirectory);
   const config = NodePath.join(rootDir, "agent-device.json");
   await NodeFSP.writeFile(
@@ -220,7 +220,7 @@ async function main() {
         "start",
         "--dev-client",
         "--scheme",
-        "orbicient-dev",
+        "t3code-dev",
         "--lan",
         "--port",
         String(metroPort),

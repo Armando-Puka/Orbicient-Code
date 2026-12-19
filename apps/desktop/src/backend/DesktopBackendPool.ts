@@ -1,7 +1,8 @@
 import {
   DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
   DESKTOP_UPDATE_IN_PROGRESS_TTL_MS,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
+import * as NetService from "@t3tools/shared/Net";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -108,12 +109,13 @@ export class DesktopBackendPool extends Context.Service<
       id: BackendInstanceId,
     ) => Effect.Effect<void, DesktopBackendPoolCannotUnregisterPrimaryError>;
   }
->()("@orbicient/desktop/backend/DesktopBackendPool") {}
+>()("@t3tools/desktop/backend/DesktopBackendPool") {}
 
 export type BackendInstanceFactoryRequirements =
   | FileSystem.FileSystem
   | ChildProcessSpawner.ChildProcessSpawner
   | HttpClient.HttpClient
+  | NetService.NetService
   | DesktopObservability.DesktopBackendOutputLogFactory
   | DesktopTelemetryPublisher.DesktopTelemetryPublisher
   | DesktopBrowserHost.DesktopBrowserHost
@@ -283,15 +285,18 @@ export const layer = Layer.effect(
           Effect.andThen(desktopWindow.handleBackendNotReady),
         ),
       onPreflightFailed: handlePrimaryPreflightFailure,
-      onStateDirOwned: () =>
-        DesktopHomeOwner.readLiveHomeOwner().pipe(
-          Effect.flatMap((owner) =>
-            electronDialog.showErrorBox(
-              m(msg("This Orbicient home is unavailable")),
-              DesktopHomeOwner.homeOwnedMessage(owner),
-            ),
+      onStateDirOwned: (run) =>
+        // A WSL primary owns the distro's home, so the desktop home's owner record says nothing about it.
+        (run.runningDistro === undefined
+          ? DesktopHomeOwner.readLiveHomeOwner().pipe(
+              Effect.map((owner) => DesktopHomeOwner.homeOwnedMessage(owner, environment.baseDir)),
+              Effect.provideContext(homeOwnerContext),
+            )
+          : Effect.succeed(DesktopHomeOwner.unknownHomeOwnerMessage(run.wslT3Home ?? null))
+        ).pipe(
+          Effect.flatMap((message) =>
+            electronDialog.showErrorBox(m(msg("This Orbicient home is unavailable")), message),
           ),
-          Effect.provideContext(homeOwnerContext),
           Effect.andThen(electronApp.quit),
         ),
     });

@@ -4,9 +4,9 @@ import {
   COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS,
   type EnvironmentId,
   type ThreadId,
-} from "@orbicient/contracts";
-import { formatComposerContextReference } from "@orbicient/shared/composerContextReferences";
-import { msg, T, useGT } from "gt-react-native";
+} from "@t3tools/contracts";
+import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
+import { useMessages, msg, T, useGT } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,7 +14,7 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { Sheet } from "../../components/ui/Sheet";
 import { Button } from "../../components/ui/Button";
 import { uuidv4 } from "../../lib/uuid";
-import { m } from "../../i18n/messages";
+
 import { insertComposerDraftContext } from "../../state/use-composer-drafts";
 
 export function TerminalContextSheet(props: {
@@ -26,6 +26,7 @@ export function TerminalContextSheet(props: {
   onClose: () => void;
   onAttach: () => void;
 }) {
+  const m = useMessages();
   const insets = useSafeAreaInsets();
   const gt = useGT();
   const lines = props.text.replace(/\n+$/, "").split("\n");
@@ -39,10 +40,10 @@ export function TerminalContextSheet(props: {
       version: 1 as const,
       kind: "terminal" as const,
       contextId: ComposerContextId.make(uuidv4()),
-      // oxlint-disable-next-line orbicient/no-untranslated-copy -- context label sent to the agent with the terminal text
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- context label sent to the agent with the terminal text
       label: `${props.terminalLabel} · visible lines ${range.start + 1}–${range.end + 1}`,
       terminalId: props.terminalId,
-      // oxlint-disable-next-line orbicient/no-untranslated-copy -- context label sent to the agent with the terminal text
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- context label sent to the agent with the terminal text
       terminalLabel: `${props.terminalLabel} (visible output)`,
       lineStart: range.start + 1,
       lineEnd: range.end + 1,

@@ -1,16 +1,17 @@
 import { useGT } from "gt-react";
 import { useEffect, useRef } from "react";
-import type { PhoneViewer } from "@orbicient/client-runtime/device/phone-viewer";
+import type { PhoneViewer } from "@t3tools/client-runtime/device/phone-viewer";
 import type {
   DeviceAccessorySource,
   DeviceModelSource,
-} from "@orbicient/client-runtime/device/model";
-import type { DeviceShapeProfile } from "@orbicient/client-runtime/device/shape-profile";
-import type { createPhoneInteraction } from "@orbicient/client-runtime/device/phone-interaction";
-import type { DeviceScreenSize, DeviceStreamClient } from "@orbicient/client-runtime/device/stream";
+} from "@t3tools/client-runtime/device/model";
+import type { DeviceShapeProfile } from "@t3tools/client-runtime/device/shape-profile";
+import type { createPhoneInteraction } from "@t3tools/client-runtime/device/phone-interaction";
+import type { DeviceScreenSize, DeviceStreamClient } from "@t3tools/client-runtime/device/stream";
 import { mountDeviceViewer } from "./mountDeviceViewer";
+import { isPressMove } from "~/lib/pressPointer";
 
-const loadPhoneViewer = () => import("@orbicient/client-runtime/device/phone-viewer");
+const loadPhoneViewer = () => import("@t3tools/client-runtime/device/phone-viewer");
 
 export function DevicePhoneViewport(props: {
   readonly profile: DeviceShapeProfile;
@@ -28,6 +29,7 @@ export function DevicePhoneViewport(props: {
   const gt = useGT();
   const viewerRef = useRef<PhoneViewer | null>(null);
   const interactionRef = useRef<ReturnType<typeof createPhoneInteraction> | null>(null);
+  const pressRef = useRef<{ pointerId: number; pointerType: string } | null>(null);
   const screenRef = useRef(props.screen);
   const foldAngleRef = useRef(props.foldAngle);
   const profileRef = useRef(props.profile);
@@ -35,13 +37,13 @@ export function DevicePhoneViewport(props: {
   const accessoryRef = useRef(props.accessory);
   const { source, onFrameListener, client, onInputCancel, onResetReady, onUnavailable } = props;
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- pushes the fold angle into the imperative 3D phone viewer
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes the fold angle into the imperative 3D phone viewer
   useEffect(() => {
     foldAngleRef.current = props.foldAngle;
     viewerRef.current?.setFoldAngle(props.foldAngle);
   }, [props.foldAngle]);
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- pushes screen, profile, model and accessory changes into the imperative 3D phone viewer
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes screen, profile, model and accessory changes into the imperative 3D phone viewer
   useEffect(() => {
     screenRef.current = props.screen;
     profileRef.current = props.profile;
@@ -108,11 +110,16 @@ export function DevicePhoneViewport(props: {
           onPointerDown={(event) => {
             if (event.button !== 0) return;
             if (!interactionRef.current?.begin(event.pointerId, point(event), event.altKey)) return;
+            pressRef.current = { pointerId: event.pointerId, pointerType: event.pointerType };
             event.preventDefault();
             event.currentTarget.setPointerCapture(event.pointerId);
             (event.currentTarget.closest('[role="application"]') as HTMLElement | null)?.focus();
           }}
-          onPointerMove={(event) => interactionRef.current?.move(event.pointerId, point(event))}
+          onPointerMove={(event) => {
+            const press = pressRef.current;
+            if (press && isPressMove(press, event))
+              interactionRef.current?.move(press.pointerId, point(event));
+          }}
           onPointerUp={(event) => {
             interactionRef.current?.move(event.pointerId, point(event));
             interactionRef.current?.end(event.pointerId);

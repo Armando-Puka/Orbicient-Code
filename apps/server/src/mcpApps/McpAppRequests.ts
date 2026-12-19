@@ -10,9 +10,9 @@ import {
   type OrchestrationV2AppThread,
   type ThreadId,
   type TurnItemId,
-} from "@orbicient/contracts";
-import { mcpAppToolCallableByApp, type McpAppReference } from "@orbicient/shared/mcpApp";
-import { mcpAppFromToolItem } from "@orbicient/shared/toolOutput";
+} from "@t3tools/contracts";
+import { mcpAppToolCallableByApp, type McpAppReference } from "@t3tools/shared/mcpApp";
+import { mcpAppFromToolItem } from "@t3tools/shared/toolOutput";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -21,7 +21,7 @@ import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
-import type * as ProviderAdapter from "@orbicient/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderSessionManager from "../orchestration-v2/ProviderSessionManager.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as McpAppModelContext from "./McpAppModelContext.ts";
@@ -43,15 +43,15 @@ export class McpAppRequests extends Context.Service<
       input: McpAppUpdateModelContextInput,
     ) => Effect.Effect<void, McpAppRequestError>;
   }
->()("orbicient/mcpApps/McpAppRequests") {}
+>()("t3/mcpApps/McpAppRequests") {}
 
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 const utf8 = new TextEncoder();
 
-const readOnlyHint = (tool: ProviderAdapter.ProviderAdapterV2McpTool) =>
+const readOnlyHint = (tool: ProviderAdapter.ProviderAdapterMcpTool) =>
   Predicate.isObject(tool.annotations) && tool.annotations.readOnlyHint === true;
 
-const toolTitle = (tool: ProviderAdapter.ProviderAdapterV2McpTool) =>
+const toolTitle = (tool: ProviderAdapter.ProviderAdapterMcpTool) =>
   Predicate.isObject(tool.annotations) && typeof tool.annotations.title === "string"
     ? tool.annotations.title
     : undefined;
@@ -64,7 +64,7 @@ const make = Effect.gen(function* () {
 
   const fail = (threadId: ThreadId, reason: McpAppRequestError["reason"], cause?: unknown) =>
     new McpAppRequestError({ threadId, reason, ...(cause === undefined ? {} : { cause }) });
-  const adapterFailure = (threadId: ThreadId) => (cause: ProviderAdapter.ProviderAdapterV2Error) =>
+  const adapterFailure = (threadId: ThreadId) => (cause: ProviderAdapter.ProviderAdapterError) =>
     fail(
       threadId,
       cause._tag === "ProviderAdapterSessionStoppedError" ? "session-stopped" : "request-failed",
@@ -106,7 +106,7 @@ const make = Effect.gen(function* () {
         .pipe(Effect.mapError((cause) => fail(input.threadId, "request-failed", cause))),
     );
     if (runtime === undefined) return yield* fail(input.threadId, "session-stopped");
-    const mcpApps: ProviderAdapter.ProviderAdapterV2McpApps | undefined = runtime.mcpApps;
+    const mcpApps: ProviderAdapter.ProviderAdapterMcpApps | undefined = runtime.mcpApps;
     if (mcpApps === undefined) return yield* fail(input.threadId, "provider-unsupported");
     return { app, providerThread, mcpApps };
   });

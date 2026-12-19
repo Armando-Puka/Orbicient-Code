@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Effect's Node FileSystem is async, and pre-ready startup must not yield before the single-instance lock and GPU cache clearing run.
+// oxlint-disable effecttsgo/node-builtin-import -- Effect's Node FileSystem is async, and pre-ready startup must not yield before it takes the single-instance lock and registers its privileged scheme.
 import * as NodeFS from "node:fs";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -60,12 +60,6 @@ export const make = FileSystem.makeNoop({
     syncFs("writeFileString", path, () =>
       NodeFS.writeFileSync(path, data, { flag: options?.flag ?? "w" }),
     ),
-  readDirectory: (path, options) =>
-    syncFs("readDirectory", path, () =>
-      NodeFS.readdirSync(path, { recursive: options?.recursive ?? false, encoding: "utf8" }),
-    ),
-  rename: (oldPath, newPath) =>
-    syncFs("rename", oldPath, () => NodeFS.renameSync(oldPath, newPath)),
 });
 
 export const layer = Layer.succeed(FileSystem.FileSystem, make);

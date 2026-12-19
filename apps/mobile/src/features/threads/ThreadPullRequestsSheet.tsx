@@ -34,7 +34,6 @@ export function ThreadPullRequestsSheet(
     [lines],
   );
   const openPullRequest = useOpenPullRequest({
-    replace: true,
     context: selectedThread ?? undefined,
   });
   const actions = useLinkedPullRequestActions({
@@ -55,7 +54,7 @@ export function ThreadPullRequestsSheet(
 
   const content = (
     <View className="flex-1 bg-screen">
-      {/* oxlint-disable-next-line orbicient/require-registered-list-scroll -- Sheet content; sheets sit outside workspace columns and keep their own header handling. */}
+      {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- Sheet content; sheets sit outside workspace columns and keep their own header handling. */}
       <LegendList
         data={lines}
         keyExtractor={linkedPullRequestKey}

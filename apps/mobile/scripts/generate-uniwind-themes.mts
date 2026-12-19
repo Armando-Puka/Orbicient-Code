@@ -3,7 +3,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import tailwindColors from "tailwindcss/colors";
-import { BUILT_IN_THEME_IDS, type BuiltInThemeId } from "@orbicient/shared/themePalettes";
+import { BUILT_IN_THEME_IDS, type BuiltInThemeId } from "@t3tools/shared/themePalettes";
 
 import {
   getMobileThemeVariables,
@@ -81,6 +81,11 @@ const ADAPTIVE_COLORS: Readonly<Record<string, readonly [light: string, dark: st
   ],
   "--color-adaptive-emerald-600-400": [color("emerald", 600), color("emerald", 400)],
   "--color-adaptive-emerald-700-300": [color("emerald", 700), color("emerald", 300)],
+  "--color-adaptive-fuchsia-500-a50-300-a40": [
+    color("fuchsia", 500, 0.5),
+    color("fuchsia", 300, 0.4),
+  ],
+  "--color-adaptive-fuchsia-600-300": [color("fuchsia", 600), color("fuchsia", 300)],
   "--color-adaptive-indigo-500-a12-a16": [color("indigo", 500, 0.12), color("indigo", 500, 0.16)],
   "--color-adaptive-indigo-600-300": [color("indigo", 600), color("indigo", 300)],
   "--color-adaptive-indigo-700-300": [color("indigo", 700), color("indigo", 300)],
@@ -238,7 +243,7 @@ if (import.meta.main) {
       const current = NodeFS.existsSync(filename) ? NodeFS.readFileSync(filename, "utf8") : null;
       if (current !== contents) {
         console.error(
-          `${NodePath.relative(process.cwd(), filename)} is stale. Run vp run --filter @orbicient/mobile generate.`,
+          `${NodePath.relative(process.cwd(), filename)} is stale. Run vp run --filter @t3tools/mobile generate.`,
         );
         process.exitCode = 1;
       }

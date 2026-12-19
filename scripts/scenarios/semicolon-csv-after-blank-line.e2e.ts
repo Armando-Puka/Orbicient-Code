@@ -1,20 +1,16 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "Semicolon CSV after a blank line uses the first nonblank line as the header",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("demo", {
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("demo", {
       "inventory.csv": "\r\nItem;Price\r\nBolt;3\r\n",
     });
-    const thread = await orbicient.thread({
-      project,
-      title: "Check inventory",
-      messages: ["Start"],
-    });
-    await orbicient.open(thread);
+    const thread = await t3.thread({ project, title: "Check inventory", messages: ["Start"] });
+    await t3.open(thread);
     await screen.getByText("fixture turn complete", { exact: false }).waitFor();
     await browser.keyboard.press("Control+p");
     await screen.getByPlaceholder("Search files…").fill("inventory.csv");

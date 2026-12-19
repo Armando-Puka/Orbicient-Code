@@ -1,7 +1,7 @@
 import { requestUrl } from "../requestUrl.ts";
 // Loopback-only hubs expose shell execution or unauthenticated actions.
 // Proxy with environment read scope for streams and operate scope for input and tuning.
-import { AuthOrchestrationReadScope, AuthOrchestrationOperateScope } from "@orbicient/contracts";
+import { AuthOrchestrationReadScope, AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -66,7 +66,7 @@ const DROPPED_REQUEST_HEADERS = new Set([
   "dpop",
   "content-length",
   "accept-encoding",
-  // A client's HTTPS hop, such as Tailscale Serve, makes the hub reject our loopback Origin.
+  // The client's HTTPS hop makes the hub reject our loopback Origin over Connect.
   "x-forwarded-proto",
 ]);
 
@@ -163,7 +163,7 @@ const proxyHttp = Effect.fn("DeviceHubProxy.proxyHttp")(function* (
   const response = yield* httpClient.execute(upstreamRequest);
   const headers: Record<string, string> = {};
   for (const [name, value] of Object.entries(response.headers)) {
-    // A cookie from an upstream such as an Expo Simulators session's preview host would land on Orbicient's origin.
+    // A cookie from an upstream such as an Expo Simulators session's preview host would land on T3's origin.
     // Clear-Site-Data likewise applies to the origin that serves it.
     if (
       name === "content-encoding" ||
@@ -247,6 +247,9 @@ const handler = Effect.gen(function* () {
   // Hosts with several upstreams (one per cloud session) route and authenticate requests themselves.
   const routed = ready.upstream ? yield* ready.upstream(hubPath, upstreamSearch) : undefined;
   if (routed === null) {
+    // A host that ends devices itself (a Simlock lease at its maximum age) may still list a
+    // session on a device it no longer routes; refresh it so every client drops that session.
+    if (ready.devices.endsDevices) yield* devices.retryHost(ready.hostId).pipe(Effect.ignore);
     return HttpServerResponse.text("Not Found", { status: 404 });
   }
   const upstreamUrl = routed?.url ?? `${ready.hub.origin}${hubPath}${search}`;

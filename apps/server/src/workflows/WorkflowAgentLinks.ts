@@ -6,12 +6,12 @@ import {
   OrchestratorMcpThreadReadResult,
   OrchestratorMcpThreadSendResult,
   OrchestratorMcpThreadWaitResult,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import {
   fileBasename,
   isWindowsDrivePath,
   normalizeProjectPathForComparison,
-} from "@orbicient/shared/path";
+} from "@t3tools/shared/path";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -35,8 +35,8 @@ import {
 // only ceiling on what it starts there is the access the link was paired with.
 const LIMITS = { runtimeMode: "full-access", interactionMode: "default" } as const;
 
-// Proxies such as Cloudflare drop a request idle for about 100 s, so a wait goes out in pieces.
-const WAIT_PIECE = Duration.seconds(50);
+// Connect's edge drops a request that is idle for about 100 s, and orbicient_thread_wait caps at 45 s.
+const WAIT_PIECE = Duration.seconds(45);
 
 /** The link is gone or the thread is: asking again cannot help. */
 const isFinal = (error: OrchestratorMcpFailure) =>
@@ -95,9 +95,7 @@ export const make = Effect.gen(function* () {
     const target = normalizeProjectPathForComparison(path);
     let cursor: number | null = 0;
     while (cursor !== null) {
-      const page: Schema.Schema.Type<
-        typeof ProjectToolkit.tools.orbicient_project_list.successSchema
-      > = yield* call(
+      const page: typeof ProjectToolkit.tools.orbicient_project_list.successSchema.Type = yield* call(
         environment,
         "orbicient_project_list",
         ProjectToolkit.tools.orbicient_project_list.successSchema,
@@ -144,17 +142,12 @@ export const make = Effect.gen(function* () {
     let last: OrchestratorMcpThreadReadResult["items"][number] | undefined;
     let cursor: { beforePosition?: number; afterPosition?: number } = {};
     while (true) {
-      const read = yield* call(
-        environment,
-        "orbicient_thread_read",
-        OrchestratorMcpThreadReadResult,
-        {
-          threadId: turn.threadId,
-          view: "messages",
-          limit: 100,
-          ...cursor,
-        },
-      );
+      const read = yield* call(environment, "orbicient_thread_read", OrchestratorMcpThreadReadResult, {
+        threadId: turn.threadId,
+        view: "messages",
+        limit: 100,
+        ...cursor,
+      });
       last =
         read.items.findLast(
           (item) => item.type === "assistant_message" && item.runId === turn.turnId,
@@ -179,17 +172,13 @@ export const make = Effect.gen(function* () {
     let text = last.text ?? "";
     let textOffset = last.textTruncated ? (last.nextTextOffset ?? null) : null;
     while (textOffset !== null) {
-      const rest = yield* call(
-        environment,
-        "orbicient_thread_read",
-        OrchestratorMcpThreadReadResult,
-        {
-          threadId: turn.threadId,
-          itemId: last.itemId,
-          textOffset,
-          maxCharsPerItem: 50_000,
-        },
-      );
+      const rest = yield* call(environment, "orbicient_thread_read", OrchestratorMcpThreadReadResult, {
+        threadId: turn.threadId,
+        itemId: last.itemId,
+        textOffset,
+        maxCharsPerItem: 50_000,
+        runLimit: 1,
+      });
       const part = rest.items[0];
       if (part === undefined) break;
       text += part.text ?? "";
@@ -204,28 +193,20 @@ export const make = Effect.gen(function* () {
     requestId: string,
     here: EnvironmentId,
   ) {
-    if (!(yield* links.enabled)) {
-      return yield* new WorkflowAgentError({
-        reason:
-          "Linked environments is off on this machine, so an agent step cannot run in another one. Turn it on in Settings → Labs.",
-      });
+    if (links.disabled !== undefined) {
+      return yield* new WorkflowAgentError({ reason: links.disabled });
     }
     const outputSchema =
       input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema };
     if (input.thread !== undefined) {
       if (input.launch !== undefined) return yield* launchOnContinue;
-      const sent = yield* call(
-        environment,
-        "orbicient_thread_send",
-        OrchestratorMcpThreadSendResult,
-        {
-          threadId: input.thread,
-          message: input.prompt,
-          mode: "queue",
-          ...outputSchema,
-          clientRequestId: requestId,
-        },
-      );
+      const sent = yield* call(environment, "orbicient_thread_send", OrchestratorMcpThreadSendResult, {
+        threadId: input.thread,
+        message: input.prompt,
+        mode: "queue",
+        ...outputSchema,
+        clientRequestId: requestId,
+      });
       return { threadId: sent.threadId, turnId: sent.runId, environment };
     }
     if (input.project === undefined) {
@@ -284,32 +265,22 @@ export const make = Effect.gen(function* () {
       let counted = turnId;
       while (true) {
         const piece = Math.min(left, Duration.toMillis(WAIT_PIECE));
-        const waited = yield* call(
-          environment,
-          "orbicient_thread_wait",
-          OrchestratorMcpThreadWaitResult,
-          {
-            threadId: turn.threadId,
-            runId: turnId,
-            untilOutput: true,
-            timeoutMs: piece,
-          },
-        );
+        const waited = yield* call(environment, "orbicient_thread_wait", OrchestratorMcpThreadWaitResult, {
+          threadId: turn.threadId,
+          runId: turnId,
+          untilOutput: true,
+          timeoutMs: piece,
+        });
         if (waited.output !== undefined) return Option.some(waited.output);
         // An environment that does not know `untilOutput` answers at once: nothing to wait on.
         if (!waited.timedOut) return Option.none<Schema.Json>();
         left -= piece;
         if (left > 0) continue;
-        const read = yield* call(
-          environment,
-          "orbicient_thread_read",
-          OrchestratorMcpThreadReadResult,
-          {
-            threadId: turn.threadId,
-            limit: 1,
-            runLimit: 1,
-          },
-        );
+        const read = yield* call(environment, "orbicient_thread_read", OrchestratorMcpThreadReadResult, {
+          threadId: turn.threadId,
+          limit: 1,
+          runLimit: 1,
+        });
         const latest = read.recentRuns[0];
         if (latest === undefined || latest.runId === counted) return Option.none<Schema.Json>();
         // Quiet is counted from the thread's last turn: one under way, or one not yet counted.
@@ -318,35 +289,23 @@ export const make = Effect.gen(function* () {
       }
     });
     while (true) {
-      const waited = yield* call(
-        environment,
-        "orbicient_thread_wait",
-        OrchestratorMcpThreadWaitResult,
-        {
-          threadId: turn.threadId,
-          runId: turn.turnId,
-          timeoutMs: Duration.toMillis(WAIT_PIECE),
-        },
-      );
+      const waited = yield* call(environment, "orbicient_thread_wait", OrchestratorMcpThreadWaitResult, {
+        threadId: turn.threadId,
+        runId: turn.turnId,
+        timeoutMs: Duration.toMillis(WAIT_PIECE),
+      });
       if (waited.timedOut) continue;
       // The wait follows restart continuations, so the run it names may be a later one.
       const turnId = waited.runId ?? turn.turnId;
-      const read = yield* call(
-        environment,
-        "orbicient_thread_read",
-        OrchestratorMcpThreadReadResult,
-        {
-          threadId: turn.threadId,
-          limit: 1,
-          runLimit: 50,
-        },
-      );
-      const status = read.recentRuns.find((run) => run.runId === turnId)?.status;
-      if (status === undefined) {
-        return yield* new WorkflowAgentError({
-          reason: `Thread ${turn.threadId} in ${environment} no longer lists turn ${turnId}.`,
-        });
-      }
+      // The newest activity carries a turn's error, so a failed turn needs no second read.
+      const read = yield* call(environment, "orbicient_thread_read", OrchestratorMcpThreadReadResult, {
+        threadId: turn.threadId,
+        view: "activity",
+        limit: 10,
+        runLimit: 50,
+      });
+      // The read lists only the newest runs; an older turn's status is the one the wait gave.
+      const status = read.recentRuns.find((run) => run.runId === turnId)?.status ?? waited.status;
       if (status === "completed") {
         const output =
           waited.output !== undefined || options?.quiet === undefined
@@ -365,7 +324,14 @@ export const make = Effect.gen(function* () {
         status === "cancelled" ||
         status === "rolled_back"
       ) {
-        return { ending: status === "failed" ? "failed" : "stopped", detail: status, reply: "" };
+        const error = read.items.findLast(
+          (item) => item.type === "error" && item.runId === turnId,
+        )?.text;
+        return {
+          ending: status === "failed" ? "failed" : "stopped",
+          detail: error ? `${status}: ${error}` : status,
+          reply: "",
+        };
       }
       // The wait answered for a turn that has not ended. Asking again at once would spin.
       yield* Effect.sleep("5 seconds");

@@ -199,7 +199,7 @@ export function useSwipeableScrollGate(options?: {
     },
     [clearSettle, settleScroll],
   );
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- clears the scroll settle timer and active scroll gate on unmount
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the scroll settle timer and active scroll gate on unmount
   useEffect(
     () => () => {
       clearSettle();
@@ -269,7 +269,7 @@ interface ThreadSwipeableProps {
   readonly enabled?: boolean;
   readonly enableTrackpadSwipe?: boolean;
   /** Omitted uses Delete only with the built-in Delete secondary action; otherwise it uses primary. */
-  readonly fullSwipeAction?: "delete" | "primary";
+  readonly fullSwipeAction?: "delete" | "primary" | "none";
   readonly fullSwipeWidth: number;
   /** The list animates item layout; collapse in one step so its transition moves siblings once. */
   readonly listAnimatesLayout?: boolean;
@@ -356,7 +356,7 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
     [finishDismiss],
   );
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- cancels the row's Reanimated animations and settles a pending dismissal on unmount
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels the row's Reanimated animations and settles a pending dismissal on unmount
   useLayoutEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -370,7 +370,7 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
   }, [actionOpacity, collapse, fallbackTranslation, finishDismiss]);
 
   // Reset recycled rows in place so their child views stay mounted.
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- resets the swipeable and its shared values when the list recycles this row for new content
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- resets the swipeable and its shared values when the list recycles this row for new content
   useLayoutEffect(() => {
     if (contentRef.current === content) return;
     contentRef.current = content;
@@ -378,7 +378,7 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
     restoreRow();
   }, [content, finishDismiss, restoreRow]);
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- closes the open swipeable and resets its shared values when the row goes dormant
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the open swipeable and resets its shared values when the row goes dormant
   useLayoutEffect(() => {
     if (props.dormant && actionsFor !== null && dismissalRef.current === null) {
       restoreRow();
@@ -423,7 +423,7 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
       rowWidth,
     ],
   );
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- registers this row's animated dismissal in the module-level thread dismissal registry
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this row's animated dismissal in the module-level thread dismissal registry
   useLayoutEffect(
     () =>
       props.dormant
@@ -464,7 +464,7 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
   const commitFullSwipe = useCallback(() => {
     if (!mountedRef.current || contentRef.current !== content) return;
     if (fullSwipeAction === "primary") commitPrimaryAction();
-    else {
+    else if (fullSwipeAction === "delete") {
       swipeableRef.current?.close();
       onDelete();
     }
@@ -473,13 +473,13 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
     (translation: SharedValue<number>, canceled: boolean) => {
       "worklet";
       if (dismissing.value) return true;
-      if (!canceled && -translation.value >= fullSwipeThreshold) {
+      if (fullSwipeAction !== "none" && !canceled && -translation.value >= fullSwipeThreshold) {
         runOnJS(commitFullSwipe)();
         return true;
       }
       return false;
     },
-    [commitFullSwipe, dismissing, fullSwipeThreshold],
+    [commitFullSwipe, dismissing, fullSwipeAction, fullSwipeThreshold],
   );
   const handleFullSwipeArmedChange = useCallback(
     (armed: boolean) => {
@@ -587,7 +587,7 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
             onSwipeableOpenStartDrag={handleWillOpen}
             onSwipeableWillOpen={handleWillOpen}
             overshootFriction={1}
-            overshootRight
+            overshootRight={fullSwipeAction !== "none"}
             renderRightActions={renderRightActions}
             rightThreshold={actionsWidth * 0.42}
             // Only iPad trackpad pans need rows to swipe while the list scrolls; on Android touch it
@@ -821,7 +821,7 @@ function SwipeActionButton(props: {
         ]}
       >
         <Text
-          className="text-3xs font-orbicient-medium text-foreground-muted"
+          className="text-3xs font-t3-medium text-foreground-muted"
           maxFontSizeMultiplier={ACTION_LABEL_MAX_FONT_SCALE}
           numberOfLines={1}
           style={labelTextStyle}
@@ -864,7 +864,7 @@ function SwipeActionButton(props: {
 function ThreadSwipeActions(props: {
   readonly backgroundColor: ColorValue;
   readonly compact: boolean;
-  readonly fullSwipeAction?: "delete" | "primary";
+  readonly fullSwipeAction?: "delete" | "primary" | "none";
   readonly fullSwipeThreshold: number;
   readonly onFullSwipeArmedChange: (armed: boolean) => void;
   readonly primaryAction: ThreadSwipeAction;
@@ -897,7 +897,13 @@ function ThreadSwipeActions(props: {
       <SwipeActionButton
         accessibilityLabel={props.primaryAction.accessibilityLabel}
         actionsWidth={actionsWidth}
-        tone={props.primaryAction.destructive === true ? "danger" : "primary"}
+        tone={
+          props.fullSwipeAction === "none"
+            ? "secondary"
+            : props.primaryAction.destructive === true
+              ? "danger"
+              : "primary"
+        }
         compact={props.compact}
         entryRange={
           secondaryAction === null

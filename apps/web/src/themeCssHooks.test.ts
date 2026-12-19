@@ -1,8 +1,8 @@
-// @effect-diagnostics nodeBuiltinImport:off - a plain test that scans the source tree once.
+// oxlint-disable effecttsgo/node-builtin-import -- a plain test that scans the source tree once.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import { THEME_CSS_HOOKS } from "@orbicient/shared/themeCss";
+import { THEME_CSS_HOOKS } from "@t3tools/shared/themeCss";
 import { expect, it } from "vite-plus/test";
 
 const sourceDirectory = import.meta.dirname;

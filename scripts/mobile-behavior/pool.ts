@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalFetch:off - host-side lease bookkeeping.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-fetch -- host-side lease bookkeeping.
 /** Simlock leases for mobile:behavior and mobile:metrics: one agent-device config, leases kept alive. */
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
@@ -25,7 +25,7 @@ export async function openPool(repoRoot: string, workspace: string): Promise<Poo
     throw new Error(
       "Set SIMLOCK_AGENT_DEVICE_URL (<gateway>/v1/agent-device) and AGENT_DEVICE_DAEMON_AUTH_TOKEN (a Simlock agent token) to run on the device pool.",
     );
-  const rootDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "orbicient-mobile-pool-"));
+  const rootDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-mobile-pool-"));
   const config = NodePath.join(rootDir, "agent-device.json");
   const stateDir = NodePath.join(rootDir, "agent-device");
   await NodeFSP.writeFile(

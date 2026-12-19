@@ -1,5 +1,6 @@
-import { errorDisplayMessage } from "@orbicient/client-runtime/errors";
-import { T, useGT } from "gt-react-native";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { useMessages, T, useGT } from "gt-react-native";
+import { ListRow } from "../../components/ui/ListRow";
 import * as Dialog from "../../components/ui/Dialog";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -10,7 +11,7 @@ import {
   useNavigation,
   type StaticScreenProps,
 } from "@react-navigation/native";
-import type { EnvironmentId } from "@orbicient/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
@@ -33,7 +34,6 @@ import {
 import { linkedEnvironmentPrefillAtom } from "./linkedEnvironmentPrefill";
 import { leaveSettingsPage } from "../settings/settings-navigation";
 import { workspaceHasColumns } from "../layout/workspace/workspace-selection-store";
-import { m } from "../../i18n/messages";
 
 type ConnectionsNewRouteParams = {
   readonly mode?: string;
@@ -52,9 +52,10 @@ export function ConnectionsNewRouteScreen({
   const routePairingUrl = pairingLinksAllowed() ? (params.pairingUrl?.trim() ?? "") : "";
   const known = useAtomValue(linkedEnvironmentPrefillAtom);
   const linked = known !== null && known.environmentId === params.linked ? known : null;
+  const Form = PairingForm;
   // A new prefill link replaces whatever the form held.
   return (
-    <PairingForm
+    <Form
       key={`${routePairingUrl}:${linked?.environmentId ?? ""}`}
       routePairingUrl={routePairingUrl}
       routeFor={params.routeFor ?? linked?.environmentId}
@@ -63,15 +64,14 @@ export function ConnectionsNewRouteScreen({
   );
 }
 
-function PairingForm({
-  routePairingUrl,
-  routeFor,
-  linked,
-}: {
+type PairingFormProps = {
   readonly routePairingUrl: string;
   readonly routeFor: EnvironmentId | undefined;
   readonly linked: { readonly label: string; readonly host: string | null } | null;
-}) {
+};
+
+function PairingForm({ routePairingUrl, routeFor, linked }: PairingFormProps) {
+  const m = useMessages();
   const gt = useGT();
   const { connectionPairingUrl, onChangeConnectionPairingUrl, onConnectPress } =
     useRemoteConnections();
@@ -94,7 +94,7 @@ function PairingForm({
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const screenFocused = useIsFocused();
   const mountedRef = useRef(true);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- records unmount so a pairing that settles after this form is gone does not update or navigate
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records unmount so a pairing that settles after this form is gone does not update or navigate
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -102,8 +102,9 @@ function PairingForm({
     };
   }, []);
   const [scannerLocked, setScannerLocked] = useState(false);
-  // A good scan parks the camera so it can't re-read the code over later edits.
-  const [scanComplete, setScanComplete] = useState(false);
+  // Wait for a tap when sign-in comes first, and park the camera after a good scan.
+  const [scannerPaused, setScannerPaused] = useState(false);
+  const cameraActive = cameraPermission?.granted === true && screenFocused && !scannerPaused;
 
   const headerIconColor = useUniwindTheme()["--color-icon"];
 
@@ -133,7 +134,7 @@ function PairingForm({
   const handleScanPress = async () => {
     const permission = await requestCameraPermission();
     if (permission.granted) {
-      setScanComplete(false);
+      setScannerPaused(false);
       return;
     }
     if (permission.canAskAgain) return;
@@ -160,7 +161,7 @@ function PairingForm({
       setHostInput(host);
       setCodeInput(code);
       onChangeConnectionPairingUrl(pairingUrl);
-      setScanComplete(true);
+      setScannerPaused(true);
       setScannerLocked(false);
     } catch (error) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -236,16 +237,15 @@ function PairingForm({
       >
         <View collapsable={false} className="gap-6.5">
           <PairingScanCard
-            cameraActive={cameraPermission?.granted === true && screenFocused && !scanComplete}
+            compact={false}
+            cameraActive={cameraActive}
             onScan={handleQrScan}
-            onScanPress={() => {
-              void handleScanPress();
-            }}
+            onScanPress={() => void handleScanPress()}
           />
 
           <View collapsable={false} className="gap-2">
-            <Text className="px-4 text-sm font-orbicient-medium text-foreground-muted">
-              <T>Or enter it</T>
+            <Text className="px-4 text-sm font-t3-medium text-foreground-muted">
+              {gt`Or enter the address and code`}
             </Text>
             <View
               collapsable={false}
@@ -298,12 +298,26 @@ const SCAN_RETICLE_TOP = 36;
 const SCAN_RETICLE_RADIUS = 28;
 
 function PairingScanCard(props: {
+  readonly compact: boolean;
   readonly cameraActive: boolean;
   readonly onScan: (result: { readonly data: string }) => void;
   readonly onScanPress: () => void;
 }) {
   const gt = useGT();
   const light = useAppearancePreferences().themeAppearance === "light";
+  const hint = gt`On desktop, open Sharing & access or run ${{ command: "orbicient pair" }}.`;
+  if (props.compact && !props.cameraActive) {
+    return (
+      <View className="overflow-hidden rounded-[26px] border-continuous">
+        <ListRow
+          icon="qrcode.viewfinder"
+          label={gt`Scan QR code`}
+          description={hint}
+          onPress={props.onScanPress}
+        />
+      </View>
+    );
+  }
   return (
     <Pressable
       accessibilityRole={props.cameraActive ? undefined : "button"}
@@ -370,10 +384,7 @@ function PairingScanCard(props: {
                 weight="light"
               />
               <Text
-                className={cn(
-                  "font-orbicient-medium text-sm",
-                  light ? "text-black/70" : "text-white/80",
-                )}
+                className={cn("font-t3-medium text-sm", light ? "text-black/70" : "text-white/80")}
               >
                 <T>Tap to scan</T>
               </Text>
@@ -381,7 +392,7 @@ function PairingScanCard(props: {
           )}
         </View>
         <Text className={cn("text-center text-sm", light ? "text-black/70" : "text-white/80")}>
-          {gt`Scan the code from ${{ command: "orbicient pair" }} or desktop Connections settings`}
+          {hint}
         </Text>
       </View>
     </Pressable>

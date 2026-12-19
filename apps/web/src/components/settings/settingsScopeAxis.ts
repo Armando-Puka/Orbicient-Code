@@ -1,4 +1,4 @@
-import { fileDisplayName } from "@orbicient/shared/path";
+import { fileDisplayName } from "@t3tools/shared/path";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import type { EnvironmentPresentation } from "../../state/environments";
 import type { ResolvedSettingsScope, SettingsScopeSearch } from "./settingsScope";
@@ -24,9 +24,11 @@ export function settingsScopeEnvironmentLabels(
       other.environmentId !== environment.environmentId && other.label === environment.label,
   );
   const address = settingsScopeEnvironmentAddress(environment);
-  const secondary = duplicates.some((other) => settingsScopeEnvironmentAddress(other) === address)
-    ? environment.displayUrl || environment.environmentId
-    : address;
+  const secondary = duplicates.some((other) => other.displayUrl === environment.displayUrl)
+    ? environment.environmentId
+    : duplicates.some((other) => settingsScopeEnvironmentAddress(other) === address)
+      ? environment.displayUrl || environment.environmentId
+      : address;
   return {
     primary: environment.label,
     secondary: duplicates.length ? secondary : "",
@@ -39,6 +41,16 @@ export function settingsScopeEnvironmentLabel(
 ) {
   const { primary, secondary } = settingsScopeEnvironmentLabels(environment, environments);
   return secondary ? `${primary} · ${secondary}` : primary;
+}
+
+export function countProjectDisplayNames(
+  groups: readonly Pick<SidebarProjectSnapshot, "displayName">[],
+): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  for (const group of groups) {
+    counts.set(group.displayName, (counts.get(group.displayName) ?? 0) + 1);
+  }
+  return counts;
 }
 
 export function settingsScopeProjectMachines(

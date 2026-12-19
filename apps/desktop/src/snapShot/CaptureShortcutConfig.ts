@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Native, consent-gated compositor config I/O.
+// oxlint-disable effecttsgo/node-builtin-import -- Native, consent-gated compositor config I/O.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
@@ -10,7 +10,7 @@ import type {
   DesktopCaptureConfigApplied,
   DesktopCaptureConfigPreview,
   DesktopCaptureConfigRequest,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import {
   captureConfigKeys,
   editCaptureConfig,
@@ -235,7 +235,7 @@ export class CaptureShortcutConfig {
     const { preview, files } = pending;
     const root = files[0]!;
     const directory = NodePath.dirname(root.resolvedPath);
-    const temporary = NodePath.join(directory, `.orbicient-capture-${NodeCrypto.randomUUID()}.tmp`);
+    const temporary = NodePath.join(directory, `.t3-capture-${NodeCrypto.randomUUID()}.tmp`);
     let staged = false;
     try {
       const unchanged = async () => {
@@ -280,8 +280,9 @@ export class CaptureShortcutConfig {
           NodePath.dirname(root.path),
           NodePath.basename(temporary),
         );
-        if (NodePath.resolve(validationPath) === NodePath.resolve(temporary)) {
-          await this.tools.validateNiri(temporary);
+        // A symlinked parent folder reaches the same file under another name.
+        if ((await NodeFSP.realpath(NodePath.dirname(root.path))) === directory) {
+          await this.tools.validateNiri(validationPath);
         } else {
           await NodeFSP.symlink(temporary, validationPath);
           try {
@@ -292,7 +293,7 @@ export class CaptureShortcutConfig {
         }
       }
       await unchanged();
-      const backupPath = `${root.resolvedPath}.orbicient-capture-backup-${NodeCrypto.randomUUID()}`;
+      const backupPath = `${root.resolvedPath}.t3-capture-backup-${NodeCrypto.randomUUID()}`;
       await NodeFSP.writeFile(backupPath, root.bytes, { flag: "wx", mode: 0o600 });
       await NodeFSP.rename(temporary, root.resolvedPath);
       staged = false;

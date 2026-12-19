@@ -1,5 +1,5 @@
 {
-  "name": "@orbicient/provider-opencode",
+  "name": "@t3tools/provider-opencode",
   "private": true,
   "type": "module",
   "exports": {
@@ -14,6 +14,10 @@
     "./server": {
       "types": "./src/server.ts",
       "import": "./src/server.ts"
+    },
+    "./server/driver": {
+      "types": "./src/server/driver.ts",
+      "import": "./src/server/driver.ts"
     },
     "./testing": {
       "types": "./src/testing.ts",
@@ -45,7 +49,6 @@
     }
   },
   "scripts": {
-    "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
@@ -53,15 +56,15 @@
     "@opencode/client": "2.0.28",
     "@opencode/protocol": "2.0.28",
     "@opencode/schema": "2.0.28",
-    "@orbicient/contracts": "workspace:*",
-    "@orbicient/provider-core": "workspace:*",
-    "@orbicient/shared": "workspace:*",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/provider-core": "workspace:*",
+    "@t3tools/shared": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
-    "@orbicient/provider-testing": "workspace:*",
+    "@t3tools/provider-testing": "workspace:*",
     "@types/node": "catalog:",
     "vite-plus": "catalog:"
   }

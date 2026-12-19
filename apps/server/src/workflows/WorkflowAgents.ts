@@ -3,8 +3,8 @@ import type {
   OrchestrationV2ThreadLaunchWorkspaceStrategy,
   ProviderInteractionMode,
   RuntimeMode,
-} from "@orbicient/contracts";
-import { isWindowsDrivePath } from "@orbicient/shared/path";
+} from "@t3tools/contracts";
+import { isWindowsDrivePath } from "@t3tools/shared/path";
 import * as Context from "effect/Context";
 import type * as Duration from "effect/Duration";
 import type * as Effect from "effect/Effect";
@@ -119,4 +119,4 @@ export class WorkflowAgents extends Context.Service<
       options?: { readonly once?: boolean },
     ) => Effect.Effect<"stopped" | "ended", WorkflowAgentError>;
   }
->()("orbicient/workflows/WorkflowAgents") {}
+>()("t3/workflows/WorkflowAgents") {}

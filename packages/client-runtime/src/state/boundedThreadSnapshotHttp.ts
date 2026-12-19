@@ -1,5 +1,5 @@
-import type { ThreadId } from "@orbicient/contracts";
-import { boundedSnapshotProjection } from "@orbicient/shared/orchestrationV2BoundedSnapshot";
+import type { ThreadId } from "@t3tools/contracts";
+import { boundedSnapshotProjection } from "@t3tools/shared/orchestrationV2BoundedSnapshot";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -8,7 +8,7 @@ import { HttpClient } from "effect/http";
 
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import type { PreparedConnection } from "../connection/model.ts";
-import * as Dpop from "../authorization/dpop.ts";
+import * as DpopSigner from "../connection/dpopSigner.ts";
 import {
   executeAuthenticatedEnvironmentHttpRequest,
   withOrchestrationProtocolHeader,
@@ -22,10 +22,12 @@ export const fetchEnvironmentBoundedThreadSnapshot = Effect.fn(
 )(function* (input: {
   readonly prepared: PreparedConnection;
   readonly threadId: ThreadId;
-  readonly signer: Option.Option<Dpop.DpopSigner["Service"]>;
+  readonly signer: Option.Option<DpopSigner.DpopSigner["Service"]>;
   readonly remoteAuthorization?: Option.Option<
     RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization["Service"]
   >;
+  readonly deferTurns?: boolean;
+  readonly historyGap?: boolean;
   readonly timeoutMs?: number;
 }) {
   const endpoint = {
@@ -34,7 +36,11 @@ export const fetchEnvironmentBoundedThreadSnapshot = Effect.fn(
       compactTurnItems: "1",
       dedupeBodies: "1",
       compactIds: "1",
+      compactItemBodies: "1",
+      pruneOffWindowMessages: "1",
       deferWork: "1",
+      ...(input.deferTurns === false ? {} : { deferTurns: "1" }),
+      ...(input.historyGap === true ? { historyGap: "1" } : {}),
     },
   };
   return yield* executeAuthenticatedEnvironmentHttpRequest({
@@ -68,7 +74,7 @@ export const layer: Layer.Layer<
   ThreadSnapshotLoader.ThreadSnapshotLoader,
   Effect.gen(function* () {
     const httpClient = yield* HttpClient.HttpClient;
-    const signer = yield* Effect.serviceOption(Dpop.DpopSigner);
+    const signer = yield* Effect.serviceOption(DpopSigner.DpopSigner);
     const remoteAuthorization = yield* Effect.serviceOption(
       RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
     );
@@ -76,12 +82,15 @@ export const layer: Layer.Layer<
       load: Effect.fn("ThreadSnapshotLoader.load")(function (
         prepared: PreparedConnection,
         threadId: ThreadId,
+        options?: ThreadSnapshotLoader.ThreadSnapshotLoadOptions,
       ) {
         return fetchEnvironmentBoundedThreadSnapshot({
           prepared,
           threadId,
           signer,
           remoteAuthorization,
+          ...(options?.deferTurns === undefined ? {} : { deferTurns: options.deferTurns }),
+          ...(options?.historyGap === undefined ? {} : { historyGap: options.historyGap }),
         }).pipe(
           Effect.map((bounded): ThreadSnapshotLoader.ThreadSnapshotLoadResult => ({
             _tag: "present",
@@ -94,6 +103,9 @@ export const layer: Layer.Layer<
               historyCursor: bounded.historyCursor,
               hasMoreHistory: bounded.hasMoreHistory,
               latestLocalTurnOrdinal: bounded.latestLocalTurnOrdinal,
+              ...(bounded.historyGapCursor === undefined
+                ? {}
+                : { historyGapCursor: bounded.historyGapCursor }),
             },
           })),
           Effect.provideService(HttpClient.HttpClient, httpClient),

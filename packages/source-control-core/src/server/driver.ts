@@ -4,14 +4,15 @@ import type {
   SourceControlSignInError,
   SourceControlSignInPrompt,
   SourceControlSignInResult,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import type * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
 import type { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
 import * as Layer from "effect/Layer";
+import type * as Redacted from "effect/Redacted";
 import type * as Scope from "effect/Scope";
-import type * as FeatureFlags from "@orbicient/shared/FeatureFlags";
+import type * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 
 import type { SourceControlDefinition } from "../shared/definition.ts";
 
@@ -69,6 +70,17 @@ export interface SourceControlDriverInstance {
     Scope.Scope
   >;
   readonly signIn?: SourceControlSignIn;
+  /** Whether the server's account on `host` starred `repository` (`owner/name`). */
+  readonly isRepositoryStarred?: (host: string, repository: string) => Effect.Effect<boolean>;
+  /** Stars `repository` as the server's account on `host`; false when the forge refused. */
+  readonly starRepository?: (host: string, repository: string) => Effect.Effect<boolean>;
+  /**
+   * Variables an agent working in the checkout at `cwd` gets, so the host's CLI acts as the
+   * account Settings chose for the repository there. Empty when nothing was chosen.
+   */
+  readonly agentEnvironment?: (
+    cwd: string,
+  ) => Effect.Effect<Readonly<Record<string, Redacted.Redacted<string>>>>;
 }
 
 /** What the server gives every driver. A driver builds anything else it needs itself. */

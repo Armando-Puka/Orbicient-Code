@@ -1,8 +1,8 @@
-// @effect-diagnostics nodeBuiltinImport:off -- This desktop-only service resolves its bundled helper beside the Electron entrypoint.
+// oxlint-disable effecttsgo/node-builtin-import -- This desktop-only service resolves its bundled helper beside the Electron entrypoint.
 
 import * as NodePath from "node:path";
 
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import type * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -131,7 +131,7 @@ export class ElectronWindow extends Context.Service<
       ) => Effect.Effect<void, E, R>,
     ) => Effect.Effect<void, E, R>;
   }
->()("@orbicient/desktop/electron/ElectronWindow") {}
+>()("@t3tools/desktop/electron/ElectronWindow") {}
 
 /** @public */
 export const make = Effect.gen(function* () {

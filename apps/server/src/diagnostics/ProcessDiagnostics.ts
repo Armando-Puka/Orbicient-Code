@@ -4,7 +4,7 @@ import type {
   ServerProcessDiagnosticsResult,
   ServerProcessSignal,
   ServerSignalProcessResult,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -36,7 +36,7 @@ export class ProcessDiagnostics extends Context.Service<
       readonly signal: ServerProcessSignal;
     }) => Effect.Effect<ServerSignalProcessResult>;
   }
->()("orbicient/diagnostics/ProcessDiagnostics") {}
+>()("t3/diagnostics/ProcessDiagnostics") {}
 
 function formatElapsed(runTimeMs: number): string {
   const totalSeconds = Math.max(0, Math.floor(runTimeMs / 1_000));
@@ -72,6 +72,7 @@ export const make = Effect.fn("makeProcessDiagnostics")(function* () {
           rssBytes: entry.residentBytes,
           elapsed: formatElapsed(entry.runTimeMs),
           command: entry.command || entry.name || "unknown",
+          name: entry.command || entry.name || "unknown",
           depth: Math.max(0, entry.depth - 1),
           childPids: entry.childPids,
         }));
@@ -127,9 +128,7 @@ export const make = Effect.fn("makeProcessDiagnostics")(function* () {
           pid: input.pid,
           signal: input.signal,
           signaled: false,
-          message: Option.some(
-            `Process ${input.pid} is not a signalable Orbicient backend descendant.`,
-          ),
+          message: Option.some(`Process ${input.pid} is not a signalable Orbicient backend descendant.`),
         };
       }
       return yield* Effect.try({

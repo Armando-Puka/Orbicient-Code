@@ -1,5 +1,5 @@
-import type { ThreadStructure } from "@orbicient/client-runtime/state/shell";
-import type { OrchestrationV2Run, ServerProviderSkill } from "@orbicient/contracts";
+import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
+import type { OrchestrationV2Run, ServerProviderSkill } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { BlocksIcon, CheckIcon, CircleAlertIcon, ClockIcon, LoaderCircleIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -22,7 +22,7 @@ export function SkillActivity(props: SkillActivityProps) {
     status === "running" || status === "waiting" || status === "starting" || status === "preparing";
   // A restored, already finished turn should never flash a completion banner or fill history.
   const [visible, setVisible] = useState(active);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- retire the completion notice after its exit animation
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- retire the completion notice after its exit animation
   useEffect(() => {
     if (active || !visible) return;
     const timer = window.setTimeout(() => setVisible(false), 5000);
@@ -42,7 +42,7 @@ function TurnSkills({
   const gt = useGT();
   const { events, requested, invoked } = currentSkillEvents(run, items, skills, commands);
   const lastObservation = useRef<string | null>(null);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- synchronize new provider events with device storage, without refilling a cleared history
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- synchronize new provider events with device storage, without refilling a cleared history
   useEffect(() => {
     if (!requested.length && !invoked.length) return;
     const observation = { runId: run.id, requested, invoked };

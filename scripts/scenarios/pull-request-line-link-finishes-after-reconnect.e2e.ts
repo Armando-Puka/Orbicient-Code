@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- The scenario computes GitHub's file anchor digest.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- The scenario computes GitHub's file anchor digest.
 import * as NodeCrypto from "node:crypto";
 import {
   EnvironmentHttpApi,
@@ -7,20 +7,20 @@ import {
   type PullRequestActivity,
   type PullRequestDetail,
   type PullRequestDiffResult,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import { FetchHttpClient } from "effect/http";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
-import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { T3_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { environmentId, makeState, runPromise, test, WEB } from "./orbicient.ts";
+import { environmentId, makeState, runPromise, test, WEB } from "./t3.ts";
 
 test(
   "A pull request line link finishes jumping after the connection returns",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
+  async ({ t3, app, browser, screen }) => {
     const path = "notes.txt";
     const original = Array.from({ length: 60 }, (_, index) => `Note ${index + 1}`);
     const changed = original.with(0, "Edited first note").with(59, "Edited last note");
@@ -46,7 +46,7 @@ test(
       "+Edited last note",
       "",
     ].join("\n");
-    const workspace = await orbicient.project("demo", { [path]: contents.oldContents });
+    const workspace = await t3.project("demo", { [path]: contents.oldContents });
     await runPromise(
       run("git", ["remote", "add", "origin", "https://github.com/scenario/demo.git"], {
         cwd: workspace,
@@ -56,7 +56,7 @@ test(
     const environment = await runPromise(environmentId(origin));
     const project = await runPromise(
       Effect.gen(function* () {
-        const { stdout } = yield* makeState(ORBICIENT_HOME).cli([
+        const { stdout } = yield* makeState(T3_HOME).cli([
           "auth",
           "session",
           "issue",
@@ -199,7 +199,7 @@ test(
       selectedHost: "github.com",
       selectedUrl: `${detail.url}/files#diff-${digest}R30`,
     });
-    await orbicient.open(`/pull-requests?${query}`);
+    await t3.open(`/pull-requests?${query}`);
     await browser
       .locator("html[data-pr-connected-again][data-pr-patch-reloaded]")
       .waitFor({ state: "attached" });

@@ -1,11 +1,9 @@
-import {
-  isLinkedThreadWorking,
-  linkedThreadFailure,
-} from "@orbicient/client-runtime/linked-thread";
-import type { ScopedThreadRef } from "@orbicient/contracts";
+import { isLinkedThreadWorking, linkedThreadFailure } from "@t3tools/client-runtime/linked-thread";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { EyeIcon, PlugIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { SubagentPaneHeader } from "./SideThreadPane";
 
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { type LinkedThreadSurface, linkedThreadTitle } from "../../linkedThreadSurface";
@@ -109,7 +107,7 @@ export function LinkedThread(props: {
     autoConnectTried.add(surface.environmentId);
     void connection.connect({ unasked: true });
   });
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- pairing starts a network exchange with another machine, once when a moved thread opens
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pairing starts a network exchange with another machine, once when a moved thread opens
   useEffect(() => autoConnect(), []);
   const connect = async () => {
     const outcome = await connection.connect();
@@ -276,6 +274,34 @@ export function LinkedThreadPane(props: {
   readonly surface: LinkedThreadSurface;
   /** Whether the tab is showing. */
   readonly visible: boolean;
+  readonly onBackToSubagents?: (() => void) | undefined;
+  readonly onOpenInMainView?: (() => void) | undefined;
+  readonly onClose?: (() => void) | undefined;
 }) {
-  return <LinkedThread panelRef={props.panelRef} surface={props.surface} visible={props.visible} />;
+  const renderHeader =
+    props.onBackToSubagents || props.onOpenInMainView
+      ? (title: string) => (
+          <SubagentPaneHeader
+            title={title}
+            onBackToSubagents={props.onBackToSubagents}
+            onOpenInMainView={props.onOpenInMainView}
+            onClose={props.onClose}
+            trailing={
+              <span className="shrink-0 text-2xs text-muted-foreground">
+                <T>
+                  on <Var>{props.surface.label}</Var>
+                </T>
+              </span>
+            }
+          />
+        )
+      : undefined;
+  return (
+    <LinkedThread
+      panelRef={props.panelRef}
+      surface={props.surface}
+      visible={props.visible}
+      {...(renderHeader ? { renderHeader } : {})}
+    />
+  );
 }

@@ -3,12 +3,13 @@ import type {
   ServerProviderResetCredits,
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import type * as CodexErrors from "effect-codex-app-server/errors";
 
-import { clampPercent, makeUsageLimits } from "@orbicient/provider-core/server/usageLimits";
+import { clampPercent, makeUsageLimits } from "@t3tools/provider-core/server/usageLimits";
+import { planUsageWindows } from "@t3tools/shared/usageLimits";
 
 interface CodexRateLimitWindow {
   readonly usedPercent: number;
@@ -186,20 +187,29 @@ export function mergeCodexRateLimits(
   };
 }
 
-/** All exhausted windows must reset before a continuation can run. */
+export function activeCodexUsageLimit(
+  snapshot: CodexRateLimitSnapshot | undefined,
+  now?: DateTime.Utc,
+) {
+  if (!snapshot) return undefined;
+  const nowMs = now === undefined ? undefined : DateTime.toEpochMillis(now);
+  let resetAt: string | undefined;
+  for (const window of planUsageWindows("codex", codexRateLimitsToWindows(snapshot))) {
+    if (window.usedPercent < 100) continue;
+    // All exhausted windows must reset before a continuation can run.
+    if (!window.resetsAt) return { resetAt: null };
+    if (nowMs !== undefined && Date.parse(window.resetsAt) <= nowMs) continue;
+    if (resetAt === undefined || Date.parse(window.resetsAt) > Date.parse(resetAt)) {
+      resetAt = window.resetsAt;
+    }
+  }
+  return resetAt === undefined ? undefined : { resetAt };
+}
+
 export function codexUsageLimitResetAt(
   snapshot: CodexRateLimitSnapshot | undefined,
 ): string | null {
-  if (!snapshot) return null;
-  const windows = codexRateLimitsToWindows(snapshot).filter((window) => window.usedPercent >= 100);
-  if (windows.length === 0 || windows.some((window) => !window.resetsAt)) return null;
-  return windows.reduce<string | null>(
-    (latest, window) =>
-      latest === null || Date.parse(window.resetsAt!) > Date.parse(latest)
-        ? window.resetsAt!
-        : latest,
-    null,
-  );
+  return activeCodexUsageLimit(snapshot)?.resetAt ?? null;
 }
 
 const CODEX_RESET_TEXT =
@@ -219,7 +229,7 @@ export function codexTimeZone(
 /**
  * Codex writes a usage limit's reset into its error text in its own local time:
  * "Try again at 3:37 PM." for today, else "try again at Nov 11th, 2026 3:37 PM.".
- * It is the only reset left when a proxy strips the rate-limit snapshot.
+ * It is the only reset left when a proxy such as CLIProxyAPI strips the rate-limit snapshot.
  * `failedAt` is when Codex reported the failure, which fixes the date of today's form.
  */
 export function codexMessageResetAt(

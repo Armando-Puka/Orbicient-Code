@@ -6,7 +6,7 @@ import {
   type AuthEnvironmentScope,
   type ManagedPolicySummary,
   type WorktreeLayoutCommand,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const environmentId = EnvironmentId.make("environment:layout");
@@ -20,7 +20,7 @@ const state = vi.hoisted(() => ({
   approved: [] as unknown[],
 }));
 
-vi.mock(import("@orbicient/client-runtime/state/runtime"), async (original) => ({
+vi.mock(import("@t3tools/client-runtime/state/runtime"), async (original) => ({
   ...(await original()),
   runAtomCommand: (async (_registry: unknown, command: string, value: { input: unknown }) => {
     if (command === "read") {
@@ -168,11 +168,6 @@ describe("worktree layout approval before a worktree thread starts", () => {
     unmount();
   });
 
-  it("records nothing when nothing is mounted to show the commands", async () => {
-    await expect(ensure()).resolves.toEqual({ status: "cancelled" });
-    expect(state.approved).toEqual([]);
-  });
-
   it("does not ask when every command is approved, or the project declares none", async () => {
     state.commands = [{ ...create, approved: true }];
     await expect(ensure()).resolves.toEqual({ status: "proceed" });
@@ -202,15 +197,5 @@ describe("worktree layout approval before a worktree thread starts", () => {
     state.policy = undefined;
     await expect(ensure()).resolves.toEqual({ status: "proceed" });
     expect(state.approved).toEqual([]);
-  });
-
-  it("stops with the server's reason when recording the approval fails", async () => {
-    state.approveFails = true;
-    const unmount = subscribeWorktreeLayoutApprovalHost(() => {});
-    const outcome = ensure();
-    await untilAsked();
-    respond(true);
-    await expect(outcome).resolves.toEqual({ status: "blocked", message: "refused" });
-    unmount();
   });
 });

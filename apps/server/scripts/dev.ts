@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off globalDate:off globalTimers:off - Standalone Node watch launcher.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/global-date, effecttsgo/global-timers -- Standalone Node watch launcher.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -71,7 +71,7 @@ const onChange = (path: string, event: NodeFS.WatchEventType) => {
   debounce ??= setTimeout(flush, 200);
 };
 
-// oxlint-disable-next-line orbicient/no-global-process-runtime -- The standalone launcher has no Effect runtime.
+// oxlint-disable-next-line t3code/no-global-process-runtime -- The standalone launcher has no Effect runtime.
 const linux = NodeOS.platform() === "linux";
 // Linux recursive watches stay on a replaced directory's old inode, so watch each directory
 // itself and reattach a child whenever its name is renamed.

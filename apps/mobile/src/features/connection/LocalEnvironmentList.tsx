@@ -1,5 +1,5 @@
 import { T } from "gt-react-native";
-import type { EnvironmentId } from "@orbicient/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 import { View } from "react-native";
 
@@ -13,14 +13,22 @@ export function LocalEnvironmentList({
   environments,
   expandedId,
   onToggle,
+  draftUrls,
   ...rowActions
 }: Pick<
   EnvironmentRowProps,
-  "onReconnect" | "onRemove" | "onSetEnabled" | "onUpdate" | "opensDetails"
+  | "onDraftUrlChange"
+  | "onReconnect"
+  | "onRemove"
+  | "onSetEnabled"
+  | "onSetPinned"
+  | "onUpdate"
+  | "opensDetails"
 > & {
   readonly environments: ReadonlyArray<EnvironmentRowProps["environment"]>;
   readonly expandedId: EnvironmentId | null;
   readonly onToggle: (environmentId: EnvironmentId) => void;
+  readonly draftUrls?: Readonly<Partial<Record<EnvironmentId, string>>>;
 }) {
   if (environments.length === 0) {
     return (
@@ -40,7 +48,7 @@ export function LocalEnvironmentList({
           <T>No environments connected yet.</T>
           {"\n"}
           <T>
-            Tap <Text className="font-orbicient-bold text-foreground">+</Text> to add one.
+            Tap <Text className="font-t3-bold text-foreground">+</Text> to add one.
           </T>
         </Text>
       </View>
@@ -54,6 +62,7 @@ export function LocalEnvironmentList({
           <ConnectionEnvironmentRow
             environment={environment}
             expanded={expandedId === environment.environmentId}
+            draftUrl={draftUrls?.[environment.environmentId]}
             onToggle={() => onToggle(environment.environmentId)}
             {...rowActions}
           />

@@ -1,8 +1,8 @@
-import { SourceControlProviderKind } from "@orbicient/contracts";
+import { SourceControlProviderKind } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { randomUuidV4 } from "@orbicient/provider-core/server/randomUuid";
+import { randomUuidV4 } from "@t3tools/provider-core/server/randomUuid";
 import {
   IsoDateTime,
   NonNegativeInt,
@@ -11,7 +11,7 @@ import {
   type PullRequestCapabilities,
   type PullRequestListFilters,
   type PullRequestStackHead,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import {
   gitHubActionsJobId,
   PullRequestProviderError,
@@ -20,7 +20,7 @@ import {
   type ProviderCheckRerun,
   type ProviderRepositoryRef,
   type PullRequestProviderApi,
-} from "@orbicient/source-control-core/server/PullRequestProvider";
+} from "@t3tools/source-control-core/server/PullRequestProvider";
 
 import * as GitCafeApi from "./GitCafeApi.ts";
 import * as GitCafeHosts from "./gitCafeHosts.ts";
@@ -1002,7 +1002,7 @@ export const make = Effect.gen(function* () {
             : readLineStats(input, pull).pipe(Effect.orElseSucceed(() => null)),
           // Reviewers need `pr:review:read`, which a contents-only token lacks.
           readPages("getChangeRequest", input, `${path}/reviewers`, Json.GitCafeActorEntries).pipe(
-            // @effect-diagnostics-next-line catchConditionalRefailToCatchIf:off - catchIf widens this paginated result to any in tsc-rs.
+            // oxlint-disable-next-line effecttsgo/catch-conditional-refail-to-catch-if -- catchIf widens this paginated result to any in tsc-rs.
             Effect.catch((error) =>
               isForbidden(error) ? Effect.succeed({ items: [], next: null }) : Effect.fail(error),
             ),
@@ -1086,7 +1086,7 @@ export const make = Effect.gen(function* () {
               : // A closed pull request whose branch is gone keeps its head, but git.cafe answers
                 // 404 for commits it no longer has; the conversation still stands without them.
                 readPages(operation, input, `${path}/commits`, Json.GitCafeCommits).pipe(
-                  // @effect-diagnostics-next-line catchConditionalRefailToCatchIf:off - catchIf widens this paginated result to any in tsc-rs.
+                  // oxlint-disable-next-line effecttsgo/catch-conditional-refail-to-catch-if -- catchIf widens this paginated result to any in tsc-rs.
                   Effect.catch((error) =>
                     error.reason === "not-found"
                       ? Effect.succeed({ items: [], next: null })
@@ -1286,10 +1286,7 @@ export const make = Effect.gen(function* () {
           };
         }
         default:
-          return yield* failure(
-            input.action,
-            `GitCafe cannot ${input.action} from Orbicient Code.`,
-          );
+          return yield* failure(input.action, `GitCafe cannot ${input.action} from Orbicient Code.`);
       }
     }),
     updateChangeRequest: Effect.fn("GitCafePullRequestProvider.updateChangeRequest")(

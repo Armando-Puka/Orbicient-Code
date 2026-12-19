@@ -1,13 +1,14 @@
 import { assert, describe, it } from "@effect/vitest";
-import { GitCommandError } from "@orbicient/contracts";
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import { SpawnExecutableResolution } from "@orbicient/shared/shell";
-import * as TestSourceControlHost from "@orbicient/source-control-testing/TestSourceControlHost";
+import { GitCommandError } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { SpawnExecutableResolution } from "@t3tools/shared/shell";
+import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 
+import * as TanStackSource from "../shared/definition.ts";
 import * as TanStackSourceApi from "./TanStackSourceApi.ts";
 import * as TanStackSourceSourceControlProvider from "./TanStackSourceSourceControlProvider.ts";
 
@@ -40,6 +41,8 @@ function checkout(options: {
   readonly isAncestor: boolean;
   readonly pull?: Partial<typeof PULL>;
   readonly force?: boolean;
+  /** The checkout's remote the request came through, when it is not the primary one. */
+  readonly remote?: { readonly name: string; readonly url: string };
 }) {
   const git: Array<string> = [];
   const config = new Map<string, string>(
@@ -110,6 +113,19 @@ function checkout(options: {
         cwd: "/repo",
         reference: "42",
         ...(options.force === undefined ? {} : { force: options.force }),
+        ...(options.remote === undefined
+          ? {}
+          : {
+              context: {
+                provider: {
+                  kind: TanStackSource.definition.kind,
+                  name: "TanStack Source",
+                  baseUrl: "https://source.tanstack.com",
+                },
+                remoteName: options.remote.name,
+                remoteUrl: options.remote.url,
+              },
+            }),
       }),
     ),
     Effect.provideService(TanStackSourceApi.TanStackSourceApi, api),
@@ -120,7 +136,7 @@ function checkout(options: {
 
 describe("TanStackSourceSourceControlProvider.checkoutChangeRequest", () => {
   it.effect(
-    "refuses a pr-<n> branch T3 did not make for this pull request, and leaves it alone",
+    "refuses a pr-<n> branch Orbicient did not make for this pull request, and leaves it alone",
     () => {
       // An unrelated branch at the pull request's base is an ancestor of its head.
       const { run, git, config } = checkout({ recordedOwner: null, isAncestor: true });
@@ -172,6 +188,23 @@ describe("TanStackSourceSourceControlProvider.checkoutChangeRequest", () => {
         "upstream fix-thing acme/fix-thing",
         "switch fix-thing",
       ]);
+    });
+  });
+});
+
+describe("TanStackSourceSourceControlProvider.checkoutChangeRequest from a companion checkout", () => {
+  // regression: the companion's remote was reused for a public pull request's branch
+  it.effect("takes a public pull request's branch from the public repository", () => {
+    const { run, git } = checkout({
+      recordedOwner: null,
+      isAncestor: true,
+      pull: { head: "fix-thing", headRepo: "acme/web" },
+      remote: { name: "acme", url: "https://source.tanstack.com/@acme/web.private.git" },
+    });
+    return Effect.gen(function* () {
+      yield* run;
+      assert.include(git, "fetch origin fix-thing:fix-thing");
+      assert.notInclude(git, "fetch acme fix-thing:fix-thing");
     });
   });
 });

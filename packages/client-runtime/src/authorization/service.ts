@@ -5,8 +5,8 @@ import {
   type ClientConnectionMethod,
   EnvironmentId,
   type ExecutionEnvironmentDescriptor,
-} from "@orbicient/contracts";
-import * as KeyedLock from "@orbicient/shared/KeyedLock";
+} from "@t3tools/contracts";
+import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import {
   exchangeRemoteDpopAccessToken,
   resolveDirectBearerWebSocketConnection,
@@ -29,7 +29,8 @@ import {
 import { isNearbyAddress } from "../connection/routes.ts";
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
 import { environmentEndpointUrl } from "../environment/endpoint.ts";
-import * as Dpop from "./dpop.ts";
+import * as ClientCapabilities from "../platform/capabilities.ts";
+import * as DpopSigner from "../connection/dpopSigner.ts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -61,6 +62,13 @@ export interface RemoteEnvironmentAuthorizationOptions {
   readonly directWebSocketHeaders?: boolean;
 }
 
+export interface AuthorizedRemoteHttpEnvironment {
+  readonly environmentId: EnvironmentId;
+  readonly label: string;
+  readonly httpBaseUrl: string;
+  readonly httpAuthorization: Extract<PreparedHttpAuthorization, { readonly _tag: "Dpop" }>;
+}
+
 export class RemoteEnvironmentAuthorization extends Context.Service<
   RemoteEnvironmentAuthorization,
   {
@@ -70,6 +78,15 @@ export class RemoteEnvironmentAuthorization extends Context.Service<
       readonly wsBaseUrl: string;
       readonly bearerToken: string;
       readonly connectionMethod: ClientConnectionMethod;
+    }) => Effect.Effect<AuthorizedRemoteEnvironment, ConnectionAttemptError>;
+    readonly authorizeDpop: (input: {
+      readonly expectedEnvironmentId: EnvironmentId;
+      /**
+       * The access token is not bound to an origin, and each proof is minted
+       * for the URL it signs, so a token from the relay also works on the
+       * environment's LAN or tailnet address.
+       */
+      readonly directEndpoint?: { readonly httpBaseUrl: string; readonly wsBaseUrl: string };
     }) => Effect.Effect<AuthorizedRemoteEnvironment, ConnectionAttemptError>;
     /** A saved address paired with this device's DPoP key, which renews with the host itself. */
     readonly authorizeDirectDpop: (input: {
@@ -85,6 +102,10 @@ export class RemoteEnvironmentAuthorization extends Context.Service<
       Extract<PreparedHttpAuthorization, { readonly _tag: "Dpop" }>,
       ConnectionAttemptError
     >;
+    readonly authorizeDpopHttp: (input: {
+      readonly expectedEnvironmentId: EnvironmentId;
+      readonly rejectedAccessToken?: string;
+    }) => Effect.Effect<AuthorizedRemoteHttpEnvironment, ConnectionAttemptError>;
     /**
      * Lets the next direct authorization of this address skip its own descriptor
      * read. Kept only where the address reaches the same machine on every network.
@@ -101,10 +122,10 @@ export class RemoteEnvironmentAuthorization extends Context.Service<
     readonly renewDpopBeforeExpiry: (input: {
       readonly expectedEnvironmentId: EnvironmentId;
       readonly expiresAtEpochMs: number;
-      readonly directConnection: DirectDpopConnection;
+      readonly directConnection?: DirectDpopConnection;
     }) => Effect.Effect<void, ConnectionAttemptError>;
   }
->()("@orbicient/client-runtime/authorization/service/RemoteEnvironmentAuthorization") {}
+>()("@t3tools/client-runtime/authorization/service/RemoteEnvironmentAuthorization") {}
 
 const CHECKED_DESCRIPTOR_TTL_NANOS = 5_000_000_000n;
 // A loopback or LAN host answers well inside this, so a dead one frees its attempt sooner.
@@ -112,18 +133,26 @@ const NEARBY_DESCRIPTOR_TIMEOUT_MS = 3_000;
 
 const fetchDescriptor = Effect.fn("clientRuntime.connection.remote.fetchDescriptor")(function* (
   httpBaseUrl: string,
+  connectionMethod: ClientConnectionMethod,
   timeoutMs?: number,
 ) {
   return yield* fetchRemoteEnvironmentDescriptor({
     httpBaseUrl,
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
-  }).pipe(Effect.mapError(mapRemoteEnvironmentError));
+  }).pipe(Effect.mapError((error) => mapRemoteEnvironmentError(error, connectionMethod)));
 });
+
+const relayUnavailable = () =>
+  new ConnectionBlockedError({
+    reason: "configuration",
+    ...translatableDetail(msg("No relay authorization service is available for the environment request.")),
+  });
 
 const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(function* (
   options: RemoteEnvironmentAuthorizationOptions = {},
 ) {
-  const signer = yield* Dpop.DpopSigner;
+  const signer = yield* DpopSigner.DpopSigner;
+  const presentation = yield* ClientCapabilities.ClientPresentation;
   const credentials = yield* ConnectionCredentialStore.ConnectionCredentialStore;
   const httpClient = yield* HttpClient.HttpClient;
   const directTokenLocks = yield* KeyedLock.make<string>();
@@ -155,6 +184,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           ? checked.descriptor
           : yield* fetchDescriptor(
               input.httpBaseUrl,
+              input.connectionMethod,
               // An SSH forward listens on loopback but reaches a remote host.
               input.connectionMethod === "direct" && isNearbyAddress(input.httpBaseUrl)
                 ? NEARBY_DESCRIPTOR_TIMEOUT_MS
@@ -186,12 +216,16 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           ? yield* resolveDirectBearerWebSocketConnection({
               wsBaseUrl: input.wsBaseUrl,
               bearerToken: input.bearerToken,
+              clientMetadata: presentation.metadata,
+              connectionMethod: input.connectionMethod,
             })
           : {
               socketUrl: yield* resolveRemoteWebSocketConnectionUrl({
                 wsBaseUrl: input.wsBaseUrl,
                 httpBaseUrl: input.httpBaseUrl,
                 bearerToken: input.bearerToken,
+                clientMetadata: presentation.metadata,
+                connectionMethod: input.connectionMethod,
               }).pipe(
                 Effect.mapError(mapRemoteEnvironmentError),
                 Effect.provideService(HttpClient.HttpClient, httpClient),
@@ -250,7 +284,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           credentialType: AuthAccessTokenType,
           dpopProof: proof,
         }).pipe(
-          Effect.mapError((error) => mapRemoteDpopEnvironmentError(error)),
+          Effect.mapError((error) => mapRemoteDpopEnvironmentError(error, "direct")),
           Effect.provideService(HttpClient.HttpClient, httpClient),
           Effect.withSpan("environment.authorization.directRenewal"),
         );
@@ -298,11 +332,19 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
                   proofError(msg("Could not create the websocket authorization proof.")),
                 ),
               ),
+          clientMetadata: presentation.metadata,
+          connectionMethod: "direct",
         }).pipe(Effect.provideService(HttpClient.HttpClient, httpClient), Effect.result);
       let credential = yield* directDpopToken(connection);
       let socket = yield* openSocket(credential);
       // A token the host refuses before its expiry, such as after a clock jump, renews once.
-      if (Result.isFailure(socket) && socket.failure._tag === "EnvironmentAuthInvalidError") {
+      if (
+        Result.isFailure(socket) &&
+        socket.failure._tag === "EnvironmentAuthInvalidError" &&
+        socket.failure.reason === "invalid_credential" &&
+        socket.failure.credentialFailureReason !== "session_revoked" &&
+        socket.failure.dpopFailureReason === undefined
+      ) {
         credential = yield* directDpopToken(connection, credential.accessToken);
         socket = yield* openSocket(credential);
       }
@@ -310,7 +352,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         const failure = socket.failure;
         return yield* failure._tag === "ConnectionBlockedError"
           ? failure
-          : mapRemoteDpopEnvironmentError(failure);
+          : mapRemoteDpopEnvironmentError(failure, "direct");
       }
       return {
         environmentId: descriptor.environmentId,
@@ -336,6 +378,10 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         at: yield* Clock.monotonicTimeNanos,
       });
     }),
+    // T3 reaches these through its hosted relay, which Orbicient leaves out.
+    authorizeDpop: Effect.fn("RemoteEnvironmentAuthorization.authorizeDpop")(function* () {
+      return yield* relayUnavailable();
+    }),
     authorizeDirectDpop,
     authorizeDirectDpopHttp: Effect.fn("environment.authorization.directHttp")(
       function* (connection, rejectedAccessToken) {
@@ -343,14 +389,19 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         return directHttpAuthorization(connection, credential);
       },
     ),
+    authorizeDpopHttp: Effect.fn("RemoteEnvironmentAuthorization.authorizeDpopHttp")(function* () {
+      return yield* relayUnavailable();
+    }),
     // Untraced: a span here would stay open for the socket's lifetime. Each renewal has its own.
     renewDpopBeforeExpiry: Effect.fnUntraced(function* (input) {
       const direct = input.directConnection;
+      if (direct === undefined) return;
       let expiresAtEpochMs = input.expiresAtEpochMs;
+      let now = yield* Clock.currentTimeMillis;
       // A direct socket stays open for its session's whole renewal window, so it keeps retrying
       // until a blocked credential.
       while (true) {
-        const now = yield* Clock.currentTimeMillis;
+        // getDpopToken reuses a cached token until it is within the skew of expiry.
         // The floor spaces out retries and keeps a wall-clock jump from spinning.
         const floor = now < expiresAtEpochMs ? 5_000 : DPOP_ACCESS_TOKEN_REFRESH_SKEW_MS;
         yield* Effect.sleep(
@@ -359,18 +410,15 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         const renewed = yield* directDpopToken(direct).pipe(
           Effect.map((credential) => credential.expiresAtEpochMs),
           Effect.withSpan("environment.authorization.renewSocket"),
-          // A network blip retries; a blocked credential ends the loop.
+          // A blip retries; a blocked credential ends the loop.
           Effect.catchTags({ ConnectionTransientError: () => Effect.succeed(expiresAtEpochMs) }),
         );
         expiresAtEpochMs = Math.max(expiresAtEpochMs, renewed);
+        now = yield* Clock.currentTimeMillis;
       }
     }),
   });
 });
 
-export const make = makeWithOptions();
-
 export const layerWithOptions = (options: RemoteEnvironmentAuthorizationOptions = {}) =>
   Layer.effect(RemoteEnvironmentAuthorization, makeWithOptions(options));
-
-export const layer = layerWithOptions();

@@ -1,10 +1,10 @@
-import type { OrchestrationV2PlanStep } from "@orbicient/contracts";
+import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
 import { CheckIcon, ChevronDownIcon, CircleDotIcon, CircleIcon } from "lucide-react";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
 import { useState } from "react";
 
 import { cn } from "../../lib/utils";
-import { formatDuration } from "@orbicient/shared/orchestrationTimingCopy";
+import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { type TaskListPlan } from "../../session-logic";
 import { Button } from "../ui/button";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
@@ -47,6 +47,7 @@ export function ThreadDetailsTasks({
         headingId="thread-details-tasks-heading"
         title={gt`Tasks`}
         showHeading={false}
+        data-thread-details-compact-rows
       >
         <div className="flex h-6 min-w-0 items-center gap-2 px-2.5 text-xs">
           <span className="shrink-0 text-muted-foreground">{gt`Tasks`}</span>

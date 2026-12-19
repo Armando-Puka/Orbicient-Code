@@ -1,27 +1,28 @@
 import {
   buildWorkflowFeed,
   buildWorkflowTimeline,
+  workflowRunChildren,
   workflowAgentSummary,
   isOwnWorkflowAnswer,
   workflowAnswer,
   workflowWithdrawal,
   type WorkflowBeat,
   type WorkflowRunNode,
-} from "@orbicient/client-runtime/workflows";
-import { scopeThreadRef } from "@orbicient/client-runtime/environment";
-import { resolveLinkedThreadOpen } from "@orbicient/client-runtime/linked-thread";
+} from "@t3tools/client-runtime/workflows";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { resolveLinkedThreadOpen } from "@t3tools/client-runtime/linked-thread";
 import {
   EnvironmentId,
   ThreadId,
   type ScopedThreadRef,
-  type WorkflowStep,
-} from "@orbicient/contracts";
+  type WorkflowRunDetail,
+} from "@t3tools/contracts";
 import {
   isAtomCommandInterrupted,
-  squashAtomCommandFailure,
+  atomCommandFailureMessage,
   type AtomCommandResult,
-} from "@orbicient/client-runtime/state/runtime";
-import { T, Var, useGT } from "gt-react-native";
+} from "@t3tools/client-runtime/state/runtime";
+import { getMessages, T, Var, useGT } from "gt-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
@@ -36,7 +37,9 @@ import { useOpenLinkedThreadRead } from "../threads/useOpenLinkedThread";
 
 export function reportFailure(title: string, result: AtomCommandResult<unknown, unknown>) {
   if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
-  Dialog.alert(title, String(squashAtomCommandFailure(result)));
+  void getMessages().then((m) => {
+    Dialog.alert(title, atomCommandFailureMessage(result, m));
+  });
 }
 
 /** Markdown's emphasis marks, which plain text would show as asterisks and backticks. */
@@ -68,7 +71,7 @@ export function Facts(props: {
       {props.facts.map((fact) => (
         <View key={fact.label} className="max-w-full flex-row gap-1 rounded-md bg-subtle px-2 py-1">
           <Text className="text-xs text-foreground-muted">{fact.label}</Text>
-          <Text className="shrink font-orbicient-medium text-xs text-foreground">{fact.value}</Text>
+          <Text className="shrink font-t3-medium text-xs text-foreground">{fact.value}</Text>
         </View>
       ))}
     </View>
@@ -226,12 +229,15 @@ export function BeatCard(props: {
  * A run's steps in the order they are read. The clock is the run's own: a finished step's times
  * are fixed, and one under way ends at the run's last change, which is exact enough for an order.
  */
-export const workflowRunFeedOf = (node: WorkflowRunNode, steps: ReadonlyArray<WorkflowStep>) =>
+export const workflowRunFeedOf = (
+  node: WorkflowRunNode,
+  detail: Pick<WorkflowRunDetail, "steps" | "children">,
+) =>
   buildWorkflowFeed(
     buildWorkflowTimeline({
       run: node.run,
-      steps,
-      children: node.children.map((child) => child.run),
+      steps: detail.steps,
+      children: workflowRunChildren(node, detail),
       nowMs: Date.parse(node.run.updatedAt),
     }),
   );

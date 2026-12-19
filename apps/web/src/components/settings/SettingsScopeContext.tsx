@@ -1,19 +1,13 @@
-import {
-  type EnvironmentId,
-  LEGACY_PROJECT_FILE_NAME,
-  PROJECT_FILE_NAME,
-  type OrbicientProjectFile,
-} from "@orbicient/contracts";
-import {
-  parseOrbicientProjectFile,
-  readsLegacyProjectFile,
-} from "@orbicient/shared/orbicientProjectFile";
+import { type EnvironmentId, T3_PROJECT_FILE_NAME, type T3ProjectFile } from "@t3tools/contracts";
+import { parseT3ProjectFile } from "@t3tools/shared/t3ProjectFile";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useMessages } from "gt-react";
 import { createContext, type ReactNode, useContext } from "react";
 
-import { useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
+import { environmentCatalog } from "../../connection/catalog";
+import { type EnvironmentPresentation, useEnvironments } from "../../state/environments";
+import { localEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { getProjectFileQueryAtom, optimisticFileAtom } from "../files/projectFilesQueryState";
 import { useSettingsProjectGroups } from "./useSettingsProjectGroups";
 import {
@@ -34,24 +28,20 @@ type ProjectFileMember = readonly [
 const memberProjectFilesAtom = Atom.family((membersKey: string) => {
   const members = JSON.parse(membersKey) as ReadonlyArray<ProjectFileMember>;
   return Atom.make((get) => {
-    const files = new Map<string, OrbicientProjectFile | null>();
+    const files = new Map<string, T3ProjectFile | null>();
     for (const [environmentId, workspaceRoot, physicalProjectKey] of members) {
-      const read = (fileName: string) => {
-        const result = get(getProjectFileQueryAtom(environmentId, workspaceRoot, fileName));
-        if (result.waiting) return undefined;
-        return (
-          get(optimisticFileAtom(environmentId, workspaceRoot, fileName))?.data ??
-          AsyncResult.getOrElse(result, () => null)
-        );
-      };
-      const primary = read(PROJECT_FILE_NAME);
-      const data = readsLegacyProjectFile(primary) ? read(LEGACY_PROJECT_FILE_NAME) : primary;
-      if (data === undefined) continue;
+      const result = get(
+        getProjectFileQueryAtom(environmentId, workspaceRoot, T3_PROJECT_FILE_NAME),
+      );
+      if (result.waiting) continue;
+      const data =
+        get(optimisticFileAtom(environmentId, workspaceRoot, T3_PROJECT_FILE_NAME))?.data ??
+        AsyncResult.getOrElse(result, () => null);
       files.set(
         physicalProjectKey,
         data === null || data.exists === false || data.truncated
           ? null
-          : parseOrbicientProjectFile(data.contents),
+          : parseT3ProjectFile(data.contents),
       );
     }
     return files;
@@ -75,15 +65,27 @@ function useMemberProjectFiles(scope: ReturnType<typeof resolveSettingsScope>) {
 
 function useResolvedSettingsScope(rawSearch: SettingsScopeSearch, singleEnvironment: boolean) {
   const groups = useSettingsProjectGroups();
-  const { environments: availableEnvironments } = useEnvironments();
-  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const catalogEntries = useAtomValue(environmentCatalog.catalogValueAtom).entries;
+  const { environments: orderedEnvironments } = useEnvironments();
+  const environmentById = new Map(
+    orderedEnvironments.map((environment) => [environment.environmentId, environment]),
+  );
+  // Keep implicit target resolution in catalog order so pinning only changes picker order.
+  const catalogOrderedEnvironments = [...catalogEntries.keys()]
+    .map((id) => environmentById.get(id))
+    .filter((environment): environment is EnvironmentPresentation => environment !== undefined);
+  const availableEnvironments =
+    catalogOrderedEnvironments.length === orderedEnvironments.length
+      ? catalogOrderedEnvironments
+      : orderedEnvironments;
+  const localEnvironmentId = useAtomValue(localEnvironmentIdAtom);
   const m = useMessages();
   const search = singleEnvironment
     ? selectSingleEnvironmentScope(
         rawSearch,
         resolveSettingsScope(rawSearch, groups, availableEnvironments, m),
         availableEnvironments,
-        primaryEnvironmentId,
+        localEnvironmentId,
       )
     : rawSearch;
   const scope = resolveSettingsScope(search, groups, availableEnvironments, m);
@@ -92,7 +94,7 @@ function useResolvedSettingsScope(rawSearch: SettingsScopeSearch, singleEnvironm
   const selected = selectScopedSettingsEnvironments(
     scope,
     availableEnvironments,
-    primaryEnvironmentId,
+    localEnvironmentId,
   );
   const targets = resolveScopedSettingsTargets(
     scope,

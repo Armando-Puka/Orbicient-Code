@@ -4,7 +4,7 @@ import { isShowcaseNativeContentReady, type ShowcaseRenderSignal } from "./showc
 
 export const SHOWCASE_THREAD_ID = "remote-command-center";
 
-export function showcaseSceneOnScreen(pathname: string): ShowcaseScene | null {
+function sceneFromPathname(pathname: string): ShowcaseScene | null {
   const routePath = pathname.split(/[?#]/u, 1)[0] ?? pathname;
   if (routePath === "/settings" || routePath.endsWith("/settings/environments")) {
     return "environments";
@@ -14,6 +14,13 @@ export function showcaseSceneOnScreen(pathname: string): ShowcaseScene | null {
   if (routePath.startsWith("/threads/")) return "thread";
   if (routePath === "/") return "threads";
   return null;
+}
+
+export function showcaseSceneOnScreen(
+  _requestedScene: ShowcaseScene | null,
+  pathname: string,
+): ShowcaseScene | null {
+  return sceneFromPathname(pathname);
 }
 
 export interface ShowcaseNavigationTarget {

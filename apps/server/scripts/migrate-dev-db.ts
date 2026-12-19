@@ -6,7 +6,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeOS from "node:os";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeURL from "node:url";
-import { resolveWorktreeOrbicientHome } from "@orbicient/shared/devHome";
+import { resolveWorktreeT3Home } from "@t3tools/shared/devHome";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -20,16 +20,15 @@ import { Command, Flag } from "effect/cli";
 import * as ProjectionStore from "../src/orchestration-v2/ProjectionStore.ts";
 import { rebuildMessageSearch } from "../src/orchestration-v2/messageSearchIndex.ts";
 import { runMigrations } from "../src/persistence/Migrations.ts";
-import { DEFAULT_BASE_DIR_NAME, T3_CODE_DATA_FOLDER_NAME } from "@orbicient/shared/dataFolder";
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import * as NodeSqliteClient from "@orbicient/shared/nodeSqliteClient";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 
 export class MigrateDevDbNotInWorktreeError extends Schema.TaggedError<MigrateDevDbNotInWorktreeError>()(
   "MigrateDevDbNotInWorktreeError",
   {},
 ) {
   override get message(): string {
-    return "Not inside a linked git worktree. Pass --base-dir to target an isolated .orbicient-dev directory.";
+    return "Not inside a linked git worktree. Pass --base-dir to target an isolated .orbicient directory.";
   }
 }
 
@@ -38,7 +37,7 @@ export class MigrateDevDbSharedHomeError extends Schema.TaggedError<MigrateDevDb
   {},
 ) {
   override get message(): string {
-    return "Refusing to rebuild a live database (~/.orbicient, or T3 Code's ~/.t3). Use an isolated --base-dir.";
+    return "Refusing to rebuild the shared ~/.orbicient database. Use an isolated --base-dir.";
   }
 }
 
@@ -131,8 +130,6 @@ export interface RunMigrateDevDbInput {
 export interface RunMigrateDevDbOptions {
   /** Test override for the directory writes must never target. */
   readonly sharedHome?: string | undefined;
-  /** Test override for T3 Code's data folder, which writes must never target either. */
-  readonly t3CodeHome?: string | undefined;
 }
 
 interface KeptProject {
@@ -232,11 +229,16 @@ const CLEARED_TABLES: ReadonlyArray<string> = [
 const PROVIDER_SESSIONS_TABLE = "orchestration_v2_projection_provider_sessions";
 const FTS5_SHADOW_SUFFIXES = ["_data", "_idx", "_content", "_docsize", "_config"];
 
-// Settled threads stay: they are most of real history, and the UI shows them.
-const rootIsVisible = (sql: SqlClient.SqlClient) => sql`
-  root.deleted_at IS NULL
-  AND json_extract(root.payload_json, '$.deletedAt') IS NULL
-  AND json_extract(root.payload_json, '$.archivedAt') IS NULL`;
+// Settled threads stay: they are most of real history, and the UI shows them. A fork stays listed
+// when its source is archived, so a family is visible while any listed member is (matching
+// isListedThreadLineage: subagents, side chats and workflow steps are never listed).
+const memberIsVisible = (sql: SqlClient.SqlClient) => sql`
+  member.deleted_at IS NULL
+  AND json_extract(member.payload_json, '$.deletedAt') IS NULL
+  AND json_extract(member.payload_json, '$.archivedAt') IS NULL
+  AND json_extract(member.payload_json, '$.lineage.relationshipToParent') IS NOT 'subagent'
+  AND json_extract(member.payload_json, '$.lineage.sideChat') IS NOT 1
+  AND json_extract(member.payload_json, '$.lineage.workflowStep') IS NOT 1`;
 
 // One read transaction keeps the copy, and its legacy-thread guard, consistent with concurrent
 // server writes. The server imports V1 threads at boot, and the copy keeps only threads with V2
@@ -310,7 +312,10 @@ const copySourceSlice = Effect.fn("copyDevDbSourceSlice")(function* (sourcePath:
           SELECT family.thread_id FROM src.orchestration_v2_projection_threads family
           JOIN src.orchestration_v2_projection_threads root ON root.thread_id =
             COALESCE(json_extract(family.payload_json, '$.lineage.rootThreadId'), family.thread_id)
-          WHERE ${rootIsVisible(sql)}`;
+          WHERE root.thread_id IN (
+            SELECT COALESCE(json_extract(member.payload_json, '$.lineage.rootThreadId'), member.thread_id)
+            FROM src.orchestration_v2_projection_threads member
+            WHERE ${memberIsVisible(sql)})`;
       }
       for (const { name } of tables) {
         if (cleared.has(name) || virtualTables.includes(name)) continue;
@@ -399,28 +404,22 @@ export const dropResumableFamilies = Effect.fn("dropResumableDevDbFamilies")(fun
       Effect.map((info) => Option.map(info.ino, (ino) => `${info.dev}:${ino}`)),
       Effect.orElseSucceed(() => Option.none<string>()),
     );
-  const protectedHomes = [
-    path.resolve(options.sharedHome ?? path.join(NodeOS.homedir(), DEFAULT_BASE_DIR_NAME)),
-    path.resolve(options.t3CodeHome ?? path.join(NodeOS.homedir(), T3_CODE_DATA_FOLDER_NAME)),
-  ];
-  const target = yield* resolve(databasePath);
+  const sharedHome = path.resolve(options.sharedHome ?? path.join(NodeOS.homedir(), ".orbicient"));
+  const liveDatabase = path.join(sharedHome, "userdata", "statev2.sqlite");
+  const [target, live] = yield* Effect.all([resolve(databasePath), resolve(liveDatabase)]);
   const targetIdentity = yield* identity(target);
-  for (const home of protectedHomes) {
-    const liveDatabase = path.join(home, "userdata", "statev2.sqlite");
-    const live = yield* resolve(liveDatabase);
-    const liveIdentities = yield* Effect.forEach(
-      [liveDatabase, `${liveDatabase}-wal`, `${liveDatabase}-shm`],
-      identity,
-    );
-    if (
-      comparable(target) === comparable(live) ||
-      (Option.isSome(targetIdentity) &&
-        liveIdentities.some(
-          (candidate) => Option.isSome(candidate) && candidate.value === targetIdentity.value,
-        ))
-    ) {
-      return yield* new MigrateDevDbSharedHomeError();
-    }
+  const liveIdentities = yield* Effect.forEach(
+    [liveDatabase, `${liveDatabase}-wal`, `${liveDatabase}-shm`],
+    identity,
+  );
+  if (
+    comparable(target) === comparable(live) ||
+    (Option.isSome(targetIdentity) &&
+      liveIdentities.some(
+        (candidate) => Option.isSome(candidate) && candidate.value === targetIdentity.value,
+      ))
+  ) {
+    return yield* new MigrateDevDbSharedHomeError();
   }
   // Beside the real file, where a running server keeps its runtime state.
   yield* ensureNotInUse(target);
@@ -488,7 +487,10 @@ const pruneSnapshot = Effect.fn("pruneDevDbSnapshot")(function* (input: RunMigra
     SELECT f.root_id, root.project_id, MAX(f.updated_at) AS updated_at, COUNT(*) AS size
     FROM thread_families f
     JOIN orchestration_v2_projection_threads root ON root.thread_id = f.root_id
-    WHERE ${rootIsVisible(sql)}
+    WHERE f.root_id IN (
+      SELECT visible.root_id FROM thread_families visible
+      JOIN orchestration_v2_projection_threads member ON member.thread_id = visible.thread_id
+      WHERE ${memberIsVisible(sql)})
     GROUP BY f.root_id, root.project_id
     HAVING SUM(f.thread_id IN (SELECT thread_id FROM live_threads)) = 0`;
 
@@ -629,9 +631,7 @@ export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const sharedHome = path.resolve(
-    options.sharedHome ?? path.join(NodeOS.homedir(), DEFAULT_BASE_DIR_NAME),
-  );
+  const sharedHome = path.resolve(options.sharedHome ?? path.join(NodeOS.homedir(), ".orbicient"));
   const sourcePath = path.resolve(
     input.source ?? path.join(sharedHome, "userdata", "statev2.sqlite"),
   );
@@ -639,7 +639,7 @@ export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
   const baseDir =
     input.baseDir !== undefined
       ? path.resolve(input.baseDir)
-      : yield* resolveWorktreeOrbicientHome(process.cwd());
+      : yield* resolveWorktreeT3Home(process.cwd());
   if (baseDir === undefined) {
     return yield* new MigrateDevDbNotInWorktreeError();
   }
@@ -790,9 +790,7 @@ export const migrateDevDbCommand = Command.make(
     ),
     baseDir: Flag.String("base-dir").pipe(
       Flag.optional,
-      Flag.withDescription(
-        "Isolated .orbicient-dev directory. Defaults to the current worktree's .orbicient-dev.",
-      ),
+      Flag.withDescription("Isolated .orbicient directory. Defaults to the current worktree's .orbicient."),
     ),
     source: Flag.String("source").pipe(
       Flag.optional,

@@ -1,14 +1,16 @@
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { SessionPermissions } from "./SessionPermissions";
 import {
   ChevronRightIcon,
-  ChevronsLeftRightEllipsisIcon,
   EllipsisIcon,
   PencilIcon,
+  PinIcon,
+  PinOffIcon,
   RouteIcon,
 } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
-import { type EnvironmentId, resolveEnvironmentMachineKind } from "@orbicient/contracts";
+import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
 import {
   connectionRoutes,
   hasSavedBearerRoute,
@@ -17,9 +19,9 @@ import {
   environmentMcpUrl,
   localEnvironmentMcpUrl,
   type ConnectionCatalogEntry,
-} from "@orbicient/client-runtime/connection";
-import { msg, T, useGT, useMessages, plural, part } from "gt-react";
-import { m, type MessageResolver } from "../../i18n/messages";
+} from "@t3tools/client-runtime/connection";
+import { mSource, msg, T, useGT, useMessages, plural, part } from "gt-react";
+import type { MessageResolver } from "../../i18n/messages";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { cn } from "../../lib/utils";
@@ -41,7 +43,6 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Button } from "../ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import {
   resolveServerConfigVersionMismatch,
   resolveServerSelfUpdateCapability,
@@ -63,6 +64,7 @@ type SavedBackendListRowProps = {
   environment: EnvironmentPresentation;
   removingEnvironmentId: EnvironmentId | null;
   onSetEnabled: (environmentId: EnvironmentId, enabled: boolean) => void;
+  onSetPinned: (environmentId: EnvironmentId, pinned: boolean) => void;
   onRemove: (environment: EnvironmentPresentation) => void;
   onAddRoute: (environment: EnvironmentPresentation) => void;
   /** The map's details open on a machine's routes; the list keeps them folded. */
@@ -71,7 +73,7 @@ type SavedBackendListRowProps = {
 
 export function savedBackendStatus(
   environment: EnvironmentPresentation,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): {
   readonly text: string;
   readonly tone: "muted" | "error";
@@ -86,6 +88,9 @@ export function savedBackendStatus(
     case "connecting":
       return { text: resolve(msg("Connecting")), tone: "muted" };
     case "reconnecting":
+      if (connection.awaitingApproval) {
+        return { text: error ?? resolve(msg("Waiting for approval")), tone: "muted" };
+      }
       return {
         text: error ? resolve(msg`Reconnecting: ${{ error }}`) : resolve(msg("Reconnecting")),
         tone: "error",
@@ -107,6 +112,7 @@ export function savedBackendStatus(
 }
 
 function useCopyMcpUrl() {
+  const messages = useMessages();
   const gt = useGT();
   return useCopyToClipboard<{ url: string }>({
     target: {
@@ -126,7 +132,7 @@ function useCopyMcpUrl() {
         stackedThreadToast({
           type: "error",
           title: gt`Could not copy MCP URL`,
-          description: error.message,
+          description: thrownErrorMessage(error, messages),
         }),
       );
     },
@@ -137,6 +143,7 @@ export function SavedBackendListRow({
   environment,
   removingEnvironmentId,
   onSetEnabled,
+  onSetPinned,
   onRemove,
   onAddRoute,
   initialRoutesOpen = false,
@@ -165,7 +172,7 @@ export function SavedBackendListRow({
         stackedThreadToast({
           type: "error",
           title: gt`Could not copy trace ID`,
-          description: error.message,
+          description: thrownErrorMessage(error, messages),
         }),
       );
     },
@@ -181,13 +188,19 @@ export function SavedBackendListRow({
   const status = savedBackendStatus(environment, messages);
   const serverVersion = environment.serverConfig?.environment.serverVersion ?? null;
   const retryNow = useAtomCommand(environmentCatalog.retryNow);
-  const { diagnosis: currentDiagnosis, state: connectionState } =
-    useConnectionDiagnosis(environment);
+  const {
+    diagnosis: currentDiagnosis,
+    state: connectionState,
+    relayOnly,
+  } = useConnectionDiagnosis(environment);
   const diagnosis = resumingServerUpdate ? null : currentDiagnosis;
   const prepared = usePreparedConnection(environmentId);
   const connectedTarget = isConnected && prepared._tag === "Some" ? prepared.value.target : null;
-  const mcpUrl = environmentMcpUrl({ entry: environment.entry, connectedTarget });
-  const machineKind = resolveEnvironmentMachineKind(environment.serverConfig);
+  const mcpUrl = environmentMcpUrl({
+    entry: environment.entry,
+    connectedTarget,
+  });
+  const machineKind = resolveEnvironmentMachineKind(environment.serverConfig ?? null);
   const routeCount = connectionRoutes(environment.entry).length;
   const subtitleText = [
     environmentTransportLabel(environment, connectedTarget, messages),
@@ -320,6 +333,7 @@ export function SavedBackendListRow({
               hostLabel={environment.label}
               diagnosis={diagnosis}
               onRetry={() => void retryNow(environmentId)}
+              onAddRoute={relayOnly ? () => onAddRoute(environment) : null}
             />
           ) : null}
           {routesOpen && (
@@ -351,8 +365,9 @@ export function SavedBackendListRow({
           serverLabel={gt({
             context: "names an Orbicient server inside sentences such as {serverLabel} updated",
           })`${{ label: environment.label }} server`}
-          fromVersion={serverVersion ?? undefined}
+          fromVersion={undefined}
           targetVersion={APP_VERSION}
+          switchedOn={environment.entry.enabled}
           label={serverUpdateState.status === "failed" ? gt`Retry update` : gt`Update`}
         />
       ) : null}
@@ -370,6 +385,39 @@ export function SavedBackendListRow({
           appearance="icon"
         />
       ) : null}
+      <span className="group/pin inline-flex">
+        <SharedTooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="icon-xs"
+              disabled={isRemoving}
+              aria-pressed={environment.pinned}
+              aria-label={
+                environment.pinned
+                  ? gt`Unpin ${{ label: environment.label }}`
+                  : gt`Pin ${{ label: environment.label }}`
+              }
+              onClick={() => onSetPinned(environmentId, !environment.pinned)}
+            />
+          }
+          label={
+            environment.pinned
+              ? gt({ context: "verb, unpin an environment" })`Unpin`
+              : gt({ context: "verb, pin an environment" })`Pin`
+          }
+        >
+          {environment.pinned ? (
+            <>
+              <PinIcon className="size-3.5 fill-current text-foreground group-hover/pin:hidden" />
+              <PinOffIcon className="hidden size-3.5 group-hover/pin:block" />
+            </>
+          ) : (
+            <PinIcon className="size-3.5 text-muted-foreground/55 group-hover/env-row:text-muted-foreground group-hover/pin:text-foreground" />
+          )}
+        </SharedTooltipTrigger>
+      </span>
       <SharedTooltipTrigger
         render={
           <Switch
@@ -401,6 +449,12 @@ export function SavedBackendListRow({
           <EllipsisIcon className="size-3.5" />
         </MenuTrigger>
         <MenuPopup align="end">
+          <MenuItem onClick={() => onSetPinned(environmentId, !environment.pinned)}>
+            {environment.pinned ? <PinOffIcon /> : <PinIcon />}
+            {environment.pinned
+              ? gt({ context: "verb, unpin an environment" })`Unpin`
+              : gt({ context: "verb, pin an environment" })`Pin`}
+          </MenuItem>
           <EnvironmentIconMenu
             environmentId={environmentId}
             serverConfig={environment.serverConfig}
@@ -432,14 +486,17 @@ export function SavedBackendListRow({
       <RenameEnvironmentDialog
         open={renameOpen}
         onOpenChange={setRenameOpen}
-        environmentId={environmentId}
-        label={environment.label}
+        target={{
+          environmentId,
+          label: environment.label,
+          serverConfig: isConnected ? environment.serverConfig : null,
+        }}
       />
     </EnvironmentRow>
   );
 }
 
-/** Copying the host's own MCP address, for agents on this machine or ones that can reach it. */
+/** Copying the host's own MCP address, for agents that can reach this machine. */
 export function LocalEnvironmentMcpUrlRow({ entry }: { readonly entry: ConnectionCatalogEntry }) {
   const setting = useSearchableSetting();
   const gt = useGT();
@@ -461,23 +518,5 @@ export function LocalEnvironmentMcpUrlRow({ entry }: { readonly entry: Connectio
         </Button>
       }
     />
-  );
-}
-
-export function EmptyRemoteEnvironments() {
-  return (
-    <Empty className="min-h-52">
-      <EmptyMedia variant="icon">
-        <ChevronsLeftRightEllipsisIcon />
-      </EmptyMedia>
-      <EmptyHeader>
-        <EmptyTitle>
-          <T>No saved remote environments</T>
-        </EmptyTitle>
-        <EmptyDescription>
-          <T>Click “Add environment” to pair another environment.</T>
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
   );
 }

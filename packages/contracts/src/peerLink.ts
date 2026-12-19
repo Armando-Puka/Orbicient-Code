@@ -74,7 +74,7 @@ export type PeerLinkRemoveResult = typeof PeerLinkRemoveResult.Type;
 export class PeerLinkError extends Schema.TaggedError<PeerLinkError>()("PeerLinkError", {
   reason: Schema.Literals([
     "unreachable",
-    "not_an_orbicient_environment",
+    "not_a_t3_environment",
     "incompatible",
     "self",
     "pairing_rejected",
@@ -97,7 +97,7 @@ export const peerLinkFailureKind = (
 ): PeerLinkFailureKind =>
   error.answeredAs !== undefined
     ? "wrong_environment"
-    : error.reason === "unreachable" || error.reason === "not_an_orbicient_environment"
+    : error.reason === "unreachable" || error.reason === "not_a_t3_environment"
       ? "unreachable"
       : error.reason === "pairing_rejected"
         ? "code_refused"
@@ -120,6 +120,23 @@ export const PeerLinkThreadInput = Schema.Struct({
   threadId: ThreadId,
 });
 export type PeerLinkThreadInput = typeof PeerLinkThreadInput.Type;
+
+export const PeerLinkSubscribeThreadInput = Schema.Struct({
+  ...PeerLinkThreadInput.fields,
+  /** Omit for legacy clients, send null for a first read or the hash of a retained snapshot. */
+  ifSnapshotMatches: Schema.optionalKey(
+    Schema.NullOr(Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/))),
+  ),
+  /** Opt in to compact snapshots where local turn items appear once in `visibleTurnItems`. */
+  acceptCompactTurnItems: Schema.optional(Schema.Boolean),
+  /** Opt in to body deduplication within the initial bounded snapshot. */
+  acceptDedupedBodies: Schema.optional(Schema.Boolean),
+  /** Opt in to incremental `text-delta` items instead of the full text on each streaming tick. */
+  acceptTextDeltas: Schema.optional(Schema.Boolean),
+  /** Opt in to preview-only settled reasoning, subagent, and checkpoint bodies. */
+  acceptCompactItemBodies: Schema.optional(Schema.Boolean),
+});
+export type PeerLinkSubscribeThreadInput = typeof PeerLinkSubscribeThreadInput.Type;
 
 export const PeerLinkThreadHistoryInput = Schema.Struct({
   ...PeerLinkThreadInput.fields,

@@ -1,14 +1,13 @@
-import { AuthDiagnosticsReadScope } from "@orbicient/contracts";
-import { AuthEnvironmentMaintainScope } from "@orbicient/contracts";
+import { AuthDiagnosticsReadScope } from "@t3tools/contracts";
+import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
 import type {
   EnvironmentId,
   ResourceTelemetryHistoryInput,
   ResourceTelemetrySnapshot,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import { msg, useMessages } from "gt-react";
 
-import { m } from "../i18n/messages";
 import { usePrimaryEnvironment } from "../state/environments";
 import { useEnvironmentQuery } from "../state/query";
 import { serverEnvironment } from "../state/server";
@@ -44,13 +43,13 @@ export function useResourceTelemetry(
   });
   const retry = async () => {
     if (environmentId === null) {
-      throw new Error(m(msg("No environment is selected.")));
+      throw new Error(resolve(msg("No environment is selected.")));
     }
     if (
       !readEnvironmentScope(environmentId, AuthEnvironmentMaintainScope) ||
       !readEnvironmentScope(environmentId, AuthDiagnosticsReadScope)
     ) {
-      throw new Error(m(msg("This connection cannot restart the resource monitor.")));
+      throw new Error(resolve(msg("This connection cannot restart the resource monitor.")));
     }
     const result = await retryCommand({ environmentId, input: {} });
     if (result._tag === "Failure") {

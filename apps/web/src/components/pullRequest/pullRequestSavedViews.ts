@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import { msg } from "gt-react";
-import { SavedViewIdentity } from "@orbicient/client-runtime/saved-views";
+import { SavedViewIdentity } from "@t3tools/client-runtime/saved-views";
 
 import type { SavedView, SavedViewsKind } from "../SavedViewsMenu";
 import {
@@ -10,7 +10,7 @@ import {
   type PullRequestListPreferences,
 } from "./pullRequestListPreferences";
 
-export function pullRequestViewMatches(
+function pullRequestViewMatches(
   view: SavedView<typeof PullRequestListPreferencesSchema.Type>,
   preferences: PullRequestListPreferences,
 ): boolean {
@@ -25,7 +25,7 @@ export function pullRequestViewMatches(
 }
 
 export const PULL_REQUEST_SAVED_VIEWS = {
-  storageKey: "orbicient.pullRequests.savedViews",
+  storageKey: "t3.pullRequests.savedViews",
   schema: Schema.Array(
     Schema.Struct({ ...SavedViewIdentity.fields, preferences: PullRequestListPreferencesSchema }),
   ),

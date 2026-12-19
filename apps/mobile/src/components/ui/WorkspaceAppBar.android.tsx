@@ -1,6 +1,6 @@
 import { useGT } from "gt-react-native";
-import { Box, Icon, IconButton, RNHostView } from "@expo/ui/jetpack-compose";
-import { semantics, size } from "@expo/ui/jetpack-compose/modifiers";
+import { Box, Icon, RNHostView } from "@expo/ui/jetpack-compose";
+import { size } from "@expo/ui/jetpack-compose/modifiers";
 import type { MenuAction } from "@react-native-menu/menu";
 import {
   createContext,
@@ -114,11 +114,11 @@ export function WorkspaceAppBar(props: WorkspaceAppBarProps) {
   const [owner] = useState(() => ({}));
   // A retained tab stays mounted while hidden and still re-renders, so only the shown tab writes.
   const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- projects this tab's header into the out-of-tree workspace bar after every commit
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- projects this tab's header into the out-of-tree workspace bar after every commit
   useLayoutEffect(() => {
     if (tabActive) store?.set(owner, props);
   });
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- releases the workspace bar when this tab hides or unmounts
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases the workspace bar when this tab hides or unmounts
   useLayoutEffect(
     () => (store && tabActive ? () => store.clear(owner) : undefined),
     [store, owner, tabActive],
@@ -172,7 +172,11 @@ function WorkspaceAppBarView(props: WorkspaceAppBarProps) {
       {searching ? (
         <View
           className="flex-row items-center gap-1"
-          style={{ height, paddingHorizontal: ACTION_END_INSET }}
+          style={{
+            height,
+            paddingStart: ACTION_END_INSET,
+            paddingEnd: filterMenu ? ACTION_END_INSET : 16,
+          }}
         >
           <AndroidHeaderIconButton
             accessibilityLabel={gt`Close search`}
@@ -204,18 +208,10 @@ function WorkspaceAppBarView(props: WorkspaceAppBarProps) {
             // other children's new props, so changing the slot count drew the wrong glyph mid-switch.
             nativeActions={
               <>
-                <IconButton
-                  enabled={search !== undefined}
-                  onClick={search?.onOpen}
-                  modifiers={[
-                    size(ACTION_SIZE, ACTION_SIZE),
-                    ...(search
-                      ? [semantics({ contentDescription: search.accessibilityLabel })]
-                      : []),
-                  ]}
-                >
+                {/* Not a Compose button: a disabled one would stay in the accessibility tree unnamed. */}
+                <Box contentAlignment="center" modifiers={[size(ACTION_SIZE, ACTION_SIZE)]}>
                   <Icon source={SEARCH_ICON} size={24} tint={search ? tint : "transparent"} />
-                </IconButton>
+                </Box>
                 <Box contentAlignment="center" modifiers={[size(ACTION_SIZE, ACTION_SIZE)]}>
                   <Icon
                     source={filter?.customized ? FILTER_FILLED_ICON : FILTER_ICON}
@@ -226,6 +222,21 @@ function WorkspaceAppBarView(props: WorkspaceAppBarProps) {
               </>
             }
           />
+          {search ? (
+            <Pressable
+              accessibilityLabel={search.accessibilityLabel}
+              accessibilityRole="button"
+              android_ripple={{ borderless: true, radius: 20 }}
+              onPress={search.onOpen}
+              className="absolute"
+              style={{
+                right: ACTION_END_INSET + ACTION_SIZE,
+                top: (height - ACTION_SIZE) / 2,
+                width: ACTION_SIZE,
+                height: ACTION_SIZE,
+              }}
+            />
+          ) : null}
           {filter ? (
             <View
               className="absolute"

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { toolActivityFaviconUrl } from "./favicon.ts";
+import { faviconUrlForOrigin, toolActivityFaviconUrl } from "./favicon.ts";
+
+describe("faviconUrlForOrigin", () => {
+  it("asks no outside favicon service, so no linked host leaves the machine", () => {
+    expect(faviconUrlForOrigin("https://github.com:8443/pingdotgg/t3code?private=query", 64)).toBe(
+      null,
+    );
+    expect(faviconUrlForOrigin("https://example.com")).toBe(null);
+  });
+});
 
 describe("toolActivityFaviconUrl", () => {
   it("uses the page origin instead of a third-party favicon service", () => {
@@ -10,20 +19,5 @@ describe("toolActivityFaviconUrl", () => {
     expect(toolActivityFaviconUrl({ pageUrl: "http://localhost:5173/app" }, "light")).toBe(
       "http://localhost:5173/favicon.ico",
     );
-  });
-
-  it("accepts provider-supplied image URLs but rejects extension URLs", () => {
-    expect(
-      toolActivityFaviconUrl(
-        { pageUrl: "https://example.com/docs", faviconUrl: "https://example.com/icon.png" },
-        "light",
-      ),
-    ).toBe("https://example.com/icon.png");
-    expect(
-      toolActivityFaviconUrl(
-        { pageUrl: "https://example.com/docs", faviconUrl: "chrome-extension://example/_favicon/" },
-        "light",
-      ),
-    ).toBe("https://example.com/favicon.ico");
   });
 });

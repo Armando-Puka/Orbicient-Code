@@ -1,11 +1,9 @@
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
-import { ExecutionEnvironmentDescriptor, RepositoryIdentityLocator } from "./environment.ts";
+import { ExecutionEnvironmentDescriptor } from "./environment.ts";
 
 const decodeDescriptor = Schema.decodeUnknownSync(ExecutionEnvironmentDescriptor);
-const encodeLocator = Schema.encodeUnknownSync(RepositoryIdentityLocator);
-const decodeLocator = Schema.decodeUnknownSync(RepositoryIdentityLocator);
 
 const descriptor = {
   environmentId: "environment-1",
@@ -21,7 +19,7 @@ describe("ExecutionEnvironmentDescriptor", () => {
     for (const installation of [
       { kind: "npx" },
       { kind: "npm-global", prefix: "/opt/node" },
-      { kind: "orbicient-launcher", launcher: "/opt/bin/t3", baseDir: "/data/t3" },
+      { kind: "t3-launcher", launcher: "/opt/bin/t3", baseDir: "/data/t3" },
     ]) {
       expect(
         decodeDescriptor({
@@ -30,7 +28,7 @@ describe("ExecutionEnvironmentDescriptor", () => {
         }).capabilities.serverInstallation,
       ).toEqual(installation);
     }
-    const spaced = { kind: "orbicient-launcher", launcher: "/opt/bin/t3 ", baseDir: " /data/t3 " };
+    const spaced = { kind: "t3-launcher", launcher: "/opt/bin/t3 ", baseDir: " /data/t3 " };
     expect(
       decodeDescriptor({
         ...descriptor,
@@ -40,7 +38,7 @@ describe("ExecutionEnvironmentDescriptor", () => {
     for (const installation of [
       { kind: "future-manager" },
       { kind: "npm-global" },
-      { kind: "orbicient-launcher", launcher: "t3" },
+      { kind: "t3-launcher", launcher: "t3" },
     ]) {
       expect(
         decodeDescriptor({
@@ -49,13 +47,5 @@ describe("ExecutionEnvironmentDescriptor", () => {
         }).capabilities.serverInstallation,
       ).toBeUndefined();
     }
-  });
-});
-
-describe("RepositoryIdentityLocator", () => {
-  it.each(["\u00a0", "contrib\u00a0"])("keeps Git remote name %j intact", (remoteName) => {
-    const locator = { source: "git-remote", remoteName, remoteUrl: "https://github.com/a/b.git" };
-    expect(encodeLocator(locator)).toEqual(locator);
-    expect(decodeLocator(locator)).toEqual(locator);
   });
 });

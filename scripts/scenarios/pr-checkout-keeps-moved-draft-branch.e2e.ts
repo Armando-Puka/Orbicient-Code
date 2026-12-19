@@ -1,9 +1,9 @@
 /// <reference lib="dom" />
-import type { GitPreparePullRequestThreadResult } from "@orbicient/contracts";
+import type { GitPreparePullRequestThreadResult } from "@t3tools/contracts";
 import { expect } from "e2e";
 
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./orbicient.ts";
+import { runPromise, test, WEB } from "./t3.ts";
 
 declare global {
   interface Window {
@@ -17,8 +17,8 @@ declare global {
 test(
   "A pull request checkout cannot change the branch after the draft moves to another project",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("demo", {
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("demo", {
       "t3.json": JSON.stringify({ defaultThreadEnvMode: "local" }),
     });
     await runPromise(
@@ -27,7 +27,7 @@ test(
       }),
     );
 
-    await orbicient.project("other-project", {
+    await t3.project("other-project", {
       "t3.json": JSON.stringify({ defaultThreadEnvMode: "local" }),
     });
     const worktree = `${project}-review`;
@@ -79,7 +79,7 @@ test(
       };
     }, prepared);
 
-    await orbicient.open("/new?pr=example/demo/42");
+    await t3.open("/new?pr=example/demo/42");
     await screen.getByRole("button", "Check out", { exact: true }).tap();
     const composer = screen.getByRole("textbox");
     const prompt = "Explain the pull request changes";

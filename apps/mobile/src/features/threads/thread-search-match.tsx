@@ -1,5 +1,6 @@
-import { findSearchTokenRanges, splitSearchText } from "@orbicient/shared/paletteSearch";
-import type { EnvironmentThreadSearchMatch } from "@orbicient/client-runtime/state/thread-search";
+import { findSearchTokenRanges, splitSearchText } from "@t3tools/shared/paletteSearch";
+import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@t3tools/shared/textDirection";
+import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
 
 import { useGT } from "gt-react-native";
 
@@ -33,7 +34,7 @@ export function ThreadSearchMatchExcerpt(props: {
     >
       <Text
         className={cn(
-          props.compact ? "text-sm font-orbicient-medium" : "text-xs font-orbicient-medium",
+          props.compact ? "text-sm font-t3-medium" : "text-xs font-t3-medium",
           props.selected
             ? "text-thread-selected-foreground"
             : isUser
@@ -47,11 +48,12 @@ export function ThreadSearchMatchExcerpt(props: {
           ? gt({ context: "label before a search snippet the user wrote" })`You:`
           : gt({ context: "label before a search snippet the agent wrote" })`Agent:`}{" "}
       </Text>
+      {textDirectionIsolate(props.match.snippet)}
       {parts.map((part) => (
         <Text
           className={cn(
             props.compact ? "text-sm" : "text-xs",
-            part.highlighted && "font-orbicient-bold",
+            part.highlighted && "font-t3-bold",
             props.selected
               ? "text-thread-selected-foreground"
               : part.highlighted
@@ -67,6 +69,7 @@ export function ThreadSearchMatchExcerpt(props: {
           {part.text}
         </Text>
       ))}
+      {POP_DIRECTIONAL_ISOLATE}
     </Text>
   );
 }

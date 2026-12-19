@@ -1,6 +1,6 @@
-import { ProviderDriverKind, type ServerProvider } from "@orbicient/contracts";
+import { ProviderDriverKind, type ServerProvider } from "@t3tools/contracts";
 import { MuseSettings } from "../settings.ts";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Ref from "effect/Ref";
@@ -10,38 +10,41 @@ import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import * as ProviderLatestVersions from "@orbicient/provider-core/server/ProviderLatestVersions";
-import * as ProviderHost from "@orbicient/provider-core/server/ProviderHost";
-import * as McpProviderSessions from "@orbicient/provider-core/server/McpProviderSessions";
-import { expandHomePath } from "@orbicient/provider-core/server/pathExpansion";
-import { makeMuseTextGeneration } from "./textGeneration.ts";
-import { ProviderDriverError } from "@orbicient/provider-core/server/errors";
-import { makeMuseAdapterV2 } from "./adapter.ts";
-import * as IdAllocator from "@orbicient/provider-core/server/IdAllocator";
-import * as ProviderContinuationRequests from "@orbicient/provider-core/server/ProviderContinuationRequests";
+import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
+import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import {
+  makeLazyProviderAdapter,
+  makeLazyProviderTextGeneration,
+} from "@t3tools/provider-core/server/lazyAdapter";
+import { turnScopedSelectionTransition } from "@t3tools/provider-core/server/selectionTransition";
+import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
+import { makeMuseEnvironment, MuseProviderCapabilities } from "./capabilities.ts";
+import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import { checkMuseProviderStatus, makePendingMuseProvider } from "./status.ts";
-import * as ProviderEventLoggers from "@orbicient/provider-core/server/ProviderEventLoggers";
-import { makeManagedServerProvider } from "@orbicient/provider-core/server/managedProvider";
-import type { ProviderUsageLimitsReport } from "@orbicient/provider-core/server/snapshot";
-import { makeUsageLimits } from "@orbicient/provider-core/server/usageLimits";
+import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
+import { makeManagedServerProvider } from "@t3tools/provider-core/server/managedProvider";
+import type { ProviderUsageLimitsReport } from "@t3tools/provider-core/server/snapshot";
+import { makeUsageLimits } from "@t3tools/provider-core/server/usageLimits";
 import { enrichMuseSnapshot, latestMuseVersion, museMaintenance } from "./maintenance.ts";
-import { makeMuseEnvironment } from "./sdk.ts";
 import {
   defaultProviderContinuationIdentity,
   type ProviderDriver,
   type ProviderInstance,
-} from "@orbicient/provider-core/server/driver";
-import { mergeProviderInstanceEnvironment } from "@orbicient/provider-core/server/instanceEnvironment";
+} from "@t3tools/provider-core/server/driver";
+import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
 import {
   makeCachedProviderMaintenanceResolution,
   resolveProviderMaintenanceCapabilitiesEffect,
-} from "@orbicient/provider-core/server/maintenanceResolver";
+} from "@t3tools/provider-core/server/maintenanceResolver";
 import {
   haveProviderSnapshotSettingsChanged,
   makeProviderSnapshotSettingsSource,
   type ProviderSnapshotSettings,
-} from "@orbicient/provider-core/server/snapshotSettings";
-import { withInstanceIdentity } from "@orbicient/provider-core/server/instanceIdentity";
+} from "@t3tools/provider-core/server/snapshotSettings";
+import { withInstanceIdentity } from "@t3tools/provider-core/server/instanceIdentity";
 
 const DRIVER_KIND = ProviderDriverKind.make("muse");
 const decodeMuseSettings = Schema.decodeSync(MuseSettings);
@@ -198,26 +201,42 @@ export const MuseDriver: ProviderDriver<MuseSettings, MuseDriverEnv> = {
       ),
     );
     const modelCatalog = snapshot.getSnapshot.pipe(Effect.map((current) => current.models));
-    const orchestrationAdapter = yield* makeMuseAdapterV2({
+    const orchestrationAdapter = yield* makeLazyProviderAdapter({
       instanceId,
-      settings: effectiveConfig,
-      environment: processEnvironment,
-      modelCatalog,
-      ...(eventLoggers.native ? { nativeEventLogger: eventLoggers.native } : {}),
-      continuationRequests,
-      onUsageLimits: (report) =>
-        usagePermit.withPermits(1)(
-          Effect.gen(function* () {
-            const previous = yield* Ref.get(latestUsage);
-            if (previous && Date.parse(report.checkedAt) < Date.parse(previous.checkedAt)) return;
-            yield* Ref.set(latestUsage, report);
-            yield* snapshot.applyUsageLimits({ ...report, complete: true });
+      driver: DRIVER_KIND,
+      getCapabilities: () => Effect.succeed(MuseProviderCapabilities),
+      planSelectionTransition: () => Effect.succeed(turnScopedSelectionTransition()),
+      loadModule: () => import("./adapter.ts"),
+      create: ({ makeMuseAdapter }) =>
+        makeMuseAdapter({
+          instanceId,
+          settings: effectiveConfig,
+          environment: processEnvironment,
+          modelCatalog,
+          ...(eventLoggers.native ? { nativeEventLogger: eventLoggers.native } : {}),
+          continuationRequests,
+          onUsageLimits: (report) =>
+            usagePermit.withPermits(1)(
+              Effect.gen(function* () {
+                const previous = yield* Ref.get(latestUsage);
+                if (previous && Date.parse(report.checkedAt) < Date.parse(previous.checkedAt))
+                  return;
+                yield* Ref.set(latestUsage, report);
+                yield* snapshot.applyUsageLimits({ ...report, complete: true });
+              }),
+            ),
+        }),
+    });
+    const textGeneration = yield* makeLazyProviderTextGeneration({
+      driver: DRIVER_KIND,
+      load: Effect.promise(() => import("./textGeneration.ts")).pipe(
+        Effect.flatMap(({ makeMuseTextGeneration }) =>
+          makeMuseTextGeneration(effectiveConfig, {
+            environment: processEnvironment,
+            modelCatalog,
           }),
         ),
-    });
-    const textGeneration = yield* makeMuseTextGeneration(effectiveConfig, {
-      environment: processEnvironment,
-      modelCatalog,
+      ),
     });
     return {
       instanceId,
@@ -226,7 +245,7 @@ export const MuseDriver: ProviderDriver<MuseSettings, MuseDriverEnv> = {
       displayName,
       accentColor,
       enabled,
-      snapshot: { ...snapshot, resolveMaintenance, refreshUsage: Effect.void },
+      snapshot: { ...snapshot, resolveMaintenance, refreshUsage: () => Effect.void },
       orchestrationAdapter,
       textGeneration,
     } satisfies ProviderInstance;

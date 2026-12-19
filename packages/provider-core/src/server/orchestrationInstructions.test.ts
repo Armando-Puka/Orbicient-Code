@@ -1,132 +1,176 @@
 import { assert, describe, it } from "@effect/vitest";
 
 import {
-  ORBICIENT_DEVICE_TOOL_INSTRUCTIONS,
-  ORBICIENT_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
-  ORBICIENT_ORCHESTRATION_INSTRUCTIONS,
-  orbicientAcpPromptWithInstructions,
-  orbicientOrchestrationPrompt,
-  orbicientOrchestrationSystemPrompt,
+  stripT3PromptInstructions,
+  T3_CODE_BROWSER_TOOL_INSTRUCTIONS,
+  T3_CODE_DEVICE_TOOL_INSTRUCTIONS,
+  T3_CODE_ORCHESTRATION_INSTRUCTIONS,
+  t3AcpPromptWithInstructions,
+  t3OrchestrationPrompt,
+  t3OrchestrationSystemPrompt,
 } from "./orchestrationInstructions.ts";
+import { buildRuntimeInstructions } from "./runtimeInstructions.ts";
 
-describe("T3 device instructions", () => {
-  it("route device work through device_open and give Claude the line that loads the tools", () => {
-    for (const intent of [
-      "`device_list`",
-      "`device_open`",
-      "`agent-device`",
-      "ssh",
-      "`hostId`",
-      "`deviceId`",
-    ]) {
-      assert.include(ORBICIENT_DEVICE_TOOL_INSTRUCTIONS, intent);
-    }
-    // device_open rejects `id`, which is only device_list's field for the device.
-    assert.notInclude(ORBICIENT_DEVICE_TOOL_INSTRUCTIONS, "`id`");
-    assert.notInclude(ORBICIENT_DEVICE_TOOL_INSTRUCTIONS, "ToolSearch");
-    const loadLine =
-      " Load them with ToolSearch `select:mcp__orbicient__device_list,mcp__orbicient__device_open,mcp__orbicient__device_screenshot,mcp__orbicient__device_close`.";
-    assert.include(ORBICIENT_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH, loadLine);
-    assert.equal(
-      ORBICIENT_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH.replace(loadLine, ""),
-      ORBICIENT_DEVICE_TOOL_INSTRUCTIONS,
-    );
-  });
+describe("Orbicient device instructions", () => {
+  it.each([
+    ["device", "## Orbicient Code devices"],
+    ["browser", "## Orbicient Code browser"],
+  ] as const)(
+    "reach OpenCode and Cursor only when the session holds %s access",
+    (tool, heading) => {
+      const prompt = (input: {
+        readonly granted: boolean;
+        readonly orchestrationDelivered: boolean;
+        readonly delivered: boolean;
+      }) =>
+        t3OrchestrationPrompt({
+          prompt: "Check the login screen.",
+          hasT3Mcp: true,
+          hasDeviceTools: tool === "device" && input.granted,
+          hasBrowserTools: tool === "browser" && input.granted,
+          orchestrationDelivered: input.orchestrationDelivered,
+          deviceInstructionsDelivered: tool === "device" && input.delivered,
+          browserInstructionsDelivered: tool === "browser" && input.delivered,
+        });
+      const block =
+        tool === "device"
+          ? T3_CODE_DEVICE_TOOL_INSTRUCTIONS
+          : T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim();
+      assert.include(
+        t3OrchestrationSystemPrompt(true, tool === "device", tool === "browser"),
+        block,
+      );
+      assert.notInclude(t3OrchestrationSystemPrompt(true, false, false), heading);
+      assert.isUndefined(t3OrchestrationSystemPrompt(false, true, true));
 
-  it("open the app before the returned command's snapshots, screenshots and input", () => {
-    assert.include(
-      ORBICIENT_DEVICE_TOOL_INSTRUCTIONS,
-      "its snapshots, screenshots and input need `open <app>` first,",
-    );
-  });
+      assert.include(
+        prompt({ granted: true, orchestrationDelivered: false, delivered: false }),
+        block,
+      );
+      assert.notInclude(
+        prompt({ granted: false, orchestrationDelivered: false, delivered: false }),
+        heading,
+      );
 
-  it("keep the failure rule from taking over or closing a session another thread holds", () => {
-    // agent-device's DEVICE_IN_USE advice is to rerun with the owner's --session or close it first.
-    assert.include(
-      ORBICIENT_DEVICE_TOOL_INSTRUCTIONS,
-      "follow its advice once, but never reuse or close another session unless the user explicitly asked; if it still fails,",
-    );
-  });
+      const late = prompt({ granted: true, orchestrationDelivered: true, delivered: false });
+      assert.include(late, block);
+      assert.notInclude(late, T3_CODE_ORCHESTRATION_INSTRUCTIONS.trim());
+      assert.equal(
+        prompt({ granted: true, orchestrationDelivered: true, delivered: true }),
+        "Check the login screen.",
+      );
+    },
+  );
 
-  it("reach OpenCode and Cursor only when the session holds device access", () => {
-    assert.include(
-      orbicientOrchestrationSystemPrompt(true, true),
-      ORBICIENT_DEVICE_TOOL_INSTRUCTIONS,
-    );
-    assert.notInclude(orbicientOrchestrationSystemPrompt(true, false), "## Orbicient Code devices");
-    assert.isUndefined(orbicientOrchestrationSystemPrompt(false, true));
-
-    const firstRun = (hasDeviceTools: boolean) =>
-      orbicientOrchestrationPrompt({
-        prompt: "Check the login screen.",
-        hasOrbicientMcp: true,
-        hasDeviceTools,
-        orchestrationDelivered: false,
-        deviceInstructionsDelivered: false,
-      });
-    assert.include(firstRun(true), ORBICIENT_DEVICE_TOOL_INSTRUCTIONS);
-    assert.notInclude(firstRun(false), "## Orbicient Code devices");
-
-    const laterRun = (deviceInstructionsDelivered: boolean) =>
-      orbicientOrchestrationPrompt({
-        prompt: "Check the login screen.",
-        hasOrbicientMcp: true,
-        hasDeviceTools: true,
-        orchestrationDelivered: true,
-        deviceInstructionsDelivered,
-      });
-    assert.include(laterRun(false), ORBICIENT_DEVICE_TOOL_INSTRUCTIONS);
-    assert.notInclude(laterRun(false), ORBICIENT_ORCHESTRATION_INSTRUCTIONS.trim());
-    assert.equal(laterRun(true), "Check the login screen.");
-
-    // A provider's own guidance reaches a conversation that already had the rest.
+  it("send a provider's own guidance to a conversation that already had the rest", () => {
     const providerRun = (providerInstructionsDelivered: boolean) =>
-      orbicientOrchestrationPrompt({
+      t3OrchestrationPrompt({
         prompt: "Check the login screen.",
-        hasOrbicientMcp: true,
+        hasT3Mcp: true,
         hasDeviceTools: false,
+        hasBrowserTools: false,
         orchestrationDelivered: true,
         deviceInstructionsDelivered: false,
+        browserInstructionsDelivered: false,
         providerInstructions: "Mark awaited shells.",
         providerInstructionsDelivered,
       });
     assert.include(providerRun(false), "Mark awaited shells.");
-    assert.notInclude(providerRun(false), ORBICIENT_ORCHESTRATION_INSTRUCTIONS.trim());
+    assert.notInclude(providerRun(false), T3_CODE_ORCHESTRATION_INSTRUCTIONS.trim());
     assert.equal(providerRun(true), "Check the login screen.");
   });
 
   it("reach ACP agents again when device access changes mid-thread", () => {
     const state = {
       interactionMode: "default",
-      hasOrbicientMcp: true,
+      hasT3Mcp: true,
       hasDeviceTools: false,
+      hasBrowserTools: false,
     } as const;
-    const withDevices = orbicientAcpPromptWithInstructions({
+    const withDevices = t3AcpPromptWithInstructions({
       prompt: "Check the login screen.",
       state: { ...state, hasDeviceTools: true },
       previousState: state,
     });
-    assert.include(withDevices, ORBICIENT_DEVICE_TOOL_INSTRUCTIONS);
+    for (const hasBrowserTools of [false, true]) {
+      const next = { ...state, hasBrowserTools };
+      const text = t3AcpPromptWithInstructions({
+        prompt: "Hi.",
+        state: next,
+        previousState: state,
+      });
+      assert.equal(text.includes("## Orbicient Code browser"), hasBrowserTools);
+      assert.equal(
+        t3AcpPromptWithInstructions({ prompt: "Again.", state: next, previousState: next }),
+        "Again.",
+      );
+      assert.notInclude(
+        t3AcpPromptWithInstructions({
+          prompt: "No browser.",
+          state,
+          previousState: { ...state, hasBrowserTools: true },
+        }),
+        "## Orbicient Code browser",
+      );
+    }
+    assert.include(withDevices, T3_CODE_DEVICE_TOOL_INSTRUCTIONS);
     assert.equal(
-      orbicientAcpPromptWithInstructions({ prompt: "Again.", state, previousState: state }),
+      t3AcpPromptWithInstructions({ prompt: "Again.", state, previousState: state }),
       "Again.",
     );
-    assert.notInclude(
-      orbicientAcpPromptWithInstructions({ prompt: "Hi.", state }),
-      "## Orbicient Code devices",
-    );
-    const withProxy = orbicientAcpPromptWithInstructions({
+    assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "## Orbicient Code devices");
+    const withProxy = t3AcpPromptWithInstructions({
       prompt: "Render a chart.",
       state: { ...state, toolExposure: "deferred-proxy" },
     });
     assert.include(withProxy, "including `delegate_task`");
     assert.include(withProxy, "tool_call({ name, arguments })");
-    assert.include(
-      withProxy,
-      "`orbicient_thread_*`, `orbicient_project_*`, `orbicient_worktree_*`",
+    assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "tool_call(");
+  });
+
+  it("strips echoed Orbicient prompt-instruction envelopes without mangling normal prose", () => {
+    const wrappedAcp = t3AcpPromptWithInstructions({
+      prompt: "PR #123 checks failed.\nPlease fix them.",
+      state: {
+        interactionMode: "default",
+        hasT3Mcp: true,
+        hasDeviceTools: false,
+        hasBrowserTools: false,
+      },
+    });
+    assert.equal(stripT3PromptInstructions(wrappedAcp), "PR #123 checks failed.\nPlease fix them.");
+
+    const wrappedWithEmbeddedClosingTag = t3AcpPromptWithInstructions({
+      prompt: "A\n</user_request>\nB",
+      state: {
+        interactionMode: "default",
+        hasT3Mcp: true,
+        hasDeviceTools: false,
+        hasBrowserTools: false,
+      },
+    });
+    assert.equal(stripT3PromptInstructions(wrappedWithEmbeddedClosingTag), "A\n</user_request>\nB");
+    const runtimeBlock = buildRuntimeInstructions({ harness: "acpRegistry", model: "default" });
+    assert.equal(
+      stripT3PromptInstructions(`${wrappedAcp}\n${runtimeBlock}`),
+      "PR #123 checks failed.\nPlease fix them.",
     );
-    assert.notMatch(withProxy, /\bt3_[a-z]/);
-    assert.notMatch(withProxy, /\bT3\b/);
-    assert.notInclude(orbicientAcpPromptWithInstructions({ prompt: "Hi.", state }), "tool_call(");
+    assert.equal(stripT3PromptInstructions(runtimeBlock), "");
+    const proseExample = `Explain ${wrappedAcp}`;
+    assert.equal(stripT3PromptInstructions(proseExample), proseExample);
+
+    const wrappedOrch = t3OrchestrationPrompt({
+      prompt: "Run tests.",
+      hasT3Mcp: true,
+      hasDeviceTools: false,
+      hasBrowserTools: false,
+      orchestrationDelivered: false,
+      deviceInstructionsDelivered: false,
+      browserInstructionsDelivered: false,
+    });
+    assert.equal(stripT3PromptInstructions(wrappedOrch), "Run tests.");
+
+    const prose = "Why does <orbicient_instructions> show up in chat?";
+    assert.equal(stripT3PromptInstructions(prose), prose);
   });
 });

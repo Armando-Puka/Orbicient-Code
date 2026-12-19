@@ -1,4 +1,4 @@
-import { OrchestratorMcpFailure } from "@orbicient/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import {
   HTML_RENDER_COLUMN_WIDTH,
   HTML_RENDER_LAYOUT_GUIDE,
@@ -8,7 +8,7 @@ import {
   HTML_RENDER_MIN_HEIGHT,
   HTML_RENDER_THEME_GUIDE,
   HTML_RENDER_TOOL_NAME,
-} from "@orbicient/shared/htmlRender";
+} from "@t3tools/shared/htmlRender";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
 
@@ -16,12 +16,10 @@ import * as HtmlRender from "../../../htmlRender/HtmlRender.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
-const Html = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(512_000)).annotate({
-  description: "Inline HTML.",
-});
+const Html = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(512_000));
 
 const HtmlPath = Schema.String.annotate({
-  description: "Absolute .html file path.",
+  description: "Absolute path to a full HTML document, not a fragment.",
 });
 
 const PAGE_RULES =

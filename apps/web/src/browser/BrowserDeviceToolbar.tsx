@@ -3,11 +3,8 @@ import {
   PREVIEW_VIEWPORT_MAX_DIMENSION,
   PREVIEW_VIEWPORT_MIN_DIMENSION,
   type PreviewViewportSetting,
-} from "@orbicient/contracts";
-import {
-  PREVIEW_VIEWPORT_PRESETS,
-  resolvePreviewViewport,
-} from "@orbicient/shared/previewViewport";
+} from "@t3tools/contracts";
+import { PREVIEW_VIEWPORT_PRESETS, resolvePreviewViewport } from "@t3tools/shared/previewViewport";
 import { Link2, Unlink2, X } from "lucide-react";
 import { useState } from "react";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -255,15 +252,6 @@ export function BrowserDeviceToolbar({
           max={PREVIEW_VIEWPORT_MAX_DIMENSION}
           value={presentedSize.width}
           disabled={pending}
-          onFocus={() =>
-            setCustomSize(
-              (current) =>
-                current ?? {
-                  width: String(setting.width),
-                  height: String(setting.height),
-                },
-            )
-          }
           onChange={(event) => updateCustomDimension("width", event.target.value)}
           aria-label={gt`Viewport width`}
           aria-invalid={!customValid}
@@ -280,20 +268,12 @@ export function BrowserDeviceToolbar({
           max={PREVIEW_VIEWPORT_MAX_DIMENSION}
           value={presentedSize.height}
           disabled={pending}
-          onFocus={() =>
-            setCustomSize(
-              (current) =>
-                current ?? {
-                  width: String(setting.width),
-                  height: String(setting.height),
-                },
-            )
-          }
           onChange={(event) => updateCustomDimension("height", event.target.value)}
           aria-label={gt`Viewport height`}
           aria-invalid={!customValid}
           className={width >= 360 ? "w-14" : "w-13"}
         />
+        <button type="submit" tabIndex={-1} aria-hidden className="sr-only" />
       </form>
 
       <SharedTooltipTrigger

@@ -5,12 +5,12 @@ import {
   MAX_SNOOZE_PRESETS,
   SnoozePresetDay,
   type SnoozePresetSetting,
-} from "@orbicient/contracts/settings";
+} from "@t3tools/contracts/settings";
 import {
   resolveSnoozePreset,
   resolveSnoozePresets,
   snoozePresetId,
-} from "@orbicient/client-runtime/state/thread-settled";
+} from "@t3tools/client-runtime/state/thread-settled";
 import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import { msg, T, useGT, useLocale, useMessages, Var, plural, type Msg } from "gt-react";
@@ -18,7 +18,11 @@ import { PlusIcon, XIcon } from "lucide-react";
 
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
-import { reconcileSnoozeDraft, sortSnoozeRows } from "./SnoozePresetsSettings.logic";
+import {
+  carrySnoozeRowKeys,
+  reconcileSnoozeDraft,
+  sortSnoozeRows,
+} from "./SnoozePresetsSettings.logic";
 import { formatShortTimestamp } from "../../timestampFormat";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -46,7 +50,10 @@ const UNIT_LABELS: Record<DurationUnit, (values: { count: number }) => string | 
     msg`${plural({ count }, { one: "minute", other: "minutes" })}`,
   hours: ({ count }: { count: number }) =>
     msg`${plural({ count }, { one: "hour", other: "hours" })}`,
-  days: ({ count }: { count: number }) => msg`${plural({ count }, { one: "day", other: "days" })}`,
+  days: ({ count }: { count: number }) =>
+    msg({
+      context: "after In, as in: In 2 days",
+    })`${plural({ count }, { one: "day", other: "days" })}`,
 };
 
 const WHEN_LABELS: Record<"after" | "today" | "tomorrow", string | Msg> = {
@@ -175,7 +182,7 @@ export function SnoozePresetsRow() {
     const reconciled = reconcileSnoozeDraft(written, saved);
     if (reconciled.adopt) {
       setWritten([]);
-      setRows(sortSnoozeRows(saved, freshKeys(saved.length), now));
+      setRows(sortSnoozeRows(saved, carrySnoozeRowKeys(rows, saved, freshKeys), now));
     } else {
       setWritten(reconciled.pending);
     }

@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Older desktops derive the token with Node's HMAC.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Older desktops derive the token with Node's HMAC.
 import * as NodeCrypto from "node:crypto";
 
 import * as PlatformNodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -21,9 +21,7 @@ describe("desktop bootstrap token", () => {
       const token = yield* currentDesktopBootstrapToken(SECRET, issuedAt);
 
       expect(token).toBe(
-        NodeCrypto.createHmac("sha256", SECRET)
-          .update("orbicient-desktop-bootstrap:10")
-          .digest("hex"),
+        NodeCrypto.createHmac("sha256", SECRET).update("t3-desktop-bootstrap:10").digest("hex"),
       );
       expect(yield* currentDesktopBootstrapToken(SECRET, issuedAt + WINDOW)).not.toBe(token);
       expect(yield* isValidDesktopBootstrapToken(SECRET, token, issuedAt)).toBe(true);

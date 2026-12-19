@@ -1,23 +1,25 @@
-import { type AssistantCitation } from "@orbicient/contracts";
+import { type AssistantCitation } from "@t3tools/contracts";
 
-import { mathWrapperOf } from "../markdown-clipboard";
+import { MARKDOWN_CHROME_SELECTOR, mathWrapperOf } from "@t3tools/shared/markdownClipboard";
 
 export {
   createAssistantTextSelector,
   findAssistantCitationText,
-} from "@orbicient/shared/assistantCitations";
+} from "@t3tools/shared/assistantCitations";
 import {
   createAssistantTextSelector,
   findAssistantCitationText,
   splitsSurrogatePair,
   type AssistantTextSelector,
-} from "@orbicient/shared/assistantCitations";
-export type { AssistantTextSelector } from "@orbicient/shared/assistantCitations";
+} from "@t3tools/shared/assistantCitations";
+export type { AssistantTextSelector } from "@t3tools/shared/assistantCitations";
 
 export type AssistantCitationSourceAnchor = {
   source: HTMLElement;
   range: Range;
   viewport: HTMLElement;
+  /** Where Cite was clicked, relative to `source`. */
+  clickedAt?: { x: number; y: number };
 };
 
 export function findAssistantCitationSourceAnchor(
@@ -39,7 +41,7 @@ export function findAssistantCitationSourceAnchor(
 }
 
 const CONTROL_SELECTOR = "button, input, textarea, select, [role=button], [contenteditable]";
-const EXCLUDED_SELECTOR = `${CONTROL_SELECTOR}, [hidden], [aria-hidden=true], script, style, template, noscript, svg`;
+const EXCLUDED_SELECTOR = `${CONTROL_SELECTOR}, ${MARKDOWN_CHROME_SELECTOR}, [hidden], [aria-hidden=true], script, style, template, noscript, svg`;
 const BLOCK_SELECTOR =
   "address, article, aside, blockquote, dd, div, dl, dt, figcaption, figure, footer, h1, h2, h3, h4, h5, h6, header, hr, li, main, nav, ol, p, pre, section, table, td, th, tr, ul";
 
@@ -109,6 +111,7 @@ function isUsableRange(root: HTMLElement, range: Range): boolean {
 
 function isUnselectable(text: Text): boolean {
   const element = mathWrapperOf(text.parentElement) ?? text.parentElement;
+  if (element?.closest(MARKDOWN_CHROME_SELECTOR)) return true;
   const view = element?.ownerDocument?.defaultView;
   return !!element && !!view && view.getComputedStyle(element).userSelect === "none";
 }

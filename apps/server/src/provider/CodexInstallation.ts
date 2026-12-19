@@ -1,24 +1,19 @@
-// @effect-diagnostics nodeBuiltinImport:off - Effect has no incremental digest.
+// oxlint-disable effecttsgo/node-builtin-import -- Effect has no incremental digest.
 import {
-  defaultInstanceIdForDriver,
-  isUnconfiguredDefaultInstanceEnabled,
   ProviderDriverKind,
   type ProviderInstallState,
-  ProviderInstanceId,
-  resolveProviderInstanceEnabled,
   type ServerProviderCompatibilityAdvisory,
-  type ServerSettings,
-} from "@orbicient/contracts";
-import { cliArchiveTarCommand, parseChecksums } from "@orbicient/shared/cliRelease";
-import { compareSemverVersions } from "@orbicient/shared/semver";
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import { resolveCommandPath, resolveSpawnCommand } from "@orbicient/shared/shell";
+} from "@t3tools/contracts";
+import { stripAppImageRuntimeEnv } from "@t3tools/shared/appImageRuntimeEnv";
+import { cliArchiveTarCommand, parseChecksums } from "@t3tools/shared/cliRelease";
+import { compareSemverVersions } from "@t3tools/shared/semver";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { resolveCommandPath, resolveSpawnCommand } from "@t3tools/shared/shell";
 import * as Clock from "effect/Clock";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -34,7 +29,11 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as NodeCrypto from "node:crypto";
 import * as ServerConfig from "../config.ts";
-import * as ServerSettingsService from "../serverSettings.ts";
+import {
+  isLauncherExecutable,
+  localBinaryFingerprint,
+  makeLocalBinaryProbeCache,
+} from "./localBinaryProbe.ts";
 import { selectManagedRelease } from "./managedRelease.ts";
 import * as ModelManifest from "./ModelManifest.ts";
 
@@ -59,11 +58,6 @@ const PackageManifest = Schema.Struct({
   target: Schema.String,
   entrypoint: Schema.String,
 });
-const LocalProbe = Schema.fromJsonString(
-  Schema.Struct({ executablePath: Schema.String, fingerprint: Schema.String, version: Version }),
-);
-const decodeLocalProbe = Schema.decodeEffect(LocalProbe);
-const encodeLocalProbe = Schema.encodeEffect(LocalProbe);
 const decodeNpmCodexPackage = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({ name: Schema.Literal("@openai/codex"), version: Schema.String }),
@@ -175,49 +169,17 @@ interface CodexInstallationService {
 export class CodexInstallation extends Context.Service<
   CodexInstallation,
   CodexInstallationService
->()("orbicient/provider/CodexInstallation") {
+>()("t3/provider/CodexInstallation") {
   static readonly layer = Layer.effect(
     CodexInstallation,
     Effect.gen(function* () {
       const config = yield* ServerConfig.ServerConfig;
-      const codexEnabledAtStartup = yield* ServerSettingsService.ServerSettingsService.pipe(
-        Effect.flatMap((service) => service.getSettings),
-        Effect.map(anyCodexInstanceEnabled),
-        Effect.orElseSucceed(() => true),
-      );
-      return yield* makeCodexInstallation({ baseDir: config.baseDir, codexEnabledAtStartup });
+      return yield* makeCodexInstallation({ baseDir: config.baseDir });
     }),
   );
 }
-
-/** The default instance counts until settings name it; a project can enable one that is off machine-wide. */
-export const anyCodexInstanceEnabled = (
-  settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">,
-): boolean => {
-  const driver = ProviderDriverKind.make("codex");
-  const defaultId = defaultInstanceIdForDriver(driver);
-  if (
-    !Object.hasOwn(settings.providerInstances, defaultId) &&
-    isUnconfiguredDefaultInstanceEnabled(defaultId)
-  ) {
-    return true;
-  }
-  const configured = Object.entries(settings.providerInstances).filter(
-    ([, instance]) => instance.driver === driver,
-  );
-  if (configured.some(([, instance]) => resolveProviderInstanceEnabled(instance))) return true;
-  const ids = [defaultId, ...configured.map(([id]) => ProviderInstanceId.make(id))];
-  return Object.values(settings.projectSettingsOverrides).some((override) =>
-    ids.some((id) => override?.providerInstances?.[id]?.enabled === true),
-  );
-};
 export interface CodexInstallationOptions {
   readonly baseDir: string;
-  /**
-   * Starting the service runs a local `codex` to reuse it and updates a managed install older than
-   * the pinned release; both are skipped while no Codex instance is enabled.
-   */
-  readonly codexEnabledAtStartup?: boolean;
   readonly releaseAsset?: CodexReleaseAsset | null;
   readonly validate?: (
     executable: CodexExecutable,
@@ -238,6 +200,9 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
   const serviceScope = yield* Effect.scope;
   const platform = yield* HostProcess.Platform;
   const environment = yield* HostProcess.Environment;
+  // Spawns extend process.env, so only an env with the AppImage keys set to undefined removes them.
+  const appImageFreeEnv = stripAppImageRuntimeEnv(environment);
+  const spawnEnv = appImageFreeEnv === environment ? {} : { env: appImageFreeEnv, extendEnv: true };
   const arch = yield* HostProcess.Architecture;
   const asset =
     options.releaseAsset === undefined
@@ -458,7 +423,7 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
       Effect.provideService(HostProcess.Platform, platform),
     );
     const child = yield* spawner.spawn(
-      ChildProcess.make(resolved.command, resolved.args, { shell: resolved.shell }),
+      ChildProcess.make(resolved.command, resolved.args, { ...spawnEnv, shell: resolved.shell }),
     );
     const [output, , exitCode] = yield* Effect.all(
       [
@@ -478,28 +443,8 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
   // Native Codex needs its adjacent host; launchers resolve their own payloads.
   const localKind = Effect.fn("CodexInstallation.localKind")(
     function* (realExecutablePath: string) {
-      if (/^(?:volta-shim|mise|aqua-proxy)(?:\.exe)?$/iu.test(path.basename(realExecutablePath)))
+      if (yield* isLauncherExecutable({ realExecutablePath, platform, fs, path })) {
         return "launcher";
-      if (platform === "win32") {
-        if (path.extname(realExecutablePath).toLowerCase() !== ".exe") return "launcher";
-        for (const extension of [".bunx", ".shim"]) {
-          const marker = yield* fs
-            .stat(realExecutablePath.slice(0, -4) + extension)
-            .pipe(Effect.option);
-          if (
-            Option.isSome(marker) &&
-            marker.value.type === "File" &&
-            Number(marker.value.size) > 0
-          )
-            return "launcher";
-        }
-      } else {
-        const header = yield* fs.open(realExecutablePath, { flag: "r" }).pipe(
-          Effect.flatMap((file) => file.readAlloc(2)),
-          Effect.orElseSucceed(() => Option.none()),
-        );
-        if (Option.isSome(header) && header.value[0] === 0x23 && header.value[1] === 0x21)
-          return "launcher";
       }
       const info = yield* fs.stat(
         path.join(
@@ -513,7 +458,6 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
         ? "native"
         : null;
     },
-    Effect.scoped,
     Effect.orElseSucceed(() => null),
   );
   // npm's shim (Windows) or bin symlink (POSIX) stays the same across upgrades; its package does not.
@@ -532,7 +476,13 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
     }
     return null;
   });
-  const localCache = new Map<string, { fingerprint: string; executable: CodexExecutable | null }>();
+  // A failed or timed-out check can be temporary, so it is retried instead of cached until restart.
+  const localProbeCache = makeLocalBinaryProbeCache({
+    probePath: localProbePath,
+    fs,
+    path,
+    shouldRetry: (version) => version === null,
+  });
   const resolveLocal = Effect.fn("CodexInstallation.resolveLocal")(
     function* () {
       const executablePath = yield* resolveCommandPath("codex", { env: environment }).pipe(
@@ -557,49 +507,32 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
         kind === "launcher" ? yield* npmCodexVersion(executablePath, realExecutablePath) : null;
       const persists = kind === "native" || npmVersion !== null;
       const info = yield* fs.stat(executablePath);
-      const fingerprint = `${realExecutablePath}:${info.size}:${Option.getOrUndefined(info.mtime)?.getTime()}:${Option.getOrUndefined(info.ino)}:${npmVersion ?? ""}`;
-      const cached = localCache.get(executablePath);
-      const local = (version: string) =>
-        ({
-          executablePath,
-          source: "local",
-          version,
-          managedVersionDirectory: null,
-        }) satisfies CodexExecutable;
-      // Only successful probes persist, so a slow or failed one is retried on the next start.
-      const persisted = fs.readFileString(localProbePath).pipe(
-        Effect.flatMap(decodeLocalProbe),
-        Effect.map((record) =>
-          record.executablePath === executablePath && record.fingerprint === fingerprint
-            ? local(record.version)
-            : null,
+      const fingerprint = localBinaryFingerprint({ realExecutablePath, info, extra: npmVersion });
+      const version = yield* localProbeCache.probe({
+        executablePath,
+        fingerprint,
+        persists,
+        run: Effect.gen(function* () {
+          const output = yield* runCommand(executablePath, ["--version"]);
+          const parsed = /^codex-cli (\d+\.\d+\.\d+)$/u.exec(output.trim())?.[1];
+          if (!parsed) return null;
+          yield* runCommand(executablePath, ["app-server", "--help"]);
+          return parsed;
+        }).pipe(
+          Effect.timeout("5 seconds"),
+          Effect.orElseSucceed(() => null),
         ),
-        Effect.orElseSucceed(() => null),
-      );
-      const probe = Effect.gen(function* () {
-        const output = yield* runCommand(executablePath, ["--version"]);
-        const version = /^codex-cli (\d+\.\d+\.\d+)$/u.exec(output.trim())?.[1];
-        if (!version) return null;
-        yield* runCommand(executablePath, ["app-server", "--help"]);
-        if (persists)
-          yield* fs.makeDirectory(path.dirname(localProbePath), { recursive: true }).pipe(
-            Effect.andThen(encodeLocalProbe({ executablePath, fingerprint, version })),
-            Effect.flatMap((record) => fs.writeFileString(localProbePath, record)),
-            Effect.ignore,
-          );
-        return local(version);
-      }).pipe(
-        Effect.timeout("5 seconds"),
-        Effect.orElseSucceed(() => null),
-      );
-      const executable =
-        cached?.fingerprint === fingerprint
-          ? cached.executable
-          : ((yield* persisted) ?? (yield* probe));
-      localCache.set(executablePath, { fingerprint, executable });
-      if (!executable) return null;
-      const advisory = yield* compatibility(executable.version);
-      return advisory?.status === "supported" ? executable : null;
+      });
+      if (!version) return null;
+      const advisory = yield* compatibility(version);
+      return advisory?.status === "supported"
+        ? ({
+            executablePath,
+            source: "local",
+            version,
+            managedVersionDirectory: null,
+          } satisfies CodexExecutable)
+        : null;
     },
     Effect.orElseSucceed(() => null),
   );
@@ -922,24 +855,21 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
         };
         yield* SubscriptionRef.set(state, next);
         const work = (release ? install(release) : reverify()).pipe(
-          Effect.onExit((exit) =>
-            Exit.isFailure(exit)
-              ? SubscriptionRef.update(state, (value) => {
-                  if (value.operationId !== operationId || value.phase === "succeeded")
-                    return value;
-                  const error = Cause.findErrorOption(exit.cause);
-                  const cancelled = Cause.hasInterruptsOnly(exit.cause);
-                  return {
-                    ...value,
-                    phase: cancelled ? "cancelled" : "failed",
-                    message: cancelled
-                      ? "Installation cancelled. The previous runtime is unchanged."
-                      : Option.isSome(error)
-                        ? error.value.detail
-                        : "Could not finish the Codex installation. Check disk space and directory access.",
-                  } satisfies ProviderInstallState;
-                })
-              : Effect.void,
+          Effect.onError((cause) =>
+            SubscriptionRef.update(state, (value) => {
+              if (value.operationId !== operationId || value.phase === "succeeded") return value;
+              const error = Cause.findErrorOption(cause);
+              const cancelled = Cause.hasInterruptsOnly(cause);
+              return {
+                ...value,
+                phase: cancelled ? "cancelled" : "failed",
+                message: cancelled
+                  ? "Installation cancelled. The previous runtime is unchanged."
+                  : Option.isSome(error)
+                    ? error.value.detail
+                    : "Could not finish the Codex installation. Check disk space and directory access.",
+              } satisfies ProviderInstallState;
+            }),
           ),
           Effect.ignoreCause,
           Effect.ensuring(
@@ -1049,8 +979,7 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
       canRemove = Option.isNone(remaining) || remaining.value.length > 0;
     }
     yield* SubscriptionRef.update(state, (current) => ({ ...current, canRemove }));
-    const codexEnabled = options.codexEnabledAtStartup !== false;
-    if (codexEnabled && (yield* reuseLocal())) return;
+    if (yield* reuseLocal()) return;
     if (!(yield* fs.exists(activePath))) return;
     const active = yield* readRecord(activePath, ActiveRelease);
     const installed = yield* completedRelease(active.version);
@@ -1067,7 +996,7 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
         }) satisfies ProviderInstallState,
     );
     // A supported older runtime still resolves, so a raised pin needs its own update.
-    if (codexEnabled && asset && compareSemverVersions(installed.version, asset.version) < 0)
+    if (asset && compareSemverVersions(installed.version, asset.version) < 0)
       yield* start.pipe(Effect.ignore);
   }).pipe(
     Effect.catch(() =>

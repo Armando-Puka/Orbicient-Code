@@ -1,18 +1,19 @@
-import { linkOriginIsFenced, ProjectId, type ProjectScript, ThreadId } from "@orbicient/contracts";
-import { splitsSurrogatePair } from "@orbicient/shared/assistantCitations";
+import { linkOriginIsFenced, ProjectId, type ProjectScript, ThreadId } from "@t3tools/contracts";
+import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import {
   projectScriptRuntimeEnv,
   projectScriptTerminalInput,
   resolveProjectScripts,
   settleProjectScript,
   setupProjectScript,
-} from "@orbicient/shared/projectScripts";
+} from "@t3tools/shared/projectScripts";
 
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -22,6 +23,7 @@ import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
 import * as ProjectService from "./ProjectService.ts";
+import { cutGraphemes } from "./WorktreeSetupTracker.ts";
 
 export interface ProjectSetupScriptRunnerResultNoScript {
   readonly status: "no-script";
@@ -37,11 +39,14 @@ export interface ProjectSetupScriptRunnerResultStarted {
   readonly async: boolean;
   /** Null exit code means the terminal exited or closed before the sentinel. */
   readonly completion?: Effect.Effect<ProjectSetupScriptCompletion>;
+  /** Waits until the command reaches the shell, which can follow a startup prompt; false if it never does. */
+  readonly commandWritten?: Effect.Effect<boolean>;
 }
 
 export interface ProjectSetupScriptCompletion {
   readonly exitCode: number | null;
   readonly durationMs: number;
+  readonly skipped?: true;
 }
 
 export interface ProjectSetupScriptOutputLine {
@@ -50,7 +55,7 @@ export interface ProjectSetupScriptOutputLine {
 
 /**
  * A thread a link below full access started does not run this project's setup
- * script: the script is the user's own code, and such a link only grants Orbicient's
+ * script: the script is the user's own code, and such a link only grants T3's
  * tools (see `mcp/linkOrigin.ts`).
  */
 export interface ProjectSetupScriptRunnerResultSkippedForLink {
@@ -68,6 +73,7 @@ export interface ProjectSetupScriptRunnerInput {
   readonly projectCwd?: string;
   readonly worktreePath: string;
   readonly trigger?: "setup" | "settle";
+  readonly canWriteCommand?: Effect.Effect<boolean>;
   readonly project?: {
     readonly id: ProjectId;
     readonly workspaceRoot: string;
@@ -131,11 +137,11 @@ export class ProjectSetupScriptRunner extends Context.Service<
       input: ProjectSetupScriptRunnerInput,
     ) => Effect.Effect<ProjectSetupScriptRunnerResult, ProjectSetupScriptRunnerError>;
   }
->()("orbicient/project/ProjectSetupScriptRunner") {}
+>()("t3/project/ProjectSetupScriptRunner") {}
 
 /** @public */
 // Random per-run tokens prevent script output from spoofing completion.
-const COMPLETION_SENTINEL_PREFIX = "__ORBICIENT_SETUP_DONE__";
+const COMPLETION_SENTINEL_PREFIX = "__T3_SETUP_DONE__";
 const OUTPUT_LINE_MAX_LENGTH = 400;
 const PARTIAL_LINE_MAX_LENGTH = 4_096;
 
@@ -177,14 +183,14 @@ function resolveCompletionShell(shell: string): CompletionShell | null {
   if (name === "cmd") return null;
   if (name === "fish") return "fish";
   if (name === "nu") return "nushell";
-  if (name === "pwsh" || name === "powershell") return "powershell";
+  if (name === "pwsh" || name === "pwsh-preview" || name === "powershell") return "powershell";
   return "posix";
 }
 
 const utf8 = new TextEncoder();
 // Canonical TTY input (before a line editor starts reading) caps a line below 1 KiB on Linux.
 const POSIX_MAX_LINE_BYTES = 1_023;
-const POSIX_APPEND = '__orbicient_command="$__orbicient_command"';
+const POSIX_APPEND = '__t3_command="$__t3_command"';
 
 function encodePosixScript(text: string): string {
   let encoded = "";
@@ -206,13 +212,13 @@ function wrapPosixCommand(command: string, sentinel: string): string {
   const normalized = command.replace(/\r\n/g, "\n");
   // The `_` suffix keeps trailing newlines; the subshell contains exits and syntax errors.
   const evaluate = (payload: string) =>
-    `( __orbicient_command=$(printf '%b_' ${payload}); eval "\${__orbicient_command%_}" ); printf '\\n${sentinel}%s\\n' "$?"`;
+    `( __t3_command=$(printf '%b_' ${payload}); eval "\${__t3_command%_}" ); printf '\\n${sentinel}%s\\n' "$?"`;
   const inline = evaluate(`'${encodePosixScript(normalized)}'`);
   if (utf8.encode(` ${inline}\r`).byteLength <= POSIX_MAX_LINE_BYTES) return inline;
 
   const maxChunkBytes = POSIX_MAX_LINE_BYTES - utf8.encode(` ${POSIX_APPEND}''\r`).byteLength;
   const lines: string[] = [];
-  let prefix = "__orbicient_command=";
+  let prefix = "__t3_command=";
   let chunk = "";
   let chunkBytes = 0;
   for (const character of normalized) {
@@ -227,10 +233,7 @@ function wrapPosixCommand(command: string, sentinel: string): string {
     chunk += encoded;
     chunkBytes += bytes;
   }
-  lines.push(
-    `${prefix}'${chunk}'`,
-    `${evaluate('"$__orbicient_command"')}; unset __orbicient_command`,
-  );
+  lines.push(`${prefix}'${chunk}'`, `${evaluate('"$__t3_command"')}; unset __t3_command`);
   // The leading space gives every line the history suppression a short command gets.
   return lines.join("\r ");
 }
@@ -242,8 +245,18 @@ function wrapCommandForCompletion(
 ): string {
   const body = command.replace(/\r?\n/g, "\r");
   switch (shell) {
-    case "powershell":
-      return `$global:LASTEXITCODE = $null; & {\r${body}\r}; if ($null -ne $LASTEXITCODE) { $__orbicient_exit = $LASTEXITCODE } elseif ($?) { $__orbicient_exit = 0 } else { $__orbicient_exit = 1 }; Write-Host "${sentinel}$__orbicient_exit"`;
+    case "powershell": {
+      // PowerShell also reads typographic apostrophes as single quotes.
+      const script = `\r${body}\r`.replace(/['\u2018-\u201b]/g, "$&$&");
+      return [
+        `$global:LASTEXITCODE = $null; $global:__t3ok = $null; $__t3s = '${script}'`,
+        // Parse the script at run time: a syntax error or a throw would otherwise drop the sentinel.
+        // Only the script itself sees its `$?`: record it at the end of its last block, inside a named block's braces.
+        // A native success leaves `$LASTEXITCODE` at 0 through a later cmdlet failure, so a zero code defers to `$?`.
+        "try { $__t3a = [scriptblock]::Create($__t3s).Ast; $__t3e = @($__t3a.EndBlock, $__t3a.ProcessBlock, $__t3a.BeginBlock) | Where-Object { $_ } | Select-Object -First 1; if ($__t3e) { $__t3s = $__t3s.Insert($__t3e.Extent.EndOffset - [int](-not $__t3e.Unnamed), [char]13 + '$global:__t3ok = $?' + [char]13) }; & ([scriptblock]::Create($__t3s)); $__t3c = if ($LASTEXITCODE) { $LASTEXITCODE } elseif ($false -eq $__t3ok) { 1 } else { 0 } } catch { $_ | Out-Host; $__t3c = 1 }",
+        `Write-Host "${sentinel}$__t3c"`,
+      ].join("; ");
+    }
     case "fish":
       return `begin\r${body}\rend; printf '\\n${sentinel}%s\\n' $status`;
     case "nushell": {
@@ -253,11 +266,11 @@ function wrapCommandForCompletion(
       // Nu resolves imports before running cd; source a file rooted in the worktree.
       return [
         "$env.LAST_EXIT_CODE = 0",
-        "let __orbicientf = try { mktemp --tmpdir-path $env.ORBICIENT_WORKTREE_PATH --suffix .nu .orbicient-setup-XXXXXXXX } catch {|e| print -e $e.msg; null }",
-        `if $__orbicientf == null { $env.LAST_EXIT_CODE = 1 } else { try { [$"rm --permanent ($__orbicientf | to nuon)" "${escaped}"] | str join (char newline) | save --force --raw $__orbicientf; ^$nu.current-exe --login --commands $"cd $env.ORBICIENT_WORKTREE_PATH; source ($__orbicientf | to nuon)" } catch {|e| if $e != null and $e.exit_code? == null { print -e $e.msg }; if $env.LAST_EXIT_CODE == 0 { $env.LAST_EXIT_CODE = 1 } } }`,
-        "let __orbicient_exit = $env.LAST_EXIT_CODE",
-        "try { if $__orbicientf != null and ($__orbicientf | path exists) { rm --permanent $__orbicientf } } catch {|e| print -e $e.msg }",
-        `print $"\\n${sentinel}($__orbicient_exit)"`,
+        "let __t3f = try { mktemp --tmpdir-path $env.T3CODE_WORKTREE_PATH --suffix .nu .orbicient-setup-XXXXXXXX } catch {|e| print -e $e.msg; null }",
+        `if $__t3f == null { $env.LAST_EXIT_CODE = 1 } else { try { [$"rm --permanent ($__t3f | to nuon)" "${escaped}"] | str join (char newline) | save --force --raw $__t3f; ^$nu.current-exe --login --commands $"cd $env.T3CODE_WORKTREE_PATH; source ($__t3f | to nuon)" } catch {|e| if $e != null and $e.exit_code? == null { print -e $e.msg }; if $env.LAST_EXIT_CODE == 0 { $env.LAST_EXIT_CODE = 1 } } }`,
+        "let __t3c = $env.LAST_EXIT_CODE",
+        "try { if $__t3f != null and ($__t3f | path exists) { rm --permanent $__t3f } } catch {|e| print -e $e.msg }",
+        `print $"\\n${sentinel}($__t3c)"`,
       ].join("; ");
     }
     case "posix":
@@ -280,7 +293,10 @@ export const make = Effect.gen(function* () {
       readonly terminalId: string;
       readonly sentinel: string;
       readonly sentinelPattern: RegExp;
-      /** The shell echoes typed input; lines ending with these are the wrapper, not output. */
+      /**
+       * The shell echoes typed input after its prompt or indent; a line ending with one of these
+       * there is the wrapper. Output that only ends like a script line (`}`, `end`) is not.
+       */
       readonly echoedWrapperLines: ReadonlyArray<string>;
       readonly onOutputLine: ((line: string) => Effect.Effect<void>) | undefined;
     }) {
@@ -296,13 +312,17 @@ export const make = Effect.gen(function* () {
       let reading = false;
       let carry = "";
 
-      const settle = (exitCode: number | null) =>
+      const settle = (exitCode: number | null, skipped?: true) =>
         Effect.suspend(() => {
           if (settled) return Effect.void;
           settled = true;
           return Clock.currentTimeMillis.pipe(
             Effect.flatMap((nowMs) =>
-              Deferred.succeed(done, { exitCode, durationMs: nowMs - startedAtMs }),
+              Deferred.succeed(done, {
+                exitCode,
+                durationMs: nowMs - startedAtMs,
+                ...(skipped === undefined ? {} : { skipped }),
+              }),
             ),
             Effect.asVoid,
           );
@@ -319,19 +339,15 @@ export const make = Effect.gen(function* () {
           if (
             cleaned.length === 0 ||
             cleaned.includes(input.sentinel) ||
-            input.echoedWrapperLines.some((echoed) => cleaned.endsWith(echoed)) ||
+            input.echoedWrapperLines.some(
+              (echoed) =>
+                cleaned.endsWith(echoed) && /(?:^|\s)$/.test(cleaned.slice(0, -echoed.length)),
+            ) ||
             input.onOutputLine === undefined
           ) {
             return Effect.void;
           }
-          return input.onOutputLine(
-            cleaned.slice(
-              0,
-              splitsSurrogatePair(cleaned, OUTPUT_LINE_MAX_LENGTH)
-                ? OUTPUT_LINE_MAX_LENGTH - 1
-                : OUTPUT_LINE_MAX_LENGTH,
-            ),
-          );
+          return input.onOutputLine(cutGraphemes(cleaned, OUTPUT_LINE_MAX_LENGTH));
         });
 
       const unsubscribe = yield* terminalManager.subscribe((event) => {
@@ -380,9 +396,8 @@ export const make = Effect.gen(function* () {
         lineBuffer = "";
         return handleLine(partial);
       });
-      const abandon = settle(null).pipe(
-        Effect.andThen(Deferred.succeed(promptReturned, undefined)),
-      );
+      const abandon = (skipped?: true) =>
+        settle(null, skipped).pipe(Effect.andThen(Deferred.succeed(promptReturned, undefined)));
       // Programs the script runs can toggle bracketed paste too, so only the startup prompt decides.
       const expectLineEditor = Effect.sync(() => {
         lineEditor = true;
@@ -548,7 +563,7 @@ export const make = Effect.gen(function* () {
       // Before client attachment, truecolor probes wait for terminal replies nobody can send.
       COLORTERM: "",
       // Project scripts keep the default shell; the preference is for interactive terminals only.
-      ORBICIENT_TERMINAL_SHELL: "",
+      T3CODE_TERMINAL_SHELL: "",
     };
     const observe = input.observeCompletion;
     const completionToken = observe ? (yield* random.uuidV4()).replaceAll("-", "") : null;
@@ -570,8 +585,8 @@ export const make = Effect.gen(function* () {
       terminalId,
       onStartupPrompt: observed?.flushPartialLine ?? Effect.void,
     });
-    const { completionShell, commandLine } = yield* Effect.gen(function* () {
-      const shell = yield* terminalManager
+    const { completionShell, commandLine, shellPid } = yield* Effect.gen(function* () {
+      const opened = yield* terminalManager
         .open(
           {
             threadId: input.threadId,
@@ -584,10 +599,11 @@ export const make = Effect.gen(function* () {
           { closeOnInterrupt: true },
         )
         .pipe(
-          Effect.andThen(() =>
+          Effect.zipWith(
             terminalManager
               .getShell({ threadId: input.threadId, terminalId })
               .pipe(Effect.catchTags({ TerminalNotRunningError: () => Effect.succeed(null) })),
+            (snapshot, shell) => ({ shell, pid: snapshot.pid }),
           ),
           Effect.mapError(
             (cause) =>
@@ -598,9 +614,10 @@ export const make = Effect.gen(function* () {
               }),
           ),
         );
+      const { shell } = opened;
       if (shell === null) {
-        yield* observed?.abandon ?? Effect.void;
-        return { completionShell: null, commandLine: null };
+        yield* observed?.abandon() ?? Effect.void;
+        return { completionShell: null, commandLine: null, shellPid: null };
       }
       const completionShell = resolveCompletionShell(shell);
       let commandLine = script.command;
@@ -616,7 +633,7 @@ export const make = Effect.gen(function* () {
         );
       }
       echoedWrapperLines.push(...commandLine.split("\r").filter((line) => line.length > 0));
-      return { completionShell, commandLine };
+      return { completionShell, commandLine, shellPid: opened.pid };
     }).pipe(
       Effect.onError(() =>
         Effect.sync(() => {
@@ -637,26 +654,36 @@ export const make = Effect.gen(function* () {
             ),
           )
     ).pipe(
-      Effect.flatMap((shell) =>
-        shell === "exited" || commandLine === null
-          ? Effect.void
-          : terminalManager.write({
-              threadId: input.threadId,
-              terminalId,
-              // macOS zsh garbles long typed-ahead multiline input; a live line editor takes it as one paste.
-              data: projectScriptTerminalInput(
-                shell === "ready" && completionShell === "posix" && commandLine.includes("\r")
-                  ? `\x1b[200~${commandLine.replaceAll("\r", "\n")}\x1b[201~`
-                  : commandLine,
-              ),
-            }),
+      Effect.flatMap(
+        Effect.fnUntraced(function* (shell) {
+          if (shell === "exited" || commandLine === null) return false;
+          const writeInput = {
+            threadId: input.threadId,
+            terminalId,
+            // A shell that exited before this write would otherwise drop it without an error.
+            ...(shellPid === null ? {} : { expectedPid: shellPid }),
+            // A live line editor takes the whole line as one paste, so line-editor plugins
+            // (zsh-autopair) cannot rewrite typed keys and macOS zsh cannot garble long multiline input.
+            data:
+              shell === "ready" && completionShell === "posix"
+                ? `\x1b[200~ ${commandLine.replaceAll("\r", "\n")}\x1b[201~\r`
+                : projectScriptTerminalInput(commandLine),
+          };
+          if (input.canWriteCommand === undefined) {
+            yield* terminalManager.write(writeInput);
+            return true;
+          }
+          const written = yield* terminalManager.writeAuthorized(writeInput, input.canWriteCommand);
+          if (!written) yield* observed?.abandon(true) ?? Effect.void;
+          return written;
+        }),
       ),
       Effect.catchCause((cause) =>
         Effect.logWarning("project script command was not written", {
           ...errorContext,
           terminalId,
           cause,
-        }).pipe(Effect.andThen(observed?.abandon ?? Effect.void)),
+        }).pipe(Effect.andThen(observed?.abandon() ?? Effect.void), Effect.as(false)),
       ),
       Effect.ensuring(Effect.sync(() => readiness.unsubscribe())),
       Effect.forkIn(serviceScope),
@@ -698,6 +725,9 @@ export const make = Effect.gen(function* () {
       cwd,
       async: script.async !== false,
       ...(completion ? { completion } : {}),
+      commandWritten: Fiber.await(commandWriter).pipe(
+        Effect.map((exit) => Exit.isSuccess(exit) && exit.value),
+      ),
     } as const;
   });
 

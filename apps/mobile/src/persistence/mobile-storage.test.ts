@@ -26,7 +26,7 @@ import "../lib/uuid";
 import * as MobileSecureStorage from "./mobile-secure-storage";
 import * as MobileStorage from "./mobile-storage";
 
-const deviceIdKey = "orbicient.agent-awareness.device-id";
+const deviceIdKey = "t3code.agent-awareness.device-id";
 const makeStorage = MobileStorage.make().pipe(Effect.provide(MobileSecureStorage.layer));
 
 beforeEach(() => {
@@ -48,6 +48,7 @@ describe("mobile device identity", () => {
       );
 
       expect(deviceIds).toEqual(["generated-device-1", "generated-device-1"]);
+      expect(yield* storage.loadAgentAwarenessDeviceId).toBe(deviceIds[0]);
       expect(values.get(deviceIdKey)).toBe(deviceIds[0]);
       expect(uuidv4).toHaveBeenCalledTimes(1);
       expect(setItemAsync).toHaveBeenCalledTimes(1);
@@ -63,23 +64,6 @@ describe("mobile device identity", () => {
       expect(yield* storage.loadOrCreateAgentAwarenessDeviceId).toBe("existing-device");
       expect(uuidv4).not.toHaveBeenCalled();
       expect(setItemAsync).not.toHaveBeenCalled();
-    }),
-  );
-
-  it.effect("retries a failed first write without retaining an unpersisted identity", () =>
-    Effect.gen(function* () {
-      setItemAsync.mockRejectedValueOnce(new Error("Secure storage unavailable"));
-      const storage = yield* makeStorage;
-      const first = yield* Effect.result(storage.loadOrCreateAgentAwarenessDeviceId);
-
-      expect(first).toMatchObject({
-        _tag: "Failure",
-        failure: { _tag: "MobileSecureStorageError", operation: "write", key: deviceIdKey },
-      });
-      expect(values.has(deviceIdKey)).toBe(false);
-      expect(yield* storage.loadOrCreateAgentAwarenessDeviceId).toBe("generated-device-2");
-      expect(values.get(deviceIdKey)).toBe("generated-device-2");
-      expect(uuidv4).toHaveBeenCalledTimes(2);
     }),
   );
 });

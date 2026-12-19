@@ -5,7 +5,7 @@ import {
   OrchestrationV2DomainEvent,
   OrchestrationV2StoredEvent,
   ThreadId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -48,6 +48,9 @@ export const EventStoreV2Error = Schema.Union([
 export type EventStoreV2Error = typeof EventStoreV2Error.Type;
 
 export interface EventStoreV2Shape {
+  readonly prepareProgressInsert?: NonNullable<
+    OrchestrationEventStore.OrchestrationEventStore["Service"]["prepareProgressInsert"]
+  >;
   readonly append: (input: {
     readonly commandId?: CommandId;
     readonly events: ReadonlyArray<OrchestrationV2DomainEvent>;
@@ -73,7 +76,7 @@ export interface EventStoreV2Shape {
 }
 
 export class EventStoreV2 extends Context.Service<EventStoreV2, EventStoreV2Shape>()(
-  "orbicient/orchestration-v2/EventStore/EventStoreV2",
+  "t3/orchestration-v2/EventStore/EventStoreV2",
 ) {}
 
 const layerBase: Layer.Layer<EventStoreV2, never, OrchestrationEventStore.OrchestrationEventStore> =
@@ -107,6 +110,9 @@ const layerBase: Layer.Layer<EventStoreV2, never, OrchestrationEventStore.Orches
           );
 
       return EventStoreV2.of({
+        ...(applicationEvents.prepareProgressInsert && {
+          prepareProgressInsert: applicationEvents.prepareProgressInsert,
+        }),
         append: Effect.fn("EventStoreV2.append")(function (input) {
           return applicationEvents.appendAgentEvents(input).pipe(
             Effect.mapError(

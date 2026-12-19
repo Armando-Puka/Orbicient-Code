@@ -1,4 +1,4 @@
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 /**
  * A queued-message edit ends on save, cancel, or when its run leaves the queue.
@@ -6,7 +6,7 @@ import type { M } from "gt-i18n";
  * once, when the projection reports it, wherever the user is in the app. It also
  * owns the edit's save, because a save outlives the view that started it.
  */
-import type { RunId } from "@orbicient/contracts";
+import type { RunId } from "@t3tools/contracts";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 
 export interface QueuedRunStatus {
@@ -72,7 +72,7 @@ export function queuedRunEditBlockedReason(
   input: {
     readonly openQuestionCount: number;
   },
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | null {
   return input.openQuestionCount > 0
     ? resolve(msg("Answer the question to edit queued messages"))
@@ -205,10 +205,9 @@ export function makeQueuedRunEditStore<E extends { readonly runId: RunId }>(opti
       unsubscribe(watch);
       let settled = false;
       return (succeeded) => {
-        if (!settled) {
-          settled = true;
-          setSaving(threadKey, false);
-        }
+        if (settled) return false;
+        settled = true;
+        setSaving(threadKey, false);
         if (watches.get(threadKey) !== watch) return false;
         if (succeeded) {
           stopWatch(threadKey);

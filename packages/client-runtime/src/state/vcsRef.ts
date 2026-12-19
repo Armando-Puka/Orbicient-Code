@@ -2,7 +2,7 @@ import type {
   EnvironmentId,
   VcsListRefsResult,
   VcsRef as ContractVcsRef,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 
 export interface VcsRefTarget {
   readonly environmentId: EnvironmentId | null;

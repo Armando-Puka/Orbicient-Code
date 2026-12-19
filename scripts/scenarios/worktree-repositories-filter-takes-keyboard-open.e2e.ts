@@ -3,24 +3,24 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { T3_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { makeState, runPromise, test, WEB } from "./orbicient.ts";
+import { makeState, runPromise, test, WEB } from "./t3.ts";
 
 const AUTHOR = ["-c", "user.name=Scenario", "-c", "user.email=scenario@example.invalid"];
 
 test(
   "Worktree Repositories filter takes typing after a keyboard open",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
+  async ({ t3, app, browser, screen }) => {
     // A plain folder holding more repositories than the checklist shows without a filter.
     const folder = await runPromise(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        yield* fs.makeDirectory(path.join(ORBICIENT_HOME, "workspaces"), { recursive: true });
+        yield* fs.makeDirectory(path.join(T3_HOME, "workspaces"), { recursive: true });
         const parent = yield* fs.makeTempDirectory({
-          directory: path.join(ORBICIENT_HOME, "workspaces"),
+          directory: path.join(T3_HOME, "workspaces"),
           prefix: "w-",
         });
         const folder = path.join(parent, "services");
@@ -40,12 +40,12 @@ test(
         return folder;
       }),
     );
-    const added = await runPromise(makeState(ORBICIENT_HOME).cli(["project", "add", folder]));
+    const added = await runPromise(makeState(T3_HOME).cli(["project", "add", folder]));
     const projectId = /Added project (\S+) /.exec(added.stdout)?.[1];
     if (!projectId) throw new Error("The fixture project was not added.");
-    orbicient.trackProject(projectId);
+    t3.trackProject(projectId);
 
-    await orbicient.open();
+    await t3.open();
     await screen.getByRole("button", /^Repositories in the new worktree/).focus();
     await browser.keyboard.press("Enter");
     const filter = browser.locator('[placeholder="Filter repositories"]');

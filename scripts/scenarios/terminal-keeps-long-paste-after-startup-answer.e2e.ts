@@ -1,11 +1,11 @@
-import { DEFAULT_TERMINAL_ID, ThreadId } from "@orbicient/contracts";
+import { DEFAULT_TERMINAL_ID, ThreadId } from "@t3tools/contracts";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 
-import { ORBICIENT_HOME } from "../e2e.config.ts";
-import { rpcClient, runPromise, test, WEB } from "./orbicient.ts";
+import { T3_HOME } from "../e2e.config.ts";
+import { rpcClient, runPromise, test, WEB } from "./t3.ts";
 
 const PROBE = String.raw`import { watchFile, writeFileSync } from "node:fs";
 const file = (name) => new URL(name, import.meta.url);
@@ -43,9 +43,9 @@ const LINE = `echo ${"x".repeat(5_000)}`;
 test(
   "A long paste stays intact after answering a startup prompt",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const cwd = await orbicient.project("demo", { "startup.mjs": PROBE });
-    const thread = await orbicient.thread({
+  async ({ t3, app, browser, screen }) => {
+    const cwd = await t3.project("demo", { "startup.mjs": PROBE });
+    const thread = await t3.thread({
       project: cwd,
       title: "Slow shell startup",
       messages: ["hello"],
@@ -65,20 +65,20 @@ test(
         .pipe(Effect.andThen(fs.chmod(shell, 0o755))),
     );
     await runPromise(
-      rpcClient(ORBICIENT_HOME, app.baseUrl ?? "").pipe(
+      rpcClient(T3_HOME, app.baseUrl ?? "").pipe(
         Effect.flatMap((client) =>
           client["terminal.open"]({
             threadId,
             terminalId: DEFAULT_TERMINAL_ID,
             cwd,
-            env: { ORBICIENT_TERMINAL_SHELL: shell },
+            env: { T3CODE_TERMINAL_SHELL: shell },
           }),
         ),
         Effect.scoped,
       ),
     );
     await expect.poll(() => read("ready")).toBe("ready");
-    await orbicient.open(thread);
+    await t3.open(thread);
     await screen.getByRole("button", "Toggle terminal drawer").tap();
     const input = screen.getByLabel("Terminal input");
     await expect
@@ -92,7 +92,7 @@ test(
 
     await runPromise(
       Effect.gen(function* () {
-        const client = yield* rpcClient(ORBICIENT_HOME, app.baseUrl ?? "");
+        const client = yield* rpcClient(T3_HOME, app.baseUrl ?? "");
         const target = { threadId, terminalId: DEFAULT_TERMINAL_ID };
         const long = yield* client["terminal.write"]({ ...target, data: `${LINE}\r` }).pipe(
           Effect.forkScoped({ startImmediately: true }),

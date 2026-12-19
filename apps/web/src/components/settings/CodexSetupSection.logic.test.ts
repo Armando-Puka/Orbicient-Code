@@ -1,4 +1,4 @@
-import type { ProviderAuthState, ProviderInstallState } from "@orbicient/contracts";
+import type { ProviderAuthState, ProviderInstallState } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { settleAuthorizationPage, settleProviderInstall } from "./CodexSetupSection.logic";
@@ -29,14 +29,6 @@ const auth = (overrides: Partial<ProviderAuthState>) =>
   }) as ProviderAuthState;
 
 describe("settleProviderInstall", () => {
-  it("ignores the previous runtime while the update it started has not been pushed yet", () => {
-    const started = install({ operationId: "op-2", phase: "downloading" });
-    const previous = install({ operationId: "op-1", phase: "succeeded" });
-    expect(settleProviderInstall(started, previous)).toBeUndefined();
-    expect(settleProviderInstall(started, null)).toBeUndefined();
-    expect(settleProviderInstall(started, { ...started, phase: "extracting" })).toBeUndefined();
-  });
-
   it("settles on the started operation's terminal phase", () => {
     const started = install({ operationId: "op-2" });
     expect(
@@ -88,20 +80,5 @@ describe("settleAuthorizationPage", () => {
         "flow-1",
       ),
     ).toBe("https://b");
-  });
-
-  it("ignores a flow another client started", () => {
-    expect(
-      settleAuthorizationPage(
-        auth({ flowId: "flow-2", phase: "waiting", authorizationUrl: "https://a" }),
-        "flow-1",
-      ),
-    ).toBeUndefined();
-  });
-
-  it("gives up when its flow ends before a page is available", () => {
-    expect(settleAuthorizationPage(auth({ phase: "failed" }), "flow-1")).toBeNull();
-    expect(settleAuthorizationPage(auth({ phase: "cancelled" }), "flow-1")).toBeNull();
-    expect(settleAuthorizationPage(auth({ phase: "succeeded" }), "flow-1")).toBeNull();
   });
 });

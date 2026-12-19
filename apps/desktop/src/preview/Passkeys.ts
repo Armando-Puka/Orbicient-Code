@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off - Ceremonies settle inside IPC handlers, outside an Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- Ceremonies settle inside IPC handlers, outside an Effect runtime.
 import type { IpcMainInvokeEvent, Session, WebContents, WebFrameMain } from "electron";
 import { app, BrowserWindow, dialog, webContents as electronWebContents } from "electron";
 import { msg } from "gt-i18n";
@@ -16,7 +16,7 @@ import { macPasskeyBackend } from "./PasskeyBackendMac.ts";
 import type { PasskeyCeremonyResult } from "./PasskeyBridge.ts";
 
 const PasskeyPackageMetadata = Schema.Struct({
-  orbicientWebAuthn: Schema.optional(
+  t3codeWebAuthn: Schema.optional(
     Schema.Struct({
       touchIdKeychainAccessGroup: Schema.optional(Schema.String),
       browserPasskeys: Schema.optional(Schema.Boolean),
@@ -48,7 +48,7 @@ export class PreviewPasskeys extends Context.Service<
     readonly installSessionHandlers: (session: Session) => void;
     readonly attachGuest: (guest: WebContents) => () => void;
   }
->()("@orbicient/desktop/preview/Passkeys/PreviewPasskeys") {}
+>()("@t3tools/desktop/preview/Passkeys/PreviewPasskeys") {}
 
 const notAllowed: PasskeyCeremonyResult = { success: false, error: "NotAllowedError" };
 
@@ -125,7 +125,7 @@ const make = Effect.gen(function* () {
           .readFileString(environment.path.join(environment.appRoot, "package.json"))
           .pipe(
             Effect.flatMap(decodePasskeyPackageMetadata),
-            Effect.map((parsed) => parsed.orbicientWebAuthn),
+            Effect.map((parsed) => parsed.t3codeWebAuthn),
             Effect.orElseSucceed(() => undefined),
           )
       : undefined;

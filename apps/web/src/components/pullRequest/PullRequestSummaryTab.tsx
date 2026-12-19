@@ -1,8 +1,9 @@
 import { pullRequestCommentPreview } from "./pullRequestMarkdown.logic";
-import { parsePullRequestAnchor } from "@orbicient/shared/pullRequestAnchor";
+import { parsePullRequestAnchor } from "@t3tools/shared/pullRequestAnchor";
 import { holdLinkedNodeInView, holdScrollTop } from "./holdLinkedNodeInView";
 import { useAtomValue } from "@effect/atom-react";
-import { sourceControlClients } from "@orbicient/client-runtime/source-control-clients";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { workflowRunsAboutPullRequest } from "@t3tools/client-runtime/workflows";
 import { useAtomCommand } from "~/state/use-atom-command";
 import {
   type EnvironmentId,
@@ -12,7 +13,7 @@ import {
   type PullRequestConversationThread,
   type ScopedThreadRef,
   pullRequestConversationThreads,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import {
   ArrowDownUpIcon,
   ChevronDownIcon,
@@ -35,11 +36,12 @@ import {
   type ReactNode,
 } from "react";
 
-import { m, type MessageResolver } from "~/i18n/messages";
+import { type MessageResolver } from "~/i18n/messages";
 
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { cn } from "~/lib/utils";
+import { markdownProseDirection } from "~/textDirection";
 import { LRUCache } from "~/lib/lruCache";
 import { useOpenLink } from "~/browser/useOpenLink";
 import { RelativeTime } from "~/components/RelativeTime";
@@ -64,6 +66,7 @@ import {
   PullRequestCheckStatusIcon,
   pullRequestCheckStatusLabel,
   PullRequestLabelChip,
+  PullRequestReviewDecisionGlyph,
   PullRequestReviewOutcomeBadge,
   pullRequestReviewOutcomeLabel,
   PullRequestReviewOutcomeAvatarBadge,
@@ -95,8 +98,8 @@ import {
   settleDescriptionSave,
   startDescriptionSave,
   type DescriptionDraft,
-} from "@orbicient/client-runtime/pull-request-editing";
-import { setMarkdownTaskChecked } from "@orbicient/shared/markdownTaskEdits";
+} from "@t3tools/client-runtime/pull-request-editing";
+import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
 import { PullRequestMarkdown } from "./PullRequestMarkdown";
 import { PullRequestCommentBody } from "./PullRequestCommentBody";
 import { PullRequestMoreReplies } from "./PullRequestMoreReplies";
@@ -106,7 +109,7 @@ import {
   pullRequestCompletionScope,
 } from "./PullRequestMarkdownTextarea";
 import { PullRequestReactionBar } from "./PullRequestReactions";
-import { canReactPullRequestComment } from "@orbicient/client-runtime/pull-request-reactions";
+import { canReactPullRequestComment } from "@t3tools/client-runtime/pull-request-reactions";
 import { PullRequestResolveThreadButton } from "./PullRequestResolveThreadButton";
 import { PullRequestConversationGhost } from "./PullRequestGhosts";
 import { sectionCollapseAnchorScrollTop } from "./pullRequestSummaryScroll.logic";
@@ -377,7 +380,8 @@ function CollapsedComment({
           <CommentLocation comment={comment} thread={thread} />
           {!open && body ? (
             <CollapsibleTrigger
-              className="mt-2 block w-full truncate text-left text-xs text-muted-foreground hover:text-foreground"
+              dir={markdownProseDirection(body)}
+              className="mt-2 block w-full truncate text-start text-xs text-muted-foreground hover:text-foreground"
               onClick={() => statusTriggerRef.current?.focus({ preventScroll: true })}
             >
               {pullRequestCommentPreview(body, detail.provider)}
@@ -516,7 +520,7 @@ interface SummaryView {
 // Session-only: switching right-panel tabs unmounts the Summary, which comes back as it was left.
 const summaryViewByScopeKey = new Map<string, SummaryView>();
 
-const COMMENT_FILTER_STORAGE_KEY = "orbicient:pull-request-comment-filter:v1";
+const COMMENT_FILTER_STORAGE_KEY = "t3code:pull-request-comment-filter:v1";
 const CommentFilterSchema = Schema.Struct({ bots: Schema.Boolean, resolved: Schema.Boolean });
 const DEFAULT_COMMENT_FILTER: typeof CommentFilterSchema.Type = { bots: false, resolved: false };
 
@@ -668,7 +672,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
   const openCheck = (url: string) => {
     void openLink(url).catch((error: unknown) => {
       console.error(error);
-      toastManager.add({ type: "error", title: m(msg("Unable to open check details")) });
+      toastManager.add({ type: "error", title: resolve(msg("Unable to open check details")) });
     });
   };
 
@@ -761,12 +765,12 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
     onRevealSettled?.(revealUrl);
   });
   const editingDescription = bodyScope?.url === detail.url;
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- scrolls to a linked section, description or heading once it renders
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls to a linked section, description or heading once it renders
   useEffect(() => {
     revealSummary();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- retries once the description markdown renders, including after its editor closes
   }, [revealUrl, description, checksReveals, descriptionReveals, editingDescription]);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- puts a remounted Summary back at the scroll position it left, before paint
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- puts a remounted Summary back at the scroll position it left, before paint
   useLayoutEffect(() => {
     const scrollTop = summaryViewByScopeKey.get(viewKey)?.scrollTop ?? 0;
     if (!scrollRef.current || scrollTop === 0) return;
@@ -776,7 +780,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
     });
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- restores once per mount
   }, []);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- the hold observes DOM outside React and must end with the tab
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the hold observes DOM outside React and must end with the tab
   useEffect(() => () => stopHolding.current?.(), []);
   // Checkbox ticks and the editor share one draft, so each starts from the other's latest body.
   const saveDescription = async (body: string) => {
@@ -791,7 +795,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
     const saved = result._tag === "Success";
     setDescriptionDraft((draft) => settleDescriptionSave(draft, key, saved));
     if (!saved) {
-      toastManager.add({ type: "error", title: m(msg("Could not save the description")) });
+      toastManager.add({ type: "error", title: resolve(msg("Could not save the description")) });
     }
     if (descriptionSavesRunning.current === 0) onRefresh();
     return saved;
@@ -826,7 +830,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
       });
       setCommentSaving(false);
       if (result._tag === "Failure") {
-        toastManager.add({ type: "error", title: m(msg("Could not save the comment")) });
+        toastManager.add({ type: "error", title: resolve(msg("Could not save the comment")) });
         return;
       }
       setCommentScope(null);
@@ -992,11 +996,11 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
         <div className="space-y-2">
           <PullRequestMetaRow icon={<UsersIcon className="size-3.5" />} label={gt`Reviewers`}>
             <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-              {reviewerEntries.length === 0 ? (
+              {reviewerEntries.length === 0 && !detail.reviewDecision ? (
                 <span className="text-muted-foreground">
-                  <T context="no reviewers">None</T>
+                  {activityPending ? "…" : <T context="no reviewers">None</T>}
                 </span>
-              ) : (
+              ) : reviewerEntries.length > 0 ? (
                 <span className="flex items-center -space-x-1">
                   {reviewerEntries.map((entry) => {
                     const login = entry.actor?.login ?? "ghost";
@@ -1050,7 +1054,10 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                     );
                   })}
                 </span>
-              )}
+              ) : null}
+              {detail.reviewDecision ? (
+                <PullRequestReviewDecisionGlyph decision={detail.reviewDecision} labeled />
+              ) : null}
               {/* Azure DevOps accepts reviewers but cannot list candidates. */}
               {detail.capabilities.reviewers.request &&
               detail.capabilities.reviewers.listCandidates ? (
@@ -1092,20 +1099,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
             </PullRequestMetaRow>
           ) : null}
         </div>
-        <WorkflowRunsAbout
-          environmentId={environmentId}
-          item={{
-            subject: detail.url,
-            pullRequest: {
-              projectId: reference.projectId,
-              repository: reference.repository,
-              number: reference.number,
-              host:
-                reference.host ??
-                (URL.canParse(detail.url) ? new URL(detail.url).hostname : undefined),
-            },
-          }}
-        />
+        <WorkflowRunsAbout item={workflowRunsAboutPullRequest(reference, detail.url)} />
       </section>
 
       <PullRequestSection
@@ -1238,7 +1232,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
       <PullRequestSection
         key={`comments:${detail.url}`}
         openKey={`${viewKey}:comments`}
-        title={gt`Comments (${{ count: detail.commentCount }})`}
+        title={gt`Comments (${{ count: activityPending ? "…" : detail.commentCount }})`}
         actions={
           <div className="flex shrink-0 items-center gap-1">
             <Menu>

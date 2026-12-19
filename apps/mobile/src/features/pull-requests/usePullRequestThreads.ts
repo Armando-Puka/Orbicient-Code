@@ -1,9 +1,9 @@
-import { errorDisplayMessage } from "@orbicient/client-runtime/errors";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
-import { visibleLinkedThreads } from "@orbicient/client-runtime/state/threads";
+import { visibleLinkedThreads } from "@t3tools/client-runtime/state/threads";
 import { AsyncResult } from "effect/reactivity";
-import { useGT, select } from "gt-react-native";
-import { settlePromise, squashAtomCommandFailure } from "@orbicient/client-runtime/state/runtime";
+import { useMessages, useGT, select } from "gt-react-native";
+import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import * as Dialog from "../../components/ui/Dialog";
 import {
   StackActions,
@@ -11,20 +11,19 @@ import {
   useNavigationState,
   useRoute,
 } from "@react-navigation/native";
-import { threadPullRequestLinkMode } from "@orbicient/client-runtime/thread-pull-request-compatibility";
+import { threadPullRequestLinkMode } from "@t3tools/client-runtime/thread-pull-request-compatibility";
 import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
   ThreadId,
   type PullRequestDetail,
   type PullRequestLinkedThreadsResult,
-} from "@orbicient/contracts";
-import { formatComposerContextReference } from "@orbicient/shared/composerContextReferences";
-import { sourceControlClients } from "@orbicient/client-runtime/source-control-clients";
+} from "@t3tools/contracts";
+import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
-import { normalizeThreadPullRequestKey } from "@orbicient/client-runtime/thread-pull-requests";
+import { normalizeThreadPullRequestKey } from "@t3tools/client-runtime/thread-pull-requests";
 import { useRef, useState } from "react";
-import { pullRequestComposerContext } from "../../lib/composerContext";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { uuidv4 } from "../../lib/uuid";
 import { useEnvironmentServerConfig } from "../../state/entities";
@@ -46,9 +45,9 @@ import { pullRequestTarget, type PullRequestParams } from "./usePullRequestDiff"
 import {
   appendPullRequestAgentPrompt,
   pullRequestAgentPrompt,
+  pullRequestComposerContext,
   type PullRequestAgentTask,
-} from "./pullRequestAgentTasks";
-import { m } from "../../i18n/messages";
+} from "@t3tools/client-runtime/pull-request-agent-tasks";
 
 type LinkedThread = PullRequestLinkedThreadsResult["threads"][number];
 
@@ -57,6 +56,7 @@ export function usePullRequestThreads(
   pr: PullRequestDetail | null,
   filePath?: string,
 ) {
+  const m = useMessages();
   const target = pullRequestTarget(params);
   const config = useEnvironmentServerConfig(target.environmentId);
   const supported = threadPullRequestLinkMode(config?.environment.capabilities) === "multiple";

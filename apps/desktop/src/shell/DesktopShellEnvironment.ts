@@ -1,4 +1,4 @@
-import { DesktopShellEnvironmentSnapshot, ShellEnvironmentPatch } from "@orbicient/contracts";
+import { DesktopShellEnvironmentSnapshot, ShellEnvironmentPatch } from "@t3tools/contracts";
 import {
   applyShellEnvironment,
   buildEnvironmentCaptureCommand,
@@ -6,9 +6,11 @@ import {
   listLoginShellCandidates,
   mergePathValues,
   readUserLoginShell,
+  readWindowsRegistryPath,
   setWindowsPath,
   windowsEnvironmentValueCommand,
-} from "@orbicient/shared/shell";
+  WindowsPathRegistry,
+} from "@t3tools/shared/shell";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -98,7 +100,7 @@ export class DesktopShellEnvironment extends Context.Service<
     readonly discoveryFinished: Effect.Effect<boolean>;
     readonly updates: Stream.Stream<DesktopShellEnvironmentSnapshot>;
   }
->()("@orbicient/desktop/shell/DesktopShellEnvironment") {}
+>()("@t3tools/desktop/shell/DesktopShellEnvironment") {}
 
 const LOGIN_SHELL_ENV_NAMES = [
   "PATH",
@@ -124,8 +126,8 @@ const LOGIN_SHELL_ENV_NAMES = [
   "SSL_CERT_DIR",
   "NODE_EXTRA_CA_CERTS",
   "DO_NOT_TRACK",
-  "ORBICIENT_FEATURE_FLAGS",
-  "ORBICIENT_RELEASE_BASE_URL",
+  "T3CODE_FEATURE_FLAGS",
+  "T3CODE_RELEASE_BASE_URL",
   "__MISE_DIFF",
   "JAVA_HOME",
   "PNPM_HOME",
@@ -225,8 +227,8 @@ const knownWindowsCliDirs = (env: NodeJS.ProcessEnv): ReadonlyArray<string> => [
   ),
 ];
 
-const startMarker = (name: string) => `__ORBICIENT_ENV_${name}_START__`;
-const endMarker = (name: string) => `__ORBICIENT_ENV_${name}_END__`;
+const startMarker = (name: string) => `__T3CODE_ENV_${name}_START__`;
+const endMarker = (name: string) => `__T3CODE_ENV_${name}_END__`;
 
 const executableName = (command: string): string => command.split(/[\\/]/u).at(-1) ?? command;
 
@@ -419,6 +421,10 @@ const readWindowsEnvironment = Effect.fn("desktop.shellEnvironment.readWindowsEn
     ChildProcessSpawner.ChildProcessSpawner
   > {
     if (names.length === 0) return { environment: {}, fromFallback: false };
+    if (!options.loadProfile && names.length === 1 && names[0] === "PATH") {
+      const PATH = yield* readWindowsRegistryPath(env);
+      if (PATH !== undefined) return { environment: { PATH }, fromFallback: false };
+    }
 
     const args = [
       "-NoLogo",
@@ -496,8 +502,10 @@ const installWindowsEnvironment = Effect.fn("desktop.shellEnvironment.installWin
     if (!config.env.FNM_MULTISHELL_PATH && profile.FNM_MULTISHELL_PATH) {
       config.env.FNM_MULTISHELL_PATH = profile.FNM_MULTISHELL_PATH;
     }
-    if (!config.env.DO_NOT_TRACK && profile.DO_NOT_TRACK) {
-      config.env.DO_NOT_TRACK = profile.DO_NOT_TRACK;
+    for (const name of ["DO_NOT_TRACK"] as const) {
+      if (!config.env[name] && profile[name]) {
+        config.env[name] = profile[name];
+      }
     }
     const prepared = Boolean(noProfile.PATH && profile.PATH);
     return { prepared, fromUserShell: prepared && !fromFallback };
@@ -601,8 +609,8 @@ const installPosixEnvironment = Effect.fn("desktop.shellEnvironment.installPosix
       "GH_CONFIG_DIR",
       "GLAB_CONFIG_DIR",
       "DO_NOT_TRACK",
-      "ORBICIENT_FEATURE_FLAGS",
-      "ORBICIENT_RELEASE_BASE_URL",
+      "T3CODE_FEATURE_FLAGS",
+      "T3CODE_RELEASE_BASE_URL",
     ] as const) {
       if (!config.env[name] && shellEnvironment[name]) {
         config.env[name] = shellEnvironment[name];
@@ -711,7 +719,7 @@ const CACHED_ENV_NAMES = [
   "NODE_EXTRA_CA_CERTS",
   "DO_NOT_TRACK",
   // The server reads its flags once at start, before discovery can finish.
-  "ORBICIENT_FEATURE_FLAGS",
+  "T3CODE_FEATURE_FLAGS",
 ] as const;
 
 // A fallback's PATH replaces an untrusted cached PATH together with the mise metadata describing it.
@@ -723,6 +731,7 @@ export const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const windowsPath = yield* WindowsPathRegistry;
   const scope = yield* Scope.Scope;
   const env = process.env;
   const isLinuxAppImage =
@@ -845,6 +854,7 @@ export const make = Effect.gen(function* () {
     },
     Effect.provideService(FileSystem.FileSystem, fileSystem),
     Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+    Effect.provideService(WindowsPathRegistry, windowsPath),
   );
   const refresh = probe(STARTUP_PROBE).pipe(
     Effect.onExit((exit) => Deferred.done(discovered, exit)),

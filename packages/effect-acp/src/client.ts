@@ -285,6 +285,8 @@ interface BufferedNotificationHandler<A> {
   readonly pending: Array<A>;
 }
 
+const isPromptSuggestionsUpdate = Schema.is(AcpSchemaV1.PromptSuggestionsUpdate);
+
 function normalizeContentBlock(content: AcpSchemaV2.ContentBlock): AcpSchema.ContentBlock {
   switch (content.type) {
     case "text":
@@ -294,7 +296,7 @@ function normalizeContentBlock(content: AcpSchemaV2.ContentBlock): AcpSchema.Con
     case "resource":
       return content as AcpSchema.ContentBlock;
     default:
-      return { type: "_orbicient_unknown", originalType: content.type, raw: content };
+      return { type: "_t3_unknown", originalType: content.type, raw: content };
   }
 }
 
@@ -307,7 +309,7 @@ function normalizeToolCallContent(content: AcpSchemaV2.ToolCallContent): AcpSche
     return content as Extract<AcpSchemaV2.ToolCallContent, { readonly type: "terminal" }>;
   }
   if (content.type !== "diff") {
-    return { type: "_orbicient_unknown", originalType: content.type, raw: content };
+    return { type: "_t3_unknown", originalType: content.type, raw: content };
   }
 
   return content as Extract<AcpSchemaV2.ToolCallContent, { readonly type: "diff" }>;
@@ -464,6 +466,32 @@ function normalizeSessionUpdate(
         },
       };
     }
+    // Newer than the v2 schema we generate from, so the v1 shape validates it.
+    case "prompt_suggestions_update": {
+      if (!isPromptSuggestionsUpdate(update)) {
+        return {
+          ...base,
+          update: {
+            sessionUpdate: "_t3_unknown",
+            originalSessionUpdate: update.sessionUpdate,
+            raw: update,
+          },
+        };
+      }
+      const known = update;
+      return {
+        ...base,
+        update: {
+          sessionUpdate: "prompt_suggestions_update",
+          suggestions: known.suggestions.map((suggestion) => ({
+            prompt: suggestion.prompt.map((block) =>
+              normalizeContentBlock(block as AcpSchemaV2.ContentBlock),
+            ),
+          })),
+          ...(known._meta == null ? {} : { _meta: known._meta }),
+        },
+      };
+    }
     case "state_update":
     case "terminal_update":
     case "terminal_output_chunk":
@@ -503,7 +531,7 @@ function normalizeSessionUpdate(
       return {
         ...base,
         update: {
-          sessionUpdate: "_orbicient_unknown",
+          sessionUpdate: "_t3_unknown",
           originalSessionUpdate: update.sessionUpdate,
           raw: update,
         },
@@ -523,7 +551,7 @@ function normalizeV1SessionUpdate(
       update: Option.isSome(notice)
         ? notice.value
         : {
-            sessionUpdate: "_orbicient_unknown",
+            sessionUpdate: "_t3_unknown",
             originalSessionUpdate: "notice",
             raw: notification.update,
           },
@@ -695,10 +723,14 @@ function toV2InitializeRequest(
   request: AcpSchema.InitializeRequest,
 ): AcpSchemaV2.InitializeRequest {
   const capabilities = request.clientCapabilities;
+  // Unstable and newer than the v2 schema release we generate from; v2 agents read it here.
+  const promptSuggestions =
+    capabilities?.session?.promptSuggestions == null ? {} : { session: { promptSuggestions: {} } };
   return {
     protocolVersion: 2,
     info: request.clientInfo ?? { name: "orbicient", version: "unknown" },
     capabilities: {
+      ...promptSuggestions,
       ...(capabilities?.auth?.terminal === true ? { auth: { terminal: {} } } : {}),
       ...(capabilities?.elicitation == null ? {} : { elicitation: capabilities.elicitation }),
       ...(capabilities?._meta === undefined ? {} : { _meta: capabilities._meta }),

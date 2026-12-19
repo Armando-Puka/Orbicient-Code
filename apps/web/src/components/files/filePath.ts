@@ -1,5 +1,5 @@
-import type { ProjectEntry } from "@orbicient/contracts";
-import { isWindowsAbsolutePath, isHostPath } from "@orbicient/shared/path";
+import type { ProjectEntry } from "@t3tools/contracts";
+import { isWindowsAbsolutePath, isHostPath } from "@t3tools/shared/path";
 
 export interface FileBreadcrumb {
   label: string;
@@ -62,7 +62,8 @@ export function trailChildOf(folder: string, trail: string): string | null {
 
 export function joinHostPath(folder: string, relativePath: string): string {
   const separator = isWindowsAbsolutePath(folder) ? "\\" : "/";
-  const base = folder.endsWith(separator) ? folder : `${folder}${separator}`;
+  const root = separator === "/" ? folder : folder.replaceAll("/", separator);
+  const base = root.endsWith(separator) ? root : `${root}${separator}`;
   return base + relativePath.split("/").join(separator);
 }
 

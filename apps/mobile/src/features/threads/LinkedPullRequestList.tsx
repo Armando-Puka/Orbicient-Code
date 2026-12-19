@@ -1,13 +1,12 @@
-import type { EnvironmentThreadShell } from "@orbicient/client-runtime/state/shell";
-import type { ThreadPullRequestLink } from "@orbicient/contracts";
-import { sourceControlClients } from "@orbicient/client-runtime/source-control-clients";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { ThreadPullRequestLink } from "@t3tools/contracts";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import {
-  pullRequestListLines,
-  resolveThreadPullRequestChains,
+  openFirstPullRequestListLines,
   threadPullRequestKeyOf,
   type PullRequestListLine,
-} from "@orbicient/client-runtime/thread-pull-requests";
+} from "@t3tools/client-runtime/thread-pull-requests";
 import { useGT, useMessages, select, part, plural } from "gt-react-native";
 import { memo, useMemo } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
@@ -46,16 +45,10 @@ export function useLinkedPullRequestLines(
     thread?.environmentId ?? null,
     thread?.pullRequests ?? NO_LINKS,
   );
-  return useMemo(() => {
-    const chains = resolveThreadPullRequestChains(supported ? pullRequests : []);
-    const open = chains.filter((chain) => chain.layers.some(isOpenLink));
-    const done = chains.filter((chain) => !chain.layers.some(isOpenLink));
-    return [...pullRequestListLines(open), ...pullRequestListLines(done)];
-  }, [pullRequests, supported]);
-}
-
-function isOpenLink(link: PullRequestListLine["link"]) {
-  return link.snapshot === null || link.snapshot.state === "open";
+  return useMemo(
+    () => openFirstPullRequestListLines(supported ? pullRequests : []),
+    [pullRequests, supported],
+  );
 }
 
 export function linkedPullRequestKey(line: PullRequestListLine) {
@@ -222,7 +215,7 @@ export const LinkedPullRequestRow = memo(function LinkedPullRequestRow(props: {
           ) : null}
         </View>
         <Text
-          className="text-base leading-5 font-orbicient-medium text-foreground"
+          className="text-base leading-5 font-t3-medium text-foreground"
           numberOfLines={2}
           ellipsizeMode="tail"
         >

@@ -1,4 +1,4 @@
-import { AuthProvidersManageScope } from "@orbicient/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -6,10 +6,10 @@ import {
   ProviderInstanceId,
   type EnvironmentId,
   type ServerProvider,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { useState, type ReactNode } from "react";
-import { usesChatGptSharing } from "@orbicient/shared/usageLimits";
+import { usesChatGptSharing } from "@t3tools/shared/usageLimits";
 
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { randomUUID } from "../../lib/utils";
@@ -119,6 +119,7 @@ export function AddCodexAccountDialog({
                 control={
                   <Input
                     aria-label={gt`Account name`}
+                    dir="auto"
                     value={name}
                     disabled={pending}
                     onChange={(event) => setName(event.target.value)}

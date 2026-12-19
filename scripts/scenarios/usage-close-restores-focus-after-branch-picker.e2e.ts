@@ -1,13 +1,13 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "Closing Usage by shortcut restores focus after dismissing a branch picker",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    await orbicient.project("demo");
-    await orbicient.open("/");
+  async ({ t3, app, browser, screen }) => {
+    await t3.project("demo");
+    await t3.open("/");
     const trigger = browser
       .locator('[data-slot="combobox-trigger"][aria-label^="Branch:"]:visible')
       .first();

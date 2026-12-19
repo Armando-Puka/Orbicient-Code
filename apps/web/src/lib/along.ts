@@ -1,4 +1,4 @@
-import { ALONG_VOICES, type AlongAudio, type AlongRequest } from "@orbicient/contracts";
+import { ALONG_VOICES, type AlongAudio, type AlongRequest } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useSyncExternalStore } from "react";
 import { readLocalStorageValue, writeLocalStorageValue } from "../hooks/useLocalStorage";
@@ -67,15 +67,19 @@ function split(text: string) {
   return { sentences, pieces };
 }
 
+const HIGHLIGHTS = ["along-word", "along-sentence", "along-focus"];
 function paint(name: string, ranges: Range[], priority = 0) {
   if (!globalThis.CSS?.highlights) return;
-  if (!ranges.length) {
-    CSS.highlights.delete(name);
-    return;
-  }
-  const highlight = new Highlight(...ranges);
-  highlight.priority = priority;
-  CSS.highlights.set(name, highlight);
+  if (ranges.length) {
+    const highlight = new Highlight(...ranges);
+    highlight.priority = priority;
+    CSS.highlights.set(name, highlight);
+  } else CSS.highlights.delete(name);
+  // index.css scopes Along's highlight rules to this marker, set only while one paints.
+  document.documentElement.toggleAttribute(
+    "data-along-highlights",
+    HIGHLIGHTS.some((highlight) => CSS.highlights.has(highlight)),
+  );
 }
 function reveal(range: Range) {
   const rect = range.getBoundingClientRect();

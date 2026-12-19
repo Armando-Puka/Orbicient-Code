@@ -1,4 +1,5 @@
-import { DeviceOperationError } from "@orbicient/contracts";
+import { ensureDeviceDirectory } from "./DeviceDirectory.ts";
+import { DeviceOperationError } from "@t3tools/contracts";
 import * as Digest from "effect/crypto/Digest";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -46,12 +47,13 @@ export const agentDeviceSession = (threadId: string, hostId: string, deviceId: s
   key(JSON.stringify([threadId, hostId, deviceId])).pipe(Effect.map((hash) => `t3-${hash}`));
 
 export const writeAgentDeviceConfig = Effect.fn("AgentDeviceTarget.writeConfig")(function* (
+  stateDir: string,
   file: string,
   endpoint: AgentDaemonEndpoint & { readonly stateDir?: string | undefined },
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+  yield* ensureDeviceDirectory(stateDir, path.dirname(file));
   const content = yield* encodeEndpoint({
     daemonBaseUrl: endpoint.baseUrl,
     daemonAuthToken: endpoint.token,

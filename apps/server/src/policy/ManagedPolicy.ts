@@ -6,7 +6,7 @@
  */
 import * as NodeModule from "node:module";
 
-import { ManagedPolicyDocument, type ManagedPolicySummary } from "@orbicient/contracts";
+import { ManagedPolicyDocument, type ManagedPolicySummary } from "@t3tools/contracts";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -16,16 +16,17 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
   ManagedPolicyFileError,
   managedPolicyPath,
   layerWindowsRegistry,
   readManagedPolicy,
   readManagedPolicyFile,
-} from "@orbicient/shared/managedPolicyFile";
+} from "@t3tools/shared/managedPolicyFile";
 
-import { releaseChannel } from "../config.ts";
+import { telemetryChannel } from "../config.ts";
+import * as ManagedLimits from "./managedLimits.ts";
 import * as ManagedProviders from "./managedProviders.ts";
 import * as ManagedSettings from "./managedSettings.ts";
 
@@ -40,7 +41,7 @@ export class ManagedPolicy extends Context.Service<
     /** What clients are told; absent when no policy applies. */
     readonly summary: ManagedPolicySummary | undefined;
   }
->()("orbicient/policy/ManagedPolicy") {}
+>()("t3/policy/ManagedPolicy") {}
 
 type LimitsSummary = NonNullable<ManagedPolicySummary["limits"]>;
 
@@ -69,16 +70,31 @@ export const loadedPolicy = Effect.fn("ManagedPolicy.loadedPolicy")(function* (
  */
 export function deniedBy(
   policy: Pick<ManagedPolicy["Service"], "document">,
-  capability: "webhookTasks" | "previewTunnel" | "worktreeLayoutCommands",
+  capability: "webhookTasks" | "telemetry" | "previewTunnel" | "worktreeLayoutCommands",
 ): string | undefined {
   return policy.document?.limits?.[capability] === false ? policy.document.organization : undefined;
 }
 
+/** Links were once a setting; a policy that locked it off still switches them off. */
+const withRetiredLinksSetting = (document: ManagedPolicyDocument): ManagedPolicyDocument => {
+  const retired = document.settings?.linkedEnvironmentsEnabled;
+  if (retired === undefined) return document;
+  const { linkedEnvironmentsEnabled: _retired, ...settings } = document.settings ?? {};
+  return {
+    ...document,
+    settings,
+    ...(retired.locked && retired.value === false
+      ? { limits: { linkedEnvironments: false, ...document.limits } }
+      : {}),
+  };
+};
+
 /** Build the service from a decoded document; fails when the document cannot be enforced. */
 export const fromDocument = Effect.fn("ManagedPolicy.fromDocument")(function* (
   path: string,
-  document: ManagedPolicyDocument | undefined,
+  input: ManagedPolicyDocument | undefined,
 ) {
+  const document = input === undefined ? undefined : withRetiredLinksSetting(input);
   if (document === undefined) {
     return ManagedPolicy.of({
       path,
@@ -132,17 +148,25 @@ function summarizeLimits(
     maxRuntimeMode,
     clients,
     webhookTasks,
+    telemetry,
+    browserCookieImport,
     previewTunnel,
     worktreeLayoutCommands,
+    linkedEnvironments,
     providers,
     updates,
   } = document.limits ?? {};
+  const connect = ManagedLimits.allowsConnect({ document });
   return {
     ...(maxRuntimeMode === undefined ? {} : { maxRuntimeMode }),
     ...(clients === undefined ? {} : { clients }),
+    ...(connect ? {} : { connect: false }),
     ...(webhookTasks === undefined ? {} : { webhookTasks }),
+    ...(telemetry === undefined ? {} : { telemetry }),
+    ...(browserCookieImport === undefined ? {} : { browserCookieImport }),
     ...(previewTunnel === undefined ? {} : { previewTunnel }),
     ...(worktreeLayoutCommands === undefined ? {} : { worktreeLayoutCommands }),
+    ...(linkedEnvironments === undefined ? {} : { linkedEnvironments }),
     ...(providers?.allowedDrivers === undefined && Object.keys(lockedInstanceFields).length === 0
       ? {}
       : {
@@ -173,8 +197,8 @@ const make = Effect.gen(function* () {
   // Source builds may read a policy from elsewhere so it can be tried without root. Release
   // builds never do: any override a user can set is a way around the policy.
   const devPath =
-    releaseChannel === "dev"
-      ? yield* Config.option(Config.String("ORBICIENT_DEV_MANAGED_POLICY_PATH")).pipe(
+    telemetryChannel === "dev"
+      ? yield* Config.option(Config.String("T3CODE_DEV_MANAGED_POLICY_PATH")).pipe(
           Effect.orElseSucceed(() => Option.none<string>()),
         )
       : Option.none<string>();

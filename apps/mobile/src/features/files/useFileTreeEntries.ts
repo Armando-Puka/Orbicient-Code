@@ -1,19 +1,15 @@
-import { errorDisplayMessage } from "@orbicient/client-runtime/errors";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useAtomMount, useAtomSubscribe } from "@effect/atom-react";
-import { executeAtomQuery } from "@orbicient/client-runtime/state/runtime";
-import {
-  ProjectListEntriesError,
-  type EnvironmentId,
-  type ProjectEntry,
-} from "@orbicient/contracts";
+import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
+import { ProjectListEntriesError, type EnvironmentId, type ProjectEntry } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Atom } from "effect/reactivity";
-import { msg } from "gt-react-native";
+import { useMessages, msg } from "gt-react-native";
 
 import { environmentCatalog } from "../../connection/catalog";
-import { m } from "../../i18n/messages";
+
 import { appAtomRegistry } from "../../state/atom-registry";
 import { projectEnvironment } from "../../state/projects";
 import { useDebouncedValue } from "../../state/queries";
@@ -114,6 +110,7 @@ export function useFileTreeEntries(input: {
   readonly environmentId: EnvironmentId | null;
   readonly searchQuery: string;
 }) {
+  const m = useMessages();
   const { cwd, environmentId } = input;
   const searching = input.searchQuery.trim().length > 0;
   const query = input.searchQuery.trim().slice(0, 256);
@@ -185,7 +182,7 @@ export function useFileTreeEntries(input: {
   const { target } = directories;
   const requestsByTarget = useRef(new WeakMap<object, ReturnType<typeof createRequests>>());
   // Cancel the old target before consumers' passive effects start new directory loads.
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- loads the root and aborts the old target's directory requests before consumers start new loads
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads the root and aborts the old target's directory requests before consumers start new loads
   useLayoutEffect(() => {
     const requests = getRequests(requestsByTarget.current, target);
     requests.active = true;

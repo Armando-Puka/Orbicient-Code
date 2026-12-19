@@ -2,7 +2,7 @@ import type {
   ModelCapabilities,
   ProviderDriverKind,
   ServerProviderModel,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 
@@ -35,7 +35,7 @@ export class ModelCatalog extends Context.Service<
     readonly bundled: (driverKind: ProviderDriverKind) => ProviderCatalog | undefined;
     readonly refreshInBackground: Effect.Effect<void>;
   }
->()("@orbicient/provider-core/server/ModelCatalog") {}
+>()("@t3tools/provider-core/server/ModelCatalog") {}
 
 export const catalogServerModel = (
   catalog: ProviderCatalog,
@@ -85,7 +85,7 @@ export function applyCatalogDefault(
   const requestedSlug = catalog?.defaultChatModel;
   if (requestedSlug === undefined) return models;
   const slug =
-    models.find((model) => model.slug === requestedSlug)?.slug ??
+    models.find((model) => !model.isCustom && model.slug === requestedSlug)?.slug ??
     (matching?.family === undefined
       ? undefined
       : models.find(

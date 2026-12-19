@@ -1,6 +1,6 @@
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 
 const DEFAULT_POLL_INTERVAL = Duration.seconds(2);
 // The desktop's SIGTERM grace before it escalates to SIGKILL; a lost launcher cannot escalate.
@@ -20,7 +20,7 @@ interface LauncherWatchOptions {
  * otherwise an orphan backend keeps its ownership lock and blocks replacement launches.
  * Skip init-launched backends and Windows, which retains the exited parent's id.
  */
-export const awaitLauncherLoss = Effect.fn("launcherWatch.awaitLauncherLoss")(function* (
+const awaitLauncherLoss = Effect.fn("launcherWatch.awaitLauncherLoss")(function* (
   options?: LauncherWatchOptions,
 ): Effect.fn.Return<void> {
   const platform = yield* HostProcess.Platform;

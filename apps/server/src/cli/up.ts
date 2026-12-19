@@ -1,33 +1,33 @@
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as References from "effect/References";
 import { Command, Flag, GlobalFlag, Prompt } from "effect/cli";
 import * as CliError from "effect/cli/CliError";
 
 import packageJson from "../../package.json" with { type: "json" };
-import * as BootService from "../service/bootService.ts";
-import { compareExactServiceVersions } from "../service/serviceProtocol.ts";
+import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as BootService from "../cloud/bootService.ts";
+import { compareExactServiceVersions } from "../cloud/serviceProtocol.ts";
 import * as ServerConfig from "../config.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
 import { resolveHostCliCommand } from "./invocation.ts";
 import * as CliService from "./service.ts";
+import { createUpdateProgress } from "./updateProgress.ts";
 
-interface Routes {
-  readonly lan: boolean;
-}
+type Route = "lan";
+type Routes = Readonly<Record<Route, boolean>>;
 
 /** How other devices reach this machine now. */
 interface Setup {
   readonly service: BootService.BootServiceStatus;
   readonly lan: boolean;
-  /** An installed service with no ORBICIENT_LAN or ORBICIENT_HOST keeps the old default: on. */
+  /** An installed service with no T3CODE_LAN or ORBICIENT_HOST keeps the old default: on. */
   readonly lanFromOldDefault: boolean;
   readonly host: string | undefined;
 }
@@ -37,7 +37,7 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
   const service = yield* (yield* BootService.BootService).status;
   const { entries } = yield* CliService.readServiceEnv(baseDir);
   // Parsed as the server parses it.
-  const lan = yield* Config.Boolean("ORBICIENT_LAN")
+  const lan = yield* Config.Boolean("T3CODE_LAN")
     .pipe(Config.option)
     .parse(ConfigProvider.fromEnv({ env: entries }));
   // Another home's service doesn't read this home's service.env.
@@ -50,17 +50,27 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
   } satisfies Setup;
 });
 
-/** The routes `orbicient up` starts from. Without the route flag it asks, starting from the current setup. */
+/**
+ * The routes `orbicient up` starts from. With no route flag it asks about every
+ * route. Any route flag means it asks nothing and keeps the routes not named as they are.
+ */
 export const planRoutes = (
-  setup: { readonly lan: boolean },
+  setup: { readonly installed: boolean; readonly lan: boolean },
   flags: { readonly lan: Option.Option<boolean> },
-) => ({
-  routes: { lan: Option.getOrElse(flags.lan, () => setup.lan) } satisfies Routes,
-  ask: Option.isNone(flags.lan),
-});
+) => {
+  const ask = Option.isNone(flags.lan);
+  return {
+    routes: { lan: Option.getOrElse(flags.lan, () => setup.lan) } satisfies Routes,
+    ask: ask ? (["lan"] as const) : [],
+  };
+};
 
-/** A running service reads ORBICIENT_LAN only when it starts. */
+/** A running service reads T3CODE_LAN only when it starts. */
 const needsRestart = (before: Routes, after: Routes) => after.lan !== before.lan;
+
+const CHOICES = {
+  lan: { title: "Local network", description: "LAN and tailnet. Pairing code required." },
+} satisfies Record<Route, { readonly title: string; readonly description: string }>;
 
 /** The commands hints name, run with the caller's --base-dir and launcher. */
 const resolveHints = Effect.fn("cli.up.resolve_hints")(function* (baseDir: Option.Option<string>) {
@@ -95,7 +105,7 @@ const formatSetup = (setup: Setup, hints: Hints) => {
       !service.supported
         ? "unavailable"
         : service.installed
-          ? `installed · orbicient@${service.installedVersion ?? packageJson.version}`
+          ? `installed · t3@${service.installedVersion ?? packageJson.version}`
           : "not installed",
     ],
     [
@@ -158,27 +168,33 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     });
   }
 
-  const current: Routes = { lan: before.lan };
-  const plan = planRoutes(before, flags);
+  const current = { lan: before.lan };
+  const plan = planRoutes({ ...before, installed: before.service.installed }, flags);
   const interactive = !flags.yes && interactiveTerminal();
   let routes = plan.routes;
-  if (plan.ask && interactive) {
+  if (plan.ask.length > 0 && interactive) {
     if (before.service.installed)
       yield* Console.log(`Current setup\n${formatSetup(before, hints)}\n`);
-    const lan = yield* Prompt.run(
-      Prompt.Confirm({
-        message:
-          "Allow connections from your local network (LAN and tailnet)? A pairing code is the only lock.",
-        initial: plan.routes.lan,
+    const picked = yield* Prompt.run(
+      Prompt.MultiSelect({
+        message: "Allow connections through:",
+        selectAll: "Select all",
+        selectNone: "Clear all",
+        inverseSelection: "Invert selection",
+        choices: plan.ask.map((route) => ({
+          ...CHOICES[route],
+          value: route,
+          selected: plan.routes[route],
+        })),
       }),
     ).pipe(Effect.catchTags({ QuitError: () => Effect.succeed(null) }));
-    if (lan === null) return yield* Console.log("Nothing changed.");
-    routes = { lan };
-  } else if (plan.ask && !flags.yes && !before.service.installed) {
+    if (picked === null) return yield* Console.log("Nothing changed.");
+    routes = { lan: picked.includes("lan") };
+  } else if (plan.ask.length > 0 && !flags.yes && !before.service.installed) {
     return yield* new CliError.UserError({
       cause: "routes",
       userMessage:
-        "No terminal. Choose access with --lan or --no-lan, or use --yes for the default. See `orbicient up --help`.",
+        "No terminal. Choose access with --lan, or use --yes for the default. See `orbicient up --help`.",
     });
   }
   if (routes.lan && !current.lan) {
@@ -189,7 +205,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
   }
   // Nothing to run in the background, but a route left on still gets turned off.
   if (!before.service.installed && !routes.lan) {
-    if (current.lan) yield* CliService.writeServiceEnv(baseDir, { ORBICIENT_LAN: "false" });
+    if (current.lan) yield* CliService.writeServiceEnv(baseDir, { T3CODE_LAN: "false" });
     return yield* Console.log(formatNextSteps(routes, false, hints));
   }
   const { installedVersion } = before.service;
@@ -219,13 +235,13 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     if (!confirmed) return yield* Console.log("Nothing changed.");
   }
 
-  const previousLan = (yield* CliService.readServiceEnv(baseDir)).entries.ORBICIENT_LAN;
+  const previousLan = (yield* CliService.readServiceEnv(baseDir)).entries.T3CODE_LAN;
   // Also with no service manager: the file records the choice that `orbicient status` shows.
-  yield* CliService.writeServiceEnv(baseDir, { ORBICIENT_LAN: String(routes.lan) });
+  yield* CliService.writeServiceEnv(baseDir, { T3CODE_LAN: String(routes.lan) });
   // When the service step fails, an installed service still runs with the old
   // value, so the file goes back to match it.
   const restoreServiceEnv = before.service.installed
-    ? CliService.writeServiceEnv(baseDir, { ORBICIENT_LAN: previousLan }).pipe(Effect.asVoid)
+    ? CliService.writeServiceEnv(baseDir, { T3CODE_LAN: previousLan })
     : Effect.void;
   // A failed update or restart may still have started the service with the new
   // settings, so restart it once more on the old ones.
@@ -241,7 +257,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
   const printServeCommand = Effect.fn(function* (reason: string) {
     const { command } = yield* resolveHostCliCommand("serve", [
       ...baseDirArgs,
-      // Explicit either way, so a ORBICIENT_LAN in the shell cannot override the choice.
+      // Explicit either way, so a T3CODE_LAN in the shell cannot override the choice.
       routes.lan ? "--lan" : "--no-lan",
     ]);
     yield* Console.log(`${reason} Keep this command running:\n  ${command}`);
@@ -257,14 +273,16 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     yield* printServeCommand("Background service unavailable.");
   } else {
     if (newer) {
-      yield* Console.log(`Keeping installed service version orbicient@${installedVersion}.`);
+      yield* Console.log(`Keeping installed service version t3@${installedVersion}.`);
     }
     if (update && !interactive) {
       yield* Console.log("Updating Orbicient Code. Running agent turns will stop.");
     }
+    const progress = createUpdateProgress();
     const result = newer
       ? ({ changed: false } as const)
-      : yield* CliService.reconcileService().pipe(
+      : yield* CliService.reconcileService({ onProgress: progress.report }).pipe(
+          Effect.ensuring(Effect.sync(progress.finish)),
           Effect.catchTags({
             BootServicePrerequisiteError: (error) => Effect.succeed({ failed: error.message }),
             BootServiceUnsupportedError: (error) => Effect.succeed({ failed: error.message }),
@@ -308,24 +326,6 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
   );
 });
 
-/** What `orbicient up` reads and changes: the service, the managed policy and this home's config. */
-const runUpCommand = Effect.fn("cli.up.run")(function* <A, E, R>(
-  flags: { readonly baseDir: Option.Option<string> },
-  run: Effect.Effect<A, E, R>,
-) {
-  const config = yield* resolveCliAuthConfig(flags, yield* GlobalFlag.LogLevel, {
-    quietLogs: true,
-  });
-  return yield* run.pipe(
-    Effect.provide(
-      Layer.mergeAll(CliService.layer(config), ManagedPolicy.layer).pipe(
-        Layer.provideMerge(ServerConfig.layer(config)),
-        Layer.provide(Layer.succeed(References.MinimumLogLevel, "Error")),
-      ),
-    ),
-  );
-});
-
 export const upCommand = Command.make("up", {
   ...projectLocationFlags,
   lan: Flag.Boolean("lan").pipe(
@@ -336,7 +336,7 @@ export const upCommand = Command.make("up", {
   ),
   yes: Flag.Boolean("yes").pipe(
     Flag.withDescription(
-      "Ask nothing and keep the access settings. A restart stops running agent turns.",
+      "Ask nothing. Keep the access settings. A restart stops running agent turns.",
     ),
     Flag.withDefault(false),
   ),
@@ -349,10 +349,23 @@ export const upCommand = Command.make("up", {
     { command: "orbicient up", description: "Choose remote access." },
     { command: "orbicient up --lan", description: "Allow LAN access with pairing codes." },
     { command: "orbicient up --no-lan", description: "Stop LAN access." },
-    { command: "orbicient up --yes", description: "Keep the access settings and ask nothing." },
+    { command: "orbicient up --yes", description: "Take the defaults with no questions." },
     { command: "orbicient status --json", description: "Read the settings from a script." },
   ]),
-  Command.withHandler((flags) => runUpCommand(flags, setUp(flags))),
+  Command.withHandler(
+    Effect.fn("cli.up.run")(function* (flags) {
+      const config = yield* resolveCliAuthConfig(flags, yield* GlobalFlag.LogLevel, {
+        quietLogs: true,
+      });
+      return yield* setUp(flags).pipe(
+        Effect.provide(
+          Layer.mergeAll(CliService.layer(config), ServerSecretStore.layer, ManagedPolicy.layer).pipe(
+            Layer.provideMerge(ServerConfig.layer(config)),
+          ),
+        ),
+      );
+    }),
+  ),
 );
 
 /** `orbicient status --json`, for scripts and agents. */
@@ -395,7 +408,9 @@ export const statusCommand = Command.make("status", {
       // Only what readSetup reads: no database.
       const setup = yield* readSetup().pipe(
         Effect.provide(
-          CliService.layer(config).pipe(Layer.provideMerge(ServerConfig.layer(config))),
+          Layer.merge(CliService.layer(config), ServerSecretStore.layer).pipe(
+            Layer.provideMerge(ServerConfig.layer(config)),
+          ),
         ),
       );
       if (flags.json) return yield* Console.log(setupJson(setup));

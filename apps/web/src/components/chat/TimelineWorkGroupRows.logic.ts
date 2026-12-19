@@ -1,10 +1,13 @@
-import { toServerClock } from "@orbicient/client-runtime/clock";
-import type { EnvironmentId } from "@orbicient/contracts";
-import { formatDuration } from "@orbicient/shared/orchestrationTimingCopy";
-import { msg } from "gt-react";
-import { m } from "~/i18n/messages";
+import { toServerClock } from "@t3tools/client-runtime/clock";
+import type { EnvironmentId } from "@t3tools/contracts";
+import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
+import { type M, msg } from "gt-react";
 
-export function formatWorkingTimerNow(startIso: string, environmentId: EnvironmentId): string {
+export function formatWorkingTimerNow(
+  startIso: string,
+  environmentId: EnvironmentId,
+  m: M,
+): string {
   const startedAtMs = Date.parse(startIso);
   if (!Number.isFinite(startedAtMs)) {
     return m(msg`${{ seconds: 0 }}s`);

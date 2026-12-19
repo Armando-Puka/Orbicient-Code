@@ -1,4 +1,4 @@
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -48,7 +48,9 @@ export class ElectronApp extends Context.Service<
     readonly systemLocale: Effect.Effect<string>;
     readonly preferredSystemLanguages: Effect.Effect<ReadonlyArray<string>>;
     readonly whenReady: Effect.Effect<void, ElectronAppWhenReadyError>;
-    readonly requestSingleInstanceLock: Effect.Effect<boolean>;
+    readonly requestSingleInstanceLock: (
+      additionalData: Record<string, unknown>,
+    ) => Effect.Effect<boolean>;
     readonly quit: Effect.Effect<void>;
     readonly exit: (code: number) => Effect.Effect<void>;
     readonly relaunch: (options: Electron.RelaunchOptions) => Effect.Effect<void>;
@@ -62,6 +64,11 @@ export class ElectronApp extends Context.Service<
     ) => Effect.Effect<void>;
     readonly setAppUserModelId: (id: string) => Effect.Effect<void>;
     readonly getAppMetrics: Effect.Effect<ReadonlyArray<Electron.ProcessMetric>>;
+    readonly setAsDefaultProtocolClient: (
+      protocol: string,
+      path?: string,
+      args?: readonly string[],
+    ) => Effect.Effect<boolean>;
     readonly setDesktopName: (desktopName: string) => Effect.Effect<void>;
     readonly setDockIcon: (iconPath: string) => Effect.Effect<void>;
     readonly appendCommandLineSwitch: (switchName: string, value?: string) => Effect.Effect<void>;
@@ -74,7 +81,7 @@ export class ElectronApp extends Context.Service<
       listener: (...args: Args) => void,
     ) => Effect.Effect<void, never, Scope.Scope>;
   }
->()("@orbicient/desktop/electron/ElectronApp") {}
+>()("@t3tools/desktop/electron/ElectronApp") {}
 
 const addScopedAppListener = <Args extends ReadonlyArray<unknown>>(
   eventName: string,
@@ -159,7 +166,11 @@ export const make = ElectronApp.of({
       catch: (cause) => new ElectronAppWhenReadyError({ isPackaged, cause }),
     });
   }),
-  requestSingleInstanceLock: Effect.sync(() => Electron.app.requestSingleInstanceLock()),
+  requestSingleInstanceLock: Effect.fn("ElectronApp.requestSingleInstanceLock")(
+    function (additionalData) {
+      return Effect.sync(() => Electron.app.requestSingleInstanceLock(additionalData));
+    },
+  ),
   quit: Effect.sync(() => {
     Electron.app.quit();
   }),
@@ -194,6 +205,16 @@ export const make = ElectronApp.of({
     });
   }),
   getAppMetrics: Effect.sync(() => Electron.app.getAppMetrics()),
+  setAsDefaultProtocolClient: Effect.fn("ElectronApp.setAsDefaultProtocolClient")(
+    function (protocol, path, args) {
+      return Effect.sync(() => {
+        if (path === undefined) {
+          return Electron.app.setAsDefaultProtocolClient(protocol);
+        }
+        return Electron.app.setAsDefaultProtocolClient(protocol, path, [...(args ?? [])]);
+      });
+    },
+  ),
   setDesktopName: Effect.fn("ElectronApp.setDesktopName")(function (desktopName) {
     return Effect.sync(() => {
       const linuxApp = Electron.app as Electron.App & {

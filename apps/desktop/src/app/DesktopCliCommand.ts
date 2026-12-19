@@ -1,9 +1,10 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- FileSystem.access has no execute check.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- FileSystem.access has no execute check.
 import * as NodeFSP from "node:fs/promises";
 
-import type { DesktopCliCommandState } from "@orbicient/contracts";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import type { DesktopCliCommandState } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -15,8 +16,15 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { pathSetup, readUserLoginShell } from "@orbicient/shared/shell";
+import { pathSetup, readUserLoginShell } from "@t3tools/shared/shell";
 
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
+import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
+import {
+  buildWslCliCommandScript,
+  parseWslCliCommandReport,
+  type WslCliCommandAction,
+} from "../wsl/wslCliCommand.ts";
 import * as DesktopCliShim from "./DesktopCliShim.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import { makeComponentLogger } from "./DesktopObservability.ts";
@@ -43,20 +51,196 @@ const pathEntries = (value: string | undefined, separator: string) =>
 const sameWindowsPath = (left: string, right: string) =>
   left.replace(/[\\/]+$/, "").toLowerCase() === right.replace(/[\\/]+$/, "").toLowerCase();
 
+const HKEY_CURRENT_USER = -0x7fffffff;
+const REG_SZ = 1;
+const REG_EXPAND_SZ = 2;
+const ERROR_FILE_NOT_FOUND = 2;
+const RRF_NOEXPAND = 0x10000000;
+const RRF_RT_PATH_STRING = 0x6; // REG_SZ | REG_EXPAND_SZ
+const KEY_QUERY_VALUE = 0x0001;
+const KEY_SET_VALUE = 0x0002;
+
+export interface WindowsUserPathStoreService {
+  readonly read: () => Promise<string>;
+  readonly write: (value: string) => Promise<void>;
+}
+
+const callAsync = (fn: { async: (...args: Array<unknown>) => void }, ...args: Array<unknown>) =>
+  new Promise<number>((resolve, reject) => {
+    fn.async(...args, (error: Error | null, status: number) =>
+      error ? reject(error) : resolve(status),
+    );
+  });
+
+// Same contract as WINDOWS_USER_PATH_SCRIPT: keep REG_SZ/REG_EXPAND_SZ, never expand %VAR%,
+// and notify Explorer. Any unexpected status throws so the caller falls back to PowerShell.
+export function makeWindowsUserPathStore(
+  loadKoffi: () => Promise<typeof import("koffi")>,
+  subKey = "Environment",
+): WindowsUserPathStoreService {
+  const bind = async () => {
+    const koffi = await loadKoffi();
+    const advapi32 = koffi.load("advapi32.dll");
+    const user32 = koffi.load("user32.dll");
+    return {
+      getValue: advapi32.func("__stdcall", "RegGetValueW", "int32", [
+        "intptr_t",
+        "str16",
+        "str16",
+        "uint32",
+        "void *",
+        "void *",
+        "void *",
+      ]),
+      createKey: advapi32.func("__stdcall", "RegCreateKeyExW", "int32", [
+        "intptr_t",
+        "str16",
+        "uint32",
+        "str16",
+        "uint32",
+        "uint32",
+        "void *",
+        koffi.out(koffi.pointer("void *")),
+        "void *",
+      ]),
+      queryValue: advapi32.func("__stdcall", "RegQueryValueExW", "int32", [
+        "void *",
+        "str16",
+        "void *",
+        "void *",
+        "void *",
+        "void *",
+      ]),
+      setValue: advapi32.func("__stdcall", "RegSetValueExW", "int32", [
+        "void *",
+        "str16",
+        "uint32",
+        "uint32",
+        "void *",
+        "uint32",
+      ]),
+      closeKey: advapi32.func("__stdcall", "RegCloseKey", "int32", ["void *"]),
+      sendMessageTimeout: user32.func("__stdcall", "SendMessageTimeoutW", "intptr_t", [
+        "intptr_t",
+        "uint32",
+        "uintptr_t",
+        "str16",
+        "uint32",
+        "uint32",
+        koffi.out(koffi.pointer("uintptr_t")),
+      ]),
+    };
+  };
+  let bindings: ReturnType<typeof bind> | undefined;
+  const getBindings = () =>
+    (bindings ??= bind().catch((error: unknown) => {
+      bindings = undefined;
+      throw error;
+    }));
+
+  return {
+    read: async () => {
+      const { getValue } = await getBindings();
+      const data = Buffer.alloc(128 * 1024);
+      const bytes = Buffer.alloc(4);
+      bytes.writeUInt32LE(data.length);
+      const status = await callAsync(
+        getValue,
+        HKEY_CURRENT_USER,
+        subKey,
+        "Path",
+        RRF_NOEXPAND | RRF_RT_PATH_STRING,
+        null,
+        data,
+        bytes,
+      );
+      if (status === ERROR_FILE_NOT_FOUND) return "";
+      if (status !== 0) throw new Error(`RegGetValueW failed with status ${status}`);
+      const value = data.subarray(0, bytes.readUInt32LE()).toString("utf16le");
+      if (!value.endsWith("\0") || value.indexOf("\0") !== value.length - 1) {
+        throw new Error("Unexpected Windows PATH encoding");
+      }
+      return value.slice(0, -1);
+    },
+    write: async (value: string) => {
+      const { createKey, queryValue, setValue, closeKey, sendMessageTimeout } = await getBindings();
+      const handle: [unknown] = [null];
+      const createStatus = await callAsync(
+        createKey,
+        HKEY_CURRENT_USER,
+        subKey,
+        0,
+        null,
+        0,
+        KEY_QUERY_VALUE | KEY_SET_VALUE,
+        null,
+        handle,
+        null,
+      );
+      if (createStatus !== 0 || handle[0] == null) {
+        throw new Error(`RegCreateKeyExW failed with status ${createStatus}`);
+      }
+      try {
+        const type = Buffer.alloc(4);
+        const queryStatus = queryValue(handle[0], "Path", null, type, null, null) as number;
+        let kind = REG_EXPAND_SZ;
+        if (queryStatus === 0) {
+          kind = type.readUInt32LE();
+          if (kind !== REG_SZ && kind !== REG_EXPAND_SZ) {
+            throw new Error(`Windows user PATH has unexpected registry type ${kind}`);
+          }
+        } else if (queryStatus !== ERROR_FILE_NOT_FOUND) {
+          throw new Error(`RegQueryValueExW failed with status ${queryStatus}`);
+        }
+        const encoded = Buffer.from(`${value}\0`, "utf16le");
+        const setStatus = await callAsync(
+          setValue,
+          handle[0],
+          "Path",
+          0,
+          kind,
+          encoded,
+          encoded.length,
+        );
+        if (setStatus !== 0) throw new Error(`RegSetValueExW failed with status ${setStatus}`);
+      } finally {
+        closeKey(handle[0]);
+      }
+      // HWND_BROADCAST, WM_SETTINGCHANGE, SMTO_ABORTIFHUNG, 5s: the PATH is already written.
+      await callAsync(
+        sendMessageTimeout,
+        0xffff,
+        0x001a,
+        0,
+        "Environment",
+        0x0002,
+        5000,
+        [0],
+      ).catch(() => undefined);
+    },
+  };
+}
+
+/** Native `HKCU\Environment\Path` access, provided by the Electron entry point. */
+export const WindowsUserPathStore = Context.Reference<WindowsUserPathStoreService | undefined>(
+  "@t3tools/desktop/app/DesktopCliCommand/WindowsUserPathStore",
+  { defaultValue: () => undefined },
+);
+
 // Preserve REG_EXPAND_SZ and %VAR% expansion; notify Explorer with WM_SETTINGCHANGE.
 // Failed reads must exit nonzero to prevent replacing PATH wholesale.
 const WINDOWS_USER_PATH_SCRIPT = `
 $ErrorActionPreference = 'Stop'
-if ($env:ORBICIENT_SET -eq '1') {
+if ($env:T3_SET -eq '1') {
   $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
   $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
   if ($key.GetValueNames() -contains 'Path' -and $key.GetValueKind('Path') -eq 'String') {
     $kind = [Microsoft.Win32.RegistryValueKind]::String
   }
-  $key.SetValue('Path', $env:ORBICIENT_PATH, $kind)
-  Add-Type -Namespace Orbicient -Name Env -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr SendMessageTimeout(System.IntPtr hWnd, uint Msg, System.UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out System.UIntPtr lpdwResult);'
+  $key.SetValue('Path', $env:T3_PATH, $kind)
+  Add-Type -Namespace T3 -Name Env -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr SendMessageTimeout(System.IntPtr hWnd, uint Msg, System.UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out System.UIntPtr lpdwResult);'
   $result = [System.UIntPtr]::Zero
-  [void][Orbicient.Env]::SendMessageTimeout([System.IntPtr]0xffff, 0x1A, [System.UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
+  [void][T3.Env]::SendMessageTimeout([System.IntPtr]0xffff, 0x1A, [System.UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
 } else {
   $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
   $value = if ($key) { $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames') } else { '' }
@@ -74,10 +258,8 @@ export class DesktopCliCommand extends Context.Service<
     readonly addToPath: Effect.Effect<DesktopCliCommandState, DesktopCliCommandError>;
     /** Installs the command on a fresh install's first launch; removing it in Settings sticks. */
     readonly installOnFirstLaunch: Effect.Effect<void>;
-    /** Replaces this home's old `t3` links with `orbicient` ones; never touches another app's `t3`. */
-    readonly migrateLegacyLinks: Effect.Effect<void>;
   }
->()("@orbicient/desktop/app/DesktopCliCommand") {}
+>()("@t3tools/desktop/app/DesktopCliCommand") {}
 
 export const make = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
@@ -86,11 +268,13 @@ export const make = Effect.gen(function* () {
   // Read the live env: shell discovery patches PATH after startup, and Windows variable
   // names are case-insensitive only on process.env, not on Config's copy of it.
   const env = yield* HostProcess.Environment;
+  const settings = yield* DesktopAppSettings.DesktopAppSettings;
+  const wslEnvironment = yield* DesktopWslEnvironment.DesktopWslEnvironment;
+  const userPathStore = yield* WindowsUserPathStore;
   const path = environment.path;
   const windows = environment.platform === "win32";
   const launcher = DesktopCliShim.launcherPath(environment);
   const binDirectory = path.dirname(launcher);
-  const legacyLauncher = path.join(binDirectory, windows ? "t3.cmd" : "t3");
   const ownedPathMarker = path.join(environment.stateDir, "cli-command-path-entry");
   // Written before PATH changes, so a retry can claim an entry whose record failed.
   const pendingPathMarker = path.join(environment.stateDir, "cli-command-path-entry-pending");
@@ -99,7 +283,7 @@ export const make = Effect.gen(function* () {
   const fail = (message: string) => new DesktopCliCommandError({ message });
   const exists = (target: string) => fs.exists(target).pipe(Effect.orElseSucceed(() => false));
   // Read before this launch writes either one: an app that ran before left its launcher or
-  // settings. Its user may have removed orbicient or chosen another, so only Settings installs there.
+  // settings. Its user may have removed t3 or chosen another, so only Settings installs there.
   const freshInstall =
     !(yield* exists(launcher)) && !(yield* exists(environment.desktopSettingsPath));
   const writableDirectory = (directory: string) =>
@@ -152,13 +336,27 @@ export const make = Effect.gen(function* () {
         return stdout;
       }),
     );
-  // Explicit, so an inherited ORBICIENT_SET=1 can never turn a read into a PATH write.
-  const readUserPath = powershell({ ORBICIENT_SET: "0" }).pipe(
-    Effect.map((encoded) => Buffer.from(encoded.trim(), "base64").toString("utf8")),
+  // Native registry access first; PowerShell stays the fallback when koffi or Win32 fails.
+  const native = <A>(call: (store: WindowsUserPathStoreService) => Promise<A>) =>
+    Effect.tryPromise({
+      try: () =>
+        userPathStore === undefined
+          ? Promise.reject(new Error("No native store"))
+          : call(userPathStore),
+      catch: () => "NativeFailed" as const,
+    });
+  // Explicit, so an inherited T3_SET=1 can never turn a read into a PATH write.
+  const readUserPath = native((store) => store.read()).pipe(
+    Effect.catch(() =>
+      powershell({ T3_SET: "0" }).pipe(
+        Effect.map((encoded) => Buffer.from(encoded.trim(), "base64").toString("utf8")),
+      ),
+    ),
     Effect.mapError(() => fail("Could not read your PATH, so it was left unchanged.")),
   );
   const writeUserPath = (value: string) =>
-    powershell({ ORBICIENT_SET: "1", ORBICIENT_PATH: value }).pipe(
+    native((store) => store.write(value)).pipe(
+      Effect.catch(() => powershell({ T3_SET: "1", T3_PATH: value })),
       Effect.asVoid,
       Effect.mapError(() => fail("Could not update your PATH.")),
     );
@@ -194,16 +392,6 @@ export const make = Effect.gen(function* () {
   const leadsHere = (link: string) =>
     fs.readLink(link).pipe(
       Effect.map((target) => target === launcher),
-      Effect.orElseSucceed(() => false),
-    );
-
-  /**
-   * A `t3` link an older build of this home made: it leads exactly to this home's old launcher.
-   * Never judged by the marker line, which T3 Code's own launcher carries too.
-   */
-  const isLegacyOwnLink = (link: string) =>
-    fs.readLink(link).pipe(
-      Effect.map((target) => path.resolve(path.dirname(link), target) === legacyLauncher),
       Effect.orElseSucceed(() => false),
     );
 
@@ -249,9 +437,79 @@ export const make = Effect.gen(function* () {
       pathEntries(env.PATH, ":").some((entry) => entry.replace(/\/+$/, "") === path.dirname(link)),
     );
 
+  // The same check the backend makes: in WSL-only mode `orbicient` must reach the server in the distro.
+  const wslDistro = Effect.gen(function* () {
+    if (!windows) return Option.none<string | null>();
+    const current = yield* settings.get;
+    if (
+      !current.localEnvironmentEnabled ||
+      !current.wslOnly ||
+      !current.wslBackendEnabled ||
+      !(yield* wslEnvironment.isAvailable)
+    ) {
+      return Option.none<string | null>();
+    }
+    return Option.some(current.wslDistro);
+  });
+
+  const runInWsl = Effect.fn("DesktopCliCommand.runInWsl")(function* (
+    distro: string | null,
+    action: WslCliCommandAction,
+  ) {
+    const unreachable = fail(`Could not reach WSL (${distro ?? "default distro"}).`);
+    const stdout = yield* Effect.scoped(
+      Effect.gen(function* () {
+        const handle = yield* spawner.spawn(
+          ChildProcess.make(
+            "wsl.exe",
+            [...(distro === null ? [] : ["-d", distro]), "--exec", "sh", "-s"],
+            {
+              stdin: Stream.encodeText(Stream.make(buildWslCliCommandScript(action))),
+              stderr: "ignore",
+            },
+          ),
+        );
+        const [output] = yield* Effect.all(
+          [handle.stdout.pipe(Stream.decodeText(), Stream.mkString), handle.exitCode],
+          { concurrency: "unbounded" },
+        );
+        return output;
+      }),
+    ).pipe(
+      // Up to two login-shell probes of 10 s each, plus starting the distro.
+      Effect.timeoutOption(Duration.seconds(45)),
+      Effect.orElseSucceed(() => Option.none<string>()),
+    );
+    const report = parseWslCliCommandReport(Option.getOrElse(stdout, () => ""));
+    if (report.distro === null) return yield* unreachable;
+    if (report.error !== null) return yield* fail(report.error);
+    return {
+      supported: true,
+      installedPath: report.installedPath,
+      onPath: report.onPath,
+      // The Windows launcher still runs on the host, e.g. for the boot-error triage command.
+      launcherPath: (yield* exists(launcher)) ? launcher : null,
+      wslDistro: report.distro,
+      ...(report.shadowedBy === null ? {} : { shadowedBy: report.shadowedBy }),
+    } satisfies DesktopCliCommandState;
+  });
+
   const state: DesktopCliCommand["Service"]["state"] = Effect.gen(function* () {
     if (!environment.isPackaged) {
-      return { supported: false, installedPath: null, onPath: false } as const;
+      return { supported: false, installedPath: null, onPath: false, launcherPath: null } as const;
+    }
+    const launcherPath = (yield* exists(launcher)) ? launcher : null;
+    const distro = yield* wslDistro;
+    if (Option.isSome(distro)) {
+      // Unreachable WSL still leaves the Windows launcher for the boot-error triage command.
+      return yield* runInWsl(distro.value, "state").pipe(
+        Effect.orElseSucceed(() => ({
+          supported: false,
+          installedPath: null,
+          onPath: false,
+          launcherPath,
+        })),
+      );
     }
     const found = yield* installedAt;
     // Our link into another Orbicient home is not this app's command; Install updates it in place.
@@ -267,8 +525,8 @@ export const make = Effect.gen(function* () {
     const onPath = windows
       ? Option.isSome(installed)
       : Option.isSome(first) && (yield* runsOurLauncher(first.value));
-    // Only a folder missing from PATH, with no other orbicient first: with one, the added folder (last
-    // on PATH) would still not run this orbicient.
+    // Only a folder missing from PATH, with no other t3 first: with one, the added folder (last
+    // on PATH) would still not run this t3.
     const setup =
       onPath ||
       Option.isSome(shadowedBy) ||
@@ -280,12 +538,20 @@ export const make = Effect.gen(function* () {
       supported: true,
       installedPath: Option.getOrNull(installed),
       onPath,
+      launcherPath,
       ...shadow,
       ...(setup === undefined
         ? {}
         : { pathSetup: { file: setup.file, added: yield* hasLine(setup) } }),
     };
-  }).pipe(Effect.orElseSucceed(() => ({ supported: false, installedPath: null, onPath: false })));
+  }).pipe(
+    Effect.orElseSucceed(() => ({
+      supported: false,
+      installedPath: null,
+      onPath: false,
+      launcherPath: null,
+    })),
+  );
 
   const ensureLauncher = DesktopCliShim.install.pipe(
     Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
@@ -299,8 +565,9 @@ export const make = Effect.gen(function* () {
   );
 
   const install: DesktopCliCommand["Service"]["install"] = Effect.gen(function* () {
-    if (!environment.isPackaged)
-      return yield* fail("The orbicient command needs an installed app.");
+    if (!environment.isPackaged) return yield* fail("The orbicient command needs an installed app.");
+    const distro = yield* wslDistro;
+    if (Option.isSome(distro)) return yield* runInWsl(distro.value, "install");
     yield* ensureLauncher;
     if (windows) {
       // PATH would split the folder at the `;`, leaving two wrong entries behind.
@@ -316,7 +583,7 @@ export const make = Effect.gen(function* () {
           .writeFileString(pendingPathMarker, `${binDirectory}\n`)
           .pipe(
             Effect.mapError(() =>
-              fail("Could not record orbicient on your PATH, so it was left unchanged."),
+              fail("Could not record t3 on your PATH, so it was left unchanged."),
             ),
           );
         // PowerShell can fail after setting PATH (e.g. on the change notification), so the pending
@@ -339,9 +606,7 @@ export const make = Effect.gen(function* () {
       if (!present || (!(yield* exists(ownedPathMarker)) && (yield* exists(pendingPathMarker)))) {
         yield* fs
           .writeFileString(ownedPathMarker, `${binDirectory}\n`)
-          .pipe(
-            Effect.mapError(() => fail("Added orbicient to your PATH but could not record it.")),
-          );
+          .pipe(Effect.mapError(() => fail("Added t3 to your PATH but could not record it.")));
         yield* fs.remove(pendingPathMarker).pipe(Effect.ignore);
       }
       return yield* state;
@@ -359,7 +624,7 @@ export const make = Effect.gen(function* () {
         `Another orbicient at ${shadowedBy.value} runs first in a new terminal. Remove it, or run the launcher directly at ${launcher}.`,
       );
     }
-    // An old link of ours is updated where it is, so an orbicient that works now keeps working. It is
+    // An old link of ours is updated where it is, so a t3 that works now keeps working. It is
     // removed only once a new link exists elsewhere.
     const onPath = pathEntries(env.PATH, ":").map((entry) => entry.replace(/\/+$/, ""));
     for (const directory of new Set([
@@ -407,6 +672,8 @@ export const make = Effect.gen(function* () {
   const uninstall: DesktopCliCommand["Service"]["uninstall"] = Effect.gen(function* () {
     // A first launch put off for the shell PATH must not bring back what the user removed.
     yield* fs.writeFileString(firstLaunchMarker, "").pipe(Effect.ignore);
+    const distro = yield* wslDistro;
+    if (Option.isSome(distro)) return yield* runInWsl(distro.value, "uninstall");
     if (windows) {
       if (yield* exists(ownedPathMarker)) {
         const entries = pathEntries(yield* readUserPath, ";");
@@ -422,10 +689,6 @@ export const make = Effect.gen(function* () {
       if (yield* isOurLink(link)) {
         yield* fs.remove(link).pipe(Effect.mapError(() => fail(`Could not remove ${link}.`)));
       }
-      const legacy = path.join(directory, "t3");
-      if (yield* isLegacyOwnLink(legacy)) {
-        yield* fs.remove(legacy).pipe(Effect.mapError(() => fail(`Could not remove ${legacy}.`)));
-      }
     }
     return yield* state;
   }).pipe(Effect.withSpan("desktop.cliCommand.uninstall"));
@@ -438,8 +701,7 @@ export const make = Effect.gen(function* () {
       return yield* fail("Install the orbicient command first.");
     }
     const setup = startupLine(installed.value);
-    if (setup === undefined)
-      return yield* fail("Orbicient Code cannot add orbicient to this shell's PATH.");
+    if (setup === undefined) return yield* fail("Orbicient Code cannot add t3 to this shell's PATH.");
     const shadowedBy = yield* foreignFirstOnPath;
     if (Option.isSome(shadowedBy)) {
       return yield* fail(
@@ -449,9 +711,7 @@ export const make = Effect.gen(function* () {
     if (!(yield* folderOnPath(installed.value)) && !(yield* hasLine(setup))) {
       yield* fs.makeDirectory(path.dirname(setup.path), { recursive: true }).pipe(
         Effect.andThen(
-          fs.writeFileString(setup.path, `\n# Added by Orbicient Code\n${setup.line}\n`, {
-            flag: "a",
-          }),
+          fs.writeFileString(setup.path, `\n# Added by Orbicient Code\n${setup.line}\n`, { flag: "a" }),
         ),
         Effect.mapError(() => fail(`Could not add orbicient to ${setup.file}.`)),
       );
@@ -472,22 +732,20 @@ export const make = Effect.gen(function* () {
       if (existing !== undefined) {
         const target = yield* fs.readLink(existing).pipe(Effect.option);
         if (Option.getOrUndefined(target) !== launcher) {
-          return yield* logInfo("left another Orbicient home's orbicient command in place", {
+          return yield* logInfo("left another Orbicient Code app's orbicient command in place", {
             existing,
           });
         }
       }
-      // An orbicient that is not ours in these folders, even off PATH, means the user has one
-      // already. On Windows the app never writes there, so any orbicient there is someone else's.
+      // A t3 that is not ours in these folders, even off PATH, means the user has one already. On
+      // Windows the app never writes there, so any t3 there is someone else's.
       for (const directory of userCandidates(environment.homeDirectory)) {
         for (const name of windows ? ["orbicient.cmd", "orbicient.exe"] : ["orbicient"]) {
           const other = path.join(directory, name);
           const present =
             (yield* exists(other)) || Option.isSome(yield* fs.readLink(other).pipe(Effect.option));
           if (present && (windows || !(yield* isOurLink(other)))) {
-            return yield* logInfo("left the orbicient command to Settings beside another one", {
-              other,
-            });
+            return yield* logInfo("left the orbicient command to Settings beside another t3", { other });
           }
         }
       }
@@ -507,42 +765,7 @@ export const make = Effect.gen(function* () {
     Effect.withSpan("desktop.cliCommand.installOnFirstLaunch"),
   );
 
-  const migrateLegacyLinks: DesktopCliCommand["Service"]["migrateLegacyLinks"] = Effect.gen(
-    function* () {
-      if (!environment.isPackaged || DesktopCliShim.isT3CodeHome(environment)) return;
-      yield* ensureLauncher;
-      if (!windows) {
-        for (const directory of knownLocations(environment.homeDirectory, environment.platform)) {
-          const legacy = path.join(directory, "t3");
-          if (!(yield* isLegacyOwnLink(legacy))) continue;
-          const next = path.join(directory, "orbicient");
-          const taken =
-            (yield* exists(next)) || Option.isSome(yield* fs.readLink(next).pipe(Effect.option));
-          if (!taken) yield* fs.symlink(launcher, next).pipe(Effect.ignore);
-          if (yield* leadsHere(next)) yield* fs.remove(legacy).pipe(Effect.ignore);
-        }
-        // An old link that could not be replaced still runs the old launcher; keep it until then.
-        for (const directory of knownLocations(environment.homeDirectory, environment.platform)) {
-          if (yield* isLegacyOwnLink(path.join(directory, "t3"))) return;
-        }
-      }
-      yield* fs.remove(legacyLauncher).pipe(Effect.ignore);
-    },
-  ).pipe(
-    Effect.catch((error) =>
-      logWarning("did not replace the old t3 command", { reason: error.message }),
-    ),
-    Effect.withSpan("desktop.cliCommand.migrateLegacyLinks"),
-  );
-
-  return DesktopCliCommand.of({
-    state,
-    install,
-    uninstall,
-    addToPath,
-    installOnFirstLaunch,
-    migrateLegacyLinks,
-  });
+  return DesktopCliCommand.of({ state, install, uninstall, addToPath, installOnFirstLaunch });
 });
 
 export const layer = Layer.effect(DesktopCliCommand, make);

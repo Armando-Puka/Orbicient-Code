@@ -1,4 +1,6 @@
-// @effect-diagnostics nodeBuiltinImport:off - Build bootstrap reads optional root env files before an Effect runtime exists.
+// oxlint-disable effecttsgo/node-builtin-import -- Build bootstrap reads optional root env files before an Effect runtime exists.
+// T3's version also maps the public sign-in, relay and trace settings of its hosted service into
+// each app's build. Orbicient leaves that service out, so only the env files are read.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
@@ -15,9 +17,11 @@ export function loadRepoEnv({
   readonly baseEnv?: Environment;
   readonly repoRoot?: string;
 } = {}): Record<string, string | undefined> {
-  const rootEnv = readEnvFile(NodePath.join(repoRoot, ".env"));
-  const localEnv = readEnvFile(NodePath.join(repoRoot, ".env.local"));
-  return { ...rootEnv, ...localEnv, ...baseEnv };
+  return {
+    ...readEnvFile(NodePath.join(repoRoot, ".env")),
+    ...readEnvFile(NodePath.join(repoRoot, ".env.local")),
+    ...baseEnv,
+  };
 }
 
 function readEnvFile(path: string): Record<string, string | undefined> {

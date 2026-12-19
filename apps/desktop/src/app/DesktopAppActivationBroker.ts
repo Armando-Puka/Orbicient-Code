@@ -1,10 +1,10 @@
-// @effect-diagnostics globalTimers:off -- This protocol broker owns cancellable request deadlines outside the Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- This protocol broker owns cancellable request deadlines outside the Effect runtime.
 import {
   DESKTOP_APP_ACTIVATION_PROTOCOL_VERSION,
   type DesktopAppActivationFailure,
   type DesktopAppActivationRequest,
   type DesktopAppActivationResponse,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 
 interface PendingActivation {
   readonly request: DesktopAppActivationRequest;
@@ -102,11 +102,7 @@ export class DesktopAppActivationBroker {
 
   cancel(requestId: string): void {
     this.#settle(
-      failure(
-        requestId,
-        "renderer-unavailable",
-        "The command closed before Orbicient Code was ready.",
-      ),
+      failure(requestId, "renderer-unavailable", "The command closed before Orbicient Code was ready."),
     );
   }
 
@@ -115,11 +111,7 @@ export class DesktopAppActivationBroker {
     this.#renderer = null;
     for (const pending of this.#pending.values()) {
       this.#settle(
-        failure(
-          pending.request.requestId,
-          "renderer-unavailable",
-          "Orbicient Code is shutting down.",
-        ),
+        failure(pending.request.requestId, "renderer-unavailable", "Orbicient Code is shutting down."),
       );
     }
   }

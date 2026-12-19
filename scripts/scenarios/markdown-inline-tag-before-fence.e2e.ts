@@ -1,21 +1,21 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "A Markdown preview keeps sample headings inside a fence after an inline tag",
   WEB,
-  async ({ orbicient, app, screen }) => {
+  async ({ t3, app, screen }) => {
     const markdown =
       "Background for this release. ".repeat(180) +
       "\n<span>\n```md\nSample Markdown\n\n# Sample heading\n```\n";
-    const project = await orbicient.project("documentation", { "release.md": markdown });
-    const thread = await orbicient.thread({
+    const project = await t3.project("documentation", { "release.md": markdown });
+    const thread = await t3.thread({
       project,
       title: "Release",
       messages: ['See :codex-file-citation{path="release.md"}'],
     });
-    await orbicient.open(thread);
+    await t3.open(thread);
 
     await screen.getByRole("button", /^Agent See/).tap();
     await screen.getByRole("link", /^release\.md/).tap();

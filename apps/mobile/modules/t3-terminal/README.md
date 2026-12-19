@@ -1,4 +1,4 @@
-# Mobile Terminal Native Module
+# Orbicient Mobile Terminal Native Module
 
 This local Expo module owns the native terminal surface for the mobile app.
 

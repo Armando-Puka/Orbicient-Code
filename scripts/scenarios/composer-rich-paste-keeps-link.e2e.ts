@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 const LABEL = "Setup guide";
 const URL = "https://example.com/setup";
@@ -10,14 +10,10 @@ const PREFIX = "See the ";
 test(
   "A hyperlink pasted into the composer keeps its destination",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("demo");
-    const thread = await orbicient.thread({
-      project,
-      title: "Rich text paste",
-      messages: ["first"],
-    });
-    await orbicient.open(thread);
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("demo");
+    const thread = await t3.thread({ project, title: "Rich text paste", messages: ["first"] });
+    await t3.open(thread);
     await screen.getByRole("textbox").tap();
 
     await browser.evaluate(

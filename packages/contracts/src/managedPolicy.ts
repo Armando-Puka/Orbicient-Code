@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { CliArgsString, isNonBlank, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { ProviderDriverKind, ProviderInstanceEnvironmentVariableName } from "./providerInstance.ts";
 import { isRuntimeModeAbove, RuntimeMode } from "./providerPolicy.ts";
 
@@ -29,7 +29,7 @@ export const ManagedProviderInstance = Schema.Struct({
     ),
   ),
   binaryPath: Schema.optionalKey(TrimmedNonEmptyString),
-  launchArgs: Schema.optionalKey(TrimmedNonEmptyString),
+  launchArgs: Schema.optionalKey(CliArgsString.check(isNonBlank)),
 });
 export type ManagedProviderInstance = typeof ManagedProviderInstance.Type;
 
@@ -66,13 +66,6 @@ export type ManagedUpdatesPolicy = typeof ManagedUpdatesPolicy.Type;
 export const ManagedPolicyClient = Schema.Literals(["desktop", "local-browser", "remote"]);
 export type ManagedPolicyClient = typeof ManagedPolicyClient.Type;
 
-/** Removed with their features: accepted with no effect so existing policy files still load. */
-const RetiredLimits = {
-  telemetry: Schema.optionalKey(Schema.Boolean),
-  browserCookieImport: Schema.optionalKey(Schema.Boolean),
-  connect: Schema.optionalKey(Schema.Boolean),
-};
-
 /**
  * Restrictions that are not settings: users cannot opt out of them anywhere. For the boolean
  * capabilities, omitted means allowed and only `false` restricts.
@@ -82,12 +75,18 @@ export const ManagedPolicyLimits = Schema.Struct({
   maxRuntimeMode: Schema.optionalKey(RuntimeMode),
   /** Clients the server accepts. Without `remote`, nothing off this machine can pair. */
   clients: Schema.optionalKey(Schema.NonEmptyArray(ManagedPolicyClient)),
+  /** `false` refuses T3's hosted tunnel, which Orbicient leaves out anyway. */
+  connect: Schema.optionalKey(Schema.Boolean),
   webhookTasks: Schema.optionalKey(Schema.Boolean),
-  ...RetiredLimits,
+  /** Can only turn product analytics off, never force it on. */
+  telemetry: Schema.optionalKey(Schema.Boolean),
+  browserCookieImport: Schema.optionalKey(Schema.Boolean),
   /** `false` turns the preview tunnel off: no client reaches this machine's loopback ports. */
   previewTunnel: Schema.optionalKey(Schema.Boolean),
   /** `false` turns a project's `worktreeLayout` commands off: none runs, approved or not. */
   worktreeLayoutCommands: Schema.optionalKey(Schema.Boolean),
+  /** `false` turns links to other environments off, existing ones included; they can still be unlinked. */
+  linkedEnvironments: Schema.optionalKey(Schema.Boolean),
   providers: Schema.optionalKey(ManagedProviderLimits),
   updates: Schema.optionalKey(ManagedUpdatesPolicy),
 });
@@ -97,9 +96,14 @@ export type ManagedPolicyLimits = typeof ManagedPolicyLimits.Type;
 export const ManagedPolicySummaryLimits = Schema.Struct({
   maxRuntimeMode: Schema.optionalKey(RuntimeMode),
   clients: Schema.optionalKey(Schema.NonEmptyArray(ManagedPolicyClient)),
+  /** `false` also when `clients` leaves out `remote`, since Connect is remote access. */
+  connect: Schema.optionalKey(Schema.Boolean),
   webhookTasks: Schema.optionalKey(Schema.Boolean),
+  telemetry: Schema.optionalKey(Schema.Boolean),
+  browserCookieImport: Schema.optionalKey(Schema.Boolean),
   previewTunnel: Schema.optionalKey(Schema.Boolean),
   worktreeLayoutCommands: Schema.optionalKey(Schema.Boolean),
+  linkedEnvironments: Schema.optionalKey(Schema.Boolean),
   providers: Schema.optionalKey(
     Schema.Struct({
       /** Absent means every driver is allowed. */
@@ -211,9 +215,12 @@ export function clampManagedRuntimeMode(
 
 const CAPABILITY_LABELS = {
   remoteClients: "connecting from other devices",
+  connect: "the hosted tunnel",
   webhookTasks: "webhook tasks",
+  browserCookieImport: "importing browser cookies",
   previewTunnel: "opening this machine's local servers on other devices",
   worktreeLayoutCommands: "project worktree layout commands",
+  linkedEnvironments: "linked environments",
 } as const;
 
 /** Why a capability is unavailable on an environment with `summary`, or undefined when allowed. */

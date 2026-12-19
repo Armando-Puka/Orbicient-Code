@@ -1,14 +1,56 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
-import { UsageLimitSourceId } from "@orbicient/contracts";
-import * as SecretResolver from "@orbicient/secret-provider-core/server/SecretResolver";
+import {
+  AuthSessionId,
+  DEFAULT_SERVER_SETTINGS,
+  ProviderDriverKind,
+  RpcClientId,
+  UsageLimitSourceId,
+  type ServerProviderUsageWindow,
+  type ServerSettings as ServerSettingsValue,
+  type UsageLimitSourceSnapshot,
+} from "@t3tools/contracts";
+import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
+import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as PubSub from "effect/PubSub";
+import * as Queue from "effect/Queue";
+import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
+import * as HostPowerMonitor from "../background/HostPowerMonitor.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as UsageLimitSources from "./UsageLimitSources.ts";
+
+const layerEmptySecretResolver = Layer.succeed(
+  SecretResolver.SecretResolver,
+  SecretResolver.SecretResolver.of({
+    label: (provider) => Effect.succeed(provider),
+    read: (references) => Effect.succeed(references.map(() => undefined)),
+    invalidate: () => Effect.void,
+  }),
+);
+
+const layerBackgroundPolicy = BackgroundPolicy.layer.pipe(
+  Layer.provide(Layer.effect(HostPowerMonitor.HostPowerMonitor, HostPowerMonitor.make())),
+);
+
+const layerUsageTestEnv = (
+  overrides: Parameters<typeof ServerSettings.layerTest>[0],
+  httpClient: HttpClient.HttpClient,
+  secretResolver: Layer.Layer<SecretResolver.SecretResolver> = layerEmptySecretResolver,
+) =>
+  Layer.mergeAll(
+    layerBackgroundPolicy,
+    secretResolver,
+    Layer.succeed(HttpClient.HttpClient, httpClient),
+    NodeCrypto.layer,
+  ).pipe(Layer.provideMerge(ServerSettings.layerTest(overrides)));
 
 it.effect("publishes validated HTTP quotas as display-only accounts", () => {
   const window = { id: "monthly", kind: "monthly", label: "Monthly", usedPercent: 35 };
@@ -46,40 +88,365 @@ it.effect("publishes validated HTTP quotas as display-only accounts", () => {
     const sources = yield* UsageLimitSources.make;
     yield* sources.refresh;
     const [snapshot] = yield* sources.current;
-    expect(snapshot).toMatchObject({ kind: "http", quotaAccounts: accounts });
+    expect(snapshot).toMatchObject({ kind: "http", accounts: [], quotaAccounts: accounts });
+    expect(snapshot?.origin).toBeUndefined();
+    // The token may scope the dataset, so this source is never shared across environments.
+    expect(snapshot?.endpoint).toBeUndefined();
     usedPercent = 101;
     yield* sources.refresh;
     const [failed] = yield* sources.current;
-    expect(failed).toMatchObject({ error: "Could not read the HTTP quota source." });
+    expect(failed).toMatchObject({ accounts: [], error: "Could not read the HTTP quota source." });
     expect(failed?.quotaAccounts).toBeUndefined();
     usedPercent = 35;
     oversized = true;
     yield* sources.refresh;
     expect((yield* sources.current)[0]).toMatchObject({
+      accounts: [],
       error: "Could not read the HTTP quota source.",
     });
   }).pipe(
-    Effect.provide([
-      Layer.succeed(SecretResolver.SecretResolver, {
-        label: (provider) => Effect.succeed(provider),
-        read: (references) => Effect.succeed(references.map(() => undefined)),
-        invalidate: () => Effect.void,
-      }),
-      ServerSettings.layerTest({
-        usageLimitSources: {
-          [UsageLimitSourceId.make("quota")]: {
-            kind: "http",
-            url: "https://quota.test/v1",
-            managementKey: "test-token",
-            enabled: true,
+    Effect.provide(
+      layerUsageTestEnv(
+        {
+          usageLimitSources: {
+            [UsageLimitSourceId.make("quota")]: {
+              kind: "http",
+              url: "https://quota.test/v1",
+              managementKey: "test-token",
+              enabled: true,
+            },
           },
         },
-      }),
-      Layer.mock(BackgroundPolicy.BackgroundPolicy)({
-        shouldRunScopeWork: () => Effect.succeed(false),
-      }),
-      Layer.succeed(HttpClient.HttpClient, client),
-      NodeCrypto.layer,
-    ]),
+        client,
+      ),
+    ),
   );
 });
+
+const countHttpQuotaReadsAfterProfileSwitch = (
+  from: "performance" | "battery-saver",
+  to: "performance" | "battery-saver",
+) => {
+  let requests = 0;
+  const client = HttpClient.make((request) =>
+    Effect.sync(() => {
+      requests += 1;
+      return HttpClientResponse.fromWeb(
+        request,
+        Response.json({
+          version: 1,
+          accounts: [
+            {
+              id: "account",
+              label: "External plan",
+              windows: [{ id: "monthly", kind: "monthly", label: "Monthly", usedPercent: 35 }],
+            },
+          ],
+        }),
+      );
+    }),
+  );
+  return Effect.gen(function* () {
+    const settings = yield* ServerSettings.ServerSettingsService;
+    const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
+    yield* backgroundPolicy.reportClientActivity(
+      AuthSessionId.make("session-1"),
+      RpcClientId.make(1),
+      {
+        clientId: "test-client",
+        clientKind: "web",
+        visible: true,
+        focused: true,
+        recentlyInteracted: true,
+        scopes: [{ type: "provider-status" }],
+        ttlMs: 120_000,
+        observedAt: yield* DateTime.now,
+      },
+    );
+    const updates = yield* Queue.unbounded<ServerSettingsValue>();
+    const seen = yield* Queue.unbounded<void>();
+    const select = (profile: "performance" | "battery-saver") =>
+      settings.updateSettings({ backgroundActivity: { profile, schemaVersion: 1, overrides: {} } });
+    yield* select(from);
+    const sources = yield* UsageLimitSources.make.pipe(
+      Effect.provideService(
+        ServerSettings.ServerSettingsService,
+        ServerSettings.ServerSettingsService.of({
+          ...settings,
+          subscribeChanges: Effect.succeed(
+            Stream.fromQueue(updates).pipe(Stream.tap(() => Queue.offer(seen, undefined))),
+          ),
+        }),
+      ),
+    );
+    yield* sources.streamChanges.pipe(
+      Stream.filter((rows) => rows.length > 0),
+      Stream.runHead,
+    );
+    yield* TestClock.adjust("10 seconds");
+    yield* Queue.offer(updates, yield* select(to));
+    yield* Queue.take(seen);
+    yield* TestClock.adjust("65 seconds");
+    return requests;
+  }).pipe(
+    Effect.provide(
+      layerUsageTestEnv(
+        {
+          usageLimitSources: {
+            [UsageLimitSourceId.make("quota")]: {
+              kind: "http",
+              url: "https://quota.test/v1",
+              managementKey: "test-token",
+              enabled: true,
+            },
+          },
+        },
+        client,
+      ),
+    ),
+  );
+};
+
+it.effect.each([
+  {
+    name: "moves to the shorter interval when the profile speeds up",
+    // Battery Saver (15 min) to Performance (1 min) at 10s: the next read lands by 75s.
+    from: "battery-saver" as const,
+    to: "performance" as const,
+    expected: 2,
+  },
+  {
+    name: "drops the old shorter timer when the profile slows down",
+    // Performance to Battery Saver at 10s: the old one-minute timer must not read at 60s.
+    from: "performance" as const,
+    to: "battery-saver" as const,
+    expected: 1,
+  },
+])("an HTTP quota refresh $name", ({ from, to, expected }) =>
+  Effect.gen(function* () {
+    expect(yield* countHttpQuotaReadsAfterProfileSwitch(from, to)).toBe(expected);
+  }),
+);
+
+const NOW = Date.parse("2026-11-13T12:00:00.000Z");
+const at = (hours: number) => DateTime.formatIso(DateTime.makeUnsafe(NOW + hours * 3_600_000));
+const spent = (id: string, hours: number): ServerProviderUsageWindow => ({
+  id,
+  kind: "weekly",
+  label: id,
+  usedPercent: 100,
+  resetsAt: at(hours),
+});
+const hub = (
+  accounts: ReadonlyArray<{
+    driver?: string;
+    models?: ReadonlyArray<string>;
+    windows?: ReadonlyArray<ServerProviderUsageWindow>;
+    unavailable?: true;
+  }>,
+): UsageLimitSourceSnapshot => ({
+  id: UsageLimitSourceId.make("hub"),
+  kind: "cliproxy",
+  label: "hub",
+  checkedAt: at(0),
+  accounts: accounts.map((account, index) => ({
+    id: `account-${index}`,
+    driver: ProviderDriverKind.make(account.driver ?? "claudeAgent"),
+    ...(account.models ? { models: account.models } : {}),
+    usageLimits: {
+      checkedAt: at(0),
+      windows: account.windows ?? [],
+      ...(account.unavailable ? { unavailable: { reason: "probeFailed" as const } } : {}),
+    },
+  })),
+});
+
+it.each([
+  {
+    name: "earliest refill when every account is spent, each at its latest spent window",
+    accounts: [
+      { windows: [spent("five_hour", 1), spent("seven_day", 3)] },
+      { windows: [spent("five_hour", 2)] },
+      { driver: "codex", windows: [] },
+    ],
+    model: "claude-haiku-5-5",
+    expected: at(2),
+  },
+  {
+    name: "unknown while an account still has room",
+    accounts: [{ windows: [spent("five_hour", 1)] }, { windows: [] }],
+    model: "claude-haiku-5-5",
+    expected: null,
+  },
+  {
+    name: "unknown while an account could not be read",
+    accounts: [{ windows: [spent("five_hour", 1)] }, { unavailable: true as const }],
+    model: "claude-haiku-5-5",
+    expected: null,
+  },
+  {
+    name: "unknown when a spent window has no reset",
+    accounts: [{ windows: [{ ...spent("five_hour", 1), resetsAt: undefined }] }],
+    model: "claude-haiku-5-5",
+    expected: null,
+  },
+  {
+    name: "a model-scoped weekly window does not block another model",
+    accounts: [{ windows: [spent("seven_day_fable", 5)] }],
+    model: "claude-haiku-5-5",
+    expected: null,
+  },
+  {
+    name: "a model-scoped weekly window blocks its own model",
+    accounts: [{ windows: [spent("seven_day_fable", 5)] }],
+    model: "claude-fable-5-2",
+    expected: at(5),
+  },
+  // regression: #30778 only the accounts the hub routes the model to can refill it
+  {
+    name: "an account of another driver the hub routes the model to counts",
+    accounts: [
+      { driver: "codex", models: ["gpt-5.6-sol"], windows: [spent("five_hour", 3)] },
+      { models: ["claude-sonnet-4-6"], windows: [] },
+    ],
+    model: "gpt-5.6-sol",
+    expected: at(3),
+  },
+])("hub pool reset: $name", ({ accounts, model, expected }) => {
+  expect(
+    UsageLimitSources.hubPoolResetAt(
+      [hub(accounts)],
+      ProviderDriverKind.make("claudeAgent"),
+      model,
+      NOW,
+    ),
+  ).toBe(expected);
+});
+
+it.effect("the reset fallback refreshes its hub, and a stalled hub cannot hold the failure", () =>
+  Effect.gen(function* () {
+    yield* TestClock.setTime(NOW);
+    const roomLeft = { ...hub([{ windows: [spent("five_hour", 2)] }]), origin: "http://hub.test" };
+    const cached = {
+      ...roomLeft,
+      accounts: roomLeft.accounts.map((account) => ({
+        ...account,
+        usageLimits: {
+          ...account.usageLimits,
+          windows: account.usageLimits.windows.map((window) => ({ ...window, usedPercent: 99 })),
+        },
+      })),
+    };
+    let current: ReadonlyArray<UsageLimitSourceSnapshot> = [cached];
+    let refresh: Effect.Effect<void> = Effect.sync(() => {
+      current = [roomLeft];
+    });
+    const lookup = UsageLimitSources.UsageLimitResetFallback.pipe(
+      Effect.flatMap((fallback) =>
+        fallback.resetAt(ProviderDriverKind.make("claudeAgent"), "http://hub.test", null),
+      ),
+      Effect.provide(
+        UsageLimitSources.layerResetFallback.pipe(
+          Layer.provide(
+            Layer.succeed(
+              UsageLimitSources.UsageLimitSources,
+              UsageLimitSources.UsageLimitSources.of({
+                current: Effect.sync(() => current),
+                refresh: Effect.suspend(() => refresh),
+                streamChanges: Stream.empty,
+                consumeResetCredit: () => Effect.die("unused"),
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+    // The last poll saw room; the account was spent after it.
+    expect(yield* lookup).toBe(at(2));
+    current = [cached];
+    refresh = Effect.never;
+    const stalled = yield* Effect.forkChild(lookup);
+    yield* TestClock.adjust("5 seconds");
+    expect(yield* Fiber.join(stalled)).toBeNull();
+  }),
+);
+
+it.effect(
+  "subscribes to settings changes before the initial getSettings read so edits in flight are not missed",
+  () => {
+    const addedSettings: ServerSettingsValue = {
+      ...DEFAULT_SERVER_SETTINGS,
+      usageLimitSources: {
+        [UsageLimitSourceId.make("late-hub")]: {
+          kind: "cliproxy",
+          url: "http://late-hub.test:8317",
+          managementKey: "management-secret",
+          enabled: true,
+        },
+      },
+    };
+    const client = HttpClient.make((request) =>
+      Effect.sync(() => {
+        if (new URL(request.url).pathname.endsWith("/auth-files")) {
+          return HttpClientResponse.fromWeb(request, Response.json({ files: [] }));
+        }
+        return HttpClientResponse.fromWeb(request, Response.json({ status_code: 200, body: "{}" }));
+      }),
+    );
+    return Effect.gen(function* () {
+      yield* TestClock.setTime(NOW);
+      yield* Effect.gen(function* () {
+        const settings = yield* ServerSettings.ServerSettingsService;
+        const changesPubSub = yield* PubSub.unbounded<ServerSettingsValue>();
+        const releaseInitialReads = yield* Deferred.make<void>();
+        const allInitialReadsStarted = yield* Deferred.make<void>();
+        let initialPhase = true;
+        let waitingInitialReads = 0;
+        let currentSettings: ServerSettingsValue = DEFAULT_SERVER_SETTINGS;
+
+        const sources = yield* UsageLimitSources.make.pipe(
+          Effect.provideService(
+            ServerSettings.ServerSettingsService,
+            ServerSettings.ServerSettingsService.of({
+              ...settings,
+              getSettings: Effect.suspend(() => {
+                // Hold startup getSettings reads (watcher, interval, initial refresh) while an edit lands.
+                if (initialPhase) {
+                  waitingInitialReads += 1;
+                  const notify =
+                    waitingInitialReads === 3
+                      ? Deferred.succeed(allInitialReadsStarted, undefined)
+                      : Effect.void;
+                  return notify.pipe(
+                    Effect.andThen(Deferred.await(releaseInitialReads)),
+                    Effect.as(DEFAULT_SERVER_SETTINGS),
+                  );
+                }
+                return Effect.sync(() => currentSettings);
+              }),
+              subscribeChanges: PubSub.subscribe(changesPubSub).pipe(
+                Effect.map((subscription) => Stream.fromSubscription(subscription)),
+              ),
+            }),
+          ),
+        );
+        const emissions = yield* Queue.unbounded<ReadonlyArray<UsageLimitSourceSnapshot>>();
+        yield* sources.streamChanges.pipe(
+          Stream.filter((snapshot) => snapshot.length > 0),
+          Stream.runForEach((snapshot) => Queue.offer(emissions, snapshot)),
+          Effect.forkScoped,
+        );
+
+        yield* Deferred.await(allInitialReadsStarted);
+        // Publish the new source while the watcher's initial getSettings is still in flight.
+        initialPhase = false;
+        currentSettings = addedSettings;
+        yield* PubSub.publish(changesPubSub, addedSettings);
+        yield* Deferred.succeed(releaseInitialReads, undefined);
+
+        const snapshots = yield* Queue.take(emissions);
+        expect(snapshots.map((source) => source.id)).toEqual(["late-hub"]);
+      }).pipe(Effect.provide(layerUsageTestEnv({}, client)));
+    });
+  },
+);

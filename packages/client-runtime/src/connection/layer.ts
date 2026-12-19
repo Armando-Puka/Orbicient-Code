@@ -38,13 +38,15 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
       const platformSource = yield* PlatformConnectionSource.PlatformConnectionSource;
       yield* registry.start;
       yield* platformSource.registrations.pipe(
-        Stream.runForEach(registry.reconcilePlatform),
+        Stream.runForEach((registrations) => registry.reconcilePlatform(registrations)),
         Effect.forkScoped,
       );
     }).pipe(Effect.withSpan("clientRuntime.connection.application.start")),
   );
+  const layerServerConfigSubscription = Layer.succeed(RpcSession.ServerConfigSubscription, options);
   return layerConnectionStartup.pipe(
     Layer.provideMerge(layerConnectionServices),
+    Layer.provideMerge(layerServerConfigSubscription),
     Layer.provideMerge(
       RemoteEnvironmentAuthorization.layerWithOptions(
         options.directWebSocketHeaders === true ? { directWebSocketHeaders: true } : {},

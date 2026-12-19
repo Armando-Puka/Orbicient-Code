@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Effect's spawner has no windowsVerbatimArguments option.
+// oxlint-disable effecttsgo/node-builtin-import -- Effect's spawner has no windowsVerbatimArguments option.
 import * as NodeChildProcess from "node:child_process";
 
 import * as Cause from "effect/Cause";
@@ -37,6 +37,6 @@ const spawnDetachedVerbatim: WindowsVerbatimSpawner = (command, args) =>
   );
 
 export const WindowsVerbatimSpawn = Context.Reference<WindowsVerbatimSpawner>(
-  "orbicient/process/WindowsVerbatimSpawn",
+  "t3/process/WindowsVerbatimSpawn",
   { defaultValue: () => spawnDetachedVerbatim },
 );

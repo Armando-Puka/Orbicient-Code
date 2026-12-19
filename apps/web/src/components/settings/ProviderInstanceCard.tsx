@@ -1,3 +1,4 @@
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { Spinner } from "~/components/ui/spinner";
 
 import {
@@ -31,13 +32,13 @@ import {
   type SecretReference,
   type ServerProvider,
   type ServerProviderModel,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 
 import {
   type CustomModelDefinition,
   readCustomModelEntries,
   toCustomModelSetting,
-} from "@orbicient/shared/model";
+} from "@t3tools/shared/model";
 import { cn } from "../../lib/utils";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -50,12 +51,12 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Switch } from "../ui/switch";
 import { ManagedControl, ManagedNotice } from "../ManagedPolicy";
 import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
-import { disallowedProviderMessage, isManagedDriverAllowed } from "@orbicient/contracts";
+import { disallowedProviderMessage, isManagedDriverAllowed } from "@t3tools/contracts";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import type {
   ProviderClientDefinition,
   ProviderEnvironmentField,
-} from "@orbicient/provider-core/client";
+} from "@t3tools/provider-core/client";
 import {
   deriveProviderSettingsFields,
   ProviderSettingsForm,
@@ -66,6 +67,8 @@ import { ProviderModelsSection } from "./ProviderModelsSection";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
+import { PROVIDER_PRESENTATION } from "../usage/usageProviders";
+import { UsageAccessReads } from "../usage/UsageAccessReads";
 import { SettingResetButton, SettingsRow, SettingsSection } from "./settingsLayout";
 import { AcpSessionManagementSection } from "./AcpSessionManagementSection";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
@@ -116,12 +119,14 @@ type EnvironmentDraftRow = {
   readonly valueRedacted?: boolean;
 };
 
+let savedEnvironmentVariableRowId = 0;
+
 function makeEnvironmentDraftRow(
   variable: ProviderInstanceEnvironmentVariable,
-  index: number,
+  id: string,
 ): EnvironmentDraftRow {
   return {
-    id: `${index}:${variable.name}`,
+    id,
     name: variable.name,
     value: variable.value,
     sensitive: variable.sensitive,
@@ -138,8 +143,22 @@ function environmentRowBlocksPublish(row: EnvironmentDraftRow): boolean {
   );
 }
 
-const toEnvironmentDraftRows = (environment: ReadonlyArray<ProviderInstanceEnvironmentVariable>) =>
-  environment.map(makeEnvironmentDraftRow);
+// A reseed gives each variable the id of the next unclaimed row with its current name, so another
+// tab's edit neither remounts a row mid-typing nor hands its typed value to another variable.
+function toEnvironmentDraftRows(
+  environment: ReadonlyArray<ProviderInstanceEnvironmentVariable>,
+  previousRows: ReadonlyArray<EnvironmentDraftRow> = [],
+) {
+  const unclaimed = [...previousRows];
+  return environment.map((variable) => {
+    const match = unclaimed.findIndex((row) => row.name === variable.name);
+    const [previous] = match < 0 ? [] : unclaimed.splice(match, 1);
+    return makeEnvironmentDraftRow(
+      variable,
+      previous?.id ?? `saved-env-${savedEnvironmentVariableRowId++}`,
+    );
+  });
+}
 
 function environmentValuesEqual(
   left: ProviderInstanceEnvironmentVariable["value"],
@@ -186,7 +205,7 @@ function nextConfigBlobWithValue(
   return base;
 }
 
-export function deriveProviderModelsForDisplay(input: {
+function deriveProviderModelsForDisplay(input: {
   readonly liveModels: ReadonlyArray<ServerProviderModel> | undefined;
   readonly customModels: ReadonlyArray<CustomModelDefinition>;
 }): ReadonlyArray<ServerProviderModel> {
@@ -425,7 +444,7 @@ export function ProviderEnvironmentSection(props: {
     storedDraft,
     props.environment,
     providerEnvironmentsEqual,
-    toEnvironmentDraftRows,
+    (environment) => toEnvironmentDraftRows(environment, storedDraft.rows),
   );
   if (draft.rows !== storedDraft.rows) {
     // Keep rows the server never acknowledged, even across an external reseed.
@@ -935,7 +954,7 @@ export function ProviderInstanceCard({
         stackedThreadToast({
           type: "error",
           title: gt`Could not copy ${{ provider: providerName }} update command`,
-          description: error.message,
+          description: thrownErrorMessage(error, m) ?? error.message,
         }),
       );
     },
@@ -983,6 +1002,12 @@ export function ProviderInstanceCard({
     }
     onUpdate({ ...instance, enabled: value });
   };
+
+  const readsUsage = Object.values(PROVIDER_PRESENTATION).some(
+    (presentation) => presentation.driverKind === instance.driver,
+  );
+  const updateUsageAccess = (allowed: boolean) =>
+    onUpdate({ ...instance, usageAccess: allowed ? "allowed" : "denied" });
 
   const updateAccentColor = (value: string) => {
     const normalized = normalizeProviderAccentColor(value);
@@ -1055,9 +1080,9 @@ export function ProviderInstanceCard({
           : (readConfigString(instance.config, "registryIconUrl") ?? undefined)
       }
       showBadge={Boolean(accentColor)}
-      className="size-5"
+      className="h-5 min-w-5"
+      size="compact"
       iconClassName="size-4 text-foreground/80"
-      badgeClassName="right-[-0.125rem] bottom-[-0.125rem] h-3 min-w-3 px-0.5 text-5xs"
     />
   );
 
@@ -1207,7 +1232,9 @@ export function ProviderInstanceCard({
         data-slot="settings-row"
         className={cn(
           "group relative flex min-h-18 items-center gap-3 px-3 py-3 transition-colors sm:px-4",
-          selected ? "bg-foreground/[0.06]" : "hover:bg-muted/25",
+          selected
+            ? "bg-foreground/[0.06] forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
+            : "hover:bg-muted/25",
         )}
       >
         <div
@@ -1226,7 +1253,9 @@ export function ProviderInstanceCard({
           {titleIconNode}
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-sm font-medium text-foreground">{displayName}</span>
+              <span dir="auto" className="truncate text-sm font-medium text-foreground">
+                {displayName}
+              </span>
               {versionLabel ? (
                 <code className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">
                   {versionLabel}
@@ -1429,6 +1458,8 @@ export function ProviderInstanceCard({
               />
               <DraftInput
                 id={`provider-instance-${instanceId}-display-name`}
+                aria-label={gt`Display name`}
+                dir="auto"
                 size="sm"
                 className="min-w-0 flex-1 @min-[32rem]/settings-row:w-56"
                 value={instance.displayName ?? ""}
@@ -1439,6 +1470,20 @@ export function ProviderInstanceCard({
             </div>
           }
         />
+        {readsUsage ? (
+          <SettingsRow
+            title={gt`Usage access`}
+            description={<UsageAccessReads driver={instance.driver} />}
+            control={
+              <Switch
+                checked={instance.usageAccess === "allowed"}
+                disabled={readOnly}
+                onCheckedChange={(checked) => updateUsageAccess(Boolean(checked))}
+                aria-label={gt`Usage access for ${{ provider: displayName }}`}
+              />
+            }
+          />
+        ) : null}
       </SettingsSection>
 
       {setup || environmentFields.length > 0 ? (

@@ -68,3 +68,12 @@ export function toolActivityFaviconUrl(
     faviconUrlForPage(icon.pageUrl, size)
   );
 }
+
+// Off until the owner decides: Google's favicon service would learn every linked host.
+// Callers show a generic icon instead.
+export function faviconUrlForOrigin(
+  _rawUrl: string | null | undefined,
+  _size = 32,
+): string | null {
+  return null;
+}

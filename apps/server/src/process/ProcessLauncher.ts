@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as NonBlockingSpawner from "./NonBlockingSpawner.ts";
 
@@ -15,13 +15,13 @@ import * as NonBlockingSpawner from "./NonBlockingSpawner.ts";
  */
 export class ProcessLauncher extends Context.Reference<{
   readonly currentPid: Effect.Effect<number | undefined>;
-}>("orbicient/process/ProcessLauncher", {
+}>("t3/process/ProcessLauncher", {
   defaultValue: () => ({ currentPid: Effect.undefined }),
 }) {}
 
 // On Linux, libuv forks the whole server for every spawn and blocks the event loop while the
 // kernel copies its page tables, so commands are launched by a small long-lived helper instead.
-export const make = Effect.fn("ProcessLauncher.make")(function* (responseTimeout?: Duration.Input) {
+const make = Effect.fn("ProcessLauncher.make")(function* (responseTimeout?: Duration.Input) {
   const fallback = Context.make(
     ChildProcessSpawner.ChildProcessSpawner,
     yield* ChildProcessSpawner.ChildProcessSpawner,

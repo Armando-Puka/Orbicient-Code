@@ -1,13 +1,13 @@
-import type { EnvironmentSpeechModel, EnvironmentSpeechStatus } from "@orbicient/contracts";
+import type { EnvironmentSpeechModel, EnvironmentSpeechStatus } from "@t3tools/contracts";
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "Voice settings keeps progress below 100 percent while the final write is pending",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    await orbicient.project("demo");
+  async ({ t3, app, browser, screen }) => {
+    await t3.project("demo");
     // The download stream reports received bytes before the file sink finishes writing them.
     const model = {
       id: "scenario-speech",
@@ -43,7 +43,7 @@ test(
       route.fulfill({ json: { models: [model] } }),
     );
 
-    await orbicient.open("/settings/voice");
+    await t3.open("/settings/voice");
     await screen.getByRole("combobox", "Transcribe with").tap();
     await screen.getByRole("option").nth(1).tap();
     const progress = screen.getByText(/^\d+% downloaded$/);

@@ -1,5 +1,5 @@
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import { pathSetupCommand, resolveCommandPath } from "@orbicient/shared/shell";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { pathSetupCommand, resolveCommandPath } from "@t3tools/shared/shell";
 import * as Console from "effect/Console";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -18,7 +18,7 @@ import {
   readPosixLauncherTarget,
   recordPinnedRuntimeLauncher,
   writePosixLauncher,
-} from "../service/pinnedRuntime.ts";
+} from "../cloud/pinnedRuntime.ts";
 import {
   detectCliRunner,
   hostShellWord,
@@ -35,7 +35,7 @@ export class CliInstallError extends Schema.TaggedError<CliInstallError>()("CliI
   }
 }
 
-/** `<Orbicient home>/runtime/versions/<version>/orbicient`: the layout the install scripts and npm launcher share. */
+/** `<Orbicient home>/runtime/versions/<version>/t3`: the layout the install scripts and npm launcher share. */
 const standaloneRuntime = Effect.gen(function* () {
   const path = yield* Path.Path;
   if (!(yield* HostProcess.IsExecutable)) return Option.none();
@@ -59,15 +59,14 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
   const windows = platform === "win32";
   if (Option.isNone(runtime)) {
     return yield* new CliInstallError({
-      reason:
-        "Only the standalone orbicient can install itself. Use Settings in the desktop app instead.",
+      reason: "Only the standalone t3 can install itself. Use Settings in the desktop app.",
     });
   }
   const { executable, versionsDir, runtimeDir } = runtime.value;
   // cmd.exe expands `%` and reads the shim in the OEM code page, so such a path would not run.
   if (windows && /[%\u0080-\uffff]/.test(executable)) {
     return yield* new CliInstallError({
-      reason: `An orbicient.cmd cannot run ${executable}, because the path has % or non-ASCII characters. Keep starting it from that path.`,
+      reason: `An orbicient.cmd cannot run ${executable}, because the path has % or non-ASCII characters. Keep running it by its full path.`,
     });
   }
   // Absolute, so the PATH hint never adds a folder that changes with the working directory.
@@ -84,13 +83,29 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
     .realPath(versionsDir)
     .pipe(Effect.orElseSucceed(() => versionsDir));
   const current = windows
-    ? yield* fs.readFileString(link).pipe(Effect.map(generatedWindowsShimTarget), Effect.option)
+    ? yield* fs.readFileString(link).pipe(
+        Effect.map(generatedWindowsShimTarget),
+        Effect.flatMap((target) =>
+          target === undefined
+            ? Effect.undefined
+            : fs.realPath(target).pipe(Effect.orElseSucceed(() => target)),
+        ),
+        Effect.option,
+      )
     : yield* fs.readLink(link).pipe(
         Effect.flatMap((target) =>
           fs.realPath(link).pipe(Effect.orElseSucceed(() => path.resolve(binDir, target))),
         ),
         // Not a link: the script this command and the install scripts write.
-        Effect.catch(() => readPosixLauncherTarget(link)),
+        Effect.catch(() =>
+          readPosixLauncherTarget(link).pipe(
+            Effect.flatMap((target) =>
+              target === undefined
+                ? Effect.undefined
+                : fs.realPath(target).pipe(Effect.orElseSucceed(() => target)),
+            ),
+          ),
+        ),
         Effect.option,
         Effect.map(Option.filter((target) => target !== undefined)),
       );
@@ -152,7 +167,7 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
   const rawPath = environment.PATH ?? environment.Path ?? "";
   const entries = rawPath === "" ? [] : rawPath.split(windows ? ";" : ":");
   let cwd = yield* Effect.catchDefect(HostProcess.WorkingDirectory, () => Effect.undefined);
-  // An orbicient earlier on PATH runs instead, and an added folder goes last. Runner caches (npx's own
+  // A t3 earlier on PATH runs instead, and an added folder goes last. Runner caches (npx's own
   // .bin) are not installs.
   const firstOther = Effect.gen(function* () {
     for (const entry of entries) {
@@ -172,7 +187,7 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
     }
     return undefined;
   });
-  // null: this launcher runs first; a path: another orbicient does; undefined: no orbicient on PATH.
+  // null: this launcher runs first; a path: another t3 does; undefined: no t3 on PATH.
   const found = yield* firstOther;
   return {
     link,
@@ -202,7 +217,7 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
 const reportInstalled = Effect.fn("cli.install.report")(function* (
   installed: Effect.Success<ReturnType<typeof installCli>>,
 ) {
-  yield* Console.log(`Installed orbicient ${packageJson.version} at ${installed.link}.`);
+  yield* Console.log(`Installed t3 ${packageJson.version} at ${installed.link}.`);
   if (installed.shadowedBy !== undefined) {
     const platform = yield* HostProcess.Platform;
     // Command Prompt and PowerShell share no quoted form, so Windows keeps the bare path.
@@ -221,9 +236,7 @@ const reportInstalled = Effect.fn("cli.install.report")(function* (
       `${installed.binDir} is not on your PATH yet. In this PowerShell window, run:`,
     );
     yield* Console.log(`  ${installed.pathCommand}`);
-    return yield* Console.log(
-      "Then run `orbicient`. For new windows, add the folder to your PATH.",
-    );
+    return yield* Console.log("Then run `orbicient`. For new windows, add the folder to your PATH.");
   }
   yield* Console.log(`${installed.binDir} is not on your PATH yet. Add it with:`);
   yield* Console.log(`  ${installed.pathCommand}`);
@@ -266,19 +279,19 @@ const topLevelCommand = (args: ReadonlyArray<string>) => {
 const PROMPT_TIMEOUT = Duration.seconds(30);
 
 /** `/proc/<pid>/stat` fields after the parenthesized command name: state ppid pgrp session tty_nr tpgid. */
-export const isForegroundProcStat = (stat: string) => {
+const isForegroundProcStat = (stat: string) => {
   const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
   return fields[2] !== undefined && fields[2] !== "" && fields[2] === fields[5];
 };
 
 /** Output of `ps -o tpgid=,pgid=`; tpgid is -1 without a controlling terminal. */
-export const isForegroundPs = (output: string) => {
+const isForegroundPs = (output: string) => {
   const [tpgid, pgid] = output.trim().split(/\s+/);
   return tpgid !== undefined && tpgid !== "" && tpgid === pgid;
 };
 
 /**
- * A background job (`npx orbicient serve &`) that reads the terminal is stopped by the shell, so only
+ * A background job (`orbicient serve &`) that reads the terminal is stopped by the shell, so only
  * the terminal's foreground process group may prompt. Unknown counts as background.
  */
 export const inTerminalForeground = Effect.gen(function* () {
@@ -333,7 +346,7 @@ export const offerCliInstall = Effect.fn("cli.install.offer")(function* <E, R, E
   if (Option.isNone(runtime)) return true;
   const { runtimeDir } = runtime.value;
 
-  // Any orbicient already installed means no prompt: ours (even when off PATH) or another on PATH.
+  // Any t3 already installed means no prompt: ours (even when off PATH) or another on PATH.
   // Runners put their own cache's node_modules/.bin on PATH, so skip those.
   const windows = platform === "win32";
   const names = windows ? ["orbicient.cmd", "orbicient.exe"] : ["orbicient"];
@@ -365,7 +378,7 @@ export const offerCliInstall = Effect.fn("cli.install.offer")(function* <E, R, E
   const answer = yield* input.confirm.pipe(Effect.timeoutOption(PROMPT_TIMEOUT));
   if (Option.isNone(answer)) {
     yield* saveDecline;
-    yield* Console.log(`\nNo answer, so orbicient was not installed. ${installHint}\n`);
+    yield* Console.log(`\nNo answer, so t3 was not installed. ${installHint}\n`);
     return true;
   }
   if (answer.value === undefined) return false;

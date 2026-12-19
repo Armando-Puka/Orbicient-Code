@@ -1,4 +1,4 @@
-import type { EnvironmentId as EnvironmentIdType } from "@orbicient/contracts";
+import type { EnvironmentId as EnvironmentIdType } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
@@ -33,6 +33,14 @@ export function* enabledEnvironmentIds(
       yield environmentId;
     }
   }
+}
+
+/** The user switched this environment off; an environment the catalog lacks is not off. */
+export function environmentTurnedOff(
+  catalog: EnvironmentCatalogState,
+  environmentId: EnvironmentIdType,
+): boolean {
+  return catalog.entries.get(environmentId)?.enabled === false;
 }
 
 const EMPTY_ENVIRONMENT_CATALOG_STATE: EnvironmentCatalogState = Object.freeze({
@@ -163,6 +171,15 @@ export function createEnvironmentCatalogAtoms<R, E>(
         Effect.flatMap((registry) => registry.remove(environmentId)),
       ),
   });
+  const removeRelayEnvironments = createRuntimeCommand(runtime, {
+    label: "environment-catalog:remove-relay-environments",
+    scheduler: commandScheduler,
+    concurrency: serial,
+    execute: (_input: void) =>
+      EnvironmentRegistry.EnvironmentRegistry.pipe(
+        Effect.flatMap((registry) => registry.removeRelayEnvironments()),
+      ),
+  });
   const setEnabled = createRuntimeCommand(runtime, {
     label: "environment-catalog:set-enabled",
     scheduler: commandScheduler,
@@ -170,6 +187,15 @@ export function createEnvironmentCatalogAtoms<R, E>(
     execute: (input: { readonly environmentId: EnvironmentIdType; readonly enabled: boolean }) =>
       EnvironmentRegistry.EnvironmentRegistry.pipe(
         Effect.flatMap((registry) => registry.setEnabled(input.environmentId, input.enabled)),
+      ),
+  });
+  const setPinned = createRuntimeCommand(runtime, {
+    label: "environment-catalog:set-pinned",
+    scheduler: commandScheduler,
+    concurrency: serial,
+    execute: (input: { readonly environmentId: EnvironmentIdType; readonly pinned: boolean }) =>
+      EnvironmentRegistry.EnvironmentRegistry.pipe(
+        Effect.flatMap((registry) => registry.setPinned(input.environmentId, input.pinned)),
       ),
   });
   const removeRoute = createRuntimeCommand(runtime, {
@@ -191,15 +217,6 @@ export function createEnvironmentCatalogAtoms<R, E>(
     }) =>
       EnvironmentRegistry.EnvironmentRegistry.pipe(
         Effect.flatMap((registry) => registry.reorderRoutes(input.environmentId, input.routeIds)),
-      ),
-  });
-  const setLabel = createRuntimeCommand(runtime, {
-    label: "environment-catalog:set-label",
-    scheduler: commandScheduler,
-    concurrency: serial,
-    execute: (input: { readonly environmentId: EnvironmentIdType; readonly label: string }) =>
-      EnvironmentRegistry.EnvironmentRegistry.pipe(
-        Effect.flatMap((registry) => registry.setLabel(input.environmentId, input.label)),
       ),
   });
   const retryNow = createRuntimeCommand(runtime, {
@@ -226,9 +243,10 @@ export function createEnvironmentCatalogAtoms<R, E>(
     remove,
     removeRoute,
     reorderRoutes,
-    setLabel,
+    removeRelayEnvironments,
     retryNow,
     checkHttpOrigin,
     setEnabled,
+    setPinned,
   };
 }

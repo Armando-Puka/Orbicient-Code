@@ -2,13 +2,13 @@
 import { expect } from "e2e";
 
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./orbicient.ts";
+import { runPromise, test, WEB } from "./t3.ts";
 
 test(
   "An open branch picker can find a branch the background fetch downloaded",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("demo", {
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("demo", {
       "t3.json": JSON.stringify({ defaultThreadEnvMode: "local" }),
     });
     const upstream = `${project}-upstream.git`;
@@ -57,7 +57,7 @@ test(
       };
     });
 
-    await orbicient.open();
+    await t3.open();
     await screen.getByRole("button", "New thread in demo", { exact: true }).first().tap();
     await browser.locator('html[data-behind="0"]').waitFor({ state: "attached" });
     await browser

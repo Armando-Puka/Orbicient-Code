@@ -1,4 +1,4 @@
-import { NonNegativeInt, ThreadId, type VcsError } from "@orbicient/contracts";
+import { NonNegativeInt, ThreadId, type VcsError } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
 import type { ProjectionRepositoryError } from "../persistence/Errors.ts";
@@ -28,6 +28,7 @@ export class CheckpointThreadNotFoundError extends Schema.TaggedError<Checkpoint
   {
     operation: CheckpointDiffOperation,
     threadId: ThreadId,
+    cause: Schema.optional(Schema.Defect()),
   },
 ) {
   override get message(): string {

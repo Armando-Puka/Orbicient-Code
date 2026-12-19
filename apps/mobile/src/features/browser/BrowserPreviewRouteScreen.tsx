@@ -2,8 +2,8 @@ import { SheetHeader } from "../../components/ui/SheetHeader";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import * as Dialog from "../../components/ui/Dialog";
 import { useIsFocused, useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { EnvironmentId, ThreadId } from "@orbicient/contracts";
-import { normalizePreviewUrl, previewPdfAssetUrl } from "@orbicient/shared/preview";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { normalizePreviewUrl, previewPdfAssetUrl } from "@t3tools/shared/preview";
 import * as Option from "effect/Option";
 import { msg, useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -13,7 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { ControlPill } from "../../components/ui/ControlPill";
 import { Menu } from "../../components/ui/Menu";
 import { useContentTopInset } from "../../components/ui/useBarInset";
-import { m } from "../../i18n/messages";
+
 import { useAppForeground } from "../../lib/appState";
 
 import { useThreadServerBrowserTabs } from "../../state/preview";
@@ -103,13 +103,13 @@ function BrowserPreviewScreen({
     setPictureInPicture(NO_PICTURE_IN_PICTURE);
     setSelectedTabId(tabId);
   }
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- closes the focused route through the navigator once the thread has no browser tabs left
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the focused route through the navigator once the thread has no browser tabs left
   useEffect(() => {
     if (focused && loaded && tabs.length === 0) onClose();
   }, [focused, loaded, tabs.length, onClose]);
   const onPictureInPicture = (state: PreviewPictureInPictureState, detail?: string) => {
     setPictureInPicture({ supported: state.supported, active: state.active });
-    if (detail) Dialog.alert(m(msg("Picture in picture is unavailable")), detail);
+    if (detail) Dialog.alert(resolveMessage(msg("Picture in picture is unavailable")), detail);
   };
   const selectTab = (next: string) => {
     setPictureInPicture(NO_PICTURE_IN_PICTURE);
@@ -145,8 +145,8 @@ function BrowserPreviewScreen({
             const url = normalizedOrNull(value);
             if (url === null)
               Dialog.alert(
-                m(msg("Could not open this address")),
-                m(msg("Enter an http or https URL.")),
+                resolveMessage(msg("Could not open this address")),
+                resolveMessage(msg("Enter an http or https URL.")),
               );
             else command({ type: "navigate", url });
           },

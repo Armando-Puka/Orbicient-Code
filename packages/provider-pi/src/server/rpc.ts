@@ -11,15 +11,15 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import { windowsSystem32Path } from "@orbicient/shared/windowsSystem";
-import { resolveSpawnCommand } from "@orbicient/shared/shell";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { windowsSystem32Path } from "@t3tools/shared/windowsSystem";
+import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import {
   MAX_TOOL_OUTPUT_IMAGES,
   MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH,
-} from "@orbicient/shared/toolOutput";
+} from "@t3tools/shared/toolOutput";
 
-import { signalProcessGroup } from "@orbicient/provider-core/server/processGroup";
+import { signalProcessGroup } from "@t3tools/provider-core/server/processGroup";
 
 export class PiRpcError extends Schema.TaggedError<PiRpcError>()("PiRpcError", {
   operation: Schema.String,
@@ -91,6 +91,8 @@ export interface PiRpcSpawnOptions {
   readonly args: ReadonlyArray<string>;
   readonly cwd: string | undefined;
   readonly env: NodeJS.ProcessEnv;
+  /** Puts the running Pi in its agent scope, where the platform can only do that after spawn. */
+  readonly hold?: ((pid: number) => Effect.Effect<void>) | undefined;
 }
 
 export interface PiRpcConnection {
@@ -290,6 +292,7 @@ export const makePiRpcConnection = Effect.fnUntraced(function* (options: PiRpcSp
 
   // Register teardown immediately after spawn so interrupted setup cannot leak a detached process.
   yield* Scope.addFinalizer(scope, terminateProcess.pipe(Effect.ignore, Effect.uninterruptible));
+  if (options.hold !== undefined) yield* options.hold(Number(child.pid));
 
   const pendingRequests = new Map<string, PendingPiRequest>();
   const events = yield* Queue.unbounded<PiRpcRecord, PiRpcError>();
@@ -446,7 +449,7 @@ export const makePiRpcConnection = Effect.fnUntraced(function* (options: PiRpcSp
     record: PiRpcRecord,
     timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
   ): Effect.fn.Return<unknown, PiRpcError | PiRpcTimeoutError> {
-    const id = `orbicient-${nextRequestId++}`;
+    const id = `t3-${nextRequestId++}`;
     const deferred = yield* Deferred.make<unknown, PiRpcError>();
     pendingRequests.set(id, { deferred });
     yield* send({ ...record, id }).pipe(

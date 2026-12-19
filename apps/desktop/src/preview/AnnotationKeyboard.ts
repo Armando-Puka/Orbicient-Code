@@ -1,4 +1,4 @@
-import type { PreviewAnnotationSubmission } from "@orbicient/contracts";
+import type { PreviewAnnotationSubmission } from "@t3tools/contracts";
 
 interface AnnotationKeyboardEvent {
   readonly isTrusted: boolean;

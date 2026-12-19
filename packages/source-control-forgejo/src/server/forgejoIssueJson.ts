@@ -7,8 +7,8 @@
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import type { IssueComment, IssueEvent, IssueState, IssueTemplate } from "@orbicient/contracts";
-import type { TrackerIssueSummary } from "@orbicient/source-control-core/server/IssueTracker";
+import type { IssueComment, IssueEvent, IssueState, IssueTemplate } from "@t3tools/contracts";
+import type { TrackerIssueSummary } from "@t3tools/source-control-core/server/IssueTracker";
 
 import {
   ForgejoComment,
@@ -39,6 +39,7 @@ export const ForgejoIssue = Schema.Struct({
 export const ForgejoIssueRepository = Schema.Struct({
   ...ForgejoRepository.fields,
   has_issues: Schema.optional(Schema.Boolean),
+  external_tracker: Schema.optional(Schema.NullOr(Schema.Struct({}))),
 });
 
 /** One row of `/issues/{index}/timeline`, which is a comment with a type and a subject. */

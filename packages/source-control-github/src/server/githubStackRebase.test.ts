@@ -1,12 +1,12 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, expect, it } from "@effect/vitest";
+import { assert, expect, it, vi } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import * as SourceControlHost from "@orbicient/source-control-core/server/SourceControlHost";
-import * as TestSourceControlHost from "@orbicient/source-control-testing/TestSourceControlHost";
+import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
+import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
 
 import * as GitHubAppAccess from "./GitHubAppAccess.ts";
 import { cascadeRebaseStack } from "./githubStackRebase.ts";
@@ -92,7 +92,7 @@ it.layer(layer)("cascadeRebaseStack", (it) => {
     }),
   );
 
-  it.effect("commits the rebased layers as Orbicient Code", () =>
+  it.effect("commits the rebased layers as Orbicient Code, never under a T3 address", () =>
     Effect.gen(function* () {
       const repo = yield* setup;
       yield* cascadeRebaseStack({
@@ -104,9 +104,35 @@ it.layer(layer)("cascadeRebaseStack", (it) => {
       });
 
       const top = yield* repo.head("feat/answer-doc");
-      expect(yield* repo.git("log", "--format=%cn <%ce>", "-1", top)).toBe(
+      expect(yield* repo.git("log", "-1", "--format=%cn <%ce>", top)).toBe(
         "Orbicient Code <noreply@orbicient.invalid>",
       );
+    }),
+  );
+
+  it.effect("rebases a clean stack when the user's git config signs commits", () =>
+    Effect.gen(function* () {
+      const repo = yield* setup;
+      const fs = yield* FileSystem.FileSystem;
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-cascade-signing-" });
+      // A signing program that always fails, like gpg with no key for Orbicient Code's identity.
+      yield* fs.writeFileString(
+        `${home}/gitconfig`,
+        "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n",
+      );
+      yield* Effect.acquireRelease(
+        Effect.sync(() => vi.stubEnv("GIT_CONFIG_GLOBAL", `${home}/gitconfig`)),
+        () => Effect.sync(() => vi.unstubAllEnvs()),
+      );
+
+      const completed = yield* cascadeRebaseStack({
+        host: "github.com",
+        repository: "acme/web",
+        base: "main",
+        layers: repo.layers,
+        remote: repo.remote,
+      });
+      assert.strictEqual(completed, 2);
     }),
   );
 

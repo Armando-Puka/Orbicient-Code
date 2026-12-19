@@ -11,7 +11,7 @@ Bring your own: Claude Code, Codex, Grok Build, OpenCode, Google Antigravity, Ki
 - **Bring your own subscription**: Use Claude, Codex, and every other agent you already have installed in one place.
 - **Remote-first**: Run `orbicient up` on any box and drive it from anywhere.
 - **Native mobile app**: Approve steps, review PRs, and steer threads from iOS and Android.
-- **Open source (MIT)**: Fork the source code if you ever want something different.
+- **Open source (MIT)**: Fork the source code under your own branding if you ever want something different.
 
 ## Can I use Orbicient Code with my Claude Code subscription?
 
@@ -19,27 +19,19 @@ Yes.
 
 ## How much does Orbicient Code cost?
 
-Nothing. You pay your own model/agent providers. Remote access runs over your own LAN or Tailscale.
-
-## Can I fork or redistribute Orbicient Code?
-
-Yes. The source code is released under the [MIT License](../../LICENSE).
+Nothing. You pay your own model/agent providers. Connect over LAN, Tailscale or SSH.
 
 ## Why is my Claude 5-hour limit draining so fast?
 
-Claude in Orbicient Code drains your 5-hour limit at the same rate as Claude Code directly. If you still see it, [update Orbicient Code](./updating.md) on the machine running your agents.
+Since v0.1.7, Claude in Orbicient Code drains your 5-hour limit at the same rate as Claude Code directly (an earlier Anthropic Agent SDK discrepancy has been resolved). If you still see it, [update Orbicient Code](./updating.md) on the machine running your agents.
 
 ## How do I use Orbicient Code remotely?
 
-Your agents run wherever the Orbicient Code server runs (desktop, server, or VPS). Run `orbicient up` on that machine and connect over LAN or Tailscale. See [Remote access](./remote-access.md).
+Your agents run wherever the Orbicient Code server runs (desktop, server, or VPS). Run `orbicient up` on that machine and connect via LAN, Tailscale, or SSH. See [Remote access](./remote-access.md).
 
 ## How do I use Orbicient Code on my phone?
 
-There is no published phone app yet; [build it from source](../../apps/mobile/README.md) and connect it to your computer with a pairing link. The phone is a remote control—your host computer runs the agents and must stay on. See [Remote access](./remote-access.md).
-
-## Why does my phone or browser keep disconnecting?
-
-Open **Settings → Environments**, select the machine, and choose **Details**—the first failed check identifies the cause. Adding a Tailscale route gives the app a direct fallback when the LAN is unreachable.
+Build the mobile app and connect it to your computer with a pairing link. The phone is a remote control—your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
 
 ## Will I get banned for using my subscription?
 
@@ -57,11 +49,11 @@ Yes. Add another provider instance in **Settings → Providers** with its own en
 
 No. Orbicient Code focuses on frontier coding agents.
 
-## Does my code go to Orbicient's servers?
+## Does my code go to Orbicient servers?
 
-No. Orbicient Code runs no servers of its own: code and prompts go directly from your machine to your chosen provider, and your devices connect straight to your host.
+No. Code and prompts go directly from your machine to your chosen provider.
 
-Orbicient Code sends no telemetry. See [Telemetry and diagnostics](./telemetry.md).
+No usage or crash data leaves your machine.
 
 ## Worktrees are eating my disk. How do I clean them up?
 

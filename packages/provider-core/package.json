@@ -1,5 +1,5 @@
 {
-  "name": "@orbicient/provider-core",
+  "name": "@t3tools/provider-core",
   "private": true,
   "type": "module",
   "exports": {
@@ -18,6 +18,10 @@
     "./server/attachmentPrompt": {
       "types": "./src/server/attachmentPrompt.ts",
       "import": "./src/server/attachmentPrompt.ts"
+    },
+    "./server/promptSuggestion": {
+      "types": "./src/server/promptSuggestion.ts",
+      "import": "./src/server/promptSuggestion.ts"
     },
     "./server/compatibility": {
       "types": "./src/server/compatibility.ts",
@@ -58,6 +62,10 @@
     "./server/instanceIdentity": {
       "types": "./src/server/instanceIdentity.ts",
       "import": "./src/server/instanceIdentity.ts"
+    },
+    "./server/lazyAdapter": {
+      "types": "./src/server/lazyAdapter.ts",
+      "import": "./src/server/lazyAdapter.ts"
     },
     "./server/maintenance": {
       "types": "./src/server/maintenance.ts",
@@ -183,18 +191,21 @@
       "types": "./src/server/threadTitleContext.ts",
       "import": "./src/server/threadTitleContext.ts"
     },
+    "./server/usage": {
+      "types": "./src/server/usage.ts",
+      "import": "./src/server/usage.ts"
+    },
     "./server/usageLimits": {
       "types": "./src/server/usageLimits.ts",
       "import": "./src/server/usageLimits.ts"
     }
   },
   "scripts": {
-    "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@orbicient/contracts": "workspace:*",
-    "@orbicient/shared": "workspace:*",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/shared": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

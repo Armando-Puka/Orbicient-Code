@@ -1,24 +1,24 @@
-import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
-import { msg } from "gt-react";
+import { useMessages, msg } from "gt-react";
 import {
   type EnvironmentId,
   type ProjectListEntriesResult,
   ProjectReadFileError,
   type ProjectReadFileResult,
-  PROJECT_FILE_NAMES,
-} from "@orbicient/contracts";
+  T3_PROJECT_FILE_NAME,
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { useFilesystemReadAccess } from "~/state/filesystem";
 import { projectEnvironment } from "~/state/projects";
 import { useProjectPathSearch } from "~/state/queries";
-import { revisionedQuery } from "@orbicient/client-runtime/state/revisionedQuery";
+import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
 
 const EMPTY_PROJECT_FILE_PATH = "";
 const EMPTY_PROJECT_ENTRIES_QUERY_ATOM = Atom.make(
@@ -55,8 +55,6 @@ interface ProjectFileQueryState extends ProjectQueryState<ProjectReadFileResult>
   readonly readError: ProjectReadFileError | null;
   readonly isNotFile: boolean;
   readonly isFile: boolean;
-  /** An optional file the host reported absent. */
-  readonly isMissing: boolean;
 }
 
 function getProjectEntriesQueryAtom(
@@ -80,7 +78,7 @@ export function getProjectFileQueryAtom(
     input: {
       cwd,
       relativePath: relativePath ?? EMPTY_PROJECT_FILE_PATH,
-      ...(PROJECT_FILE_NAMES.some((name) => name === relativePath) ? { allowMissing: true } : {}),
+      ...(relativePath === T3_PROJECT_FILE_NAME ? { allowMissing: true } : {}),
     },
   });
 }
@@ -151,8 +149,9 @@ export function confirmProjectFileQueryData(
     saved: true,
     confirmingQuery: queryAtom,
   });
-  releaseUnsavedFile(atom);
+  // Refresh first: it restarts the idle read's TTL, so the read never outlives this overlay.
   appAtomRegistry.refresh(queryAtom);
+  releaseUnsavedFile(atom);
   return true;
 }
 
@@ -193,8 +192,10 @@ export function useProjectEntriesQuery(
   cwd: string,
   directoryPath?: string,
   revision?: string | null,
-  resolve: MessageResolver = m,
+  providedResolve?: MessageResolver,
 ): ProjectQueryState<ProjectListEntriesResult> {
+  const currentMessages = useMessages();
+  const resolve = providedResolve ?? currentMessages;
   const fileAccess = useFilesystemReadAccess(environmentId, resolve);
   const { canReadFiles } = fileAccess;
   const atom = canReadFiles
@@ -222,8 +223,10 @@ export function useProjectFilePickerQuery(
   query: string,
   limit: number,
   options?: { readonly imageOnly?: boolean },
-  resolve: MessageResolver = m,
+  providedResolve?: MessageResolver,
 ) {
+  const currentMessages = useMessages();
+  const resolve = providedResolve ?? currentMessages;
   const search = useProjectPathSearch(
     {
       environmentId,
@@ -251,8 +254,10 @@ export function useProjectFileQuery(
   cwd: string,
   relativePath: string | null,
   enabled = true,
-  resolve: MessageResolver = m,
+  providedResolve?: MessageResolver,
 ): ProjectFileQueryState {
+  const currentMessages = useMessages();
+  const resolve = providedResolve ?? currentMessages;
   // Read media-like paths too; a failed read is how folders with those names are detected.
   const fileAccess = useFilesystemReadAccess(environmentId, resolve);
   const { canReadFiles } = fileAccess;
@@ -264,14 +269,15 @@ export function useProjectFileQuery(
   const result = useAtomValue(atom);
   const refreshAtom = useAtomRefresh(atom);
   const refresh = () => refreshAtom();
-  const readData = AsyncResult.getOrElse(result, () => null);
+  const cause = failureCause(result);
+  const readError = isProjectReadFileError(cause) ? cause : null;
+  // The host rejected this path (gone, renamed, now a folder); kept contents would autosave it back.
+  const readData = readError ? null : AsyncResult.getOrElse(result, () => null);
   const isMissing = readData?.exists === false;
   const optimisticResult = useAtomValue(
     optimisticFileAtom(environmentId, cwd, relativePath ?? EMPTY_PROJECT_FILE_PATH),
   );
   const optimisticFile = relativePath === null ? null : optimisticResult;
-  const cause = failureCause(result);
-  const readError = isProjectReadFileError(cause) ? cause : null;
   const data = canReadFiles ? (optimisticFile?.data ?? (isMissing ? null : readData)) : null;
   const isNotFile = readError?.failure === "path_not_file";
 
@@ -288,9 +294,7 @@ export function useProjectFileQuery(
     isPending: isQueryEnabled && (fileAccess.isPending || result.waiting),
     readError,
     isNotFile,
-    // A folder error overrides cached contents retained across failed refreshes.
     isFile: !isNotFile && (data !== null || readError?.failure === "binary_file"),
-    isMissing: canReadFiles && isMissing && !optimisticFile,
     refresh,
   };
 }

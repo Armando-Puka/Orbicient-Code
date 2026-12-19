@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - The supervisor lock is a native SQLite handle held for the runner's lifetime.
 import * as NodeSqlite from "node:sqlite";
 
 import * as Effect from "effect/Effect";
@@ -11,7 +10,7 @@ export class DevRunnerStateDirInUseError extends Schema.TaggedError<DevRunnerSta
   { stateDir: Schema.String, owner: Schema.String },
 ) {
   override get message(): string {
-    return `Another dev runner already uses ${this.stateDir} (${this.owner}). Stop it, or pass --home-dir to use a separate Orbicient home.`;
+    return `Another dev runner already uses ${this.stateDir} (${this.owner}). Stop it, or pass --home-dir to use a separate T3 home.`;
   }
 }
 

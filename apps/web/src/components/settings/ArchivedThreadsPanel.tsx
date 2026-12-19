@@ -1,24 +1,24 @@
-import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
-import type { ContextMenuSource } from "@orbicient/contracts";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import type { ContextMenuSource } from "@t3tools/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
-import { m as resolveMessage } from "~/i18n/messages";
+
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { Spinner } from "~/components/ui/spinner";
 import { ArchiveIcon, ArchiveX, CheckCheckIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react";
-import { scopeThreadRef, scopedThreadKey } from "@orbicient/client-runtime/environment";
-import { presentThreadShell } from "@orbicient/client-runtime/state/shell";
-import { threadSearchSubject } from "@orbicient/client-runtime/state/thread-search";
+import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { threadSearchSubject } from "@t3tools/client-runtime/state/thread-search";
 import {
   foldSearchQuery,
   projectSearchPathTerm,
   scoreThreadSearch,
-} from "@orbicient/shared/paletteSearch";
+} from "@t3tools/shared/paletteSearch";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@orbicient/client-runtime/state/runtime";
+} from "@t3tools/client-runtime/state/runtime";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { useThreadActions } from "../../hooks/useThreadActions";
 import { readLocalApi } from "../../localApi";
@@ -276,7 +276,7 @@ export function ArchivedThreadsPanel() {
         title,
         description:
           error instanceof Error
-            ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
+            ? (thrownErrorMessage(error, m) ?? error.message)
             : gt`An error occurred.`,
       }),
     );

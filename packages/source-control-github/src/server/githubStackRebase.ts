@@ -5,7 +5,7 @@ import * as Schema from "effect/Schema";
 import * as Base64 from "effect/encoding/Base64";
 
 import * as GitHubAppAccess from "./GitHubAppAccess.ts";
-import * as SourceControlHost from "@orbicient/source-control-core/server/SourceControlHost";
+import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
 
 export interface CascadeLayer {
   readonly number: number;
@@ -51,31 +51,32 @@ export const cascadeRebaseStack = Effect.fn("cascadeRebaseStack")(function* (inp
   const { token } = yield* appAccess.credentialFor(input.host, input.repository);
   const first = input.layers[0];
   if (first === undefined) return 0;
-  const directory = yield* fileSystem
-    .makeTempDirectoryScoped({ prefix: "orbicient-stack-rebase-" })
-    .pipe(
-      Effect.mapError(
-        (cause) =>
-          new GitHubStackRebaseGitError({
-            step: "preparing",
-            number: first.number,
-            completed: 0,
-            cause,
-          }),
-      ),
-    );
+  const directory = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-stack-rebase-" }).pipe(
+    Effect.mapError(
+      (cause) =>
+        new GitHubStackRebaseGitError({
+          step: "preparing",
+          number: first.number,
+          completed: 0,
+          cause,
+        }),
+    ),
+  );
   // Keep the token in this process's header, outside URLs, argv and git config.
   const remote = input.remote ?? remoteUrl(input.host, input.repository);
   const authorization = `AUTHORIZATION: basic ${Base64.encode(`x-access-token:${Redacted.value(token)}`)}`;
   const env = {
     GIT_TERMINAL_PROMPT: "0",
-    GIT_CONFIG_COUNT: "3",
+    GIT_CONFIG_COUNT: "4",
     GIT_CONFIG_KEY_0: `http.${remote}.extraheader`,
     GIT_CONFIG_VALUE_0: authorization,
     GIT_CONFIG_KEY_1: "user.name",
     GIT_CONFIG_VALUE_1: "Orbicient Code",
     GIT_CONFIG_KEY_2: "user.email",
     GIT_CONFIG_VALUE_2: "noreply@orbicient.invalid",
+    // Commits are made as Orbicient Code, which the user's signing key cannot sign for.
+    GIT_CONFIG_KEY_3: "commit.gpgsign",
+    GIT_CONFIG_VALUE_3: "false",
   };
   const git = (args: ReadonlyArray<string>, allowNonZeroExit = false) =>
     process.run({
@@ -131,8 +132,17 @@ export const cascadeRebaseStack = Effect.fn("cascadeRebaseStack")(function* (inp
       Effect.mapError(failed("rebasing", layer.number, index)),
     );
     if (rebase.exitCode !== 0) {
+      const unmerged = yield* git(["ls-files", "--unmerged"], true).pipe(
+        Effect.map((result) => result.stdout.trim() !== ""),
+        Effect.orElseSucceed(() => false),
+      );
       yield* git(["rebase", "--abort"], true).pipe(Effect.ignore);
-      return yield* new GitHubStackRebaseConflictError({ number: layer.number, completed: index });
+      if (unmerged)
+        return yield* new GitHubStackRebaseConflictError({
+          number: layer.number,
+          completed: index,
+        });
+      return yield* failed("rebasing", layer.number, index)(rebase);
     }
     const rebased = (yield* git(["rev-parse", "HEAD"]).pipe(
       Effect.mapError(failed("rebasing", layer.number, index)),

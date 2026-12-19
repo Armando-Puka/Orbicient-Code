@@ -1,5 +1,5 @@
-import type { EnvironmentConnectionPhase } from "@orbicient/client-runtime/connection";
-import type { AssetUrlState as SharedAssetUrlState } from "@orbicient/client-runtime/state/assets";
+import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
+import type { AssetUrlState as SharedAssetUrlState } from "@t3tools/client-runtime/state/assets";
 
 export type AssetUrlFailureReason = "disconnected" | "failed" | "missing-file-access";
 
@@ -11,7 +11,15 @@ export type AssetUrlState =
 export function deriveAssetUrlState(input: {
   readonly connectionPhase: EnvironmentConnectionPhase;
   readonly shared: SharedAssetUrlState;
+  /**
+   * Readers that fetch from the URL when asked (playback, web views, file text) cannot use one
+   * while the environment is down. A rendered image does not fetch again: it is in the image cache.
+   */
+  readonly requiresConnection?: boolean;
 }): AssetUrlState {
+  if (input.shared._tag === "Success" && input.requiresConnection !== true) {
+    return input.shared;
+  }
   if (
     input.connectionPhase === "offline" ||
     input.connectionPhase === "reconnecting" ||

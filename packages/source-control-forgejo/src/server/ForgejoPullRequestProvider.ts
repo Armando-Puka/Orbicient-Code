@@ -1,4 +1,4 @@
-import { resolvePullRequestAuthorFilter, SourceControlProviderKind } from "@orbicient/contracts";
+import { resolvePullRequestAuthorFilter, SourceControlProviderKind } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
@@ -7,17 +7,17 @@ import type {
   PullRequestCapabilities,
   PullRequestMergeMethod,
   PullRequestViewerPermissions,
-} from "@orbicient/contracts";
-import { decodeJsonResult } from "@orbicient/shared/schemaJson";
+} from "@t3tools/contracts";
+import { decodeJsonResult } from "@t3tools/shared/schemaJson";
 import * as ForgejoCli from "./ForgejoCli.ts";
-import { parseDiffFileRevisions } from "@orbicient/source-control-core/server/diffFileRevisions";
+import { parseDiffFileRevisions } from "@t3tools/source-control-core/server/diffFileRevisions";
 import {
   PullRequestProviderError,
   type ProviderChangeRequestDetail,
   type ProviderChangeRequestSummary,
   type ProviderRepositoryRef,
   type PullRequestProviderApi,
-} from "@orbicient/source-control-core/server/PullRequestProvider";
+} from "@t3tools/source-control-core/server/PullRequestProvider";
 import {
   ForgejoPullRequest,
   ForgejoRepository,
@@ -305,10 +305,13 @@ export const make = Effect.gen(function* () {
     function* (input: ProviderRepositoryRef & { readonly number: number }) {
       const { items, truncated } = yield* page(
         { ...input, path: `${issuePath(input)}/timeline` },
-        ForgejoTimelineEvent,
+        // Forgejo sends null for an event it cannot render, such as a reference to a deleted issue.
+        Schema.NullOr(ForgejoTimelineEvent),
         TIMELINE_LIMIT,
       );
-      return truncated ? undefined : forgejoAutoMergeScheduled(items);
+      return truncated
+        ? undefined
+        : forgejoAutoMergeScheduled(items.filter((item) => item !== null));
     },
     Effect.catchTags({
       PullRequestProviderError: (error) =>

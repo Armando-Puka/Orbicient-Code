@@ -1,8 +1,8 @@
-// @effect-diagnostics nodeBuiltinImport:off - v8.writeHeapSnapshot has no Effect equivalent.
+// oxlint-disable effecttsgo/node-builtin-import -- v8.writeHeapSnapshot has no Effect equivalent.
 import * as NodePath from "node:path";
 import * as NodeV8 from "node:v8";
 
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

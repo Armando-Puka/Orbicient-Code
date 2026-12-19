@@ -1,10 +1,10 @@
-import { sanitizeNewRefName } from "@orbicient/shared/git";
-import { sourceControlClients } from "@orbicient/client-runtime/source-control-clients";
+import { refSearchMatches, sanitizeNewRefName } from "@t3tools/shared/git";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
-import { resolveSendEnvMode } from "@orbicient/shared/projectSettings";
-import { msg, select, part } from "gt-react-native";
+import { resolveSendEnvMode } from "@t3tools/shared/projectSettings";
+import { mSource, msg, select, part } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import type { ComposerDraftWorkspaceSelection } from "../../state/use-composer-drafts";
 
 type WorkspaceMode = "local" | "worktree";
@@ -36,7 +36,7 @@ export function resolveNewTaskWorkspaceLabel(
     readonly workspaceMode: WorkspaceMode;
     readonly worktreePath: string | null;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (input.workspaceMode === "worktree") {
     return resolve(msg("New worktree"));
@@ -98,7 +98,7 @@ export function resolveNewTaskBranchLabel(
     readonly workspaceMode: WorkspaceMode;
     readonly pullRequestReference?: string;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (input.workspaceMode === "worktree" && input.pullRequestReference) {
     const parsed = sourceControlClients.parseChangeRequestUrl(input.pullRequestReference);
@@ -140,16 +140,16 @@ export function filterNewTaskBranches<T extends { readonly name: string }>(
   branches: ReadonlyArray<T>,
   rawQuery: string,
 ): ReadonlyArray<T> {
-  const query = sanitizeNewRefName(rawQuery).toLowerCase();
+  const query = sanitizeNewRefName(rawQuery);
   return query.length === 0
     ? branches
-    : branches.filter((branch) => branch.name.toLowerCase().includes(query));
+    : branches.filter((branch) => refSearchMatches(branch.name, query));
 }
 
 /**
  * A worktree with no chosen base starts from the default branch, and a local
  * selection the user just switched to follows the current checkout until refs
- * load. Both are derived, never written back, so a late ref list or project-file
+ * load. Both are derived, never written back, so a late ref list or t3.json
  * default still wins.
  */
 export function fillNewTaskWorkspaceBranch(input: {

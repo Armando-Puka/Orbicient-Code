@@ -25,8 +25,8 @@ import type {
   IssueTrackerScope,
   IssueViewerPermissions,
   StandaloneIssueTrackerDescriptor,
-} from "@orbicient/contracts";
-import { IssueTrackerKind as IssueTrackerKindSchema } from "@orbicient/contracts";
+} from "@t3tools/contracts";
+import { IssueTrackerKind as IssueTrackerKindSchema } from "@t3tools/contracts";
 import type { IssueLink } from "../shared/definition.ts";
 
 /**
@@ -135,6 +135,11 @@ export interface IssueTrackerApi {
         readonly refresh?: boolean | undefined;
       },
   ) => Effect.Effect<TrackerIssuePage, IssueTrackerError>;
+
+  /** Summaries for the requested keys only. Omit issues the viewer cannot read. */
+  readonly getIssueSummaries?: (
+    input: IssueScopeTarget & { readonly keys: ReadonlyArray<string> },
+  ) => Effect.Effect<ReadonlyArray<TrackerIssueSummary>, IssueTrackerError>;
 
   /** The issue with its first page of conversation, in one read where the tracker allows. */
   readonly getIssue: (input: IssueTarget) => Effect.Effect<TrackerIssueDetail, IssueTrackerError>;

@@ -39,7 +39,7 @@ import {
 } from "./WorkflowForge.ts";
 import { subjectSet } from "./runReferences.ts";
 import * as WorkflowStore from "./WorkflowStore.ts";
-import { withoutRoutineSpans } from "@orbicient/shared/observability";
+import { withoutRoutineSpans } from "@t3tools/shared/observability";
 
 /** A step that could not be completed. Its run is paused until someone resumes it. */
 export class StepFailed extends Schema.TaggedError<StepFailed>()("StepFailed", {
@@ -83,7 +83,7 @@ export class RunContext extends Context.Service<
     /** Hands out the places a pause gave back. */
     readonly placesFreed: Effect.Effect<void>;
   }
->()("orbicient/workflows/workflow/RunContext") {}
+>()("t3/workflows/workflow/RunContext") {}
 
 /** What a workflow body may require: the run it is in, the engine, and somewhere to run agents. */
 export type InRun =
@@ -693,7 +693,7 @@ export const wait = <A, I>(
 
 /** The pools the code running here holds a place in, and what took each. */
 const PoolsHeld = Context.Reference<ReadonlyMap<string, "within" | "concurrency">>(
-  "orbicient/workflows/workflow/PoolsHeld",
+  "t3/workflows/workflow/PoolsHeld",
   { defaultValue: () => new Map() },
 );
 
@@ -1124,6 +1124,10 @@ export const layerDefinition = (definition: WorkflowDefinition, engine: EngineWo
           input: payload.input,
         }),
       });
+      const currentRun = yield* store.run(runId);
+      if (currentRun === undefined || currentRun.status === "cancelled") {
+        return { outcome: "stopped" as const, value: null };
+      }
       const input = (yield* Effect.orDie(decodePayload(payload.input))) as never;
       const body = definition.body(input, { id: runId });
       const outcome = yield* (

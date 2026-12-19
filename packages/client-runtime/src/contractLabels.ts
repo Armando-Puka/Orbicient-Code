@@ -1,5 +1,5 @@
 /**
- * Translatable copies of the English labels in `@orbicient/contracts` helpers. Same ids, same
+ * Translatable copies of the English labels in `@t3tools/contracts` helpers. Same ids, same
  * English; apps call these instead of the contracts helpers so the text follows the UI language.
  */
 import {
@@ -15,13 +15,14 @@ import {
   type RuntimeMode,
   type WorktreeSetupStageId,
   worktreeSetupStageLabel as contractsWorktreeSetupStageLabel,
-} from "@orbicient/contracts";
-import type { IdleCompactionMode } from "@orbicient/contracts/settings";
-import { mFallback, msg, type Msg } from "gt-i18n";
+} from "@t3tools/contracts";
+import type { IdleCompactionMode } from "@t3tools/contracts/settings";
+import { mSource, msg, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 // Contracts decides each stage's English label; this table only makes that text translatable.
 const WORKTREE_SETUP_STAGE_LABELS: Readonly<Record<string, string>> = {
+  "Check project and base branch": msg("Check project and base branch"),
   "Fetch base branch": msg("Fetch base branch"),
   "Check out files": msg("Check out files"),
   "Init submodules": msg("Init submodules"),
@@ -30,7 +31,7 @@ const WORKTREE_SETUP_STAGE_LABELS: Readonly<Record<string, string>> = {
 };
 
 /** @public */
-export function worktreeSetupStageLabel(id: WorktreeSetupStageId, resolve: M = mFallback): string {
+export function worktreeSetupStageLabel(id: WorktreeSetupStageId, resolve: M = mSource): string {
   const english = contractsWorktreeSetupStageLabel(id);
   return resolve(WORKTREE_SETUP_STAGE_LABELS[english] ?? english);
 }
@@ -41,7 +42,7 @@ const RUN_STOP_REASON_LABELS: Readonly<Record<string, string>> = {
   [RUN_STOPPED_BY_PROVIDER_REASON]: msg("Stopped by the provider"),
 };
 
-export function runStopReasonLabel(reason: string, resolve: M = mFallback): string {
+export function runStopReasonLabel(reason: string, resolve: M = mSource): string {
   const label = RUN_STOP_REASON_LABELS[reason];
   return label === undefined ? reason : resolve(label);
 }
@@ -55,14 +56,14 @@ const PROJECT_CLONE_STAGE_LABELS: Record<ProjectCloneStage, string | Msg> = {
 };
 
 /** @public */
-export function projectCloneStageLabel(stage: ProjectCloneStage, resolve: M = mFallback): string {
+export function projectCloneStageLabel(stage: ProjectCloneStage, resolve: M = mSource): string {
   return resolve(PROJECT_CLONE_STAGE_LABELS[stage]);
 }
 
 /** @public */
 export function projectCloneProgressSummary(
   snapshot: Pick<ProjectCloneSnapshot, "stage" | "percent" | "detail" | "stalled">,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string {
   const parts = [projectCloneStageLabel(snapshot.stage, resolve)];
   if (snapshot.percent !== null) parts.push(`${snapshot.percent}%`);
@@ -73,12 +74,12 @@ export function projectCloneProgressSummary(
 }
 
 /** @public */
-export function managedUpdatesMessage(organization: string, resolve: M = mFallback): string {
+export function managedUpdatesMessage(organization: string, resolve: M = mSource): string {
   return resolve(msg`${{ organization }} manages Orbicient Code updates.`);
 }
 
 /** @public */
-export function managedNightlyDeniedMessage(organization: string, resolve: M = mFallback): string {
+export function managedNightlyDeniedMessage(organization: string, resolve: M = mSource): string {
   return resolve(
     msg`${{ organization }} manages Orbicient Code updates. Only stable releases can be installed.`,
   );
@@ -87,7 +88,7 @@ export function managedNightlyDeniedMessage(organization: string, resolve: M = m
 /** @public */
 export function managedUpdatesDenial(
   summary: ManagedPolicySummary | undefined,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | undefined {
   return summary !== undefined && contractsManagedUpdatesDenial(summary) !== undefined
     ? managedUpdatesMessage(summary.organization, resolve)
@@ -98,7 +99,7 @@ export function managedUpdatesDenial(
 export function managedRuntimeModeCeilingMessage(
   organization: string,
   ceiling: RuntimeMode,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string {
   switch (ceiling) {
     case "approval-required":
@@ -116,7 +117,7 @@ export function managedRuntimeModeCeilingMessage(
 export function managedRuntimeModeDenial(
   summary: ManagedPolicySummary | undefined,
   mode: RuntimeMode,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | undefined {
   const ceiling = summary?.limits?.maxRuntimeMode;
   return summary !== undefined && ceiling !== undefined && isRuntimeModeAbove(mode, ceiling)
@@ -128,7 +129,7 @@ export function managedRuntimeModeDenial(
 export function providerRuntimeModeLimitMessage(
   limits: ReadonlyArray<ProviderRuntimeModeLimit> | undefined,
   mode: RuntimeMode,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | undefined {
   const limit = limits?.find((candidate) => candidate.mode === mode);
   if (limit === undefined) return undefined;
@@ -147,7 +148,9 @@ export function providerRuntimeModeLimitMessage(
 
 export type ManagedCapability =
   | "remoteClients"
+  | "connect"
   | "webhookTasks"
+  | "browserCookieImport"
   | "previewTunnel"
   | "worktreeLayoutCommands";
 
@@ -161,8 +164,12 @@ function managedCapabilityDeniedMessage(
       return resolve(
         msg`${{ organization }}'s policy does not allow connecting from other devices.`,
       );
+    case "connect":
+      return resolve(msg`${{ organization }}'s policy does not allow Connect.`);
     case "webhookTasks":
       return resolve(msg`${{ organization }}'s policy does not allow webhook tasks.`);
+    case "browserCookieImport":
+      return resolve(msg`${{ organization }}'s policy does not allow importing browser cookies.`);
     case "previewTunnel":
       return resolve(
         msg`${{ organization }}'s policy does not allow opening this machine's local servers on other devices.`,
@@ -178,13 +185,15 @@ function managedCapabilityDeniedMessage(
 export function managedCapabilityDenial(
   summary: ManagedPolicySummary | undefined,
   capability: ManagedCapability,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | undefined {
   return summary !== undefined &&
     contractsManagedCapabilityDenial(summary, capability) !== undefined
     ? managedCapabilityDeniedMessage(summary.organization, capability, resolve)
     : undefined;
 }
+
+export const backgroundCompactionDescription = msg`Prepare context while the agent works with ${{ providers: "Codex, Claude, Pi, OpenCode 1.x" }}. For ${{ openCode: "OpenCode 2.3.1+" }}, changes apply the next time Orbicient Code starts the server. In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn.`;
 
 const IDLE_COMPACTION_MODE_LABELS: Record<IdleCompactionMode | "default", string | Msg> = {
   default: msg("Use default"),
@@ -196,7 +205,7 @@ const IDLE_COMPACTION_MODE_LABELS: Record<IdleCompactionMode | "default", string
 /** @public Labels for `IDLE_COMPACTION_MODES` values, plus the per-instance "default". */
 export function idleCompactionModeLabel(
   mode: IdleCompactionMode | "default",
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string {
   return resolve(IDLE_COMPACTION_MODE_LABELS[mode]);
 }
@@ -216,7 +225,7 @@ const INSTALL_HINTS = [
 ];
 
 /** @public A source-control `installHint`, translated when it is one of the server's fixed hints. */
-export function sourceControlInstallHintText(hint: string, resolve: M = mFallback): string {
-  const known = INSTALL_HINTS.find((entry) => mFallback(entry) === hint);
+export function sourceControlInstallHintText(hint: string, resolve: M = mSource): string {
+  const known = INSTALL_HINTS.find((entry) => mSource(entry) === hint);
   return known === undefined ? hint : resolve(known);
 }

@@ -11,8 +11,8 @@ import {
   type SecretReference,
   type SecretRequestAnswerInput,
   type ThreadId,
-} from "@orbicient/contracts";
-import * as SecretResolver from "@orbicient/secret-provider-core/server/SecretResolver";
+} from "@t3tools/contracts";
+import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -50,7 +50,10 @@ type FieldName = string | undefined;
 const fieldNames = (item: SecretRequestItem): ReadonlyArray<FieldName> =>
   item.fields?.map((field) => field.name) ?? [undefined];
 
-/** The answer's value per field, or undefined when it does not answer exactly those fields. */
+/**
+ * The answer's value per answered field, or undefined unless it answers every required field,
+ * no unknown ones, and at least one.
+ */
 function answerValues(
   item: SecretRequestItem,
   answer: Exclude<SecretRequestAnswerInput["answer"], { readonly type: "decline" }>,
@@ -59,14 +62,13 @@ function answerValues(
     return "secret" in answer ? [[undefined, answer.secret]] : undefined;
   if (!("values" in answer)) return undefined;
   const { values } = answer;
-  if (Object.keys(values).length !== item.fields.length) return undefined;
   const entries: Array<readonly [string, string]> = [];
   for (const field of item.fields) {
     const value = Object.hasOwn(values, field.name) ? values[field.name] : undefined;
-    if (value === undefined) return undefined;
-    entries.push([field.name, value]);
+    if (value !== undefined) entries.push([field.name, value]);
+    else if (field.optional !== true) return undefined;
   }
-  return entries;
+  return entries.length > 0 && entries.length === Object.keys(values).length ? entries : undefined;
 }
 
 export class SecretRequests extends Context.Service<
@@ -98,7 +100,7 @@ export class SecretRequests extends Context.Service<
       readonly value: string;
     }) => Effect.Effect<string, SecretRequestError>;
   }
->()("orbicient/secrets/SecretRequests") {}
+>()("t3/secrets/SecretRequests") {}
 
 const make = Effect.gen(function* () {
   const store = yield* ServerSecretStore.ServerSecretStore;
@@ -375,7 +377,16 @@ const make = Effect.gen(function* () {
     return yield* Effect.gen(function* () {
       if (fields === undefined) return { file: yield* deliver(undefined) };
       const files: Record<string, string> = {};
-      for (const field of fields) files[field.name] = yield* deliver(field.name);
+      for (const field of fields) {
+        const file = yield* deliver(field.name).pipe(
+          // An optional field the user left empty was never stored.
+          Effect.catchIf(
+            (error) => field.optional === true && error.reason === "ref_unavailable",
+            () => Effect.undefined,
+          ),
+        );
+        if (file !== undefined) files[field.name] = file;
+      }
       return { files };
     }).pipe(consumeLock.withPermits(1));
   });

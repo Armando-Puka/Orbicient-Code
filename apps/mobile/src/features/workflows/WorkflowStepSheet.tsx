@@ -1,9 +1,10 @@
 import {
   allWorkflowRunNodes,
   groupWorkflowRuns,
+  withWorkflowRun,
   workflowResultLines,
-} from "@orbicient/client-runtime/workflows";
-import { EnvironmentId } from "@orbicient/contracts";
+} from "@t3tools/client-runtime/workflows";
+import { EnvironmentId } from "@t3tools/contracts";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { useGT } from "gt-react-native";
 import { ScrollView, View } from "react-native";
@@ -40,14 +41,15 @@ export function WorkflowStepSheet({ route }: StaticScreenProps<WorkflowStepParam
   const detail = useEnvironmentQuery(
     serverEnvironment.workflowRun({ environmentId, input: { runId: route.params.runId } }),
   );
+  const snapshot = live.data === null ? null : withWorkflowRun(live.data, detail.data);
   const node =
-    live.data === null
+    snapshot === null
       ? undefined
       : allWorkflowRunNodes(
-          groupWorkflowRuns(live.data.workflows, live.data.runs, live.data.questions),
+          groupWorkflowRuns(snapshot.workflows, snapshot.runs, snapshot.questions),
         ).find((candidate) => candidate.run.runId === route.params.runId);
-  const steps = detail.data?.steps;
-  const feed = node === undefined || steps === undefined ? [] : workflowRunFeedOf(node, steps);
+  const feed =
+    node === undefined || detail.data === null ? [] : workflowRunFeedOf(node, detail.data);
   const beat = feed
     .flatMap((row) => (row.kind === "quick" ? [] : row.kind === "together" ? row.beats : [row]))
     .find((candidate) => candidate.name === route.params.step);
@@ -88,9 +90,7 @@ export function WorkflowStepSheet({ route }: StaticScreenProps<WorkflowStepParam
                 const lines = workflowResultLines(step.result);
                 return (
                   <View key={step.name} className="gap-1">
-                    <Text className="font-orbicient-medium text-sm text-foreground">
-                      {step.name}
-                    </Text>
+                    <Text className="font-t3-medium text-sm text-foreground">{step.name}</Text>
                     <Facts
                       facts={lines.flatMap((line) =>
                         line.label === null ? [] : [{ label: line.label, value: line.value }],

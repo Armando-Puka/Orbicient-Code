@@ -4,17 +4,17 @@ import {
   type ChangeRequest,
   type SourceControlProviderAuth,
   type SourceControlProviderDiscoveryItem,
-} from "@orbicient/contracts";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+} from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
   isExecutableOnPath,
   isMissingExecutable,
   providerAuth,
   type SourceControlManagedCliDiscoverySpec,
-} from "@orbicient/source-control-core/server/discovery";
-import * as SourceControlHost from "@orbicient/source-control-core/server/SourceControlHost";
-import * as SourceControlProvider from "@orbicient/source-control-core/server/SourceControlProvider";
-import { readSourceControlHostSettings } from "@orbicient/source-control-core/shared/definition";
+} from "@t3tools/source-control-core/server/discovery";
+import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
+import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
+import { readSourceControlHostSettings } from "@t3tools/source-control-core/shared/definition";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -308,6 +308,18 @@ export const make = Effect.gen(function* () {
     return yield* error(operation, input.cwd, "No TanStack Source repository remote was found.");
   });
 
+  /** A checkout of the private companion still opens and finds its pull requests on the public repository. */
+  const resolvePullRequestTarget = (
+    operation: string,
+    input: Parameters<typeof resolveTarget>[1],
+  ) =>
+    resolveTarget(operation, input).pipe(
+      Effect.map((target): Target => ({
+        ...target,
+        repository: TanStackSource.pullRequestRepository(target.repository),
+      })),
+    );
+
   const toChangeRequest = (target: Target, pull: Json.SourcePullDetail): ChangeRequest => {
     const headRepository = pull.headRepo ?? target.repository;
     const headBranch = Json.headBranchName(pull.head);
@@ -350,7 +362,7 @@ export const make = Effect.gen(function* () {
     const link = TanStackSource.parsePullRequestUrl(input.reference.trim());
     const target: Target = link
       ? { host: HOST, repository: link.repository }
-      : yield* resolveTarget("getChangeRequest", input);
+      : yield* resolvePullRequestTarget("getChangeRequest", input);
     const number = link ? link.number : Number(/^#?([1-9]\d*)$/u.exec(input.reference.trim())?.[1]);
     if (!Number.isSafeInteger(number) || number < 1)
       return yield* error(
@@ -367,7 +379,7 @@ export const make = Effect.gen(function* () {
     getChangeRequest: getPull,
     listChangeRequests: Effect.fn("TanStackSourceSourceControlProvider.listChangeRequests")(
       function* (input) {
-        const target = yield* resolveTarget("listChangeRequests", input);
+        const target = yield* resolvePullRequestTarget("listChangeRequests", input);
         const source = SourceControlProvider.sourceControlRefFromInput(input);
         const branch = SourceControlProvider.sourceBranch(input);
         const limit = input.limit ?? 20;
@@ -404,7 +416,7 @@ export const make = Effect.gen(function* () {
     privateChangeRequestRemote: Effect.fn(
       "TanStackSourceSourceControlProvider.privateChangeRequestRemote",
     )(function* (input) {
-      const target = yield* resolveTarget("privateChangeRequestRemote", input);
+      const target = yield* resolvePullRequestTarget("privateChangeRequestRemote", input);
       const companion = yield* read(
         "privateChangeRequestRemote",
         input.cwd,
@@ -415,14 +427,15 @@ export const make = Effect.gen(function* () {
     }),
     createChangeRequest: Effect.fn("TanStackSourceSourceControlProvider.createChangeRequest")(
       function* (input) {
-        const target = yield* resolveTarget("createChangeRequest", {
+        const target = yield* resolvePullRequestTarget("createChangeRequest", {
           ...input,
           ...(input.target?.repository ? { repository: input.target.repository } : {}),
         });
         const source = SourceControlProvider.sourceControlRefFromInput(input);
         if (
           (source?.repository &&
-            source.repository.toLowerCase() !== target.repository.toLowerCase()) ||
+            TanStackSource.pullRequestRepository(source.repository).toLowerCase() !==
+              target.repository.toLowerCase()) ||
           (source?.owner &&
             source.owner.toLowerCase() !== target.repository.split("/")[0]?.toLowerCase())
         )
@@ -518,6 +531,8 @@ export const make = Effect.gen(function* () {
     checkoutChangeRequest: Effect.fn("TanStackSourceSourceControlProvider.checkoutChangeRequest")(
       function* (input) {
         const pull = yield* getPull(input);
+        // The checkout's own remote, as it is named: a companion checkout's remote must not be
+        // reused for a public pull request's branch.
         const target = yield* resolveTarget("checkoutChangeRequest", input).pipe(
           Effect.orElseSucceed(() => null),
         );
@@ -596,7 +611,7 @@ export const make = Effect.gen(function* () {
             args: ["fetch", "--no-tags", remoteName, `+refs/pull/${pull.number}/head:${tracking}`],
           });
           const exists = branches.includes(localBranch);
-          // Orbicient records which pull request it made `pr-<n>` for, and reuses only that branch, and
+          // T3 records which pull request it made `pr-<n>` for, and reuses only that branch, and
           // only while it holds nothing the pull request lacks: an unrelated branch of the name,
           // or local commits, are never switched to, moved or lost.
           const ownerKey = `branch.${localBranch}.t3TanstackSourcePull`;

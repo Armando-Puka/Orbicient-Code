@@ -8,34 +8,36 @@ import {
   type ToolActivityIcon,
   type OrchestrationV2TurnItem,
   type ThreadId,
-} from "@orbicient/contracts";
-import type { ToolCallVisibility } from "@orbicient/contracts/settings";
+} from "@t3tools/contracts";
+import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import {
-  resolveOrbicientMcpSummaryAction,
-  resolveOrbicientMcpToolDefinition,
-  type OrbicientMcpToolDefinition,
-  type OrbicientMcpToolSummaryAction,
-} from "@orbicient/shared/orbicientMcpToolPresentation";
-import { classifyMarkdownImageSource } from "@orbicient/client-runtime/markdown-images";
-import { resolveMediaSource } from "@orbicient/client-runtime/media-source";
-import { sourceControlClients } from "@orbicient/client-runtime/source-control-clients";
-import { isWorkspaceImagePreviewPath } from "@orbicient/shared/mediaPreview";
-import { formatTokens } from "@orbicient/shared/usageFormat";
+  resolveT3McpSummaryAction,
+  resolveT3McpToolDefinition,
+  type T3McpToolDefinition,
+  type T3McpToolSummaryAction,
+} from "@t3tools/shared/t3McpToolPresentation";
+import { classifyMarkdownImageSource } from "@t3tools/client-runtime/markdown-images";
+import { formatConjunctionList } from "@t3tools/client-runtime/list-format";
+import { resolveMediaSource } from "@t3tools/client-runtime/media-source";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { viewedImagePreviewPath } from "@t3tools/shared/mediaPreview";
+import { formatTokens } from "@t3tools/shared/usageFormat";
 import {
   classifyToolActivity,
   collectToolFilePaths,
+  fileChangeOperation,
   formatSearchToolLabel,
-} from "@orbicient/shared/toolActivity";
-import { toolOutputIndicatesFailure } from "@orbicient/shared/toolOutput";
+} from "@t3tools/shared/toolActivity";
+import { toolOutputIndicatesFailure } from "@t3tools/shared/toolOutput";
 
 import {
-  summarizeOrbicientToolCalls,
-  orbicientToolOutcomeLabel,
-  orbicientToolResultIndicatesFailure,
-  type OrbicientToolSummaryCall,
-} from "@orbicient/client-runtime/orbicientToolSummary";
-import { mFallback, msg, plural, part } from "gt-i18n";
-import { orbicientToolSentence } from "./orbicientToolSentences.ts";
+  summarizeT3ToolCalls,
+  t3ToolOutcomeLabel,
+  t3ToolResultIndicatesFailure,
+  type T3ToolSummaryCall,
+} from "@t3tools/client-runtime/t3ToolSummary";
+import { mSource, msg, plural, part } from "gt-i18n";
+import { t3ToolSentence } from "./t3ToolSentences.ts";
 import type { M } from "gt-i18n";
 
 export type WorkLogToolLifecycleStatus = RuntimeItemStatus | "stopped" | "idle";
@@ -66,6 +68,7 @@ type CompactionLabelItem = Pick<
 
 export function contextCompactionTokenCounts(
   item: CompactionLabelItem,
+  locale?: string,
 ): { readonly before: string; readonly after: string } | null {
   if (
     item.status === "running" ||
@@ -74,15 +77,22 @@ export function contextCompactionTokenCounts(
   ) {
     return null;
   }
-  return { before: formatTokens(item.beforeTokenCount), after: formatTokens(item.afterTokenCount) };
+  return {
+    before: formatTokens(item.beforeTokenCount, locale),
+    after: formatTokens(item.afterTokenCount, locale),
+  };
 }
 
-export function contextCompactionLabel(item: CompactionLabelItem, resolve: M = mFallback): string {
+export function contextCompactionLabel(
+  item: CompactionLabelItem,
+  resolve: M = mSource,
+  locale?: string,
+): string {
   if (item.status === "failed") return resolve(msg("Context compaction failed"));
   if (item.status === "cancelled" || item.status === "interrupted")
     return resolve(msg("Context compaction stopped"));
   if (isOrchestrationV2WorkActive(item.status)) return resolve(msg("Compacting context"));
-  const tokens = contextCompactionTokenCounts(item);
+  const tokens = contextCompactionTokenCounts(item, locale);
   return tokens
     ? resolve(
         msg`Context compacted ${{ before: tokens.before }} → ${{ after: tokens.after }} tokens`,
@@ -91,7 +101,7 @@ export function contextCompactionLabel(item: CompactionLabelItem, resolve: M = m
 }
 
 export interface WorkLogPresentationEntry {
-  readonly questionAnswer?: import("@orbicient/contracts").UserInputAttachmentAnswerPayload;
+  readonly questionAnswer?: import("@t3tools/contracts").UserInputAttachmentAnswerPayload;
   readonly id: string;
   readonly createdAt: string;
   readonly label: string;
@@ -153,7 +163,7 @@ function workEntryToolName(
     return `${data.server}.${data.tool}`;
   }
   if (typeof data?.toolName === "string") return data.toolName;
-  return resolveOrbicientMcpToolDefinition(entry.toolTitle) ? entry.toolTitle : entry.label;
+  return resolveT3McpToolDefinition(entry.toolTitle) ? entry.toolTitle : entry.label;
 }
 
 function workEntryToolInput(
@@ -176,7 +186,7 @@ function workEntryToolOutput(
     : (data?.output ?? data?.result ?? data?.rawOutput ?? data?.content);
 }
 
-function orbicientToolStatusKey(status: string | undefined) {
+function t3ToolStatusKey(status: string | undefined) {
   return status === "inProgress" ||
     status === "completed" ||
     status === "failed" ||
@@ -186,8 +196,8 @@ function orbicientToolStatusKey(status: string | undefined) {
     : "other";
 }
 
-function resolveOrbicientMcpToolPresentation(
-  definition: OrbicientMcpToolDefinition | null,
+function resolveT3McpToolPresentation(
+  definition: T3McpToolDefinition | null,
   status: string | undefined,
   data: unknown,
   resolve: M,
@@ -219,9 +229,9 @@ function resolveOrbicientMcpToolPresentation(
     number > 0
       ? number
       : null;
-  const sentence = orbicientToolSentence(definition.labels);
-  const statusKey = orbicientToolStatusKey(status);
-  // A tool added to the shared table after `orbicientToolSentences.ts` was generated.
+  const sentence = t3ToolSentence(definition.labels);
+  const statusKey = t3ToolStatusKey(status);
+  // A tool added to the shared table after `t3ToolSentences.ts` was generated.
   const [action, running, completed] = definition.labels;
   const fallbackVerb =
     status === "inProgress"
@@ -255,16 +265,35 @@ function resolveOrbicientMcpToolPresentation(
 }
 
 export function liveActivityToolStatus(status: string | undefined, presentTense: boolean) {
-  if (status === "failed" || status === "declined" || status === "stopped" || status === "idle") {
+  if (
+    status === "completed" ||
+    status === "failed" ||
+    status === "declined" ||
+    status === "stopped" ||
+    status === "idle"
+  ) {
     return status;
   }
   if (presentTense || status === "inProgress") return "inProgress";
   return "completed";
 }
 
+export function workEntryCommandDescription(entry: WorkLogPresentationEntry, resolve: M) {
+  const item = entry.structuredPayload;
+  if (item?.type !== "command_execution") return undefined;
+  const label = item.description?.trim();
+  if (!label) return undefined;
+  const status = entry.toolLifecycleStatus;
+  if (status === "declined") return resolve(msg`Declined · ${{ label }}`);
+  if (status === "stopped") return resolve(msg`Stopped · ${{ label }}`);
+  if (status === "inProgress") return resolve(msg`Running · ${{ label }}`);
+  if (workEntryDisplayIndicatesToolFailure(entry)) return resolve(msg`Failed · ${{ label }}`);
+  return label;
+}
+
 export function genericCommandStatusLabel(
   status: ReturnType<typeof liveActivityToolStatus>,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   return resolve(
     status === "inProgress"
@@ -287,7 +316,7 @@ export function commandlessCommandLabel(
     "itemType" | "command" | "toolTitle" | "label" | "structuredPayload"
   >,
   status: ReturnType<typeof liveActivityToolStatus>,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | null {
   if (entry.itemType !== "command_execution" || entry.command?.trim()) return null;
   // The provider's own title, before a client substitutes its translated fallback.
@@ -305,16 +334,16 @@ export function resolveWorkEntryToolPresentation(
     "label" | "toolTitle" | "toolData" | "toolLifecycleStatus" | "structuredPayload"
   >,
   fallbackStatus?: "inProgress" | "completed",
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
-  const definition = resolveOrbicientMcpToolDefinition(
+  const definition = resolveT3McpToolDefinition(
     workEntryToolName(entry),
     workEntryToolInput(entry),
   );
   const output = workEntryToolOutput(entry);
-  const failed = definition !== null && orbicientToolResultIndicatesFailure(output);
+  const failed = definition !== null && t3ToolResultIndicatesFailure(output);
   const status = entry.toolLifecycleStatus ?? fallbackStatus;
-  const presentation = resolveOrbicientMcpToolPresentation(
+  const presentation = resolveT3McpToolPresentation(
     definition,
     failed ? "failed" : status,
     entry.toolData,
@@ -323,7 +352,7 @@ export function resolveWorkEntryToolPresentation(
   if (definition === null || presentation === null || failed || status !== "completed") {
     return presentation;
   }
-  const outcomeLabel = orbicientToolOutcomeLabel(
+  const outcomeLabel = t3ToolOutcomeLabel(
     definition.summaryAction,
     { input: workEntryToolInput(entry), output, outcome: "completed" },
     resolve,
@@ -360,8 +389,8 @@ function workEntryIndicatesToolFailureFromOutput(
   // "that exit code 2 is expected" as a failed tool.
   if (!workLogEntryIsToolLike(entry) || entry.itemType === "reasoning") return false;
   if (
-    resolveOrbicientMcpToolDefinition(workEntryToolName(entry)) &&
-    orbicientToolResultIndicatesFailure(workEntryToolOutput(entry))
+    resolveT3McpToolDefinition(workEntryToolName(entry)) &&
+    t3ToolResultIndicatesFailure(workEntryToolOutput(entry))
   ) {
     return true;
   }
@@ -407,6 +436,16 @@ export function workEntryDisplayIndicatesToolFailure(entry: WorkLogPresentationE
   ));
 }
 
+export function isCommandCompletion(item: OrchestrationV2TurnItem | undefined): boolean {
+  return (
+    item?.type === "notification" && item.source.kind === "command" && item.outcome === "completed"
+  );
+}
+
+export function workEntryIsFoldableTrailingActivity(entry: WorkLogPresentationEntry): boolean {
+  return entry.toolLifecycleStatus !== "inProgress" && !workEntryDisplayIndicatesToolFailure(entry);
+}
+
 const HIDEABLE_TOOL_CALL_ITEM_TYPES: ReadonlySet<WorkLogPresentationEntry["itemType"]> = new Set([
   "command_execution",
   "file_change",
@@ -430,6 +469,38 @@ function workLogEntryIsLocalCodeSearch(entry: WorkLogPresentationEntry): boolean
     (entry.itemType === "web_search" &&
       /\bgrep\b/i.test(normalizeCompactToolLabel(entry.toolTitle ?? entry.label)))
   );
+}
+
+export function workEntryFileAction(entry: WorkLogPresentationEntry) {
+  const item = entry.structuredPayload;
+  if (item?.type !== "file_change") return undefined;
+  const action = fileChangeOperation(item);
+  return action === "create" || action === "edit" ? action : undefined;
+}
+
+export function workEntryFileLabel(
+  entry: WorkLogPresentationEntry,
+  resolve: M,
+  label = entry.changedFiles?.[0],
+): string | undefined {
+  const action = workEntryFileAction(entry);
+  if (!action || !label) return undefined;
+  const status = entry.toolLifecycleStatus;
+  if (status === "declined") return resolve(msg`Declined · ${{ path: label }}`);
+  if (status === "stopped") return resolve(msg`Stopped · ${{ path: label }}`);
+  if (status === "failed")
+    return action === "create"
+      ? resolve(msg`Failed to create ${{ label }}`)
+      : resolve(msg`Failed to edit ${{ label }}`);
+  if (status === "inProgress")
+    return action === "create"
+      ? resolve(msg`Creating ${{ label }}`)
+      : resolve(msg`Editing ${{ label }}`);
+  if (status === "completed")
+    return action === "create"
+      ? resolve(msg`Created ${{ label }}`)
+      : resolve(msg`Edited ${{ label }}`);
+  return undefined;
 }
 
 export function toolGroupAction(entry: WorkLogPresentationEntry): ToolGroupAction {
@@ -500,21 +571,11 @@ export function workEntryViewedImagePath(entry: WorkLogPresentationEntry): strin
 }
 
 function viewedImagePathOf(entry: WorkLogPresentationEntry): string | null {
-  const viewedImagePath = entry.viewedImagePath?.trim();
-  if (
-    viewedImagePath !== undefined &&
-    !/[\r\n]/.test(viewedImagePath) &&
-    isWorkspaceImagePreviewPath(viewedImagePath)
-  ) {
-    return viewedImagePath;
-  }
-  const detail = entry.detail?.trim();
-  return toolGroupAction(entry) === "read" &&
-    detail !== undefined &&
-    !/[\r\n]/.test(detail) &&
-    isWorkspaceImagePreviewPath(detail)
-    ? detail
-    : null;
+  return (
+    viewedImagePreviewPath(entry.viewedImagePath) ??
+    (toolGroupAction(entry) === "read" ? viewedImagePreviewPath(entry.detail) : undefined) ??
+    null
+  );
 }
 
 /** Distinct images the agent opened across a tool group, in viewing order. */
@@ -769,15 +830,14 @@ function toolGroupActionLabel(action: ToolGroupAction, count: number, resolve: M
   }
 }
 
-function joinClauses(items: ReadonlyArray<string>, resolve: M): string {
-  if (items.length < 2) return items[0] ?? "";
+function joinClauses(items: ReadonlyArray<string>, resolve: M, locale = "en"): string {
   if (items.length === 2) {
     return resolve(msg`${{ first: items[0]! }} and ${{ second: items[1]! }}`);
   }
-  return resolve(msg`${{ items: items.slice(0, -1).join(", ") }}, and ${{ last: items.at(-1)! }}`);
+  return formatConjunctionList(items, locale, resolve);
 }
 
-function orbicientToolSummaryCall(entry: WorkLogPresentationEntry): OrbicientToolSummaryCall {
+function t3ToolSummaryCall(entry: WorkLogPresentationEntry): T3ToolSummaryCall {
   return {
     input: workEntryToolInput(entry),
     output: workEntryToolOutput(entry),
@@ -792,7 +852,7 @@ function orbicientToolSummaryCall(entry: WorkLogPresentationEntry): OrbicientToo
   };
 }
 
-function summaryActionPriority(action: ToolGroupAction | OrbicientMcpToolSummaryAction): number {
+function summaryActionPriority(action: ToolGroupAction | T3McpToolSummaryAction): number {
   switch (action) {
     case "command":
     case "edit":
@@ -824,29 +884,37 @@ function summaryActionPriority(action: ToolGroupAction | OrbicientMcpToolSummary
     case "project-clone":
     case "environment-update":
     case "theme-set":
+    case "widget-set":
+    case "widget-delete":
+    case "mcp-server-update":
+    case "mcp-server-remove":
     case "attachment-prepare":
     case "attachment-discard":
     case "attachment-send":
       return 0;
     case "other":
     case "update":
+    case "tool-search":
       return 2;
     default:
       return 1;
   }
 }
 
-// An approval answers another step in the group; counting it would add a phantom "used 1 tool".
+// Approvals and completion notices report on other steps, so counting them inflates the total.
 function summarizedSteps(
   entries: ReadonlyArray<WorkLogPresentationEntry>,
 ): ReadonlyArray<WorkLogPresentationEntry> {
-  const steps = entries.filter((entry) => entry.itemType !== "approval_request");
+  const steps = entries.filter(
+    (entry) => entry.itemType !== "approval_request" && entry.itemType !== "notification",
+  );
   return steps.length > 0 ? steps : entries;
 }
 
 export function summarizeToolGroup(
   entries: ReadonlyArray<WorkLogPresentationEntry>,
-  resolve: M = mFallback,
+  resolve: M = mSource,
+  locale?: string,
 ): {
   summary: string;
   hasFailure: boolean;
@@ -863,39 +931,35 @@ export function summarizeToolGroup(
   }
   entries = summarizedSteps(toolEntries);
   const groups = new Map<
-    ToolGroupAction | OrbicientMcpToolSummaryAction,
+    ToolGroupAction | T3McpToolSummaryAction,
     {
       action: ToolGroupAction;
-      orbicientAction: OrbicientMcpToolSummaryAction | null;
+      t3Action: T3McpToolSummaryAction | null;
       entries: WorkLogPresentationEntry[];
     }
   >();
   const sources = new Map<string, ToolActivitySource>();
   for (const entry of entries) {
-    const orbicientAction = resolveOrbicientMcpSummaryAction(
+    const t3Action = resolveT3McpSummaryAction(
       workEntryToolName(entry),
-      orbicientToolSummaryCall(entry).input,
+      t3ToolSummaryCall(entry).input,
     );
-    if (entry.toolSource && orbicientAction === null) {
+    if (entry.toolSource && t3Action === null) {
       sources.set(entry.toolSource.key, entry.toolSource);
       continue;
     }
     const action = toolGroupAction(entry);
-    const key = orbicientAction ?? action;
+    const key = t3Action ?? action;
     const group = groups.get(key);
     if (group) group.entries.push(entry);
-    else groups.set(key, { action, orbicientAction, entries: [entry] });
+    else groups.set(key, { action, t3Action, entries: [entry] });
   }
   const summaries = [...groups].map(([action, group], index) => ({
     index,
     count: group.entries.length,
     priority: summaryActionPriority(action),
-    ...(group.orbicientAction
-      ? summarizeOrbicientToolCalls(
-          group.orbicientAction,
-          group.entries.map(orbicientToolSummaryCall),
-          resolve,
-        )
+    ...(group.t3Action
+      ? summarizeT3ToolCalls(group.t3Action, group.entries.map(t3ToolSummaryCall), resolve)
       : {
           label: toolGroupActionLabel(
             group.action,
@@ -913,7 +977,7 @@ export function summarizeToolGroup(
   if (sources.size > 0) {
     const sourceValues = [...sources.values()];
     const sourceNames = [...new Set(sourceValues.map((source) => source.name))];
-    const names = joinClauses(sourceNames, resolve);
+    const names = joinClauses(sourceNames, resolve, locale);
     const allIntegrations = sourceValues.every((source) => source.kind === "integration");
     labels.unshift(
       allIntegrations
@@ -932,7 +996,7 @@ export function summarizeToolGroup(
   const sourcedCount = entries.filter(
     (entry) =>
       entry.toolSource !== undefined &&
-      resolveOrbicientMcpToolDefinition(workEntryToolName(entry)) === null,
+      resolveT3McpToolDefinition(workEntryToolName(entry)) === null,
   ).length;
   const remainingCount =
     entries.length - sourcedCount - selected.reduce((count, group) => count + group.count, 0);
@@ -949,10 +1013,17 @@ export function summarizeToolGroup(
       ),
     );
   }
+  // German capitalizes nouns mid-sentence, so only the non-noun starts in the German
+  // catalog's summary labels are lowercased; keep this list in step with that catalog.
+  const isGerman = /^de(?:-|$)/i.test(locale ?? "");
+  const lowercaseGermanLead =
+    /^(?:An|Auf|Nach|Beobachtet|Eingereihte|Geplante|Offene|Verknüpft(?:e)?|Versucht|Set up)\b/u;
   const sentenceLabels = labels.map((label, index) =>
-    index === 0 ? label : label.charAt(0).toLowerCase() + label.slice(1),
+    index === 0 || (isGerman && !lowercaseGermanLead.test(label))
+      ? label
+      : label.charAt(0).toLowerCase() + label.slice(1),
   );
-  const summary = joinClauses(sentenceLabels, resolve);
+  const summary = joinClauses(sentenceLabels, resolve, locale);
   return { summary, hasFailure: summaries.some((group) => group.failedCount > 0) };
 }
 
@@ -983,13 +1054,97 @@ export function toolGroupSummaryKind(
   return fallbackKinds.size === 1 ? fallbackKinds.values().next().value! : "mixed";
 }
 
+const isBlank = (char: string) => char === "" || /\s/.test(char);
+const isPunctuation = (char: string) => /[\p{P}\p{S}]/u.test(char);
+const isPathSeparator = (char: string) => char === "/" || char === "\\";
+
+// Removes the `**` pairs Markdown reads as bold and keeps code spans, exponents (`2**3`) and
+// globstars (`src/**`). A pair whose ends could both be literal is bold around one word, or around
+// a path with no other asterisk in it (`**/my dir/**`), unless its paragraph has another globstar:
+// `**/*.ts, **/foo/** and dist/**` is three globs.
+function stripBoldMarkers(text: string): string {
+  if (!text.includes("**")) return text;
+  const codeSpans = [...text.matchAll(/(?<!`)(`+)(?!`)[^]*?(?<!`)\1(?!`)/g)].map(
+    (match) => [match.index, match.index + match[0].length] as const,
+  );
+  const removed = new Set<number>();
+  let pathPairs: number[] = [];
+  let pathRuns: number[] = [];
+  let openers: Array<{
+    index: number;
+    end: number;
+    certain: boolean;
+    path: boolean;
+    unclosed: boolean;
+  }> = [];
+  let scanned = 0;
+  // A thought is read while it streams, so bold that has not closed yet is still bold.
+  const endParagraph = () => {
+    for (const opener of openers) if (opener.unclosed) removed.add(opener.index);
+    if (pathRuns.every((index) => removed.has(index) || pathPairs.includes(index))) {
+      for (const index of pathPairs) removed.add(index);
+    }
+    openers = [];
+    pathPairs = [];
+    pathRuns = [];
+  };
+  for (const match of text.matchAll(/(?<!\*)\*{2,3}(?!\*)/g)) {
+    const index = match.index;
+    const end = index + match[0].length;
+    if (codeSpans.some(([start, stop]) => index > start && index < stop)) continue;
+    if (/\n[ \t]*\n/.test(text.slice(scanned, index))) endParagraph();
+    scanned = end;
+    const prev = text[index - 1] ?? "";
+    const next = text[end] ?? "";
+    if (isPathSeparator(prev) || isPathSeparator(next)) pathRuns.push(index);
+    // A backslash escapes the asterisk after it.
+    if (prev === "\\" || (prev === "/" && isPathSeparator(next))) continue;
+    const leftFlanking =
+      !isBlank(next) && (!isPunctuation(next) || isBlank(prev) || isPunctuation(prev));
+    const rightFlanking =
+      !isBlank(prev) && (!isPunctuation(prev) || isBlank(next) || isPunctuation(next));
+    const opener = openers.at(-1);
+    if (opener && rightFlanking) {
+      const inner = text.slice(opener.end, index);
+      const certain = opener.certain || (!leftFlanking && prev !== "/");
+      const aroundPath = opener.path && prev === "/" && !inner.includes("*");
+      if (certain || !/\s/.test(inner) || aroundPath) {
+        if (!certain && aroundPath) pathPairs.push(opener.index, index);
+        else removed.add(opener.index).add(index);
+        openers.pop();
+        continue;
+      }
+    }
+    if (!leftFlanking) continue;
+    openers.push({
+      index,
+      end,
+      // After a closing bracket it is an exponent: `(a+b)**2`.
+      certain: !rightFlanking && !isPathSeparator(next) && !/[)\]}]/.test(prev),
+      path: !rightFlanking && isPathSeparator(next),
+      unclosed: isBlank(prev) && /[\p{L}\p{N}`]/u.test(next),
+    });
+  }
+  endParagraph();
+  let stripped = "";
+  let from = 0;
+  for (const index of [...removed].sort((a, b) => a - b)) {
+    stripped += text.slice(from, index);
+    from = index + 2;
+  }
+  return stripped + text.slice(from);
+}
+
 export function liveThoughtLine(markdown: string): string {
   const heading = /^\s*\*\*([^*\r\n]+)\*\*[ \t]*\r?(?:\n|$)/.exec(markdown)?.[1];
-  const text = (heading ?? markdown)
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/^[ \t]*(?:#{1,6}|[-*+]|\d+\.)[ \t]+/gm, "")
-    .replace(/`+|\*\*|~~/g, "")
-    .replace(/(^|[^\w*])[*_](?!\s)([^*_\n]+)(?<!\s)[*_](?![\w*])/g, "$1$2")
+  const text = stripBoldMarkers(
+    (heading ?? markdown)
+      .replace(/!?\[([^\]]*)\]\((?:\\.|[^\\()]|\((?:\\.|[^\\()])*\))*\)/g, "$1")
+      .replace(/^[ \t]*(?:#{1,6}|[-*+]|\d+\.)[ \t]+/gm, ""),
+  )
+    .replace(/`+|~~/g, "")
+    .replace(/(^|[^\w*])\*(?!\s)([^*\n]+)(?<!\s)\*(?![\w*])/g, "$1$2")
+    .replace(/(^|\W)_(?![\s_])((?:[^_\n]|(?<=\w)_(?=\w))+)(?<![\s_])_(?!\w)/g, "$1$2")
     .replace(/\s+/g, " ")
     .trim();
   if (heading !== undefined) return text;

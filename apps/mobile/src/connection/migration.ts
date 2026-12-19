@@ -2,14 +2,16 @@ import {
   BearerConnectionCredential,
   BearerConnectionProfile,
   BearerConnectionRegistration,
+  RelayConnectionRegistration,
+  RelayConnectionTarget,
   BearerConnectionTarget,
-} from "@orbicient/client-runtime/connection";
+} from "@t3tools/client-runtime/connection";
 import {
   type ConnectionCatalogDocument,
   EMPTY_CONNECTION_CATALOG_DOCUMENT,
   registerConnectionInCatalog,
-} from "@orbicient/client-runtime/platform";
-import { EnvironmentId } from "@orbicient/contracts";
+} from "@t3tools/client-runtime/platform";
+import { EnvironmentId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -46,8 +48,17 @@ function migrateConnection(
   document: ConnectionCatalogDocument,
   connection: typeof LegacySavedRemoteConnection.Type,
 ): ConnectionCatalogDocument {
-  // Relays are gone; their entries have nothing left to reach.
-  if (isRelayManaged(connection)) return document;
+  if (isRelayManaged(connection)) {
+    return registerConnectionInCatalog(
+      document,
+      new RelayConnectionRegistration({
+        target: new RelayConnectionTarget({
+          environmentId: connection.environmentId,
+          label: connection.environmentLabel,
+        }),
+      }),
+    );
+  }
 
   if (connection.bearerToken === null || connection.bearerToken.trim() === "") {
     return document;

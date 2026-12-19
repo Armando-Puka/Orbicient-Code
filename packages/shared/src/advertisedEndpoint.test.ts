@@ -3,14 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   createAdvertisedEndpoint,
   type CreateAdvertisedEndpointInput,
-  normalizeHttpBaseUrl,
 } from "./advertisedEndpoint.ts";
-
-describe("normalizeHttpBaseUrl", () => {
-  it("rejects non-http(s) schemes", () => {
-    expect(() => normalizeHttpBaseUrl("ftp://example.com")).toThrow(/HTTP or HTTPS/);
-  });
-});
 
 describe("createAdvertisedEndpoint", () => {
   const input = {
@@ -21,11 +14,12 @@ describe("createAdvertisedEndpoint", () => {
     source: "desktop-core",
   } satisfies Omit<CreateAdvertisedEndpointInput, "httpBaseUrl">;
 
-  it("derives the WebSocket URL and marks the endpoint usable from the desktop app", () => {
+  it("marks plain-http endpoints as mixed-content blocked for hosted apps", () => {
     const endpoint = createAdvertisedEndpoint({
       ...input,
       httpBaseUrl: "http://192.168.1.10:8317",
     });
+    expect(endpoint.compatibility.hostedHttpsApp).toBe("mixed-content-blocked");
     expect(endpoint.compatibility.desktopApp).toBe("compatible");
     expect(endpoint.wsBaseUrl).toBe("ws://192.168.1.10:8317/");
   });

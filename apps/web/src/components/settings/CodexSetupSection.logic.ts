@@ -1,4 +1,8 @@
-import type { ProviderAuthState, ProviderInstallState } from "@orbicient/contracts";
+import type {
+  ChatGptHandoffState,
+  ProviderAuthState,
+  ProviderInstallState,
+} from "@t3tools/contracts";
 
 export function readCodexSetupMode(config: unknown): "managed" | "existing" {
   return config !== null &&
@@ -47,4 +51,11 @@ export function settleAuthorizationPage(
   const url =
     state.interaction?.type === "browser" ? state.interaction.url : state.authorizationUrl;
   return url ?? undefined;
+}
+
+export function settleHandoffAuthorizationPage(
+  state: ChatGptHandoffState | null,
+): string | null | undefined {
+  if (state === null) return undefined;
+  return state.phase === "finished" ? null : settleAuthorizationPage(state.state, null);
 }

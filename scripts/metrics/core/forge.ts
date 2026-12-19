@@ -1,18 +1,18 @@
 // A fake GitHub Enterprise host for the server-metrics soak: the GitHub API the server polls for a
 // web client, and a git remote it fetches from, both over HTTPS on loopback. client-metrics also
 // gives the branch PR a body, files, commits and comments, so its panel renders real content.
-// @effect-diagnostics nodeBuiltinImport:off - NodeHttpServer takes a node:http2 server; the proxy is raw.
+// oxlint-disable effecttsgo/node-builtin-import -- NodeHttpServer takes a node:http2 server; the proxy is raw.
 import * as NodeHttp from "node:http";
 import * as NodeHttp2 from "node:http2";
 import * as NodeNet from "node:net";
 
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import type {
   PullRequestListInput,
   PullRequestListResult,
   PullRequestRef,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Console from "effect/Console";
 import * as Duration from "effect/Duration";
@@ -95,7 +95,7 @@ export const serveFakeGitHub = Effect.fn("serverMetrics.serveFakeGitHub")(functi
   const detail = options.detail;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-server-metrics-forge-" });
+  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-server-metrics-forge-" });
   const keyFile = path.join(dir, "key.pem");
   const certFile = path.join(dir, "cert.pem");
   yield* run("openssl", [
@@ -171,6 +171,8 @@ export const serveFakeGitHub = Effect.fn("serverMetrics.serveFakeGitHub")(functi
       repository: { nameWithOwner: `${OWNER}/${REPO}` },
       author: actor,
       autoMergeRequest: null,
+      isInMergeQueue: false,
+      mergeQueueEntry: null,
       viewerCanUpdate: true,
       viewerDidAuthor: true,
       viewerCanUpdateBranch: false,
@@ -247,7 +249,7 @@ export const serveFakeGitHub = Effect.fn("serverMetrics.serveFakeGitHub")(functi
             committedDate: at(500 - index),
             parents: { totalCount: 1 },
             authors: {
-              nodes: [{ name: "Bench", email: "bench@example.com", user: { login: OWNER } }],
+              nodes: [{ name: "Bench", email: "bench@t3.codes", user: { login: OWNER } }],
             },
           },
         })),
@@ -313,7 +315,10 @@ export const serveFakeGitHub = Effect.fn("serverMetrics.serveFakeGitHub")(functi
         case "PullRequestCheckContexts":
           data[`${prefix}repository`] = { pullRequest: single };
           break;
+        // Hosts other than github.com, like this one, now read details with the Enterprise query;
+        // older checkouts still ask for PullRequestCore.
         case "PullRequestCore":
+        case "PullRequestCoreEnterprise":
           data[`${prefix}repository`] = { ...repositorySettings, pullRequest: single };
           break;
         case "PullRequestActivity":
@@ -559,7 +564,7 @@ export const serveFakeGitHub = Effect.fn("serverMetrics.serveFakeGitHub")(functi
     yield* git(["add", "."]);
     yield* git([
       "-c",
-      "user.email=bench@example.com",
+      "user.email=bench@t3.codes",
       "-c",
       "user.name=bench",
       "commit",
@@ -599,7 +604,7 @@ export const serveFakeGitHub = Effect.fn("serverMetrics.serveFakeGitHub")(functi
     const git = (args: ReadonlyArray<string>) => run("git", ["--git-dir", bare, ...args]);
     const commit = (yield* git([
       "-c",
-      "user.email=bench@example.com",
+      "user.email=bench@t3.codes",
       "-c",
       "user.name=bench",
       "commit-tree",
@@ -720,12 +725,12 @@ export const serveFakeGitHub = Effect.fn("serverMetrics.serveFakeGitHub")(functi
           `fake GitHub: ${failures.length} client polls failed, first: ${failures[0]}`,
         );
       }
-      const missing = [
-        "PullRequestsByHead",
-        "PullRequestSearch",
-        "PullRequestCore",
-        "git fetch",
-      ].filter((key) => !counts.has(key));
+      const missing = ["PullRequestsByHead", "PullRequestSearch", "git fetch"].filter(
+        (key) => !counts.has(key),
+      );
+      if (!counts.has("PullRequestCore") && !counts.has("PullRequestCoreEnterprise")) {
+        missing.push("PullRequestCore");
+      }
       if (pushes > 0 && !fetchedPush) missing.push("a fetch that brought in a pushed commit");
       if (completedPolls === 0) missing.push("one full client poll (list, summary, checks)");
       if (missing.length > 0) {

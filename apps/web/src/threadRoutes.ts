@@ -1,7 +1,7 @@
-import { scopeThreadRef } from "@orbicient/client-runtime/environment";
-import type { EnvironmentShellStatus } from "@orbicient/client-runtime/state/shell";
-import type { EnvironmentThreadState } from "@orbicient/client-runtime/state/threads";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@orbicient/contracts";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentShellStatus } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentThreadState } from "@t3tools/client-runtime/state/threads";
+import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import type { DraftId } from "./composerDraftStore";
 
@@ -21,7 +21,7 @@ type DraftThreadRouteState = {
   promotedTo?: ScopedThreadRef | null;
 };
 
-export type ThreadRouteRenderState = "loading" | "ready" | "missing" | "unreachable";
+export type ThreadRouteRenderState = "loading" | "ready" | "missing" | "unreachable" | "failed";
 
 export function isThreadRouteSnapshotAuthoritative(
   status: EnvironmentShellStatus | null | undefined,
@@ -53,7 +53,7 @@ export function resolveThreadRouteRenderState(input: {
   // Shell membership can lag a new thread; its detail decides.
   const projection = Option.getOrNull(input.unlistedThreadDetail.data);
   if (projection === null) {
-    return "loading";
+    return Option.isSome(input.unlistedThreadDetail.error) ? "failed" : "loading";
   }
   return projection.thread.deletedAt !== null || projection.thread.archivedAt !== null
     ? "missing"

@@ -3,17 +3,17 @@ import {
   SecretProviderKind,
   SecretProviderLabel,
   type SecretProviderConfig,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import {
   OnePasswordSecretProviderConfig,
   type OnePasswordAccount,
-} from "@orbicient/secret-provider-onepassword/shared/definition";
+} from "@t3tools/secret-provider-onepassword/shared/definition";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 
 const decodeSecretProviderId = Schema.decodeOption(SecretProviderId);
 const decodeOnePasswordConfig = Schema.decodeUnknownOption(OnePasswordSecretProviderConfig);
@@ -86,7 +86,7 @@ export function secretProviderFromDraft(
   draft: SecretProviderDraft,
   existingIds: ReadonlySet<string>,
   target: SecretProviderTarget,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): Result.Result<
   { readonly id: SecretProviderId; readonly config: SecretProviderConfig },
   SecretProviderDraftIssues

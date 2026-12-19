@@ -1,9 +1,9 @@
-import { sourceControlClients } from "@orbicient/client-runtime/source-control-clients";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import {
   SOURCE_CONTROL_MEDIA_ASSET,
   type AssetResource,
   type EnvironmentId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import type { ImageSource } from "expo-image";
 
 /**
@@ -18,11 +18,11 @@ export function assetImageCacheKey(
 ): string | undefined {
   switch (resource._tag) {
     case "attachment":
-      return `orbicient-attachment:${JSON.stringify([environmentId, resource.attachmentId])}`;
+      return `t3-attachment:${JSON.stringify([environmentId, resource.attachmentId])}`;
     case SOURCE_CONTROL_MEDIA_ASSET: {
       const media = sourceControlClients.mediaUrl(resource.url);
       return media?.immutable
-        ? `orbicient-media:${JSON.stringify([environmentId, media.fetchUrl])}`
+        ? `t3-media:${JSON.stringify([environmentId, media.fetchUrl])}`
         : undefined;
     }
     case "media-file":
@@ -30,7 +30,7 @@ export function assetImageCacheKey(
     case "draft-workspace-file":
       return fileRevision === undefined
         ? undefined
-        : `orbicient-file:${JSON.stringify([
+        : `t3-file:${JSON.stringify([
             environmentId,
             resource._tag === "draft-workspace-file" ? resource.cwd : resource.threadId,
             resource.path,

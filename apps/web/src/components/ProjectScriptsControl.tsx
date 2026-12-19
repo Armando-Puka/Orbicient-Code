@@ -1,24 +1,24 @@
-import { m } from "../i18n/messages";
-import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { ThreadDetailsControl } from "./chat/ThreadDetailsControl";
 import {
   AuthSettingsWriteScope,
   type EnvironmentId,
   type ProjectScript,
-  type OrbicientProjectFileScript,
-} from "@orbicient/contracts";
+  type T3ProjectFileScript,
+} from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@orbicient/shared/keybindings";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@orbicient/client-runtime/state/runtime";
-import { projectScriptMenuLabel } from "@orbicient/shared/projectScriptsCopy";
+} from "@t3tools/client-runtime/state/runtime";
+import { projectScriptMenuLabel } from "@t3tools/shared/projectScriptsCopy";
 import { ChevronDownIcon, DownloadIcon, PlusIcon, SettingsIcon, WrenchIcon } from "lucide-react";
 import React, { useState } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 
 import { commandForProjectScript, primaryProjectScript } from "~/projectScripts";
+import { textDirection } from "~/textDirection";
 import { shortcutLabelForCommand } from "~/keybindings";
 import { serverEnvironment } from "~/state/server";
 import { readEnvironmentScope } from "~/state/session";
@@ -61,7 +61,7 @@ import {
 
 export type { NewProjectScriptInput, ProjectScriptActionResult };
 
-const NO_FILE_SCRIPTS: ReadonlyArray<OrbicientProjectFileScript> = [];
+const NO_FILE_SCRIPTS: ReadonlyArray<T3ProjectFileScript> = [];
 
 interface ProjectScriptsControlProps {
   displayMode?: "toolbar" | "panel";
@@ -69,7 +69,7 @@ interface ProjectScriptsControlProps {
   onRequestMenuClose?: () => void;
   environmentId: EnvironmentId;
   scripts: ReadonlyArray<ProjectScript>;
-  fileScripts?: ReadonlyArray<OrbicientProjectFileScript>;
+  fileScripts?: ReadonlyArray<T3ProjectFileScript>;
   onActionsMenuOpen?: () => void;
   preferredScriptId?: string | null;
   onRunScript?: ((script: ProjectScript) => void) | undefined;
@@ -105,8 +105,10 @@ export default function ProjectScriptsControl({
   const ActionGroup = isPanel ? "div" : Group;
   const panelAnchorRef = React.useRef<HTMLDivElement | null>(null);
   const keybindings =
-    useAtomValue(serverEnvironment.configValueAtom(environmentId))?.keybindings ??
-    DEFAULT_RESOLVED_KEYBINDINGS;
+    useAtomValue(
+      serverEnvironment.configValueAtom(environmentId),
+      (config) => config?.keybindings,
+    ) ?? DEFAULT_RESOLVED_KEYBINDINGS;
   const [actionsMenuOpen, setActionsMenuOpen] = useState({
     presentation,
     scripts: false,
@@ -125,6 +127,9 @@ export default function ProjectScriptsControl({
   const primaryScript =
     (preferredScriptId ? scripts.find((script) => script.id === preferredScriptId) : undefined) ??
     primaryProjectScript(scripts);
+  const primaryScriptLabel = primaryScript && (
+    <bdi dir={textDirection(primaryScript.name)}>{primaryScript.name}</bdi>
+  );
   const importableScripts = fileScripts.filter(
     (fileScript) =>
       !scripts.some(
@@ -151,7 +156,7 @@ export default function ProjectScriptsControl({
       ? onAddScript(input, onActionCreated)
       : onUpdateScript(scriptId, input, retryingCreation);
 
-  const importFileScript = async (fileScript: OrbicientProjectFileScript) => {
+  const importFileScript = async (fileScript: T3ProjectFileScript) => {
     const requestId = ++editorRequestIdRef.current;
     const payload: NewProjectScriptInput = {
       name: fileScript.name,
@@ -168,7 +173,7 @@ export default function ProjectScriptsControl({
     const result = await onAddScript(payload);
     if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
 
-    const message = thrownErrorMessage(squashAtomCommandFailure(result), m);
+    const message = thrownErrorMessage(squashAtomCommandFailure(result), messages);
     if (requestId !== editorRequestIdRef.current) {
       toastManager.add(
         stackedThreadToast({
@@ -192,7 +197,7 @@ export default function ProjectScriptsControl({
       <MenuGroup>
         <MenuGroupLabel>
           <T>
-            From <Var>orbicient.json</Var>
+            From <Var>t3.json</Var>
           </T>
         </MenuGroupLabel>
         {importableScripts.map((fileScript) => (
@@ -202,11 +207,11 @@ export default function ProjectScriptsControl({
             onClick={() => void importFileScript(fileScript)}
           >
             <ScriptIcon icon={fileScript.icon ?? "play"} className="size-4" />
-            <MenuItemLabel>{fileScript.name}</MenuItemLabel>
+            <MenuItemLabel dir={textDirection(fileScript.name)}>{fileScript.name}</MenuItemLabel>
             <MenuShortcut>
               <DownloadIcon
                 className="size-3.5"
-                aria-label={gt({ context: "verb, import an action from orbicient.json" })`Import`}
+                aria-label={gt({ context: "verb, import an action from t3.json" })`Import`}
               />
             </MenuShortcut>
           </MenuItem>
@@ -218,6 +223,8 @@ export default function ProjectScriptsControl({
   const scriptItems = (
     <>
       {scripts.map((script) => {
+        const label = projectScriptMenuLabel(script, messages);
+        const nameStart = label.indexOf(script.name);
         const shortcutLabel = shortcutLabelForCommand(
           keybindings,
           commandForProjectScript(script.id),
@@ -231,7 +238,17 @@ export default function ProjectScriptsControl({
             onClick={() => onRunScript?.(script)}
           >
             <ScriptIcon icon={script.icon} className="size-4" />
-            <MenuItemLabel>{projectScriptMenuLabel(script, messages)}</MenuItemLabel>
+            <MenuItemLabel>
+              {nameStart < 0 ? (
+                label
+              ) : (
+                <>
+                  {label.slice(0, nameStart)}
+                  <bdi dir={textDirection(script.name)}>{script.name}</bdi>
+                  {label.slice(nameStart + script.name.length)}
+                </>
+              )}
+            </MenuItemLabel>
             <span className="relative ms-auto flex h-6 min-w-6 items-center justify-end">
               {shortcutLabel &&
                 (presentation === "menu" ? (
@@ -288,7 +305,7 @@ export default function ProjectScriptsControl({
               <ScriptIcon icon={primaryScript.icon} className="size-4" />
               <MenuItemLabel>
                 <T>
-                  Run <Var>{primaryScript.name}</Var>
+                  Run <Var>{primaryScriptLabel}</Var>
                 </T>
               </MenuItemLabel>
               <MenuShortcut>
@@ -357,10 +374,11 @@ export default function ProjectScriptsControl({
             <span
               className={cn(
                 "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5",
-                isPanel && cn("not-sr-only ml-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
+                isPanel &&
+                  cn("not-sr-only ml-0 min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
               )}
             >
-              {primaryScript.name}
+              {primaryScriptLabel}
             </span>
           </SharedTooltipTrigger>
           {isPanel ? (

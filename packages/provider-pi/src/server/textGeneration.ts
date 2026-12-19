@@ -4,19 +4,19 @@ import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { ProviderDriverKind, TextGenerationError } from "@orbicient/contracts";
-import { getModelSelectionStringOptionValue } from "@orbicient/shared/model";
+import { ProviderDriverKind, TextGenerationError } from "@t3tools/contracts";
+import { getModelSelectionStringOptionValue } from "@t3tools/shared/model";
 import {
   brokenVersionDetail,
   noCompatibilityPolicy,
   type ProviderCompatibilityLookup,
-} from "@orbicient/provider-core/server/compatibility";
-import { parseGenericCliVersion } from "@orbicient/provider-core/server/snapshotProbe";
+} from "@t3tools/provider-core/server/compatibility";
+import { parseGenericCliVersion } from "@t3tools/provider-core/server/snapshotProbe";
 import type { PiSettings } from "../settings.ts";
 
 import { makePiRpcConnection, piRecordField, piRecordString, resolvePiModelSlug } from "./rpc.ts";
 import { buildPiRpcLaunch, resolvePiLaunchArgs } from "./mcpInjection.ts";
-import * as TextGenerationOperations from "@orbicient/provider-core/server/textGenerationOperations";
+import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 import { isPiThinkingLevel } from "./modelCapabilities.ts";
 import { runPiVersionCommand } from "./status.ts";
 
@@ -135,19 +135,17 @@ export const makePiTextGeneration = Effect.fn("makePiTextGeneration")(function* 
       // Provider failures (bad key, rate limit, 5xx) arrive on the assistant
       // `message_end`. Keep only the latest, since Pi can retry and still answer.
       let turnError: string | undefined;
-      yield* Effect.gen(function* () {
-        while (true) {
-          const event = yield* Queue.take(connection.events);
-          if (event["type"] === "agent_settled") return;
-          const message = event["message"];
-          if (event["type"] === "message_end" && piRecordString(message, "role") === "assistant") {
-            turnError =
-              piRecordString(message, "stopReason") === "error"
-                ? piTurnErrorDetail(piRecordString(message, "errorMessage"))
-                : undefined;
-          }
+      while (true) {
+        const event = yield* Queue.take(connection.events);
+        if (event["type"] === "agent_settled") break;
+        const message = event["message"];
+        if (event["type"] === "message_end" && piRecordString(message, "role") === "assistant") {
+          turnError =
+            piRecordString(message, "stopReason") === "error"
+              ? piTurnErrorDetail(piRecordString(message, "errorMessage"))
+              : undefined;
         }
-      });
+      }
       if (turnError !== undefined) {
         return yield* new TextGenerationError({ operation, detail: turnError });
       }

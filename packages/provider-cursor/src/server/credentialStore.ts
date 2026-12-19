@@ -1,11 +1,12 @@
 import type { SdkCredentialStore } from "@cursor/sdk";
-import { ProviderSetupError, type ProviderInstanceId } from "@orbicient/contracts";
+import { ProviderSetupError, type ProviderInstanceId } from "@t3tools/contracts";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import * as ProviderHost from "@orbicient/provider-core/server/ProviderHost";
+import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 
 const Credentials = Schema.fromJsonString(
   Schema.Struct({
@@ -76,6 +77,7 @@ export const makeCursorCredentialStore = Effect.fn("makeCursorCredentialStore")(
         }).pipe(
           Effect.mapError(
             () =>
+              // oxlint-disable-next-line t3code/require-error-cause -- wire error; the encode failure can quote the credentials it rejected
               new ProviderSetupError({
                 instanceId,
                 operation: "credentials",
@@ -88,4 +90,23 @@ export const makeCursorCredentialStore = Effect.fn("makeCursorCredentialStore")(
     clear: () => runPromise(credentials.remove),
   };
   return { store, binding: credentials.binding };
+});
+
+/** The unexpired API key from this instance's T3 sign-in, read without loading the SDK. */
+export const readStoredCursorApiKey = Effect.fn("readStoredCursorApiKey")(function* (
+  instanceId: ProviderInstanceId,
+) {
+  const stored = yield* (yield* (yield* ProviderHost.ProviderHost).credentials(
+    "cursor",
+    instanceId,
+  )).get;
+  if (Option.isNone(stored)) return undefined;
+  const credentials = yield* decodeCredentials(new TextDecoder().decode(stored.value)).pipe(
+    Effect.option,
+  );
+  if (Option.isNone(credentials)) return undefined;
+  const { apiKey, apiKeyExpiresAtMs } = credentials.value;
+  return apiKeyExpiresAtMs === undefined || apiKeyExpiresAtMs > (yield* Clock.currentTimeMillis)
+    ? apiKey
+    : undefined;
 });

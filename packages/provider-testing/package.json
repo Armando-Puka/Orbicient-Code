@@ -1,8 +1,16 @@
 {
-  "name": "@orbicient/provider-testing",
+  "name": "@t3tools/provider-testing",
   "private": true,
   "type": "module",
   "exports": {
+    "./adapterContract": {
+      "types": "./src/adapterContract.ts",
+      "import": "./src/adapterContract.ts"
+    },
+    "./adapterHarness": {
+      "types": "./src/adapterHarness.ts",
+      "import": "./src/adapterHarness.ts"
+    },
     "./fakeCli": {
       "types": "./src/fakeCli.ts",
       "import": "./src/fakeCli.ts"
@@ -25,14 +33,13 @@
     }
   },
   "scripts": {
-    "test": "vp test run --config ../../vite.config.ts --dir .",
-    "typecheck": "effect-tsgo tsrs --noEmit"
+    "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
-    "@orbicient/contracts": "workspace:*",
-    "@orbicient/provider-core": "workspace:*",
-    "@orbicient/shared": "workspace:*",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/provider-core": "workspace:*",
+    "@t3tools/shared": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

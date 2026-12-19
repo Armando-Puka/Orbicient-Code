@@ -14,7 +14,7 @@ automation system. For native mobile testing, use
 
 Reuse this task's healthy dev server. Otherwise run `vp run dev` from the
 repository root and retain its terminal session. Use the worktree's ignored
-`.orbicient-dev` state and read the actual ports and pairing URL from the dev-runner output.
+`.orbicient` state and read the actual ports and pairing URL from the dev-runner output.
 Never run against `~/.orbicient/userdata` (the live database) or `~/.t3` (T3 Code's
 live install), and never set `VITE_HTTP_URL` or `VITE_WS_URL`.
 
@@ -29,9 +29,9 @@ Do not spend a paid model to see a turn render. `vp run dev` registers the
 through the real adapter and orchestration. Its models are scenarios:
 `showcase` covers thinking, a plan, tool calls, an approval, and markdown.
 Press `Ctrl+Alt+Shift+R` for a picker (GNOME takes that key for screen
-recording), call `window.orbicientDev.replay("showcase")`
+recording), call `window.t3dev.replay("showcase")`
 with `preview_evaluate`, or run
-`node apps/server/src/bin.ts thread start --base-dir .orbicient-dev --provider devReplay --model showcase <project> "go"`.
+`node apps/server/src/bin.ts thread start --base-dir .orbicient --provider devReplay --model showcase <project> "go"`.
 When the test needs real provider behavior, use that provider's cheapest
 model, such as Haiku for Claude or Luna for Codex.
 

@@ -16,14 +16,15 @@ A managed policy lets an administrator set defaults, lock settings, and restrict
 {
   "schemaVersion": 1,
   "organization": "Example Corp",
-  "supportUrl": "https://it.example.com/orbicient",
+  "supportUrl": "https://it.example.com/t3",
   "settings": {
     "defaultRuntimeMode": { "value": "approval-required", "locked": false },
     "enableAgentBrowserAccess": { "value": false, "locked": true }
   },
   "limits": {
     "maxRuntimeMode": "auto-accept-edits",
-    "clients": ["desktop", "local-browser"]
+    "clients": ["desktop", "local-browser"],
+    "telemetry": false
   }
 }
 ```
@@ -34,11 +35,11 @@ A managed policy lets an administrator set defaults, lock settings, and restrict
 
 Use **one** source per machine (having both a native policy and a policy file prevents Orbicient Code from starting):
 
-| OS          | Native policy                                                                              | Policy file (admin-writable only)                    |
-| ----------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
-| **macOS**   | Device configuration profile for `com.orbicient.code`                                      | `/Library/Application Support/Orbicient/policy.json` |
+| OS          | Native policy                                                                     | Policy file (admin-writable only)                 |
+| ----------- | --------------------------------------------------------------------------------- | ------------------------------------------------- |
+| **macOS**   | Device configuration profile for `com.orbicient.code`                             | `/Library/Application Support/Orbicient/policy.json` |
 | **Windows** | GPO template or `Policy` (`REG_SZ`) under `HKLM\SOFTWARE\Policies\Orbicient\OrbicientCode` | `C:\Program Files\Orbicient\policy.json`             |
-| **Linux**   | —                                                                                          | `/etc/orbicient/policy.json`                         |
+| **Linux**   | —                                                                                 | `/etc/orbicient/policy.json`                         |
 
 - **macOS profile**: Generate `macos/orbicient.mobileconfig` with `orbicient policy templates <dir> --policy policy.json` (or `plutil -convert xml1 -o com.orbicient.code.plist policy.json`). Deploy as a single device profile (profiles cannot represent `null`; use a policy file if needed).
 - **Windows GPO**: Generate `windows/orbicient.admx` and `windows/en-US/orbicient.adml` with `orbicient policy templates <dir>`, import into `PolicyDefinitions`/Intune under **Computer Configuration → Administrative Templates → Orbicient Code**, set **Organization**, run `gpupdate /target:computer /force`, and restart Orbicient Code.
@@ -60,8 +61,10 @@ Run `orbicient policy settings` to list every manageable path from `settings.jso
 Key constraints:
 
 - Lock `worktreeCleanup` together with `storageCleanup` worktree rules.
+- `observability` (OTLP endpoints) cannot be managed by policy.
 - Manage `idleCompaction` (not legacy `compactIdleThreads`).
 - Lock `providerInstances.<id>` as a whole, or pin per-driver fields under [`limits.providers.instances`](#providers).
+- A locked object also locks the fields you leave out, at their defaults. This includes fields a later version adds.
 
 ## Limits
 
@@ -72,9 +75,12 @@ Key constraints:
   "limits": {
     "maxRuntimeMode": "auto-accept-edits",
     "clients": ["desktop"],
+    "connect": false,
     "webhookTasks": false,
+    "browserCookieImport": false,
     "previewTunnel": false,
     "worktreeLayoutCommands": false,
+    "telemetry": false,
     "providers": {
       "allowedDrivers": ["claudeAgent", "codex"],
       "instances": {
@@ -104,10 +110,11 @@ When `maxRuntimeMode` is set, users cannot modify provider launch settings (`bin
 ### Other capabilities
 
 - `webhookTasks: false`: Disables scheduled-task and workflow webhooks.
+- `browserCookieImport: false`: Disables importing cookies from other browsers.
 - `previewTunnel: false`: Disables remote `localhost` tunneling and port forwarding (streams tabs instead).
-- `worktreeLayoutCommands: false`: Disables `orbicient.json` `worktreeLayout` `create`/`remove` commands.
-- `telemetry`: Has no effect, since no telemetry is sent; still accepted so existing policies load.
-- `connect`: Has no effect; still accepted so existing policies load.
+- `worktreeLayoutCommands: false`: Disables `t3.json` `worktreeLayout` `create`/`remove` commands.
+- `linkedEnvironments: false`: Disables [linked environments](remote-access.md), including existing links: Orbicient Code stops reading, waiting on, or interrupting threads through them and stops checking whether linked machines are reachable. Users can still unlink and revoke access. Policies that lock the older `linkedEnvironmentsEnabled` setting to `false` keep working and mean the same.
+- `telemetry: false`: Accepted so existing policies load; the app sends no usage data either way.
 
 ### Providers
 
@@ -117,7 +124,7 @@ When `maxRuntimeMode` is set, users cannot modify provider launch settings (`bin
 ### Updates
 
 - `mode`: `"auto"` or `"off"` (when updates are managed externally).
-- `feedUrl`: Custom update mirror matching GitHub Release layout (`latest*.yml` and installers at root; `orbicient-*` archives and `SHA256SUMS` under `v<version>/`).
+- `feedUrl`: Custom update mirror matching GitHub Release layout (`latest*.yml` and installers at root; `t3-*` archives and `SHA256SUMS` under `v<version>/`).
 - `allowNightly: false`: Disables the nightly channel.
 
 ## What a policy does not cover

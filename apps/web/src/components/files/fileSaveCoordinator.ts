@@ -1,4 +1,4 @@
-import type { AtomCommandResult } from "@orbicient/client-runtime/state/runtime";
+import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
 
 export interface FileSaveCoordinatorOptions<A, E> {
   readonly debounceMs: number;
@@ -29,6 +29,8 @@ export class FileSaveCoordinator<A = unknown, E = unknown> {
 
   change(contents: string): void {
     if (this.disposed) return;
+    this.flushing = false;
+    this.retryFailedWrite = false;
     this.latestContents = contents;
     this.latestRevision += 1;
     this.lastChangeAt = Date.now();

@@ -1,27 +1,19 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "Settings closed on a directly opened thread stays closed through Back and Forward",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("demo");
-    const first = await orbicient.thread({
-      project,
-      title: "First work",
-      messages: ["First start"],
-    });
-    const second = await orbicient.thread({
-      project,
-      title: "Second work",
-      messages: ["Second start"],
-    });
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("demo");
+    const first = await t3.thread({ project, title: "First work", messages: ["First start"] });
+    const second = await t3.thread({ project, title: "Second work", messages: ["Second start"] });
 
-    await orbicient.open(first);
+    await t3.open(first);
     await screen.getByText("First start", { exact: true }).waitFor({ timeout: 30_000 });
-    await orbicient.open(second);
+    await t3.open(second);
     await screen.getByText("Second start", { exact: true }).waitFor({ timeout: 30_000 });
     const secondPath = await browser.evaluate(() => location.pathname);
 

@@ -1,16 +1,16 @@
 import { expect } from "e2e";
 
-import { ORBICIENT_HOME } from "../e2e.config.ts";
-import { makeState, runPromise, test, WEB } from "./orbicient.ts";
+import { T3_HOME } from "../e2e.config.ts";
+import { makeState, runPromise, test, WEB } from "./t3.ts";
 
 test(
   "A worktree thread stopped mid-turn and moved to the project checkout runs its next message",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("demo");
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("demo");
     // The question recording waits for an answer, so the turn is running in its new worktree.
     const started = await runPromise(
-      makeState(ORBICIENT_HOME).cli(
+      makeState(T3_HOME).cli(
         [
           "thread",
           "start",
@@ -28,7 +28,7 @@ test(
         [2],
       ),
     );
-    await orbicient.open(JSON.parse(started.stdout) as { threadId: string });
+    await t3.open(JSON.parse(started.stdout) as { threadId: string });
 
     const stop = screen.getByRole("button", "Stop generation");
     await stop.waitFor({ timeout: 60_000 });

@@ -6,7 +6,7 @@ import {
   type VcsStatusRemoteResult,
   type VcsStatusResult,
   type VcsStatusStreamEvent,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Arr from "effect/Array";
 import * as Result from "effect/Result";
 
@@ -16,9 +16,8 @@ export const WORKTREE_BRANCH_PREFIX = "orbicient";
 const TEMP_WORKTREE_HEX_TOKEN = "[0-9a-f]{8}";
 const TEMP_WORKTREE_UUID_V4_TOKEN =
   "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
-// Older builds named them t3/<hex>, and t3code/<hex> or t3code/<uuid> before that.
 const TEMP_WORKTREE_BRANCH_PATTERN = new RegExp(
-  `^(?:(?:${WORKTREE_BRANCH_PREFIX}|t3)[-/]${TEMP_WORKTREE_HEX_TOKEN}|t3code(?:[-/]${TEMP_WORKTREE_HEX_TOKEN}|\\/${TEMP_WORKTREE_UUID_V4_TOKEN}))$`,
+  `^(?:${WORKTREE_BRANCH_PREFIX}[-/]${TEMP_WORKTREE_HEX_TOKEN}|t3code(?:[-/]${TEMP_WORKTREE_HEX_TOKEN}|\\/${TEMP_WORKTREE_UUID_V4_TOKEN}))$`,
 );
 
 export function sanitizeBranchFragment(raw: string): string {
@@ -119,7 +118,7 @@ export function buildTemporaryWorktreeBranchName(
   return `${WORKTREE_BRANCH_PREFIX}/${token}`;
 }
 
-/** Flatten temporary orbicient/<hex> refs because an existing orbicient branch blocks nested refs. */
+/** Flatten temporary t3/<hex> refs because an existing t3 branch blocks nested refs. */
 export function flattenTemporaryWorktreeBranchName(refName: string): string {
   const normalized = refName.trim().toLowerCase();
   const tokenStart = normalized.search(/[-/]/) + 1;
@@ -150,19 +149,34 @@ export function canonicalRepositoryPath(path: string): string {
   return path.split("/").map(canonicalPathSegment).join("/");
 }
 
+/** Git's `<helper>::<address>` remote form, which names a transport helper rather than a host. */
+const GIT_REMOTE_HELPER = /^\s*([a-z][a-z0-9+.-]*)::([\s\S]*)$/i;
+
 function lowerCaseRemote(value: string, dropSuffix = stripGitSuffix): string {
   return dropSuffix(value.trim().replace(/\/+$/g, "")).toLowerCase();
 }
 
+/** A non-ASCII host in punycode, as `URL` spells it for https; SCP keeps it raw and ssh:// escapes it. */
+function asciiHost(host: string): string {
+  try {
+    const decoded = decodeURIComponent(host);
+    return /[^\p{ASCII}]/u.test(decoded) ? new URL(`https://${decoded}`).hostname : host;
+  } catch {
+    return host;
+  }
+}
+
 /**
  * The host and repository path a remote names, lower case and without a port, or null for a
- * remote that names no host, such as a local path. Most hosts serve `name.git` as `name`, so the
- * path drops that suffix unless `keepGitSuffix` asks for the name as written.
+ * remote that names no host, such as a local path or a helper's `<helper>::<address>`. Most hosts
+ * serve `name.git` as `name`, so the path drops that suffix unless `keepGitSuffix` asks for the
+ * name as written.
  */
 export function parseGitRemoteRepository(
   value: string,
   options?: { readonly keepGitSuffix?: boolean },
 ): { readonly host: string; readonly path: string } | null {
+  if (GIT_REMOTE_HELPER.test(value)) return null;
   const dropSuffix = options?.keepGitSuffix ? (path: string) => path : stripGitSuffix;
   const normalized = lowerCaseRemote(value, (remote) => remote);
 
@@ -174,7 +188,7 @@ export function parseGitRemoteRepository(
       const repositorySegments = path.split("/").filter((segment) => segment.length > 0);
       if (url.hostname && repositorySegments.length > 1) {
         return {
-          host: url.hostname,
+          host: asciiHost(url.hostname),
           path: dropSuffix(repositorySegments.join("/")).replace(/\/+$/, ""),
         };
       }
@@ -196,7 +210,7 @@ export function parseGitRemoteRepository(
     /\/+$/,
     "",
   );
-  if (!scpHost.startsWith("[")) return { host: scpHost, path };
+  if (!scpHost.startsWith("[")) return { host: asciiHost(scpHost), path };
   try {
     // Spell an IPv6 host as the URL branch does, so `[::1]:a/b` and `ssh://[::1]/a/b` share a key.
     return { host: new URL(`ssh://${scpHost}`).hostname, path };
@@ -211,6 +225,9 @@ export function parseGitRemoteRepository(
  * `repositoryKeyFromRemote` rewrite this, so persisted keys come from that, not from here.
  */
 export function normalizeGitRemoteUrl(value: string): string {
+  // Key a helper's address, which may carry a login, under the helper.
+  const helper = GIT_REMOTE_HELPER.exec(value);
+  if (helper) return `${helper[1]!.toLowerCase()}::${normalizeGitRemoteUrl(helper[2]!)}`;
   const repository = parseGitRemoteRepository(value);
   if (repository !== null) return `${repository.host}/${repository.path}`;
   // The key is shown to clients and persisted, so a URL it cannot parse keeps only what names the
@@ -227,7 +244,8 @@ export function normalizeGitRemoteUrl(value: string): string {
 function* gitConfigLines(configText: string) {
   let pending = "";
   let quoted = false;
-  for (const line of configText.split(/\r?\n/)) {
+  // Git accepts one UTF-8 BOM at the start of a config file.
+  for (const line of configText.replace(/^\uFEFF/u, "").split(/\r?\n/)) {
     let continued = false;
     if (line.endsWith("\\") || pending.length > 0) {
       for (const [token] of line.matchAll(/\\[\s\S]?|["#;]/g)) {
@@ -268,10 +286,11 @@ function parseGitConfigValue(raw: string): string {
 }
 
 // Git trims only ASCII whitespace; String#trim would also drop U+2028/U+2029 from a value.
-function trimGitWhitespace(value: string): string {
+function trimGitWhitespace(value: string, side: "both" | "start" = "both"): string {
   let start = 0;
   let end = value.length;
   while (start < end && GIT_WHITESPACE.has(value[start]!)) start += 1;
+  if (side === "start") return value.slice(start);
   while (end > start && GIT_WHITESPACE.has(value[end - 1]!)) end -= 1;
   return value.slice(start, end);
 }
@@ -315,33 +334,47 @@ export function isBareGitConfig(configText: string): boolean {
 
 export function parseOriginUrlFromGitConfig(configText: string): string | null {
   let section: string | null = null;
-  let originUrl: string | null = null;
-  let firstRemoteUrl: string | null = null;
+  const fetchUrls = new Map<string, string>();
   for (const rawLine of gitConfigLines(configText)) {
-    let line = trimGitWhitespace(rawLine);
+    let line = trimGitWhitespace(rawLine, "start");
     if (line.length === 0 || line.startsWith("#") || line.startsWith(";")) continue;
     // Git preserves case in quoted remote subsections but lowercases legacy dotted ones,
     // and accepts the first setting on the section header's own line.
     const header = /^\[\s*remote(?:\s+"((?:\\.|[^"\\])+)"|\.([^\]\s]+))\s*\](.*)$/is.exec(line);
     if (header) {
       section = header[1]?.replace(/\\(.)/g, "$1") ?? header[2]?.toLowerCase() ?? null;
-      line = trimGitWhitespace(header[3]!);
+      line = trimGitWhitespace(header[3]!, "start");
     } else if (line.startsWith("[")) {
       section = null;
       continue;
     }
     if (section === null) continue;
-    const match = /^url\s*=\s*(.*)$/is.exec(line);
+    const match = /^url\s*=(.*)$/is.exec(line);
     if (!match) continue;
-    const url = parseGitConfigValue(match[1] ?? "");
-    if (url.length === 0) continue;
-    if (section === "origin") {
-      originUrl ??= url;
-    } else {
-      firstRemoteUrl ??= url;
+    const raw = match[1]!;
+    // Only a genuinely empty value resets the list. Normalizing first loses quoted spaces.
+    if (/^(?:[ \t\r]|"")*(?:[#;]|$)/.test(raw)) {
+      fetchUrls.delete(section);
+    } else if (!fetchUrls.has(section)) {
+      const url = parseGitConfigValue(raw);
+      if (url.length > 0) fetchUrls.set(section, url);
     }
   }
-  return originUrl ?? firstRemoteUrl;
+  return fetchUrls.get("origin") ?? fetchUrls.values().next().value ?? null;
+}
+
+// Lowercasing a query that ends in Σ yields final ς, while the longer ref name keeps σ.
+function foldRefSearchText(value: string): string {
+  return value.toLowerCase().replace(/ς/g, "σ");
+}
+
+// NFD makes composed and decomposed accents equal, but its mark reordering can split a
+// literal match (`café` in `café` + U+0327), so both comparisons count.
+export function refSearchMatches(name: string, query: string): boolean {
+  return (
+    foldRefSearchText(name).includes(foldRefSearchText(query)) ||
+    foldRefSearchText(name.normalize("NFD")).includes(foldRefSearchText(query.normalize("NFD")))
+  );
 }
 
 // Replace only Git-rejected whitespace; nonbreaking spaces are valid ref characters.
@@ -408,6 +441,7 @@ function toLocalStatusPart(status: VcsStatusResult): VcsStatusLocalResult {
     hasPrimaryRemote: status.hasPrimaryRemote,
     isDefaultRef: status.isDefaultRef,
     refName: status.refName,
+    ...(status.headSha ? { headSha: status.headSha } : {}),
     hasWorkingTreeChanges: status.hasWorkingTreeChanges,
     workingTree: status.workingTree,
     ...(status.branchChanges ? { branchChanges: status.branchChanges } : {}),

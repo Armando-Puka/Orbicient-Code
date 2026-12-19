@@ -1,20 +1,20 @@
 import { expect } from "e2e";
 
-import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { T3_HOME } from "../e2e.config.ts";
 import { SECOND_HOME, startSecondServer } from "./second-server.ts";
-import { makeState, runPromise, test, WEB } from "./orbicient.ts";
+import { makeState, runPromise, test, WEB } from "./t3.ts";
 
 test(
   "Removing an environment closes the in-app notifications it raised",
   WEB,
-  async ({ orbicient, app, screen, browser }) => {
-    const project = await orbicient.project("demo");
-    const primaryThread = await orbicient.thread({
+  async ({ t3, app, screen, browser }) => {
+    const project = await t3.project("demo");
+    const primaryThread = await t3.thread({
       project,
       title: "Finished here",
       messages: ["first"],
     });
-    const primary = makeState(ORBICIENT_HOME);
+    const primary = makeState(T3_HOME);
     const second = makeState(SECOND_HOME);
     const server = startSecondServer(app.baseUrl ?? "");
     try {
@@ -26,9 +26,10 @@ test(
         messages: ["first"],
       });
 
-      await orbicient.open("/settings/general");
+      await t3.open("/settings/general");
       await screen.getByRole("switch", "In-app notifications").check();
       await app.open("/settings/connections");
+      await screen.getByRole("button", "List", { exact: true }).tap();
       await screen.getByRole("button", "Add environment").tap();
       const dialog = screen.getByRole("dialog");
       await dialog.getByPlaceholder("backend.example.com").fill(host);

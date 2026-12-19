@@ -1,13 +1,13 @@
-import type { EnvironmentSpeechModel, EnvironmentSpeechStatus } from "@orbicient/contracts";
+import type { EnvironmentSpeechModel, EnvironmentSpeechStatus } from "@t3tools/contracts";
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "Voice language filter search takes typing after a keyboard open",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    await orbicient.project("demo");
+  async ({ t3, app, browser, screen }) => {
+    await t3.project("demo");
     const model = {
       id: "scenario-speech",
       name: "Scenario speech model",
@@ -41,9 +41,10 @@ test(
       route.fulfill({ json: { models: [model] } }),
     );
 
-    await orbicient.open("/settings/voice");
+    await t3.open("/settings/voice");
     await screen.getByRole("combobox", "Transcribe with").tap();
     await screen.getByRole("option").nth(1).tap();
+    await screen.getByRole("button", "Advanced", { exact: true }).tap();
     await screen.getByRole("button", /^Filter by language/).focus();
     await browser.keyboard.press("Enter");
     const search = browser.locator('[placeholder="Search languages"]');

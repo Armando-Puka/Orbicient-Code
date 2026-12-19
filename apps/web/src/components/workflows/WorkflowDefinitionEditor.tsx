@@ -2,13 +2,13 @@ import { useAtomValue } from "@effect/atom-react";
 import { normalizeLineBreaks, type FileContents } from "@pierre/diffs";
 import { Editor, type EditorFactory, type EditorOptions, type Marker } from "@pierre/diffs/edit";
 import { EditProvider, File, Virtualizer } from "@pierre/diffs/react";
-import { type EnvironmentId, type WorkflowDefinitionProblem } from "@orbicient/contracts";
+import { type EnvironmentId, type WorkflowDefinitionProblem } from "@t3tools/contracts";
 import {
   isAtomCommandInterrupted,
-  squashAtomCommandFailure,
-} from "@orbicient/client-runtime/state/runtime";
+  atomCommandFailureMessage,
+} from "@t3tools/client-runtime/state/runtime";
 import { useBlocker } from "@tanstack/react-router";
-import { T, useGT, Var } from "gt-react";
+import { getMessages, T, useGT, Var } from "gt-react";
 import { FileCode2Icon, PlusIcon } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
@@ -28,7 +28,7 @@ import { Input } from "../ui/input";
 import {
   type DiskChange,
   diskChange,
-  NEW_WORKFLOW_FILE,
+  isSaveChord,
   staleAfterSave,
 } from "./WorkflowDefinitionEditor.logic";
 import { WorkflowsEmpty } from "./WorkflowsEmpty";
@@ -150,7 +150,7 @@ function Surface({
   const released = useRef(false);
   // A delete answered after the user moved on (this editor is keyed by file) must not close what is open now.
   const mounted = useRef(true);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- a pending delete reply has to know whether this editor is still the one on screen
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a pending delete reply has to know whether this editor is still the one on screen
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -168,6 +168,8 @@ function Surface({
     setShown(fileOf(path, source, revision));
     setEdited(null);
     setProblems([]);
+    setFailure(null);
+    setSavedOnce(false);
     setStaleAt(null);
   };
   if (source !== seen) {
@@ -195,7 +197,9 @@ function Surface({
     const result = await save({ environmentId, input: { name, source: edited } });
     setSavingText(null);
     if (result._tag === "Failure") {
-      if (!isAtomCommandInterrupted(result)) setFailure(String(squashAtomCommandFailure(result)));
+      if (!isAtomCommandInterrupted(result)) {
+        setFailure(atomCommandFailureMessage(result, await getMessages()));
+      }
       return;
     }
     setProblems(result.value.problems);
@@ -206,10 +210,10 @@ function Surface({
     setSavedOnce(true);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const mac = isMacPlatform(navigator.platform);
-    if (event.key.toLowerCase() !== "s" || !(mac ? event.metaKey : event.ctrlKey)) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (!isSaveChord(event, isMacPlatform(navigator.platform))) return;
     event.preventDefault();
-    void saveNow();
+    if (!event.repeat) void saveNow();
   };
   const deleteNow = async () => {
     if (onDelete === undefined || deleting || saving) return;
@@ -232,7 +236,7 @@ function Surface({
     enableBeforeUnload: () => dirty && !released.current,
   });
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- the editor draws markers itself and takes them only through its own method
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the editor draws markers itself and takes them only through its own method
   useEffect(() => {
     editorRef.current?.setMarkers(markersOf(problems));
   }, [problems]);
@@ -252,7 +256,7 @@ function Surface({
       ? gt`Checking…`
       : dirty
         ? gt`Unsaved changes`
-        : savedOnce && problems.length === 0
+        : savedOnce && problems.length === 0 && onDisk.length === 0 && failure === null
           ? gt`Saved and running`
           : null;
 
@@ -348,6 +352,17 @@ function Surface({
   );
 }
 
+const NEW_FILE = `const { workflow, step, agent, ask, stop } = Orbicient;
+
+workflow(
+  "my-workflow",
+  { version: 1, payload: Schema.Struct({}) },
+  Effect.fn(function* () {
+    // yield* agent("first", { project: "/path/to/project", brief: "What to do." });
+  }),
+);
+`;
+
 /**
  * The files that define this server's workflows: the list of them, or `file` in an editor. A
  * `file` the folder does not have yet is a new one, which exists once it is saved.
@@ -426,7 +441,7 @@ export default function WorkflowDefinitionEditor({
       if (!isAtomCommandInterrupted(result)) {
         setRefusal({
           at: target,
-          problems: [{ message: String(squashAtomCommandFailure(result)) }],
+          problems: [{ message: atomCommandFailureMessage(result, await getMessages()) }],
           deleted: false,
         });
       }
@@ -483,7 +498,7 @@ export default function WorkflowDefinitionEditor({
             source={shown?.source ?? ""}
             revision={revision}
             onDisk={shown?.problems ?? []}
-            {...(shown === null ? { draft: NEW_WORKFLOW_FILE } : {})}
+            {...(shown === null ? { draft: NEW_FILE } : {})}
             offline={away !== null}
             onDelete={single || shown === null ? undefined : () => removeFile(file)}
             onClose={() => onOpen(null)}

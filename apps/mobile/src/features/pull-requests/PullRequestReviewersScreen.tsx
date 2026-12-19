@@ -1,4 +1,4 @@
-import { errorDisplayMessage } from "@orbicient/client-runtime/errors";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { AppBar, type AppBarSearch } from "../../components/ui/AppBar";
 import { AsyncResult } from "effect/reactivity";
@@ -6,22 +6,22 @@ import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { usePullRequestConnected } from "./usePullRequestConnected";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { squashAtomCommandFailure } from "@orbicient/client-runtime/state/runtime";
-import { sourceControlClients } from "@orbicient/client-runtime/source-control-clients";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import {
   hostReviewerQuery,
   reviewerCandidateView,
   type ReviewerTruncation,
-} from "@orbicient/client-runtime/pull-request-reviewers";
+} from "@t3tools/client-runtime/pull-request-reviewers";
 import {
   emptySelection,
   isSelected,
   changeBatches,
   selectionChanges,
   toggleSelection,
-} from "@orbicient/client-runtime/pull-request-selection";
-import type { PullRequestReviewerCandidate } from "@orbicient/contracts";
+} from "@t3tools/client-runtime/pull-request-selection";
+import type { PullRequestReviewerCandidate } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, select } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -39,7 +39,6 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { PullRequestAvatar } from "./PullRequestPresentation";
 import { pullRequestTarget, type PullRequestParams } from "./usePullRequestDiff";
 import type { MessageResolver } from "../../i18n/messages";
-import { m as resolveMessage } from "../../i18n/messages";
 
 const TRUNCATED_LABELS: Record<
   ReviewerTruncation,
@@ -148,7 +147,7 @@ export function PullRequestReviewersScreen({ route }: StaticScreenProps<PullRequ
       const cause = squashAtomCommandFailure(response);
       setError(
         cause instanceof Error
-          ? (errorDisplayMessage(cause, resolveMessage) ?? cause.message)
+          ? (errorDisplayMessage(cause, m) ?? cause.message)
           : gt`Couldn't update this review request. Try again.`,
       );
       return;
@@ -159,7 +158,7 @@ export function PullRequestReviewersScreen({ route }: StaticScreenProps<PullRequ
   const listCandidates = pr?.capabilities.reviewers.listCandidates === true;
   // Loaded rows first: they carry the request state mutations update.
   const latest = [...(result.data?.candidates ?? []), ...(searchResult.data?.candidates ?? [])];
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- picks are sent when the sheet leaves the navigation stack, however it is dismissed
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- picks are sent when the sheet leaves the navigation stack, however it is dismissed
   useEffect(
     () =>
       navigation.addListener("beforeRemove", () => {
@@ -189,7 +188,7 @@ export function PullRequestReviewersScreen({ route }: StaticScreenProps<PullRequ
               ? gt`Couldn't request a review from ${{ logins }}`
               : gt`Couldn't remove the review request from ${{ logins }}`,
             cause instanceof Error
-              ? (errorDisplayMessage(cause, resolveMessage) ?? cause.message)
+              ? (errorDisplayMessage(cause, m) ?? cause.message)
               : gt`The provider refused the change.`,
           );
         };
@@ -207,7 +206,7 @@ export function PullRequestReviewersScreen({ route }: StaticScreenProps<PullRequ
           .then(() => send(add, true))
           .then(() => refreshSearch?.());
       }),
-    [navigation, draft, latest, request, target, hostQuery, searchResult.refresh, gt],
+    [navigation, draft, latest, request, target, hostQuery, searchResult.refresh, gt, m],
   );
   const reviewerSearch: AppBarSearch | undefined = listCandidates
     ? {
@@ -288,7 +287,7 @@ export function PullRequestReviewersScreen({ route }: StaticScreenProps<PullRequ
               >
                 <PullRequestAvatar actor={item} size={32} />
                 <View className="min-w-0 flex-1 gap-0.5">
-                  <Text className="text-sm font-orbicient-medium" numberOfLines={1}>
+                  <Text className="text-sm font-t3-medium" numberOfLines={1}>
                     {item.name || item.login}
                   </Text>
                   <Text className="text-xs text-foreground-muted" numberOfLines={1}>

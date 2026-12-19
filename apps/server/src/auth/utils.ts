@@ -2,37 +2,34 @@ import type {
   AuthClientMetadata,
   AuthClientMetadataDeviceType,
   AuthClientPresentationMetadata,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Effect's Digest is effectful; the cookie name stays a plain function.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's Digest is effectful; the cookie name stays a plain function.
 import * as NodeCrypto from "node:crypto";
 import * as NodeNet from "node:net";
-import { normalizeHostname } from "@orbicient/shared/hostClassification";
+import {
+  isLocalLoopbackHost,
+  isSharedAddressSpaceHost,
+  isTailnetHost,
+  normalizeHostname,
+} from "@t3tools/shared/hostClassification";
 import * as Mac from "effect/crypto/Mac";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Result from "effect/Result";
 
-const SESSION_COOKIE_NAME = "orbicient_session";
-// Cookies older builds set; still accepted, re-issued under the new name and expired.
-const T3_SESSION_COOKIE_NAME = "t3_session";
+const SESSION_COOKIE_NAME = "t3_session";
 
-interface SessionCookieInput {
+/** Cookies span ports; use separate names for servers sharing a hostname. */
+export function resolveSessionCookieName(input: {
   readonly mode: "web" | "desktop";
   readonly port: number;
   readonly host: string | undefined;
   readonly instanceKey: string;
   readonly environmentId: string;
   readonly development: boolean;
-}
-
-/** Cookies span ports; use separate names for servers sharing a hostname. */
-export function resolveSessionCookieName(input: SessionCookieInput): string {
-  return sessionCookieName(input, SESSION_COOKIE_NAME);
-}
-
-function sessionCookieName(input: SessionCookieInput, base: string): string {
+}): string {
   if (input.mode === "desktop") {
-    return `${base}_${input.port}`;
+    return `${SESSION_COOKIE_NAME}_${input.port}`;
   }
 
   const instanceHash = NodeCrypto.createHash("sha256")
@@ -45,19 +42,20 @@ function sessionCookieName(input: SessionCookieInput, base: string): string {
     .slice(0, 12);
 
   if (!input.development && isRemoteReachableHost(input.host)) {
-    return `${base}_${instanceHash}`;
+    return `${SESSION_COOKIE_NAME}_${instanceHash}`;
   }
 
-  return `${base}_${input.port}_${instanceHash}`;
+  return `${SESSION_COOKIE_NAME}_${input.port}_${instanceHash}`;
 }
 
-/** The session cookie names older builds set for this server, newest form first. */
-export function resolveLegacySessionCookieNames(input: SessionCookieInput): ReadonlyArray<string> {
-  const bare =
-    input.mode === "web" && !input.development && isRemoteReachableHost(input.host)
-      ? [T3_SESSION_COOKIE_NAME]
-      : [];
-  return [sessionCookieName(input, T3_SESSION_COOKIE_NAME), ...bare];
+export function resolveLegacySessionCookieName(input: {
+  readonly mode: "web" | "desktop";
+  readonly host: string | undefined;
+  readonly development: boolean;
+}): string | undefined {
+  return input.mode === "web" && !input.development && isRemoteReachableHost(input.host)
+    ? SESSION_COOKIE_NAME
+    : undefined;
 }
 
 /**
@@ -93,6 +91,8 @@ export function timingSafeEqualBase64Url(left: string, right: string): boolean {
   return (
     Result.isSuccess(leftBytes) &&
     Result.isSuccess(rightBytes) &&
+    Base64Url.encode(leftBytes.success) === left &&
+    Base64Url.encode(rightBytes.success) === right &&
     Mac.timingSafeEqual(leftBytes.success, rightBytes.success)
   );
 }
@@ -184,6 +184,33 @@ function resolveClientIpAddress(request: HttpServerRequest.HttpServerRequest): s
   }
   const forwarded = normalizeIpAddress(request.headers["x-forwarded-for"]?.split(",").at(-1));
   return forwarded && NodeNet.isIP(forwarded) !== 0 ? forwarded : peer;
+}
+
+/**
+ * Whether the client is on this machine or reaches it over Tailscale, with no tunnel between.
+ * Cloudflare marks every request it carries; without that mark a tunnel looks like loopback.
+ */
+export function isDirectRouteRequest(request: HttpServerRequest.HttpServerRequest): boolean {
+  if (request.headers["cf-ray"] !== undefined) return false;
+  const address = resolveClientIpAddress(request);
+  return (
+    address !== undefined &&
+    (isLocalLoopbackHost(address) || isTailnetHost(address) || isSharedAddressSpaceHost(address))
+  );
+}
+
+/**
+ * Whether the peer itself has a Tailscale address and nothing forwarded the request. The client
+ * is then on a direct Tailscale route whatever host name it dialed, such as a short MagicDNS name.
+ */
+export function isTailscalePeerRequest(request: HttpServerRequest.HttpServerRequest): boolean {
+  const peer = readRemoteAddressFromSource(request.source);
+  return (
+    peer !== undefined &&
+    (isTailnetHost(peer) || isSharedAddressSpaceHost(peer)) &&
+    request.headers["x-forwarded-for"] === undefined &&
+    request.headers["forwarded"] === undefined
+  );
 }
 
 export function deriveAuthClientMetadata(input: {

@@ -38,7 +38,7 @@ export function OfficePages(props: {
   const [width, setWidth] = useState(0);
   const [settledWidth, setSettledWidth] = useState(0);
   const [mounted, setMounted] = useState(6);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Measure the scroll container before paint and observe its width, debouncing raster resizing and releasing the observer and timer on unmount.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Measure the scroll container before paint and observe its width, debouncing raster resizing and releasing the observer and timer on unmount.
   useLayoutEffect(() => {
     const root = scroller.current;
     if (!root) return;
@@ -57,7 +57,7 @@ export function OfficePages(props: {
       unobserve();
     };
   }, []);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Yield between page mounting batches with a timer so large documents do not block the browser.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Yield between page mounting batches with a timer so large documents do not block the browser.
   useEffect(() => {
     if (mounted >= props.pages.length) return;
     const timer = setTimeout(() => setMounted((n) => Math.min(props.pages.length, n + 50)), 0);
@@ -65,7 +65,9 @@ export function OfficePages(props: {
   }, [mounted, props.pages.length]);
   // A page laid out or mounted after the request takes the scroll when its row mounts, unless the reader moves first.
   const pendingScroll = useRef<{ index: number; y: number; top: number }>(undefined);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Drop a scroll request for a page the new page list does not have, so a later document never takes it.
+  // The caller already chose the page for a jump; its scroll event must not re-derive one, since a jump clamped at the bottom would read as the last page.
+  const programmaticScrollTop = useRef<number>(undefined);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Drop a scroll request for a page the new page list does not have, so a later document never takes it.
   useEffect(() => {
     if ((pendingScroll.current?.index ?? 0) >= props.pages.length)
       pendingScroll.current = undefined;
@@ -73,10 +75,15 @@ export function OfficePages(props: {
   const cancelPendingScroll = () => {
     pendingScroll.current = undefined;
   };
-  const scrollToRow = (row: HTMLDivElement, page: PageSize, y: number) =>
-    scroller.current?.scrollTo({
+  const scrollToRow = (row: HTMLDivElement, page: PageSize, y: number) => {
+    const root = scroller.current;
+    if (!root) return;
+    const before = root.scrollTop;
+    root.scrollTo({
       top: row.offsetTop + y * Math.min(1, Math.max(0, width - 48) / page.width) - 24,
     });
+    if (root.scrollTop !== before) programmaticScrollTop.current = root.scrollTop;
+  };
   useImperativeHandle(
     props.scrollRef,
     () =>
@@ -92,14 +99,22 @@ export function OfficePages(props: {
   return (
     <div
       ref={scroller}
-      className="relative min-h-0 flex-1 overflow-auto bg-muted/60"
+      tabIndex={0}
+      aria-keyshortcuts="Space Shift+Space"
+      className="relative min-h-0 flex-1 overflow-auto bg-muted/60 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       data-office-pages
       onWheel={cancelPendingScroll}
       onPointerDown={cancelPendingScroll}
       onKeyDown={cancelPendingScroll}
       onScroll={() => {
         const root = scroller.current;
-        if (!root || !props.onPageChange) return;
+        if (!root) return;
+        const programmaticTop = programmaticScrollTop.current;
+        if (programmaticTop !== undefined) {
+          programmaticScrollTop.current = undefined;
+          if (Math.abs(root.scrollTop - programmaticTop) <= 1) return;
+        }
+        if (!props.onPageChange) return;
         if (
           root.scrollHeight > root.clientHeight &&
           root.scrollTop + root.clientHeight >= root.scrollHeight - 1
@@ -163,7 +178,7 @@ function OfficePage(props: {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(false);
   const [ratio, setRatio] = useState(window.devicePixelRatio || 1);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Observe the page's viewport proximity to limit painting and text layers to nearby pages.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Observe the page's viewport proximity to limit painting and text layers to nearby pages.
   useEffect(() => {
     if (!row.current) return;
     const observer = new IntersectionObserver(
@@ -173,14 +188,14 @@ function OfficePage(props: {
     observer.observe(row.current);
     return () => observer.disconnect();
   }, [root]);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Subscribe to display density changes so canvas rasters match the current screen.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Subscribe to display density changes so canvas rasters match the current screen.
   useEffect(() => {
     const query = matchMedia(`(resolution: ${ratio}dppx)`);
     const change = () => setRatio(window.devicePixelRatio || 1);
     query.addEventListener("change", change);
     return () => query.removeEventListener("change", change);
   }, [ratio]);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Paint the visible page canvas at the current raster scale and cancel obsolete paint requests.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Paint the visible page canvas at the current raster scale and cancel obsolete paint requests.
   useEffect(() => {
     const target = canvas.current;
     if (!target || !page || !near || ratio <= 0 || rasterScale <= 0) return;
@@ -190,7 +205,7 @@ function OfficePage(props: {
     });
     return () => controller.abort();
   }, [near, index, page, paint, rasterScale, onError, ratio]);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Release the canvas backing store when its page moves away from the viewport.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Release the canvas backing store when its page moves away from the viewport.
   useEffect(() => {
     const target = canvas.current;
     if (!near && target) {

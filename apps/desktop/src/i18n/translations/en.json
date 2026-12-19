@@ -1,57 +1,72 @@
 {
   "0ddc213b207d734c": "Orbicient Code failed to start",
   "df98c8ffd8692e71": "This Orbicient home is unavailable",
+  "7325191f84d96c14": "Enter the root URL of a running Orbicient Code development server on this device, your LAN or your tailnet.",
+  "a296e790f9a214aa": ["Switch to ", ["requestedApp"], "?"],
+  "0ce4afa127b42905": [
+    "Switching will close ",
+    ["runningApp"],
+    ". Commands in local terminals will stop, and running agents may be interrupted."
+  ],
+  "ca6445ddae9080f7": ["Switch to ", ["requestedApp"]],
+  "a1f25b9eb19f653d": ["Can't switch to ", ["requestedApp"]],
+  "e596d72661bcd5cc": "Check that the app is still installed and you have permission to open it.",
+  "bc6141a0927f0417": [
+    ["runningApp"],
+    " will close after this message. Open ",
+    ["requestedApp"],
+    " yourself to continue."
+  ],
+  "be9c862bf6362cf6": "Enter the full path to a build folder containing index.html.",
+  "2fcf62b16083c240": "Could not save the frontend preference",
+  "e65bbe9fcd576a10": "OK",
   "0d4569fb5cff90e0": "Checking for a newer version…",
   "be924a534cb8ecc5": ["Version ", ["version"], " is available. It can contain a fix."],
   "72dea87608e4858d": ["Update to ", ["version"]],
-  "3eede11f95f71c7c": [
-    "Downloading ",
-    ["version"],
-    ". Orbicient Code restarts when the download is done."
-  ],
-  "f00e3f6bdadc52f1": [
-    "Downloading ",
-    ["version"],
-    " (",
-    ["percent"],
-    "%). Orbicient Code restarts when the download is done."
-  ],
-  "730c068f118b44f2": [
-    "Version ",
-    ["version"],
-    " started correctly on this computer. Install it again to go back."
-  ],
+  "6c20f0e321c37953": ["Downloading ", ["version"], "."],
+  "c94fd55a1205c79a": ["Downloading ", ["version"], " (", ["percent"], "%)."],
   "c74adf5da44c1741": "Your organization's managed policy stopped Orbicient Code from starting. Send the details below to your IT administrator.",
-  "8fafd0675ee75453": "Orbicient Code could not start",
   "2a1bb6d6e945a5e9": "Copy details",
   "36376190a4b2e0fa": "Quit",
   "8ac85f6f6b935f15": "The server wrote no output.",
+  "464cdae853f8e951": "This version of Orbicient Code does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update.",
+  "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
   "968d62742f7cda03": [
     "Version ",
     ["version"],
     ". Orbicient Code tries again in the background. Logs: ",
     ["logDir"]
   ],
+  "8fafd0675ee75453": "Orbicient Code could not start",
   "4f12f349194f1c68": "WSL backend is still unavailable",
   "e660ba787e8c82f4": "Orbicient Code will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
   "3e874875a3bd4434": "Falling back to the Windows backend so Orbicient Code can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
   "41a7f2ef7615b5eb": "Another Orbicient Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `orbicient update`. If the older launcher cannot update, run `orbicient service uninstall` and optionally reinstall with `orbicient service install` from a current CLI. Pass `--base-dir` with the service's Orbicient home to each command. Then reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server.",
-  "8a4ceb1494bd3de6": [
+  "f8a2c83ad84459c8": [
+    "Another Orbicient Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `orbicient update`. If the older launcher cannot update, run `orbicient service uninstall` and optionally reinstall with `orbicient service install` from a current CLI. Pass `",
+    ["flag"],
+    "` to each command. Then reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
+  ],
+  "a18e4d1866b8ae43": [
     "The Orbicient Code background service is using this Orbicient home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Stop it with `orbicient service uninstall`, passing `--base-dir` with this Orbicient home, and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
+    "). Stop it with `",
+    ["command"],
+    "` and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ],
-  "81e67a7ca2baf6e8": [
+  "95e43d0cb940fcd0": [
     "The Orbicient Code background service is using this Orbicient home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Stop it with `orbicient service uninstall`, passing `--base-dir` with this Orbicient home, and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
+    "). Stop it with `",
+    ["command"],
+    "` and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ],
   "c1fba0f35ed81fa9": [
     "Another Orbicient Code server (for example `orbicient serve`, or one started over SSH) is using this Orbicient home (PID ",
@@ -69,8 +84,14 @@
     ["port"],
     "). If an Orbicient Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ],
+  "8d0e24a49eef1cd1": "Check the dev server, then try again.",
+  "84da4a267b180590": "Build the web app into this folder. The window reloads when index.html appears.",
+  "248cca9d2ff58753": "Custom frontend unavailable",
+  "54aa046892677e0e": "Try again",
+  "986a47a9a75b3176": "Use bundled frontend",
   "90ccaf218f2b1927": "Set up Screen Recording",
   "bec9cd92b8557fb9": "Set up Accessibility",
+  "b4083a48aa3b4572": "Set up Full Disk Access",
   "399c67c8d01fcfa7": "Close permission helper",
   "4e4f26f1588d9f89": "↑ Drag Orbicient Code into the list above",
   "f9dce84d1cfc4609": "Drag Orbicient Code to System Settings, or click to reveal in Finder",
@@ -100,12 +121,16 @@
   "b99b41c2bbd45a69": "Block",
   "50f30c68d9047924": [["origin"], " wants to know your location"],
   "d2531b5fc19c58b3": [["origin"], " wants to see text and images copied to the clipboard"],
-  "e65bbe9fcd576a10": "OK",
   "72287c4f786d6136": "Allow Orbicient Code in System Settings › Privacy & Security, then restart Orbicient Code.",
+  "3dc72d36f773ee32": "Leave",
+  "21da1557b49dac2b": "Stay",
+  "91e43e48467582a4": "Leave this page?",
+  "024cc23f99870bbd": "Changes you made may not be saved.",
   "2605288cfd106cc8": ["Preview · ", ["title"]],
   "5fc83e63e028cfed": "Browser preview",
   "9a977b37cce7d9ea": "Unnamed passkey",
   "8cfcc2b2943aae3e": "Choose a passkey",
+  "1cf3eda3c00343a1": "If you extracted an AppImage, point your shortcut to the original AppImage or install the .deb on Ubuntu or Debian. If you used a package manager, update through it.",
   "936b24e87270b744": "Nightly",
   "e0b83984bb26f730": "Stable",
   "401d077e95c45668": "You're up to date!",
@@ -116,7 +141,6 @@
   ],
   "bc180ba81f137d59": "Update available",
   "b983356a7fabe275": "A new version of Orbicient Code is available.",
-  "68e9ec6877832984": ["Orbicient Code ", ["version"], " is available."],
   "d0f217729c080932": ["You're running Orbicient Code ", ["version"], "."],
   "716c7a6c7bba40ad": "Download",
   "e821adbeb7085e2f": "Later",
@@ -173,6 +197,10 @@
   "cc423ba542c74378": "Reload",
   "f3ff0e3448460f67": "Force Reload",
   "27887a295c8c4ffa": "Toggle Developer Tools",
+  "dd0d11e600a7b1c0": "Use Custom Frontend…",
+  "2460235e5d97a094": "Saved frontend unavailable",
+  "65b878f79a7dbd5a": "Restore Default Frontend",
+  "0ab7f3c4b5dc0f32": "Restore Bundled Frontend",
   "3f9808d216329e7f": "Actual Size",
   "02adc8412a6aa3bf": "Zoom In",
   "5cba23e34a00dd4f": "Zoom Out",
@@ -182,10 +210,24 @@
   "e70c04e71faf3b55": "Zoom",
   "212f81a832f97856": "Bring All to Front",
   "b6cdad5a66a21f36": "Help",
+  "cfbdf75fdb0c8102": "Custom frontend",
+  "dd1682fe7badec3b": "Orbicient Code will load this frontend at startup. Switch back anytime from View.",
+  "8186594f19285dea": "Development server URL or build folder",
+  "d0e24bc088b596e9": "Browse…",
+  "823f1de841139edb": "Only use code you trust.",
+  "bcc8af7701664bbc": "This frontend and future edits can access your connected environments and run commands with your permissions.",
+  "cb27bf7770f47446": "Trust and Use",
+  "0b5b18ce5695dd0c": "The frontend server identity has changed",
+  "15966797423d9820": "Trust this frontend server?",
+  "b98a6454af6f04d4": "Plain HTTP can expose your code and hot reload traffic. Use HTTPS or Tailscale on shared networks.",
+  "4a406815f8830c75": "Compare this fingerprint with the one printed in the server terminal. Only continue if they match and you trust the network.",
   "45e4a6de6b15817b": "No suggestions",
   "65f3b974446a77d7": "Copy Link",
   "699e785bd8e7ccee": "Copy Email Address",
   "7b82ecc522028dbb": "Copy Image",
   "a99041bf11de0677": "Desktop config",
-  "4188ef53a7b02ef1": "Images"
+  "4188ef53a7b02ef1": "Images",
+  "c38ec1ad5100c82e": "Manual update required",
+  "68e9ec6877832984": ["Orbicient Code ", ["version"], " is available."],
+  "50423d47fe8e463f": "This copy can’t install updates. Run the AppImage directly or install the .deb on Ubuntu or Debian."
 }

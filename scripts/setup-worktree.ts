@@ -1,16 +1,16 @@
-// @effect-diagnostics nodeBuiltinImport:off - runs before `vp i`, so only Node built-ins exist.
+// oxlint-disable effecttsgo/node-builtin-import -- runs before `vp i`, so only Node built-ins exist.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-const ENV_FILES = [".env"];
+const ENV_FILES = [".env", NodePath.join("infra", "relay", ".env")];
 
 const worktree = NodePath.dirname(import.meta.dirname);
 
-// Orbicient runs setup in the background, so agents can start before it ends.
+// T3 runs setup in the background, so agents can start before it ends.
 // `setup-running` holds this PID until setup ends with `setup-done` or
 // `setup-failed`, so agents wait instead of racing it with their own `vp i`.
-const markerDir = NodePath.join(worktree, ".orbicient-dev");
+const markerDir = NodePath.join(worktree, ".orbicient");
 const runningMarker = NodePath.join(markerDir, "setup-running");
 const doneMarker = NodePath.join(markerDir, "setup-done");
 const failedMarker = NodePath.join(markerDir, "setup-failed");
@@ -41,14 +41,10 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
   });
 }
 
-// The main checkout, asked of Git itself, so setup reads no variable from whichever app ran it.
-const projectRoot = NodePath.dirname(
-  NodeChildProcess.execFileSync(
-    "git",
-    ["rev-parse", "--path-format=absolute", "--git-common-dir"],
-    { cwd: worktree, encoding: "utf8" },
-  ).trim(),
-);
+const projectRoot = process.env.T3CODE_PROJECT_ROOT;
+if (!projectRoot) {
+  throw new Error("T3CODE_PROJECT_ROOT is not set. Run this through the t3.json setup action.");
+}
 
 // Use the shell for Windows vp shims. Unattended installs need pnpm's confirmation
 // flag and closed stdin so other prompts fail. A stale lockfile must fail, not be rewritten.

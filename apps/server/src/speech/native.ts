@@ -1,7 +1,8 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off - native inference and IPC cleanup need killable Promise boundaries outside the Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- native inference and IPC cleanup need killable Promise boundaries outside the Effect runtime.
 import * as NodeChildProcess from "node:child_process";
+import * as NodeOS from "node:os";
 import * as NodeSea from "node:sea";
-import type { SpeechStreamText } from "@orbicient/contracts";
+import type { SpeechStreamText } from "@t3tools/contracts";
 import { createSpeechAudio } from "./audio.ts";
 
 // Inline the small child entry so the packaged CLI does not need a separate worker artifact.
@@ -9,13 +10,16 @@ const entry = `
 const createSpeechAudio = ${createSpeechAudio.toString()};
 let speech;
 let model;
+let threads;
 let vadModel;
 let vad;
 let session;
+let offlineSession;
 let stream;
 let audio;
 let options;
 let nativeStreaming;
+let lowLatency;
 let useVad;
 let scored;
 let revision;
@@ -25,7 +29,8 @@ const warnVad = () => console.warn("Silero silence filtering unavailable; preser
 const resetAsr = () => {
   if (stream) stream.reset();
   if (session) session.dispose();
-  stream = session = undefined;
+  if (offlineSession) offlineSession.dispose();
+  stream = session = offlineSession = undefined;
 };
 const newAudio = (filterSilence) => createSpeechAudio({
   frameSamples: 512, filterSilence, nativeStreaming,
@@ -33,9 +38,21 @@ const newAudio = (filterSilence) => createSpeechAudio({
 });
 const openAsr = async () => {
   if (nativeStreaming) {
-    session = model.createSession();
-    stream = await session.stream(options);
+    session = model.createSession(threads);
+    stream = await session.stream(lowLatency ? { ...options, family: lowLatency } : options);
   }
+};
+const disposeVad = () => {
+  vad?.dispose();
+  vadModel?.dispose();
+  vad = vadModel = undefined;
+};
+const loadVad = async (vadPath) => {
+  if (vadModel) return;
+  vadModel = await speech.TranscribeModel.load(vadPath, { backend: "cpu" });
+  if (vadModel.vadInfo.sampleRate !== 16000 || vadModel.vadInfo.frameSamples !== 512)
+    throw new Error("Unsupported Silero model frames.");
+  vad = vadModel.createVadSession({ nThreads: 1 });
 };
 const begin = async (message, live) => {
   resetAsr();
@@ -48,17 +65,10 @@ const begin = async (message, live) => {
     (!nativeStreaming && !model.supports("long_form")));
   if (useVad) {
     try {
-      if (!vadModel) {
-        vadModel = await speech.TranscribeModel.load(message.vadPath, { backend: "cpu" });
-        if (vadModel.vadInfo.sampleRate !== 16000 || vadModel.vadInfo.frameSamples !== 512)
-          throw new Error("Unsupported Silero model frames.");
-        vad = vadModel.createVadSession({ nThreads: 1 });
-      }
+      await loadVad(message.vadPath);
       await vad.streamReset();
     } catch {
-      vad?.dispose();
-      vadModel?.dispose();
-      vad = vadModel = undefined;
+      disposeVad();
       useVad = false;
       warnVad();
     }
@@ -68,9 +78,14 @@ const begin = async (message, live) => {
 };
 const transcribe = async (pcm) => {
   try {
-    const result = await model.transcribe(pcm, options);
-    texts.push(result.text);
+    // One session serves every chunk of a recording. model.transcribe would open its own with
+    // the library's default thread count.
+    offlineSession ??= model.createSession(threads);
+    texts.push((await offlineSession.run(pcm, options)).text);
   } catch (error) {
+    // A session that failed a run is not trusted with the next one.
+    offlineSession?.dispose();
+    offlineSession = undefined;
     if ((error?.constructor?.name !== "OutputTruncated" &&
          error?.constructor?.name !== "InputTooLong") || pcm.length <= 4000) throw error;
     const middle = Math.floor(pcm.length / 2);
@@ -146,7 +161,15 @@ process.on("message", async (message) => {
       if (message.acceleration.startsWith("gpu:") && !device)
         throw new Error("The selected speech GPU is unavailable.");
       model = await TranscribeModel.load(message.path, device ? { device } : { backend: message.acceleration });
-      process.send({ type: "orbicient-speech-reply", ok: true, backend: model.backend,
+      threads = { nThreads: message.nThreads };
+      // A smaller window finalizes sooner but costs several times the compute, which only a
+      // dedicated GPU absorbs; CPUs and integrated GPUs keep the model's own window.
+      const buffered = { kind: "parakeet_buffered", chunkMs: 560, rightMs: 560 };
+      lowLatency = model.device?.deviceType === "gpu" && model.capabilities.supportsStreaming &&
+        model.accepts?.(buffered) ? buffered : undefined;
+      // Loading Silero with the model keeps the first recording from waiting on it.
+      if (message.vadPath) await loadVad(message.vadPath).catch(disposeVad);
+      process.send({ type: "t3-speech-reply", ok: true, backend: model.backend,
         languages: model.capabilities.languages,
         supportsStreaming: model.capabilities.supportsStreaming,
         supportsLongForm: model.supports("long_form"),
@@ -154,31 +177,37 @@ process.on("message", async (message) => {
         supportsVocabulary: model.supports("vocabulary") });
     } else if (message.kind === "begin") {
       await begin(message, true);
-      process.send({ type: "orbicient-speech-reply", ok: true });
+      process.send({ type: "t3-speech-reply", ok: true });
     } else if (message.kind === "feed") {
       const preview = await feed(message.pcm);
-      process.send({ type: "orbicient-speech-reply", ok: true, revision: ++revision, preview });
+      process.send({ type: "t3-speech-reply", ok: true, revision: ++revision, preview });
     } else if (message.kind === "finish") {
       await feed(undefined, true);
       if (nativeStreaming && heardAudio) await stream.finalize();
       const text = nativeStreaming ? (heardAudio ? stream.text.full : "") : texts.join(" ").trim();
       resetAsr();
       audio = undefined;
-      process.send({ type: "orbicient-speech-reply", ok: true, text });
+      process.send({ type: "t3-speech-reply", ok: true, text });
     } else if (message.kind === "reset") {
       resetAsr();
       if (vad) await vad.streamReset();
       audio = undefined;
-      process.send({ type: "orbicient-speech-reply", ok: true });
+      process.send({ type: "t3-speech-reply", ok: true });
     } else if (message.kind === "transcribe") {
-      await begin(message, false);
-      await feed(message.pcm, true);
-      const text = texts.join(" ").trim();
-      audio = undefined;
-      process.send({ type: "orbicient-speech-reply", ok: true, text });
+      let text;
+      try {
+        await begin(message, false);
+        await feed(message.pcm, true);
+        text = texts.join(" ").trim();
+      } finally {
+        // The offline session lives for this batch only; a loaded model can idle for minutes.
+        resetAsr();
+        audio = undefined;
+      }
+      process.send({ type: "t3-speech-reply", ok: true, text });
     }
   } catch (error) {
-    process.send({ type: "orbicient-speech-reply", ok: false,
+    process.send({ type: "t3-speech-reply", ok: false,
       error: error instanceof Error ? error.stack ?? error.message : String(error) });
   }
 });
@@ -187,7 +216,7 @@ process.on("disconnect", () => process.kill(process.pid, "SIGKILL"));
 `;
 
 type Reply = {
-  readonly type: "orbicient-speech-reply";
+  readonly type: "t3-speech-reply";
   readonly ok: boolean;
   readonly text?: string;
   readonly error?: string;
@@ -322,12 +351,13 @@ export async function loadNativeSpeechModel(
   signal: AbortSignal,
   moduleUrl?: string,
   acceleration = "auto",
+  vadPath?: string,
 ) {
   try {
-    return await loadNativeSpeechModelOnce(path, signal, moduleUrl, acceleration);
+    return await loadNativeSpeechModelOnce(path, signal, moduleUrl, acceleration, vadPath);
   } catch (error) {
     if (acceleration !== "auto" || signal.aborted) throw error;
-    return await loadNativeSpeechModelOnce(path, signal, moduleUrl, "cpu");
+    return await loadNativeSpeechModelOnce(path, signal, moduleUrl, "cpu", vadPath);
   }
 }
 
@@ -336,6 +366,7 @@ async function loadNativeSpeechModelOnce(
   signal: AbortSignal,
   moduleUrl?: string,
   acceleration = "auto",
+  vadPath?: string,
 ) {
   signal.throwIfAborted();
   const child = NodeChildProcess.spawn(process.execPath, speechWorkerArgs("model"), {
@@ -372,7 +403,7 @@ async function loadNativeSpeechModelOnce(
       typeof message !== "object" ||
       message === null ||
       !("type" in message) ||
-      message.type !== "orbicient-speech-reply"
+      message.type !== "t3-speech-reply"
     )
       return;
     const reply = message as Reply;
@@ -405,9 +436,20 @@ async function loadNativeSpeechModelOnce(
     stop();
     await exited.promise;
   };
+  const cores = NodeOS.availableParallelism();
   let loaded: Reply;
   try {
-    loaded = await send({ kind: "load", path, moduleUrl, acceleration });
+    loaded = await send({
+      kind: "load",
+      path,
+      moduleUrl,
+      acceleration,
+      vadPath,
+      // The library default is a thread per core, and those threads spin while they wait on
+      // each other, so a decode on a machine busy with agents slows down several times over.
+      // Half the cores avoids most of that at a modest cost when the machine is idle.
+      nThreads: Math.min(cores, Math.max(2, Math.floor(cores / 2))),
+    });
   } catch (error) {
     await dispose();
     throw error;

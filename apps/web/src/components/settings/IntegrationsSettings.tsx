@@ -32,13 +32,13 @@ import {
   resolveBrowserProfiles,
   type PreviewAppearancePreference,
   type PreviewViewportSetting,
-} from "@orbicient/contracts";
-import { isValidSearchUrlTemplate } from "@orbicient/shared/preview";
-import { PREVIEW_VIEWPORT_PRESETS } from "@orbicient/shared/previewViewport";
+} from "@t3tools/contracts";
+import { isValidSearchUrlTemplate } from "@t3tools/shared/preview";
+import { PREVIEW_VIEWPORT_PRESETS } from "@t3tools/shared/previewViewport";
 import { MoreVertical, Plus as PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
-import { m as resolveNow, type MessageResolver } from "../../i18n/messages";
+import { getMessages, msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
+import { type MessageResolver } from "../../i18n/messages";
 
 import { ScreenRotationIcon } from "~/browser/ScreenRotationIcon";
 import { previewBridge } from "~/components/preview/previewBridge";
@@ -50,7 +50,7 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { formatEnvironmentQueryError } from "~/state/query";
 import { previewEnvironment } from "~/state/preview";
 import { useServerConfigs } from "~/state/entities";
-import { squashAtomCommandFailure } from "@orbicient/client-runtime/state/runtime";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   AgentDeviceSetupStatus,
   DeviceHubSetupStatus,
@@ -126,7 +126,7 @@ export async function clearBrowserProfileData(
   const desktopEnvironmentIds = bridge === null ? [] : environmentIds;
   const serverEnvironmentIds = server?.environmentIds ?? [];
   if (desktopEnvironmentIds.length === 0 && serverEnvironmentIds.length === 0) {
-    throw new Error(resolveNow(msg("Browser profile data is not available to clear.")));
+    throw new Error((await getMessages())(msg("Browser profile data is not available to clear.")));
   }
   await Promise.all([
     ...desktopEnvironmentIds.flatMap((environmentId) => [
@@ -591,7 +591,11 @@ function BrowserLinkTargetSetting({ disabled }: { readonly disabled: boolean }) 
             }
           }}
         >
-          <SelectTrigger size="sm" className="w-full sm:w-40" aria-label={gt`Open links in`}>
+          <SelectTrigger
+            size="sm"
+            className="w-full sm:w-auto sm:min-w-40"
+            aria-label={gt`Open links in`}
+          >
             <SelectValue>{m(LINK_TARGET_LABELS[linkTarget])}</SelectValue>
           </SelectTrigger>
           <SelectPopup align="end" alignItemWithTrigger={false}>
@@ -815,6 +819,7 @@ function DeviceIntegrationControls({
     }
   };
 
+  const messages = useMessages();
   const [updateError, setUpdateError] = useState<{ tool: "hub" | "agent"; message: string } | null>(
     null,
   );
@@ -836,7 +841,10 @@ function DeviceIntegrationControls({
                 void list({ environmentId, input: { updateTool: tool } })
                   .then((result) => {
                     if (result._tag === "Failure")
-                      setUpdateError({ tool, message: formatEnvironmentQueryError(result.cause) });
+                      setUpdateError({
+                        tool,
+                        message: formatEnvironmentQueryError(result.cause, messages),
+                      });
                   })
                   .finally(() => setPending(null));
               }}
@@ -1224,6 +1232,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
                     size="sm"
                     className="w-full max-w-56"
                     aria-label={gt`Rename ${{ name: profile.name }}`}
+                    dir="auto"
                     disabled={profileWritesDisabled}
                     maxLength={BROWSER_PROFILE_NAME_MAX_LENGTH}
                     value={profile.name}

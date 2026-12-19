@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - compiles real source files on disk.
 import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
@@ -19,8 +18,8 @@ const KNOWN_BAILOUTS: Record<string, string> = {
   "src/features/home/thread-swipe-actions.tsx": "ref read during render",
   "src/features/threads/ThreadArrangementSheet.tsx": "ref read during render",
   "src/features/voice-input/useVoiceInputController.ts": "ref read during render",
-  "src/native/OrbicientComposerEditor.ios.tsx": "ref read during render",
-  "src/native/OrbicientComposerEditor.native.tsx": "ref read during render",
+  "src/native/T3ComposerEditor.ios.tsx": "ref read during render",
+  "src/native/T3ComposerEditor.native.tsx": "ref read during render",
 };
 
 // Use Metro's iOS release flags; experiments.reactCompiler enables supportsReactCompiler.

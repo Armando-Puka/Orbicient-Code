@@ -1,14 +1,15 @@
 import { useGT } from "gt-react";
 import { useEffect, useRef } from "react";
-import type { DuoViewer } from "@orbicient/client-runtime/device/duo-viewer";
-import type { DeviceModelSource } from "@orbicient/client-runtime/device/model";
-import type { createPhoneInteraction } from "@orbicient/client-runtime/device/phone-interaction";
-import { createCanvasFrameSink } from "@orbicient/client-runtime/device/frame";
-import type { DeviceScreenSize, DeviceStreamClient } from "@orbicient/client-runtime/device/stream";
-import { createDuoPinch } from "@orbicient/client-runtime/device/duo-control";
+import type { DuoViewer } from "@t3tools/client-runtime/device/duo-viewer";
+import type { DeviceModelSource } from "@t3tools/client-runtime/device/model";
+import type { createPhoneInteraction } from "@t3tools/client-runtime/device/phone-interaction";
+import { createCanvasFrameSink } from "@t3tools/client-runtime/device/frame";
+import type { DeviceScreenSize, DeviceStreamClient } from "@t3tools/client-runtime/device/stream";
+import { createDuoPinch } from "@t3tools/client-runtime/device/duo-control";
 import { mountDeviceViewer } from "./mountDeviceViewer";
+import { isPressMove } from "~/lib/pressPointer";
 
-const loadDuoViewer = () => import("@orbicient/client-runtime/device/duo-viewer");
+const loadDuoViewer = () => import("@t3tools/client-runtime/device/duo-viewer");
 
 export function DeviceDuoViewport(props: {
   readonly model: DeviceModelSource;
@@ -27,6 +28,7 @@ export function DeviceDuoViewport(props: {
     (DuoViewer & { readonly sources: Record<1 | 3, HTMLCanvasElement> }) | null
   >(null);
   const interactionRef = useRef<ReturnType<typeof createPhoneInteraction> | null>(null);
+  const pressRef = useRef<{ pointerId: number; pointerType: string } | null>(null);
   const pinchRef = useRef<ReturnType<typeof createDuoPinch> | null>(null);
   const screenRef = useRef(props.screen);
   const modelRef = useRef(props.model);
@@ -41,7 +43,7 @@ export function DeviceDuoViewport(props: {
     onFrameListener,
   } = props;
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- stores screen and model in refs, ends any active interaction, and pushes the screen into the 3D Duo viewer
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stores screen and model in refs, ends any active interaction, and pushes the screen into the 3D Duo viewer
   useEffect(() => {
     screenRef.current = props.screen;
     modelRef.current = props.model;
@@ -49,7 +51,7 @@ export function DeviceDuoViewport(props: {
     viewerRef.current?.setScreen(props.screen);
   }, [props.screen, props.model]);
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- pushes the hinge preview into the imperative 3D Duo viewer unless a pinch is active
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes the hinge preview into the imperative 3D Duo viewer unless a pinch is active
   useEffect(() => {
     previewRef.current = props.hingePreview;
     if (!pinchRef.current?.active) viewerRef.current?.setHingePreview(props.hingePreview);
@@ -161,11 +163,16 @@ export function DeviceDuoViewport(props: {
           onPointerDown={(event) => {
             if (event.button !== 0) return;
             if (!interactionRef.current?.begin(event.pointerId, point(event), event.altKey)) return;
+            pressRef.current = { pointerId: event.pointerId, pointerType: event.pointerType };
             event.preventDefault();
             event.currentTarget.setPointerCapture(event.pointerId);
             (event.currentTarget.closest('[role="application"]') as HTMLElement | null)?.focus();
           }}
-          onPointerMove={(event) => interactionRef.current?.move(event.pointerId, point(event))}
+          onPointerMove={(event) => {
+            const press = pressRef.current;
+            if (press && isPressMove(press, event))
+              interactionRef.current?.move(press.pointerId, point(event));
+          }}
           onPointerUp={(event) => {
             interactionRef.current?.move(event.pointerId, point(event));
             interactionRef.current?.end(event.pointerId);

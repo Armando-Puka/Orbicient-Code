@@ -1,15 +1,16 @@
-import { resolveProviderProbeTimeoutMs } from "@orbicient/provider-core/server/snapshotProbe";
+import { loadProviderModule } from "@t3tools/provider-core/server/lazyAdapter";
+import { resolveProviderProbeTimeoutMs } from "@t3tools/provider-core/server/snapshotProbe";
 import {
   type ModelCapabilities,
   ProviderDriverKind,
   type ProviderOptionDescriptor,
   type ServerProviderAuth,
   type ServerProviderModel,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import type { KiroSettings } from "../settings.ts";
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import { createModelCapabilities } from "@orbicient/shared/model";
-import { resolveSpawnCommand } from "@orbicient/shared/shell";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { createModelCapabilities } from "@t3tools/shared/model";
+import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -18,11 +19,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { ChildProcess, type ChildProcessSpawner } from "effect/process";
 
-import {
-  KIRO_AGENT_CONFIG_ID,
-  KIRO_SUPPORTED_RUNTIME_MODES,
-  makeKiroAcpRuntime,
-} from "./acpSupport.ts";
+import { KIRO_AGENT_CONFIG_ID, KIRO_SUPPORTED_RUNTIME_MODES } from "./constants.ts";
 import {
   AUTH_PROBE_TIMEOUT_MS,
   buildServerProvider,
@@ -35,7 +32,7 @@ import {
   type ServerProviderDraft,
   providerProbeEnvironment,
   spawnAndCollect,
-} from "@orbicient/provider-core/server/snapshotProbe";
+} from "@t3tools/provider-core/server/snapshotProbe";
 
 const KIRO_DRIVER_KIND = ProviderDriverKind.make("kiro");
 const KIRO_PRESENTATION = {
@@ -100,7 +97,7 @@ export const buildInitialKiroProviderSnapshot = Effect.fn(
 )(function* (settings: KiroSettings): Effect.fn.Return<ServerProviderDraft> {
   const now = yield* DateTime.now;
   return snapshot(settings, DateTime.formatIso(now), {
-    installed: settings.enabled,
+    installed: false,
     version: null,
     status: "warning",
     auth: { status: "unknown" },
@@ -303,7 +300,7 @@ const decodeKiroConfigTemplate = Schema.decodeUnknownOption(KiroConfigTemplate);
  * opening a session. The template reads no workspace, so a project's
  * `.kiro/agents` are not offered.
  */
-export function kiroAgentDescriptor(template: unknown): ProviderOptionDescriptor | undefined {
+function kiroAgentDescriptor(template: unknown): ProviderOptionDescriptor | undefined {
   const decoded = Option.getOrUndefined(decodeKiroConfigTemplate(template));
   const mode = decoded?.configOptions.find(
     (option) => option.id === KIRO_AGENT_CONFIG_ID && option.type === "select",
@@ -346,6 +343,7 @@ const probeKiroAgents = Effect.fn("KiroProvider.probeKiroAgents")(function* (
   settings: KiroSettings,
   environment: NodeJS.ProcessEnv,
 ) {
+  const { makeKiroAcpRuntime } = yield* loadProviderModule(() => import("./acpSupport.ts"));
   const runtime = yield* makeKiroAcpRuntime({
     settings,
     environment,

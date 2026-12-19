@@ -9,7 +9,7 @@ New to Orbicient Code? Start with the **[User Guide & Index](./user/README.md)**
 - [Install Orbicient Code](./user/install.md) · [Welcome page](./user/welcome-page.md) · [FAQ](./user/faq.md)
 - [Working with threads](./user/thread-sidebar.md) · [Messages and context](./user/composer.md) · [Permission modes](./user/permission-modes.md)
 - [Diffs and workspace files](./user/diffs.md) · [Source control](./user/source-control.md) · [Subagents and delegation](./user/subagents.md)
-- [Settings and project overrides](./user/project-settings.md) · [Project config (`orbicient.json`)](./user/orbicient-json.md) · [Multi-repo projects](./user/multi-repo-projects.md)
+- [Settings and project overrides](./user/project-settings.md) · [Project config (`t3.json`)](./user/t3-json.md) · [Multi-repo projects](./user/multi-repo-projects.md)
 
 ### Workspace tools & automation
 
@@ -23,7 +23,7 @@ New to Orbicient Code? Start with the **[User Guide & Index](./user/README.md)**
 - [Remote access](./user/remote-access.md)
 - [Outside agents (MCP)](./user/outside-agents.md) · [Secrets](./user/secrets.md) ([1Password service account](./user/secrets-1password-service-account.md) · [1Password Connect](./user/secrets-1password-connect.md))
 - [Background service](./user/background-service.md) · [Updating Orbicient Code](./user/updating.md) · [Usage and limits](./user/usage.md) · [Maintenance & diagnostics](./user/diagnostics.md)
-- [CLI reference (`orbicient`)](./user/cli.md) · [Telemetry and diagnostics](./user/telemetry.md) · [Managed policy](./user/managed-policy.md) · [V1 migration](./user/thread-migration.md) · [Portable handoffs](./user/portable-handoffs.md) · [Question attachments](./user/question-attachments.md) · [Open source licenses](./user/open-source-licenses.md)
+- [CLI reference (`orbicient`)](./user/cli.md) · [Managed policy](./user/managed-policy.md) · [V1 migration](./user/thread-migration.md) · [Portable handoffs](./user/portable-handoffs.md) · [Question attachments](./user/question-attachments.md) · [Open source licenses](./user/open-source-licenses.md)
 
 ### Providers
 
@@ -63,5 +63,4 @@ anything.
 
 - [00 · Development and local builds](./operations/00_development.md)
 - [01 · Dev container](./operations/01_devcontainer.md)
-- [03 · Release](./operations/03_release.md)
 - [04 · Observability](./operations/04_observability.md)

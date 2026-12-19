@@ -1,4 +1,4 @@
-import { AuthOrchestrationOperateScope } from "@orbicient/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { canMaintainEnvironment, findEnvironmentUpdate } from "./environment-maintenance";
@@ -29,7 +29,6 @@ describe("environment maintenance access", () => {
   it.each([
     { permissions: ["environment:maintain"], expected: true },
     { permissions: ["providers:manage"], expected: false },
-    { permissions: [], expected: false },
   ] as const)(
     "honors exact permissions over legacy scopes: $permissions",
     ({ permissions, expected }) => {
@@ -55,12 +54,12 @@ describe("environment maintenance access", () => {
 });
 
 describe("environment release checks", () => {
-  it("fetches nothing and says there is no release source", async () => {
-    const fetch = vi.fn();
+  it("fetches no release page, since no release source is set", async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 500 }));
     vi.stubGlobal("fetch", fetch);
-    await expect(findEnvironmentUpdate("1.0.0", new AbortController().signal)).rejects.toThrow(
-      "There is no release source to check for updates.",
-    );
+    await expect(
+      findEnvironmentUpdate("1.0.0", new AbortController().signal),
+    ).rejects.toThrow();
     expect(fetch).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off - Host-side device automation uses Node subprocess and timing APIs directly.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-date -- Host-side device automation uses Node subprocess and timing APIs directly.
 
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
@@ -92,7 +92,7 @@ export class Device {
 
   /** Leases a device for the pose; `open` waits in the pool's queue while every match is busy. */
   static async lease(pose: Pose, pool: Pool, runId: string): Promise<Device> {
-    const device = new Device(pose, `orbicient-e2e-${runId}-${pose.id}`, pool);
+    const device = new Device(pose, `t3-e2e-${runId}-${pose.id}`, pool);
     await device.agent(["connect", "proxy", "--daemon-base-url", pool.agentDeviceUrl]);
     await device.agent(
       [
@@ -153,7 +153,7 @@ export class Device {
     return parsed.data ?? {};
   }
 
-  /** The cached dev client for a checkout (this one by default), built here on a miss. */
+  /** The shared-cache dev client for a checkout (this one by default); the worker downloads it itself. */
   async install(checkout = this.pool.repoRoot) {
     await run(
       NodeProcess.execPath,

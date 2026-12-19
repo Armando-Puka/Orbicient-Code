@@ -1,17 +1,17 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "A long Markdown preview resolves a reference after an unclosed fence in a list item",
   WEB,
-  async ({ orbicient, app, screen, browser }) => {
+  async ({ t3, app, screen, browser }) => {
     const markdown =
       "[Release notes][release]\n\n" +
       "Background for this release. ".repeat(180) +
       "\n\n## Appendix\n\n1. Example\n   ```text\n   sample\n[release]: https://example.com/releases\n";
-    await orbicient.project("documentation", { "release.md": markdown });
-    await orbicient.open();
+    await t3.project("documentation", { "release.md": markdown });
+    await t3.open();
     await screen.getByTestId("composer-editor").waitFor();
     await browser.keyboard.press("Control+p");
     const readme = screen.getByRole("option", /^README\.md/);

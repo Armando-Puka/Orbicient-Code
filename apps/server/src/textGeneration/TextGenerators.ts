@@ -7,15 +7,15 @@ import {
   TextGeneratorError,
   type TextGeneratorModel,
   textGeneratorForSelection,
-} from "@orbicient/contracts";
-import * as TextGenerationOperations from "@orbicient/provider-core/server/textGenerationOperations";
-import * as SecretResolver from "@orbicient/secret-provider-core/server/SecretResolver";
+} from "@t3tools/contracts";
+import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
+import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
-import { FetchHttpClient, HttpClient } from "effect/http";
+import { HttpClient } from "effect/http";
 
 import * as SecretResolverLayer from "../secrets/SecretResolver.ts";
 import { requireSettingsSecret } from "../secrets/settingsSecretValue.ts";
@@ -39,7 +39,7 @@ export class TextGenerators extends Context.Service<
       input: ListTextGeneratorModelsInput,
     ) => Effect.Effect<ListTextGeneratorModelsResult, TextGeneratorError>;
   }
->()("orbicient/textGeneration/TextGenerators") {}
+>()("t3/textGeneration/TextGenerators") {}
 
 interface CachedModels {
   readonly config: TextGeneratorConfig;
@@ -69,8 +69,11 @@ export const make = Effect.gen(function* () {
   const readConfig = Effect.fn("TextGenerators.readConfig")(function* (id: ProviderInstanceId) {
     const settings = yield* settingsService.getSettings.pipe(
       Effect.mapError(
-        () =>
-          new TextGeneratorRequestError({ detail: "Couldn't read this environment's settings." }),
+        (cause) =>
+          new TextGeneratorRequestError({
+            detail: "Couldn't read this environment's settings.",
+            cause,
+          }),
       ),
     );
     return textGeneratorForSelection(settings, id);
@@ -190,5 +193,5 @@ export const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(TextGenerators, make).pipe(
-  Layer.provide([SecretResolverLayer.layer, FetchHttpClient.layer]),
+  Layer.provide(SecretResolverLayer.layer),
 );

@@ -1,13 +1,49 @@
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
+import * as Schema from "effect/Schema";
 
-/** Resolves Electron's profile folder under its own name, so it never opens T3 Code's profile. */
+export class DesktopUserDataInitializationError extends Schema.TaggedError<DesktopUserDataInitializationError>()(
+  "DesktopUserDataInitializationError",
+  {
+    operation: Schema.Literals(["inspect", "read", "create-directory", "write"]),
+    resourcePath: Schema.String,
+    category: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {
+  override get message() {
+    return `Could not initialize Electron user data during ${this.operation} at ${this.resourcePath} (${this.category}).`;
+  }
+
+  static fromFileSystem(
+    cause: PlatformError.PlatformError,
+    operation: DesktopUserDataInitializationError["operation"],
+    resourcePath: string,
+  ) {
+    return new DesktopUserDataInitializationError({
+      operation,
+      resourcePath,
+      category: cause.reason._tag,
+      cause,
+    });
+  }
+}
+
+// Orbicient never reads T3's profiles, so there is nothing to carry over.
 export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPath")(
-  function* (input: { readonly appDataDirectory: string; readonly isDevelopment: boolean }) {
+  function* (input: {
+    readonly appDataDirectory: string;
+    readonly userDataDirectoryOverride?: string | undefined;
+    readonly isDevelopment: boolean;
+    readonly platform: NodeJS.Platform;
+  }) {
     const path = yield* Path.Path;
-    const profileName = input.isDevelopment ? "orbicient-dev" : "orbicient";
-    return path.join(input.appDataDirectory, profileName);
+    if (input.isDevelopment && input.userDataDirectoryOverride !== undefined) {
+      return path.resolve(input.userDataDirectoryOverride);
+    }
+    return path.join(input.appDataDirectory, input.isDevelopment ? "orbicient-dev" : "orbicient");
   },
 );
 
@@ -45,68 +81,6 @@ export const clearStaleGpuCaches = Effect.fn("desktop.userData.clearStaleGpuCach
         Effect.logWarning("could not clear stale GPU caches", {
           userDataPath: input.userDataPath,
           electronVersion: input.electronVersion,
-          error: error.message,
-        }),
-      ),
-    ),
-);
-
-const LEGACY_PREVIEW_PARTITION_PREFIX = "t3code-preview-";
-const PREVIEW_PARTITION_PREFIX = "orbicient-preview-";
-const LEGACY_CERTIFICATE_APPROVALS_FILE = "t3code-certificate-approvals.json";
-/** Kept beside a preview profile's cookies, so it lives and dies with them. */
-export const CERTIFICATE_APPROVALS_FILE = "orbicient-certificate-approvals.json";
-
-const moveIfFree = Effect.fn("desktop.userData.moveIfFree")(
-  function* (from: string, to: string) {
-    const fs = yield* FileSystem.FileSystem;
-    if (!(yield* fs.exists(from)) || (yield* fs.exists(to))) return;
-    yield* fs.rename(from, to);
-  },
-  (effect, from) =>
-    effect.pipe(
-      Effect.catch((error) =>
-        Effect.logWarning("could not move a preview partition file", {
-          from,
-          error: error.message,
-        }),
-      ),
-    ),
-);
-
-/**
- * Preview sign-ins and certificate approvals live in persist:t3code-preview-* partitions in
- * profiles that predate the rename; move them before any preview session opens. A name
- * that is already taken keeps the old folder or file where it is.
- */
-export const movePreviewPartitions = Effect.fn("desktop.userData.movePreviewPartitions")(
-  function* (input: { readonly userDataPath: string }) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const partitionsPath = path.join(input.userDataPath, "Partitions");
-    const names = yield* fs.readDirectory(partitionsPath).pipe(
-      Effect.catchIf(
-        (error) => error.reason._tag === "NotFound",
-        () => Effect.succeed([]),
-      ),
-    );
-    for (const name of names) {
-      const folder = name.startsWith(LEGACY_PREVIEW_PARTITION_PREFIX)
-        ? `${PREVIEW_PARTITION_PREFIX}${name.slice(LEGACY_PREVIEW_PARTITION_PREFIX.length)}`
-        : name;
-      if (!folder.startsWith(PREVIEW_PARTITION_PREFIX)) continue;
-      yield* moveIfFree(path.join(partitionsPath, name), path.join(partitionsPath, folder));
-      yield* moveIfFree(
-        path.join(partitionsPath, folder, LEGACY_CERTIFICATE_APPROVALS_FILE),
-        path.join(partitionsPath, folder, CERTIFICATE_APPROVALS_FILE),
-      );
-    }
-  },
-  (effect, input) =>
-    effect.pipe(
-      Effect.catch((error) =>
-        Effect.logWarning("could not move preview partitions", {
-          userDataPath: input.userDataPath,
           error: error.message,
         }),
       ),

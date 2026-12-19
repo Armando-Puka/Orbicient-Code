@@ -6,7 +6,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Redacted from "effect/Redacted";
 import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import { makeExpoApi, resolveExpoCredential, type ExpoCredential } from "./ExpoApi.ts";
 
@@ -51,8 +51,6 @@ describe("Expo credentials", () => {
 
   it.effect.each([
     { case: "the redacted placeholder", saved: "\u2022\u2022\u2022\u2022\u2022\u2022", env: {} },
-    { case: "a pasted newline", saved: "abc\ndef", env: {} },
-    { case: "a malformed EXPO_TOKEN", saved: "", env: { EXPO_TOKEN: "abc def" } },
   ])("refuses $case without echoing it", ({ saved, env }) =>
     Effect.gen(function* () {
       const error = yield* resolveExpoCredential(saved).pipe(

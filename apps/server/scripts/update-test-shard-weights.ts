@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - a one-off maintenance script with no
+// oxlint-disable effecttsgo/node-builtin-import -- a one-off maintenance script with no
 // Effect runtime; it only spawns vitest and reads and writes two files.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
@@ -18,9 +18,7 @@ interface VitestJsonReport {
 
 const serverDir = NodeURL.fileURLToPath(new URL("..", import.meta.url));
 const weightsPath = NodePath.join(serverDir, "src/testUtils/shardWeights.json");
-const reportDir = NodeFS.mkdtempSync(
-  NodePath.join(NodeOS.tmpdir(), "orbicient-server-test-report-"),
-);
+const reportDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-server-test-report-"));
 const reportPath = NodePath.join(reportDir, "report.json");
 
 // `node --run` finds the package's vp; failed tests still report durations, so ignore exit status.

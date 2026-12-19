@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - plain Node script CI runs against the built client.
+// oxlint-disable effecttsgo/node-builtin-import -- plain Node script CI runs against the built client.
 // Boots the built web client in headless Chromium and fails if it reaches showBootError.
 // Source-level browser tests never run the production chunk graph, where boot breaks hide.
 import * as NodeFS from "node:fs";
@@ -7,7 +7,7 @@ import * as NodeURL from "node:url";
 import { chromium } from "playwright";
 
 const distDir = NodeURL.fileURLToPath(new URL("../dist/", import.meta.url));
-const origin = "http://orbicient-boot.test";
+const origin = "http://t3-boot.test";
 // With no server, the client retries its session for about 15s before it renders.
 const timeoutMs = 60_000;
 

@@ -6,15 +6,15 @@ import {
   type OrchestrationV2Subagent,
   type RuntimeRequestId,
   type ThreadId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
-import { reportLabel } from "@orbicient/provider-core/server/notification";
-import * as KeyedLock from "@orbicient/shared/KeyedLock";
+import { reportLabel } from "@t3tools/provider-core/server/notification";
+import * as KeyedLock from "@t3tools/shared/KeyedLock";
 
 import { forkParked } from "../serverActivation.ts";
 import * as Orchestrator from "./Orchestrator.ts";
@@ -26,7 +26,7 @@ export class DelegatedTaskQuestionReactor extends Context.Service<
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
     readonly handle: (event: OrchestrationV2DomainEvent) => Effect.Effect<void>;
   }
->()("orbicient/orchestration-v2/DelegatedTaskQuestionReactor") {}
+>()("t3/orchestration-v2/DelegatedTaskQuestionReactor") {}
 
 const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;
@@ -65,7 +65,9 @@ const make = Effect.gen(function* () {
     parentThreadId: ThreadId,
     requestIds: ReadonlyArray<RuntimeRequestId>,
   ) {
-    const parent = yield* projections.getThreadRecords(parentThreadId, ["runs"]);
+    const parent = yield* projections.getThreadRecords(parentThreadId, ["runs"], {
+      runStatuses: ["queued"],
+    });
     for (const requestId of requestIds) {
       const key = `${parentThreadId}:${requestId}`;
       const messageId = MessageId.make(`message:delegated-task-question:${key}`);
@@ -97,28 +99,30 @@ const make = Effect.gen(function* () {
     function* (event) {
       if (event.type === "run.updated") {
         if (!["completed", "failed", "waiting"].includes(event.payload.status)) return;
-        const parent = yield* projections.getThreadRecords(event.threadId, ["subagents"]);
+        const parent = yield* projections.getThreadRecords(event.threadId, ["subagents"], {
+          subagentRunIds: [event.payload.id],
+          subagentStatuses: ["idle", "pending", "running", "waiting"],
+        });
         if (parent.thread.archivedAt !== null || parent.thread.deletedAt !== null) return;
         for (const task of parent.subagents) {
           if (
             task.origin !== "app_owned" ||
-            task.runId !== event.payload.id ||
             task.completionWake !== "settled_only" ||
             task.completionDelivery?.state === "disposed" ||
-            task.childThreadId === null ||
-            ["completed", "failed", "cancelled", "interrupted"].includes(task.status)
+            task.childThreadId === null
           ) {
             continue;
           }
-          const child = yield* projections.getThreadRecords(task.childThreadId, [
-            "runtimeRequests",
-          ]);
+          // A question can arrive after the parent read, so check each child separately.
+          const child = yield* projections.getThreadRecords(
+            task.childThreadId,
+            ["runtimeRequests"],
+            {
+              runtimeRequestStatuses: ["pending"],
+            },
+          );
           for (const request of child.runtimeRequests) {
-            if (
-              request.kind !== "user_input" ||
-              request.status !== "pending" ||
-              request.responseCapability.type !== "live"
-            ) {
+            if (request.kind !== "user_input" || request.responseCapability.type !== "live") {
               continue;
             }
             yield* wakeParent(task, request).pipe(

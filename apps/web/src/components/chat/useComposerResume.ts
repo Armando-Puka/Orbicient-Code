@@ -1,18 +1,18 @@
-import { msg } from "gt-react";
-import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
-import { m } from "~/i18n/messages";
+import { useMessages, msg } from "gt-react";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+
 import {
   type EnvironmentId,
   type ProviderInteractionMode,
   type RunId,
   type RuntimeMode,
-} from "@orbicient/contracts";
-import type { EnvironmentThreadShell } from "@orbicient/client-runtime/state/shell";
+} from "@t3tools/contracts";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@orbicient/client-runtime/state/runtime";
+} from "@t3tools/client-runtime/state/runtime";
 import { useState } from "react";
 import { newMessageId } from "~/lib/utils";
 import type { ComposerHandleRef } from "../../composerHandleContext";
@@ -56,6 +56,7 @@ interface ComposerResumeInput {
  * in its queue. Shares the per-route send lock with the composer's send paths.
  */
 export function useComposerResume(input: ComposerResumeInput) {
+  const m = useMessages();
   const {
     environmentId,
     routeThreadKey,

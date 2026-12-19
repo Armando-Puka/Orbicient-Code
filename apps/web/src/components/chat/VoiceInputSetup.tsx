@@ -1,5 +1,5 @@
-import { T, Var, msg, useGT, useLocale } from "gt-react";
-import { m } from "~/i18n/messages";
+import { useMessages, T, Var, msg, useGT, useLocale } from "gt-react";
+
 import { useStableCallback } from "~/hooks/useStableCallback";
 import {
   listBrowserMicrophones,
@@ -10,7 +10,7 @@ import type {
   EnvironmentId,
   EnvironmentSpeechModel,
   EnvironmentSpeechStatus,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { CircleAlertIcon, MicIcon, RefreshCwIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -23,8 +23,8 @@ import {
   preferredMicrophone,
 } from "../../speech/microphoneOrder";
 import { useEnvironment } from "../../state/environments";
-import { AuthSettingsWriteScope } from "@orbicient/contracts";
-import { speechModelDownloadPercent } from "@orbicient/shared/speech";
+import { AuthSettingsWriteScope } from "@t3tools/contracts";
+import { speechModelDownloadPercent } from "@t3tools/shared/speech";
 import { useEnvironmentScope } from "../../state/session";
 import { languageLabel } from "../settings/SpeechLanguageSelect";
 import { Button } from "../ui/button";
@@ -48,6 +48,7 @@ export function VoiceInputSetup(props: {
   onCancelDownload(): void;
   onStartRecording(): void;
 }) {
+  const m = useMessages();
   const gt = useGT();
   const locale = useLocale();
   const navigate = useNavigate();
@@ -76,7 +77,7 @@ export function VoiceInputSetup(props: {
     }
     setLoadingMicrophones(false);
   });
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- subscribes to native microphone changes while the device setup step is visible
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to native microphone changes while the device setup step is visible
   useEffect(() => {
     if (!props.open || props.step !== 1) return;
     queueMicrotask(() => void refreshMicrophones());
@@ -144,10 +145,10 @@ export function VoiceInputSetup(props: {
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={progress ?? undefined}
-                        className="h-1 overflow-hidden rounded-full bg-muted"
+                        className="h-1 overflow-hidden rounded-full bg-muted forced-colors:border"
                       >
                         <div
-                          className="h-full bg-primary transition-[width] duration-200"
+                          className="h-full bg-primary transition-[width] duration-200 forced-colors:bg-[Highlight]"
                           style={{ width: `${progress ?? 0}%` }}
                         />
                       </div>

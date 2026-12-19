@@ -1,6 +1,8 @@
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off -- The guard runs in Node's unhandled-rejection callback, outside an Effect runtime. stderr must match Node's default unhandled-rejection print.
+// oxlint-disable effecttsgo/global-console -- The guard runs in Node's unhandled-rejection callback, outside an Effect runtime. stderr must match Node's default unhandled-rejection print.
+
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+
 import * as Layer from "effect/Layer";
 
 import { loadCursorSdk, loadCursorSqlite } from "./sdk.ts";
@@ -92,7 +94,7 @@ export class CursorSdk extends Context.Service<
     readonly load: typeof loadCursorSdk;
     readonly loadSqlite: typeof loadCursorSqlite;
   }
->()("@orbicient/provider-cursor/server/CursorSdk") {}
+>()("@t3tools/provider-cursor/server/CursorSdk") {}
 
 /** Provide once per process: a second guard would defer to the first and swallow real rejections. */
 export const layer = Layer.effect(
@@ -107,6 +109,7 @@ export const layer = Layer.effect(
           process.off("unhandledRejection", onUnhandledRejection);
         }),
     );
+    // The Cursor CLI's own config file (its agent transport setting) is the CLI's to read.
     return CursorSdk.of({
       load: loadCursorSdk,
       loadSqlite: loadCursorSqlite,

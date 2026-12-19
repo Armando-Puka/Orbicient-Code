@@ -1,8 +1,5 @@
-import {
-  ASSISTANT_CITATION_MAX_COMMENT_LENGTH,
-  type AssistantCitation,
-} from "@orbicient/contracts";
-import { scopedThreadKey } from "@orbicient/client-runtime/environment";
+import { ASSISTANT_CITATION_MAX_COMMENT_LENGTH, type AssistantCitation } from "@t3tools/contracts";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useState } from "react";
 import { T, useGT } from "gt-react-native";
 import { Platform, ScrollView, TextInput, View } from "react-native";
@@ -21,14 +18,17 @@ function contextBefore(prefix: string) {
   const flat = prefix.replace(/\s+/g, " ");
   if (flat.length <= CONTEXT_CHARS) return flat.trimStart();
   const cut = flat.slice(-CONTEXT_CHARS);
-  return `…${cut.slice(cut.indexOf(" ") + 1)}`;
+  // A space only at the quote's edge marks no partial word to drop.
+  const start = cut.indexOf(" ") + 1;
+  return `…${cut.slice(start < cut.length ? start : 0)}`;
 }
 
 function contextAfter(suffix: string) {
   const flat = suffix.replace(/\s+/g, " ");
   if (flat.length <= CONTEXT_CHARS) return flat.trimEnd();
   const cut = flat.slice(0, CONTEXT_CHARS);
-  return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+  const end = cut.lastIndexOf(" ");
+  return `${cut.slice(0, end > 0 ? end : -1)}…`;
 }
 
 export function AssistantCitationSheet(props: {
@@ -61,6 +61,7 @@ export function AssistantCitationSheet(props: {
       <ScrollView
         contentInsetAdjustmentBehavior={Platform.OS === "ios" ? "automatic" : "never"}
         automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 12,
@@ -72,7 +73,7 @@ export function AssistantCitationSheet(props: {
           <View className="w-1 rounded-full bg-primary" />
           <Text selectable textRole="body" className="min-w-0 flex-1 text-foreground-muted">
             {contextBefore(citation.prefix)}
-            <Text className="font-orbicient-medium text-foreground">{citation.text}</Text>
+            <Text className="font-t3-medium text-foreground">{citation.text}</Text>
             {contextAfter(citation.suffix)}
           </Text>
         </View>

@@ -1,12 +1,6 @@
-export const BUILT_IN_THEME_IDS = ["orbicient", "grove", "ocean", "ember", "iris"] as const;
+export const BUILT_IN_THEME_IDS = ["t3-chat", "grove", "ocean", "ember", "iris"] as const;
 
-export const MOBILE_DEFAULT_THEME_ID = "orbicient-code";
-
-/** Built-in theme ids older builds saved under T3 names, and the ids they have now. */
-export const RENAMED_THEME_IDS: Readonly<Record<string, string>> = {
-  "t3-chat": "orbicient",
-  "t3-code": "orbicient-code",
-};
+export const MOBILE_DEFAULT_THEME_ID = "t3-code";
 
 export const MOBILE_THEME_IDS = [MOBILE_DEFAULT_THEME_ID, ...BUILT_IN_THEME_IDS] as const;
 
@@ -16,7 +10,6 @@ export const RESERVED_THEME_IDS: ReadonlySet<string> = new Set([
   "light",
   "dark",
   ...BUILT_IN_THEME_IDS,
-  ...Object.keys(RENAMED_THEME_IDS),
   "t3-chat-dark",
   "t3-grove",
   "t3-ocean",
@@ -122,7 +115,7 @@ export type ThemeDefinition = Readonly<{
   css?: string;
 }>;
 
-export const ORBICIENT_CODE_LIGHT_THEME_COLORS: ThemeColors = {
+export const T3_CODE_LIGHT_THEME_COLORS: ThemeColors = {
   searchMatchBackground: "#ffde8b",
   searchMatchForeground: "#21180a",
   searchMatchActiveBackground: "#eea52b",
@@ -186,7 +179,7 @@ export const ORBICIENT_CODE_LIGHT_THEME_COLORS: ThemeColors = {
   terminalScrollbarHover: "#bdbdbd",
 };
 
-export const ORBICIENT_CODE_DARK_THEME_COLORS: ThemeColors = {
+export const T3_CODE_DARK_THEME_COLORS: ThemeColors = {
   searchMatchBackground: "#8c6c1f",
   searchMatchForeground: "#f5f5f5",
   searchMatchActiveBackground: "#eea52b",
@@ -250,9 +243,9 @@ export const ORBICIENT_CODE_DARK_THEME_COLORS: ThemeColors = {
   terminalScrollbarHover: "#363636",
 };
 
-export const ORBICIENT_THEME: ThemeDefinition = {
-  id: "orbicient",
-  label: "Orbicient",
+export const T3_CHAT_THEME: ThemeDefinition = {
+  id: "t3-chat",
+  label: "T3 Chat",
   appearance: "light",
   colors: {
     canvas: "oklch(0.982446 0.010114 325.653)",
@@ -926,7 +919,7 @@ export const IRIS_THEME: ThemeDefinition = {
 };
 
 export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
-  ORBICIENT_THEME,
+  T3_CHAT_THEME,
   GROVE_THEME,
   OCEAN_THEME,
   EMBER_THEME,
@@ -940,3 +933,68 @@ export function getThemeColorsForAppearance(
   if (theme.appearance === appearance) return theme.colors;
   return theme.variants?.[appearance] ?? null;
 }
+
+/** The CSS variable each theme role paints, read by both web clients' index.css. */
+export const APP_THEME_VARIABLES: Readonly<Record<ThemeColorRole, string>> = {
+  canvas: "--app-theme-canvas",
+  chrome: "--app-theme-chrome",
+  toolbar: "--app-theme-toolbar",
+  toolbarForeground: "--app-theme-toolbar-foreground",
+  toolbarBorder: "--app-theme-toolbar-border",
+  toolbarControl: "--app-theme-toolbar-control",
+  toolbarControlForeground: "--app-theme-toolbar-control-foreground",
+  toolbarControlHover: "--app-theme-toolbar-control-hover",
+  surface: "--app-theme-surface",
+  surfaceRaised: "--app-theme-surface-raised",
+  surfaceOverlay: "--app-theme-surface-overlay",
+  text: "--app-theme-text",
+  textMuted: "--app-theme-text-muted",
+  border: "--app-theme-border",
+  input: "--app-theme-input",
+  focus: "--app-theme-focus",
+  accent: "--app-theme-accent",
+  accentForeground: "--app-theme-accent-foreground",
+  secondary: "--app-theme-secondary",
+  secondaryForeground: "--app-theme-secondary-foreground",
+  muted: "--app-theme-muted",
+  mutedForeground: "--app-theme-muted-foreground",
+  placeholder: "--app-theme-placeholder",
+  secondaryLabel: "--app-theme-secondary-label",
+  iconMuted: "--app-theme-icon-muted",
+  error: "--app-theme-error",
+  errorForeground: "--app-theme-error-foreground",
+  errorSurface: "--app-theme-error-surface",
+  warning: "--app-theme-warning",
+  warningForeground: "--app-theme-warning-foreground",
+  warningSurface: "--app-theme-warning-surface",
+  update: "--app-theme-update",
+  updateForeground: "--app-theme-update-foreground",
+  updateSurface: "--app-theme-update-surface",
+  accentSurface: "--app-theme-accent-surface",
+  accentSurfaceForeground: "--app-theme-accent-surface-foreground",
+  messageSurface: "--app-theme-message-surface",
+  messageForeground: "--app-theme-message-foreground",
+  messageAction: "--app-theme-message-action",
+  messageActionForeground: "--app-theme-message-action-foreground",
+  messageActionHover: "--app-theme-message-action-hover",
+  codeBackground: "--app-theme-code-background",
+  codeForeground: "--app-theme-code-foreground",
+  searchMatchBackground: "--app-theme-search-match-background",
+  searchMatchForeground: "--app-theme-search-match-foreground",
+  searchMatchActiveBackground: "--app-theme-search-match-active-background",
+  searchMatchActiveForeground: "--app-theme-search-match-active-foreground",
+  sidebar: "--app-theme-sidebar",
+  sidebarForeground: "--app-theme-sidebar-foreground",
+  sidebarMutedForeground: "--app-theme-sidebar-muted-foreground",
+  sidebarControlSurface: "--app-theme-sidebar-control-surface",
+  sidebarRowHover: "--app-theme-sidebar-row-hover",
+  sidebarRowActive: "--app-theme-sidebar-row-active",
+  sidebarRowSelected: "--app-theme-sidebar-row-selected",
+  sidebarBorder: "--app-theme-sidebar-border",
+  terminalBackground: "--app-theme-terminal-background",
+  terminalForeground: "--app-theme-terminal-foreground",
+  terminalCursor: "--app-theme-terminal-cursor",
+  terminalSelection: "--app-theme-terminal-selection-background",
+  terminalScrollbar: "--app-theme-terminal-scrollbar",
+  terminalScrollbarHover: "--app-theme-terminal-scrollbar-hover",
+};

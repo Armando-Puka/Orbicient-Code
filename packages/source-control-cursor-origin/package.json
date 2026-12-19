@@ -1,5 +1,5 @@
 {
-  "name": "@orbicient/source-control-cursor-origin",
+  "name": "@t3tools/source-control-cursor-origin",
   "private": true,
   "type": "module",
   "exports": {
@@ -13,15 +13,14 @@
     }
   },
   "scripts": {
-    "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
-    "@orbicient/contracts": "workspace:*",
-    "@orbicient/provider-core": "workspace:*",
-    "@orbicient/shared": "workspace:*",
-    "@orbicient/source-control-core": "workspace:*",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/provider-core": "workspace:*",
+    "@t3tools/shared": "workspace:*",
+    "@t3tools/source-control-core": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

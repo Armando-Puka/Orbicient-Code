@@ -1,8 +1,8 @@
 import {
   mapAtomCommandResult,
   type AtomCommandResult,
-} from "@orbicient/client-runtime/state/runtime";
-import type { PreviewSessionSnapshot, ScopedThreadRef } from "@orbicient/contracts";
+} from "@t3tools/client-runtime/state/runtime";
+import type { PreviewSessionSnapshot, ScopedThreadRef } from "@t3tools/contracts";
 
 import type { BrowserSettingsReadError, OpenPreviewMutation } from "~/browser/openFileInPreview";
 import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";

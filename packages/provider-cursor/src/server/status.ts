@@ -1,4 +1,4 @@
-import { resolveProviderProbeTimeoutMs } from "@orbicient/provider-core/server/snapshotProbe";
+import { resolveProviderProbeTimeoutMs } from "@t3tools/provider-core/server/snapshotProbe";
 import type { SDKModel, SDKUser } from "@cursor/sdk";
 import type {
   ModelCapabilities,
@@ -6,9 +6,9 @@ import type {
   ServerProviderAuth,
   ServerProviderModel,
   ServerProviderState,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import type { CursorSettings } from "../settings.ts";
-import { createModelCapabilities } from "@orbicient/shared/model";
+import { createModelCapabilities } from "@t3tools/shared/model";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -22,8 +22,9 @@ import {
   COMPACT_SLASH_COMMAND,
   providerModelsFromSettings,
   type ServerProviderDraft,
-} from "@orbicient/provider-core/server/snapshotProbe";
+} from "@t3tools/provider-core/server/snapshotProbe";
 import * as CursorSdkCatalog from "./CursorSdkCatalog.ts";
+import packageJson from "../../package.json" with { type: "json" };
 
 const CURSOR_PRESENTATION = {
   displayName: "Grok Build",
@@ -35,6 +36,7 @@ const EMPTY_CAPABILITIES: ModelCapabilities = createModelCapabilities({
 });
 
 const CURSOR_SDK_CATALOG_TIMEOUT_MS = 15_000;
+const CURSOR_SDK_VERSION = packageJson.dependencies["@cursor/sdk"];
 
 export const buildInitialCursorProviderSnapshot = Effect.fn(
   "CursorProviderStatus.buildInitialCursorProviderSnapshot",
@@ -221,7 +223,7 @@ function joinProviderMessages(...messages: ReadonlyArray<string | undefined>): s
   return parts.length > 0 ? parts.join(" ") : undefined;
 }
 
-export function buildCursorProviderSnapshot(input: {
+function buildCursorProviderSnapshot(input: {
   readonly checkedAt: string;
   readonly cursorSettings: CursorSettings;
   readonly parsed: CursorProviderProbeResult;
@@ -360,7 +362,7 @@ export const checkCursorProviderStatus = Effect.fn("checkCursorProviderStatus")(
     checkedAt,
     cursorSettings,
     parsed: {
-      version: null,
+      version: CURSOR_SDK_VERSION,
       status: "ready",
       auth: cursorSdkAuth(snapshot.user, authenticationType),
     },

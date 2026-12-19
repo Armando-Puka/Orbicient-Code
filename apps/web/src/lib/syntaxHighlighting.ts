@@ -1,4 +1,4 @@
-import "@orbicient/client-runtime/highlighting-extensions";
+import "@t3tools/client-runtime/highlighting-extensions";
 import {
   getSharedHighlighter,
   type DiffsHighlighter,

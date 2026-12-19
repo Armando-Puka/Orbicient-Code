@@ -4,17 +4,15 @@ import {
   ASSISTANT_CITATION_MAX_ID_LENGTH,
   ASSISTANT_CITATION_MAX_TEXT_LENGTH,
   AssistantCitation,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import { ORBICIENT_CITATION_HREF_PREFIX, t3CitationHref } from "./orbicientLinkForms.ts";
 
-const CITATION_PROTOCOL = "orbicient-citation:";
-// Messages written under T3 Code carry t3-citation links; they still read.
-const CITATION_PROTOCOLS = [CITATION_PROTOCOL, "t3-citation:"] as const;
+const CITATION_PROTOCOL = "t3-citation:";
 const CITATION_HREF_PREFIX = `${CITATION_PROTOCOL}//v1/`;
-const CITATION_HREF_PREFIXES = CITATION_PROTOCOLS.map((protocol) => `${protocol}//v1/`);
 // Percent encoding needs up to nine characters per UTF-16 code unit; 1k covers keys and offsets.
-const MAX_CITATION_HREF_LENGTH =
+export const MAX_CITATION_HREF_LENGTH =
   9 *
     (ASSISTANT_CITATION_MAX_TEXT_LENGTH +
       ASSISTANT_CITATION_MAX_COMMENT_LENGTH +
@@ -22,7 +20,7 @@ const MAX_CITATION_HREF_LENGTH =
       2 * ASSISTANT_CITATION_CONTEXT_LENGTH) +
   1_000;
 const CITATION_LINK = new RegExp(
-  String.raw`\[Assistant quote\]\(((?:${CITATION_HREF_PREFIXES.join("|")})[^\s)]{1,${MAX_CITATION_HREF_LENGTH - Math.min(...CITATION_HREF_PREFIXES.map((prefix) => prefix.length))}})\)`,
+  String.raw`\[Assistant quote\]\(((?:${CITATION_HREF_PREFIX}|${ORBICIENT_CITATION_HREF_PREFIX})[^\s)]{1,${MAX_CITATION_HREF_LENGTH - CITATION_HREF_PREFIX.length}})\)`,
   "g",
 );
 const decodeCitation = Schema.decodeUnknownOption(AssistantCitation);
@@ -59,14 +57,17 @@ export function formatAssistantCitationHref(citation: AssistantCitation): string
 }
 
 export function parseAssistantCitationHref(href: string): AssistantCitation | null {
-  const protocol = CITATION_PROTOCOLS.find((candidate) => href.startsWith(`${candidate}//v1/`));
-  if (protocol === undefined || href.length > MAX_CITATION_HREF_LENGTH) return null;
+  const t3Href = t3CitationHref(href);
+  if (t3Href !== undefined) return parseAssistantCitationHref(t3Href);
+  if (!href.startsWith(CITATION_HREF_PREFIX) || href.length > MAX_CITATION_HREF_LENGTH) {
+    return null;
+  }
   try {
     const url = new URL(href);
     // URL canonicalizes "." and ".." path segments, which are valid IDs.
-    const parts = href.slice(`${protocol}//v1/`.length).split("?", 1)[0]!.split("/");
+    const parts = href.slice(CITATION_HREF_PREFIX.length).split("?", 1)[0]!.split("/");
     if (
-      url.protocol !== protocol ||
+      url.protocol !== CITATION_PROTOCOL ||
       url.hostname !== "v1" ||
       parts.length !== 3 ||
       url.username ||
@@ -229,11 +230,13 @@ export function createAssistantTextSelector(
   if (quote.trim().length === 0) return null;
 
   const normalized = normalizeWhitespace(text);
-  let start = normalizeWhitespace(text.slice(0, rawStart)).length;
+  // Folding only shortens whitespace runs, so an unchanged length means every offset is unchanged.
+  const preservesOffsets = normalized.length === text.length;
+  let start = preservesOffsets ? rawStart : normalizeWhitespace(text.slice(0, rawStart)).length;
   if (rawStart > 0 && /\s/.test(text[rawStart - 1]!) && /\s/.test(text[rawStart]!)) {
     start -= 1;
   }
-  const end = normalizeWhitespace(text.slice(0, rawEnd)).length;
+  const end = preservesOffsets ? rawEnd : normalizeWhitespace(text.slice(0, rawEnd)).length;
   let prefixStart = Math.max(0, start - ASSISTANT_CITATION_CONTEXT_LENGTH);
   let suffixEnd = Math.min(normalized.length, end + ASSISTANT_CITATION_CONTEXT_LENGTH);
   // A split pair becomes a replacement character when the context enters a URL.

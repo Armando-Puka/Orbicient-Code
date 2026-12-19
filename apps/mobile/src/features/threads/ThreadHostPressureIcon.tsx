@@ -4,7 +4,7 @@ import {
   type ThreadId,
   hostPressureCulprit,
   hostPressureRanking,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
 import { Pressable } from "react-native";
 
@@ -41,8 +41,8 @@ export function useThreadHostPressureNote(
   const usage = hostPressureAgentUsage(gt, agent, rankedBy);
   return rankedBy === "memory"
     ? {
-        title: gt`Memory is slowing agents down`,
-        detail: gt`Using ${{ usage }} while memory is slowing agents down. Stopping it helps the rest.`,
+        title: gt`Low on memory`,
+        detail: gt`Using ${{ usage }} while this machine is low on memory. Stopping it helps the rest.`,
       }
     : {
         title: gt`Machine overloaded`,

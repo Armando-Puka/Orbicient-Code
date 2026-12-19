@@ -6,17 +6,17 @@ import {
   type PullRequestReviewCommentDraft,
   type PullRequestReviewThread,
   type PullRequestState,
-} from "@orbicient/contracts";
-import { sortChecks } from "@orbicient/source-control-core/server/pullRequestChecks";
+} from "@t3tools/contracts";
+import { sortChecks } from "@t3tools/source-control-core/server/pullRequestChecks";
 import type {
   ProviderChangeRequest,
   ProviderChangeRequestActivity,
   ProviderChangeRequestStack,
-} from "@orbicient/source-control-core/server/PullRequestProvider";
+} from "@t3tools/source-control-core/server/PullRequestProvider";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 
-import { withoutOwnerMark } from "../shared/definition.ts";
+import { pullRequestRepository, withoutOwnerMark } from "../shared/definition.ts";
 
 /** Source sends times as epoch milliseconds. */
 const EpochMillis = Schema.Finite;
@@ -243,7 +243,7 @@ export const SourceUser = Schema.Struct({ username: Schema.String });
 export const iso = (millis: number) => DateTime.formatIso(DateTime.makeUnsafe(millis));
 
 export const pullUrl = (host: string, repository: string, number: number) =>
-  `https://${host}/@${withoutOwnerMark(repository)}/pull/${number}`;
+  `https://${host}/@${pullRequestRepository(withoutOwnerMark(repository))}/pull/${number}`;
 
 /**
  * A GitHub-synced pull request from a fork names its head only by its pull ref, and a private

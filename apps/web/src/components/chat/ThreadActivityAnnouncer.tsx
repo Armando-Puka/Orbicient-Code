@@ -1,15 +1,16 @@
-import type { ScreenReaderAnnouncements } from "@orbicient/contracts";
+import type { ScreenReaderAnnouncements } from "@t3tools/contracts";
 import { memo, useEffect, useRef } from "react";
 
 import { useLiveRegion } from "../../hooks/useLiveRegion";
-import { m } from "../../i18n/messages";
+import { useMessages } from "gt-react";
+
 import type { TimelineEntry } from "../../session-logic";
 
 import {
   nextThreadAnnouncement,
   type ThreadActivitySnapshot,
   type ThreadAnnouncementMemory,
-} from "@orbicient/client-runtime/state/thread-activity-announcement";
+} from "@t3tools/client-runtime/state/thread-activity-announcement";
 import {
   nextTurnDetailAnnouncement,
   NO_TURN_DETAIL,
@@ -52,6 +53,7 @@ export const ThreadActivityAnnouncer = memo(function ThreadActivityAnnouncer({
   level,
   entries,
   workspaceRoot,
+  windowsHost = false,
 }: ThreadActivitySnapshot & {
   /** Null while the timeline shows another thread during a switch. */
   readonly threadKey: string | null;
@@ -61,7 +63,9 @@ export const ThreadActivityAnnouncer = memo(function ThreadActivityAnnouncer({
   /** The thread's entries before any are hidden; unread at the "status" level. */
   readonly entries: ReadonlyArray<TimelineEntry>;
   readonly workspaceRoot: string | undefined;
+  readonly windowsHost?: boolean;
 }) {
+  const m = useMessages();
   const { regionRef, announce, clear } = useLiveRegion();
   const {
     regionRef: detailRegionRef,
@@ -80,7 +84,7 @@ export const ThreadActivityAnnouncer = memo(function ThreadActivityAnnouncer({
     waiting: { label: string; timer: ReturnType<typeof setTimeout> } | null;
   }>({ quietUntil: 0, waiting: null });
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- writes the turn's status, messages and steps to the aria-live region after commit
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- writes the turn's status, messages and steps to the aria-live region after commit
   useEffect(() => {
     const step = stepRef.current;
     const write = (text: string, quietMs: number) => {
@@ -118,13 +122,17 @@ export const ThreadActivityAnnouncer = memo(function ThreadActivityAnnouncer({
     );
     // A new level starts from what the turn already holds, so raising it mid-turn replays nothing.
     const previousDetail = previous?.level === level ? previous.detail : null;
-    const detail = nextTurnDetailAnnouncement(previousDetail, {
-      ...(level === "status"
-        ? NO_TURN_DETAIL
-        : turnDetail(entries, workspaceRoot, previousDetail?.tailId ?? null)),
-      level,
-      status,
-    });
+    const detail = nextTurnDetailAnnouncement(
+      previousDetail,
+      {
+        ...(level === "status"
+          ? NO_TURN_DETAIL
+          : turnDetail(entries, workspaceRoot, previousDetail?.tailId ?? null, windowsHost, m)),
+        level,
+        status,
+      },
+      m,
+    );
     memoryRef.current = { threadKey, level, memory: turn.memory, detail: detail.memory };
     if (previous === null) {
       step.quietUntil = 0;

@@ -2,8 +2,8 @@ import {
   isClearComposerCommand,
   isForkComposerCommand,
   parseSideChatCommand,
-} from "@orbicient/shared/composerTrigger";
-import { isUsageLimitsCommand } from "@orbicient/shared/usageLimits";
+} from "@t3tools/shared/composerTrigger";
+import { isUsageLimitsCommand } from "@t3tools/shared/usageLimits";
 import { msg } from "gt-i18n";
 
 import { parseCodexFeedbackCommand } from "./threadFeedback.ts";
@@ -75,7 +75,7 @@ export function composerRunsDraftLocally(input: {
   readonly usageLimits: boolean;
   readonly codexFeedback: boolean;
   readonly freshSession: boolean;
-  readonly fork?: boolean;
+  readonly fork: boolean;
 }): boolean {
   if (input.sideChat && parseSideChatCommand(input.text) !== null) return true;
   if (!input.holdsOnlyText) return false;

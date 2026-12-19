@@ -1,9 +1,12 @@
-import { scopedThreadKey } from "@orbicient/client-runtime/environment";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import { threadCanChangeProject } from "@t3tools/client-runtime/state/peerLinks";
 import type {
   EnvironmentId,
+  ProjectId,
   ScopedThreadRef,
   ThreadWorkspaceDestination,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
 import {
@@ -26,32 +29,38 @@ export const canMoveThreadWorkspaceAtom = Atom.family((environmentId: Environmen
 );
 
 export interface ThreadWorkspaceDialogRequest {
+  readonly id: number;
   readonly thread: ScopedThreadRef;
   readonly mode: "project" | "scratch";
+  /** Preselected destination, set when the thread was dropped on a project folder. */
+  readonly projectId?: ProjectId;
 }
 
 export const threadWorkspaceDialogAtom = Atom.make<ThreadWorkspaceDialogRequest | null>(null).pipe(
   Atom.keepAlive,
 );
 
-registerThreadOverlay((threadKey) => {
+registerThreadOverlay((shown) => {
   const current = appAtomRegistry.get(threadWorkspaceDialogAtom);
-  if (current !== null && scopedThreadKey(current.thread) !== threadKey) {
+  if (current !== null && !shown(scopedThreadKey(current.thread))) {
     appAtomRegistry.set(threadWorkspaceDialogAtom, null);
   }
   const palette = useCommandPaletteStore.getState();
   if (
     palette.open &&
     palette.openIntent?.kind === "change-workspace-folder" &&
-    scopedThreadKey(palette.openIntent.target.thread) !== threadKey
+    !shown(scopedThreadKey(palette.openIntent.target.thread))
   ) {
     dispatchCommandPalette({ _tag: "SetOpen", open: false });
   }
 });
 
+let nextRequestId = 0;
+
 export function openThreadWorkspaceDialog(
   thread: ScopedThreadRef,
   mode: ThreadWorkspaceDestination["type"],
+  projectId?: ProjectId,
 ) {
   if (mode === "directory" || mode === "project-directory") {
     if (isCommandPaletteMounted()) {
@@ -59,7 +68,12 @@ export function openThreadWorkspaceDialog(
     }
     return;
   }
-  appAtomRegistry.set(threadWorkspaceDialogAtom, { thread, mode });
+  appAtomRegistry.set(threadWorkspaceDialogAtom, {
+    id: ++nextRequestId,
+    thread,
+    mode,
+    ...(projectId !== undefined ? { projectId } : {}),
+  });
 }
 
 /** Closes the dialog only while it still shows `request`, so a late move result spares a newer one. */
@@ -69,6 +83,12 @@ export function closeThreadWorkspaceDialog(request: ThreadWorkspaceDialogRequest
   }
 }
 
-export function readCanMoveThreadWorkspace(environmentId: EnvironmentId) {
-  return appAtomRegistry.get(canMoveThreadWorkspaceAtom(environmentId));
+/** The limits "Move to project" in the thread menu and a drop on a project folder share. */
+export function canMoveThreadWorkspace(
+  thread: Pick<EnvironmentThreadShell, "environmentId" | "lineage" | "handoff">,
+) {
+  return (
+    threadCanChangeProject(thread) &&
+    appAtomRegistry.get(canMoveThreadWorkspaceAtom(thread.environmentId))
+  );
 }

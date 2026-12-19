@@ -1,17 +1,17 @@
-import { msg } from "gt-react";
-import { m } from "~/i18n/messages";
-import type { EnvironmentProject } from "@orbicient/client-runtime/state/shell";
-import type { UnifiedSettings } from "@orbicient/contracts";
+import { useMessages, msg } from "gt-react";
+
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import type { UnifiedSettings } from "@t3tools/contracts";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { scopeProjectRef } from "@orbicient/client-runtime/environment";
-import { resolveProjectSettings } from "@orbicient/shared/projectSettings";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useNavigate } from "@tanstack/react-router";
 import { DEFAULT_INTERACTION_MODE } from "../../types";
 import { newDraftId, newThreadId } from "~/lib/utils";
 import {
   deriveLogicalProjectKeyFromSettings,
   selectProjectGroupingSettings,
-} from "@orbicient/client-runtime/state/project-grouping";
+} from "@t3tools/client-runtime/state/project-grouping";
 import { buildDraftThreadRouteParams } from "../../threadRoutes";
 import {
   type DraftCheckoutPullRequest,
@@ -36,6 +36,7 @@ interface PullRequestDraftThreadInput {
  * worktree on the project's draft thread, reusing the one already open when there is one.
  */
 export function usePullRequestDraftThread(input: PullRequestDraftThreadInput) {
+  const m = useMessages();
   const {
     routeKind,
     draftId,

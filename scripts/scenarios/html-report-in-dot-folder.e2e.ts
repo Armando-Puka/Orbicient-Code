@@ -1,16 +1,16 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "An explicitly opened HTML report in a dot-prefixed folder renders its contents",
   WEB,
-  async ({ orbicient, app, screen, browser }) => {
-    const project = await orbicient.project("demo", {
+  async ({ t3, app, screen, browser }) => {
+    const project = await t3.project("demo", {
       ".reports/report.html": "<!doctype html><html><body><h1>Quarterly report</h1></body></html>",
     });
-    const thread = await orbicient.thread({ project, title: "Review report", messages: ["Start"] });
-    await orbicient.open(thread);
+    const thread = await t3.thread({ project, title: "Review report", messages: ["Start"] });
+    await t3.open(thread);
     await expect(screen.getByText("fixture turn complete", { exact: false })).toBeVisible();
 
     await browser.keyboard.press("Control+p");

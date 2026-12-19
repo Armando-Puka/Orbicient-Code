@@ -2,7 +2,14 @@ import type { ColorValue } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { withUniwind } from "uniwind";
 
+import { AppText as Text, type AppTextProps } from "./ui/AppText";
+
 const ThemedPath = withUniwind(Path);
+
+/** The product's wordmark: its name set in type, beside the slot's own "Code". */
+export function OrbicientWordmark(props: Omit<AppTextProps, "children">) {
+  return <Text {...props}>Orbicient</Text>;
+}
 
 /** The Twilight Spiral mark, thickened for icon slots too small to hold the wordmark. */
 export function OrbicientMark(props: {

@@ -1,6 +1,7 @@
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
-import { scopeProjectRef } from "@orbicient/client-runtime/environment";
+import { deadlineAfter } from "@t3tools/client-runtime/clock";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -9,10 +10,10 @@ import { isElectron } from "../env";
 import { NoProjectsHero } from "../components/NoProjectsHero";
 import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
 import { Button } from "../components/ui/button";
-import { RemoteOnlyEmptyState } from "../components/RemoteOnlyEmptyState";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/ui/empty";
 import { SidebarInset } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
+import { useDeadlinePassed } from "../hooks/useDeadline";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import {
   readProject,
@@ -20,17 +21,12 @@ import {
   useProjects,
   useVisibleThreadShells,
 } from "../state/entities";
-import { useEnvironments } from "../state/environments";
+import { useConnectedEnvironmentIds, usePrimaryEnvironment } from "../state/environments";
+import { expectsPrimaryEnvironment, useEnvironmentShellHasSnapshot } from "../state/shell";
+
+const PRIMARY_STARTUP_TIMEOUT_MS = 5_000;
 
 function ChatIndexRouteView() {
-  const { authGateState } = Route.useRouteContext();
-  const { environments, isReady } = useEnvironments();
-
-  if (authGateState.status === "remote-only") {
-    if (!isReady) return null;
-    if (environments.length === 0) return <RemoteOnlyEmptyState />;
-  }
-
   return <IndexDraftLanding />;
 }
 
@@ -38,6 +34,9 @@ function IndexDraftLanding() {
   const projects = useProjects();
   const threads = useVisibleThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
+  const primary = usePrimaryEnvironment();
+  const primaryHasSnapshot = useEnvironmentShellHasSnapshot(primary?.environmentId ?? null);
+  const connected = useConnectedEnvironmentIds();
   const handleNewThread = useNewThreadHandler();
   const router = useRouter();
   // Read at effect time; this page can stay mounted while the router is already navigating away.
@@ -45,15 +44,35 @@ function IndexDraftLanding() {
   const startedAttemptRef = useRef<number | null>(null);
   const [startState, setStartState] = useState({ failed: false, retryRequest: 0 });
 
+  // A linked machine's cache can beat primary discovery. Bound the wait in case
+  // discovery fails before the primary even has a connection state.
+  const [deadline] = useState(() => deadlineAfter(PRIMARY_STARTUP_TIMEOUT_MS));
+  const phase = primary?.connection.phase ?? "available";
+  const starting = phase === "available" || phase === "connecting";
+  const waitingForPrimary =
+    !bootstrapped &&
+    !primaryHasSnapshot &&
+    (starting || phase === "connected") &&
+    expectsPrimaryEnvironment();
+  const timedOut = useDeadlinePassed(waitingForPrimary ? deadline : null);
+
+  const recentProjects = sortScopedProjectsForSidebar(
+    projects.filter((project) => project.archivedAt == null),
+    threads,
+    "updated_at",
+  );
+  // Keep the primary's cached projects usable while it connects. If every
+  // machine is offline, preserve the existing recency order.
+  const availableProject = recentProjects.find(
+    (project) =>
+      connected.includes(project.environmentId) ||
+      (starting && project.environmentId === primary?.environmentId),
+  );
   const mostRecentProject =
-    sortScopedProjectsForSidebar(
-      projects.filter((project) => project.archivedAt == null),
-      threads,
-      "updated_at",
-    )[0] ?? null;
+    waitingForPrimary && !timedOut ? null : (availableProject ?? recentProjects[0] ?? null);
   const attempt = startState.retryRequest;
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- starts a draft thread in the most recent project and navigates to it while still on the index
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts a draft thread in the most recent project and navigates to it while still on the index
   useEffect(() => {
     // Starting a draft after the user has left would replace the page they picked.
     if (mostRecentProject === null || startedAttemptRef.current === attempt || !isStillOnIndex()) {

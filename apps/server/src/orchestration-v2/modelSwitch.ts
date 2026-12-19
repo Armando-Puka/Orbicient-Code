@@ -3,9 +3,9 @@ import {
   type ModelSelection,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2TurnItem,
-} from "@orbicient/contracts";
-import { modelSelectionsEqual } from "@orbicient/shared/model";
-import { runRanAfter } from "@orbicient/shared/orchestrationV2ThreadError";
+} from "@t3tools/contracts";
+import { modelSelectionsEqual } from "@t3tools/shared/model";
+import { runRanAfter } from "@t3tools/shared/orchestrationV2ThreadError";
 
 /**
  * Clients hide pending queued messages, fold async answers into their question, and replace
@@ -39,11 +39,10 @@ export function modelSwitchSince(
   to: ModelSelection,
   baseline?: ModelSelection,
 ): Pick<Extract<OrchestrationV2TurnItem, { type: "user_message" }>, "modelSwitch"> {
-  const shown = new Set(
-    projection.turnItems.flatMap((item) =>
-      item.type === "user_message" && isShownUserMessageItem(item) ? [item.messageId] : [],
-    ),
-  );
+  const shown = new Set<string>();
+  for (const item of projection.turnItems) {
+    if (item.type === "user_message" && isShownUserMessageItem(item)) shown.add(item.messageId);
+  }
   let previous: ModelSwitchRun | undefined;
   for (const run of projection.runs) {
     // A wake shows as a notification, but its context handoff row still shows the swap.

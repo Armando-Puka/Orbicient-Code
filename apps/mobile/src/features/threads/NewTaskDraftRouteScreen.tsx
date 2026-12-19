@@ -1,5 +1,5 @@
 import * as Dialog from "../../components/ui/Dialog";
-import { errorDisplayMessage } from "@orbicient/client-runtime/errors";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
   CommonActions,
   useRoute,
@@ -7,7 +7,7 @@ import {
   usePreventRemoveContext,
   type StaticScreenProps,
 } from "@react-navigation/native";
-import { msg, T, useGT } from "gt-react-native";
+import { getMessages, msg, T, useGT } from "gt-react-native";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
@@ -15,10 +15,9 @@ import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@orbicient/client-runtime/state/runtime";
+} from "@t3tools/client-runtime/state/runtime";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { AppText as Text } from "../../components/ui/AppText";
-import { m } from "../../i18n/messages";
 import { useProjects } from "../../state/entities";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { rootNavigationRef } from "../../lib/rootNavigation";
@@ -69,9 +68,11 @@ const branchCheckouts = makeNewTaskBranchCheckouts({
   onFailure: (request, result) => {
     if (!isAtomCommandInterrupted(result)) {
       const error = squashAtomCommandFailure(result);
-      Dialog.alert(
-        m(msg("Could not switch branch")),
-        errorDisplayMessage(error, m) ?? m(msg("The branch could not be checked out.")),
+      void getMessages().then((m) =>
+        Dialog.alert(
+          m(msg("Could not switch branch")),
+          errorDisplayMessage(error, m) ?? m(msg("The branch could not be checked out.")),
+        ),
       );
     }
     rootNavigationRef.dispatch({
@@ -167,7 +168,7 @@ export function NewTaskDraftRouteScreen({ route }: StaticScreenProps<NewTaskDraf
   // Native-stack reads the provider's prevent state, which commits a render
   // after usePreventRemove updates its registry; the deferred thread selection
   // (and the failure goBack) must wait for that commit.
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- releases the branch checkout to its route once native-stack has committed the prevent-remove state
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases the branch checkout to its route once native-stack has committed the prevent-remove state
   useEffect(() => {
     if (checkoutKey === null || checkoutPending || removalBlocked) return;
     branchCheckouts.release(checkoutKey);

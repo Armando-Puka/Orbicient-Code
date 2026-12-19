@@ -1,4 +1,4 @@
-import { CheckpointScopeId, ProjectId, RunId, ThreadId } from "@orbicient/contracts";
+import { CheckpointScopeId, ProjectId, RunId, ThreadId } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FiberMap from "effect/FiberMap";
@@ -45,7 +45,7 @@ export class RunFinalizationObserver extends Context.Reference<{
     readonly threadId: ThreadId;
     readonly cwds: ReadonlyArray<string>;
   }) => Effect.Effect<void>;
-}>("orbicient/orchestration-v2/RunFinalizationObserver", {
+}>("t3/orchestration-v2/RunFinalizationObserver", {
   defaultValue: () => ({
     refresh: () => Effect.void,
     refreshAfterTurn: () => Effect.void,
@@ -62,7 +62,7 @@ export class RunFinalizationService extends Context.Service<
       readonly scopeId: CheckpointScopeId;
     }) => Effect.Effect<void, RunFinalizationError>;
   }
->()("orbicient/orchestration-v2/RunFinalizationService") {}
+>()("t3/orchestration-v2/RunFinalizationService") {}
 
 const make = Effect.gen(function* () {
   const checkpointCapture = yield* CheckpointCapture.CheckpointCaptureServiceV2;
@@ -80,14 +80,14 @@ const make = Effect.gen(function* () {
           (cause) => new RunFinalizationError({ ...input, operation: "capture-checkpoint", cause }),
         ),
       );
-    const projection = yield* projections
-      .getCheckpointContext(input.threadId)
+    const refresh = yield* projections
+      .getCheckpointRefresh(input.threadId, input.runId)
       .pipe(
         Effect.mapError(
           (cause) => new RunFinalizationError({ ...input, operation: "refresh-workspace", cause }),
         ),
       );
-    const cwd = projection.checkpointScopes.find((scope) => scope.id === input.scopeId)?.cwd;
+    const cwd = refresh.scopes.find((scope) => scope.id === input.scopeId)?.cwd;
     if (cwd !== undefined) {
       // The refresh only updates the display, so the thread's next turn must not wait for it.
       // Never replaced by a newer one: back-to-back turns would interrupt each before it publishes.
@@ -102,22 +102,26 @@ const make = Effect.gen(function* () {
         FiberSet.run(refreshes),
       );
     }
-    const repositoryScopeIds = new Set(
-      projection.checkpoints.flatMap((checkpoint) =>
-        checkpoint.runId === input.runId ? [checkpoint.scopeId] : [],
-      ),
-    );
-    const cwds = projection.checkpointScopes.flatMap((scope) =>
-      typeof scope.repositoryPath === "string" && repositoryScopeIds.has(scope.id)
-        ? [scope.cwd]
-        : [],
-    );
+    const cwds = refresh.scopes.flatMap((scope) => (scope.hasCheckpointForRun ? [scope.cwd] : []));
     if (cwds.length > 0) yield* observer.refreshRepositories({ threadId: input.threadId, cwds });
   });
   return RunFinalizationService.of({ finalize });
 });
 
 export const layer = Layer.effect(RunFinalizationService, make);
+
+export function shouldRefreshPullRequestStatus(input: {
+  readonly refName: string | null;
+  readonly isDefaultRef: boolean;
+  readonly threadBranch: string | null;
+  readonly activeRunId: RunId | null;
+  readonly completedRunId: RunId;
+}): boolean {
+  if (input.refName === null || input.isDefaultRef) return false;
+  if (input.threadBranch !== input.refName) return false;
+  if (input.activeRunId !== null && input.activeRunId !== input.completedRunId) return false;
+  return true;
+}
 
 export const layerObserver = Layer.effect(
   RunFinalizationObserver,
@@ -188,9 +192,17 @@ export const layerObserver = Layer.effect(
           yield* refreshMissingRepositoryIdentity(thread.projectId).pipe(
             FiberMap.run(identityRefreshes, thread.projectId),
           );
-          if (local.refName === null || local.isDefaultRef) return;
-          if (thread.branch !== local.refName) return;
-          if (thread.activeRunId !== null && thread.activeRunId !== runId) return;
+          if (
+            !shouldRefreshPullRequestStatus({
+              refName: local.refName,
+              isDefaultRef: local.isDefaultRef,
+              threadBranch: thread.branch,
+              activeRunId: thread.activeRunId,
+              completedRunId: runId,
+            })
+          ) {
+            return;
+          }
           // The forge CLI can take minutes, so the next turn must not wait for it. A newer
           // turn's lookup replaces a running one instead of queueing behind the cwd's lock.
           yield* vcsStatus.refreshPullRequestStatus(cwd).pipe(

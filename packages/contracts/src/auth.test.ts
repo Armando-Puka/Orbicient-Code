@@ -2,7 +2,6 @@ import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 
 import {
-  AuthAdministrativeClientScopes,
   AuthEnvironmentScopes,
   AuthEnvironmentScope,
   authScopeRequiredResponse,
@@ -12,21 +11,9 @@ import {
   AuthSessionState,
   sessionGrantsScope,
 } from "./auth.ts";
-
-const decodeEnvironmentScopes = Schema.decodeSync(AuthEnvironmentScopes);
+import { EnvironmentAuthInvalidError } from "./environmentHttp.ts";
 
 describe("authorization grants", () => {
-  it("decodes relay scopes on existing credentials without granting them to new ones", () => {
-    const relayScopes = ["relay:read", "relay:write", "relay:configure"] as const;
-    expect(decodeEnvironmentScopes([...relayScopes])).toEqual(relayScopes);
-    const decodeGrantScopes = Schema.decodeUnknownSync(AuthGrantScopes);
-    for (const scope of relayScopes) {
-      expect(() => decodeGrantScopes([scope])).toThrow();
-      expect(AuthStandardClientScopes).not.toContain(scope);
-      expect(AuthAdministrativeClientScopes).not.toContain(scope);
-    }
-  });
-
   it("decodes legacy review credentials without offering them in new grants", () => {
     const decodeAuthEnvironmentScopes = Schema.decodeSync(AuthEnvironmentScopes);
 
@@ -142,5 +129,39 @@ describe("authorization grants", () => {
     },
   ] as const)("sessionGrantsScope accepts $label", ({ session, scope, expected }) => {
     expect(sessionGrantsScope(session, scope)).toBe(expected);
+  });
+
+  it("keeps auth invalid credential failure reasons forward- and backward-compatible", () => {
+    const codec = Schema.toCodecJson(EnvironmentAuthInvalidError);
+    const expired = new EnvironmentAuthInvalidError({
+      code: "auth_invalid",
+      reason: "invalid_credential",
+      credentialFailureReason: "session_expired",
+      traceId: "trace-1",
+    });
+    const encoded = Schema.encodeSync(codec)(expired);
+    expect(encoded).toMatchObject({
+      code: "auth_invalid",
+      reason: "invalid_credential",
+      credentialFailureReason: "session_expired",
+    });
+    expect(Schema.decodeSync(codec)(encoded).credentialFailureReason).toBe("session_expired");
+    expect(
+      Schema.decodeSync(codec)({
+        _tag: "EnvironmentAuthInvalidError",
+        code: "auth_invalid",
+        reason: "invalid_credential",
+        traceId: "trace-old",
+      }).credentialFailureReason,
+    ).toBeUndefined();
+    expect(
+      Schema.decodeSync(codec)({
+        _tag: "EnvironmentAuthInvalidError",
+        code: "auth_invalid",
+        reason: "invalid_credential",
+        credentialFailureReason: "future_reason",
+        traceId: "trace-future",
+      }).credentialFailureReason,
+    ).toBeUndefined();
   });
 });

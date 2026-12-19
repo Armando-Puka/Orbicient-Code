@@ -5,8 +5,8 @@ import {
   type KeybindingShortcut,
   type SnapShotModifier,
   type SnapShotShortcut,
-} from "@orbicient/contracts";
-import { parseKeybindingShortcut } from "@orbicient/shared/keybindings";
+} from "@t3tools/contracts";
+import { parseKeybindingShortcut } from "@t3tools/shared/keybindings";
 
 import { formatShortcutKeyLabel, formatShortcutLabel, shortcutConflictKey } from "../keybindings";
 import { isMacPlatform, isWindowsPlatform } from "./utils";
@@ -21,6 +21,17 @@ const DESKTOP_KEY_ALIASES: Readonly<Record<string, string>> = {
   down: "arrowdown",
   plus: "+",
   minus: "-",
+  equal: "=",
+  comma: ",",
+  period: ".",
+  slash: "/",
+  semicolon: ";",
+  apostrophe: "'",
+  grave: "`",
+  backslash: "\\",
+  bracketleft: "[",
+  bracketright: "]",
+  print: "printscreen",
 };
 
 export function parseDesktopSnapShotShortcut(label: string): KeybindingShortcut | null {
@@ -63,7 +74,7 @@ function modifierKeyLabel(modifier: SnapShotModifier, platform: string): string 
     if (modifier === "control") return "⌃";
     return "⌥";
   }
-  // oxlint-disable-next-line orbicient/no-untranslated-copy -- key names stay English
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- key names stay English
   if (modifier === "meta") return isWindowsPlatform(platform) ? "⊞" : "Super";
   return modifier === "control" ? "Ctrl" : "Alt";
 }

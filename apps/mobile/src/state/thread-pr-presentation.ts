@@ -1,14 +1,14 @@
-import type { EnvironmentThreadShell } from "@orbicient/client-runtime/state/shell";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type {
   PullRequestSummary,
   ThreadPullRequestKey,
   ThreadPullRequestLink,
   VcsStatusResult,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import {
   sourceControlClients,
   type ChangeRequestTerminology,
-} from "@orbicient/client-runtime/source-control-clients";
+} from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../lib/changeRequestTerm";
 
 import {
@@ -16,10 +16,10 @@ import {
   resolveThreadCurrentPullRequestLink,
   resolveThreadPullRequestBadge,
   threadPullRequestKeyOf,
-} from "@orbicient/client-runtime/thread-pull-requests";
-import { msg, select, part, plural } from "gt-react-native";
+} from "@t3tools/client-runtime/thread-pull-requests";
+import { mSource, msg, select, part, plural } from "gt-react-native";
 
-import { m, type MessageResolver } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 
 export type ThreadPr = NonNullable<VcsStatusResult["pr"]>;
 
@@ -51,7 +51,7 @@ function prStateKey(state: ThreadPr["state"] | "draft" | null) {
 export function presentThreadPr(
   pr: ThreadPr,
   provider: VcsStatusResult["sourceControlProvider"] | null | undefined,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ThreadPrPresentation {
   const { changeRequest } = sourceControlClients.get(provider?.kind);
   const isDraft = pr.state === "open" && pr.isDraft === true;
@@ -108,7 +108,7 @@ export function presentThreadPr(
 
 export function presentThreadLinkedPullRequests(
   links: ReadonlyArray<ThreadPullRequestLink>,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ThreadPrPresentation | null {
   const link = resolveThreadCurrentPullRequestLink(links);
   const badge = resolveThreadPullRequestBadge(links);
@@ -354,7 +354,7 @@ export function resolveThreadPrSource(
   thread: Pick<EnvironmentThreadShell, "pullRequests" | "linkedPullRequest" | "branchPullRequest">,
   /** False until the server config loads; the stored references serve until then. */
   supportsSnapshots: boolean,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ) {
   const linkedPresentation = supportsSnapshots
     ? presentThreadLinkedPullRequests(thread.pullRequests, resolve)
@@ -368,7 +368,10 @@ export function resolveThreadPrSource(
   return { linkedPresentation, pullRequestRef };
 }
 
-export function resolveThreadPrBadgeAction(pr: ThreadPrPresentation, resolve: MessageResolver = m) {
+export function resolveThreadPrBadgeAction(
+  pr: ThreadPrPresentation,
+  resolve: MessageResolver = mSource,
+) {
   return pr.kind === "stack" || pr.others > 0
     ? {
         kind: "list" as const,

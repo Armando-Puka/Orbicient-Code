@@ -10,13 +10,13 @@ import * as Schema from "effect/Schema";
 
 import { sweepStalePendingAttachments } from "./attachmentStore.ts";
 import { markNoCopyOnWrite } from "./noCopyOnWrite.ts";
-import { type ReleaseChannel } from "@orbicient/shared/releaseResource";
+import type { ReleaseChannel } from "@t3tools/shared/releaseResource";
 
-// Release workflows set this channel; other builds report dev.
-// Unlike __ORBICIENT_BUILD_CHANNEL__, this is not the sign-in page's latest/nightly channel.
-declare const __ORBICIENT_RELEASE_CHANNEL__: ReleaseChannel | undefined;
-export const releaseChannel: ReleaseChannel =
-  typeof __ORBICIENT_RELEASE_CHANNEL__ === "undefined" ? "dev" : __ORBICIENT_RELEASE_CHANNEL__;
+// Official release workflows set this channel; other builds report dev.
+// Unlike __T3CODE_BUILD_CHANNEL__, this is not the sign-in page's latest/nightly channel.
+declare const __T3CODE_RELEASE_CHANNEL__: ReleaseChannel | undefined;
+export const telemetryChannel: ReleaseChannel =
+  typeof __T3CODE_RELEASE_CHANNEL__ === "undefined" ? "dev" : __T3CODE_RELEASE_CHANNEL__;
 
 export const DEFAULT_PORT = 3773;
 
@@ -90,12 +90,15 @@ export class ServerConfig extends Context.Service<
     readonly tailscaleServeEnabled: boolean;
     readonly tailscaleServePort: number;
   }
->()("orbicient/config/ServerConfig") {
+>()("t3/config/ServerConfig") {
   static readonly layerTest = (
     cwd: string,
     baseDirOrPrefix: string | { readonly prefix: string },
   ) => layerTest(cwd, baseDirOrPrefix);
 }
+
+export const sampleRoutineSpans = (config: ServerConfig["Service"]) =>
+  config.traceTimingEnabled && LogLevel.isGreaterThanOrEqualTo(config.traceMinLevel, "Info");
 
 export const make = (config: ServerConfig["Service"]) => ServerConfig.of(config);
 

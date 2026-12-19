@@ -98,6 +98,7 @@ internal class SocksListener(private val requestAccess: () -> String?) {
 
   private sealed interface Handshake {
     data class Connect(val port: Int, val reply: (Boolean) -> ByteArray) : Handshake
+
     data class Refuse(val reply: ByteArray) : Handshake
   }
 
@@ -244,7 +245,7 @@ internal class SocksListener(private val requestAccess: () -> String?) {
           if (!opened.isDone) {
             failure = TunnelFailure.classify(
               response?.code,
-              response?.header("x-orbicient-tunnel-port-refused") != null
+              response?.header("x-t3-tunnel-port-refused") != null
             )
           }
           opened.complete(false)

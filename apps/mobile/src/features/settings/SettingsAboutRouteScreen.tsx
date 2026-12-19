@@ -3,8 +3,7 @@ import * as Dialog from "../../components/ui/Dialog";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
-import * as Updates from "expo-updates";
-import { settlePromise } from "@orbicient/client-runtime/state/runtime";
+import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -131,10 +130,7 @@ function AppSettingsSection() {
   return (
     <SettingsSection title={gt({ context: "settings section about this mobile app" })`App`}>
       <SettingsRow icon="internaldrive" label={gt`Client Storage`} target="SettingsClientStorage" />
-      {/* Its crash log comes from expo-updates, which stays off until the app has its own Expo project. */}
-      {Updates.isEnabled ? (
-        <SettingsRow icon="stethoscope" label={gt`Diagnostics`} target="SettingsDiagnostics" />
-      ) : null}
+      <SettingsRow icon="stethoscope" label={gt`Diagnostics`} target="SettingsDiagnostics" />
       <SettingsRow
         icon="doc.on.doc"
         label={gt`Open source licenses`}

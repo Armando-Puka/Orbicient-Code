@@ -1,4 +1,4 @@
-import { normalizeHost } from "@orbicient/source-control-core/server/pullRequestUtils";
+import { normalizeHost } from "@t3tools/source-control-core/server/pullRequestUtils";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -7,12 +7,12 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http";
 
-import { collectUint8StreamText } from "@orbicient/provider-core/server/collectStreamText";
+import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
 import * as GitHubAppSignIn from "./GitHubAppSignIn.ts";
 import * as GitHubCredentials from "./GitHubCredentials.ts";
 import * as GitHubQuota from "./GitHubQuota.ts";
 import * as GitHubRequestPolicy from "./GitHubRequestPolicy.ts";
-import * as SourceControlRateLimit from "@orbicient/source-control-core/server/SourceControlRateLimit";
+import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 
 const DEFAULT_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const { gitHubApiUrls } = GitHubRequestPolicy;
@@ -53,8 +53,9 @@ export class GitHubRest extends Context.Service<
     readonly rest: (input: GitHubRestInput) => Effect.Effect<GitHubRestResponse, GitHubApiError>;
     readonly credential: GitHubRequestPolicy.GitHubRequestPolicy["Service"]["credential"];
     readonly appCredential: GitHubRequestPolicy.GitHubRequestPolicy["Service"]["appCredential"];
+    readonly withRepositoryAccount: GitHubRequestPolicy.GitHubRequestPolicy["Service"]["withRepositoryAccount"];
   }
->()("@orbicient/source-control-github/server/GitHubRest") {}
+>()("@t3tools/source-control-github/server/GitHubRest") {}
 
 const decodeRestErrors = Schema.decodeUnknownOption(
   Schema.fromJsonString(
@@ -102,9 +103,8 @@ function classify(input: {
 }): GitHubRequestPolicy.GitHubAnswer<GitHubRestResponse> {
   const { status, headers, body } = input.answer;
   const meta = { status, headers };
-  if (GitHubRequestPolicy.isRateLimited({ status, headers, body })) {
-    return { _tag: "RateLimited", ...meta };
-  }
+  const limit = GitHubRequestPolicy.rateLimitTag({ status, headers, body });
+  if (limit) return { _tag: limit, ...meta };
   if (status === 401) return { _tag: "Unauthorized", ...meta };
   if (status === 404) return { _tag: "NotFound", ...meta };
   if ((status >= 200 && status < 300) || (status === 304 && input.acceptNotModified)) {
@@ -223,6 +223,7 @@ export const make = Effect.gen(function* () {
     rest,
     credential: policy.credential,
     appCredential: policy.appCredential,
+    withRepositoryAccount: policy.withRepositoryAccount,
   });
 });
 

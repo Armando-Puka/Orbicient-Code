@@ -1,1 +1,1 @@
-export { providerClients } from "@orbicient/client-runtime/provider-clients";
+export { providerClients } from "@t3tools/client-runtime/provider-clients";

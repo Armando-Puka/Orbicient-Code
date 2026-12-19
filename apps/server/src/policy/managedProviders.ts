@@ -14,15 +14,15 @@ import {
   resolveProviderInstanceEnabled,
   type RuntimeMode,
   type ServerSettings,
-} from "@orbicient/contracts";
-import { acpRegistryClient } from "@orbicient/provider-acp-registry/client";
-import { cursorClient } from "@orbicient/provider-cursor/client";
-import { fxClient } from "@orbicient/provider-fx/client";
-import { kiroClient } from "@orbicient/provider-kiro/client";
-import { museClient } from "@orbicient/provider-muse/client";
-import { openCodeClient } from "@orbicient/provider-opencode/client";
-import { piClient } from "@orbicient/provider-pi/client";
-import type { ProviderClientDefinition } from "@orbicient/provider-core/client";
+} from "@t3tools/contracts";
+import { acpRegistryClient } from "@t3tools/provider-acp-registry/client";
+import { cursorClient } from "@t3tools/provider-cursor/client";
+import { fxClient } from "@t3tools/provider-fx/client";
+import { kiroClient } from "@t3tools/provider-kiro/client";
+import { museClient } from "@t3tools/provider-muse/client";
+import { openCodeClient } from "@t3tools/provider-opencode/client";
+import { piClient } from "@t3tools/provider-pi/client";
+import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
 
 interface KnownDriver {
   readonly label: string;
@@ -52,7 +52,7 @@ const PACKAGED_CLIENTS: ReadonlyArray<ProviderClientDefinition> = [
 ];
 
 /**
- * Fields that make an instance launch without the settings a pin sets: managed Codex runs Orbicient's own
+ * Fields that make an instance launch without the settings a pin sets: managed Codex runs T3's own
  * runtime against OpenAI, and a server URL points OpenCode at a server it does not start. A policy
  * that owns a pin owns these too, holding each at the value given here, which clients still send
  * when they add an instance.
@@ -91,6 +91,7 @@ const LAUNCH_CONFIG_FIELDS = [
   "binaryPath",
   "launchArgs",
   "homePath",
+  "shadowHomePath",
   "commandPath",
   "commandArgs",
   "serverUrl",
@@ -151,7 +152,7 @@ export const disallowedDriverReason = (
  * server they are ignored under any policy, which can lock launch arguments in more than one way;
  * from an instance's own variables they are ignored when the policy locks launch arguments.
  */
-const LAUNCH_OVERRIDE_VARIABLES = ["ORBICIENT_CODEX_LAUNCH_ARGS"] as const;
+const LAUNCH_OVERRIDE_VARIABLES = ["T3CODE_CODEX_LAUNCH_ARGS"] as const;
 
 /** The environment provider drivers launch from under the policy clients were told about. */
 export const providerHostEnvironment = (
@@ -174,6 +175,7 @@ export const providerHostEnvironment = (
       configurable: true,
       get: () => environment.PATH ?? environment.Path ?? environment.path,
       set: (value) =>
+        // oxlint-disable-next-line eslint/no-setter-return -- the concise arrow body replaces the accessor with a data property on first write; the value it evaluates to is discarded by the setter
         Object.defineProperty(next, "PATH", {
           value,
           enumerable: true,
@@ -191,7 +193,10 @@ const HOME_VARIABLES: ReadonlyMap<
   { readonly variable: string; readonly fields: ReadonlyArray<string> }
 > = new Map([
   [ProviderDriverKind.make("claudeAgent"), { variable: "CLAUDE_CONFIG_DIR", fields: ["homePath"] }],
-  [ProviderDriverKind.make("codex"), { variable: "CODEX_HOME", fields: ["homePath"] }],
+  [
+    ProviderDriverKind.make("codex"),
+    { variable: "CODEX_HOME", fields: ["homePath", "shadowHomePath"] },
+  ],
 ]);
 
 const configRecord = (instance: ProviderInstanceConfig | undefined): Record<string, unknown> =>

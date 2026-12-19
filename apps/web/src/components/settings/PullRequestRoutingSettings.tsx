@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import { resolveEnvironmentMachineKind } from "@orbicient/contracts";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
 import {
   pullRequestRoutingConnectionKey,
   pullRequestRoutingPermissionFor,
   type PullRequestRoutingPermission,
-} from "@orbicient/client-runtime/connection";
+} from "@t3tools/client-runtime/connection";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { useState } from "react";
 

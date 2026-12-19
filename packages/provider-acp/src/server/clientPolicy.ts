@@ -1,5 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off
-import type { RuntimeMode } from "@orbicient/contracts";
+// oxlint-disable effecttsgo/node-builtin-import -- the path policy is synchronous: lstatSync and realpathSync.native resolve symlinks before containment
+import type { RuntimeMode } from "@t3tools/contracts";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
@@ -311,7 +311,7 @@ export function acpPermissionDisposition(
   request: EffectAcpSchema.RequestPermissionRequest,
 ): AcpPermissionDisposition {
   return acpOperationDisposition(runtimePolicy, {
-    kind: request.toolCall.kind,
+    kind: request.subject?.type === "command" ? "execute" : request.toolCall.kind,
     changedPaths: acpChangedPathsOfToolCall(request.toolCall),
   });
 }
@@ -328,7 +328,7 @@ export function acpMcpToolApprovalElicitationDisposition(
   ) {
     return undefined;
   }
-  // Orbicient's authenticated MCP endpoint enforces scope; only explicit approval mode needs a user prompt.
+  // T3's authenticated MCP endpoint enforces scope; only explicit approval mode needs a user prompt.
   return acpPolicyRequiresApproval(runtimePolicy) ? "ask" : "allow";
 }
 
@@ -336,16 +336,6 @@ export function acpClientExecuteDisposition(
   runtimePolicy: AcpRuntimePolicy,
 ): AcpPermissionDisposition {
   return acpOperationDisposition(runtimePolicy, { kind: "execute", changedPaths: [] });
-}
-
-/** What the agent hears when the runtime policy stops a client-mediated operation. */
-export function acpClientPolicyDenialMessage(
-  operation: string,
-  disposition: "ask" | "deny",
-): string {
-  return disposition === "ask"
-    ? `The active Orbicient runtime policy requires approval for ${operation}. Request permission with session/request_permission before retrying.`
-    : `The active Orbicient runtime policy does not allow ${operation}.`;
 }
 
 export interface AcpApprovalGrantInput {

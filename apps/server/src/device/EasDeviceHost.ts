@@ -1,3 +1,4 @@
+import { ensureDeviceDirectory } from "./DeviceDirectory.ts";
 /**
  * Cloud simulators from Expo Simulators. A device exists only while a session
  * runs, and every session bills the Expo account until it stops, so this host
@@ -12,7 +13,7 @@ import {
   type DevicePlatform,
   type EasDeviceHostConfig,
   type SettingsSecretValue,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
@@ -29,11 +30,11 @@ import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import { writeFileStringAtomically } from "@orbicient/shared/atomicWrite";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as ServerConfig from "../config.ts";
-import * as SecretResolver from "@orbicient/secret-provider-core/server/SecretResolver";
+import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import { requireSettingsSecret } from "../secrets/settingsSecretValue.ts";
 import { releaseAgentDeviceSession } from "./AgentDeviceTarget.ts";
 import * as DeviceHost from "./DeviceHost.ts";
@@ -249,10 +250,13 @@ export const make = Effect.fn("EasDeviceHost.make")(function* (config: EasDevice
   ) {
     if (closed) return yield* unavailable(`${config.label} was replaced or removed.`);
     const entries = update(yield* readLedger);
-    yield* writeFileStringAtomically({
-      filePath: ledgerPath,
-      contents: encodeLedger(entries),
-    }).pipe(
+    yield* ensureDeviceDirectory(server.stateDir, path.dirname(ledgerPath)).pipe(
+      Effect.andThen(
+        writeFileStringAtomically({
+          filePath: ledgerPath,
+          contents: encodeLedger(entries),
+        }),
+      ),
       Effect.provide(services),
       Effect.mapError((cause) =>
         unavailable(

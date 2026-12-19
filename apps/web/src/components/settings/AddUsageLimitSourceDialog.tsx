@@ -1,4 +1,5 @@
-import type { EnvironmentId, SecretReference, UnifiedSettings } from "@orbicient/contracts";
+import type { EnvironmentId, SecretReference, UnifiedSettings } from "@t3tools/contracts";
+import { parseUrl } from "@t3tools/shared/url";
 import { T, useGT, Var } from "gt-react";
 import { useId, useState } from "react";
 
@@ -18,7 +19,7 @@ import { sourceIdFromUrl } from "./AddUsageLimitSourceDialog.logic";
 import { SecretSourceInput, useSecretSources } from "./SecretSourceInput";
 import { Label } from "../ui/label";
 
-/** Send the management key once to server secret storage; settings retain only a redaction marker. */
+/** Send the bearer token once to server secret storage; settings retain only a redaction marker. */
 export function AddUsageLimitSourceDialog({
   open,
   onOpenChange,
@@ -42,7 +43,7 @@ export function AddUsageLimitSourceDialog({
   const [keyValid, setKeyValid] = useState(true);
   const managementKey = typeof keyDraft === "string" ? keyDraft.trim() : keyDraft;
   const trimmedUrl = url.trim();
-  const endpoint = URL.parse(trimmedUrl);
+  const endpoint = parseUrl(trimmedUrl);
   const canSave =
     keyValid &&
     endpoint !== null &&
@@ -109,7 +110,7 @@ export function AddUsageLimitSourceDialog({
               </Label>
               <Input
                 id="usage-source-url"
-                placeholder="https://quota.example.com/limits"
+                placeholder="https://hub.example.ts.net:8318"
                 value={url}
                 onChange={(event) => setUrl(event.target.value)}
                 autoFocus
@@ -136,7 +137,8 @@ export function AddUsageLimitSourceDialog({
               </Label>
               <Input
                 id="usage-source-label"
-                placeholder={gt`Defaults to the endpoint's host name`}
+                dir="auto"
+                placeholder={gt`Defaults to the hub's host name`}
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
               />

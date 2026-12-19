@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@orbicient/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 
 export interface ComposerPathSearchEntry {
   readonly path: string;

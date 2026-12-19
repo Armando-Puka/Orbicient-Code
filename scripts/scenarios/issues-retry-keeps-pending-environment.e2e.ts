@@ -1,15 +1,15 @@
 /// <reference lib="dom" />
-import type { IssueListResult } from "@orbicient/contracts";
+import type { IssueListResult } from "@t3tools/contracts";
 import { expect } from "e2e";
 
 import { SECOND_HOME, startSecondServer } from "./second-server.ts";
-import { makeState, test, WEB } from "./orbicient.ts";
+import { makeState, test, WEB } from "./t3.ts";
 
 test(
   "Retrying a failed environment keeps the Issues refresh already in progress",
   WEB,
-  async ({ orbicient, app, screen, browser }) => {
-    await orbicient.project("demo");
+  async ({ t3, app, screen, browser }) => {
+    await t3.project("demo");
     const server = startSecondServer(app.baseUrl ?? "");
     try {
       const { host, token } = await server.ready;
@@ -114,7 +114,8 @@ test(
         };
       }, new URL(host).host);
 
-      await orbicient.open("/settings/connections");
+      await t3.open("/settings/connections");
+      await screen.getByRole("button", "List", { exact: true }).tap();
       await screen.getByRole("button", "Add environment").tap();
       const dialog = screen.getByRole("dialog");
       await dialog.getByPlaceholder("backend.example.com").fill(host);

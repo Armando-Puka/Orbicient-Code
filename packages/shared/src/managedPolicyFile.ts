@@ -2,7 +2,7 @@ import {
   ManagedPolicyClient,
   ManagedPolicyDocument,
   SERVER_EXIT_CODE_MANAGED_POLICY,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -112,10 +112,11 @@ export const WINDOWS_POLICY_VALUES = {
   MaxRuntimeMode: { type: "string", path: ["limits", "maxRuntimeMode"] },
   Connect: { type: "boolean", path: ["limits", "connect"] },
   WebhookTasks: { type: "boolean", path: ["limits", "webhookTasks"] },
-  // Inert since analytics was removed; mapped so existing policies still load.
   Telemetry: { type: "boolean", path: ["limits", "telemetry"] },
+  BrowserCookieImport: { type: "boolean", path: ["limits", "browserCookieImport"] },
   PreviewTunnel: { type: "boolean", path: ["limits", "previewTunnel"] },
   WorktreeLayoutCommands: { type: "boolean", path: ["limits", "worktreeLayoutCommands"] },
+  LinkedEnvironments: { type: "boolean", path: ["limits", "linkedEnvironments"] },
   ProviderInstances: { type: "json", path: ["limits", "providers", "instances"] },
   UpdatesMode: { type: "string", path: ["limits", "updates", "mode"] },
   UpdatesFeedUrl: { type: "string", path: ["limits", "updates", "feedUrl"] },
@@ -124,9 +125,6 @@ export const WINDOWS_POLICY_VALUES = {
   string,
   { readonly type: "string" | "json" | "boolean"; readonly path: ReadonlyArray<string> }
 >;
-
-/** Values of removed controls: ignored so machines whose policies still set them start. */
-const WINDOWS_RETIRED_POLICY_VALUES: ReadonlyArray<string> = ["BrowserCookieImport"];
 
 /** Subkeys of checkboxes: every value set to 1 is one entry of the list at `path`. */
 export const WINDOWS_POLICY_LISTS = {
@@ -177,7 +175,7 @@ export class WindowsRegistry extends Context.Service<
       subkey: string,
     ) => Effect.Effect<RegistryKey | undefined, WindowsRegistryError>;
   }
->()("@orbicient/shared/managedPolicyFile/WindowsRegistry") {}
+>()("@t3tools/shared/managedPolicyFile/WindowsRegistry") {}
 
 // (HKEY)(LONG)0x80000002, sign-extended to 64 bits.
 const HKEY_LOCAL_MACHINE = -0x7ffffffen;
@@ -218,14 +216,14 @@ export const layerWindowsRegistry = (loadFfi: () => Promise<typeof import("ffi-r
               throw new Error(`no registry access on ${architecture}`);
             }
             const { DataType, load, open } = await loadFfi();
-            open({ library: "orbicient-advapi32", path: "advapi32.dll" });
+            open({ library: "t3-advapi32", path: "advapi32.dll" });
             const call = (
               funcName: string,
               paramsType: Array<(typeof DataType)[keyof typeof DataType]>,
               paramsValue: Array<unknown>,
             ): number =>
               load({
-                library: "orbicient-advapi32",
+                library: "t3-advapi32",
                 funcName,
                 retType: DataType.I32,
                 paramsType,
@@ -387,11 +385,10 @@ function windowsPolicyDocument(
 ): { readonly document: unknown } | { readonly error: string } {
   // Registry names ignore case; a hand-written `organization` is still Organization.
   const canonical = new Map(
-    [
-      ...Object.keys(WINDOWS_POLICY_VALUES),
-      ...Object.keys(WINDOWS_POLICY_GROUPS),
-      ...WINDOWS_RETIRED_POLICY_VALUES,
-    ].map((name) => [name.toLowerCase(), name]),
+    [...Object.keys(WINDOWS_POLICY_VALUES), ...Object.keys(WINDOWS_POLICY_GROUPS)].map((name) => [
+      name.toLowerCase(),
+      name,
+    ]),
   );
   values = values.map((value) =>
     value.key === ""
@@ -432,7 +429,6 @@ function windowsPolicyDocument(
       continue;
     }
     if (Object.hasOwn(WINDOWS_POLICY_GROUPS, value.name)) continue;
-    if (WINDOWS_RETIRED_POLICY_VALUES.includes(value.name)) continue;
     if (!Object.hasOwn(WINDOWS_POLICY_VALUES, value.name)) {
       return { error: `${value.name} is not an Orbicient Code policy value` };
     }
@@ -572,9 +568,7 @@ const readPlatformPolicy = Effect.fnUntraced(function* (
       const checkboxes = yield* readKey(`${WINDOWS_POLICY_SUBKEY}\\${subkey}`);
       if (checkboxes === undefined) continue;
       if (checkboxes.subkeys.length > 0) {
-        return yield* refuse(
-          `${subkey}\\${checkboxes.subkeys[0]} is not an Orbicient Code policy key`,
-        );
+        return yield* refuse(`${subkey}\\${checkboxes.subkeys[0]} is not an Orbicient Code policy key`);
       }
       values.push(...checkboxes.values.map((value) => ({ ...value, key: list })));
     }

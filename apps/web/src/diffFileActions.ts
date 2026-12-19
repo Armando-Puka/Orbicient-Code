@@ -1,11 +1,11 @@
-import type { ScopedThreadRef } from "@orbicient/contracts";
-import { joinPath } from "@orbicient/shared/fileLinks";
+import type { ScopedThreadRef } from "@t3tools/contracts";
+import { joinPath } from "@t3tools/shared/fileLinks";
 import {
   isAbsolutePath,
   isWindowsAbsolutePath,
   normalizeFileMetadataPath,
   workspaceRelativeFilePath,
-} from "@orbicient/shared/path";
+} from "@t3tools/shared/path";
 
 import { useRightPanelStore } from "./rightPanelStore";
 
@@ -14,7 +14,8 @@ interface OpenDiffFilePrimaryActionInput {
   readonly filePath: string;
   readonly activeCwd: string | undefined;
   readonly repositoryRoot?: string | undefined;
-  readonly openInEditor: (targetPath: string) => void;
+  /** Opens a path as written: a diff names files, so `report.txt:12` is not a line link. */
+  readonly openInEditor: (targetPath: string, options: { readonly exactPath: true }) => void;
 }
 
 function normalizedRelativePathSegments(
@@ -119,5 +120,7 @@ export function openDiffFilePrimaryAction({
     return;
   }
 
-  openInEditor(activeCwd ? joinDiffFilePath(activeCwd, workspaceFilePath) : workspaceFilePath);
+  openInEditor(activeCwd ? joinDiffFilePath(activeCwd, workspaceFilePath) : workspaceFilePath, {
+    exactPath: true,
+  });
 }

@@ -1,5 +1,8 @@
 # Orbicient Code Mobile
 
+> [!NOTE]
+> The mobile app is not published in the App Store or Google Play. This guide covers building it from source; see [Mobile app](../../docs/user/install.md#mobile-app).
+
 ## Quickstart
 
 > [!NOTE]
@@ -13,7 +16,7 @@ This app has three variants:
 
 Run commands from `apps/mobile`.
 
-Build settings such as `APP_VARIANT` belong in the repository-root `.env` or `.env.local`, not an
+Public configuration belongs in the repository-root `.env` or `.env.local`, not an
 `apps/mobile/.env` file.
 
 ## Development
@@ -30,16 +33,26 @@ vp run dev:client
 The device argument can be omitted when exactly one device is booted or connected. The helper
 compares this checkout's Expo fingerprint and the installed binary with its last install record,
 and reuses a matching client. Otherwise it installs the build for that fingerprint from
-`~/.cache/orbicient/native-clients/artifacts`, and builds it on this machine only when it is not
-there. One iOS simulator build serves every iPhone and iPad simulator, and one APK per ABI
-(x86_64 or arm64-v8a) serves every emulator and phone of that ABI. Build output goes to the log
-file it prints (`ORBICIENT_NATIVE_CLIENT_VERBOSE=1` streams it instead). Physical iPhones still use
-`vp run ios:dev`.
+`~/.cache/t3code/native-clients/artifacts` and builds on this machine when it has none. One
+iOS simulator build serves every iPhone and iPad simulator, and one APK per ABI (x86_64 or
+arm64-v8a) serves every emulator and phone of that ABI. Build output goes to the log file it prints
+(`T3_NATIVE_CLIENT_VERBOSE=1` streams it instead). Physical iPhones still use `vp run ios:dev`.
+
+A machine that must never build native clients (one short on memory, or shared with other work)
+can make this helper remote-only: create an empty `~/.config/t3-task-cache/remote-only` file, or set
+`T3_NATIVE_CLIENT_BUILD=remote`. The file wins over `T3_NATIVE_CLIENT_BUILD=local`, and a file the
+helper cannot check counts as present. It still uses installed clients, local and shared cache hits,
+and Blacksmith builds (which need the task-cache login and a `gh` that may dispatch the workflow).
+When those miss, it fails with the next steps instead of building here or on EAS. Running
+`vp run android:dev`, `expo run`, or `./gradlew` directly is not affected.
 
 `--session <name>` installs into an agent-device session opened elsewhere, such as a device pool
 or a cloud simulator, instead of a local device: `vp run mobile:install android --session pool-1
---metro http://<this-machine>:8081`. It installs the cached build (x86_64 by default; `--abi`
-for ARM), building it here first when this machine has none.
+--metro http://<this-machine>:8081`. Android defaults to x86_64. Use `--abi arm64-v8a` for ARM.
+With a `ci-reader` login, the session host can download the client directly from the shared cache.
+If that login is missing or the download fails, the helper resolves the client as for a local
+install and sends it to the device. The writer token stays on the caller's machine.
+Use `--prepare` to resolve the client before starting a device lease.
 
 For a read-only decision, run `node ../../scripts/mobile-native-client.ts check <ios|android>
 [device]`: exit 0 means compatible, 2 means an install is needed, and 1 means an operational error.
@@ -75,12 +88,12 @@ project. pnpm gives each patch hash a new package path; Pods can otherwise keep 
 previous directory.
 
 If your Xcode account only has a Personal Team, use a bundle identifier you control and opt into the
-reduced-capability local build. Personal Team builds omit the widget and share extensions and the
-native Sign in with Apple entitlement; builds without this opt-in are unchanged.
+reduced-capability local build. Personal Team builds omit the widget and share extensions, push
+entitlement, and native Sign in with Apple entitlement; builds without this opt-in are unchanged.
 
 ```bash
-ORBICIENT_IOS_PERSONAL_TEAM=1 \
-ORBICIENT_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.orbicient.dev \
+T3CODE_IOS_PERSONAL_TEAM=1 \
+T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.orbicient.dev \
 vp run ios:dev
 ```
 
@@ -93,8 +106,8 @@ vp run ios:release
 The Personal Team equivalent also needs a unique bundle identifier:
 
 ```bash
-ORBICIENT_IOS_PERSONAL_TEAM=1 \
-ORBICIENT_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.orbicient \
+T3CODE_IOS_PERSONAL_TEAM=1 \
+T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.orbicient \
 vp run ios:release
 ```
 
@@ -124,6 +137,7 @@ The native lint task runs SwiftLint for Swift plus ktlint and detekt for Kotlin.
 Preview and production variants use Expo fingerprinting so OTA updates only reach binaries with matching native dependencies, config plugins, and patches. CI uses the `preview:dev` profile to reuse a compatible native build when possible.
 
 The development variant uses `appVersion` to avoid recalculating the native fingerprint for each Metro launch manifest. `MOBILE_VERSION_POLICY` can override either default. If you distribute a custom Release build with the development identity and publish OTA updates to it, set `MOBILE_VERSION_POLICY=fingerprint` for both its build and updates. Changing the runtime policy requires a native rebuild for OTA matching; an existing dev client can still load local Metro bundles.
+
 
 Create a PR preview dev-client build manually:
 

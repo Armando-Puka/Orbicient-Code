@@ -1,9 +1,9 @@
-import { removeAgentCredits } from "@orbicient/source-control-core/server/mergeMessage";
-import { isCommitSha } from "@orbicient/source-control-core/server/pullRequestUtils";
+import { removeAgentCredits } from "@t3tools/source-control-core/server/mergeMessage";
+import { isCommitSha } from "@t3tools/source-control-core/server/pullRequestUtils";
 import {
   diffFileSection,
   truncateLongDiffLines,
-} from "@orbicient/source-control-core/server/diffFileRevisions";
+} from "@t3tools/source-control-core/server/diffFileRevisions";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
@@ -12,8 +12,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { resolvePullRequestAuthorFilter, VcsProcessExitError } from "@orbicient/contracts";
-import { quoteGitPatchPath } from "@orbicient/shared/gitPatchPath";
+import { resolvePullRequestAuthorFilter, VcsProcessExitError } from "@t3tools/contracts";
+import { quoteGitPatchPath } from "@t3tools/shared/gitPatchPath";
 import type {
   PullRequestAction,
   PullRequestActor,
@@ -37,7 +37,7 @@ import type {
   PullRequestConversationThread,
   PullRequestReviewVerdict,
   PullRequestReviewerCandidateList,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 
 import * as GitLabCli from "./GitLabCli.ts";
 import {
@@ -105,7 +105,7 @@ import {
   type ProviderListCursor,
   type ProviderRepositoryRef,
   tailLogLines,
-} from "@orbicient/source-control-core/server/PullRequestProvider";
+} from "@t3tools/source-control-core/server/PullRequestProvider";
 
 export class GitLabMergeRequestReadError extends Schema.TaggedError<GitLabMergeRequestReadError>()(
   "GitLabMergeRequestReadError",
@@ -711,7 +711,7 @@ export class GitLabPullRequestCli extends Context.Service<
       readonly reacted: boolean;
     }) => Effect.Effect<void, GitLabPullRequestCliError>;
   }
->()("@orbicient/source-control-gitlab/server/GitLabPullRequestCli") {}
+>()("@t3tools/source-control-gitlab/server/GitLabPullRequestCli") {}
 
 function projectPath(repository: string): string {
   return encodeURIComponent(repository.trim());
@@ -822,7 +822,7 @@ const gitLabLineRange = Effect.fn("GitLabPullRequestCli.lineRange")(function* (
     gitLabLineCounters(patch, header, comment.position),
   );
   return first.line_code === last.line_code ? {} : { line_range: { start: first, end: last } };
-}, Effect.provide(Digest.layerWebCrypto));
+});
 
 function stateParam(state: PullRequestListState): string {
   return state === "open" ? "opened" : state;
@@ -1085,6 +1085,7 @@ function actionArgs(
 /** @public */
 export const make = Effect.gen(function* () {
   const gitlab = yield* GitLabCli.GitLabCli;
+  const digest = yield* Digest.Digest;
 
   const api = (input: {
     readonly cwd: string;
@@ -2813,7 +2814,7 @@ export const make = Effect.gen(function* () {
         path: `projects/${projectPath(input.repository)}/merge_requests/${input.number}`,
         method: "PUT",
         // GitLab label names cannot contain a comma.
-        // @effect-diagnostics-next-line globalJsonInEffect:off
+        // oxlint-disable-next-line effecttsgo/global-json-in-effect
         stdin: JSON.stringify({
           [input.applied ? "add_labels" : "remove_labels"]: input.labels.join(","),
         }),
@@ -3114,6 +3115,7 @@ export const make = Effect.gen(function* () {
           input.comments,
           (comment) =>
             gitLabLineRange(patch, comment).pipe(
+              Effect.provideService(Digest.Digest, digest),
               Effect.flatMap((lineRange) =>
                 api({
                   cwd: input.cwd,
@@ -3148,7 +3150,7 @@ export const make = Effect.gen(function* () {
           host: input.host,
           path: `${mergeRequest}/notes`,
           method: "POST",
-          // @effect-diagnostics-next-line globalJsonInEffect:off
+          // oxlint-disable-next-line effecttsgo/global-json-in-effect -- serializes a fixed literal body from an already typed string for the CLI's stdin
           stdin: JSON.stringify({ body: input.body }),
         });
       }
@@ -3161,7 +3163,7 @@ export const make = Effect.gen(function* () {
           // GitLab answers 409 when `sha` is no longer the merge request's head.
           ...(input.expectedHeadSha === undefined
             ? {}
-            : // @effect-diagnostics-next-line globalJsonInEffect:off
+            : // oxlint-disable-next-line effecttsgo/global-json-in-effect -- serializes a fixed literal body from an already typed string for the CLI's stdin
               { stdin: JSON.stringify({ sha: input.expectedHeadSha }) }),
         });
       }

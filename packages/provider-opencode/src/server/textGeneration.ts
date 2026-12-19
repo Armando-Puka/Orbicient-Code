@@ -7,13 +7,13 @@ import {
   ProviderDriverKind,
   settingsSecretLiteral,
   TextGenerationError,
-} from "@orbicient/contracts";
-import { brokenVersionDetail } from "@orbicient/provider-core/server/compatibility";
+} from "@t3tools/contracts";
+import { brokenVersionDetail } from "@t3tools/provider-core/server/compatibility";
 import type { OpenCodeSettings } from "../settings.ts";
-import { getModelSelectionStringOptionValue } from "@orbicient/shared/model";
+import { getModelSelectionStringOptionValue } from "@t3tools/shared/model";
 
-import * as ProviderHost from "@orbicient/provider-core/server/ProviderHost";
-import * as TextGenerationOperations from "@orbicient/provider-core/server/textGenerationOperations";
+import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 import * as OpenCodeRuntime from "./OpenCodeRuntime.ts";
 import * as OpenCodeServerOwner from "./OpenCodeServerOwner.ts";
 
@@ -221,7 +221,7 @@ export const makeOpenCodeTextGeneration = Effect.fn("makeOpenCodeTextGeneration"
         if (broken !== undefined) {
           return yield* new TextGenerationError({ operation: input.operation, detail: broken });
         }
-        const client = openCodeRuntime.createOpenCodeSdkClient({
+        const client = yield* openCodeRuntime.createOpenCodeSdkClient({
           baseUrl: server.url,
           directory: input.cwd,
           ...(server.serverPassword !== undefined ? { serverPassword: server.serverPassword } : {}),

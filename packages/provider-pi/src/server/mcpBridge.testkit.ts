@@ -1,9 +1,9 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Executes the shipped Pi extension at its native JavaScript boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- Executes the shipped Pi extension at its native JavaScript boundary.
 import * as NodeCrypto from "node:crypto";
 import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 import * as NodeVM from "node:vm";
-import { PI_ORBICIENT_MCP_EXTENSION_SOURCE } from "./mcpExtensionSource.ts";
+import { PI_T3_MCP_EXTENSION_SOURCE } from "./mcpExtensionSource.ts";
 
 interface RegisteredTool {
   readonly name: string;
@@ -55,6 +55,7 @@ function activatesOnRegistration(tool: RegisteredTool) {
 export async function loadMcpBridge(
   options: {
     readonly modern?: boolean;
+    readonly browserToolsAvailable?: boolean;
     readonly result?: unknown;
     readonly toolSearchAvailable?: boolean;
     readonly toolSearchDisabled?: boolean;
@@ -69,7 +70,7 @@ export async function loadMcpBridge(
   const tools: RegisteredTool[] = [];
   const requests: Array<{ readonly method: string; readonly params?: unknown }> = [];
   let activeTools = ["read"];
-  let bridgeSourcePath = "/fixture/pi-orbicient-extension.ts";
+  let bridgeSourcePath = "/fixture/pi-t3-extension.ts";
   const transports: Array<{
     readonly url: string;
     readonly authorization: string;
@@ -95,18 +96,19 @@ export async function loadMcpBridge(
     outputSchema: { type: "object", properties: { count: { type: "number" } } },
   }));
   const source = NodeModule.stripTypeScriptTypes(
-    PI_ORBICIENT_MCP_EXTENSION_SOURCE.replace(/^import .*;$/gm, "").replace(
+    PI_T3_MCP_EXTENSION_SOURCE.replace(/^import .*;$/gm, "").replace(
       "export default async function",
       "async function",
     ),
   );
-  await NodeVM.runInNewContext(`${source}\norbicientMcpExtension(pi)`, {
+  await NodeVM.runInNewContext(`${source}\nt3McpExtension(pi)`, {
     process: {
       env: {
-        ORBICIENT_MCP_URL: "http://fixture.invalid/mcp",
-        ORBICIENT_MCP_BEARER_TOKEN: "fixture-token",
-        ORBICIENT_PI_MCP_EXTENSION_PATH: "/fixture/pi-orbicient-extension.ts",
-        ORBICIENT_PI_RUNTIME_MODE: options.runtimeMode,
+        T3_MCP_BROWSER_TOOLS: options.browserToolsAvailable ? "1" : "0",
+        T3_MCP_URL: "http://fixture.invalid/mcp",
+        T3_MCP_BEARER_TOKEN: "fixture-token",
+        T3_PI_MCP_EXTENSION_PATH: "/fixture/pi-t3-extension.ts",
+        T3_PI_RUNTIME_MODE: options.runtimeMode,
       },
     },
     AbortSignal,
@@ -190,7 +192,7 @@ export async function loadMcpBridge(
         ["codemode", "deferred"].includes(exposureOf(tool.name)) ||
         (exposureOf(tool.name) === "direct" && activeTools.includes(tool.name)),
     );
-  const declaredTools = () => {
+  const projectDeclarations = (names: readonly string[]) => {
     const active = modelTools();
     const loadout = {
       declared: active,
@@ -201,12 +203,13 @@ export async function loadMcpBridge(
     const hidden = new Set(
       active.flatMap((tool) => tool.prepareLoadout?.(loadout)?.hiddenDeclarations ?? []),
     );
-    return active.map((tool) => tool.name).filter((name) => !hidden.has(name));
+    return names.filter((name) => !hidden.has(name));
   };
   return {
     handlers,
     tools,
-    declaredTools,
+    declaredTools: () => projectDeclarations(modelTools().map((tool) => tool.name)),
+    projectDeclarations,
     callableTools: () => callableTools().map((tool) => tool.name),
     callModelTool: async (requestedName: string, args: Record<string, unknown>) => {
       // Pi executes the tool calls of the message its message_end handlers return.

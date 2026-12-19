@@ -1,17 +1,14 @@
 import { assert, it } from "@effect/vitest";
-import { EnvironmentId, MessageId, ThreadId } from "@orbicient/contracts";
-import { serializeAssistantCitation } from "@orbicient/shared/assistantCitations";
-import * as NodeSqliteClient from "@orbicient/shared/nodeSqliteClient";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
+import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
+import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { runMigrations } from "../Migrations.ts";
 
 const createdAt = "2026-10-01T00:00:00.000Z";
-// Rows this migration backfills predate it, so they carry T3 Code's citation link form.
-const storedCitation = (citation: Parameters<typeof serializeAssistantCitation>[0]) =>
-  serializeAssistantCitation(citation).replace("orbicient-citation:", "t3-citation:");
-const quote = storedCitation({
+const quote = serializeAssistantCitation({
   version: 1,
   environmentId: EnvironmentId.make("environment:local"),
   threadId: ThreadId.make("thread:quoted"),
@@ -55,7 +52,7 @@ it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
         yield* insertMessage("unreadable", 20261001);
         yield* insertMessage(
           "accented",
-          storedCitation({
+          serializeAssistantCitation({
             version: 1,
             environmentId: EnvironmentId.make("environment:local"),
             threadId: ThreadId.make("thread:quoted"),

@@ -1,15 +1,15 @@
 import {
   decodeThirdPartyLicenseManifest,
   type ThirdPartyLicenseManifest,
-} from "@orbicient/shared/thirdPartyLicenses";
+} from "@t3tools/shared/thirdPartyLicenses";
 
-import { m } from "../../i18n/messages";
+import { type M } from "gt-react-native";
 
 let cachedManifest: ThirdPartyLicenseManifest | undefined;
 
-export function getMobileThirdPartyLicenses(): ThirdPartyLicenseManifest {
+export function getMobileThirdPartyLicenses(m: M): ThirdPartyLicenseManifest {
   if (cachedManifest) return cachedManifest;
-  const generatedManifest: unknown = require("@orbicient/mobile-third-party-licenses");
+  const generatedManifest: unknown = require("@t3tools/mobile-third-party-licenses");
   cachedManifest = decodeThirdPartyLicenseManifest(generatedManifest, m);
   return cachedManifest;
 }

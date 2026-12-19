@@ -62,7 +62,7 @@ export function ComposerBannerStack({
 
 const SUBPIXEL_ROUNDING = 0.001;
 
-export function NoticeText({
+function NoticeText({
   children,
   className,
   detailsLabel,
@@ -77,7 +77,7 @@ export function NoticeText({
   const [detailsAtWidth, setDetailsAtWidth] = useState<number | null>(null);
   const showDetails = detailsAtWidth !== null;
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- measures text overflow in the DOM via ResizeObserver and MutationObserver to show the details button
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures text overflow in the DOM via ResizeObserver and MutationObserver to show the details button
   useLayoutEffect(() => {
     const text = textRef.current;
     if (!text) return;
@@ -87,7 +87,8 @@ export function NoticeText({
       // Ignore the space taken by the details button itself so it cannot
       // sustain its own overflow after the text would otherwise fit.
       const recoveredWidth = detailsRef.current ? detailsRef.current.offsetWidth + 4 : 0;
-      const hidden = getComputedStyle(text).position === "absolute";
+      const hidden =
+        getComputedStyle(text).position === "absolute" && Boolean(text.textContent?.trim());
       const overflowing =
         hidden ||
         [text, ...text.querySelectorAll("*")].some((element) => {

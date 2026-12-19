@@ -1,31 +1,39 @@
-import { offersLinkedEnvironments } from "@orbicient/client-runtime/link-request";
-import { sessionDeniesScope } from "@orbicient/client-runtime/state/session";
+import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
+import { sessionDeniesScope } from "@t3tools/client-runtime/state/session";
 import {
   AuthOrchestrationOperateScope,
   type AuthSessionState,
   type EnvironmentId,
   type ServerConfig,
   sessionGrantsScope,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
+
 
 export interface ThreadRowPermissions {
   readonly canOperateThread: boolean;
   readonly triageOnly: boolean;
+  readonly canShareWithGuest: boolean;
   readonly canMoveThreads: boolean;
+  /** The machine has Thread groups on and this connection may change its threads. */
+  readonly canGroupThreads: boolean;
 }
 
 export const DEFAULT_THREAD_ROW_PERMISSIONS: ThreadRowPermissions = {
   canOperateThread: false,
   triageOnly: true,
+  canShareWithGuest: false,
   canMoveThreads: false,
+  canGroupThreads: false,
 };
 
 function samePermissions(left: ThreadRowPermissions, right: ThreadRowPermissions): boolean {
   return (
     left.canOperateThread === right.canOperateThread &&
     left.triageOnly === right.triageOnly &&
-    left.canMoveThreads === right.canMoveThreads
+    left.canShareWithGuest === right.canShareWithGuest &&
+    left.canMoveThreads === right.canMoveThreads &&
+    left.canGroupThreads === right.canGroupThreads
   );
 }
 
@@ -61,8 +69,10 @@ export function createThreadRowPermissionsAtom(input: {
       const computed: ThreadRowPermissions = {
         canOperateThread,
         triageOnly,
+        canShareWithGuest: false,
         canMoveThreads:
           get(input.moveThreadPermissionAtom(environmentId)) && offersLinkedEnvironments(config),
+        canGroupThreads: canOperateThread && config?.settings.threadGroupsEnabled === true,
       };
       const prior = previous.get(environmentId);
       if (prior !== undefined && samePermissions(prior, computed)) {

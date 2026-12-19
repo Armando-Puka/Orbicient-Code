@@ -1,10 +1,8 @@
-import { makeUnavailableUsageLimits } from "@orbicient/provider-core/server/usageLimits";
-import * as DateTime from "effect/DateTime";
 import {
   ProviderDriverKind,
   ProviderSetupError,
   type ServerProviderModel,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { CursorSettings } from "../settings.ts";
 import type { SDKModel } from "@cursor/sdk";
 import * as Effect from "effect/Effect";
@@ -13,27 +11,34 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
+import * as DateTime from "effect/DateTime";
+import { makeUnavailableUsageLimits } from "@t3tools/provider-core/server/usageLimits";
 
-import * as ProviderHost from "@orbicient/provider-core/server/ProviderHost";
-import { makeCursorTextGeneration } from "./textGeneration.ts";
-import { makeCursorAdapterV2, type CursorAdapterV2DriverEnv } from "./adapter.ts";
-import { ProviderDriverError } from "@orbicient/provider-core/server/errors";
+import {
+  makeLazyProviderAdapter,
+  makeLazyProviderTextGeneration,
+} from "@t3tools/provider-core/server/lazyAdapter";
+import { turnScopedSelectionTransition } from "@t3tools/provider-core/server/selectionTransition";
+import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import type { CursorAdapterDriverEnv } from "./adapter.ts";
+import { CursorProviderCapabilities } from "./capabilities.ts";
+import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import { buildInitialCursorProviderSnapshot, checkCursorProviderStatus } from "./status.ts";
 import * as CursorSdkCatalog from "./CursorSdkCatalog.ts";
-import { makeManagedServerProvider } from "@orbicient/provider-core/server/managedProvider";
+import { makeManagedServerProvider } from "@t3tools/provider-core/server/managedProvider";
 import {
   defaultProviderContinuationIdentity,
   type ProviderDriver,
   type ProviderInstance,
-} from "@orbicient/provider-core/server/driver";
-import { withInstanceIdentity } from "@orbicient/provider-core/server/instanceIdentity";
-import { mergeProviderInstanceEnvironment } from "@orbicient/provider-core/server/instanceEnvironment";
-import { makeManualOnlyProviderMaintenanceCapabilities } from "@orbicient/provider-core/server/maintenanceResolver";
+} from "@t3tools/provider-core/server/driver";
+import { withInstanceIdentity } from "@t3tools/provider-core/server/instanceIdentity";
+import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
+import { makeManualOnlyProviderMaintenanceCapabilities } from "@t3tools/provider-core/server/maintenanceResolver";
 import {
   haveProviderSnapshotSettingsChanged,
   makeProviderSnapshotSettingsSource,
   type ProviderSnapshotSettings,
-} from "@orbicient/provider-core/server/snapshotSettings";
+} from "@t3tools/provider-core/server/snapshotSettings";
 import { probeCursorSkills } from "./skills.ts";
 import { makeCursorAuth } from "./auth.ts";
 import * as CursorCredentialStore from "./credentialStore.ts";
@@ -50,7 +55,7 @@ const MAINTENANCE_CAPABILITIES = makeManualOnlyProviderMaintenanceCapabilities({
 });
 
 export type CursorDriverEnv =
-  | CursorAdapterV2DriverEnv
+  | CursorAdapterDriverEnv
   | SecureRandom.SecureRandom
   | FileSystem.FileSystem
   | Path.Path
@@ -149,57 +154,63 @@ export const CursorDriver: ProviderDriver<CursorSettings, CursorDriverEnv> = {
     // The status check needs api.cursor.com, so a failure Cursor did not answer with a 4xx
     // (a network outage, timeout or 5xx) is retried soon, not after a full interval.
     let catalogRejected = false;
-    const orchestrationAdapter = yield* makeCursorAdapterV2({
+    const orchestrationAdapter = yield* makeLazyProviderAdapter({
       instanceId,
-      environment: processEnv,
-      getModels: () => catalogModels,
-      getSdkModels: () => catalogSdkModels,
-    }).pipe(
-      Effect.provideService(CursorAgentSdk.CursorAgentSdkRunner, {
-        ...sdkRunner,
-        open: (input) =>
-          auth.requireApiKey.pipe(
-            Effect.flatMap((apiKey) =>
-              Effect.acquireRelease(
-                sdkRunner
-                  .open({ ...input, options: { ...input.options, apiKey } })
-                  .pipe(
-                    Effect.flatMap((session) =>
-                      Effect.cached(session.close).pipe(
-                        Effect.map((close) => ({ ...session, close })),
+      driver: DRIVER_KIND,
+      getCapabilities: () => Effect.succeed(CursorProviderCapabilities),
+      planSelectionTransition: () => Effect.succeed(turnScopedSelectionTransition()),
+      loadModule: () => import("./adapter.ts"),
+      create: ({ makeCursorAdapter }) =>
+        makeCursorAdapter({
+          instanceId,
+          environment: processEnv,
+          getModels: () => catalogModels,
+          getSdkModels: () => catalogSdkModels,
+        }).pipe(
+          Effect.provideService(CursorAgentSdk.CursorAgentSdkRunner, {
+            ...sdkRunner,
+            open: (input) =>
+              auth.requireApiKey.pipe(
+                Effect.flatMap((apiKey) =>
+                  Effect.acquireRelease(
+                    sdkRunner
+                      .open({ ...input, options: { ...input.options, apiKey } })
+                      .pipe(
+                        Effect.flatMap((session) =>
+                          Effect.cached(session.close).pipe(
+                            Effect.map((close) => ({ ...session, close })),
+                          ),
+                        ),
                       ),
-                    ),
+                    (session) => session.close.pipe(Effect.ignore),
                   ),
-                (session) => session.close.pipe(Effect.ignore),
+                ),
+                auth.withAccess,
+                Effect.mapError((cause) =>
+                  isSdkRunnerError(cause)
+                    ? cause
+                    : new CursorAgentSdk.CursorAgentSdkRunnerError({ method: "open", cause }),
+                ),
               ),
-            ),
-            auth.withAccess,
-            Effect.mapError((cause) =>
-              isSdkRunnerError(cause)
-                ? cause
-                : new CursorAgentSdk.CursorAgentSdkRunnerError({ method: "open", cause }),
-            ),
-          ),
-      }),
-      Effect.mapError(
-        (cause) =>
-          new ProviderDriverError({
-            driver: DRIVER_KIND,
-            instanceId,
-            detail: "Failed to build Grok Build orchestration adapter.",
-            cause,
           }),
+        ),
+    });
+    const textGeneration = yield* makeLazyProviderTextGeneration({
+      driver: DRIVER_KIND,
+      load: Effect.promise(() => import("./textGeneration.ts")).pipe(
+        Effect.flatMap(({ makeCursorTextGeneration }) =>
+          makeCursorTextGeneration(
+            effectiveConfig,
+            processEnv,
+            auth.requireApiKey,
+            auth.withAccess,
+            () => catalogModels,
+            () => catalogSdkModels,
+            sdkRunner,
+          ),
+        ),
       ),
-    );
-    const textGeneration = yield* makeCursorTextGeneration(
-      effectiveConfig,
-      processEnv,
-      auth.requireApiKey,
-      auth.withAccess,
-      () => catalogModels,
-      () => catalogSdkModels,
-      sdkRunner,
-    );
+    });
 
     const checkProvider = auth.readApiKey.pipe(
       Effect.orElseSucceed(() => undefined),

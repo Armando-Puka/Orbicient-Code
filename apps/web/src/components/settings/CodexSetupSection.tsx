@@ -1,33 +1,28 @@
-import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
-import { m as resolveMessage } from "~/i18n/messages";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+
 import { useAtomValue } from "@effect/atom-react";
-import { AuthProvidersManageScope, ProviderDriverKind } from "@orbicient/contracts";
-import { readPreparedConnection, useEnvironmentScope } from "../../state/session";
+import * as Option from "effect/Option";
+import { AuthProvidersManageScope } from "@t3tools/contracts";
+import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@orbicient/client-runtime/state/runtime";
-import type { EnvironmentId, ProviderInstanceId, ServerProvider } from "@orbicient/contracts";
-import { codexAuthHandoffUrl } from "@orbicient/shared/codexAuthHandoff";
-import { providerAuthReturnUrl } from "@orbicient/shared/providerAuthReturnUrl";
-import { isLoopbackHost } from "@orbicient/shared/preview";
-import { CheckIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
-import {
-  Children,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+} from "@t3tools/client-runtime/state/runtime";
+import type {
+  ChatGptHandoffInput,
+  ChatGptTransferredProfile,
+  EnvironmentId,
+  ProviderInstanceId,
+  ServerProvider,
+} from "@t3tools/contracts";
+import { codexAuthHandoffUrl } from "@t3tools/shared/codexAuthHandoff";
+import { providerAuthReturnUrl } from "@t3tools/shared/providerAuthReturnUrl";
+import { ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { T, useGT, useMessages } from "gt-react";
 
 import { ensureLocalApi } from "../../localApi";
-import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
-import { ManagedControl } from "../ManagedPolicy";
-import { useEnvironmentHttpBaseUrl } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -38,35 +33,22 @@ import { ChatGptConnectionButton } from "./ChatGptConnectionButton";
 import { ChatGptUsageButton } from "./ChatGptUsageButton";
 import { ChatGptAccountPicker } from "./ChatGptAccountPicker";
 import { Input } from "../ui/input";
-import { OpenAI } from "../Icons";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { SettingsRow } from "./settingsLayout";
 import { AddCodexAccountDialog } from "./AddCodexAccountDialog";
-import { getOnboardingProviderState } from "../../onboarding/providerReadiness.logic";
-import { getProviderSummary } from "./providerStatus";
-import { settleAuthorizationPage, settleProviderInstall } from "./CodexSetupSection.logic";
+import {
+  isLocalConnection,
+  prefersClientCallback,
+  readChatGptSignInRouting,
+} from "./providerSignInRouting";
+import {
+  settleAuthorizationPage,
+  settleHandoffAuthorizationPage,
+  settleProviderInstall,
+} from "./CodexSetupSection.logic";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 
 const noop = () => undefined;
-
-const isLoopbackUrl = (url: string | null) => url !== null && isLoopbackHost(new URL(url).hostname);
-
-// A loopback server can receive the provider's callback itself, unless the
-// desktop shell offers to catch it on the client.
-const prefersClientCallback = (local: boolean) => !local || window.desktopBridge !== undefined;
-
-/**
- * How a sign-in started now reaches the provider. Read at use time, because a
- * sign-in can start minutes after the click that asked for it (once an install
- * finishes), and the environment's connection may have changed in between.
- */
-function readSignInRouting(environmentId: EnvironmentId) {
-  const local = isLoopbackUrl(readPreparedConnection(environmentId)?.httpBaseUrl ?? null);
-  const clientCallback = prefersClientCallback(local);
-  return {
-    clientCallback,
-    remoteWeb: clientCallback && !window.desktopBridge,
-  };
-}
 
 interface CodexSetupSectionProps {
   readonly environmentId: EnvironmentId;
@@ -75,131 +57,23 @@ interface CodexSetupSectionProps {
   readonly mode: "managed" | "existing";
   readonly enabled: boolean;
   readonly readOnly?: boolean;
-  // Onboarding's "Use existing CLI" opens a terminal, which this session may not be allowed.
-  readonly existingCliDisabled?: boolean;
-  readonly presentation?: "settings" | "onboarding";
   readonly onModeChange: (mode: "managed" | "existing") => void;
   readonly autoStart?: boolean;
-  readonly displayName?: string | undefined;
   readonly onAutoStartConsumed?: () => void;
   readonly onSignInCancelled?: (() => void) | undefined;
 }
 
 export function CodexSetupSection(props: CodexSetupSectionProps) {
   const gt = useGT();
-  const m = useMessages();
-  const [requested, setRequested] = useState(false);
-  // A policy that owns Codex's launch settings also rules out ChatGPT's own runtime.
-  const codexLocks = managedInstanceLocks(
-    useManagedPolicy(props.environmentId),
-    ProviderDriverKind.make("codex"),
-    m,
-  );
-  const chatGptDenial = codexLocks?.configKeys.has("setupMode") ? codexLocks.reason : undefined;
-  const existingState = getOnboardingProviderState(props.provider);
-  const existingReady = props.enabled && existingState === "ready";
-  const existingAuthenticated = props.provider?.auth.status === "authenticated";
-  const existingChecking = existingState === "checking";
-  const existingSummary = getProviderSummary(props.provider, m);
   const content =
-    props.mode === "existing" && props.presentation === "onboarding" ? (
-      <CodexWelcomeCard
-        title={props.displayName || props.provider?.displayName || "Codex"}
-        description={
-          existingReady ? (
-            props.provider?.auth.email?.trim() ? (
-              <>
-                <T>
-                  Signed in as{" "}
-                  <RedactedSensitiveText
-                    value={props.provider.auth.email.trim()}
-                    ariaLabel={gt`Toggle account email visibility`}
-                    revealTooltip={gt`Click to reveal email`}
-                    hideTooltip={gt`Click to hide email`}
-                    className="break-all"
-                  />
-                  .
-                </T>
-              </>
-            ) : (
-              gt`Connected with your Codex CLI.`
-            )
-          ) : existingChecking ? (
-            gt`Checking your Codex CLI...`
-          ) : props.provider?.installed ? (
-            existingSummary.headline
-          ) : (
-            gt`Code with your ChatGPT subscription.`
-          )
-        }
-        control={
-          existingReady ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-foreground">
-              <CheckIcon className="size-3.5" />
-              <T>Ready</T>
-            </span>
-          ) : existingChecking ? (
-            <span className="text-xs text-muted-foreground">
-              <T>Checking...</T>
-            </span>
-          ) : existingAuthenticated ? (
-            <span className="text-xs text-muted-foreground">{existingSummary.headline}</span>
-          ) : (
-            <ManagedControl reason={chatGptDenial}>
-              <ChatGptConnectionButton
-                size="sm"
-                disabled={props.readOnly}
-                onClick={() => {
-                  setRequested(true);
-                  props.onModeChange("managed");
-                }}
-              >
-                <T>Continue with ChatGPT</T>
-              </ChatGptConnectionButton>
-            </ManagedControl>
-          )
-        }
-        secondaryControl={
-          !existingAuthenticated && !existingReady && !existingChecking ? (
-            <Button
-              size="sm"
-              variant="ghost-muted"
-              disabled={props.existingCliDisabled}
-              onClick={() => props.onModeChange("existing")}
-            >
-              <T>Use existing CLI</T>
-            </Button>
-          ) : null
-        }
-      />
-    ) : props.mode === "existing" ? null : !props.provider?.setup?.canAuthenticate ? (
-      props.presentation === "onboarding" ? (
-        <CodexWelcomeCard
-          title={props.displayName || props.provider?.displayName || "Codex"}
-          description={<CodexSignInDescription />}
-          control={
-            <Button size="sm" variant="outline" className="min-w-44" disabled>
-              <T>Open sign-in page</T>
-            </Button>
-          }
-          secondaryControl={
-            <Button size="sm" variant="ghost-muted" disabled>
-              <T>Cancel</T>
-            </Button>
-          }
-        />
-      ) : (
-        <SettingsRow title={gt`ChatGPT account`} description={gt`Preparing sign-in.`} />
-      )
+    props.mode === "existing" ? null : !props.provider?.setup?.canAuthenticate ? (
+      <SettingsRow title={gt`ChatGPT account`} description={gt`Preparing sign-in.`} />
     ) : (
       <ManagedCodexSetup
         key={`${props.environmentId}:${props.instanceId}`}
         {...props}
-        autoStart={requested || props.autoStart === true}
-        onAutoStartConsumed={() => {
-          setRequested(false);
-          props.onAutoStartConsumed?.();
-        }}
+        autoStart={props.autoStart === true}
+        onAutoStartConsumed={() => props.onAutoStartConsumed?.()}
       />
     );
   return content;
@@ -252,23 +126,33 @@ function ManagedCodexSetup({
   autoStart,
   onAutoStartConsumed,
   allowExistingCli = true,
-  existingCliDisabled,
-  presentation,
-  displayName,
   onSignInCancelled,
 }: CodexSetupSectionProps & {
   readonly autoStart: boolean;
   readonly onAutoStartConsumed: () => void;
   readonly allowExistingCli?: boolean;
 }) {
+  const resolveMessage = useMessages();
   const gt = useGT();
+  const megabytes = new Intl.NumberFormat(useFormattingLocale(), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
   const target = { environmentId, input: { instanceId } };
   const authQuery = useEnvironmentQuery(serverEnvironment.providerAuthState(target), useMessages());
   const installQuery = useEnvironmentQuery(
     serverEnvironment.providerInstallState(target),
     useMessages(),
   );
-  const auth = authQuery.data;
+  const [handoff, setHandoff] = useState<{
+    environmentId: EnvironmentId;
+    input: ChatGptHandoffInput;
+  } | null>(null);
+  const handoffQuery = useEnvironmentQuery(
+    handoff ? serverEnvironment.chatGptHandoffState(handoff) : null,
+    useMessages(),
+  );
+  const auth = handoffQuery.data?.phase === "auth" ? handoffQuery.data.state : authQuery.data;
   const [accountPickerOpen, setAccountPickerOpen] = useState(false);
   const [requestedMethodId, setRequestedMethodId] = useState("chatgpt");
   const reconnectEmail = auth?.methods?.find((method) => method.id === "chatgpt")?.accountEmail;
@@ -278,8 +162,7 @@ function ManagedCodexSetup({
   const hasSavedAccount = auth?.methods?.some((method) => method.id.startsWith("chatgpt-profile:"));
   const url = auth?.interaction?.type === "browser" ? auth.interaction.url : auth?.authorizationUrl;
   const installation = installQuery.data;
-  const httpBaseUrl = useEnvironmentHttpBaseUrl(environmentId);
-  const local = isLoopbackUrl(httpBaseUrl);
+  const local = isLocalConnection(Option.getOrNull(usePreparedConnection(environmentId)));
   const options = { reportFailure: false, reportDefect: false };
   const startAuth = useAtomCommand(serverEnvironment.startProviderAuth, options);
   const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, options);
@@ -292,7 +175,9 @@ function ManagedCodexSetup({
   );
   const startInstall = useAtomCommand(serverEnvironment.startProviderInstall, options);
   const cancelInstall = useAtomCommand(serverEnvironment.cancelProviderInstall, options);
-  const clientCallback = prefersClientCallback(local);
+  const reconnectProfile = useAtomCommand(serverEnvironment.chatGptReconnectProfile, options);
+  const importProfile = useAtomCommand(serverEnvironment.chatGptImportProfile, options);
+  const clientCallback = !handoff && prefersClientCallback(local);
   const remoteWeb = clientCallback && !window.desktopBridge;
   const returnUrl = new URL(window.location.href);
   if (returnUrl.pathname === "/welcome") returnUrl.hash = `agents:${environmentId}`;
@@ -304,7 +189,7 @@ function ManagedCodexSetup({
   const [callbackDraft, setCallbackDraft] = useState({ flowId: "", value: "" });
   const callbackUrl = callbackDraft.flowId === auth?.flowId ? callbackDraft.value : "";
   const [pending, setPending] = useState(false);
-  const [awaitingProvider, setAwaitingProvider] = useState<"sign-in" | null>(null);
+  const [awaitingProvider, setAwaitingProvider] = useState<"sign-in" | "handoff" | null>(null);
   const pendingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   // The setup or sign-in this client started. Its follow-up steps (sign in
@@ -319,7 +204,7 @@ function ManagedCodexSetup({
   };
   const abortOperation = () => operation.current?.abort();
   // Once the card unmounts, nothing may start a sign-in or open a page on its behalf.
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- aborts the in-flight setup or sign-in AbortController on unmount
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- aborts the in-flight setup or sign-in AbortController on unmount
   useEffect(() => () => operation.current?.abort(), []);
   const [autoStartHandled, setAutoStartHandled] = useState(false);
   const installed = installation?.installedVersion != null;
@@ -330,7 +215,9 @@ function ManagedCodexSetup({
     installation?.version != null &&
     installation.version !== installation.installedVersion;
   const finishingSignIn =
-    awaitingProvider !== null && !authenticated && auth?.phase === "succeeded";
+    awaitingProvider !== null &&
+    !authenticated &&
+    (auth?.phase === "succeeded" || awaitingProvider === "handoff");
   if (
     awaitingProvider !== null &&
     (authenticated || auth?.phase === "failed" || auth?.phase === "cancelled")
@@ -339,7 +226,7 @@ function ManagedCodexSetup({
   }
   // The server does not refresh the provider snapshot when a sign-in flow
   // succeeds, and the flow can finish elsewhere (callback, pasted redirect URL).
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- asks the server to refresh the provider snapshot once the sign-in flow succeeds
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the server to refresh the provider snapshot once the sign-in flow succeeds
   useEffect(() => {
     if (awaitingProvider && auth?.phase === "succeeded") {
       void refreshProviders({ environmentId, input: { instanceId } });
@@ -351,6 +238,7 @@ function ManagedCodexSetup({
   const authInProgress =
     finishingSignIn ||
     waitingForAuthState ||
+    handoff !== null ||
     auth?.phase === "starting" ||
     auth?.phase === "waiting" ||
     auth?.phase === "verifying";
@@ -395,8 +283,50 @@ function ManagedCodexSetup({
     return succeeded;
   };
 
+  const handoffId = useId();
+  const handoffSequence = useRef(0);
+  const importedAttempt = useRef<string | null>(null);
+  const [transferFailed, setTransferFailed] = useState(false);
+  const transferProfile = async (profile: ChatGptTransferredProfile) => {
+    const succeeded = await run(() =>
+      importProfile({ environmentId, input: { instanceId, profile } }),
+    );
+    if (succeeded) {
+      setAwaitingProvider("handoff");
+      setHandoff(null);
+    }
+    setTransferFailed(!succeeded);
+  };
+  const transferFinishedProfile = useEffectEvent((profile: ChatGptTransferredProfile) =>
+    transferProfile(profile),
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- imports the finished handoff profile to the server once per attempt when the handoff query completes
+  useEffect(() => {
+    if (!handoff || handoffQuery.data?.phase !== "finished") return;
+    const attemptId = handoff.input.attemptId;
+    if (importedAttempt.current === attemptId) return;
+    importedAttempt.current = attemptId;
+    void transferFinishedProfile(handoffQuery.data.profile);
+  }, [handoff, handoffQuery.data]);
+  if (
+    handoff &&
+    (handoffQuery.error ||
+      (handoffQuery.data?.phase === "auth" &&
+        ["failed", "cancelled"].includes(handoffQuery.data.state.phase)))
+  ) {
+    setError(
+      handoffQuery.data?.phase === "auth"
+        ? (handoffQuery.data.state.message ?? gt`ChatGPT sign-in could not finish. Try again.`)
+        : gt`ChatGPT sign-in on the primary environment was interrupted. Try again.`,
+    );
+    setHandoff(null);
+  }
   const cancelSignIn = () => {
     setAwaitingProvider(null);
+    if (handoff) {
+      setHandoff(null);
+      return Promise.resolve();
+    }
     return run(() => cancelAuth({ environmentId, input: { instanceId, flowId: auth!.flowId! } }));
   };
 
@@ -430,12 +360,42 @@ function ManagedCodexSetup({
 
   const signIn = async (methodId: string, signal: AbortSignal) => {
     if (pendingRef.current) return;
+    setTransferFailed(false);
     setRequestedMethodId(methodId);
     const returnUrl = new URL(window.location.href);
     if (returnUrl.pathname === "/welcome") returnUrl.hash = `agents:${environmentId}`;
     if (returnUrl.pathname === "/settings/providers")
       returnUrl.searchParams.set("instanceId", instanceId);
-    const { clientCallback, remoteWeb } = readSignInRouting(environmentId);
+    const { clientCallback, remoteWeb, primaryAuthEnvironmentId } =
+      readChatGptSignInRouting(environmentId);
+    if (primaryAuthEnvironmentId) {
+      const attemptId = `${handoffId}:${++handoffSequence.current}`;
+      await run(
+        () => reconnectProfile({ environmentId, input: { instanceId, methodId } }),
+        (profile) => {
+          const nextHandoff = {
+            environmentId: primaryAuthEnvironmentId,
+            input: {
+              instanceId,
+              environmentId,
+              attemptId,
+              returnUrl: returnUrl.toString(),
+              profile,
+            },
+          };
+          setHandoff(nextHandoff);
+          void waitForQuerySettled({
+            registry: appAtomRegistry,
+            atom: serverEnvironment.chatGptHandoffState(nextHandoff),
+            settle: settleHandoffAuthorizationPage,
+            signal,
+          }).then((page) => {
+            if (page && !signal.aborted) void openPage(page, null, false);
+          });
+        },
+      );
+      return;
+    }
     await run(
       () =>
         startAuth({
@@ -505,13 +465,13 @@ function ManagedCodexSetup({
     onAutoStartConsumed();
     void setup();
   });
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- dispatches the automatic setup server command after the auto-start flag commits
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- dispatches the automatic setup server command after the auto-start flag commits
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- Starting setup dispatches a server command, which marks itself pending before it awaits.
     if (autoStartHandled) startAutomatically();
   }, [autoStartHandled]);
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- cancels the desktop bridge provider auth callback when the URL changes or the card unmounts
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels the desktop bridge provider auth callback when the URL changes or the card unmounts
   useEffect(() => {
     if (!clientCallback || !url || !window.desktopBridge) return;
     return () => {
@@ -523,8 +483,8 @@ function ManagedCodexSetup({
   const runtimeDescription =
     installation?.phase === "downloading"
       ? installation.totalBytes === null
-        ? gt`Downloading ${{ downloaded: (installation.downloadedBytes / 1_000_000).toFixed(1) }} MB.`
-        : gt`Downloading ${{ downloaded: (installation.downloadedBytes / 1_000_000).toFixed(1) }} of ${{ total: (installation.totalBytes / 1_000_000).toFixed(1) }} MB.`
+        ? gt`Downloading ${{ downloaded: megabytes.format(installation.downloadedBytes / 1_000_000) }} MB.`
+        : gt`Downloading ${{ downloaded: megabytes.format(installation.downloadedBytes / 1_000_000) }} of ${{ total: megabytes.format(installation.totalBytes / 1_000_000) }} MB.`
       : installation?.phase === "extracting"
         ? gt`Installing Codex.`
         : installation?.phase === "verifying"
@@ -586,31 +546,35 @@ function ManagedCodexSetup({
     <Button
       size="sm"
       variant={remoteWeb ? "default" : "outline"}
-      className={presentation === "onboarding" ? "min-w-44" : undefined}
-      disabled={!url || auth?.phase !== "waiting"}
+      disabled={
+        handoffQuery.data?.phase === "finished"
+          ? pending || !transferFailed
+          : !url || auth?.phase !== "waiting"
+      }
       onClick={() => {
-        if (url) void openPage(url, auth?.flowId ?? null, clientCallback);
+        if (handoffQuery.data?.phase === "finished")
+          void transferProfile(handoffQuery.data.profile);
+        else if (url) void openPage(url, auth?.flowId ?? null, clientCallback);
       }}
     >
       {finishingSignIn
         ? gt`Finishing sign-in...`
-        : auth?.phase === "waiting"
-          ? remoteWeb
-            ? gt`Open ChatGPT sign-in`
-            : gt`Open sign-in page`
-          : presentation === "onboarding"
-            ? gt`Open sign-in page`
+        : handoffQuery.data?.phase === "finished"
+          ? transferFailed
+            ? gt`Retry connection`
+            : gt`Finishing sign-in...`
+          : auth?.phase === "waiting"
+            ? remoteWeb
+              ? gt`Open ChatGPT sign-in`
+              : gt`Open sign-in page`
             : gt`Signing in...`}
     </Button>
   );
   const callbackCompletion =
-    auth?.phase === "waiting" && url ? (
+    !handoff && auth?.phase === "waiting" && url ? (
       <div className="flex w-full flex-col gap-3 text-xs leading-relaxed text-muted-foreground">
         <p>
-          <T>
-            If sign-in doesn't return to Orbicient Code, paste the URL from the final localhost
-            page.
-          </T>
+          <T>If sign-in doesn't return to Orbicient Code, paste the URL from the final localhost page.</T>
         </p>
         <form
           className="flex flex-col gap-2 sm:flex-row sm:items-center"
@@ -720,140 +684,6 @@ function ManagedCodexSetup({
   const logoutWarning =
     auth?.phase === "idle" && auth.message?.startsWith("Signed out locally.") ? auth.message : null;
 
-  if (presentation === "onboarding") {
-    const setupError =
-      logoutWarning ??
-      error ??
-      (authQuery.error || installQuery.error
-        ? gt`Could not read setup status. Reconnect and try again.`
-        : installation?.phase === "failed"
-          ? installation.message
-          : null);
-    return (
-      <>
-        {accountPicker}
-        <CodexWelcomeCard
-          title={displayName || provider?.displayName || "Codex"}
-          description={
-            installActive ? (
-              runtimeDescription
-            ) : authenticated ? (
-              provider?.auth.email?.trim() ? (
-                <>
-                  <T>
-                    Signed in as{" "}
-                    <RedactedSensitiveText
-                      value={provider.auth.email.trim()}
-                      ariaLabel={gt`Toggle account email visibility`}
-                      revealTooltip={gt`Click to reveal email`}
-                      hideTooltip={gt`Click to hide email`}
-                      className="break-all"
-                    />
-                    .
-                  </T>
-                </>
-              ) : (
-                gt`Connected to ChatGPT.`
-              )
-            ) : callbackCompletion && !needsManualCallback ? (
-              <CodexSignInDescription
-                expanded={callbackHelpOpen}
-                controls={callbackHelpId}
-                onToggle={() => setCallbackHelpOpen((open) => !open)}
-              />
-            ) : startingAutomatically ||
-              waitingForAuthState ||
-              auth?.phase === "starting" ||
-              auth?.phase === "waiting" ||
-              (pending && !installActive) ? (
-              <CodexSignInDescription />
-            ) : authActive || auth?.phase === "failed" || auth?.phase === "cancelled" ? (
-              accountDescription
-            ) : (
-              gt`Code with your ChatGPT subscription.`
-            )
-          }
-          control={
-            authenticated && !busy ? (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-foreground">
-                <CheckIcon className="size-3.5" />
-                <T>Ready</T>
-              </span>
-            ) : authActive ? (
-              waitingControl
-            ) : (
-              <ChatGptConnectionButton
-                size="sm"
-                disabled={
-                  unavailable ||
-                  busy ||
-                  (!installed ? !provider?.setup?.canInstall : !provider?.setup?.canAuthenticate)
-                }
-                onClick={() => {
-                  if (hasSavedAccount) setAccountPickerOpen(true);
-                  else void setup();
-                }}
-              >
-                {installActive || pending
-                  ? gt`Setting up...`
-                  : hasSavedAccount
-                    ? gt`Reconnect account`
-                    : gt`Continue with ChatGPT`}
-              </ChatGptConnectionButton>
-            )
-          }
-          secondaryControl={
-            (authActive && !finishingSignIn) || installActive ? (
-              <Button
-                size="sm"
-                variant="ghost-muted"
-                disabled={pending || readOnly}
-                onClick={() => {
-                  abortOperation();
-                  if (authActive && auth?.flowId) void cancelSignIn();
-                  else if (installation?.operationId)
-                    void run(() =>
-                      cancelInstall({
-                        environmentId,
-                        input: { instanceId, operationId: installation.operationId! },
-                      }),
-                    );
-                }}
-              >
-                <T>Cancel</T>
-              </Button>
-            ) : !authActive && !authenticated && hasSavedAccount ? (
-              <Button
-                size="sm"
-                variant="ghost-muted"
-                disabled={unavailable || busy}
-                onClick={() => void setup("chatgpt-change-account")}
-              >
-                <T>Use a different account</T>
-              </Button>
-            ) : !authActive && !authenticated && allowExistingCli ? (
-              <Button
-                size="sm"
-                variant="ghost-muted"
-                disabled={readOnly || busy || existingCliDisabled}
-                onClick={() => onModeChange("existing")}
-              >
-                <T>Use existing CLI</T>
-              </Button>
-            ) : null
-          }
-        >
-          {needsManualCallback ? callbackFallback : callbackHelpContent}
-          {setupError ? (
-            <p role="alert" className="text-xs text-destructive">
-              {setupError}
-            </p>
-          ) : null}
-        </CodexWelcomeCard>
-      </>
-    );
-  }
-
   return (
     <section aria-label={gt`Codex setup`} className="divide-y divide-border/50">
       {accountPicker}
@@ -871,7 +701,7 @@ function ManagedCodexSetup({
                     variant="ghost"
                     disabled={pending || readOnly}
                     onClick={() => {
-                      if (!auth?.flowId) return;
+                      if (!handoff && !auth?.flowId) return;
                       abortOperation();
                       void cancelSignIn();
                       onSignInCancelled?.();
@@ -1035,7 +865,7 @@ export function CodexManagedRuntimeFields({
       />
       <SettingsRow
         title={gt`CODEX_HOME path`}
-        description={gt`Codex config, sessions, and state for this instance.`}
+        description={gt`Shared Codex config, sessions, and state.`}
         control={
           <div className="w-full sm:w-80">
             <Input
@@ -1043,6 +873,29 @@ export function CodexManagedRuntimeFields({
               value={provider?.runtimePaths?.homePath ?? ""}
               title={provider?.runtimePaths?.homePath}
               placeholder={gt({ context: "path cannot be read" })`Unavailable`}
+              disabled
+            />
+          </div>
+        }
+      />
+      <SettingsRow
+        title={gt`Shadow home path`}
+        description={
+          provider?.runtimePaths?.shadowHomePath
+            ? gt`Account-specific home sharing the Codex state above.`
+            : gt`This instance uses the shared Codex home directly.`
+        }
+        control={
+          <div className="w-full sm:w-80">
+            <Input
+              aria-label={gt`Codex shadow home path`}
+              value={provider?.runtimePaths?.shadowHomePath ?? ""}
+              title={provider?.runtimePaths?.shadowHomePath ?? undefined}
+              placeholder={
+                provider?.runtimePaths
+                  ? gt`Not used`
+                  : gt({ context: "path cannot be read" })`Unavailable`
+              }
               disabled
             />
           </div>
@@ -1078,41 +931,5 @@ function CodexSignInDescription({
       {label}
       <ChevronRightIcon aria-hidden className={`size-3 shrink-0 ${expanded ? "rotate-90" : ""}`} />
     </button>
-  );
-}
-
-function CodexWelcomeCard({
-  title,
-  description,
-  control,
-  secondaryControl,
-  children,
-}: {
-  readonly title: string;
-  readonly description: ReactNode;
-  readonly control?: ReactNode;
-  readonly secondaryControl?: ReactNode;
-  readonly children?: ReactNode;
-}) {
-  const footer = Children.toArray(children);
-  return (
-    <div className="rounded-lg border border-border bg-background px-4 py-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <OpenAI className="size-5 shrink-0 fill-foreground" />
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-medium">{title}</h3>
-          <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</div>
-        </div>
-        {control || secondaryControl ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 has-[button]:w-full has-[button]:flex-col-reverse has-[button]:items-end sm:has-[button]:w-auto sm:has-[button]:flex-row sm:has-[button]:items-center">
-            {secondaryControl}
-            {control}
-          </div>
-        ) : null}
-      </div>
-      {footer.length > 0 ? (
-        <div className="ml-8 mt-2 flex flex-wrap items-center gap-2">{footer}</div>
-      ) : null}
-    </div>
   );
 }

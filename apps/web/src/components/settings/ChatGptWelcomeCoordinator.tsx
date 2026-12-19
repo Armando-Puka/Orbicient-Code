@@ -1,8 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import { usesChatGptSharing } from "@orbicient/shared/usageLimits";
+import { usesChatGptSharing } from "@t3tools/shared/usageLimits";
 import { T, Var } from "gt-react";
 import { useState } from "react";
 import { environmentPresentations } from "../../state/presentation";
+import { providersByEnvironmentIgnoringCheckedAtAtom } from "../../state/server";
 import { OpenAI } from "../Icons";
 import { Button } from "../ui/button";
 import {
@@ -15,7 +16,7 @@ import {
 } from "../ui/dialog";
 import { ChatGptUsageButton } from "./ChatGptUsageButton";
 
-const STORAGE_KEY = "orbicient:chatgpt-sharing-welcome:v1";
+const STORAGE_KEY = "t3:chatgpt-sharing-welcome:v1";
 function readAcknowledgedProfiles(): string[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
@@ -29,7 +30,7 @@ function readAcknowledgedProfiles(): string[] {
 
 export function ChatGptWelcomeCoordinator() {
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
-  const providersByEnvironment = useAtomValue(environmentPresentations.providersByEnvironmentAtom);
+  const providersByEnvironment = useAtomValue(providersByEnvironmentIgnoringCheckedAtAtom);
   const [acknowledged, setAcknowledged] = useState(readAcknowledgedProfiles);
   const profiles = [...presentations].flatMap(([environmentId, presentation]) =>
     presentation.connection.phase !== "connected"
@@ -70,8 +71,8 @@ export function ChatGptWelcomeCoordinator() {
           </DialogTitle>
           <DialogDescription>
             <T>
-              Eligible usage in Orbicient Code uses your ChatGPT plan. Manage your shared usage and
-              any credit settings in ChatGPT.
+              Eligible usage in Orbicient Code uses your ChatGPT plan. Manage your shared usage and any
+              credit settings in ChatGPT.
             </T>
           </DialogDescription>
           <p className="text-xs text-muted-foreground">

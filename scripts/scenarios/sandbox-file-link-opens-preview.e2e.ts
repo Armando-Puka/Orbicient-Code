@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { runPromise, test, WEB } from "./orbicient.ts";
+import { runPromise, test, WEB } from "./t3.ts";
 
 const LABEL = "Open the generated checklist";
 const FILE = "generated-checklist.txt";
@@ -13,8 +13,8 @@ const CONTENT = "Example checklist content";
 test(
   "A labeled sandbox link opens an absolute file in the thread's right panel",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("demo");
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("demo");
     const destination = await runPromise(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -24,16 +24,16 @@ test(
         return `sandbox:${(yield* path.toFileUrl(file)).pathname}`;
       }),
     );
-    const thread = await orbicient.thread({
+    const thread = await t3.thread({
       project,
       title: "Review generated checklist",
       messages: [`See [${LABEL}](${destination})`],
     });
-    await orbicient.open(thread);
+    await t3.open(thread);
     await screen.getByRole("button", /^Agent See/).tap();
 
     try {
-      const link = screen.getByRole("link", FILE);
+      const link = screen.getByRole("link", LABEL);
       await expect(link).toBeVisible();
       await link.tap();
       await expect

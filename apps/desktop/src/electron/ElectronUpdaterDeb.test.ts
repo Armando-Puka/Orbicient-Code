@@ -1,11 +1,11 @@
-// @effect-diagnostics nodeBuiltinImport:off -- A synchronous fs watcher proves the main thread stays free.
+// oxlint-disable effecttsgo/node-builtin-import -- A synchronous fs watcher proves the main thread stays free.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { autoUpdater, DebUpdater } from "electron-updater";
 import * as NodeFS from "node:fs";
 import { vi } from "vite-plus/test";
@@ -34,7 +34,7 @@ const electronApp = vi.hoisted(() => {
   electronModule.exports = {
     app: {
       getVersion: () => "1.0.0",
-      getName: () => "T3 Code",
+      getName: () => "Orbicient Code",
       isPackaged: true,
       relaunch: () => {
         state.relaunches += 1;
@@ -85,7 +85,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
         autoUpdater.logger = null;
         Object.assign(autoUpdater, {
           downloadedUpdateHelper: {
-            file: path.join(dir, "t3-code_1.0.1_amd64.deb"),
+            file: path.join(dir, "orbicient_1.0.1_amd64.deb"),
             downloadedFileInfo: { isAdminRightsRequired: false },
           },
         });
@@ -118,7 +118,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
 
         assert.strictEqual(
           (yield* fileSystem.readFileString(installedPath)).trim(),
-          `-i ${path.join(dir, "t3-code_1.0.1_amd64.deb")}`,
+          `-i ${path.join(dir, "orbicient_1.0.1_amd64.deb")}`,
         );
         assert.strictEqual(electronApp.relaunches, 1);
       }).pipe(Effect.provide([ElectronUpdater.layer, NodeServices.layer])),

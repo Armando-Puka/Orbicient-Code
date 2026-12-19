@@ -12,7 +12,7 @@
 
 Orbicient Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
 
-It works with Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, Orbicient Code can control it.
+It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, Orbicient Code can control it.
 
 ## What you get
 
@@ -26,7 +26,7 @@ It works with Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity, Kir
 
 ## Install
 
-There are no published builds yet. Clone this repository and follow [First checkout](./docs/operations/00_development.md#first-checkout), then run `vp run dev` to start the server and open the web app, or `vp run dev:desktop` for the desktop app.
+There are no published builds. Build the desktop app, server and `orbicient` command from source with the [development runbook](./docs/operations/00_development.md#first-checkout), then follow [remote access](./docs/user/remote-access.md) to connect other devices.
 
 ### Sign in to an agent
 
@@ -47,4 +47,4 @@ Orbicient Code needs one agent that is installed and signed in. For example, ins
 
 ## License
 
-The source code in this repository is licensed under the [MIT License](./LICENSE).
+The source code in this repository is licensed under the [MIT License](./LICENSE). Orbicient Code is built on T3 Code by T3 Tools, Inc.; it is an unofficial project, not affiliated with or endorsed by them.

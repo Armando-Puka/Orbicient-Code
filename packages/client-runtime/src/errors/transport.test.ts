@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { isTransportConnectionErrorMessage, sanitizeThreadErrorMessage } from "./transport.ts";
+import { NETWORK_BLOCKING_HINT } from "./network.ts";
+import { isTransportConnectionErrorMessage } from "./transport.ts";
 
 describe("isTransportConnectionErrorMessage", () => {
   it("returns true for React Native disconnected socket errors", () => {
@@ -11,27 +12,18 @@ describe("isTransportConnectionErrorMessage", () => {
     ).toBe(true);
   });
 
-  it("recognizes connection errors that end at the sentence", () => {
+  it("recognizes relay connection errors that carry the network hint", () => {
     for (const sentence of [
-      "Remote environment disconnected.",
-      "Remote environment stopped responding.",
-      "Remote environment could not establish a WebSocket connection.",
+      "Relay environment disconnected.",
+      "Relay environment stopped responding.",
+      "Relay environment could not establish a WebSocket connection.",
     ]) {
-      expect(isTransportConnectionErrorMessage(sentence)).toBe(true);
-      expect(isTransportConnectionErrorMessage(`${sentence} Something else went wrong.`)).toBe(
-        false,
-      );
+      expect(isTransportConnectionErrorMessage(`${sentence} ${NETWORK_BLOCKING_HINT}`)).toBe(true);
     }
     expect(
       isTransportConnectionErrorMessage(
         "Your ChatGPT connection expired or was disconnected. Sign in again.",
       ),
     ).toBe(false);
-  });
-});
-
-describe("sanitizeThreadErrorMessage", () => {
-  it("strips transport errors", () => {
-    expect(sanitizeThreadErrorMessage("SocketCloseError: oops")).toBeNull();
   });
 });

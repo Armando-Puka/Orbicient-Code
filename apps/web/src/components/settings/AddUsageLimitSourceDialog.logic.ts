@@ -1,10 +1,12 @@
-import { type UnifiedSettings, UsageLimitSourceId } from "@orbicient/contracts";
+import { type UnifiedSettings, UsageLimitSourceId } from "@t3tools/contracts";
 
 export function sourceIdFromUrl(
   url: string,
   sources: UnifiedSettings["usageLimitSources"],
 ): UsageLimitSourceId {
-  const saved = Object.entries(sources).find(([, source]) => source.url === url);
+  const saved = Object.entries(sources).find(
+    ([, source]) => source.kind === "http" && source.url === url,
+  );
   if (saved) return UsageLimitSourceId.make(saved[0]);
   let host = url;
   try {
@@ -14,7 +16,7 @@ export function sourceIdFromUrl(
     .toLowerCase()
     .replace(/[^a-z0-9.-]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  // Settings merge by ID, so adding a different source must not replace an existing entry.
+  // Settings merge by ID, so adding a different hub must not replace an existing entry.
   const base = `http-${slug || "source"}`;
   let id = base;
   for (let suffix = 2; id in sources; suffix += 1) {

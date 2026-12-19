@@ -1,16 +1,16 @@
 import { useAtomValue } from "@effect/atom-react";
-import { createDeviceEnvironmentAtoms } from "@orbicient/client-runtime/state/device";
+import { createDeviceEnvironmentAtoms } from "@t3tools/client-runtime/state/device";
 import {
   type DeviceHubAccess,
   resolveDeviceHubAccess,
-} from "@orbicient/client-runtime/state/deviceHubAccess";
-import { createEnvironmentRpcQueryAtomFamily } from "@orbicient/client-runtime/state/runtime";
+} from "@t3tools/client-runtime/state/deviceHubAccess";
+import { createEnvironmentRpcQueryAtomFamily } from "@t3tools/client-runtime/state/runtime";
 import {
   type DeviceDetail,
   type DeviceServiceState,
   type EnvironmentId,
   WS_METHODS,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import { useMessages } from "gt-react";
 import * as Option from "effect/Option";
@@ -19,7 +19,8 @@ import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentSession } from "./session";
-import { formatEnvironmentQueryError, useEnvironmentQuery } from "./query";
+import type * as Cause from "effect/Cause";
+import { useEnvironmentQuery } from "./query";
 
 export const deviceEnvironment = createDeviceEnvironmentAtoms(connectionAtomRuntime);
 
@@ -34,6 +35,12 @@ const EMPTY_DEVICE_STATE: DeviceServiceState = {
   hubBasePath: "/api/device-hub",
   revision: 0,
 };
+
+export function readLoadedDeviceState(environmentId: EnvironmentId): DeviceServiceState | null {
+  const atom = deviceEnvironment.state({ environmentId, input: {} });
+  if (!appAtomRegistry.getNodes().has(atom)) return null;
+  return AsyncResult.getOrElse(appAtomRegistry.get(atom), () => null);
+}
 
 export function useDeviceState(environmentId: EnvironmentId | null): {
   readonly state: DeviceServiceState;
@@ -111,7 +118,7 @@ export interface DeviceDetailKey {
 export interface DeviceDetailView {
   /** Settings the host last confirmed, by a read or by an action's answer. */
   readonly detail: DeviceDetail | null;
-  readonly error: string | null;
+  readonly error: Cause.Cause<unknown> | null;
 }
 
 export const deviceDetailAtom = Atom.family((key: DeviceDetailKey) =>
@@ -138,7 +145,7 @@ export const deviceDetailReadAtom = Atom.family((key: DeviceDetailKey) =>
           onFailure: (cause) =>
             get.set(deviceDetailAtom(key), {
               detail: null,
-              error: formatEnvironmentQueryError(cause),
+              error: cause,
             }),
         }),
       ),

@@ -115,31 +115,6 @@ const read = (
     Effect.provide(machine(files, commands, registry)),
   );
 
-describe("policy locations", () => {
-  it("reads Orbicient's policy locations and never T3 Code's", () => {
-    assert.strictEqual(
-      managedPolicyPath("darwin"),
-      "/Library/Application Support/Orbicient/policy.json",
-    );
-    assert.strictEqual(managedPolicyPath("win32"), "C:\\Program Files\\Orbicient\\policy.json");
-    assert.strictEqual(managedPolicyPath("linux"), "/etc/orbicient/policy.json");
-    assert.strictEqual(
-      MACOS_MANAGED_PREFERENCES_PATH,
-      "/Library/Managed Preferences/com.orbicient.code.plist",
-    );
-    assert.strictEqual(WINDOWS_POLICY_KEY, "HKLM\\SOFTWARE\\Policies\\Orbicient\\OrbicientCode");
-    for (const location of [
-      managedPolicyPath("darwin"),
-      managedPolicyPath("win32"),
-      managedPolicyPath("linux"),
-      MACOS_MANAGED_PREFERENCES_PATH,
-      WINDOWS_POLICY_KEY,
-    ]) {
-      assert.notMatch(location, /t3/i);
-    }
-  });
-});
-
 describe("readManagedPolicy", () => {
   it.effect("reads a macOS configuration profile, and refuses one beside a policy file", () =>
     Effect.gen(function* () {
@@ -260,8 +235,6 @@ describe("readManagedPolicy", () => {
               text("SupportUrl", ""),
               // Registry names ignore case.
               text("maxRuntimeMode", "auto-accept-edits"),
-              // Retired controls still load, so machines whose Group Policy sets them start.
-              dword("Connect", 0),
               dword("Telemetry", 0),
               text("Settings", '{"enableAgentBrowserAccess": {"value": false, "locked": true}}'),
               text("UpdatesMode", "off"),
@@ -283,7 +256,6 @@ describe("readManagedPolicy", () => {
           settings: { enableAgentBrowserAccess: { value: false, locked: true } },
           limits: {
             maxRuntimeMode: "auto-accept-edits",
-            connect: false,
             telemetry: false,
             updates: { mode: "off", allowNightly: true },
             clients: ["desktop", "local-browser", "remote"],
@@ -327,10 +299,7 @@ describe("readManagedPolicy", () => {
       for (const [registry, reason] of [
         [policyKey([organization, dword("Telemetry", 2)]), "DWORD of 0 or 1"],
         [policyKey([organization, text("MaxMode", "auto")]), "not an Orbicient Code policy value"],
-        [
-          policyKey([organization], { Other: { x: 1 } }),
-          "Other is not an Orbicient Code policy key",
-        ],
+        [policyKey([organization], { Other: { x: 1 } }), "Other is not an Orbicient Code policy key"],
         [
           {
             ...policyKey([organization, dword("Clients", 1)], { Clients: { desktop: 1 } }),
@@ -361,29 +330,6 @@ describe("readManagedPolicy", () => {
     }),
   );
 
-  it.effect("ignores the values of Group Policy controls that were removed", () =>
-    Effect.gen(function* () {
-      const found = yield* readManagedPolicy("win32").pipe(
-        Effect.provide(
-          machine(
-            {},
-            {},
-            policyKey([
-              text("Organization", "Example Corp"),
-              dword("BrowserCookieImport", 0),
-              dword("WebhookTasks", 0),
-            ]),
-          ),
-        ),
-      );
-      assert.deepStrictEqual(found?.document, {
-        schemaVersion: 1,
-        organization: "Example Corp",
-        limits: { webhookTasks: false },
-      });
-    }),
-  );
-
   it.effect.runIf(HostProcess.Platform.defaultValue() === "win32")(
     "lists registry values and subkeys through the Win32 API",
     () =>
@@ -396,7 +342,7 @@ describe("readManagedPolicy", () => {
         const product = value("ProductName");
         assert.match(product?.type === "REG_SZ" ? product.data : "", /Windows/);
         assert.equal(value("CurrentMajorVersionNumber")?.type, "REG_DWORD");
-        assert.isUndefined(yield* registry.readMachineKey("SOFTWARE\\OrbicientNoSuchKey"));
+        assert.isUndefined(yield* registry.readMachineKey("SOFTWARE\\T3CodeNoSuchKey"));
         const windows = yield* registry.readMachineKey(
           "SOFTWARE\\Microsoft\\Windows\\CurrentVersion",
         );

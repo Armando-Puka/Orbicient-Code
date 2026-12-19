@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import { msg } from "gt-react";
-import { SavedViewIdentity } from "@orbicient/client-runtime/saved-views";
+import { SavedViewIdentity } from "@t3tools/client-runtime/saved-views";
 
 import type { SavedView, SavedViewsKind } from "../SavedViewsMenu";
 import {
@@ -9,7 +9,7 @@ import {
   type IssueListPreferences,
 } from "./issueListPreferences";
 
-export function issueViewMatches(
+function issueViewMatches(
   view: SavedView<typeof IssueListPreferencesSchema.Type>,
   preferences: IssueListPreferences,
 ): boolean {
@@ -25,7 +25,7 @@ export function issueViewMatches(
 }
 
 export const ISSUE_SAVED_VIEWS = {
-  storageKey: "orbicient.issues.savedViews",
+  storageKey: "t3.issues.savedViews",
   schema: Schema.Array(
     Schema.Struct({ ...SavedViewIdentity.fields, preferences: IssueListPreferencesSchema }),
   ),

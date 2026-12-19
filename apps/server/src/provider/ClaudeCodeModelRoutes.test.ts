@@ -1,11 +1,17 @@
-import { assert, describe, it } from "@effect/vitest";
-import { type ModelSelection, ProviderInstanceId } from "@orbicient/contracts";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { assert, describe, it, vi } from "@effect/vitest";
+import { type ModelSelection, ProviderInstanceId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 import * as TestClock from "effect/testing/TestClock";
 
-import { makeClaudeCodeModelRoutes } from "./ClaudeCodeModelRoutes.ts";
+import {
+  makeClaudeCodeModelRoutes,
+  resolveClaudeModelSettingsKey,
+} from "./ClaudeCodeModelRoutes.ts";
 import {
   BUNDLED_CLAUDE_MODEL_CATALOG,
   resolveClaudeCatalogApiModelId,
@@ -63,5 +69,31 @@ describe("Claude Code model routes", () => {
         yield* TestClock.adjust("1 second");
         assert.deepStrictEqual(yield* Fiber.join(later), Option.some(BUNDLED_CLAUDE_MODEL_CATALOG));
       }),
+  );
+});
+
+describe("Claude Code model settings key", () => {
+  it.effect("never reads the user's settings in Claude's home, only the project's", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "claude-routes-cwd-" });
+      const emptyHome = yield* fileSystem.makeTempDirectoryScoped({ prefix: "claude-routes-" });
+      const userHome = yield* fileSystem.makeTempDirectoryScoped({ prefix: "claude-routes-" });
+      yield* fileSystem.writeFileString(
+        path.join(userHome, "settings.json"),
+        JSON.stringify({ model: "opus", env: { ANTHROPIC_MODEL: "opus" } }),
+      );
+      const keyWithHome = (home: string) =>
+        Effect.acquireUseRelease(
+          Effect.sync(() => vi.stubEnv("CLAUDE_CONFIG_DIR", home)),
+          () => resolveClaudeModelSettingsKey(cwd),
+          () => Effect.sync(() => vi.unstubAllEnvs()),
+        );
+
+      const withoutUserSettings = yield* keyWithHome(emptyHome);
+      assert.isDefined(withoutUserSettings);
+      assert.strictEqual(yield* keyWithHome(userHome), withoutUserSettings);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 });

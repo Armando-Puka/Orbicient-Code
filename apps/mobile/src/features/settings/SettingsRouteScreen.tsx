@@ -1,7 +1,4 @@
-import {
-  navigationCustomizationAvailable,
-  overflowNavigationTabs,
-} from "../layout/workspace/navigation-tab-order";
+import { overflowNavigationTabs } from "../layout/workspace/navigation-tab-order";
 import {
   NAVIGATION_TAB_ICONS,
   WORKSPACE_TAB_LABELS,
@@ -21,7 +18,7 @@ import { useNavigationState } from "@react-navigation/native";
 import { use, type ComponentProps } from "react";
 import { Platform, View } from "react-native";
 import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
-import { deriveProjectGroupLabel } from "@orbicient/client-runtime/state/project-grouping";
+import { deriveProjectGroupLabel } from "@t3tools/client-runtime/state/project-grouping";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
@@ -68,13 +65,7 @@ function useSettingsListPlacement() {
 }
 
 function SettingsListContent() {
-  const gt = useGT();
-  const { savedConnectionsById } = useSavedRemoteConnections();
-  return (
-    <SettingsList
-      connections={[environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length)]}
-    />
-  );
+  return <LocalSettingsRouteScreen />;
 }
 
 export function SettingsListScreen(props: {
@@ -115,6 +106,16 @@ type SettingsListRow = ComponentProps<typeof SettingsRow> & { readonly id: strin
 interface SettingsListSection {
   readonly title?: string;
   readonly rows: readonly SettingsListRow[];
+}
+
+function LocalSettingsRouteScreen() {
+  const gt = useGT();
+  const { savedConnectionsById } = useSavedRemoteConnections();
+  return (
+    <SettingsList
+      connections={[environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length)]}
+    />
+  );
 }
 
 function environmentsRow(label: string, count: number): SettingsListRow {
@@ -220,9 +221,7 @@ function useSettingsIndexSections(): SettingsListSection[] {
         page("SettingsAppearance", "paintbrush", gt`Appearance`),
         page("SettingsThreadRows", "text.alignleft", gt`Thread rows`),
         page("SettingsFollowUp", "bubble.left.and.bubble.right", gt`Chat`),
-        ...(navigationCustomizationAvailable()
-          ? [page("SettingsNavigation", "line.3.horizontal", gt`Navigation tabs`)]
-          : []),
+        page("SettingsNavigation", "line.3.horizontal", gt`Navigation tabs`),
         page("SettingsKeyboard", "keyboard", gt`Keyboard`),
         page("SettingsVoice", "mic", gt`Voice`),
       ],

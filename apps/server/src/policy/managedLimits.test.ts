@@ -1,4 +1,4 @@
-import type { ManagedPolicyDocument } from "@orbicient/contracts";
+import type { ManagedPolicyDocument } from "@t3tools/contracts";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -8,7 +8,7 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { ChildProcessSpawner } from "effect/process";
 
-import * as NetService from "@orbicient/shared/Net";
+import * as NetService from "@t3tools/shared/Net";
 
 import * as EnvironmentAuthPolicy from "../auth/EnvironmentAuthPolicy.ts";
 import * as ManagedLimits from "./managedLimits.ts";
@@ -23,20 +23,6 @@ const policy = (limits?: ManagedPolicyDocument["limits"]) => ({
 });
 
 const desktopAndLocal = policy({ clients: ["desktop", "local-browser"] });
-
-it.effect("refuses to listen on a non-loopback host when remote clients are not allowed", () =>
-  Effect.gen(function* () {
-    const error = yield* ManagedLimits.checkServerReachability(desktopAndLocal, {
-      authPolicy: "remote-reachable",
-      host: "0.0.0.0",
-      tailscaleServeEnabled: false,
-    }).pipe(Effect.flip);
-    assert.equal(
-      error.message,
-      "Example Corp's policy does not allow remote clients, so the server cannot listen on 0.0.0.0.",
-    );
-  }),
-);
 
 it.effect("binds only the loopback address it approved when remote clients are not allowed", () =>
   Effect.gen(function* () {
@@ -116,12 +102,17 @@ it.effect("allows the clients the policy lists", () =>
   }),
 );
 
-it.effect("tells clients only the clients the policy allows", () =>
+it.effect("tells clients Connect is off when the policy leaves out remote clients", () =>
   Effect.gen(function* () {
     const managed = yield* ManagedPolicy.fromDocument("/test/policy.json", {
       ...desktopAndLocal.document,
     });
-    assert.deepEqual(managed.summary?.limits, { clients: ["desktop", "local-browser"] });
+    assert.deepEqual(managed.summary?.limits, {
+      clients: ["desktop", "local-browser"],
+      connect: false,
+    });
+    assert.isTrue(ManagedLimits.allowsConnect(policy({ clients: ["remote"] })));
+    assert.isFalse(ManagedLimits.allowsConnect(policy({ connect: false })));
   }),
 );
 

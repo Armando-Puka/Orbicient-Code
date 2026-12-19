@@ -1,9 +1,10 @@
-import type { EnvironmentId, UnifiedSettings } from "@orbicient/contracts";
+import type { EnvironmentId, UnifiedSettings } from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";
+import { textDirection } from "../../textDirection";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -17,6 +18,8 @@ import { Button } from "../ui/button";
 import { AddUsageLimitSourceDialog } from "./AddUsageLimitSourceDialog";
 import { useSearchableSetting } from "./settingsSearch";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
+
+const CLI_PROXY_NAME = "CLI Proxy";
 
 export function UsageProviderSettings({
   environmentId,
@@ -32,7 +35,7 @@ export function UsageProviderSettings({
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"http" | null>(null);
   const entries = Object.entries(sources);
 
   return (
@@ -41,10 +44,12 @@ export function UsageProviderSettings({
         {...searchableSetting("usage-providers")}
         headerAction={
           !readOnly ? (
-            <Button size="xs" variant="outline" onClick={() => setAdding(true)}>
-              <PlusIcon className="size-3" aria-hidden />
-              <T>Add HTTP source</T>
-            </Button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button size="xs" variant="outline" onClick={() => setAdding("http")}>
+                <PlusIcon className="size-3" aria-hidden />
+                <T>Add HTTP source</T>
+              </Button>
+            </div>
           ) : null
         }
       >
@@ -52,12 +57,14 @@ export function UsageProviderSettings({
           <SettingsRow title={gt`No usage sources configured.`} />
         ) : (
           entries.map(([id, source]) => {
-            const kindLabel = gt`HTTP quota source`;
+            const kindLabel = source.kind === "http" ? gt`HTTP quota source` : CLI_PROXY_NAME;
             const label = source.label?.trim() || source.url;
             return (
               <SettingsRow
                 key={id}
-                title={label}
+                title={
+                  <span dir={label === source.url ? undefined : textDirection(label)}>{label}</span>
+                }
                 description={
                   <span className="break-all">
                     {source.enabled ? kindLabel : gt`${{ name: kindLabel }} · Disabled`}
@@ -81,7 +88,7 @@ export function UsageProviderSettings({
         <AddUsageLimitSourceDialog
           open
           onOpenChange={(open) => {
-            if (!open) setAdding(false);
+            if (!open) setAdding(null);
           }}
           environmentId={environmentId}
           environmentLabel={environmentLabel}

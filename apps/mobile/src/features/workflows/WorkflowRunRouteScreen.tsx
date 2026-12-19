@@ -10,8 +10,9 @@ import {
   type WorkflowBeat,
   type WorkflowQuestionChoice,
   type WorkflowRunNode,
-} from "@orbicient/client-runtime/workflows";
-import { EnvironmentId, type WorkflowQuestion } from "@orbicient/contracts";
+  withWorkflowRun,
+} from "@t3tools/client-runtime/workflows";
+import { EnvironmentId, type WorkflowQuestion } from "@t3tools/contracts";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { T, Var, useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
@@ -96,7 +97,7 @@ function QuestionCard(props: {
     <Card tone="input">
       {props.inline === true ? null : (
         <View className="flex-row items-center gap-2">
-          <Text className="font-orbicient-medium text-xs text-warning-foreground">
+          <Text className="font-t3-medium text-xs text-warning-foreground">
             {gt({ context: "workflow run status: it waits on a person" })`Needs you`}
           </Text>
           <Text className="text-xs text-foreground-muted">
@@ -109,7 +110,7 @@ function QuestionCard(props: {
           </Text>
         </View>
       )}
-      <Text className="font-orbicient-medium text-base text-foreground">{view.title}</Text>
+      <Text className="font-t3-medium text-base text-foreground">{view.title}</Text>
       {view.body === null ? null : (
         <Text className="text-sm text-foreground-secondary">{plain(view.body)}</Text>
       )}
@@ -247,8 +248,7 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
     );
 
   const state = workflowRunState(node, m);
-  const steps = detail.data?.steps;
-  const feed = steps === undefined ? null : workflowRunFeedOf(node, steps);
+  const feed = detail.data === null ? null : workflowRunFeedOf(node, detail.data);
   const beats = (feed ?? []).flatMap((row) =>
     row.kind === "quick" ? [] : row.kind === "together" ? row.beats : [row],
   );
@@ -278,7 +278,7 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
   const pausedAt = feed === null ? null : workflowPausedBeat(feed, run.status);
   const pause = (
     <Card tone="failed">
-      <Text className="font-orbicient-medium text-sm text-danger-foreground">
+      <Text className="font-t3-medium text-sm text-danger-foreground">
         {gt({ context: "workflow run status" })`Paused`}
       </Text>
       <Text className="text-sm text-foreground">{run.detail ?? gt`A step failed.`}</Text>
@@ -299,7 +299,8 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
     </Card>
   );
   const ended = run.endedAt !== null;
-  const resultLines = workflowResultLines(run.result);
+  // A list sends a large result cut short; the run itself has all of it.
+  const resultLines = workflowResultLines(detail.data?.run.result ?? run.result);
   // A result worth showing says more than the last answer it may only repeat.
   const lastAnswer = beats.findLast((beat) => beat.kind === "ask" && beat.status === "completed");
   const answered = lastAnswer === undefined ? null : workflowAnswer(lastAnswer.result);
@@ -317,10 +318,8 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
     >
       <View className="gap-1 px-1">
         <View className="flex-row items-start gap-3">
-          <Text className="min-w-0 flex-1 font-orbicient-bold text-lg text-foreground">
-            {run.title}
-          </Text>
-          <Text className={cn("font-orbicient-medium text-sm", WORKFLOW_TONE_CLASS[state.tone])}>
+          <Text className="min-w-0 flex-1 font-t3-bold text-lg text-foreground">{run.title}</Text>
+          <Text className={cn("font-t3-medium text-sm", WORKFLOW_TONE_CLASS[state.tone])}>
             {state.word}
           </Text>
         </View>
@@ -414,7 +413,16 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
 export function WorkflowRunRouteScreen({ route }: StaticScreenProps<WorkflowRunParams>) {
   const environmentId = EnvironmentId.make(route.params.environmentId);
   const live = useEnvironmentQuery(serverEnvironment.workflowsLive({ environmentId, input: {} }));
-  const snapshot = live.data;
+  const { runId } = route.params;
+  // A run the list leaves out is read on its own: the list holds only the newest runs.
+  const lookUp = live.data !== null && !live.data.runs.some((run) => run.runId === runId);
+  const unlisted = useEnvironmentQuery(
+    lookUp ? serverEnvironment.workflowRun({ environmentId, input: { runId } }) : null,
+  );
+  const snapshot =
+    live.data === null || (lookUp && unlisted.data === null && unlisted.error === null)
+      ? null
+      : withWorkflowRun(live.data, unlisted.data);
   const gt = useGT();
   const navigation = useNavigation();
   const groups =
@@ -424,7 +432,7 @@ export function WorkflowRunRouteScreen({ route }: StaticScreenProps<WorkflowRunP
   const node =
     groups === null
       ? undefined
-      : allWorkflowRunNodes(groups).find((candidate) => candidate.run.runId === route.params.runId);
+      : allWorkflowRunNodes(groups).find((candidate) => candidate.run.runId === runId);
   return (
     <View className="flex-1 bg-screen">
       <AppBar
@@ -443,7 +451,7 @@ export function WorkflowRunRouteScreen({ route }: StaticScreenProps<WorkflowRunP
         <EmptyState
           variant="plain"
           title={gt`This run is not in the list`}
-          detail={gt`It may be older than the runs this server still lists.`}
+          detail={unlisted.error ?? gt`It may be older than the runs this server still lists.`}
         />
       ) : (
         <RunBody key={node.run.runId} environmentId={environmentId} node={node} />

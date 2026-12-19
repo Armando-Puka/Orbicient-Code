@@ -1,3 +1,5 @@
+import { resolveEventKeys } from "@t3tools/shared/keybindingMatching";
+
 /**
  * What a new version of the file on disk means for an editor holding `baseline`. A change that
  * lands while a save is out is never the save's own unless it is the saved text itself.
@@ -22,13 +24,12 @@ export interface DiskChange {
 export const staleAfterSave = (now: DiskChange | null, overwrote: DiskChange | null) =>
   now === overwrote ? null : now;
 
-export const NEW_WORKFLOW_FILE = `const { workflow, step, agent, ask, stop } = Orbicient;
-
-workflow(
-  "my-workflow",
-  { version: 1, payload: Schema.Struct({}) },
-  Effect.fn(function* () {
-    // yield* agent("first", { project: "/path/to/project", brief: "What to do." });
-  }),
-);
-`;
+/** Plain Cmd+S on macOS or Ctrl+S elsewhere; another modifier makes it a different shortcut. */
+export const isSaveChord = (
+  event: Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">,
+  mac: boolean,
+) =>
+  (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) &&
+  !event.shiftKey &&
+  !event.altKey &&
+  resolveEventKeys(event).has("s");

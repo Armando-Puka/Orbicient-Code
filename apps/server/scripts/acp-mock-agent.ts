@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import
 import * as NodeFS from "node:fs";
 
 import * as Effect from "effect/Effect";
@@ -16,120 +16,121 @@ import type * as AcpCompat from "effect-acp/compat";
 
 import { beginAcpMockPrompt } from "./acpMockCancellationState.ts";
 
-const requestLogPath = process.env.ORBICIENT_ACP_REQUEST_LOG_PATH;
-const sessionListNextCursor = process.env.ORBICIENT_ACP_SESSION_LIST_NEXT_CURSOR;
-const listedAdditionalDirectory = process.env.ORBICIENT_ACP_LIST_ADDITIONAL_DIRECTORY;
-const antigravityProfile = process.env.ORBICIENT_ACP_ANTIGRAVITY === "1";
-const antigravityThoughtLevel = process.env.ORBICIENT_ACP_ANTIGRAVITY_THOUGHT_LEVEL === "1";
-const antigravityResumeThoughtLevel = process.env.ORBICIENT_ACP_RESUME_THOUGHT_LEVEL;
+const requestLogPath = process.env.T3_ACP_REQUEST_LOG_PATH;
+const sessionListNextCursor = process.env.T3_ACP_SESSION_LIST_NEXT_CURSOR;
+const listedAdditionalDirectory = process.env.T3_ACP_LIST_ADDITIONAL_DIRECTORY;
+const antigravityProfile = process.env.T3_ACP_ANTIGRAVITY === "1";
+const antigravityThoughtLevel = process.env.T3_ACP_ANTIGRAVITY_THOUGHT_LEVEL === "1";
+const antigravityDefaultWithoutThoughtLevel =
+  process.env.T3_ACP_ANTIGRAVITY_DEFAULT_WITHOUT_THOUGHT_LEVEL === "1";
+const antigravityResumeThoughtLevel = process.env.T3_ACP_RESUME_THOUGHT_LEVEL;
+// Google-account agy can answer a reopened session without its model list.
+const loadOmitsConfigOptions = process.env.T3_ACP_LOAD_OMITS_CONFIG_OPTIONS === "1";
+let resumesOmittingConfigOptions = Number(process.env.T3_ACP_RESUMES_OMITTING_CONFIG_OPTIONS ?? 0);
 // GitHub Copilot CLI advertises URL-shaped session mode ids.
-const copilotModesProfile = process.env.ORBICIENT_ACP_COPILOT_MODES === "1";
+const copilotModesProfile = process.env.T3_ACP_COPILOT_MODES === "1";
 const copilotModeId = (name: string) =>
   `https://agentclientprotocol.com/protocol/session-modes#${name}`;
-const modeOptionCategory = process.env.ORBICIENT_ACP_MODE_OPTION_CATEGORY ?? "mode";
+const modeOptionCategory = process.env.T3_ACP_MODE_OPTION_CATEGORY ?? "mode";
 // Comma-separated command names the mock advertises, so `/compact` support is testable.
-const advertisedCommandNames = (process.env.ORBICIENT_ACP_AVAILABLE_COMMANDS ?? "")
+const advertisedCommandNames = (process.env.T3_ACP_AVAILABLE_COMMANDS ?? "")
   .split(",")
   .map((name) => name.trim())
   .filter((name) => name.length > 0);
 // Agents that load their commands from disk advertise them after session/new answers.
-const advertisedCommandsDelayMs = Number(
-  process.env.ORBICIENT_ACP_AVAILABLE_COMMANDS_DELAY_MS ?? "",
-);
-const loadedCommandNames = process.env.ORBICIENT_ACP_LOADED_COMMANDS?.split(",").filter(Boolean);
+const advertisedCommandsDelayMs = Number(process.env.T3_ACP_AVAILABLE_COMMANDS_DELAY_MS ?? "");
+const loadedCommandNames = process.env.T3_ACP_LOADED_COMMANDS?.split(",").filter(Boolean);
 // omp advertises a loaded session's commands only after it answers session/load.
-const loadedCommandsDelayMs = Number(process.env.ORBICIENT_ACP_LOADED_COMMANDS_DELAY_MS ?? "");
-const emitToolCalls = process.env.ORBICIENT_ACP_EMIT_TOOL_CALLS === "1";
+const loadedCommandsDelayMs = Number(process.env.T3_ACP_LOADED_COMMANDS_DELAY_MS ?? "");
+const emitToolCalls = process.env.T3_ACP_EMIT_TOOL_CALLS === "1";
 const emitInterleavedAssistantToolCalls =
-  process.env.ORBICIENT_ACP_EMIT_INTERLEAVED_ASSISTANT_TOOL_CALLS === "1";
-const emitV2Fidelity = process.env.ORBICIENT_ACP_EMIT_V2_FIDELITY === "1";
-const emitNotice = process.env.ORBICIENT_ACP_EMIT_NOTICE === "1";
-const hangCloseSession = process.env.ORBICIENT_ACP_HANG_CLOSE_SESSION === "1";
-const vibeRetryOutcome = process.env.ORBICIENT_ACP_VIBE_RETRY_OUTCOME;
-const emitGenericToolPlaceholders =
-  process.env.ORBICIENT_ACP_EMIT_GENERIC_TOOL_PLACEHOLDERS === "1";
+  process.env.T3_ACP_EMIT_INTERLEAVED_ASSISTANT_TOOL_CALLS === "1";
+const emitV2Fidelity = process.env.T3_ACP_EMIT_V2_FIDELITY === "1";
+const emitNotice = process.env.T3_ACP_EMIT_NOTICE === "1";
+const hangCloseSession = process.env.T3_ACP_HANG_CLOSE_SESSION === "1";
+const vibeRetryOutcome = process.env.T3_ACP_VIBE_RETRY_OUTCOME;
+const emitGenericToolPlaceholders = process.env.T3_ACP_EMIT_GENERIC_TOOL_PLACEHOLDERS === "1";
 const emitInTurnTaskOutputThenLateDuplicate =
-  process.env.ORBICIENT_ACP_EMIT_IN_TURN_TASKOUTPUT_THEN_LATE_DUPLICATE === "1";
+  process.env.T3_ACP_EMIT_IN_TURN_TASKOUTPUT_THEN_LATE_DUPLICATE === "1";
 const emitBackgroundToolDuringAnswer =
-  process.env.ORBICIENT_ACP_EMIT_BACKGROUND_TOOL_DURING_ANSWER === "1";
+  process.env.T3_ACP_EMIT_BACKGROUND_TOOL_DURING_ANSWER === "1";
 const emitMcpToolApprovalElicitation =
-  process.env.ORBICIENT_ACP_EMIT_MCP_TOOL_APPROVAL_ELICITATION === "1";
-const emitElicitation = process.env.ORBICIENT_ACP_EMIT_ELICITATION === "1";
-const elicitationSchema = process.env.ORBICIENT_ACP_ELICITATION_SCHEMA;
+  process.env.T3_ACP_EMIT_MCP_TOOL_APPROVAL_ELICITATION === "1";
+const emitElicitation = process.env.T3_ACP_EMIT_ELICITATION === "1";
+const elicitationSchema = process.env.T3_ACP_ELICITATION_SCHEMA;
 const decodeElicitationSchema = Schema.decodeUnknownSync(
   Schema.fromJsonString(AcpSchema.ElicitationSchema),
 );
-const elicitationResponseLogPath = process.env.ORBICIENT_ACP_ELICITATION_RESPONSE_LOG_PATH;
-const emitForeignSessionUpdates = process.env.ORBICIENT_ACP_EMIT_FOREIGN_SESSION_UPDATES === "1";
-const omitInitializeModelState = process.env.ORBICIENT_ACP_OMIT_INITIALIZE_MODEL_STATE === "1";
-const completeFirstPromptOnCancel =
-  process.env.ORBICIENT_ACP_COMPLETE_FIRST_PROMPT_ON_CANCEL === "1";
-const floodStderr = process.env.ORBICIENT_ACP_FLOOD_STDERR === "1";
-const hangPromptForever = process.env.ORBICIENT_ACP_HANG_PROMPT_FOREVER === "1";
-const agentVersion = process.env.ORBICIENT_ACP_AGENT_VERSION ?? "0.0.0";
+const elicitationResponseLogPath = process.env.T3_ACP_ELICITATION_RESPONSE_LOG_PATH;
+const emitForeignSessionUpdates = process.env.T3_ACP_EMIT_FOREIGN_SESSION_UPDATES === "1";
+const omitInitializeModelState = process.env.T3_ACP_OMIT_INITIALIZE_MODEL_STATE === "1";
+const completeFirstPromptOnCancel = process.env.T3_ACP_COMPLETE_FIRST_PROMPT_ON_CANCEL === "1";
+const floodStderr = process.env.T3_ACP_FLOOD_STDERR === "1";
+const hangPromptForever = process.env.T3_ACP_HANG_PROMPT_FOREVER === "1";
+const agentVersion = process.env.T3_ACP_AGENT_VERSION ?? "0.0.0";
 const geminiApiKey = process.env.GEMINI_API_KEY;
-const idleError = process.env.ORBICIENT_ACP_IDLE_ERROR;
-const emitTrackedToolCallKindThenHang =
-  process.env.ORBICIENT_ACP_EMIT_TRACKED_TOOL_CALL_KIND_THEN_HANG;
+const idleError = process.env.T3_ACP_IDLE_ERROR;
+const emitTrackedToolCallKindThenHang = process.env.T3_ACP_EMIT_TRACKED_TOOL_CALL_KIND_THEN_HANG;
+const trackedCommandField = process.env.T3_ACP_TRACKED_COMMAND_FIELD ?? "command";
+const trackedCommand = process.env.T3_ACP_TRACKED_COMMAND ?? "git status";
 // A JSON array of `update` objects written as they are, valid or not, for the tool call
 // "edit-tracked"; an edit permission request naming only that id follows them.
 const editUpdatesThenRequest =
-  process.env.ORBICIENT_ACP_EMIT_EDIT_UPDATES_THEN_REQUEST === undefined
+  process.env.T3_ACP_EMIT_EDIT_UPDATES_THEN_REQUEST === undefined
     ? undefined
     : Schema.decodeSync(Schema.fromJsonString(Schema.Array(Schema.Unknown)))(
-        process.env.ORBICIENT_ACP_EMIT_EDIT_UPDATES_THEN_REQUEST,
+        process.env.T3_ACP_EMIT_EDIT_UPDATES_THEN_REQUEST,
       );
-const clientFsProbePath = process.env.ORBICIENT_ACP_CLIENT_FS_PROBE_PATH;
-const clientFsProbeLogPath = process.env.ORBICIENT_ACP_CLIENT_FS_PROBE_LOG_PATH;
+const clientFsProbePath = process.env.T3_ACP_CLIENT_FS_PROBE_PATH;
+const clientFsProbeLogPath = process.env.T3_ACP_CLIENT_FS_PROBE_LOG_PATH;
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
-const emitEmptySuccessfulBash = process.env.ORBICIENT_ACP_EMIT_EMPTY_SUCCESSFUL_BASH === "1";
+const emitEmptySuccessfulBash = process.env.T3_ACP_EMIT_EMPTY_SUCCESSFUL_BASH === "1";
 const emitEmptySuccessfulBashThenHang =
-  process.env.ORBICIENT_ACP_EMIT_EMPTY_SUCCESSFUL_BASH_THEN_HANG === "1";
-const failLoadSession = process.env.ORBICIENT_ACP_FAIL_LOAD_SESSION === "1";
+  process.env.T3_ACP_EMIT_EMPTY_SUCCESSFUL_BASH_THEN_HANG === "1";
+const failLoadSession = process.env.T3_ACP_FAIL_LOAD_SESSION === "1";
 const failLoadSessionAfterConfigReplay =
-  process.env.ORBICIENT_ACP_FAIL_LOAD_SESSION_AFTER_CONFIG_REPLAY === "1";
-const emitLoadReplay = process.env.ORBICIENT_ACP_EMIT_LOAD_REPLAY === "1";
-const delayLoadSessionAfterReplay =
-  process.env.ORBICIENT_ACP_DELAY_LOAD_SESSION_AFTER_REPLAY === "1";
-const loadSessionDelayMs = Number(process.env.ORBICIENT_ACP_LOAD_SESSION_DELAY_MS ?? "5000");
-const modeNotifiedBeforeDelayedLoadReply = process.env.ORBICIENT_ACP_NOTIFY_MODE_BEFORE_LOAD_REPLY;
+  process.env.T3_ACP_FAIL_LOAD_SESSION_AFTER_CONFIG_REPLAY === "1";
+const emitLoadReplay = process.env.T3_ACP_EMIT_LOAD_REPLAY === "1";
+const delayLoadSessionAfterReplay = process.env.T3_ACP_DELAY_LOAD_SESSION_AFTER_REPLAY === "1";
+const loadSessionDelayMs = Number(process.env.T3_ACP_LOAD_SESSION_DELAY_MS ?? "5000");
+const modeNotifiedBeforeDelayedLoadReply = process.env.T3_ACP_NOTIFY_MODE_BEFORE_LOAD_REPLY;
 const holdSetConfigOptionUntilLoadReply =
-  process.env.ORBICIENT_ACP_HOLD_SET_CONFIG_OPTION_UNTIL_LOAD_REPLY === "1";
-const loadReplyDelayMs = Number(process.env.ORBICIENT_ACP_LOAD_REPLY_DELAY_MS ?? "0");
-const loadNeverReplies = process.env.ORBICIENT_ACP_LOAD_NEVER_REPLIES === "1";
-const rejectPromptUntilLoaded = process.env.ORBICIENT_ACP_REJECT_PROMPT_UNTIL_LOADED === "1";
-const failPrompt = process.env.ORBICIENT_ACP_FAIL_PROMPT === "1";
+  process.env.T3_ACP_HOLD_SET_CONFIG_OPTION_UNTIL_LOAD_REPLY === "1";
+const loadReplyDelayMs = Number(process.env.T3_ACP_LOAD_REPLY_DELAY_MS ?? "0");
+const loadNeverReplies = process.env.T3_ACP_LOAD_NEVER_REPLIES === "1";
+const rejectPromptUntilLoaded = process.env.T3_ACP_REJECT_PROMPT_UNTIL_LOADED === "1";
+const failPrompt = process.env.T3_ACP_FAIL_PROMPT === "1";
 // JSON for the `data` of an "Internal error" response to `session/new`, as
 // Antigravity sends when its runtime cannot reach its local harness.
 const newSessionErrorData =
-  process.env.ORBICIENT_ACP_NEW_SESSION_ERROR_DATA === undefined
+  process.env.T3_ACP_NEW_SESSION_ERROR_DATA === undefined
     ? undefined
     : Schema.decodeSync(Schema.fromJsonString(Schema.Unknown))(
-        process.env.ORBICIENT_ACP_NEW_SESSION_ERROR_DATA,
+        process.env.T3_ACP_NEW_SESSION_ERROR_DATA,
       );
-const failPromptOrdinal = Number(process.env.ORBICIENT_ACP_FAIL_PROMPT_ORDINAL);
+const failPromptOrdinal = Number(process.env.T3_ACP_FAIL_PROMPT_ORDINAL);
 const compactionPromptOrdinals = new Set(
-  (process.env.ORBICIENT_ACP_COMPACTION_PROMPT_ORDINALS ?? "").split(",").map(Number),
+  (process.env.T3_ACP_COMPACTION_PROMPT_ORDINALS ?? "").split(",").map(Number),
 );
 // These prompts end while their compaction is still in progress.
 const openCompactionPromptOrdinals = new Set(
-  (process.env.ORBICIENT_ACP_OPEN_COMPACTION_PROMPT_ORDINALS ?? "").split(",").map(Number),
+  (process.env.T3_ACP_OPEN_COMPACTION_PROMPT_ORDINALS ?? "").split(",").map(Number),
 );
-const failSetModeConfigOption = process.env.ORBICIENT_ACP_FAIL_SET_MODE_CONFIG_OPTION === "1";
-const emitEmptyDefaultAgentOption =
-  process.env.ORBICIENT_ACP_EMIT_EMPTY_DEFAULT_AGENT_OPTION === "1";
-const promptResponseText = process.env.ORBICIENT_ACP_PROMPT_RESPONSE_TEXT;
-const promptDelayMs = Number(process.env.ORBICIENT_ACP_PROMPT_DELAY_MS ?? "0");
-const terminalOutputBytes = Number(process.env.ORBICIENT_ACP_EMIT_TERMINAL_OUTPUT_BYTES ?? "0");
-const supportsSessionLifecycle = process.env.ORBICIENT_ACP_SESSION_LIFECYCLE === "1";
-const supportsAcpMcp = process.env.ORBICIENT_ACP_MCP_ACP === "1";
-const supportsHttpMcp = process.env.ORBICIENT_ACP_MCP_HTTP === "1";
-const supportsV2Management = process.env.ORBICIENT_ACP_V2_MANAGEMENT === "1";
-const failDeleteSession = process.env.ORBICIENT_ACP_FAIL_DELETE_SESSION === "1";
-const advertisedAuthMethodId = process.env.ORBICIENT_ACP_AUTH_METHOD_ID?.trim();
+const failSetModeConfigOption = process.env.T3_ACP_FAIL_SET_MODE_CONFIG_OPTION === "1";
+const emitEmptyDefaultAgentOption = process.env.T3_ACP_EMIT_EMPTY_DEFAULT_AGENT_OPTION === "1";
+const promptResponseText = process.env.T3_ACP_PROMPT_RESPONSE_TEXT;
+const promptDelayMs = Number(process.env.T3_ACP_PROMPT_DELAY_MS ?? "0");
+const initializeDelayMs = Number(process.env.T3_ACP_INITIALIZE_DELAY_MS ?? "0");
+const terminalOutputBytes = Number(process.env.T3_ACP_EMIT_TERMINAL_OUTPUT_BYTES ?? "0");
+const supportsSessionLifecycle = process.env.T3_ACP_SESSION_LIFECYCLE === "1";
+const supportsAcpMcp = process.env.T3_ACP_MCP_ACP === "1";
+const supportsHttpMcp = process.env.T3_ACP_MCP_HTTP === "1";
+const supportsV2Management = process.env.T3_ACP_V2_MANAGEMENT === "1";
+const failDeleteSession = process.env.T3_ACP_FAIL_DELETE_SESSION === "1";
+const advertisedAuthMethodId = process.env.T3_ACP_AUTH_METHOD_ID?.trim();
 const initializeAuthMethodId =
   advertisedAuthMethodId ?? (supportsSessionLifecycle ? "test" : undefined);
-const requiresAuthentication = process.env.ORBICIENT_ACP_REQUIRE_AUTH === "1";
+const requiresAuthentication = process.env.T3_ACP_REQUIRE_AUTH === "1";
 const permissionOptionIds = {
   allowOnce: "allow-once",
   allowAlways: "allow-always",
@@ -138,7 +139,7 @@ const permissionOptionIds = {
 const sessionId = "mock-session-1";
 
 let currentModeId = antigravityProfile
-  ? (process.env.ORBICIENT_ACP_INITIAL_MODE ?? "default")
+  ? (process.env.T3_ACP_INITIAL_MODE ?? "default")
   : copilotModesProfile
     ? copilotModeId("agent")
     : "ask";
@@ -168,10 +169,13 @@ process.once("SIGINT", () => {
 });
 
 function configOptions(): ReadonlyArray<AcpSchema.SessionConfigOption> {
-  if (process.env.ORBICIENT_ACP_OMIT_MODEL_OPTIONS === "1") {
+  if (process.env.T3_ACP_OMIT_MODEL_OPTIONS === "1") {
     return [];
   }
   if (antigravityProfile) {
+    const hasThoughtLevel =
+      antigravityThoughtLevel &&
+      (!antigravityDefaultWithoutThoughtLevel || currentModelId !== "gemini-test-low");
     return [
       {
         configId: "model",
@@ -189,7 +193,7 @@ function configOptions(): ReadonlyArray<AcpSchema.SessionConfigOption> {
         currentValue: currentModeId,
         options: availableModes.map((mode) => ({ value: mode.id, name: mode.name })),
       },
-      ...(antigravityThoughtLevel
+      ...(hasThoughtLevel
         ? [
             {
               configId: "thought_level",
@@ -514,6 +518,9 @@ const program = Effect.gen(function* () {
 
   yield* agent.handleInitialize((request) =>
     Effect.gen(function* () {
+      if (Number.isFinite(initializeDelayMs) && initializeDelayMs > 0) {
+        yield* Effect.sleep(`${initializeDelayMs} millis`);
+      }
       if (floodStderr) {
         yield* Effect.promise(
           () =>
@@ -647,10 +654,12 @@ const program = Effect.gen(function* () {
         }
         yield* publishAntigravityCommands(request.sessionId);
       }
+      const omitConfigOptions = resumesOmittingConfigOptions > 0;
+      if (omitConfigOptions) resumesOmittingConfigOptions -= 1;
       return {
         modes: modeState(),
         models: modelState(),
-        configOptions: configOptions(),
+        ...(omitConfigOptions ? {} : { configOptions: configOptions() }),
         _meta: { nativeResume: true },
       };
     }),
@@ -767,9 +776,7 @@ const program = Effect.gen(function* () {
         yield* Effect.sleep(`${loadReplyDelayMs} millis`);
       }
       sessionsLoading.delete(requestedSessionId);
-      return {
-        configOptions: configOptions(),
-      };
+      return loadOmitsConfigOptions ? {} : { configOptions: configOptions() };
     }),
   );
 
@@ -1328,6 +1335,16 @@ const program = Effect.gen(function* () {
             rawInput: { pattern: "needle", path: "src" },
             rawOutput: "src/a.ts:3:const needle = 1;\nsrc/b.ts:9:needle();",
           },
+          // ripgrep prints no filename when its target is one file.
+          {
+            sessionUpdate: "tool_call_update",
+            toolCallId: "structured-search-single-file",
+            title: "Grep",
+            kind: "search",
+            status: "completed",
+            rawInput: { pattern: "name", path: "package.json" },
+            rawOutput: '2:  "name": "t3",\n3:  "version": "0.0.0",\n',
+          },
           {
             sessionUpdate: "tool_call_update",
             toolCallId: "structured-search-query-no-output",
@@ -1369,9 +1386,8 @@ const program = Effect.gen(function* () {
                 type: "search",
                 query: "t3 code",
                 sources: [
-                  { type: "url", url: "https://example.com" },
-                  { type: "url", url: "https://example.com" },
-                  { type: "url", url: "https://example.org/repository" },
+                  { type: "url", url: "https://t3.codes" },
+                  { type: "url", url: "https://t3.codes" },
                 ],
               },
               id: "grok-web-search",
@@ -1381,15 +1397,15 @@ const program = Effect.gen(function* () {
           {
             sessionUpdate: "tool_call_update",
             toolCallId: "grok-web-fetch",
-            title: "Fetch: https://example.com",
+            title: "Fetch: https://t3.codes",
             kind: "fetch",
             status: "completed",
-            rawInput: { variant: "WebFetch", url: "https://example.com" },
+            rawInput: { variant: "WebFetch", url: "https://t3.codes" },
             rawOutput: {
               type: "WebFetch",
-              Content: { url: "https://example.com", content: "Example page" },
+              Content: { url: "https://t3.codes", content: "Orbicient Code page" },
             },
-            content: [{ type: "content", content: { type: "text", text: "Example page" } }],
+            content: [{ type: "content", content: { type: "text", text: "Orbicient Code page" } }],
           },
           {
             sessionUpdate: "tool_call_update",
@@ -1567,7 +1583,9 @@ const program = Effect.gen(function* () {
             title: "git status",
             kind: emitTrackedToolCallKindThenHang as AcpSchema.ToolKind,
             status: "pending",
-            rawInput: { command: "git status" },
+            rawInput: {
+              [trackedCommandField]: trackedCommand,
+            },
           },
         });
         if (!failPrompt && promptCount !== failPromptOrdinal) return yield* Effect.never;
@@ -2029,8 +2047,8 @@ const program = Effect.gen(function* () {
   yield* agent.handleUnknownExtRequest((method, params) => {
     if (method === "_test/environment") {
       return Effect.succeed({
-        inherited: process.env.ORBICIENT_ACP_RUNTIME_AMBIENT === "sentinel",
-        explicit: process.env.ORBICIENT_ACP_RUNTIME_EXPLICIT === "kept",
+        inherited: process.env.T3_ACP_RUNTIME_AMBIENT === "sentinel",
+        explicit: process.env.T3_ACP_RUNTIME_EXPLICIT === "kept",
       });
     }
     if (method === "_test/finish-cancel") {
@@ -2136,7 +2154,20 @@ const program = Effect.gen(function* () {
       : Effect.void,
   );
 
-  return yield* Effect.never;
+  // Exit when stdin closes so a parent that dies without killing us doesn't leave an orphan.
+  return yield* Effect.callback<void>((resume) => {
+    const done = () => resume(Effect.void);
+    if (process.stdin.readableEnded || process.stdin.destroyed) {
+      done();
+      return;
+    }
+    process.stdin.once("end", done);
+    process.stdin.once("close", done);
+    return Effect.sync(() => {
+      process.stdin.off("end", done);
+      process.stdin.off("close", done);
+    });
+  });
 }).pipe(
   Effect.provide(
     EffectAcpAgent.layerStdio(

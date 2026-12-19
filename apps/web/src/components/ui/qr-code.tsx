@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { QrCode } from "@orbicient/shared/qrCode";
+import { QrCode } from "@t3tools/shared/qrCode";
 
 type QRCodeSvgProps = {
   value: string;
@@ -64,6 +64,7 @@ export const QRCodeSvg = memo(function QRCodeSvg({
 
   return (
     <svg
+      data-broadcast-private
       xmlns="http://www.w3.org/2000/svg"
       viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
       width={size}

@@ -3,7 +3,7 @@ import {
   type MilestoneFilter,
   type MilestoneId,
   milestoneMatches,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -11,7 +11,7 @@ import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
-import { routineSpan } from "@orbicient/shared/observability";
+import { routineSpan } from "@t3tools/shared/observability";
 
 // Enough for a client that was away for a while to catch up; older news is in the stores.
 const KEPT = 1_000;
@@ -88,7 +88,7 @@ export class MilestoneHub extends Context.Service<
       Scope.Scope
     >;
   }
->()("orbicient/milestones/MilestoneHub") {}
+>()("t3/milestones/MilestoneHub") {}
 
 interface Kept {
   readonly event: MilestoneEvent;
@@ -127,6 +127,7 @@ const make = Effect.gen(function* () {
     const from = seqOf(options.cursor);
     const oldest = kept[0]?.seq ?? seq + 1;
     let entries = from === undefined ? kept : kept.filter((entry) => entry.seq > from);
+    entries = entries.filter((entry) => milestoneMatches(entry.event, options.filter));
     let truncated = from === undefined || from < oldest - 1;
     if (options.maxAgeMs !== undefined) {
       // Kept in publication order, which `occurredAt` need not follow, so each one is checked.
@@ -172,9 +173,8 @@ const make = Effect.gen(function* () {
 
   const read: MilestoneHub["Service"]["read"] = Effect.fn("MilestoneHub.read")(function* (options) {
     const from = after(options, yield* Clock.currentTimeMillis);
-    const matching = from.entries.filter((entry) => milestoneMatches(entry.event, options.filter));
-    const events = matching.slice(0, Math.max(1, options.limit));
-    const hasMore = events.length < matching.length;
+    const events = from.entries.slice(0, Math.max(1, options.limit));
+    const hasMore = events.length < from.entries.length;
     return {
       events: events.map(positioned),
       cursor: hasMore ? cursorAt(events.at(-1)!.seq) : cursorAt(seq),

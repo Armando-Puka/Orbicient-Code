@@ -1,6 +1,6 @@
-import type { DesktopBridge, DesktopUpdateState } from "@orbicient/contracts";
+import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
 
-const LAST_FAILURE_KEY = "orbicient:boot-failed-at";
+const LAST_FAILURE_KEY = "t3code:boot-failed-at";
 const REPEAT_FAILURE_MS = 5 * 60_000;
 const MAX_CAUSES = 3;
 const MAX_ERROR_CHARS = 6_000;
@@ -9,7 +9,7 @@ const UPDATE_DOWNLOAD_FAILED = "The update download failed. Try Download update 
 const UPDATE_INSTALL_FAILED = "The update install failed. Try Restart to update again.";
 
 /** The update button only appears when the desktop updater has a newer build to offer. */
-export function updateActionFor(state: DesktopUpdateState | null | undefined) {
+function updateActionFor(state: DesktopUpdateState | null | undefined) {
   switch (state?.status) {
     case "available":
       return { kind: "download" } as const;
@@ -273,7 +273,7 @@ export function showBootError(error: unknown) {
       details,
       () => {
         copyDetails.textContent = "Copied";
-        // oxlint-disable-next-line orbicient/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
+        // oxlint-disable-next-line t3code/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
         announce("Copied to clipboard.");
       },
       (hint) => {

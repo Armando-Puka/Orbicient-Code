@@ -19,7 +19,7 @@ and stop verification. Do not install or switch to another automation system.
 
 Reuse this task's healthy backend. Otherwise run `vp run dev` from the
 repository root, retain its terminal session, and read the actual backend port
-from the dev-runner output. Use the worktree's ignored `.orbicient-dev` state. Never run
+from the dev-runner output. Use the worktree's ignored `.orbicient` state. Never run
 against `~/.orbicient/userdata` (the live database) or `~/.t3` (T3 Code's live
 install). The Browser panel is not required for this workflow.
 
@@ -36,9 +36,10 @@ vp run mobile:install <ios|android> <device-id>
 ```
 
 This installs the dev client for the checkout's native fingerprint: from the
-device or the local cache in seconds, building it here only when this machine
-does not have that fingerprint yet (5-15 minutes, logged to the file it names).
-The device id may be omitted when exactly one device is booted. It
+device, the local cache, or the shared cache in seconds, building once only
+when no machine has that fingerprint yet: in the `Mobile Dev Client` workflow
+on Blacksmith when HEAD is pushed and `gh` may dispatch it (the command waits),
+otherwise here (5-15 minutes, logged to the file it names). The device id may be omitted when exactly one device is booted. It
 prints one JSON line; on failure it names the next command. Mobile verification
 includes that step unless the user prohibits it.
 
@@ -52,6 +53,7 @@ pool Android emulators are x86_64, the default; `--metro <url>` also opens it
 against Metro). Without a cached build for this checkout it builds first, which can
 outlast the lease, so run `vp run mobile:install <ios|android> --prepare` (with
 the same `--abi`) before you open the device.
+
 
 Start `vp run dev:client` from `apps/mobile`, or reuse a healthy Metro belonging
 to this checkout. Open its printed development-client URL with AgentDevice

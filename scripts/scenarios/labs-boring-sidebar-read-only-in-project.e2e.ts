@@ -1,13 +1,13 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "Labs' Boring sidebar switches are read-only while a project is selected",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    await orbicient.project("demo");
-    await orbicient.open("/settings/labs");
+  async ({ t3, app, browser, screen }) => {
+    await t3.project("demo");
+    await t3.open("/settings/labs");
 
     await screen.getByRole("switch", "Boring sidebar (group by project)").check();
     await expect(screen.getByRole("switch", "Two-line folder rows")).toBeVisible();

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- real processes stand in for servers and CLIs.
+// oxlint-disable effecttsgo/node-builtin-import -- real processes stand in for servers and CLIs.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
@@ -7,8 +7,8 @@ import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
-import * as AcpSessionRuntime from "@orbicient/provider-acp/server/AcpSessionRuntime";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

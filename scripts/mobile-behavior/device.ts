@@ -1,6 +1,6 @@
-// @effect-diagnostics nodeBuiltinImport:off globalJsonInEffect:off - drives agent-device and the Hermes inspector; the probe types its own JSON.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-json-in-effect -- drives agent-device and the Hermes inspector; the probe types its own JSON.
 /**
- * One simulator, driven two ways: Orbicient's `agent-device` CLI for real touches and system actions,
+ * One simulator, driven two ways: T3's `agent-device` CLI for real touches and system actions,
  * and the dev-only behavior probe (`apps/mobile/src/features/development/behavior-probe.ts`)
  * through Metro's Hermes inspector for exact app state.
  */
@@ -31,7 +31,7 @@ export class DeviceError extends Schema.TaggedError<DeviceError>()("DeviceError"
 }) {}
 
 export const APP_ID = "com.orbicient.code.dev";
-export const SCHEME = "orbicient-dev";
+export const SCHEME = "t3code-dev";
 
 export interface ProbeState {
   readonly route: {
@@ -139,7 +139,8 @@ export function makeDevice(options: DeviceOptions) {
         Effect.flatMap(HttpClientResponse.schemaBodyJson(InspectorTargets)),
         Effect.provide(FetchHttpClient.layer),
         Effect.mapError(
-          () => new DeviceError({ message: `Metro at ${options.metro} did not answer.` }),
+          (cause) =>
+            new DeviceError({ message: `Metro at ${options.metro} did not answer.`, cause }),
         ),
       );
       // Pool simulators carry generated names; a run's own Metro then serves only its device.
@@ -196,7 +197,7 @@ export function makeDevice(options: DeviceOptions) {
     ),
   );
 
-  const state = evaluate("__orbicientBehavior.state()").pipe(
+  const state = evaluate("__t3Behavior.state()").pipe(
     Effect.flatMap((value) =>
       Effect.try({
         try: () => JSON.parse(String(value)) as ProbeState,
@@ -235,7 +236,7 @@ export function makeDevice(options: DeviceOptions) {
 
   const screenSize = run([
     "screenshot",
-    NodePath.join(NodeOS.tmpdir(), "orbicient-mobile-behavior-screen.png"),
+    NodePath.join(NodeOS.tmpdir(), "t3-mobile-behavior-screen.png"),
     "--json",
   ]).pipe(
     Effect.map((out) => {
@@ -253,9 +254,7 @@ export function makeDevice(options: DeviceOptions) {
     nodes,
     center,
     open: (path: string) =>
-      evaluate(
-        `__orbicientBehavior.open(${JSON.stringify(`${SCHEME}://${path.replace(/^\//, "")}`)})`,
-      ),
+      evaluate(`__t3Behavior.open(${JSON.stringify(`${SCHEME}://${path.replace(/^\//, "")}`)})`),
     openUrl: (url: string) =>
       run(["open", APP_ID, url]).pipe(
         Effect.mapError(
@@ -265,7 +264,7 @@ export function makeDevice(options: DeviceOptions) {
       ),
     /** Reloads JS, then opens Home; the app restores the last thread, and split layouts keep one open. */
     reload: Effect.fn("device.reload")(function* (ready: (state: ProbeState) => boolean) {
-      yield* evaluate("__orbicientBehavior.reload()").pipe(Effect.ignore);
+      yield* evaluate("__t3Behavior.reload()").pipe(Effect.ignore);
       yield* Effect.sleep("2 seconds");
       yield* waitFor("the thread list after reload", ready, 60_000);
       yield* run(["open", APP_ID, `${SCHEME}://`]);
@@ -278,8 +277,8 @@ export function makeDevice(options: DeviceOptions) {
         (value) => ready(value) && value.route?.columns === true,
       );
     }),
-    recordStart: (withFeed: boolean) => evaluate(`__orbicientBehavior.recordStart(${withFeed})`),
-    recordStop: evaluate("__orbicientBehavior.recordStop()").pipe(
+    recordStart: (withFeed: boolean) => evaluate(`__t3Behavior.recordStart(${withFeed})`),
+    recordStop: evaluate("__t3Behavior.recordStop()").pipe(
       Effect.map((value) => JSON.parse(String(value)) as Recording),
     ),
     press: (selector: string) => run(["press", selector]),

@@ -1,15 +1,15 @@
 import {
   trimOptionalString,
   normalizeRefName,
-} from "@orbicient/source-control-core/server/pullRequestUtils";
+} from "@t3tools/source-control-core/server/pullRequestUtils";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { GitRefName, PositiveInt, TrimmedNonEmptyString } from "@orbicient/contracts";
-import { decodeJsonResult } from "@orbicient/shared/schemaJson";
+import { GitRefName, PositiveInt, TrimmedNonEmptyString } from "@t3tools/contracts";
+import { decodeJsonResult } from "@t3tools/shared/schemaJson";
 
 export interface NormalizedAzureDevOpsPullRequestRecord {
   readonly number: number;
@@ -141,9 +141,7 @@ export function azureDevOpsPullRequestWebUrl(input: {
   return trimOptionalString(input.restApiUrl) ?? "";
 }
 
-function normalizeAzureDevOpsPullRequestUrl(
-  raw: Schema.Schema.Type<typeof AzureDevOpsPullRequestSchema>,
-): string {
+function normalizeAzureDevOpsPullRequestUrl(raw: typeof AzureDevOpsPullRequestSchema.Type): string {
   return azureDevOpsPullRequestWebUrl({
     pullRequestId: raw.pullRequestId,
     webLink: raw._links?.web?.href,
@@ -155,7 +153,7 @@ function normalizeAzureDevOpsPullRequestUrl(
 }
 
 function normalizeAzureDevOpsPullRequestRecord(
-  raw: Schema.Schema.Type<typeof AzureDevOpsPullRequestSchema>,
+  raw: typeof AzureDevOpsPullRequestSchema.Type,
 ): NormalizedAzureDevOpsPullRequestRecord {
   const state = normalizeAzureDevOpsPullRequestState(raw.status);
   const headSha = trimOptionalString(raw.lastMergeSourceCommit?.commitId);

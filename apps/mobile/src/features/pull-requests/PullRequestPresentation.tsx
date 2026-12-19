@@ -1,6 +1,6 @@
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
-import type { ChangeRequestTerminology } from "@orbicient/client-runtime/source-control-clients";
-import type { PullRequestActor } from "@orbicient/contracts";
+import type { ChangeRequestTerminology } from "@t3tools/client-runtime/source-control-clients";
+import type { PullRequestActor } from "@t3tools/contracts";
 import IconAlertTriangle from "@tabler/icons-react-native/IconAlertTriangle";
 import { Image } from "expo-image";
 import { useGT, select } from "gt-react-native";
@@ -16,6 +16,7 @@ export function PullRequestReadStatus(props: {
   readonly pending: boolean;
   readonly error: string | null;
   readonly terminology: ChangeRequestTerminology;
+  readonly onOpenSettings?: () => void;
 }) {
   const gt = useGT();
   return props.pending ? (
@@ -31,6 +32,9 @@ export function PullRequestReadStatus(props: {
         },
       )}`}
       detail={props.error}
+      {...(props.onOpenSettings === undefined
+        ? {}
+        : { actionLabel: gt`Open settings`, onAction: props.onOpenSettings })}
       variant="plain"
     />
   ) : null;
@@ -67,10 +71,7 @@ export function PullRequestAvatar(props: {
       className="items-center justify-center rounded-full bg-grouped-card"
       style={{ width: size, height: size }}
     >
-      <Text
-        className="font-orbicient-medium text-foreground-muted"
-        style={{ fontSize: size * 0.45 }}
-      >
+      <Text className="font-t3-medium text-foreground-muted" style={{ fontSize: size * 0.45 }}>
         {props.actor ? [...props.actor.login][0]?.toUpperCase() : "?"}
       </Text>
     </View>
@@ -86,17 +87,12 @@ export function PullRequestDiffStats(props: {
   return (
     <View className="shrink-0 flex-row items-center gap-2">
       {!props.compact || props.additions > 0 ? (
-        <Text
-          className={cn(
-            textSize,
-            "font-orbicient-medium tabular-nums text-adaptive-emerald-600-400",
-          )}
-        >
+        <Text className={cn(textSize, "font-t3-medium tabular-nums text-adaptive-emerald-600-400")}>
           +{props.additions.toLocaleString()}
         </Text>
       ) : null}
       {!props.compact || props.deletions > 0 ? (
-        <Text className={cn(textSize, "font-orbicient-medium tabular-nums text-danger-foreground")}>
+        <Text className={cn(textSize, "font-t3-medium tabular-nums text-danger-foreground")}>
           −{props.deletions.toLocaleString()}
         </Text>
       ) : null}

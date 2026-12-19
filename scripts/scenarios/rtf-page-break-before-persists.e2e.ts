@@ -1,6 +1,6 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 const CHAPTERS = String.raw`{\rtf1\ansi\pard\pagebb Chapter one\par
 Chapter two\par
@@ -10,14 +10,10 @@ Chapter three\par
 test(
   "An RTF page break before applies to following paragraphs until reset",
   WEB,
-  async ({ orbicient, app, screen, browser }) => {
-    const project = await orbicient.project("demo", { "chapters.rtf": CHAPTERS });
-    const thread = await orbicient.thread({
-      project,
-      title: "Review chapters",
-      messages: ["Start"],
-    });
-    await orbicient.open(thread);
+  async ({ t3, app, screen, browser }) => {
+    const project = await t3.project("demo", { "chapters.rtf": CHAPTERS });
+    const thread = await t3.thread({ project, title: "Review chapters", messages: ["Start"] });
+    await t3.open(thread);
     await expect(screen.getByText("fixture turn complete", { exact: false })).toBeVisible();
 
     await browser.keyboard.press("Control+p");

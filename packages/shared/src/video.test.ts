@@ -9,12 +9,6 @@ describe("videoMimeType", () => {
     );
   });
 
-  it("keeps an explicit video MIME type authoritative and removes parameters", () => {
-    expect(videoMimeType({ name: "recording.mp4", mimeType: " VIDEO/WebM; codecs=vp9 " })).toBe(
-      "video/webm",
-    );
-  });
-
   it("recognizes MPEG transport-stream recordings without treating TypeScript files as video", () => {
     expect(videoMimeType({ name: "clamp.ts", mimeType: "video/mp2t" })).toBeNull();
     expect(videoMimeType({ name: "clamp.ts", mimeType: "video/vnd.dlna.mpeg-tts" })).toBeNull();

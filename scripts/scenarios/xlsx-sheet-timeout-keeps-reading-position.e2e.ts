@@ -2,7 +2,7 @@
 import { expect } from "e2e";
 import JSZip from "jszip";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 async function workbook() {
   const zip = new JSZip();
@@ -26,19 +26,23 @@ async function workbook() {
 }
 
 test(
-  "A failed sheet switch keeps the original worksheet scroll position",
+  "A failed sheet switch keeps the original worksheet scroll position and selection",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    await orbicient.project("demo", { "budget.xlsx": await workbook() });
-    await orbicient.open();
+  async ({ t3, app, browser, screen }) => {
+    await t3.project("demo", { "budget.xlsx": await workbook() });
+    await t3.open();
     await screen.getByRole("button", "New thread in demo", { exact: true }).tap();
     await browser.keyboard.press("Control+p");
     await screen.getByPlaceholder("Search files…").fill("budget.xlsx");
     await screen.getByRole("option", "budget.xlsx", { exact: false }).tap();
     const grid = screen.getByRole("grid", "Overview");
     await grid.waitFor({ timeout: 120_000 });
-    await grid.hover();
-    await browser.mouse.wheel(300, 2500);
+    await grid.tap();
+    await browser.keyboard.press("Control+ArrowDown");
+    await browser.keyboard.press("Control+ArrowRight");
+    await browser.keyboard.press("Shift+ArrowUp");
+    await browser.keyboard.press("Shift+ArrowLeft");
+    await expect(grid).toHaveAttribute("aria-activedescendant", "office-cell-198-2");
     const scrollTop = () =>
       browser.evaluate(
         () => document.querySelector('[role="grid"][aria-label="Overview"]')?.scrollTop ?? 0,
@@ -47,8 +51,11 @@ test(
       browser.evaluate(
         () => document.querySelector('[role="grid"][aria-label="Overview"]')?.scrollLeft ?? 0,
       );
+    const selectedLeft = await scrollLeft();
+    await grid.hover();
+    await browser.mouse.wheel(300, 2500);
     await expect.poll(scrollTop).toBeGreaterThan(1000);
-    await expect.poll(scrollLeft).toBeGreaterThan(0);
+    await expect.poll(scrollLeft).toBeGreaterThan(selectedLeft);
     const before = { left: await scrollLeft(), top: await scrollTop() };
 
     await browser.evaluate(() => {
@@ -88,5 +95,12 @@ test(
     await app.screenshot("overview-after-sheet-timeout");
     await expect.poll(scrollTop).toBeGreaterThan(1000);
     expect({ left: await scrollLeft(), top: await scrollTop() }).toEqual(before);
+    await expect(grid).toHaveAttribute("aria-activedescendant", "office-cell-198-2");
+
+    await screen.getByRole("tab", "Forecast").tap();
+    await expect(screen.getByRole("grid", "Forecast")).toHaveAttribute(
+      "aria-activedescendant",
+      "office-cell-0-0",
+    );
   },
 );

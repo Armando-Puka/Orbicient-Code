@@ -1,4 +1,4 @@
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -56,10 +56,11 @@ function parseMachineInfoValue(raw: string, key: string): string | null {
       continue;
     }
     const value = trimmed.slice(key.length + 1).trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
+    if (value.startsWith('"') && value.endsWith('"')) {
+      // systemd writes double-quoted values with \", \\, \` and \$ escaped.
+      return normalizeLabel(value.slice(1, -1).replace(/\\(["\\`$])/g, "$1"));
+    }
+    if (value.startsWith("'") && value.endsWith("'")) {
       return normalizeLabel(value.slice(1, -1));
     }
     return normalizeLabel(value);
@@ -194,7 +195,7 @@ const isWsl = Effect.fn("isWsl")(function* () {
 });
 
 // Names this environment instead of the machine, e.g. for staged demos and scenario captures.
-const labelOverride = Config.String("ORBICIENT_ENVIRONMENT_LABEL").pipe(
+const labelOverride = Config.String("T3CODE_ENVIRONMENT_LABEL").pipe(
   Config.option,
   Config.map(Option.flatMap((label) => Option.fromNullishOr(normalizeLabel(label)))),
 );

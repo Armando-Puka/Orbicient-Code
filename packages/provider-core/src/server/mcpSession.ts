@@ -1,9 +1,10 @@
 import type {
   EnvironmentId,
+  ProjectId,
   ProviderInstanceId,
   ResolvedMcpServer,
   ThreadId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import type * as Effect from "effect/Effect";
 
 /**
@@ -12,38 +13,15 @@ import type * as Effect from "effect/Effect";
  * keeps a fixed core set plus `tool_search` (with schemas) and `tool_call` (for clients that
  * freeze their toolbox per turn).
  */
-export const MCP_TOOL_EXPOSURE_HEADER = "orbicient-tool-exposure";
-
-/** The app's own MCP server, under the name every provider session registers it. */
-export const APP_MCP_SERVER_NAME = "orbicient";
+export const MCP_TOOL_EXPOSURE_HEADER = "t3-tool-exposure";
+/** Sent on Codex's direct-only MCP registration so `tools/list` returns only its direct pair. */
+export const MCP_DIRECT_TOOLS_HEADER = "t3-direct-tools";
+export const CODEX_DIRECT_ONLY_T3_TOOLS = ["orbicient_thread_wait", "delegate_task"] as const;
+export const CODEX_DIRECT_ONLY_T3_TOOL_SET: ReadonlySet<string> = new Set(
+  CODEX_DIRECT_ONLY_T3_TOOLS,
+);
 
 export type McpToolExposureMode = "deferred" | "deferred-proxy";
-
-/** Models reject a function name over 64 characters, which can fail the whole request. */
-const PROVIDER_TOOL_NAME_MAX_CHARS = 64;
-
-/**
- * Sent for an agent whose prefix leaves a tool name less than 64 characters: the longest tool
- * name it can take. The server leaves longer tools out of that session's list.
- */
-export const MCP_TOOL_NAME_LIMIT_HEADER = "orbicient-tool-name-limit";
-/** Carries the limit to the stdio bridge, which sends it as the header. */
-export const MCP_TOOL_NAME_LIMIT_ENV = "ORBICIENT_ACP_MCP_TOOL_NAME_LIMIT";
-
-export function parseMcpToolNameLimit(value: string | undefined): number | undefined {
-  const trimmed = value?.trim() ?? "";
-  if (!/^[1-9][0-9]*$/.test(trimmed)) return undefined;
-  return Number(trimmed);
-}
-
-export const fitsMcpToolNameLimit = (name: string, limit: number | undefined): boolean =>
-  limit === undefined || name.length <= limit;
-
-/** Hermes names an MCP tool `mcp__editor_<server, other characters as _>_<8 hex>__<tool>`. */
-export function hermesMcpToolNameLimit(serverName: string): number {
-  const prefix = `mcp__editor_${serverName.replace(/[^A-Za-z0-9]/g, "_")}_00000000__`;
-  return PROVIDER_TOOL_NAME_MAX_CHARS - prefix.length;
-}
 
 export function parseMcpToolExposureMode(
   value: string | undefined,
@@ -62,6 +40,8 @@ export interface McpProviderSessionTools {
   readonly servers: ReadonlyArray<ResolvedMcpServer>;
   /** Skill names hidden from the agent, sorted. */
   readonly disabledSkills: ReadonlyArray<string>;
+  /** Servers of the agent's own config the session skips, sorted; absent means none. */
+  readonly disabledAgentMcpServers?: ReadonlyArray<string>;
   /**
    * Changes whenever `servers` or `disabledSkills` do, without exposing a
    * secret. Adapters compare it to decide when a live process is stale.
@@ -78,6 +58,7 @@ export const EMPTY_MCP_PROVIDER_SESSION_TOOLS: McpProviderSessionTools = {
 export interface McpProviderSessionConfig {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
+  readonly subagent?: boolean;
   readonly providerSessionId: string;
   readonly providerInstanceId: ProviderInstanceId;
   readonly endpoint: string;
@@ -90,6 +71,14 @@ export interface McpProviderSessionConfig {
   readonly hasPendingWake?: Effect.Effect<boolean>;
   /** The user's servers and skill switches; absent means none. */
   readonly tools?: McpProviderSessionTools;
+  readonly mcpProject?:
+    | { readonly id: ProjectId; readonly servers: ReadonlySet<string> }
+    | undefined;
+  /**
+   * Labs MCP gateway: whether T3 must sign this routed server in again before it can serve it.
+   * Only then should Settings offer sign-in for a failed startup.
+   */
+  readonly gatewaySignInRequired?: (server: string) => Effect.Effect<boolean>;
 }
 
 export function withAgentDeviceEnvironment(

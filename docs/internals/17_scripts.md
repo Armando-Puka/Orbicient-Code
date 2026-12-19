@@ -18,8 +18,8 @@ Repository and package scripts are written in TypeScript with Effect and `effect
   }
   ```
 
-- **Reference:** [`scripts/resolve-nightly-release.ts`](../../scripts/resolve-nightly-release.ts).
+- **References:** [`scripts/build-npm-launcher.ts`](../../scripts/build-npm-launcher.ts) and [`scripts/resolve-nightly-release.ts`](../../scripts/resolve-nightly-release.ts).
 
 ## Exceptions
 
-E2e test files under `scripts/scenarios/` (which run under the `e2e` runner) do not use `effect/cli`.
+E2E test files under `scripts/scenarios/` (which run under the `e2e` runner) do not use `effect/cli`.

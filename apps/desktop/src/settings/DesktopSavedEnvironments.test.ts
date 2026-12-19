@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import { EnvironmentId, type PersistedSavedEnvironmentRecord } from "@orbicient/contracts";
+import { EnvironmentId, type PersistedSavedEnvironmentRecord } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as FileSystem from "effect/FileSystem";
@@ -185,49 +185,6 @@ describe("DesktopSavedEnvironments", () => {
         );
 
         assert.deepEqual(yield* savedEnvironments.getRegistry, [savedRegistryRecord]);
-      }),
-    ),
-  );
-
-  it.effect("leaves out saved environments that were T3 Connect relays", () =>
-    withSavedEnvironments(
-      Effect.gen(function* () {
-        const environment = yield* DesktopEnvironment.DesktopEnvironment;
-        const fileSystem = yield* FileSystem.FileSystem;
-        const savedEnvironments = yield* DesktopSavedEnvironments.DesktopSavedEnvironments;
-        yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
-        yield* fileSystem.writeFileString(
-          environment.savedEnvironmentRegistryPath,
-          JSON.stringify({
-            version: 1,
-            records: [
-              {
-                environmentId: "relay-environment",
-                label: "Relay",
-                httpBaseUrl: "https://relay.example.com/",
-                wsBaseUrl: "wss://relay.example.com/",
-                createdAt: "2026-06-01T00:00:00.000Z",
-                lastConnectedAt: null,
-                relayManaged: { relayUrl: "https://relay-control.example.com/" },
-              },
-              {
-                environmentId: "bearer-environment",
-                label: "Bearer",
-                httpBaseUrl: "https://bearer.example.com/",
-                wsBaseUrl: "wss://bearer.example.com/",
-                createdAt: "2026-06-03T00:00:00.000Z",
-                lastConnectedAt: null,
-              },
-            ],
-          }),
-        );
-
-        const registry = yield* savedEnvironments.getRegistry;
-        assert.deepEqual(
-          registry.map((record) => record.environmentId),
-          ["bearer-environment"],
-        );
-        assert.notProperty(registry[0], "relayManaged");
       }),
     ),
   );

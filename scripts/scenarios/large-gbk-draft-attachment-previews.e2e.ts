@@ -1,14 +1,14 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "A large GBK draft attachment previews the same text as a small one",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    await orbicient.project("demo");
-    await orbicient.open();
+  async ({ t3, app, browser, screen }) => {
+    await t3.project("demo");
+    await t3.open();
 
     const input = '[data-chat-composer-form] input[type="file"]';
     await browser.locator(input).waitFor({ state: "attached" });

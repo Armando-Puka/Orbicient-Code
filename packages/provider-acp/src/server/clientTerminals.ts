@@ -12,8 +12,8 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as EffectAcpErrors from "effect-acp/errors";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as NodeBuffer from "node:buffer";
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import { gitForWindowsBash, SpawnExecutableResolution } from "@orbicient/shared/shell";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { gitForWindowsBash, SpawnExecutableResolution } from "@t3tools/shared/shell";
 
 const MAX_LIVE_TERMINALS = 16;
 const MAX_UNRELEASED_TERMINALS = 64;
@@ -30,8 +30,11 @@ const terminalRequestError = (message: string, cause?: unknown) =>
     cause === undefined ? {} : { cause },
   );
 
+const EMPTY_CHUNK = new Uint8Array(0);
+
 interface OutputBufferState {
   chunks: Array<Uint8Array>;
+  start: number;
   bytes: number;
   truncated: boolean;
   readonly limit: number;
@@ -40,17 +43,22 @@ interface OutputBufferState {
 function trimOutputStart(state: OutputBufferState, bytes: number): void {
   let remaining = Math.min(bytes, state.bytes);
   while (remaining > 0) {
-    const head = state.chunks[0]!;
+    const head = state.chunks[state.start]!;
     if (head.byteLength <= remaining) {
-      state.chunks.shift();
+      // Release the bytes immediately and let Buffer.concat skip the empty slots.
+      state.chunks[state.start++] = EMPTY_CHUNK;
       state.bytes -= head.byteLength;
       remaining -= head.byteLength;
     } else {
-      state.chunks[0] = head.subarray(remaining);
+      state.chunks[state.start] = head.subarray(remaining);
       state.bytes -= remaining;
       remaining = 0;
     }
     state.truncated = true;
+  }
+  if (state.start * 2 >= state.chunks.length) {
+    state.chunks = state.chunks.slice(state.start);
+    state.start = 0;
   }
 }
 
@@ -249,11 +257,9 @@ export const makeAcpClientTerminals = Effect.fn("makeAcpClientTerminals")(functi
           // Thread credentials and identity must come from the requesting session.
           const inheritedEnvironment = Object.fromEntries(
             Object.entries(options.environment ?? (yield* HostProcess.Environment)).filter(
-              // The T3 names too: a server started from a T3 Code shell inherits T3 Code's.
               ([name]) =>
-                !["ORBICIENT_ACP_MCP_", "T3_ACP_MCP_"].some((prefix) =>
-                  name.toUpperCase().startsWith(prefix),
-                ) && !["ORBICIENT_THREAD_ID", "T3CODE_THREAD_ID"].includes(name.toUpperCase()),
+                !name.toUpperCase().startsWith("T3_ACP_MCP_") &&
+                name.toUpperCase() !== "T3CODE_THREAD_ID",
             ),
           );
           const sessionEnvironment = options.environmentForSession?.(request.sessionId);
@@ -291,13 +297,9 @@ export const makeAcpClientTerminals = Effect.fn("makeAcpClientTerminals")(functi
                   ),
                 ),
               ),
-          ).pipe(
-            Effect.onExit((exit) =>
-              Exit.isFailure(exit) ? Scope.close(terminalScope, Exit.void) : Effect.void,
-            ),
-          );
+          ).pipe(Effect.onError(() => Scope.close(terminalScope, Exit.void)));
 
-          const terminalId = `orbicient-term-${nextTerminalNumber}`;
+          const terminalId = `t3-term-${nextTerminalNumber}`;
           nextTerminalNumber += 1;
           const record: ManagedAcpTerminal = {
             terminalId,
@@ -305,6 +307,7 @@ export const makeAcpClientTerminals = Effect.fn("makeAcpClientTerminals")(functi
             commandLine: [request.command, ...(request.args ?? [])].join(" "),
             buffer: {
               chunks: [],
+              start: 0,
               bytes: 0,
               truncated: false,
               limit: Math.min(

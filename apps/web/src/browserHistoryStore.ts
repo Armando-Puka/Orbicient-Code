@@ -2,18 +2,19 @@ import {
   scopedProjectKey,
   scopedThreadKey,
   scopeProjectRef,
-} from "@orbicient/client-runtime/environment";
+} from "@t3tools/client-runtime/environment";
 import {
   type EnvironmentId,
   INCOGNITO_BROWSER_PROFILE_ID,
   type PreviewSessionSnapshot,
   type ScopedProjectRef,
   type ScopedThreadRef,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 
-import { normalizePreviewUrl } from "@orbicient/shared/preview";
+import { isWildcardHost } from "@t3tools/shared/hostClassification";
+import { normalizePreviewUrl } from "@t3tools/shared/preview";
 import {
   previewStateAtom,
   previewThreadRefsAtom,
@@ -26,7 +27,7 @@ import {
   readProjects,
   readThreadShell,
   useProjects,
-  useQuietThreadShell,
+  useThreadWorkspace,
 } from "~/state/entities";
 import { readPrimaryEnvironmentId, usePrimaryEnvironmentId } from "~/state/environments";
 import { readPreparedConnection } from "~/state/session";
@@ -44,7 +45,7 @@ import {
   derivePhysicalProjectKey,
   selectProjectGroupingSettings,
   type ProjectGroupingSettings,
-} from "@orbicient/client-runtime/state/project-grouping";
+} from "@t3tools/client-runtime/state/project-grouping";
 import { buildPhysicalToLogicalProjectKeyMap } from "./sidebarProjectGrouping";
 import type { Project } from "./types";
 
@@ -84,14 +85,14 @@ function visitLookupKey(normalized: string, environmentHostname?: string | null)
   const parsed = new URL(normalized);
   const host = normalizeHostname(parsed.hostname);
   const environmentHost = environmentHostname && normalizeHostname(environmentHostname);
-  if (isLocalLoopbackHost(host) || host === "0.0.0.0" || host === environmentHost)
+  if (isLocalLoopbackHost(host) || isWildcardHost(host) || host === environmentHost)
     parsed.hostname = "localhost";
   return parsed.href;
 }
 
 function isStableLocalUrl(normalized: string): boolean {
   const host = normalizeHostname(new URL(normalized).hostname);
-  return isLocalLoopbackHost(host) || host === "0.0.0.0";
+  return isLocalLoopbackHost(host) || isWildcardHost(host);
 }
 
 export function upsertHistoryEntry(
@@ -176,7 +177,7 @@ export function migratePersistedBrowserHistoryState(persistedState: unknown): {
   return { byProjectKey: evictExcessProjects(byProjectKey) };
 }
 
-const BROWSER_HISTORY_STORAGE_KEY = "orbicient:browser-history:v1";
+const BROWSER_HISTORY_STORAGE_KEY = "t3code:browser-history:v1";
 
 const MAX_PERSISTED_THREAD_MAPPINGS = 100;
 const PENDING_MAX_PER_THREAD = 10;
@@ -421,20 +422,28 @@ export const useBrowserHistoryStore = create<BrowserHistoryStoreState>()((set, g
       const normalized = normalizeHistoryUrl(url);
       const trimmed = title.trim().slice(0, BROWSER_HISTORY_MAX_TITLE_LENGTH);
       if (!normalized || trimmed.length === 0) return;
-      const key = titleLookupKey(normalized, options?.environmentHostname);
+      const exactKey = visitLookupKey(normalized, options?.environmentHostname);
+      const fallbackKey = titleLookupKey(normalized, options?.environmentHostname);
       updateHistory((state) => {
         const entries = state.byProjectKey[projectKey];
+        if (!entries) return state;
+        const literalIndex = entries.findIndex((candidate) => candidate.url === normalized);
+        const exactIndex =
+          literalIndex !== -1
+            ? literalIndex
+            : entries.findIndex(
+                (candidate) =>
+                  visitLookupKey(candidate.url, options?.environmentHostname) === exactKey,
+              );
         const index =
-          entries?.findIndex(
-            (candidate) => titleLookupKey(candidate.url, options?.environmentHostname) === key,
-          ) ?? -1;
-        const entry = entries?.[index];
-        if (
-          !entries ||
-          !entry ||
-          entry.title === trimmed ||
-          (entry.title && options?.onlyIfUntitled)
-        )
+          exactIndex !== -1
+            ? exactIndex
+            : entries.findIndex(
+                (candidate) =>
+                  titleLookupKey(candidate.url, options?.environmentHostname) === fallbackKey,
+              );
+        const entry = entries[index];
+        if (!entry || entry.title === trimmed || (entry.title && options?.onlyIfUntitled))
           return state;
         return {
           ...state,
@@ -717,7 +726,7 @@ const EMPTY_HISTORY: ReadonlyArray<BrowserHistoryEntry> = [];
 
 function useThreadHistoryProjectKey(ref: ScopedThreadRef): string | null {
   const threadKey = scopedThreadKey(ref);
-  const shellProjectId = useQuietThreadShell(ref)?.projectId ?? null;
+  const shellProjectId = useThreadWorkspace(ref)?.projectId ?? null;
   const draftProjectKey = useComposerDraftStore((state) => {
     const draft = state.getDraftSessionByRef(ref);
     return draft ? scopedProjectKey(scopeProjectRef(draft.environmentId, draft.projectId)) : null;

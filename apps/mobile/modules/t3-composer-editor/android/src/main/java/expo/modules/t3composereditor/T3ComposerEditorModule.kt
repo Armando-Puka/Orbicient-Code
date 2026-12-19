@@ -11,7 +11,7 @@ import org.json.JSONArray
 internal object T3ComposerClipboard {
   // Pasted thread links become chips in JS; packages/shared/src/threadLinks.ts parses them.
   fun hasThreadLink(text: String): Boolean =
-    text.contains("t3-thread://v2/") || text.contains("orbicient://threads/")
+    text.contains("t3-thread://v2/") || text.contains("http://localhost:3773/threads/")
 
   // Clipboard bridges can echo our text back without its HTML context metadata.
   private var copiedContext: Pair<String, String>? = null
@@ -80,14 +80,14 @@ internal object T3ComposerClipboard {
     val filtered = filterFragment(text, fragment)
     if (filtered == null) {
       copiedContext = null
-      clipboard.setPrimaryClip(ClipData.newPlainText("Orbicient Code", text))
+      clipboard.setPrimaryClip(ClipData.newPlainText("T3 Code", text))
       return
     }
     val (serialized, encoded) = filtered
     copiedContext = text to serialized
     clipboard.setPrimaryClip(
       ClipData.newHtmlText(
-        "Orbicient Code",
+        "T3 Code",
         text,
         htmlWithFragment(null, text, encoded)
       )
@@ -105,7 +105,7 @@ internal object T3ComposerClipboard {
     copiedContext = text to serialized
     clipboard.setPrimaryClip(
       ClipData.newHtmlText(
-        "Orbicient Code",
+        "T3 Code",
         text,
         htmlWithFragment(item.htmlText, text, encoded)
       )
@@ -166,6 +166,9 @@ class T3ComposerEditorModule : Module() {
       }
       Prop("placeholder") { view: T3ComposerEditorView, placeholder: String ->
         view.setPlaceholder(placeholder)
+      }
+      Prop("placeholderHint") { view: T3ComposerEditorView, placeholderHint: String ->
+        view.setPlaceholderHint(placeholderHint)
       }
       Prop("fontFamily") { view: T3ComposerEditorView, fontFamily: String ->
         view.setFontFamily(fontFamily)
@@ -232,6 +235,9 @@ class T3ComposerEditorModule : Module() {
       }
       AsyncFunction("blur") { view: T3ComposerEditorView ->
         view.blurEditor()
+      }
+      AsyncFunction("readState") { view: T3ComposerEditorView ->
+        view.readState()
       }
       AsyncFunction("setSelection") { view: T3ComposerEditorView, start: Int, end: Int ->
         view.setSelection(start, end)

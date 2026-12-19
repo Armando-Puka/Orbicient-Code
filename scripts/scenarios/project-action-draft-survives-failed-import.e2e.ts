@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 declare global {
   interface Window {
@@ -12,13 +12,13 @@ declare global {
 test(
   "A failed project action import preserves a manual action draft",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("demo", {
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("demo", {
       "t3.json": JSON.stringify({
         scripts: [{ name: "Shared build", command: "echo build" }],
       }),
     });
-    const thread = await orbicient.thread({ project, title: "Action import", messages: ["Start"] });
+    const thread = await t3.thread({ project, title: "Action import", messages: ["Start"] });
     await browser.setViewport({ width: 1920, height: 1000 });
 
     await browser.addInitScript(() => {
@@ -64,7 +64,7 @@ test(
       };
     });
 
-    await orbicient.open(thread);
+    await t3.open(thread);
     const actions = screen.getByRole("button", "Choose project action", { exact: true });
     await actions.tap();
     await screen.getByRole("menuitem", /Shared build/).tap();

@@ -1,19 +1,19 @@
 import {
   classifyMarkdownImageSource,
   markdownImageSourceFragment,
-} from "@orbicient/client-runtime/markdown-images";
+} from "@t3tools/client-runtime/markdown-images";
 import {
   audioMimeTypeFromExtension,
   mediaMimeTypeFromExtension,
-} from "@orbicient/shared/mediaPreview";
-import { splitFilePathPosition } from "@orbicient/shared/fileLinks";
-import { parseMarkdownFileLink } from "@orbicient/shared/markdownLinks";
+} from "@t3tools/shared/mediaPreview";
+import { splitFilePathPosition } from "@t3tools/shared/fileLinks";
+import { parseMarkdownFileLink } from "@t3tools/shared/markdownLinks";
 import {
   mediaFileReference,
   mediaUrlReference,
   mediaReferenceFileName,
-} from "@orbicient/client-runtime/media-reference";
-import type { EnvironmentId, ThreadId } from "@orbicient/contracts";
+} from "@t3tools/client-runtime/media-reference";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { normalizeNativeMarkdownUrl, resolveMarkdownLinkPresentation } from "./markdownLinks";
 import { resolveMobileMarkdownMediaSource } from "./markdownMediaSource";
 
@@ -155,6 +155,45 @@ export function resolveMarkdownMediaPreview(
   return kind === "video"
     ? { kind, source: { type: "media", name, mimeType, ...target, actionsSource } }
     : { kind, source: { kind, name, ...target, actionsSource } };
+}
+
+type MarkdownMediaPreview = NonNullable<ReturnType<typeof resolveMarkdownMediaPreview>>;
+
+export function retargetMarkdownMediaPreview(
+  preview: MarkdownMediaPreview,
+  path: string,
+  workspaceRoot: string | null | undefined,
+): MarkdownMediaPreview {
+  if (!("resource" in preview.source)) return preview;
+  const resource = preview.source.resource;
+  if (resource._tag !== "media-file" && resource._tag !== "draft-workspace-file") {
+    return preview;
+  }
+  const nextResource = { ...resource, path };
+  const reference = mediaFileReference(path, workspaceRoot);
+  const actionsSource = preview.source.actionsSource;
+  const nextActionsSource: MediaActionsSource | undefined =
+    actionsSource && "resource" in actionsSource
+      ? { ...actionsSource, reference, resource: nextResource }
+      : actionsSource;
+  if (preview.kind === "video") {
+    return {
+      kind: "video",
+      source: {
+        ...preview.source,
+        resource: nextResource,
+        ...(nextActionsSource ? { actionsSource: nextActionsSource } : {}),
+      },
+    };
+  }
+  return {
+    kind: preview.kind,
+    source: {
+      ...preview.source,
+      resource: nextResource,
+      ...(nextActionsSource ? { actionsSource: nextActionsSource } : {}),
+    },
+  };
 }
 
 export function markdownFileEmbedLabel(

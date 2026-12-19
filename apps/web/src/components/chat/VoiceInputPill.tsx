@@ -11,7 +11,7 @@ export const VoiceWaveform = memo(function VoiceWaveform(props: { level: number 
   const barsRef = useRef<Array<HTMLSpanElement | null>>([]);
   const levelsRef = useRef(Array<number>(WAVEFORM_BAR_COUNT).fill(0));
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- updates native waveform bar styles when microphone levels arrive
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- updates native waveform bar styles when microphone levels arrive
   useEffect(() => {
     const levels = levelsRef.current;
     levels.copyWithin(0, 1);
@@ -42,6 +42,21 @@ export const VoiceWaveform = memo(function VoiceWaveform(props: { level: number 
     </div>
   );
 });
+
+/**
+ * The voice level capsule's surface, shared by the meter above the composer and the window-wide
+ * indicator: an opaque tint of the text color over the background, a hairline edge and a soft
+ * shadow, so it reads the same in every theme.
+ */
+export const VOICE_LEVEL_PILL_SURFACE =
+  "bg-[color-mix(in_srgb,var(--foreground)_4.6%,var(--background))] text-foreground shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--foreground)_10%,transparent),0_2px_8px_#0001]";
+
+/**
+ * The capsule's level row: bars that taper toward its round ends and fade out just before them,
+ * growing in once when it appears. Pair with `fadeEdges="symmetric"` and a width.
+ */
+export const VOICE_LEVEL_PILL_METER =
+  "h-[22px] shrink-0 [mask-image:linear-gradient(90deg,transparent,#000_15%,#000_85%,transparent)] motion-safe:animate-voice-level-in";
 
 /**
  * The capsule every dictation state renders in. Its height matches the composer's send button

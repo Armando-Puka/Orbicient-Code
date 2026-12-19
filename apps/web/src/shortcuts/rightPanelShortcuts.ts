@@ -1,4 +1,4 @@
-import type { KeybindingCommand } from "@orbicient/contracts";
+import type { KeybindingCommand } from "@t3tools/contracts";
 
 import { isContextMenuOpen } from "../contextMenuFallback";
 

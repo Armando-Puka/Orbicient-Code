@@ -1,4 +1,4 @@
-import { normalizeProjectPathForComparison } from "@orbicient/shared/path";
+import { normalizeProjectPathForComparison } from "@t3tools/shared/path";
 
 export type FirstRunDecision = "pending" | "app" | "wizard";
 
@@ -145,7 +145,7 @@ export function resolveFirstRunDecision(input: FirstRunDecisionInput): {
     : { decision: "app", persistCompletion: input.workspaceAuthoritative };
 }
 
-export function resolveRemoteOnlyFirstRunDecision(hydrated: boolean): {
+export function resolveHostedFirstRunDecision(hydrated: boolean): {
   readonly decision: FirstRunDecision;
   readonly persistCompletion: boolean;
 } {

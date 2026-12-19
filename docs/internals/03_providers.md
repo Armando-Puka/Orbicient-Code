@@ -18,10 +18,10 @@ clients read declared capabilities, never provider names.
   ACP agent deviates from or lacks part of the spec, let orchestration degrade through capabilities
   rather than special-casing it here. Dedicated ACP flavors (over `packages/provider-acp`) are
   reserved for first-party drivers that need behavior outside the ACP spec; native
-  `ProviderAdapterV2` adapters are only for non-ACP protocols.
+  `ProviderAdapter` adapters are only for non-ACP protocols.
 - **Package boundaries.** Providers live in `packages/provider-<name>` (see
   [Pi](../../packages/provider-pi) as reference). Server code imports only
-  `@orbicient/provider-core/server/*`, contracts, and shared, reaching host capabilities through
+  `@t3tools/provider-core/server/*`, contracts, and shared, reaching host capabilities through
   `ProviderHost` rather than `apps/server`. Client definitions (`./client`) must stay browser- and
   React Native-safe.
 
@@ -36,7 +36,7 @@ the agent's maintainer, including a minimal protocol transcript and the relevant
 Missing portable capabilities belong upstream in ACP. Vendor-neutral primitives, including shared
 ACP text generation and user-hosted HTTP quota sources, are welcome.
 
-A misleading permission guarantee in Orbicient Code is an Orbicient Code bug. Correct the shared behavior so the capability
+A misleading permission guarantee in Orbicient is an Orbicient bug. Correct the shared behavior so the capability
 and permission claims match what the protocol can enforce.
 
 ## Honest capabilities and permissions
@@ -45,7 +45,7 @@ and permission claims match what the protocol can enforce.
   subagent capabilities the provider lacks so orchestration degrades cleanly (for example, portable
   context handoff for forks). A capability left enabled that fails at runtime is a bug.
 - **Never emulate missing permission modes.** Expose only modes the provider enforces natively; do
-  not fake a mode by auto-answering approvals in Orbicient Code. Unoffered stored modes fall back to Supervised.
+  not fake a mode by auto-answering approvals in Orbicient. Unoffered stored modes fall back to Supervised.
   Pass native approval and question option IDs through unchanged, and ensure every request can be
   declined.
 - **Hide plan mode unless it produces proposed-plan cards.**
@@ -77,8 +77,10 @@ and permission claims match what the protocol can enforce.
 
 ## Model manifest
 
-The server uses only the bundled [`model-manifest.json`](../../apps/server/src/provider/model-manifest.json);
-it never downloads one, so a new model or version policy ships by editing that file. Declare broken-version minimums in the manifest policy rather than as driver constants. Test catalog
+The bundled [`model-manifest.json`](../../apps/server/src/provider/model-manifest.json) enables
+offline startup while remote fetches from `main` update metadata between releases. A bundled
+manifest outranks the cached remote copy by `updatedAt`, so **bump `updatedAt` on every edit**.
+Declare broken-version minimums in the manifest policy rather than as driver constants. Test catalog
 and adapter semantics with synthetic model names so adding a model never requires duplicating config
 in tests.
 
@@ -86,7 +88,11 @@ in tests.
 
 Prove adapter behavior with replay fixtures recorded from the real provider and replayed through the
 real orchestrator, adapter, and projections. Hand-written protocol frames guess at wire behavior; use
-unit tests for pure logic and failure paths a real provider cannot trigger on demand.
+unit tests for pure logic and failure paths a real provider cannot trigger on demand. Drive new
+adapter tests through `@t3tools/provider-testing/adapterHarness`, wire every `ProviderAdapter`
+into `@t3tools/provider-testing/adapterContract` for shared lifecycle and fault conformance, and
+reuse `@t3tools/provider-acp/testing` (`makeAcpContractDriver`, `AcpScript`) across ACP flavors
+instead of copying runtime stubs or JSON-RPC frame builders.
 
 Traps that have broken multiple adapters:
 
@@ -98,7 +104,7 @@ Traps that have broken multiple adapters:
 - **Early Stop.** Cancelling before the provider registers the prompt can be ignored or strand a
   session. Gate cancellation on the provider's turn-started signal.
 - **Work outliving a turn.** Background tasks, subagents, and provider-initiated continuations can
-  report after Orbicient Code's turn settles. Route subagent updates by subagent (not active run), request
+  report after Orbicient's turn settles. Route subagent updates by subagent (not active run), request
   continuations when needed, and report pending background work so idle cleanup does not kill the
   session.
 - **Terminal settlement.** Every terminal path (completion, Stop, provider error, process exit) must

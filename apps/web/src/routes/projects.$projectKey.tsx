@@ -4,7 +4,7 @@ export const Route = createFileRoute("/projects/$projectKey")({
   beforeLoad: async ({ context, params }) => {
     if (
       context.authGateState.status !== "authenticated" &&
-      context.authGateState.status !== "remote-only"
+      context.authGateState.status !== "hosted-static"
     ) {
       throw redirect({ to: "/pair", replace: true });
     }

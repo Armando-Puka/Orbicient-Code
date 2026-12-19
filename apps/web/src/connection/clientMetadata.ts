@@ -3,7 +3,7 @@ import type {
   AuthClientPresentationMetadata,
   ClientOs,
   DesktopBridge,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 
 export interface BrowserIdentity {
   readonly userAgent: string;
@@ -71,12 +71,13 @@ function browserDeviceType(identity: BrowserIdentity): AuthClientMetadataDeviceT
 
 export function clientPresentationMetadata(input: {
   readonly appVersion: string;
+  readonly hosted: boolean;
   readonly identity: BrowserIdentity;
   readonly desktopBridge: Pick<DesktopBridge, "getClientPlatform"> | undefined;
 }): AuthClientPresentationMetadata {
   if (input.desktopBridge !== undefined) {
     return {
-      // oxlint-disable-next-line orbicient/no-untranslated-copy -- client label stored on the server
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- client label stored on the server
       label: "Orbicient Code Desktop",
       deviceType: "desktop",
       os: clientOsFromElectronPlatform(input.desktopBridge.getClientPlatform()),
@@ -86,12 +87,12 @@ export function clientPresentationMetadata(input: {
   }
 
   return {
-    // oxlint-disable-next-line orbicient/no-untranslated-copy -- client label stored on the server
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- client label stored on the server
     label: "Orbicient Code Web",
     deviceType: browserDeviceType(input.identity),
     os: browserClientOs(input.identity),
     surface: "web",
-    webDeployment: "server",
+    webDeployment: input.hosted ? "hosted" : "server",
     browser: browserFamily(input.identity.userAgent),
     ...(input.appVersion === "0.0.0" ? {} : { appVersion: input.appVersion }),
   };

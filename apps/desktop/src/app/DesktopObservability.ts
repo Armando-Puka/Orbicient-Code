@@ -1,5 +1,5 @@
-import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@orbicient/contracts";
-import { makeLocalFileTracer, makeTraceSink } from "@orbicient/shared/observability";
+import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@t3tools/contracts";
+import { makeLocalFileTracer, makeTraceSink } from "@t3tools/shared/observability";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -47,7 +47,7 @@ export class DesktopBackendOutputLogFactory extends Context.Service<
   {
     readonly forInstance: (id: string) => Effect.Effect<DesktopBackendOutputLogShape>;
   }
->()("@orbicient/desktop/app/DesktopObservability/DesktopBackendOutputLogFactory") {}
+>()("@t3tools/desktop/app/DesktopObservability/DesktopBackendOutputLogFactory") {}
 
 const textEncoder = new TextEncoder();
 
@@ -565,38 +565,44 @@ const layerBackendOutputLogFactory = Layer.effect(
   }),
 );
 
-const layerLogger = Logger.layer([Logger.consolePretty(), Logger.tracerLogger], {
-  mergeWithExisting: false,
-});
-
-const layerTracer = Layer.unwrap(
+const layerTelemetry = Layer.unwrap(
   Effect.gen(function* () {
     const environment = yield* DesktopEnvironment.DesktopEnvironment;
-    const tracePath = environment.path.join(environment.logDir, "desktop.trace.ndjson");
-    const sink = yield* makeTraceSink({
-      filePath: tracePath,
-      maxBytes: DESKTOP_LOG_FILE_MAX_BYTES,
-      maxFiles: DESKTOP_LOG_FILE_MAX_FILES,
-      batchWindowMs: DESKTOP_TRACE_BATCH_WINDOW_MS,
-    });
-    // Unscoped: Electron can exit without closing the app scope, e.g. when the display drops.
-    process.once("exit", sink.flushSync);
-    const tracer = yield* makeLocalFileTracer({
-      filePath: tracePath,
-      maxBytes: DESKTOP_LOG_FILE_MAX_BYTES,
-      maxFiles: DESKTOP_LOG_FILE_MAX_FILES,
-      batchWindowMs: DESKTOP_TRACE_BATCH_WINDOW_MS,
-      sink,
+    // Logger.layer replaces the logger set.
+    const layerLogger = Logger.layer([Logger.consolePretty(), Logger.tracerLogger], {
+      mergeWithExisting: false,
     });
 
-    return Layer.succeed(Tracer.Tracer, tracer);
+    const layerTracer = Layer.unwrap(
+      Effect.gen(function* () {
+        const tracePath = environment.path.join(environment.logDir, "desktop.trace.ndjson");
+        const sink = yield* makeTraceSink({
+          filePath: tracePath,
+          maxBytes: DESKTOP_LOG_FILE_MAX_BYTES,
+          maxFiles: DESKTOP_LOG_FILE_MAX_FILES,
+          batchWindowMs: DESKTOP_TRACE_BATCH_WINDOW_MS,
+        });
+        // Unscoped: Electron can exit without closing the app scope, e.g. when the display drops.
+        process.once("exit", sink.flushSync);
+        const tracer = yield* makeLocalFileTracer({
+          filePath: tracePath,
+          maxBytes: DESKTOP_LOG_FILE_MAX_BYTES,
+          maxFiles: DESKTOP_LOG_FILE_MAX_FILES,
+          batchWindowMs: DESKTOP_TRACE_BATCH_WINDOW_MS,
+          sink,
+        });
+
+        return Layer.succeed(Tracer.Tracer, tracer);
+      }),
+    );
+
+    return Layer.mergeAll(layerLogger, layerTracer);
   }),
 );
 
 export const layer = Layer.mergeAll(
   layerBackendOutputLogFactory,
-  layerLogger,
-  layerTracer,
+  layerTelemetry,
   Layer.succeed(References.MinimumLogLevel, "Info"),
   Layer.succeed(Tracer.MinimumTraceLevel, "Info"),
   Layer.succeed(References.TracerTimingEnabled, true),

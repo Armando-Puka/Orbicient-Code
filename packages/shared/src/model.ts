@@ -7,7 +7,7 @@ import {
   ProviderInstanceId,
   type ProviderOptionDescriptor,
   type ProviderOptionSelection,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { copySorted } from "./Array.ts";
@@ -126,7 +126,7 @@ export function draftModelPickMatchesThread(pick: ModelSelection, thread: ModelS
   return modelSelectionsEqual(withoutFastModeOff(pick), withoutFastModeOff(thread));
 }
 
-/** Cursor ACP can default Fast to true; Orbicient requires a user selection. */
+/** Cursor ACP can default Fast to true; T3 requires a user selection. */
 export function withImplicitFastModeDefault(
   caps: ModelCapabilities,
   modelOptions: ReadonlyArray<ProviderOptionSelection> | null | undefined,
@@ -281,14 +281,7 @@ export function getProviderOptionStatedValue(
 }
 
 /** The variant choice that sends no variant; distinct from any variant name a provider defines. */
-export const DEFAULT_VARIANT_CHOICE_ID = "orbicient:default";
-
-// Model selections older builds stored name the default choice under its Orbicient id.
-const LEGACY_DEFAULT_VARIANT_CHOICE_ID = "t3:default";
-
-/** Whether a stored variant is the catalog's Default choice, in either spelling; never sent on. */
-export const isDefaultVariantChoice = (value: string | null | undefined): boolean =>
-  value === DEFAULT_VARIANT_CHOICE_ID || value === LEGACY_DEFAULT_VARIANT_CHOICE_ID;
+export const DEFAULT_VARIANT_CHOICE_ID = "t3:default";
 
 export function getProviderOptionCurrentValue(
   descriptor: ProviderOptionDescriptor | null | undefined,
@@ -554,6 +547,57 @@ export function createModelSelection(
   return selections.length > 0 ? { ...base, options: selections } : base;
 }
 
+// A queued turn keeps its other explicit choices even if the catalog changed while offline.
+export function normalizeQueuedCodexEffort(
+  selection: ModelSelection,
+  capabilities: ModelCapabilities | null | undefined,
+): ModelSelection {
+  const effort = getModelSelectionStringOptionValue(selection, "reasoningEffort");
+  if (!capabilities || !effort || !selection.options) return selection;
+  const descriptor = capabilities.optionDescriptors?.find(({ id }) => id === "reasoningEffort");
+  const value =
+    descriptor?.type === "select" ? resolveDescriptorChoiceValue(descriptor, effort) : undefined;
+  if (value === effort) return selection;
+  const options = selection.options.filter(({ id }) => id !== "reasoningEffort");
+  if (value) options.push({ id: "reasoningEffort", value });
+  return createModelSelection(selection.instanceId, selection.model, options);
+}
+
+export function normalizeSelectionOptions(
+  selection: ModelSelection,
+  driver: string | undefined,
+  capabilities: ModelCapabilities | null | undefined,
+): ModelSelection {
+  if (!capabilities || !selection.options?.length || driver === "antigravity") return selection;
+  let selections = selection.options;
+  if (driver === "codex") {
+    const saved = getModelSelectionStringOptionValue(selection, "serviceTier");
+    const tier = capabilities.optionDescriptors?.find(({ id }) => id === "serviceTier");
+    const wantsFast =
+      saved === "fast" ||
+      saved === "priority" ||
+      (saved === undefined && getModelSelectionBooleanOptionValue(selection, "fastMode"));
+    if (wantsFast && tier?.type === "select" && !tier.options.some(({ id }) => id === saved)) {
+      const fast =
+        tier.options.find(({ id }) => id === "fast" || id === "priority") ??
+        tier.options.find(({ label }) => label === "Fast");
+      if (fast) {
+        selections = [
+          ...selections.filter(({ id }) => id !== "serviceTier"),
+          { id: "serviceTier", value: fast.id },
+        ];
+      }
+    }
+  }
+  const options = buildExplicitProviderOptionSelectionsFromDescriptors(
+    getProviderOptionDescriptors({ caps: capabilities, selections }),
+    selections,
+  );
+  return options
+    ? { ...selection, options }
+    : { instanceId: selection.instanceId, model: selection.model };
+}
+
 /** A model picker's pick: re-picking the current model keeps its options, another model starts without any. */
 export function pickModelSelection(
   current: ModelSelection | null | undefined,
@@ -580,19 +624,29 @@ export function resolvePromptInjectedEffort(
   return null;
 }
 
+// Command names allow any token without a second slash.
+const SLASH_COMMAND_PATTERN = /^\/[^\s/]+(?:\s|$)/u;
+
+/**
+ * Before further lines, the first line's indentation belongs to the code or outline they form, so
+ * only leading blank lines go. A slash command only runs at the very start, so it is never indented.
+ */
+export function trimMessageText(text: string): string {
+  const trimmed = text.replace(/^\s*\n/u, "").trimEnd();
+  const body = trimmed.trimStart();
+  return trimmed.includes("\n") && !SLASH_COMMAND_PATTERN.test(body) ? trimmed : body;
+}
+
 export function applyClaudePromptEffortPrefix(
   text: string,
   effort: string | null | undefined,
 ): string {
-  const trimmed = text.trim();
-  if (!trimmed) {
+  const trimmed = trimMessageText(text);
+  // Prefixing slash commands prevents Claude invocation.
+  if (!trimmed || effort !== "ultrathink" || SLASH_COMMAND_PATTERN.test(trimmed)) {
     return trimmed;
   }
-  // Prefixing slash commands prevents Claude invocation; command names allow any token without a second slash.
-  if (effort !== "ultrathink" || /^\/[^\s/]+(?:\s|$)/u.test(trimmed)) {
-    return trimmed;
-  }
-  if (trimmed.startsWith("Ultrathink:")) {
+  if (trimmed.trimStart().startsWith("Ultrathink:")) {
     return trimmed;
   }
   return `Ultrathink:\n${trimmed}`;

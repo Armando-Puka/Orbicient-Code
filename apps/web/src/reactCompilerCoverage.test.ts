@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - compiles real source files on disk.
+// oxlint-disable effecttsgo/node-builtin-import -- compiles real source files on disk.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
@@ -36,6 +36,6 @@ const compile = async (file: string) => {
 // inside try). A skipped file still builds, just unmemoized, so check the output.
 describe("React Compiler coverage", () => {
   it.each(webSourceFiles.filter((file) => !slowFiles.has(file)))("compiles %s", compile);
-  // oxlint-disable-next-line orbicient/no-test-timeout-or-unreasoned-skip -- CPU-bound compile of a huge file, not a hidden wait.
+  // oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- CPU-bound compile of a huge file, not a hidden wait.
   it.each([...slowFiles])("compiles %s", compile, 60_000);
 });

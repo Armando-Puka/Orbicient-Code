@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - proxies Metro's HTTP and inspector sockets.
+// oxlint-disable effecttsgo/node-builtin-import -- proxies Metro's HTTP and inspector sockets.
 /**
  * mobile:metrics' `--build release`: the dev client runs Metro's production bundle as `hermesc -O`
  * bytecode, like a store build, so timings and heap growth leave out React's and Hermes's dev
@@ -9,7 +9,7 @@ import * as NodeHttp from "node:http";
 import * as NodeModule from "node:module";
 import * as NodeNet from "node:net";
 import * as NodePath from "node:path";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 

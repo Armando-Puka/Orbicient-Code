@@ -1,15 +1,15 @@
 import { T, useGT, Var } from "gt-react";
 import { ExternalLinkIcon, PaperclipIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
-import { markdownImageSourceFragment } from "@orbicient/client-runtime/markdown-images";
-import { makePullRequestMediaKindAtom } from "@orbicient/client-runtime/pull-request-markdown";
-import { sourceControlClients } from "@orbicient/client-runtime/source-control-clients";
+import { markdownImageSourceFragment } from "@t3tools/client-runtime/markdown-images";
+import { makePullRequestMediaKindAtom } from "@t3tools/client-runtime/pull-request-markdown";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import {
   SOURCE_CONTROL_MEDIA_ASSET,
   type AssetResource,
   type EnvironmentId,
   type ScopedThreadRef,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 
@@ -18,7 +18,7 @@ import { cn } from "~/lib/utils";
 import { PULL_REQUESTS_PANEL_REF } from "~/rightPanelStore";
 
 import ChatMarkdown from "../ChatMarkdown";
-import { markdownImageCopy } from "../chat/ChatMarkdownMedia";
+import { markdownImageSource } from "../chat/ChatMarkdownMedia";
 import { MediaVideoPlayer } from "../media/MediaVideoPlayer";
 import {
   pullRequestFootnoteExtensions,
@@ -156,7 +156,7 @@ function PullRequestBodySegmentView({
         text={
           segment.kind === "markdown"
             ? segment.text
-            : markdownImageCopy(segment.label ?? "", segment.url, undefined)
+            : markdownImageSource(segment.label ?? "", segment.url)
         }
         cwd={cwd}
         threadRef={threadRef}

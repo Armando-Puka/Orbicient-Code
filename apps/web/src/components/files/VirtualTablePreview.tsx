@@ -32,10 +32,17 @@ export default function VirtualTablePreview(props: {
   const [left, setLeft] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 600 });
   const { width } = size;
-  const widthRef = useRef(0);
+  // px-2 padding plus ~8px per text-xs digit; 56px holds five digits.
+  const rowHeader = Math.max(56, 16 + 8 * String(props.count).length);
+  const available = width - rowHeader;
   const measureRef = useRef<HTMLTableElement>(null);
-  const [measured, setMeasured] = useState<number[] | null>(null);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Measure the viewport before paint and observe container resizes to invalidate column measurements.
+  const [measurement, setMeasurement] = useState<{
+    available: number;
+    widths: number[];
+  } | null>(null);
+  const measured = measurement?.widths ?? null;
+  const remeasure = measurement?.available !== available;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Measure the viewport before paint and observe container resizes.
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return;
@@ -43,26 +50,21 @@ export default function VirtualTablePreview(props: {
       const width = node.clientWidth;
       const height = node.clientHeight;
       setSize((old) => (old.width === width && old.height === height ? old : { width, height }));
-      if (widthRef.current !== width) {
-        widthRef.current = width;
-        setMeasured(null);
-      }
     };
     update();
     return observeResize(node, update);
   }, []);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Read the browser's laid-out table column widths before displaying the virtual table.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Read the browser's laid-out table column widths before displaying the virtual table.
   useLayoutEffect(() => {
-    if (!width || !props.header || !measureRef.current || measured) return;
+    if (!width || !props.header || !measureRef.current || !remeasure) return;
     const widths = [...measureRef.current.querySelectorAll("thead th")].map(
       (cell) => cell.getBoundingClientRect().width,
     );
-    if (widths.length) setMeasured(widths);
-  }, [measured, width, props.header]);
+    if (widths.length) setMeasurement({ available, widths });
+  }, [remeasure, available, width, props.header]);
   const columnWidth = props.source
     ? 0
-    : Math.max(128, Math.min(320, (width - 56) / Math.min(props.columns, 6)));
-  const rowHeader = 56;
+    : Math.max(128, Math.min(320, available / Math.min(props.columns, 6)));
   const sizes = Array.from(
     { length: props.columns },
     (_, column) => measured?.[column] ?? columnWidth,
@@ -97,12 +99,12 @@ export default function VirtualTablePreview(props: {
         setLeft(event.currentTarget.scrollLeft);
       }}
     >
-      {props.header && props.columns <= 30 && !measured && width > 0 ? (
+      {props.header && props.columns <= 30 && remeasure && width > 0 ? (
         <table
           ref={measureRef}
           aria-hidden="true"
           className="invisible absolute top-0 border-separate border-spacing-0 text-xs"
-          style={{ width: Math.max(width - rowHeader, props.columns * 128) }}
+          style={{ width: Math.max(available, props.columns * 128) }}
         >
           <thead>
             <tr>
@@ -169,7 +171,10 @@ export default function VirtualTablePreview(props: {
               role="row"
               className="relative z-10 flex min-h-[29px] shrink-0 border-b border-border bg-muted/60 font-medium backdrop-blur"
             >
-              <div className="sticky left-0 z-10 w-14 shrink-0 border-r border-border bg-background" />
+              <div
+                className="sticky left-0 z-10 shrink-0 border-r border-border bg-background"
+                style={{ width: rowHeader }}
+              />
               <div style={{ width: offset(firstColumn), flexShrink: 0 }} />
               {columns.map((column) => (
                 <SharedTooltipTrigger
@@ -221,7 +226,7 @@ function RowPage(
   const rows = props.getRows(props.page);
   // A page stays mounted while the worker fills it, preserving the scroll position.
   const { loadPage, page } = props;
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Request this page's rows from the indexing worker when they are missing or incomplete.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Request this page's rows from the indexing worker when they are missing or incomplete.
   useEffect(() => {
     const expected = Math.min(PREVIEW_PAGE_ROWS, props.count - page * PREVIEW_PAGE_ROWS);
     if (!rows || rows.length < expected) loadPage?.(page);
@@ -333,6 +338,15 @@ function pendingRevealAt(node: HTMLElement, pending: PendingReveal | null): Pend
   return Math.abs(node.scrollTop - clampedTop) > 1 ? null : pending;
 }
 
+// Other modified keys belong to the browser, OS, and app shortcuts.
+const MODIFIED_SCROLL_KEYS = new Set([
+  "Shift+ ",
+  "Alt+ArrowDown",
+  "Alt+ArrowUp",
+  "Control+Home",
+  "Control+End",
+]);
+
 function ScaledRows(
   props: Omit<Parameters<typeof RowPage>[0], "page" | "rowHeights"> & {
     hasHorizontalOverflow: boolean;
@@ -372,7 +386,7 @@ function ScaledRows(
   // The final mounted rows keep their measured height and scroll natively.
   const nativeTail = first - headerRows === maxFirst;
   const scrollModel = useRef<ScrollModel>({ scale, maxFirst, heights: [] });
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Measure native tail rows and preserve the DOM scroll position when the virtual track scale changes.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Measure native tail rows and preserve the DOM scroll position when the virtual track scale changes.
   useLayoutEffect(() => {
     const previous = scrollModel.current;
     const heights = nativeTail
@@ -400,7 +414,7 @@ function ScaledRows(
     if (reveal?.expectedTop !== undefined) reveal.expectedTop = node.scrollTop;
     setTop(node.scrollTop);
   });
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Scroll the DOM viewport to a requested line after its virtual track has committed.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Scroll the DOM viewport to a requested line after its virtual track has committed.
   useLayoutEffect(() => {
     const node = ref.current;
     if (props.revealLine == null) {
@@ -418,7 +432,7 @@ function ScaledRows(
     pendingReveal.current = { row, attempts: 0 };
     handledReveal.current = key;
   }, [props.indexing, props.revealLine, props.revealRequestId, props.count, headerRows, scale]);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Return a reopened file to its saved row once that row has streamed in.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Return a reopened file to its saved row once that row has streamed in.
   useLayoutEffect(() => {
     const saved = pendingRestore.current;
     const node = ref.current;
@@ -451,7 +465,7 @@ function ScaledRows(
     if (pendingReveal.current?.expectedTop !== undefined) pendingReveal.current = null;
     node.scrollTop += delta * (nativeTail ? 1 : (scale * 29) / rowHeight());
   });
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Install a non-passive native wheel listener so virtual scrolling can prevent the browser's default scroll.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Install a non-passive native wheel listener so virtual scrolling can prevent the browser's default scroll.
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
@@ -468,7 +482,7 @@ function ScaledRows(
     Math.ceil(visibleEnd / PREVIEW_PAGE_ROWS),
     Math.ceil(props.count / PREVIEW_PAGE_ROWS) - page,
   );
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Measure mounted rows across all columns before paint so horizontal column virtualization keeps row heights and vertical scroll position stable.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Measure mounted rows across all columns before paint so horizontal column virtualization keeps row heights and vertical scroll position stable.
   useLayoutEffect(() => {
     const probe = rowProbeRef.current;
     if (!props.hasHorizontalOverflow || !probe) return;
@@ -556,7 +570,7 @@ function ScaledRows(
     }
     return true;
   }
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Measure mounted row offsets and observe content resizes to position the virtual rows against the scroll track.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Measure mounted row offsets and observe content resizes to position the virtual rows against the scroll track.
   useLayoutEffect(() => {
     if (atStart) return;
     const node = contentRef.current;
@@ -575,7 +589,7 @@ function ScaledRows(
     update();
     return observeResize(node, update);
   }, [first, atStart]);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Correct the DOM scroll position once a requested worker row has loaded and its actual bounds are measurable.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Correct the DOM scroll position once a requested worker row has loaded and its actual bounds are measurable.
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return;
@@ -621,7 +635,7 @@ function ScaledRows(
     else if (alignStart) pending.expectedTop = node.scrollTop;
     setTop(node.scrollTop);
   });
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Complete End-key scrolling after the final worker row has loaded and its DOM layout has settled.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Complete End-key scrolling after the final worker row has loaded and its DOM layout has settled.
   useLayoutEffect(() => {
     const node = ref.current;
     const content = contentRef.current;
@@ -654,8 +668,19 @@ function ScaledRows(
     <div
       ref={ref}
       tabIndex={0}
+      aria-keyshortcuts="Space Shift+Space"
       className="min-h-0 flex-1 overflow-auto"
       onKeyDown={(event) => {
+        const modifiers =
+          (event.altKey ? "Alt+" : "") +
+          (event.ctrlKey ? "Control+" : "") +
+          (event.metaKey ? "Meta+" : "") +
+          (event.shiftKey ? "Shift+" : "");
+        if (
+          event.defaultPrevented ||
+          (modifiers && !MODIFIED_SCROLL_KEYS.has(modifiers + event.key))
+        )
+          return;
         const node = event.currentTarget;
         const delta =
           event.key === "ArrowDown"
@@ -666,10 +691,7 @@ function ScaledRows(
                 ? node.clientHeight
                 : event.key === "PageUp"
                   ? -node.clientHeight
-                  : event.key === " " &&
-                      event.target === node &&
-                      !event.defaultPrevented &&
-                      !(event.altKey || event.ctrlKey || event.metaKey)
+                  : event.key === " " && event.target === node
                     ? (event.shiftKey ? -1 : 1) * node.clientHeight
                     : null;
         if (delta !== null) {

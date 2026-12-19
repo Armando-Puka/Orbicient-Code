@@ -1,4 +1,4 @@
-import { EnvironmentHttpApi } from "@orbicient/contracts";
+import { EnvironmentHttpApi } from "@t3tools/contracts";
 import * as ByteSize from "effect/ByteSize";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -13,9 +13,11 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as Workflows from "../workflows/Workflows.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
 
+/** The relay enforces the same cap. */
 export const WEBHOOK_MAX_BODY_BYTES = 1024 * 1024;
 
-const WEBHOOK_OUTCOME_HEADER = "x-orbicient-hook-outcome";
+// The relay records this outcome header.
+const WEBHOOK_OUTCOME_HEADER = "x-t3-hook-outcome";
 
 const json = (
   status: number,
@@ -66,9 +68,10 @@ export const layer = HttpApiBuilder.group(
         Effect.option,
       );
       const tooLarge = (error: string) =>
-        Metrics.increment(Metrics.webhookDeliveriesTotal, { outcome: "body_too_large" }).pipe(
-          Effect.as(json(413, { error }, "body_too_large")),
-        );
+        Metrics.increment(Metrics.webhookDeliveriesTotal, {
+          outcome: "body_too_large",
+          source: "direct",
+        }).pipe(Effect.as(json(413, { error }, "body_too_large")));
       if (Option.isNone(body)) return yield* tooLarge("body_too_large_or_unreadable");
       if (body.value.byteLength > WEBHOOK_MAX_BODY_BYTES) {
         return yield* tooLarge("body_too_large");
@@ -82,7 +85,6 @@ export const layer = HttpApiBuilder.group(
         }
       }
       const queryIndex = request.url.indexOf("?");
-
       if (params.hookId.startsWith(Workflows.HOOK_PREFIX)) {
         if (ManagedPolicy.deniedBy(managedPolicy, "webhookTasks") !== undefined) {
           return json(403, { error: "blocked_by_policy" }, "blocked_by_policy");
@@ -152,6 +154,8 @@ export const layer = HttpApiBuilder.group(
           return json(403, { error: "blocked_by_policy" }, "blocked_by_policy");
         case "rate_limited":
           return json(429, { error: result.outcome }, result.outcome);
+        case "expired":
+          return json(410, { error: "delivery_too_old" }, "expired");
         case "error":
           return json(500, { error: "internal_error" }, "error");
       }

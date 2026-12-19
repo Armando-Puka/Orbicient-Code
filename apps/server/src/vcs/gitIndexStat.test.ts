@@ -1,14 +1,14 @@
-// @effect-diagnostics nodeBuiltinImport:off - Fixtures drive git and cp directly and read raw stat data.
+// oxlint-disable effecttsgo/node-builtin-import -- Fixtures drive git and cp directly and read raw stat data.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import { assert, describe, it } from "@effect/vitest";
-import { symlinksSupported } from "@orbicient/shared/testing/symlinks";
+import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 import * as Effect from "effect/Effect";
 
-import { indexEntryStat, parseIndex, restatIndex } from "./gitIndexStat.ts";
+import { indexEntryStat, indexHasFlaggedEntries, parseIndex, restatIndex } from "./gitIndexStat.ts";
 
 const BOM_FILENAME = "\uFEFFnotes.txt";
 
@@ -117,24 +117,47 @@ describe.skipIf(!symlinksSupported)("restatIndex", () => {
       assert.isNotNull(restatIndex(parsed, statAll(copy, paths), { verify: false }));
     }),
   );
+});
 
-  it.effect("rejects two tracked paths that are one file, as on a case-insensitive volume", () =>
-    Effect.gen(function* () {
-      const { sourceIndex, copy } = yield* makeCopiedCheckout;
-      const parsed = parseIndex(NodeFS.readFileSync(sourceIndex))!;
-      const paths = parsed.entries.map((entry) => entry.path);
-      NodeFS.rmSync(NodePath.join(copy, "nested", "b.txt"));
-      NodeFS.linkSync(NodePath.join(copy, "a.txt"), NodePath.join(copy, "nested", "b.txt"));
-      assert.isNull(restatIndex(parsed, statAll(copy, paths), { verify: false }));
-    }),
-  );
+describe("indexHasFlaggedEntries", () => {
+  it.effect(
+    "detects clean, assume-unchanged, and skip-worktree entries and falls back on unsupported indexes",
+    () =>
+      Effect.gen(function* () {
+        const root = yield* Effect.acquireRelease(
+          Effect.sync(() => NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "git-index-flags-"))),
+          (dir) => Effect.sync(() => NodeFS.rmSync(dir, { recursive: true, force: true })),
+        );
+        const repo = NodePath.join(root, "repo");
+        NodeFS.mkdirSync(repo);
+        git(repo, ["init", "-q"]);
+        NodeFS.writeFileSync(NodePath.join(repo, "a.txt"), "alpha\n");
+        NodeFS.writeFileSync(NodePath.join(repo, "b.txt"), "beta\n");
+        git(repo, ["add", "."]);
+        git(repo, ["-c", "user.name=T", "-c", "user.email=t@t", "commit", "-qm", "init"]);
+        const indexPath = NodePath.join(repo, ".git", "index");
 
-  it.effect("leaves indexes it cannot rewrite safely to Git", () =>
-    Effect.gen(function* () {
-      const { repo, source, sourceIndex } = yield* makeCopiedCheckout;
-      const env = { GIT_INDEX_FILE: sourceIndex };
-      git(repo, [`--work-tree=${source}`, "update-index", "--index-version", "4"], env);
-      assert.isNull(parseIndex(NodeFS.readFileSync(sourceIndex)));
-    }),
+        assert.strictEqual(indexHasFlaggedEntries(NodeFS.readFileSync(indexPath)), false);
+
+        git(repo, ["update-index", "--assume-unchanged", "a.txt"]);
+        assert.strictEqual(indexHasFlaggedEntries(NodeFS.readFileSync(indexPath)), true);
+
+        git(repo, ["update-index", "--no-assume-unchanged", "a.txt"]);
+        assert.strictEqual(indexHasFlaggedEntries(NodeFS.readFileSync(indexPath)), false);
+
+        git(repo, ["update-index", "--skip-worktree", "b.txt"]);
+        assert.strictEqual(indexHasFlaggedEntries(NodeFS.readFileSync(indexPath)), true);
+
+        git(repo, ["update-index", "--no-skip-worktree", "b.txt"]);
+        assert.strictEqual(indexHasFlaggedEntries(NodeFS.readFileSync(indexPath)), false);
+
+        // Unsupported v4 and split-index formats return null so callers fall back to Git.
+        git(repo, ["update-index", "--index-version", "4"]);
+        assert.isNull(indexHasFlaggedEntries(NodeFS.readFileSync(indexPath)));
+
+        git(repo, ["update-index", "--index-version", "2"]);
+        git(repo, ["update-index", "--split-index"]);
+        assert.isNull(indexHasFlaggedEntries(NodeFS.readFileSync(indexPath)));
+      }),
   );
 });

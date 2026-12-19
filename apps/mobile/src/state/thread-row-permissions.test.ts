@@ -3,7 +3,7 @@ import {
   EnvironmentId,
   type AuthSessionState,
   type ServerConfig,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -24,7 +24,7 @@ function sessionState(scopes: ReadonlyArray<string>): AuthSessionState {
   } as unknown as AuthSessionState;
 }
 
-function serverConfig(options: { readonly linkedEnvironmentsEnabled?: boolean }): ServerConfig {
+function serverConfig(options: { readonly guestSharingEnabled?: boolean }): ServerConfig {
   return {
     environment: {
       capabilities: {
@@ -32,13 +32,13 @@ function serverConfig(options: { readonly linkedEnvironmentsEnabled?: boolean })
       },
     },
     settings: {
-      linkedEnvironmentsEnabled: options.linkedEnvironmentsEnabled ?? false,
+      guestSharingEnabled: options.guestSharingEnabled ?? false,
     },
   } as unknown as ServerConfig;
 }
 
 describe("createThreadRowPermissionsAtom", () => {
-  it("derives operate, triage, and move permissions with structural stability", () => {
+  it("derives operate, triage and move permissions with structural stability", () => {
     const registry = AtomRegistry.make();
     const environmentIds = Atom.make<ReadonlyArray<EnvironmentId>>([ENV_A, ENV_B]);
     const configs = Atom.make<ReadonlyMap<EnvironmentId, ServerConfig>>(new Map());
@@ -69,7 +69,7 @@ describe("createThreadRowPermissionsAtom", () => {
     // Granting operate on ENV_A updates ENV_A while preserving ENV_B's entry reference.
     const previousB = initial.get(ENV_B);
     registry.set(sessionA, AsyncResult.success(sessionState([AuthOrchestrationOperateScope])));
-    registry.set(configs, new Map([[ENV_A, serverConfig({ linkedEnvironmentsEnabled: true })]]));
+    registry.set(configs, new Map([[ENV_A, serverConfig({})]]));
     registry.set(moveA, true);
 
     const granted = registry.get(permissionsAtom);
@@ -77,7 +77,9 @@ describe("createThreadRowPermissionsAtom", () => {
     expect(granted.get(ENV_A)).toEqual({
       canOperateThread: true,
       triageOnly: false,
+      canShareWithGuest: false,
       canMoveThreads: true,
+      canGroupThreads: false,
     });
     expect(granted.get(ENV_B)).toBe(previousB);
 
@@ -87,7 +89,9 @@ describe("createThreadRowPermissionsAtom", () => {
     expect(deniedB.get(ENV_B)).toEqual({
       canOperateThread: false,
       triageOnly: false,
+      canShareWithGuest: false,
       canMoveThreads: false,
+      canGroupThreads: false,
     });
     expect(deniedB.get(ENV_A)).toBe(granted.get(ENV_A));
   });

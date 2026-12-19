@@ -1,6 +1,6 @@
-import { EnvironmentId } from "@orbicient/contracts";
-import { runAtomCommand } from "@orbicient/client-runtime/state/runtime";
-import { refreshUsageLimits } from "@orbicient/client-runtime/state/usage";
+import { EnvironmentId } from "@t3tools/contracts";
+import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 
 import { serverEnvironment } from "../../state/server";
@@ -26,7 +26,7 @@ export async function refreshEnvironmentLimits(
       runAtomCommand(
         registry,
         serverEnvironment.refreshProviders,
-        { environmentId, input: { limitsOnly: true } },
+        { environmentId, input: { limitsOnly: true, fresh: options.automatic !== true } },
         { reportFailure: false },
       ),
     options.automatic,

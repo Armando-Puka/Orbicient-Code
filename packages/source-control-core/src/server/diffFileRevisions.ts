@@ -1,5 +1,5 @@
-import { cutLineNote } from "@orbicient/shared/diffCutLines";
-import { unquoteGitPatchPath } from "@orbicient/shared/gitPatchPath";
+import { cutLineNote } from "@t3tools/shared/diffCutLines";
+import { unquoteGitPatchPath } from "@t3tools/shared/gitPatchPath";
 
 const ENTRY = "diff --git ";
 const QUOTE = '"';
@@ -156,6 +156,16 @@ export function diffFileSection(patch: string, path: string): string | null {
 
 /** Cuts hunk lines past `maxLength` and says how much was cut; headers stay whole. */
 export function truncateLongDiffLines(patch: string, maxLength: number): string {
+  // Jump across groups of short lines without allocating a string per line.
+  if (Number.isSafeInteger(maxLength) && maxLength >= 0) {
+    let start = 0;
+    while (start + maxLength + 1 < patch.length) {
+      const newline = patch.lastIndexOf("\n", start + maxLength + 1);
+      if (newline < start) break;
+      start = newline + 1;
+    }
+    if (patch.length - start <= maxLength + 1) return patch;
+  }
   let inBody = false;
   return patch
     .split("\n")

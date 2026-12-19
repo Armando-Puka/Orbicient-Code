@@ -190,7 +190,7 @@ export const Organization = Schema.Struct({
 export interface Organization extends Schema.Struct.Type<typeof Organization.fields> {}
 
 /** A team is the primary organizational unit in Linear. Issues belong to teams, and each team has its own workflow states, cycles, labels, and settings. Teams can be public (visible to all workspace members), private (visible only to team members), or restricted (visible only within an enclosing private-team boundary). Teams can also have sub-teams that inherit settings from their parent. */
-export const OrbicientViewerTeamsNodesTeam = Schema.Struct({
+export const T3ViewerTeamsNodesTeam = Schema.Struct({
   /** The unique identifier of the entity. */
   id: Shared.ID,
   /** The team's unique key, used as a prefix in issue identifiers (e.g., 'ENG' in 'ENG-123') and in URLs. */
@@ -198,15 +198,15 @@ export const OrbicientViewerTeamsNodesTeam = Schema.Struct({
   /** The team's name. */
   name: Schema.String
 })
-export interface OrbicientViewerTeamsNodesTeam extends Schema.Struct.Type<typeof OrbicientViewerTeamsNodesTeam.fields> {}
+export interface T3ViewerTeamsNodesTeam extends Schema.Struct.Type<typeof T3ViewerTeamsNodesTeam.fields> {}
 
-export const OrbicientViewerTeamsTeamConnection = Schema.Struct({
-  nodes: Schema.Array(OrbicientViewerTeamsNodesTeam)
+export const T3ViewerTeamsTeamConnection = Schema.Struct({
+  nodes: Schema.Array(T3ViewerTeamsNodesTeam)
 })
-export interface OrbicientViewerTeamsTeamConnection extends Schema.Struct.Type<typeof OrbicientViewerTeamsTeamConnection.fields> {}
+export interface T3ViewerTeamsTeamConnection extends Schema.Struct.Type<typeof T3ViewerTeamsTeamConnection.fields> {}
 
-/** `query OrbicientViewer` */
-export const OrbicientViewer = GraphQL.query("OrbicientViewer", {
+/** `query T3Viewer` */
+export const T3Viewer = GraphQL.query("T3Viewer", {
   document: {
     variables: [],
     selections: [
@@ -224,12 +224,12 @@ export const OrbicientViewer = GraphQL.query("OrbicientViewer", {
     /** The authenticated user's workspace. */
     organization: Organization,
     /** All teams whose issues the user can access. This includes public teams and private teams the user is a member of. This may differ from `administrableTeams`, which returns teams whose settings the user can change but whose issues they don't necessarily have access to. */
-    teams: OrbicientViewerTeamsTeamConnection
+    teams: T3ViewerTeamsTeamConnection
   })
 })
-export declare namespace OrbicientViewer {
-  export type Variables = typeof OrbicientViewer.variables.Type
-  export type Result = typeof OrbicientViewer.result.Type
+export declare namespace T3Viewer {
+  export type Variables = typeof T3Viewer.variables.Type
+  export type Result = typeof T3Viewer.result.Type
 }
 
 export const IssueConnection = Schema.Struct({
@@ -238,8 +238,8 @@ export const IssueConnection = Schema.Struct({
 })
 export interface IssueConnection extends Schema.Struct.Type<typeof IssueConnection.fields> {}
 
-/** `query OrbicientIssues` */
-export const OrbicientIssues = GraphQL.query("OrbicientIssues", {
+/** `query T3Issues` */
+export const T3Issues = GraphQL.query("T3Issues", {
   document: {
     variables: [
       { name: "first", body: "Int!" },
@@ -270,9 +270,9 @@ export const OrbicientIssues = GraphQL.query("OrbicientIssues", {
     issues: IssueConnection
   })
 })
-export declare namespace OrbicientIssues {
-  export type Variables = typeof OrbicientIssues.variables.Type
-  export type Result = typeof OrbicientIssues.result.Type
+export declare namespace T3Issues {
+  export type Variables = typeof T3Issues.variables.Type
+  export type Result = typeof T3Issues.result.Type
 }
 
 export const TeamStatesWorkflowStateConnection = Schema.Struct({
@@ -348,7 +348,7 @@ export const IssueHistoryConnection = Schema.Struct({
 export interface IssueHistoryConnection extends Schema.Struct.Type<typeof IssueHistoryConnection.fields> {}
 
 /** An issue is the core work item in Linear. Issues belong to a team, have a workflow status, can be assigned to users, carry a priority level, and can be organized into projects and cycles. Issues support sub-issues (parent-child hierarchy up to 10 levels deep), labels, due dates, estimates, and SLA tracking. They can also be linked to other issues via relations, attached to releases, and tracked through their full history of changes. */
-export const OrbicientIssueIssueIssue = Schema.Struct({
+export const T3IssueIssueIssue = Schema.Struct({
   /** The unique identifier of the entity. */
   id: Shared.ID,
   /** Issue's human readable identifier (e.g. ENG-123). */
@@ -382,6 +382,8 @@ export const OrbicientIssueIssueIssue = Schema.Struct({
   assignee: Schema.NullOr(LinearUser),
   /** Labels associated with this issue. */
   labels: LinearIssueLabelsIssueLabelConnection,
+  /** Labels associated with this issue. */
+  allLabels: LinearIssueLabelsIssueLabelConnection,
   /** The issue's description in markdown format. */
   description: Schema.NullOr(Schema.String),
   /** Comments associated with the issue, including inline comments on the issue's description. */
@@ -393,27 +395,27 @@ export const OrbicientIssueIssueIssue = Schema.Struct({
   /** History entries associated with the issue. */
   history: IssueHistoryConnection
 })
-export interface OrbicientIssueIssueIssue extends Schema.Struct.Type<typeof OrbicientIssueIssueIssue.fields> {}
+export interface T3IssueIssueIssue extends Schema.Struct.Type<typeof T3IssueIssueIssue.fields> {}
 
-/** `query OrbicientIssue` */
-export const OrbicientIssue = GraphQL.query("OrbicientIssue", {
+/** `query T3Issue` */
+export const T3Issue = GraphQL.query("T3Issue", {
   document: {
     variables: [
       { name: "id", body: "String!" },
       { name: "comments", body: "Int!" }
     ],
     selections: [
-      { name: "issue", body: ["(id:$", "id", "){...LinearIssue description team{states(first:100){nodes{...LinearWorkflowState}}}comments(first:$", "comments", " orderBy:createdAt){nodes{...LinearComment}pageInfo{...LinearPageInfo}}reactions{...LinearReaction}attachments(first:50){nodes{url title sourceType metadata}}history(first:100 orderBy:createdAt){nodes{id createdAt actor{...LinearUser}botActor{...LinearBot}fromState{...LinearWorkflowState}toState{...LinearWorkflowState}fromAssignee{...LinearUser}toAssignee{...LinearUser}addedLabels{...LinearLabel}removedLabels{...LinearLabel}fromTitle toTitle}}}"] }
+      { name: "issue", body: ["(id:$", "id", "){...LinearIssue allLabels:labels(first:250){nodes{...LinearLabel}}description team{states(first:100){nodes{...LinearWorkflowState}}}comments(first:$", "comments", " orderBy:createdAt){nodes{...LinearComment}pageInfo{...LinearPageInfo}}reactions{...LinearReaction}attachments(first:50){nodes{url title sourceType metadata}}history(first:100 orderBy:createdAt){nodes{id createdAt actor{...LinearUser}botActor{...LinearBot}fromState{...LinearWorkflowState}toState{...LinearWorkflowState}fromAssignee{...LinearUser}toAssignee{...LinearUser}addedLabels{...LinearLabel}removedLabels{...LinearLabel}fromTitle toTitle}}}"] }
     ],
     fragments: [
       { name: "LinearIssue", body: ["on Issue{id identifier number title url createdAt updatedAt completedAt canceledAt state{...LinearWorkflowState}team{key}creator{...LinearUser}botActor{...LinearBot}assignee{...LinearUser}labels{nodes{...LinearLabel}}}"] },
+      { name: "LinearLabel", body: ["on IssueLabel{id name color}"] },
       { name: "LinearWorkflowState", body: ["on WorkflowState{id name type position}"] },
       { name: "LinearComment", body: ["on Comment{id body createdAt url user{...LinearUser}botActor{...LinearBot}reactions{...LinearReaction}}"] },
       { name: "LinearPageInfo", body: ["on PageInfo{hasNextPage endCursor}"] },
       { name: "LinearReaction", body: ["on Reaction{id emoji user{...LinearUser}}"] },
       { name: "LinearUser", body: ["on User{id name displayName email avatarUrl}"] },
-      { name: "LinearBot", body: ["on ActorBot{name userDisplayName avatarUrl}"] },
-      { name: "LinearLabel", body: ["on IssueLabel{id name color}"] }
+      { name: "LinearBot", body: ["on ActorBot{name userDisplayName avatarUrl}"] }
     ]
   },
   variables: {
@@ -422,23 +424,23 @@ export const OrbicientIssue = GraphQL.query("OrbicientIssue", {
   },
   result: Schema.Struct({
     /** One specific issue, looked up by its unique identifier. */
-    issue: OrbicientIssueIssueIssue
+    issue: T3IssueIssueIssue
   })
 })
-export declare namespace OrbicientIssue {
-  export type Variables = typeof OrbicientIssue.variables.Type
-  export type Result = typeof OrbicientIssue.result.Type
+export declare namespace T3Issue {
+  export type Variables = typeof T3Issue.variables.Type
+  export type Result = typeof T3Issue.result.Type
 }
 
 /** An issue is the core work item in Linear. Issues belong to a team, have a workflow status, can be assigned to users, carry a priority level, and can be organized into projects and cycles. Issues support sub-issues (parent-child hierarchy up to 10 levels deep), labels, due dates, estimates, and SLA tracking. They can also be linked to other issues via relations, attached to releases, and tracked through their full history of changes. */
-export const OrbicientCommentsIssueIssue = Schema.Struct({
+export const T3CommentsIssueIssue = Schema.Struct({
   /** Comments associated with the issue, including inline comments on the issue's description. */
   comments: CommentConnection
 })
-export interface OrbicientCommentsIssueIssue extends Schema.Struct.Type<typeof OrbicientCommentsIssueIssue.fields> {}
+export interface T3CommentsIssueIssue extends Schema.Struct.Type<typeof T3CommentsIssueIssue.fields> {}
 
-/** `query OrbicientComments` */
-export const OrbicientComments = GraphQL.query("OrbicientComments", {
+/** `query T3Comments` */
+export const T3Comments = GraphQL.query("T3Comments", {
   document: {
     variables: [
       { name: "id", body: "String!" },
@@ -463,12 +465,12 @@ export const OrbicientComments = GraphQL.query("OrbicientComments", {
   },
   result: Schema.Struct({
     /** One specific issue, looked up by its unique identifier. */
-    issue: OrbicientCommentsIssueIssue
+    issue: T3CommentsIssueIssue
   })
 })
-export declare namespace OrbicientComments {
-  export type Variables = typeof OrbicientComments.variables.Type
-  export type Result = typeof OrbicientComments.result.Type
+export declare namespace T3Comments {
+  export type Variables = typeof T3Comments.variables.Type
+  export type Result = typeof T3Comments.result.Type
 }
 
 export const NodesStatesWorkflowStateConnection = Schema.Struct({
@@ -514,7 +516,7 @@ export const TemplateConnection = Schema.Struct({
 export interface TemplateConnection extends Schema.Struct.Type<typeof TemplateConnection.fields> {}
 
 /** A team is the primary organizational unit in Linear. Issues belong to teams, and each team has its own workflow states, cycles, labels, and settings. Teams can be public (visible to all workspace members), private (visible only to team members), or restricted (visible only within an enclosing private-team boundary). Teams can also have sub-teams that inherit settings from their parent. */
-export const OrbicientTeamTeamsNodesTeam = Schema.Struct({
+export const T3TeamTeamsNodesTeam = Schema.Struct({
   /** The unique identifier of the entity. */
   id: Shared.ID,
   /** The team's unique key, used as a prefix in issue identifiers (e.g., 'ENG' in 'ENG-123') and in URLs. */
@@ -530,15 +532,15 @@ export const OrbicientTeamTeamsNodesTeam = Schema.Struct({
   /** Templates associated with the team. */
   templates: TemplateConnection
 })
-export interface OrbicientTeamTeamsNodesTeam extends Schema.Struct.Type<typeof OrbicientTeamTeamsNodesTeam.fields> {}
+export interface T3TeamTeamsNodesTeam extends Schema.Struct.Type<typeof T3TeamTeamsNodesTeam.fields> {}
 
-export const OrbicientTeamTeamsTeamConnection = Schema.Struct({
-  nodes: Schema.Array(OrbicientTeamTeamsNodesTeam)
+export const T3TeamTeamsTeamConnection = Schema.Struct({
+  nodes: Schema.Array(T3TeamTeamsNodesTeam)
 })
-export interface OrbicientTeamTeamsTeamConnection extends Schema.Struct.Type<typeof OrbicientTeamTeamsTeamConnection.fields> {}
+export interface T3TeamTeamsTeamConnection extends Schema.Struct.Type<typeof T3TeamTeamsTeamConnection.fields> {}
 
-/** `query OrbicientTeam` */
-export const OrbicientTeam = GraphQL.query("OrbicientTeam", {
+/** `query T3Team` */
+export const T3Team = GraphQL.query("T3Team", {
   document: {
     variables: [
       { name: "key", body: "String!" }
@@ -560,14 +562,14 @@ export const OrbicientTeam = GraphQL.query("OrbicientTeam", {
   },
   result: Schema.Struct({
     /** All teams whose issues the user can access. This includes public teams and private teams the user is a member of. This may differ from `administrableTeams`, which returns teams whose settings the user can change but whose issues they don't necessarily have access to. */
-    teams: OrbicientTeamTeamsTeamConnection,
+    teams: T3TeamTeamsTeamConnection,
     /** All issue labels. Returns a paginated list of labels visible to the authenticated user, including both workspace-level and team-scoped labels. */
     issueLabels: NodesLabelsIssueLabelConnection
   })
 })
-export declare namespace OrbicientTeam {
-  export type Variables = typeof OrbicientTeam.variables.Type
-  export type Result = typeof OrbicientTeam.result.Type
+export declare namespace T3Team {
+  export type Variables = typeof T3Team.variables.Type
+  export type Result = typeof T3Team.result.Type
 }
 
 /** An issue is the core work item in Linear. Issues belong to a team, have a workflow status, can be assigned to users, carry a priority level, and can be organized into projects and cycles. Issues support sub-issues (parent-child hierarchy up to 10 levels deep), labels, due dates, estimates, and SLA tracking. They can also be linked to other issues via relations, attached to releases, and tracked through their full history of changes. */
@@ -588,8 +590,8 @@ export const IssueCreateIssuePayload = Schema.Struct({
 })
 export interface IssueCreateIssuePayload extends Schema.Struct.Type<typeof IssueCreateIssuePayload.fields> {}
 
-/** `mutation OrbicientIssueCreate` */
-export const OrbicientIssueCreate = GraphQL.mutation("OrbicientIssueCreate", {
+/** `mutation T3IssueCreate` */
+export const T3IssueCreate = GraphQL.mutation("T3IssueCreate", {
   document: {
     variables: [
       { name: "input", body: "IssueCreateInput!" }
@@ -607,9 +609,9 @@ export const OrbicientIssueCreate = GraphQL.mutation("OrbicientIssueCreate", {
     issueCreate: IssueCreateIssuePayload
   })
 })
-export declare namespace OrbicientIssueCreate {
-  export type Variables = typeof OrbicientIssueCreate.variables.Type
-  export type Result = typeof OrbicientIssueCreate.result.Type
+export declare namespace T3IssueCreate {
+  export type Variables = typeof T3IssueCreate.variables.Type
+  export type Result = typeof T3IssueCreate.result.Type
 }
 
 /** The result of an issue mutation, containing the created or updated issue and a success indicator. */
@@ -619,8 +621,8 @@ export const IssueUpdateIssuePayload = Schema.Struct({
 })
 export interface IssueUpdateIssuePayload extends Schema.Struct.Type<typeof IssueUpdateIssuePayload.fields> {}
 
-/** `mutation OrbicientIssueUpdate` */
-export const OrbicientIssueUpdate = GraphQL.mutation("OrbicientIssueUpdate", {
+/** `mutation T3IssueUpdate` */
+export const T3IssueUpdate = GraphQL.mutation("T3IssueUpdate", {
   document: {
     variables: [
       { name: "id", body: "String!" },
@@ -640,9 +642,9 @@ export const OrbicientIssueUpdate = GraphQL.mutation("OrbicientIssueUpdate", {
     issueUpdate: IssueUpdateIssuePayload
   })
 })
-export declare namespace OrbicientIssueUpdate {
-  export type Variables = typeof OrbicientIssueUpdate.variables.Type
-  export type Result = typeof OrbicientIssueUpdate.result.Type
+export declare namespace T3IssueUpdate {
+  export type Variables = typeof T3IssueUpdate.variables.Type
+  export type Result = typeof T3IssueUpdate.result.Type
 }
 
 /** The result of a comment mutation. */
@@ -652,8 +654,8 @@ export const CommentPayload = Schema.Struct({
 })
 export interface CommentPayload extends Schema.Struct.Type<typeof CommentPayload.fields> {}
 
-/** `mutation OrbicientCommentCreate` */
-export const OrbicientCommentCreate = GraphQL.mutation("OrbicientCommentCreate", {
+/** `mutation T3CommentCreate` */
+export const T3CommentCreate = GraphQL.mutation("T3CommentCreate", {
   document: {
     variables: [
       { name: "input", body: "CommentCreateInput!" }
@@ -671,9 +673,9 @@ export const OrbicientCommentCreate = GraphQL.mutation("OrbicientCommentCreate",
     commentCreate: CommentPayload
   })
 })
-export declare namespace OrbicientCommentCreate {
-  export type Variables = typeof OrbicientCommentCreate.variables.Type
-  export type Result = typeof OrbicientCommentCreate.result.Type
+export declare namespace T3CommentCreate {
+  export type Variables = typeof T3CommentCreate.variables.Type
+  export type Result = typeof T3CommentCreate.result.Type
 }
 
 /** The result of a reaction mutation. */
@@ -683,8 +685,8 @@ export const ReactionPayload = Schema.Struct({
 })
 export interface ReactionPayload extends Schema.Struct.Type<typeof ReactionPayload.fields> {}
 
-/** `mutation OrbicientReactionCreate` */
-export const OrbicientReactionCreate = GraphQL.mutation("OrbicientReactionCreate", {
+/** `mutation T3ReactionCreate` */
+export const T3ReactionCreate = GraphQL.mutation("T3ReactionCreate", {
   document: {
     variables: [
       { name: "input", body: "ReactionCreateInput!" }
@@ -702,9 +704,9 @@ export const OrbicientReactionCreate = GraphQL.mutation("OrbicientReactionCreate
     reactionCreate: ReactionPayload
   })
 })
-export declare namespace OrbicientReactionCreate {
-  export type Variables = typeof OrbicientReactionCreate.variables.Type
-  export type Result = typeof OrbicientReactionCreate.result.Type
+export declare namespace T3ReactionCreate {
+  export type Variables = typeof T3ReactionCreate.variables.Type
+  export type Result = typeof T3ReactionCreate.result.Type
 }
 
 /** A generic payload return from entity deletion mutations. */
@@ -714,8 +716,8 @@ export const DeletePayload = Schema.Struct({
 })
 export interface DeletePayload extends Schema.Struct.Type<typeof DeletePayload.fields> {}
 
-/** `mutation OrbicientReactionDelete` */
-export const OrbicientReactionDelete = GraphQL.mutation("OrbicientReactionDelete", {
+/** `mutation T3ReactionDelete` */
+export const T3ReactionDelete = GraphQL.mutation("T3ReactionDelete", {
   document: {
     variables: [
       { name: "id", body: "String!" }
@@ -733,20 +735,20 @@ export const OrbicientReactionDelete = GraphQL.mutation("OrbicientReactionDelete
     reactionDelete: DeletePayload
   })
 })
-export declare namespace OrbicientReactionDelete {
-  export type Variables = typeof OrbicientReactionDelete.variables.Type
-  export type Result = typeof OrbicientReactionDelete.result.Type
+export declare namespace T3ReactionDelete {
+  export type Variables = typeof T3ReactionDelete.variables.Type
+  export type Result = typeof T3ReactionDelete.result.Type
 }
 
 /** An issue is the core work item in Linear. Issues belong to a team, have a workflow status, can be assigned to users, carry a priority level, and can be organized into projects and cycles. Issues support sub-issues (parent-child hierarchy up to 10 levels deep), labels, due dates, estimates, and SLA tracking. They can also be linked to other issues via relations, attached to releases, and tracked through their full history of changes. */
-export const OrbicientIssueReactionsIssueIssue = Schema.Struct({
+export const T3IssueReactionsIssueIssue = Schema.Struct({
   /** Reactions associated with the issue. */
   reactions: Schema.Array(LinearReaction)
 })
-export interface OrbicientIssueReactionsIssueIssue extends Schema.Struct.Type<typeof OrbicientIssueReactionsIssueIssue.fields> {}
+export interface T3IssueReactionsIssueIssue extends Schema.Struct.Type<typeof T3IssueReactionsIssueIssue.fields> {}
 
-/** `query OrbicientIssueReactions` */
-export const OrbicientIssueReactions = GraphQL.query("OrbicientIssueReactions", {
+/** `query T3IssueReactions` */
+export const T3IssueReactions = GraphQL.query("T3IssueReactions", {
   document: {
     variables: [
       { name: "id", body: "String!" }
@@ -764,12 +766,12 @@ export const OrbicientIssueReactions = GraphQL.query("OrbicientIssueReactions", 
   },
   result: Schema.Struct({
     /** One specific issue, looked up by its unique identifier. */
-    issue: OrbicientIssueReactionsIssueIssue
+    issue: T3IssueReactionsIssueIssue
   })
 })
-export declare namespace OrbicientIssueReactions {
-  export type Variables = typeof OrbicientIssueReactions.variables.Type
-  export type Result = typeof OrbicientIssueReactions.result.Type
+export declare namespace T3IssueReactions {
+  export type Variables = typeof T3IssueReactions.variables.Type
+  export type Result = typeof T3IssueReactions.result.Type
 }
 
 /** An issue is the core work item in Linear. Issues belong to a team, have a workflow status, can be assigned to users, carry a priority level, and can be organized into projects and cycles. Issues support sub-issues (parent-child hierarchy up to 10 levels deep), labels, due dates, estimates, and SLA tracking. They can also be linked to other issues via relations, attached to releases, and tracked through their full history of changes. */
@@ -788,8 +790,8 @@ export const Comment = Schema.Struct({
 })
 export interface Comment extends Schema.Struct.Type<typeof Comment.fields> {}
 
-/** `query OrbicientCommentReactions` */
-export const OrbicientCommentReactions = GraphQL.query("OrbicientCommentReactions", {
+/** `query T3CommentReactions` */
+export const T3CommentReactions = GraphQL.query("T3CommentReactions", {
   document: {
     variables: [
       { name: "id", body: "String!" }
@@ -810,10 +812,10 @@ export const OrbicientCommentReactions = GraphQL.query("OrbicientCommentReaction
     comment: Comment
   })
 })
-export declare namespace OrbicientCommentReactions {
-  export type Variables = typeof OrbicientCommentReactions.variables.Type
-  export type Result = typeof OrbicientCommentReactions.result.Type
+export declare namespace T3CommentReactions {
+  export type Variables = typeof T3CommentReactions.variables.Type
+  export type Result = typeof T3CommentReactions.result.Type
 }
 
 /** Every operation in LinearApi.graphql. */
-export const LinearApiGraphQLGroup = GraphQLGroup.make(OrbicientViewer, OrbicientIssues, OrbicientIssue, OrbicientComments, OrbicientTeam, OrbicientIssueCreate, OrbicientIssueUpdate, OrbicientCommentCreate, OrbicientReactionCreate, OrbicientReactionDelete, OrbicientIssueReactions, OrbicientCommentReactions)
+export const LinearApiGraphQLGroup = GraphQLGroup.make(T3Viewer, T3Issues, T3Issue, T3Comments, T3Team, T3IssueCreate, T3IssueUpdate, T3CommentCreate, T3ReactionCreate, T3ReactionDelete, T3IssueReactions, T3CommentReactions)

@@ -1,23 +1,27 @@
 import { T, useGT, useMessages } from "gt-react";
-import { searchMatchHintLabel } from "@orbicient/shared/paletteSearchCopy";
+import { searchMatchHintLabel } from "@t3tools/shared/paletteSearchCopy";
 import {
   findSearchTokenRanges,
   splitSearchText,
   type SearchMatchHint,
   type SearchRange,
-} from "@orbicient/shared/paletteSearch";
+} from "@t3tools/shared/paletteSearch";
+import { textDirection } from "~/textDirection";
 
 /** `text` with each range in semibold foreground. */
 function HighlightedSearchText(props: { text: string; ranges: ReadonlyArray<SearchRange> }) {
-  if (props.ranges.length === 0) return props.text;
-  return splitSearchText(props.text, props.ranges).map((part) =>
-    part.highlighted ? (
-      <mark className="bg-transparent font-semibold text-foreground" key={part.start}>
-        {part.text}
-      </mark>
-    ) : (
-      part.text
-    ),
+  return (
+    <bdi dir={textDirection(props.text)}>
+      {splitSearchText(props.text, props.ranges).map((part) =>
+        part.highlighted ? (
+          <mark className="bg-transparent font-semibold text-foreground" key={part.start}>
+            {part.text}
+          </mark>
+        ) : (
+          part.text
+        ),
+      )}
+    </bdi>
   );
 }
 

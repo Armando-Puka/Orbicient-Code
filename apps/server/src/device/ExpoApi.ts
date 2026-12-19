@@ -15,9 +15,10 @@ import {
 } from "effect/graphql";
 import { HttpClient } from "effect/http";
 import * as Headers from "effect/http/Headers";
-import * as HostProcess from "@orbicient/shared/HostProcess";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 
-import { ExpoApiGraphQLGroup, type OrbicientEasSimulatorSession } from "./ExpoApi.graphql.ts";
+import { AGENT_DEVICE_VERSION } from "./DeviceToolchain.ts";
+import { ExpoApiGraphQLGroup, type T3EasSimulatorSession } from "./ExpoApi.graphql.ts";
 import type { DeviceRunSessionStatus } from "../../schema/expo.graphql.ts";
 
 const EXPO_GRAPHQL_URL = "https://api.expo.dev/graphql";
@@ -122,9 +123,7 @@ export interface CreateEasSessionInput {
 }
 
 /** Sends every operation with the resolved credential. */
-class ExpoAuth extends GraphQLMiddleware.Service<ExpoAuth>()(
-  "orbicient/server/device/ExpoApi/ExpoAuth",
-) {}
+class ExpoAuth extends GraphQLMiddleware.Service<ExpoAuth>()("t3/server/device/ExpoApi/ExpoAuth") {}
 
 const ExpoGroup = ExpoApiGraphQLGroup.middleware(ExpoAuth);
 
@@ -193,7 +192,7 @@ const toExpoApiError = (
 };
 
 const toSession = (
-  session: OrbicientEasSimulatorSession.Result["deviceRunSessions"]["byId"],
+  session: T3EasSimulatorSession.Result["deviceRunSessions"]["byId"],
 ): EasSession => {
   const remote = session.remoteConfig;
   return {
@@ -257,7 +256,7 @@ export const makeExpoApi = (http: HttpClient.HttpClient, credential: ExpoCredent
 
   return {
     credential,
-    viewer: call("read the signed-in account", (expo) => expo.OrbicientExpoViewer()).pipe(
+    viewer: call("read the signed-in account", (expo) => expo.T3ExpoViewer()).pipe(
       Effect.flatMap(({ meActor }) =>
         meActor === null
           ? Effect.fail(
@@ -281,11 +280,14 @@ export const makeExpoApi = (http: HttpClient.HttpClient, credential: ExpoCredent
     ),
     create: (input: CreateEasSessionInput) =>
       call("start a simulator session", (expo) =>
-        expo.OrbicientCreateEasSimulatorSession({
+        expo.T3CreateEasSimulatorSession({
           input: {
             appId: input.appId,
             platform: input.platform === "ios" ? "IOS" : "ANDROID",
             type: "AGENT_DEVICE",
+            // Expo's daemon and the bundled client must speak the same RPC protocol,
+            // which agent-device can change in a patch release.
+            packageVersion: AGENT_DEVICE_VERSION,
             name: input.name,
             maxRunTimeMinutes: input.maxRunTimeMinutes,
             maxIdleTimeMinutes: input.maxIdleTimeMinutes,
@@ -295,12 +297,12 @@ export const makeExpoApi = (http: HttpClient.HttpClient, credential: ExpoCredent
         }),
       ).pipe(Effect.map(({ deviceRunSession }) => deviceRunSession.createDeviceRunSession.id)),
     session: (id: string) =>
-      call("read a simulator session", (expo) => expo.OrbicientEasSimulatorSession({ id })).pipe(
+      call("read a simulator session", (expo) => expo.T3EasSimulatorSession({ id })).pipe(
         Effect.map(({ deviceRunSessions }) => toSession(deviceRunSessions.byId)),
       ),
     activeSessions: (appId: string) =>
       call("list simulator sessions", (expo) =>
-        expo.OrbicientActiveEasSimulatorSessions({
+        expo.T3ActiveEasSimulatorSessions({
           appId,
           filter: { statuses: ["NEW", "QUEUED", "STARTING", "IN_PROGRESS"] },
         }),
@@ -308,9 +310,7 @@ export const makeExpoApi = (http: HttpClient.HttpClient, credential: ExpoCredent
         Effect.map(({ app }) => app.byId.deviceRunSessionsPaginated.edges.map(({ node }) => node)),
       ),
     stop: (id: string) =>
-      call("stop a simulator session", (expo) =>
-        expo.OrbicientStopEasSimulatorSession({ id }),
-      ).pipe(
+      call("stop a simulator session", (expo) => expo.T3StopEasSimulatorSession({ id })).pipe(
         Effect.map(({ deviceRunSession }) => deviceRunSession.ensureDeviceRunSessionStopped.status),
       ),
   };

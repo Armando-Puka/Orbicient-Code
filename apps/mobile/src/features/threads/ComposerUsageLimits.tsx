@@ -1,5 +1,5 @@
-import { providerClients } from "@orbicient/client-runtime/provider-clients";
-import type { EnvironmentId, UsageLimitsReport } from "@orbicient/contracts";
+import { providerClients } from "@t3tools/client-runtime/provider-clients";
+import type { EnvironmentId, UsageLimitsReport } from "@t3tools/contracts";
 import { T, useGT } from "gt-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -81,6 +81,18 @@ export function ComposerUsageLimits({
             {close}
           </View>
         ) : null}
+        {report.notices.map((notice) => (
+          <Text
+            key={notice}
+            className={
+              report.accounts.length === 0
+                ? "px-4 py-3 text-xs text-foreground-muted"
+                : "border-t border-border-subtle px-4 py-3 text-xs text-foreground-muted"
+            }
+          >
+            {notice}
+          </Text>
+        ))}
       </ScrollView>
     </View>
   );

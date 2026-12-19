@@ -1,9 +1,9 @@
-import { createServerEnvironmentAtoms } from "@orbicient/client-runtime/state/server";
+import { createServerEnvironmentAtoms } from "@t3tools/client-runtime/state/server";
 import {
   createOutdatedServerDescriptionCommand,
   createOutdatedServerUpdateCommand,
-} from "@orbicient/client-runtime/state/outdatedServerUpdate";
-import { createEnvironmentServerConfigsAtom } from "@orbicient/client-runtime/state/shell";
+} from "@t3tools/client-runtime/state/outdatedServerUpdate";
+import { createEnvironmentServerConfigsAtom } from "@t3tools/client-runtime/state/shell";
 
 import { environmentCatalog } from "../connection/catalog";
 import { connectionAtomRuntime } from "../connection/runtime";
@@ -11,13 +11,6 @@ import { environmentSession } from "./session";
 
 export const serverEnvironment = createServerEnvironmentAtoms(connectionAtomRuntime, {
   initialConfigValueAtom: environmentSession.initialConfigValueAtom,
-  omitKeybindings: true,
-  usageLimitSources: true,
-  hostPressure: true,
-  usageLimitsCommand: true,
-  providerCatalogsOnDemand: true,
-  providerCatalogDigests: true,
-  providerStatusDeltas: true,
   omitRefreshedProviders: true,
 });
 export const describeOutdatedServer = createOutdatedServerDescriptionCommand(connectionAtomRuntime);

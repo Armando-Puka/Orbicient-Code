@@ -50,7 +50,7 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
   const currentStorageKey = useStableCallback(() => storageKey);
 
   const commitWidth = (nextStorageKey: string, nextWidth: number) =>
-    // Keep the width for this session even if the browser refuses to persist it.
+    // A width storage rejects still applies for this session.
     writeLocalStorageValue(nextStorageKey, nextWidth, null, StoredWidthSchema, {
       keepRejected: true,
     });
@@ -85,7 +85,7 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
   // Bounds can change mid-drag (sidebar opens, window narrows), and the render
   // that carries them rewrites the committed width, so re-apply the live pointer position.
   const { refresh } = drag;
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- reapplies the live drag pointer position to the DOM before paint when the bounds change
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reapplies the live drag pointer position to the DOM before paint when the bounds change
   useLayoutEffect(() => refresh({ min: minWidth, max: maxWidth }), [refresh, minWidth, maxWidth]);
 
   return {

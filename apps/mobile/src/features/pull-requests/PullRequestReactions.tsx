@@ -8,12 +8,12 @@ import {
   pullRequestReactionTooltip,
   pullRequestReactionsSignature,
   retainPendingPullRequestReactions,
-} from "@orbicient/client-runtime/pull-request-reactions";
+} from "@t3tools/client-runtime/pull-request-reactions";
 import type {
   PullRequestComment,
   PullRequestReaction,
   PullRequestReactionContent,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, useLocale, useMessages } from "gt-react-native";
 import { useState } from "react";
@@ -87,9 +87,7 @@ export function ReactionPills(props: {
           )}
         >
           <Text className="text-sm">{pullRequestReactionEmoji(reaction.content)}</Text>
-          <Text className="text-xs font-orbicient-medium text-foreground-muted">
-            {reaction.count}
-          </Text>
+          <Text className="text-xs font-t3-medium text-foreground-muted">{reaction.count}</Text>
         </Pressable>
       ))}
       {props.canReact ? (
@@ -161,6 +159,7 @@ export function PullRequestReactions(props: { readonly params: PullRequestParams
 }
 
 export function PullRequestCommentFooter(props: {
+  readonly collapsed?: boolean;
   readonly params: PullRequestParams;
   readonly comment: Pick<
     PullRequestComment,
@@ -181,15 +180,18 @@ export function PullRequestCommentFooter(props: {
   const canEdit = editableKind !== null && props.permissions.canEditComment(comment);
   const canReact = props.permissions.canReactComment(comment);
   const onReact = usePullRequestReact(props.params, comment.id);
-  if (reactions.length === 0 && !canReact && !canEdit) return null;
+  const showReactions = !props.collapsed && (reactions.length > 0 || canReact);
+  if (!showReactions && !canEdit) return null;
   return (
     <View className="flex-row flex-wrap items-center gap-1.5">
-      <ReactionPills
-        reactions={reactions}
-        canReact={canReact}
-        onReact={onReact}
-        onChanged={props.onChanged}
-      />
+      {showReactions ? (
+        <ReactionPills
+          reactions={reactions}
+          canReact={canReact}
+          onReact={onReact}
+          onChanged={props.onChanged}
+        />
+      ) : null}
       {canEdit && editableKind !== null ? (
         <Pressable
           accessibilityRole="button"
@@ -211,7 +213,7 @@ export function PullRequestCommentFooter(props: {
           className={cn(PILL, "ml-auto border-transparent")}
         >
           <SymbolView name="pencil" size={13} tintColorClassName="accent-icon-muted" />
-          <Text className="text-xs font-orbicient-medium text-foreground-muted">
+          <Text className="text-xs font-t3-medium text-foreground-muted">
             <T context="verb, edit a comment">Edit</T>
           </Text>
         </Pressable>

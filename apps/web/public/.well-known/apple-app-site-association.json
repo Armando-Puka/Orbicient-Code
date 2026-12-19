@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "ARK85ZXQ4Z.com.orbicient.code",
+          "ARK85ZXQ4Z.com.orbicient.code.preview",
+          "ARK85ZXQ4Z.com.orbicient.code.dev"
+        ],
+        "components": [{ "/": "/threads/*" }]
+      }
+    ]
+  }
+}

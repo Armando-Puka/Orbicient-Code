@@ -1,5 +1,5 @@
-import type { ServerProviderSkill, ServerProviderSlashCommand } from "@orbicient/contracts";
-import { matchInlineSkills } from "@orbicient/shared/inlineSkills";
+import type { ServerProviderSkill, ServerProviderSlashCommand } from "@t3tools/contracts";
+import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
 import { searchProviderSkills } from "../../providerSkillSearch";
 
 // Claude advertises its skills and commands together. Keep session controls in their own menu.

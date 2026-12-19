@@ -1,5 +1,5 @@
 {
-  "name": "@orbicient/source-control-azure-devops",
+  "name": "@t3tools/source-control-azure-devops",
   "private": true,
   "type": "module",
   "exports": {
@@ -13,20 +13,19 @@
     }
   },
   "scripts": {
-    "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@orbicient/contracts": "workspace:*",
-    "@orbicient/shared": "workspace:*",
-    "@orbicient/source-control-core": "workspace:*",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/shared": "workspace:*",
+    "@t3tools/source-control-core": "workspace:*",
     "diff": "8.0.3",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
-    "@orbicient/source-control-testing": "workspace:*",
+    "@t3tools/source-control-testing": "workspace:*",
     "@types/node": "catalog:",
     "vite-plus": "catalog:"
   }

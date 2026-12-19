@@ -1,4 +1,4 @@
-import { ALONG_VOICES, type ScopedThreadRef } from "@orbicient/contracts";
+import { ALONG_VOICES, type ScopedThreadRef } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import {
   AudioLinesIcon,
@@ -25,11 +25,7 @@ import {
   toggleAlong,
   useAlong,
 } from "~/lib/along";
-import {
-  observeSelectionActions,
-  resolveSelectionActionPosition,
-  type SelectionActionPoint,
-} from "~/lib/selectionActions";
+import { observeSelectionActions, type SelectionPoint } from "~/lib/selectionActions";
 import { captureAssistantTextSelection } from "~/lib/assistantTextSelection";
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
@@ -83,7 +79,7 @@ function AlongSettings({ reply, onRead }: { reply: HTMLElement | null; onRead: (
   const gt = useGT();
   const { settings } = useAlong();
   const [voices, setVoices] = useState(localVoices);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- browsers publish installed voices asynchronously
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- browsers publish installed voices asynchronously
   useEffect(() => {
     const refresh = () => setVoices(localVoices());
     window.speechSynthesis?.addEventListener("voiceschanged", refresh);
@@ -239,7 +235,7 @@ const silentWaveform = waveformPath();
 function AlongWaveform({ track }: { track: AlongTrack | undefined }) {
   const path = useRef<SVGPathElement>(null);
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Draw the meter in the same paint as the word highlight, without a separate animation clock.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Draw the meter in the same paint as the word highlight, without a separate animation clock.
   useEffect(() => {
     const element = path.current;
     if (!element || !track || reducedMotion) return;
@@ -405,15 +401,35 @@ function AlongPlayer() {
   );
 }
 
+function selectionReadPosition(options: {
+  bounds: { left: number; top: number; width: number; height: number };
+  selectionRect: { right: number; bottom: number };
+  pointer: SelectionPoint | null;
+  viewport: { width: number; height: number };
+}): SelectionPoint {
+  const { bounds, selectionRect, pointer, viewport } = options;
+  const preferred = pointer ?? { x: selectionRect.right, y: selectionRect.bottom + 4 };
+  return {
+    x: Math.max(
+      8,
+      Math.min(Math.max(bounds.left, preferred.x), bounds.left + bounds.width, viewport.width - 8),
+    ),
+    y: Math.max(
+      8,
+      Math.min(Math.max(bounds.top, preferred.y), bounds.top + bounds.height, viewport.height - 8),
+    ),
+  };
+}
+
 function SelectionRead() {
   const gt = useGT();
   const ref = useRef<HTMLButtonElement>(null);
   const [selection, setSelection] = useState<{
     root: HTMLElement;
     range: Range;
-    position: SelectionActionPoint;
+    position: SelectionPoint;
   } | null>(null);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- tracks native selections outside the assistant citation toolbar
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks native selections outside the assistant citation toolbar
   useEffect(() => {
     const actions = observeSelectionActions({
       element: document.body,
@@ -448,7 +464,7 @@ function SelectionRead() {
           setSelection(null);
           return;
         }
-        const position = resolveSelectionActionPosition({
+        const position = selectionReadPosition({
           bounds: document.body.getBoundingClientRect(),
           selectionRect: rect,
           pointer,
@@ -489,7 +505,7 @@ function SelectionRead() {
 }
 
 export function AlongHost() {
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- release audio, timers and native speech when leaving this document
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- release audio, timers and native speech when leaving this document
   useEffect(() => {
     // Warm the asynchronous voice list before the first Read gesture.
     if (!window.desktopBridge?.along) window.speechSynthesis?.getVoices();

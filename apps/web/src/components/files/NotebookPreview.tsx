@@ -1,6 +1,6 @@
 /* oxlint-disable react/no-array-index-key -- Notebook cells and outputs retain their saved source order. */
 import { EXTENSION_TO_FILE_FORMAT } from "@pierre/diffs";
-import { formatAttachmentSize } from "@orbicient/client-runtime/state/attachments";
+import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { T, useGT, useMessages, plural, part } from "gt-react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -38,7 +38,9 @@ function notebookCellFileName(kind: "code" | "raw", language: string) {
 }
 
 function NotebookSource(props: { readonly name: string; readonly text: string }) {
-  const [height, setHeight] = useState(Math.min(360, props.text.split("\n").length * 20 + 16));
+  const [height, setHeight] = useState(() =>
+    Math.min(360, props.text.split("\n", 18).length * 20 + 16),
+  );
   const measure = (node: HTMLElement) => {
     setHeight(Math.min(360, Math.ceil(node.getBoundingClientRect().height)));
   };
@@ -62,18 +64,22 @@ export default function NotebookPreview(props: {
   const scroll = useRef<HTMLDivElement>(null);
   const savePosition = (root: HTMLElement, expanded: number) => {
     const top = root.getBoundingClientRect().top;
-    const cells = Array.from(cellsOf(root));
-    const cell = Math.max(
-      0,
-      cells.findIndex((node) => node.getBoundingClientRect().bottom > top),
-    );
+    const cells = cellsOf(root);
+    let low = 0;
+    let high = cells.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (cells[mid]!.getBoundingClientRect().bottom > top) high = mid;
+      else low = mid + 1;
+    }
+    const cell = low < cells.length ? low : 0;
     savedPositions.set(positionKey, {
       visible: expanded,
       cell,
       offset: top - (cells[cell]?.getBoundingClientRect().top ?? top),
     });
   };
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Return a reopened notebook to its saved cell once the cells have laid out.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Return a reopened notebook to its saved cell once the cells have laid out.
   useLayoutEffect(() => {
     const root = scroll.current;
     const cell = saved && root ? cellsOf(root)[saved.cell] : undefined;
@@ -91,7 +97,7 @@ export default function NotebookPreview(props: {
       (count, cell) => count + cell.outputs.filter((output) => output.kind === "html").length,
       0,
     );
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Observe output visibility and measure departing outputs to bound iframe lifetimes while preserving scroll height.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Observe output visibility and measure departing outputs to bound iframe lifetimes while preserving scroll height.
   useEffect(() => {
     const root = scroll.current;
     if (!root || !outputCount) return;
@@ -141,8 +147,8 @@ export default function NotebookPreview(props: {
         {gt`${plural(
           { count: props.notebook.cells.length },
           {
-            one: part`${{ formatted: props.notebook.cells.length.toLocaleString() }} cell`,
-            other: part`${{ formatted: props.notebook.cells.length.toLocaleString() }} cells`,
+            one: part`${{ formatted: props.notebook.cells.length.toLocaleString(locale) }} cell`,
+            other: part`${{ formatted: props.notebook.cells.length.toLocaleString(locale) }} cells`,
           },
         )}`}{" "}
         · {props.notebook.language}
@@ -159,7 +165,11 @@ export default function NotebookPreview(props: {
         onKeyDown={selectRenderedContentOnSelectAll}
         onScroll={(event) => savePosition(event.currentTarget, visible)}
       >
-        <div tabIndex={-1} className="min-h-full outline-none">
+        <div
+          tabIndex={-1}
+          aria-keyshortcuts="Space Shift+Space"
+          className="min-h-full outline-none"
+        >
           <div className="mx-auto max-w-4xl space-y-5 px-5 py-6">
             {props.notebook.cells.slice(0, visible).map((cell, index) => (
               <section

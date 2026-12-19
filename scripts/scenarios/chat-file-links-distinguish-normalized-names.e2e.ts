@@ -1,25 +1,25 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "Chat file links distinguish filenames with the same displayed spelling",
   WEB,
-  async ({ orbicient, app, screen }) => {
-    const project = await orbicient.project("demo", {
+  async ({ t3, app, screen }) => {
+    const project = await t3.project("demo", {
       "draft/Café.md": "Draft coffee notes",
       "published/Cafe\u0301.md": "Published coffee notes",
     });
-    await orbicient.open();
+    await t3.open();
     await screen.getByRole("button", "New thread in demo", { exact: true }).first().waitFor();
-    const thread = await orbicient.thread({
+    const thread = await t3.thread({
       project,
       title: "Coffee notes",
       messages: [
         "Compare [Café.md](./draft/Caf%C3%A9.md) with [Cafe\u0301.md](./published/Cafe%CC%81.md).",
       ],
     });
-    await orbicient.open(thread);
+    await t3.open(thread);
     await screen.getByRole("button", /^Agent Compare/).tap();
 
     const files = screen.getByRole("link", /^Café\.md/);

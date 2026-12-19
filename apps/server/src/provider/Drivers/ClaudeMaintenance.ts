@@ -1,4 +1,4 @@
-import { ProviderDriverKind } from "@orbicient/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts";
 import {
   makeCachedProviderMaintenanceResolution,
   makePackageManagedProviderMaintenanceResolver,
@@ -6,13 +6,14 @@ import {
   resolveProviderMaintenanceCapabilitiesEffect,
   type ProviderMaintenanceCapabilities,
   type ProviderMaintenanceResolverServices,
-} from "@orbicient/provider-core/server/maintenanceResolver";
+} from "@t3tools/provider-core/server/maintenanceResolver";
+
 import * as Effect from "effect/Effect";
+
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import { resolveClaudeEffectiveSettings } from "./ClaudeSettings.ts";
 
 const NATIVE_RELEASES = "https://downloads.claude.ai/claude-code-releases";
 const NativeVersion = Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/));
@@ -41,11 +42,9 @@ const resolveClaudeMaintenance = Effect.fn("ClaudeMaintenance.resolve")(function
   capabilities: ProviderMaintenanceCapabilities,
 ) {
   if (capabilities.update?.lockKey !== "claudeAgent-native") return capabilities;
-  // The updater inherits the server's Claude home, so its user and managed settings name the channel.
-  const channel = (yield* resolveClaudeEffectiveSettings({ customHome: false, sources: ["user"] }))
-    ?.effective.autoUpdatesChannel;
   const client = yield* HttpClient.HttpClient;
-  const url = `${NATIVE_RELEASES}/${channel === "stable" ? "stable" : "latest"}`;
+  // Claude's update channel lives in its own settings files, which only Claude reads.
+  const url = `${NATIVE_RELEASES}/latest`;
   return {
     ...capabilities,
     latestVersion: null,

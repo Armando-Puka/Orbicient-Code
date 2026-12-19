@@ -6,36 +6,21 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Mime from "effect/http/Mime";
 import * as Ref from "effect/Ref";
-import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 
 import * as Electron from "electron";
 
-import { HANDOVER_PATH, serveHandoverPage } from "./DesktopHandoverPage.ts";
+import type { CustomFrontendSource } from "../app/DesktopCustomFrontend.ts";
+import { unavailableHtml } from "../window/DesktopFrontendPages.ts";
+import { proxyRequest } from "./FrontendServer.ts";
 
-const DESKTOP_HOST = "app";
+export const DESKTOP_HOST = "app";
 const DESKTOP_PRODUCTION_SCHEME = "orbicient";
 const DESKTOP_DEVELOPMENT_SCHEME = "orbicient-dev";
-// The window's storage lives under T3 Code's old address until it is handed over.
-const LEGACY_DESKTOP_PRODUCTION_SCHEME = "t3code";
-const LEGACY_DESKTOP_DEVELOPMENT_SCHEME = "t3code-dev";
 
 export function getDesktopScheme(isDevelopment: boolean): string {
   return isDevelopment ? DESKTOP_DEVELOPMENT_SCHEME : DESKTOP_PRODUCTION_SCHEME;
-}
-
-/** The old window scheme, or null while the window still uses it. It is never an OS handler. */
-function getLegacyDesktopScheme(isDevelopment: boolean): string | null {
-  const legacy = isDevelopment
-    ? LEGACY_DESKTOP_DEVELOPMENT_SCHEME
-    : LEGACY_DESKTOP_PRODUCTION_SCHEME;
-  return legacy === getDesktopScheme(isDevelopment) ? null : legacy;
-}
-
-export function getDesktopHandoverUrl(isDevelopment: boolean): string | null {
-  const legacy = getLegacyDesktopScheme(isDevelopment);
-  return legacy === null ? null : `${legacy}://${DESKTOP_HOST}${HANDOVER_PATH}`;
 }
 
 export function getDesktopOrigin(isDevelopment: boolean): string {
@@ -72,7 +57,8 @@ export class ElectronProtocolUnregistrationError extends Schema.TaggedError<Elec
 
 export type DesktopProtocolRegistrationInput = {
   readonly scheme: string;
-} & ({ readonly targetOrigin: URL } | { readonly assetDirectory: string });
+  readonly custom: () => CustomFrontendSource | undefined;
+} & ({ readonly assetDirectory: string } | { readonly targetOrigin: URL });
 
 export class ElectronProtocol extends Context.Service<
   ElectronProtocol,
@@ -81,7 +67,7 @@ export class ElectronProtocol extends Context.Service<
       input: DesktopProtocolRegistrationInput,
     ) => Effect.Effect<void, ElectronProtocolRegistrationError, Scope.Scope>;
   }
->()("@orbicient/desktop/electron/ElectronProtocol") {}
+>()("@t3tools/desktop/electron/ElectronProtocol") {}
 
 function makeDesktopContentSecurityPolicy(input: DesktopProtocolRegistrationInput): string {
   const scriptSources = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'"];
@@ -140,11 +126,6 @@ function registerDesktopSchemePrivilegesSync(): void {
         stream: true,
       },
     },
-    // Standard and secure keep the old address a real origin, so its storage stays reachable.
-    ...[false, true].flatMap((isDevelopment) => {
-      const scheme = getLegacyDesktopScheme(isDevelopment);
-      return scheme === null ? [] : [{ scheme, privileges: { standard: true, secure: true } }];
-    }),
   ]);
 }
 
@@ -154,73 +135,10 @@ const registerDesktopSchemePrivileges = Effect.sync(registerDesktopSchemePrivile
 
 export const layerSchemePrivileges = Layer.effectDiscard(registerDesktopSchemePrivileges);
 
-class ElectronProtocolFetchError extends Schema.TaggedError<ElectronProtocolFetchError>()(
-  "ElectronProtocolFetchError",
-  { cause: Schema.Defect() },
-) {}
-
-const netFetch = (url: string, init: RequestInit) =>
-  Effect.tryPromise({
-    try: () => Electron.net.fetch(url, init),
-    catch: (cause) => new ElectronProtocolFetchError({ cause }),
-  });
-
-const fetchWithTransientRetry = (url: string, init: RequestInit) =>
-  netFetch(url, init).pipe(
-    Effect.retry({ schedule: Schedule.exponential("50 millis", 3), times: 2 }),
-  );
-
-const proxyRequest = Effect.fn("desktop.protocol.proxyRequest")(function* (
-  request: Request,
-  targetOrigin: URL,
-  contentSecurityPolicy: string,
-) {
-  const requestUrl = new URL(request.url);
-  if (requestUrl.host !== DESKTOP_HOST) {
-    return new Response(null, { status: 404 });
-  }
-
-  // Assign the path so leading slashes cannot replace the configured host.
-  const targetUrl = new URL(targetOrigin);
-  targetUrl.pathname = requestUrl.pathname;
-  targetUrl.search = requestUrl.search;
-  const headers = new Headers(request.headers);
-  const headersToRemove: string[] = [];
-  for (const name of headers.keys()) {
-    if (
-      name === "host" ||
-      name === "origin" ||
-      name === "referer" ||
-      name === "connection" ||
-      name === "content-length" ||
-      name === "accept-encoding" ||
-      name === "upgrade-insecure-requests" ||
-      name.startsWith("sec-fetch-")
-    ) {
-      headersToRemove.push(name);
-    }
-  }
-  for (const name of headersToRemove) {
-    headers.delete(name);
-  }
-  const init: RequestInit = {
-    method: request.method,
-    headers,
-  };
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    init.body = request.body;
-    (init as RequestInit & { duplex: "half" }).duplex = "half";
-  }
-  const response =
-    request.method === "GET" || request.method === "HEAD"
-      ? yield* fetchWithTransientRetry(targetUrl.toString(), init)
-      : yield* netFetch(targetUrl.toString(), init);
-  return withContentSecurityPolicy(response, contentSecurityPolicy);
-});
-
 const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
   request: Request,
   assetDirectory: string,
+  local: boolean,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -236,23 +154,41 @@ const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
   if (assetPath !== root && !assetPath.startsWith(root + path.sep)) {
     return new Response(null, { status: 404 });
   }
-  const stat = yield* fileSystem.stat(assetPath).pipe(Effect.orElseSucceed(() => null));
+  // Only app routes fall back to index.html; bundled chunks can skip stat and rely on readFile.
+  const mayFallbackToIndex = path.extname(assetPath) === "" || isDocumentRequest(request);
   let filePath = assetPath;
-  if (stat?.type !== "File") {
-    const wantsHtml = request.headers.get("accept")?.includes("text/html") ?? false;
-    if (path.extname(assetPath) !== "" && !wantsHtml) {
+  if (mayFallbackToIndex) {
+    const stat = yield* fileSystem.stat(assetPath).pipe(Effect.orElseSucceed(() => null));
+    if (stat?.type !== "File") filePath = path.join(root, "index.html");
+  }
+  let readPath = filePath;
+  if (local) {
+    const resolved = yield* fileSystem.realPath(filePath).pipe(Effect.orElseSucceed(() => null));
+    if (resolved === null || !resolved.startsWith(root + path.sep)) {
       return new Response(null, { status: 404 });
     }
-    filePath = path.join(root, "index.html");
+    readPath = resolved;
   }
-  const contents = yield* fileSystem.readFile(filePath).pipe(Effect.orElseSucceed(() => null));
+  const contents = yield* fileSystem.readFile(readPath).pipe(Effect.orElseSucceed(() => null));
   if (contents === null) return new Response(null, { status: 404 });
-  return new Response(request.method === "HEAD" ? null : new Uint8Array(contents), {
+  // Slice the exact view instead of copying, without exposing the rest of a pooled Buffer slab.
+  const body =
+    contents.buffer instanceof ArrayBuffer
+      ? new Uint8Array(contents.buffer, contents.byteOffset, contents.byteLength)
+      : new Uint8Array(contents);
+  return new Response(request.method === "HEAD" ? null : body, {
     headers: {
       "content-type": Option.getOrElse(Mime.getType(filePath), () => "application/octet-stream"),
     },
   });
 });
+
+function isDocumentRequest(request: Request) {
+  const destination = request.headers.get("sec-fetch-dest");
+  return destination === null
+    ? request.headers.get("accept")?.includes("text/html") === true
+    : destination === "document";
+}
 
 /** @public */
 export const make = Effect.gen(function* () {
@@ -265,41 +201,53 @@ export const make = Effect.gen(function* () {
       if (yield* Ref.get(registered)) return;
 
       const contentSecurityPolicy = makeDesktopContentSecurityPolicy(input);
-      const legacyScheme = getLegacyDesktopScheme(input.scheme === DESKTOP_DEVELOPMENT_SCHEME);
-      const origin = `${input.scheme}://${DESKTOP_HOST}`;
 
       yield* Effect.acquireRelease(
         Effect.try({
           try: () => {
             Electron.protocol.handle(input.scheme, async (request) => {
-              if ("assetDirectory" in input) {
-                return withContentSecurityPolicy(
-                  await runPromise(serveDesktopAsset(request, input.assetDirectory)),
-                  contentSecurityPolicy,
-                );
+              const custom = input.custom();
+              const source = custom ?? input;
+              const response = await runPromise(
+                "assetDirectory" in source
+                  ? serveDesktopAsset(request, source.assetDirectory, !!custom)
+                  : proxyRequest(request, source, DESKTOP_HOST).pipe(
+                      Effect.catchTags({
+                        ElectronProtocolFetchError: (error) =>
+                          custom
+                            ? Effect.succeed(new Response(null, { status: 502 }))
+                            : Effect.die(error.cause),
+                      }),
+                    ),
+              );
+              if (
+                custom &&
+                !response.ok &&
+                request.method === "GET" &&
+                isDocumentRequest(request)
+              ) {
+                await response.body?.cancel().catch(() => {});
+                return new Response(unavailableHtml(custom), {
+                  status: 503,
+                  headers: {
+                    "Content-Type": "text/html; charset=utf-8",
+                    "Cache-Control": "no-store",
+                    "Content-Security-Policy": contentSecurityPolicy,
+                  },
+                });
               }
-              return runPromise(
-                proxyRequest(request, input.targetOrigin, contentSecurityPolicy).pipe(
-                  Effect.catchTags({
-                    ElectronProtocolFetchError: (error) => Effect.die(error.cause),
-                  }),
-                ),
-              );
+              if ("assetDirectory" in source) {
+                response.headers.set("Content-Security-Policy", contentSecurityPolicy);
+                return response;
+              }
+              return withContentSecurityPolicy(response, contentSecurityPolicy);
             });
-            if (legacyScheme !== null) {
-              Electron.protocol.handle(legacyScheme, (request) =>
-                serveHandoverPage(request, origin),
-              );
-            }
           },
           catch: (cause) => new ElectronProtocolRegistrationError({ scheme: input.scheme, cause }),
         }).pipe(Effect.andThen(Ref.set(registered, true))),
         () =>
           Effect.try({
-            try: () => {
-              Electron.protocol.unhandle(input.scheme);
-              if (legacyScheme !== null) Electron.protocol.unhandle(legacyScheme);
-            },
+            try: () => Electron.protocol.unhandle(input.scheme),
             catch: (cause) =>
               new ElectronProtocolUnregistrationError({
                 scheme: input.scheme,

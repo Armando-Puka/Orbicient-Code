@@ -1,11 +1,12 @@
-import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
-import { m } from "~/i18n/messages";
-import { scopeProjectRef } from "@orbicient/client-runtime/environment";
+import { useAtomValue } from "@effect/atom-react";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type {
   DesktopPreviewAnnotationVoiceConfig,
   DesktopPreviewAnnotationVoiceEvent,
   ScopedThreadRef,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { useEffect, useRef } from "react";
@@ -17,7 +18,8 @@ import { useComposerDraftStore } from "~/composerDraftStore";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useDictationShortcut, type DictationKeyHandlers } from "~/speech/useDictationShortcut";
 import { useEnvironmentSpeechInput } from "~/speech/useEnvironmentSpeechInput";
-import { useProject, useThreadShell } from "~/state/entities";
+import { useProject } from "~/state/entities";
+import { environmentThreadShells } from "~/state/threads";
 import { previewBridge } from "./previewBridge";
 
 /**
@@ -38,16 +40,16 @@ export function PreviewAnnotationSpeech({
   const gt = useGT();
   const messages = useMessages();
   const navigate = useNavigate();
-  const thread = useThreadShell(threadRef);
+  const workspace = useAtomValue(environmentThreadShells.threadWorkspaceAtom(threadRef));
   const draftThread = useComposerDraftStore((store) => store.getDraftThreadByRef(threadRef));
-  const projectId = thread?.projectId ?? draftThread?.projectId ?? null;
+  const projectId = workspace?.projectId ?? draftThread?.projectId ?? null;
   const project = useProject(
     projectId ? scopeProjectRef(threadRef.environmentId, projectId) : null,
   );
   const draft = useRef({ text: "", cursor: 0, selectionEnd: 0 });
   const keys = useRef<DictationKeyHandlers | null>(null);
   const guestFocused = useRef(false);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- notices focus returning from the preview guest to this window
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- notices focus returning from the preview guest to this window
   useEffect(() => {
     const onFocus = () => {
       guestFocused.current = false;
@@ -65,6 +67,7 @@ export function PreviewAnnotationSpeech({
     projectName: project?.title,
     ownerKey: JSON.stringify(["preview-annotation", threadRef, tabId, config.sessionId]),
     offerSetup: false,
+    readsLevel: true,
     readDraft: () => ({
       text: draft.current.text,
       selection: { start: draft.current.cursor, end: draft.current.selectionEnd },
@@ -105,7 +108,7 @@ export function PreviewAnnotationSpeech({
     blocksSubmission,
   };
   const current = useRef({ speech, voiceState });
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- publishes committed speech actions and state to the desktop IPC listener
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes committed speech actions and state to the desktop IPC listener
   useEffect(() => {
     current.current = { speech, voiceState };
   });
@@ -118,16 +121,16 @@ export function PreviewAnnotationSpeech({
         toastManager.add({
           type: "error",
           title: gt`Could not update annotation voice input`,
-          description: thrownErrorMessage(error, m) ?? String(error),
+          description: thrownErrorMessage(error, messages) ?? String(error),
         });
       }
     },
   );
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- mirrors every committed voice state change into the preview guest
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors every committed voice state change into the preview guest
   useEffect(() => {
     void publish(voiceState, null);
   }, [publish, voiceState]);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- subscribes to gestures the preview guest relays for this session
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to gestures the preview guest relays for this session
   useEffect(
     () =>
       previewBridge?.annotationVoice.onEvent(

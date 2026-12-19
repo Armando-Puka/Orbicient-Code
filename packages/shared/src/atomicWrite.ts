@@ -4,11 +4,11 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
 import * as Result from "effect/Result";
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import { resolveSymlinkTarget } from "@orbicient/shared/symlink";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
 
 /** Windows open-file locks block renames; the same codes can mean permanent denial, so bound retries. */
-const isWindowsRenameLock = (error: PlatformError.PlatformError) => {
+export const isWindowsRenameLock = (error: PlatformError.PlatformError) => {
   const code = (error.reason.cause as NodeJS.ErrnoException | undefined)?.code;
   return code === "EBUSY" || code === "EPERM" || code === "EACCES";
 };
@@ -17,6 +17,8 @@ const isWindowsRenameLock = (error: PlatformError.PlatformError) => {
 const LOCKED_RENAME_RETRIES = 20;
 const LOCKED_RENAME_RETRY_DELAY = "100 millis";
 const CHUNK_WRITE_LENGTH = 1 << 20;
+
+export const ATOMIC_WRITE_TEMP_PREFIX = "t3-write-";
 
 // Saves keep the replaced file's mode and create new files owner-only; chmod, since the umask narrows an open mode.
 const replacedMode = (fs: FileSystem.FileSystem, targetPath: string) =>
@@ -27,11 +29,6 @@ const replacedMode = (fs: FileSystem.FileSystem, targetPath: string) =>
       () => Effect.succeed(0o600),
     ),
   );
-
-const isUnsupportedSync = (error: PlatformError.PlatformError) => {
-  const code = (error.reason.cause as NodeJS.ErrnoException | undefined)?.code;
-  return code === "EINVAL" || code === "ENOTSUP" || code === "ENOSYS";
-};
 
 /** Resolves symlink targets before renaming so writes preserve the link. Iterable contents stream in bounded batches. */
 export const writeFileStringAtomically = (input: {
@@ -51,7 +48,7 @@ export const writeFileStringAtomically = (input: {
       const tempDirectory = yield* Effect.acquireRelease(
         fs.makeTempDirectory({
           directory: targetDirectory,
-          prefix: "orbicient-write-",
+          prefix: ATOMIC_WRITE_TEMP_PREFIX,
         }),
         (directory) => fs.remove(directory, { recursive: true }).pipe(Effect.ignore({ log: true })),
       );
@@ -88,15 +85,12 @@ export const writeFileStringAtomically = (input: {
       );
       if (platform !== "win32") {
         yield* fs.rename(tempPath, targetPath);
-        // Persists the rename. A directory without read access cannot be opened to sync, and
-        // replacing in one needs only write and search access, so that save stands.
+        // Persists the rename. The file has already been replaced, so a failure here must not
+        // report the write as failed: callers undo their other changes when a write fails.
         return yield* fs.open(targetDirectory, { flag: "r" }).pipe(
           Effect.flatMap((directory) => directory.sync),
           Effect.scoped,
-          Effect.catchIf(
-            (error) => error.reason._tag === "PermissionDenied" || isUnsupportedSync(error),
-            (error) => Effect.logWarning(error),
-          ),
+          Effect.catch((error) => Effect.logWarning(error)),
         );
       }
 

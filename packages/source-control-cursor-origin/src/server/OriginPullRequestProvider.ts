@@ -12,8 +12,8 @@ import type {
   PullRequestMergeability,
   PullRequestReviewThread,
   PullRequestViewerPermissions,
-} from "@orbicient/contracts";
-import { SourceControlProviderKind } from "@orbicient/contracts";
+} from "@t3tools/contracts";
+import { SourceControlProviderKind } from "@t3tools/contracts";
 import {
   PullRequestProviderError,
   type ProviderChangeRequest,
@@ -21,7 +21,7 @@ import {
   type ProviderChangeRequestDetail,
   type ProviderRepositoryRef,
   type PullRequestProviderApi,
-} from "@orbicient/source-control-core/server/PullRequestProvider";
+} from "@t3tools/source-control-core/server/PullRequestProvider";
 
 import * as OriginCli from "./OriginCli.ts";
 import {
@@ -357,7 +357,7 @@ export const make = Effect.gen(function* () {
       // `/files` always answers for the newest version, so a push during the read must not be
       // kept under the version the key names.
       return readPatch(cwd, pullPath(repository, Number(number), "/files")).pipe(
-        Effect.flatMap((patch) =>
+        Effect.zipWith(
           recover(
             cli
               .api(
@@ -366,7 +366,8 @@ export const make = Effect.gen(function* () {
               )
               .pipe(Effect.map(versionKey)),
             null,
-          ).pipe(Effect.map((version) => ({ ...patch, pinned: version === commits }))),
+          ),
+          (patch, version) => ({ ...patch, pinned: version === commits }),
         ),
       );
     },

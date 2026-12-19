@@ -1,8 +1,8 @@
 import { PlusIcon, XIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import { useState, type SetStateAction } from "react";
-import type { ProviderDriverKind, ServerProviderModel } from "@orbicient/contracts";
-import type { CustomModelDefinition } from "@orbicient/shared/model";
+import type { ProviderDriverKind, ServerProviderModel } from "@t3tools/contracts";
+import type { CustomModelDefinition } from "@t3tools/shared/model";
 
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
@@ -165,6 +165,7 @@ export function CustomModelEditor({
         placeholder={gt({ context: "noun, display name" })`Label`}
         className="min-w-0 flex-1"
         aria-label={gt`Choice label`}
+        dir="auto"
       />
       <label className="flex shrink-0 items-center gap-1.5 text-2xs text-muted-foreground">
         <Switch
@@ -245,6 +246,7 @@ export function CustomModelEditor({
           placeholder={gt({ context: "noun, display name" })`Label`}
           className="min-w-0 flex-1"
           aria-label={gt`Option label`}
+          dir="auto"
         />
         <Select
           value={descriptor.type}
@@ -321,6 +323,7 @@ export function CustomModelEditor({
         </label>
         <Input
           id={domId("name")}
+          dir="auto"
           size="sm"
           autoFocus
           value={draft.name}
@@ -393,7 +396,11 @@ export function CustomModelEditor({
         </div>
       </div>
 
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      ) : null}
 
       <div className="flex gap-2">
         <Button size="sm" variant="outline" onClick={handleSave}>

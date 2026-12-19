@@ -10,7 +10,7 @@ import {
   formatLicenseBundles,
   thirdPartyLicenseEntryKey,
   type ThirdPartyLicenseEntry,
-} from "@orbicient/shared/thirdPartyLicenses";
+} from "@t3tools/shared/thirdPartyLicenses";
 import { useMemo, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
@@ -24,13 +24,14 @@ import { SettingsScreen } from "./components/SettingsScreen";
 import { getMobileThirdPartyLicenses } from "./mobileThirdPartyLicenses";
 
 function useMobileThirdPartyLicenses() {
+  const m = useMessages();
   return useMemo(() => {
     try {
-      return getMobileThirdPartyLicenses();
+      return getMobileThirdPartyLicenses(m);
     } catch {
       return null;
     }
-  }, []);
+  }, [m]);
 }
 
 function LicenseRow(props: {
@@ -151,7 +152,7 @@ export function SettingsOpenSourceLicenseRouteScreen({ route }: LicenseDetailPro
         showsVerticalScrollIndicator={false}
       >
         <View className="gap-2 px-1">
-          <Text className="text-2xl font-orbicient-bold text-foreground">{entry.name}</Text>
+          <Text className="text-2xl font-t3-bold text-foreground">{entry.name}</Text>
           <Text className="text-base leading-normal text-foreground-muted">
             {[entry.version, entry.license, formatLicenseBundles(entry.bundles, messages)]
               .filter((value): value is string => Boolean(value))
@@ -164,7 +165,7 @@ export function SettingsOpenSourceLicenseRouteScreen({ route }: LicenseDetailPro
               onPress={() => void tryOpenExternalUrl(sourceUrl)}
               className="min-h-12 flex-row items-center gap-2 self-start py-2 active:opacity-60"
             >
-              <Text className="font-orbicient-medium text-primary-text">
+              <Text className="font-t3-medium text-primary-text">
                 <T>Project source</T>
               </Text>
               <SymbolView

@@ -2,33 +2,44 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 
-import { layerRemoteHttpClient } from "@orbicient/client-runtime/rpc";
+import * as DpopProof from "@t3tools/client-runtime/dpop-proof";
+import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
 
-import * as DpopProofKey from "../connection/dpopProofKey";
+import * as Dpop from "../features/cloud/dpop";
 import * as NativeWebSocket from "../native/nativeWebSocket";
 import * as Persistence from "../persistence/layer";
 import { disposeOnFoundationReplace, type FoundationHotModule } from "./foundation-fast-refresh";
-import { whenProtectedDataAvailable } from "./protectedData";
+import { isProtectedDataAvailableSync, whenProtectedDataAvailable } from "./protectedData";
 
 declare const module: { readonly hot?: FoundationHotModule } | undefined;
+
+const layerDpopSigner = DpopProof.layerSigner({
+  keyStore: "expo-secure-store",
+  loadOrCreateKey: Dpop.loadOrCreateProofKey(),
+});
 
 const layerHttpClient = layerRemoteHttpClient(fetch);
 
 type RuntimeLayerSource =
+  | typeof layerDpopSigner
   | typeof NativeWebSocket.layer
-  | typeof DpopProofKey.layerExpoCrypto
-  | typeof DpopProofKey.layerSigner
+  | typeof Dpop.layer
   | typeof layerHttpClient
   | typeof Persistence.layer;
 
-const layerRuntime = NativeWebSocket.layer.pipe(
-  Layer.provideMerge(DpopProofKey.layerSigner),
-  Layer.provideMerge(DpopProofKey.layerExpoCrypto),
+const layerRuntime = Layer.merge(layerDpopSigner, NativeWebSocket.layer).pipe(
+  Layer.provideMerge(Dpop.layer),
   Layer.provideMerge(layerHttpClient),
   Layer.provideMerge(Persistence.layer),
   // These layers read the keychain and the database while they build, and a
   // failed build is kept for the life of the process.
-  Layer.provide(Layer.effectDiscard(Effect.promise(whenProtectedDataAvailable))),
+  Layer.provide(
+    Layer.effectDiscard(
+      Effect.suspend(() =>
+        isProtectedDataAvailableSync() ? Effect.void : Effect.promise(whenProtectedDataAvailable),
+      ),
+    ),
+  ),
 );
 
 export const runtime: ManagedRuntime.ManagedRuntime<

@@ -4,10 +4,8 @@ import {
   type AuthSessionState,
   type ExecutionEnvironmentCapabilities,
   type ServerProvider,
-} from "@orbicient/contracts";
-import { msg } from "gt-react-native";
-
-import { m } from "../../i18n/messages";
+} from "@t3tools/contracts";
+import { getMessages, msg } from "gt-react-native";
 
 export function canMaintainEnvironment(session: AuthSessionState | null, connected: boolean) {
   return (
@@ -41,10 +39,10 @@ export function canUpdateEnvironmentProvider(provider: ServerProvider) {
   );
 }
 
-/** No releases are published to compare against, so a check can only say so. */
+/** There is no release index to read: Orbicient Code publishes no releases to check against. */
 export async function findEnvironmentUpdate(
   _currentVersion: string,
   _signal: AbortSignal,
 ): Promise<string | null> {
-  throw new Error(m(msg("There is no release source to check for updates.")));
+  throw new Error((await getMessages())(msg("Could not check for updates.")));
 }

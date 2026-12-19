@@ -1,8 +1,8 @@
-import { type TimestampFormat } from "@orbicient/contracts/settings";
-import { msg } from "gt-react";
+import { type TimestampFormat } from "@t3tools/contracts/settings";
+import { mSource, getLocale, msg } from "gt-react";
 
 import { DEFAULT_LOCALE } from "./i18n/locales";
-import { getActiveLocale, m, type MessageResolver } from "./i18n/messages";
+import type { MessageResolver } from "./i18n/messages";
 
 function getTimestampFormatOptions(
   timestampFormat: TimestampFormat,
@@ -111,6 +111,10 @@ function formatTime(date: Date, timestampFormat: TimestampFormat, timeZone?: str
     : getTimestampFormatter(timestampFormat, false).format(wallClockAsUtc(date));
 }
 
+export function resolveHour12(timestampFormat: TimestampFormat): boolean {
+  return getTimestampFormatter(timestampFormat, false).resolvedOptions().hour12 ?? false;
+}
+
 export function parseTimestampDate(isoDate: string): Date | null {
   const date = new Date(isoDate);
   return Number.isNaN(date.getTime()) ? null : date;
@@ -152,12 +156,12 @@ function ordinalSuffix(day: number): string {
 export function formatChatTimestampTooltip(
   isoDate: string,
   timestampFormat: TimestampFormat,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   const date = parseTimestampDate(isoDate);
   if (!date) return "";
   const time = formatTime(date, timestampFormat);
-  const locale = getActiveLocale();
+  const locale = getLocale();
   if (locale !== DEFAULT_LOCALE) {
     const longDate = getLongDateFormatter(locale).format(wallClockAsUtc(date));
     return resolve(
@@ -269,7 +273,7 @@ export function formatDayAwareTimestamp(
   timestampFormat: TimestampFormat,
   nowMs: number = Date.now(),
   timeZone?: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   const date = parseTimestampDate(isoDate);
   if (!date) return "";
@@ -290,7 +294,7 @@ export function formatUpcomingTimestamp(
   timestampFormat: TimestampFormat,
   nowMs: number = Date.now(),
   timeZone?: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   const date = parseTimestampDate(isoDate);
   if (!date) return "";
@@ -368,7 +372,7 @@ function relativeElapsedLabel(elapsedMs: number, resolve: MessageResolver): stri
 
 export function formatRelativeElapsed(
   elapsedMs: number,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): RelativeTimeParts {
   const label = relativeElapsedLabel(elapsedMs, resolve);
   const seconds = Math.floor(elapsedMs / 1000);
@@ -385,7 +389,7 @@ export function formatRelativeElapsed(
 export function formatRelativeTime(
   isoDate: string,
   nowMs: number = Date.now(),
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): RelativeTimeParts | null {
   const elapsedMs = relativeTimeElapsedMs(isoDate, nowMs);
   return elapsedMs === null ? null : formatRelativeElapsed(elapsedMs, resolve);
@@ -394,7 +398,7 @@ export function formatRelativeTime(
 export function formatRelativeTimeLabel(
   isoDate: string,
   nowMs: number = Date.now(),
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ) {
   const elapsedMs = relativeTimeElapsedMs(isoDate, nowMs);
   return elapsedMs === null ? "" : relativeElapsedLabel(elapsedMs, resolve);
@@ -403,7 +407,7 @@ export function formatRelativeTimeLabel(
 export function formatElapsedDurationLabel(
   isoDate: string,
   nowMs: number = Date.now(),
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   const date = parseTimestampDate(isoDate);
   if (!date) return "";
@@ -428,7 +432,7 @@ export function formatElapsedDurationLabel(
 export function formatExpiresInLabel(
   isoDate: string,
   nowMs: number = Date.now(),
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   const date = parseTimestampDate(isoDate);
   if (!date) return "";

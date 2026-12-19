@@ -1,5 +1,5 @@
-import { scopeThreadRef } from "@orbicient/client-runtime/environment";
-import type { EnvironmentId, ScopedThreadRef } from "@orbicient/contracts";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 
 import { useProjects } from "~/state/entities";
 

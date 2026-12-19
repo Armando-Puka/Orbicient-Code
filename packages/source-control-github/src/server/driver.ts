@@ -1,15 +1,16 @@
-import { SourceControlSignInError, type SourceControlProviderKind } from "@orbicient/contracts";
+import { SourceControlSignInError, type SourceControlProviderKind } from "@t3tools/contracts";
 import {
   defineSourceControlDriver,
   withOwnServices,
   type SourceControlSignIn,
-} from "@orbicient/source-control-core/server/driver";
+} from "@t3tools/source-control-core/server/driver";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { HttpClient } from "effect/http";
 
 import { definition } from "../shared/definition.ts";
 
+import * as GitHubAgentEnvironment from "./gitHubAgentEnvironment.ts";
 import * as GitHubAppAccess from "./GitHubAppAccess.ts";
 import * as GitHubAppSignIn from "./GitHubAppSignIn.ts";
 import * as GitHubMediaFetch from "./gitHubMediaFetch.ts";
@@ -57,6 +58,47 @@ const makeSignIn = Effect.gen(function* () {
   } satisfies SourceControlSignIn;
 });
 
+const starredPath = (repository: string) => {
+  const segments = repository.split("/");
+  // "." and ".." survive encoding and would normalize the URL out of user/starred.
+  return segments.length === 2 && segments.every((segment) => !["", ".", ".."].includes(segment))
+    ? `user/starred/${segments.map(encodeURIComponent).join("/")}`
+    : undefined;
+};
+
+// Only 204 means starred. Tokens without star access, a missing login, and 404 all read as false.
+export const makeIsRepositoryStarred = Effect.gen(function* () {
+  const api = yield* GitHubRest.GitHubRest;
+  return Effect.fn("GitHubDriver.isRepositoryStarred")(
+    function* (host: string, repository: string) {
+      const path = starredPath(repository);
+      if (path === undefined) return false;
+      const response = yield* api.rest({
+        host,
+        operation: "isRepositoryStarred",
+        path,
+        allowReserve: false,
+      });
+      return response.status === 204;
+    },
+    Effect.orElseSucceed(() => false),
+  );
+});
+
+// False on any failure, such as a token or app sign-in without permission to star.
+export const makeStarRepository = Effect.gen(function* () {
+  const api = yield* GitHubRest.GitHubRest;
+  return Effect.fn("GitHubDriver.starRepository")(
+    function* (host: string, repository: string) {
+      const path = starredPath(repository);
+      if (path === undefined) return false;
+      const response = yield* api.rest({ host, operation: "starRepository", method: "PUT", path });
+      return response.status === 204;
+    },
+    Effect.orElseSucceed(() => false),
+  );
+});
+
 const makeInstance = Effect.gen(function* () {
   const mediaHttpClient = yield* HttpClient.HttpClient;
   return yield* withOwnServices(
@@ -69,6 +111,9 @@ const makeInstance = Effect.gen(function* () {
         Effect.provideService(HttpClient.HttpClient, mediaHttpClient),
       ),
       signIn: makeSignIn,
+      isRepositoryStarred: makeIsRepositoryStarred,
+      starRepository: makeStarRepository,
+      agentEnvironment: GitHubAgentEnvironment.make,
     }),
     services,
   );

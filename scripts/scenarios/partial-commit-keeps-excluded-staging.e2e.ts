@@ -3,23 +3,19 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./orbicient.ts";
+import { runPromise, test, WEB } from "./t3.ts";
 
 test(
   "Committing one file keeps the excluded file's staged version",
   WEB,
-  async ({ orbicient, app, screen }) => {
-    const project = await orbicient.project("demo", { "later.txt": "original\n" });
+  async ({ t3, app, screen }) => {
+    const project = await t3.project("demo", { "later.txt": "original\n" });
     const git = async (...args: string[]) =>
       (await runPromise(run("git", args, { cwd: project }))).stdout.trimEnd();
     await git("checkout", "-b", "feature/partial");
     await git("config", "user.name", "Scenario");
     await git("config", "user.email", "scenario@example.invalid");
-    const thread = await orbicient.thread({
-      project,
-      title: "Partial commit",
-      messages: ["Start"],
-    });
+    const thread = await t3.thread({ project, title: "Partial commit", messages: ["Start"] });
     const laterFile = `${project}/later.txt`;
     const write = (file: string, text: string) =>
       runPromise(Effect.flatMap(FileSystem.FileSystem, (fs) => fs.writeFileString(file, text)));
@@ -28,7 +24,7 @@ test(
     await write(laterFile, "still editing\n");
     await write(`${project}/include.txt`, "ready\n");
 
-    await orbicient.open(thread);
+    await t3.open(thread, { threadDetailsItems: { gitActions: true } });
     await screen.getByRole("button", "Git action options").tap();
     await screen.getByRole("menuitem", "Commit", { exact: true }).tap();
     await screen.getByRole("button", "Edit", { exact: true }).tap();

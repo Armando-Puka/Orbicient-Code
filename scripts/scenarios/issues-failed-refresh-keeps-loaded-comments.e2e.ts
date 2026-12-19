@@ -1,14 +1,14 @@
 /// <reference lib="dom" />
-import type { IssueComment, IssueDetail, IssueRef } from "@orbicient/contracts";
+import type { IssueComment, IssueDetail, IssueRef } from "@t3tools/contracts";
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "A failed issue refresh keeps the older comments already loaded",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    await orbicient.project("demo");
+  async ({ t3, app, browser, screen }) => {
+    await t3.project("demo");
     await browser.addInitScript(() => {
       let rateLimited = false;
       Object.assign(window, {
@@ -124,7 +124,7 @@ test(
       };
     });
 
-    await orbicient.open("/issues?selectedProjectId=demo&tracker=github&scope=example/demo&key=42");
+    await t3.open("/issues?selectedProjectId=demo&tracker=github&scope=example/demo&key=42");
     const loadOlder = screen.getByRole("button", "Load older comments", { exact: true });
     const loadedComment = screen.getByText("Older comment already read", { exact: true });
     await loadOlder.waitFor({ timeout: 60_000 });

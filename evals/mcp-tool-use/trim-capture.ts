@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import
 /**
  * Turns a raw capture of one Orbicient Code turn's model request (`{ request: { provider_native } }`)
  * into a template in `templates/`. Keeps only what run.ts reads, and drops user data. Usage:
@@ -40,7 +40,7 @@ const CLAUDE_AGENTS = new Set(["Explore", "general-purpose", "Plan", "statusline
 // Codex skill roots: r1 is Codex's bundled skills, r0 and r2 the user's and the repo's.
 const USER_SKILL_LINE = /^- `r[02]` = |\(file: r[02]\//;
 // The models run.ts offers delegates. spawn_agent lists others, with details not yet public.
-const CODEX_MODELS = new Set(["gpt-6.1-sol", "gpt-6-astra", "gpt-6-luna"]);
+const CODEX_MODELS = new Set(["gpt-6.1-sol", "gpt-6.2-astra", "gpt-6-astra", "gpt-6-luna"]);
 
 /** Keeps only the ids in CODEX_MODELS in spawn_agent's model list. */
 const trimModelList = (tool: unknown): unknown => {
@@ -104,7 +104,7 @@ const trimClaude = (native: Native) => {
   for (const message of head.slice(1)) {
     if (typeof message.content !== "string") continue;
     let text = message.content;
-    // run.ts appends Orbicient's current text after this marker.
+    // run.ts appends T3's current text after this marker.
     const runtime = text.indexOf("<runtime_info>");
     if (runtime !== -1) text = text.slice(0, runtime + "<runtime_info>".length);
     const agents = "Available agent types for the Agent tool:\n";
@@ -128,8 +128,8 @@ const trimCodex = (native: Native) => {
     if (item.type !== "message" && item.type !== "additional_tools") return [];
     if (item.role === "assistant") return [];
     const text = textOf(item);
-    // Orbicient's own text comes from source, and the prompt from each case.
-    if (text.includes("<t3_code_")) return [];
+    // T3's own text comes from source, and the prompt from each case.
+    if (text.includes("<orbicient_")) return [];
     if (item.role === "user") {
       const env = /<environment_context>[\s\S]*?<\/environment_context>/.exec(text)?.[0];
       return env ? [{ ...item, content: [{ type: "input_text", text: env }] }] : [];

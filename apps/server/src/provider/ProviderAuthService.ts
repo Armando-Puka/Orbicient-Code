@@ -1,11 +1,13 @@
 import {
   ProviderSetupError,
+  type ChatGptReconnectProfile,
+  type ChatGptTransferredProfile,
   type ProviderAuthRespondInput,
   type ProviderAuthStartInput,
   type ProviderAuthState,
   type ProviderInstanceId,
   type ProviderSessionId,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Function from "effect/Function";
@@ -16,9 +18,9 @@ import * as Semaphore from "effect/Semaphore";
 import * as ProviderSessionManager from "../orchestration-v2/ProviderSessionManager.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderInstanceRegistry from "./ProviderInstanceRegistry.ts";
-import type { ProviderAuthController } from "@orbicient/provider-core/server/auth";
+import type { ProviderAuthController } from "@t3tools/provider-core/server/auth";
 
-export type { ProviderAuthController } from "@orbicient/provider-core/server/auth";
+export type { ProviderAuthController } from "@t3tools/provider-core/server/auth";
 
 interface ProviderAuthTarget {
   readonly instanceId: ProviderInstanceId;
@@ -27,6 +29,12 @@ interface ProviderAuthTarget {
 export class ProviderAuthService extends Context.Service<
   ProviderAuthService,
   {
+    readonly reconnectProfile: (
+      input: ProviderAuthTarget & { methodId: string },
+    ) => Effect.Effect<ChatGptReconnectProfile | null, ProviderSetupError>;
+    readonly importProfile: (
+      input: ProviderAuthTarget & { profile: ChatGptTransferredProfile },
+    ) => Effect.Effect<ProviderAuthState, ProviderSetupError>;
     readonly start: (
       input: ProviderAuthStartInput,
       ownerSessionId: string,
@@ -62,12 +70,13 @@ export class ProviderAuthService extends Context.Service<
       },
     ) => Effect.Effect<boolean, ProviderSetupError>;
   }
->()("orbicient/provider/ProviderAuthService") {}
+>()("t3/provider/ProviderAuthService") {}
 
-export const makeProviderAuthService = Effect.gen(function* () {
+export const makeWithRelease = Effect.fn("ProviderAuthService.makeWithRelease")(function* (
+  release: ProviderSessionManager.ProviderSessionManagerV2Shape["release"],
+) {
   const registry = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
-  const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
   const credentialChanges = yield* Semaphore.make(1);
 
   const getController = Effect.fn("ProviderAuthService.getController")(function* (
@@ -136,13 +145,11 @@ export const makeProviderAuthService = Effect.gen(function* () {
                     )
                       return;
                   }
-                  yield* providerSessions
-                    .release({
-                      providerSessionId: session.id,
-                      reason: "manual_shutdown",
-                      detail: "Provider sign-in changed.",
-                    })
-                    .pipe(Effect.tap(() => Effect.sync(() => released.add(session.id))));
+                  yield* release({
+                    providerSessionId: session.id,
+                    reason: "manual_shutdown",
+                    detail: "Provider sign-in changed.",
+                  }).pipe(Effect.tap(() => Effect.sync(() => released.add(session.id))));
                 }),
               { discard: true },
             ),
@@ -195,6 +202,34 @@ export const makeProviderAuthService = Effect.gen(function* () {
   });
 
   return ProviderAuthService.of({
+    reconnectProfile: Effect.fnUntraced(function* (input) {
+      const auth = yield* getController(input.instanceId, "export");
+      if (!auth.reconnectProfile)
+        return yield* new ProviderSetupError({
+          instanceId: input.instanceId,
+          operation: "export",
+          detail: "This provider does not support ChatGPT profile transfer.",
+        });
+      return yield* auth.reconnectProfile(input.methodId);
+    }),
+    importProfile: Effect.fn("ProviderAuthService.importProfile")(function (input) {
+      return credentialChanges.withPermit(
+        Effect.gen(function* () {
+          const auth = yield* getController(input.instanceId, "import");
+          yield* checkSharedBinding(input.instanceId, "start", auth);
+          if (!auth.importProfile)
+            return yield* new ProviderSetupError({
+              instanceId: input.instanceId,
+              operation: "import",
+              detail: "This provider does not support ChatGPT profile transfer.",
+            });
+          return yield* auth.importProfile(
+            input.profile,
+            stopSessions(input.instanceId, auth.credentialBinding),
+          );
+        }),
+      );
+    }),
     start: Effect.fn("ProviderAuthService.start")(function* (input, ownerSessionId) {
       return yield* credentialChanges.withPermit(
         Effect.gen(function* () {
@@ -294,6 +329,11 @@ export const makeProviderAuthService = Effect.gen(function* () {
       },
     ),
   });
+});
+
+const makeProviderAuthService = Effect.gen(function* () {
+  const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
+  return yield* makeWithRelease(providerSessions.release);
 });
 
 export const layer = Layer.effect(ProviderAuthService, makeProviderAuthService);

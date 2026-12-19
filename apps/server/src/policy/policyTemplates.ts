@@ -1,10 +1,10 @@
-import type { ManagedPolicyDocument } from "@orbicient/contracts";
+import type { ManagedPolicyDocument } from "@t3tools/contracts";
 import {
   WINDOWS_POLICY_KEY,
   WINDOWS_POLICY_GROUPS,
   WINDOWS_POLICY_LISTS,
   WINDOWS_POLICY_VALUES,
-} from "@orbicient/shared/managedPolicyFile";
+} from "@t3tools/shared/managedPolicyFile";
 
 import { knownDriverLabels } from "./managedProviders.ts";
 
@@ -96,15 +96,15 @@ const policies = (): ReadonlyArray<Policy> => [
         kind: "checkbox",
         list: "Clients",
         name: "remote",
-        label: "Remote: phones, other computers, other browsers",
+        label: "Remote: phones and other computers",
         defaultChecked: false,
       },
     ],
   },
   {
     id: "Connect",
-    title: "Allow T3 Connect (no effect)",
-    help: "Has no effect: Orbicient Code no longer includes T3 Connect. Kept so existing policies that set it still load.",
+    title: "Allow the hosted tunnel",
+    help: "Orbicient Code has no hosted tunnel, so this changes nothing. It stays so existing Group Policy objects still load.",
     toggle: "Connect",
   },
   {
@@ -112,6 +112,12 @@ const policies = (): ReadonlyArray<Policy> => [
     title: "Allow webhook tasks",
     help: "Disabled stops scheduled tasks from using webhook triggers. Existing webhook tasks are kept but do not run.",
     toggle: "WebhookTasks",
+  },
+  {
+    id: "BrowserCookieImport",
+    title: "Allow importing browser cookies",
+    help: "Disabled stops users from importing cookies from another browser into Orbicient Code's browser.",
+    toggle: "BrowserCookieImport",
   },
   {
     id: "PreviewTunnel",
@@ -122,13 +128,19 @@ const policies = (): ReadonlyArray<Policy> => [
   {
     id: "WorktreeLayoutCommands",
     title: "Allow project worktree layout commands",
-    help: "Disabled stops Orbicient Code from running the worktreeLayout commands a project's orbicient.json declares, whether or not a user approved them. Such a project gets no new worktree threads; existing thread folders are restored and removed without the project's commands.",
+    help: "Disabled stops Orbicient Code from running the worktreeLayout commands a project's t3.json declares, whether or not a user approved them. Such a project gets no new worktree threads; existing thread folders are restored and removed without the project's commands.",
     toggle: "WorktreeLayoutCommands",
   },
   {
+    id: "LinkedEnvironments",
+    title: "Allow linked environments",
+    help: "Disabled stops this machine from linking to other environments and from accepting links. Existing links stop working but can still be unlinked.",
+    toggle: "LinkedEnvironments",
+  },
+  {
     id: "Telemetry",
-    title: "Allow usage data (no effect)",
-    help: "Has no effect: no usage data is sent. Kept so existing policies that set it still load.",
+    title: "Allow usage data",
+    help: "Disabled stops Orbicient Code from sending product usage data and relay connection traces. Enabled cannot turn them on for a user who turned them off.",
     toggle: "Telemetry",
   },
   {
@@ -226,7 +238,7 @@ const admxElement = (element: Element) => {
 export function windowsAdmx(): string {
   const body = policies().map((policy) => {
     const head = `<policy name="${policy.id}" class="Machine" displayName="$(string.${policy.id})" explainText="$(string.${policy.id}_Help)" key="${ADMX_KEY}"`;
-    const common = `<parentCategory ref="OrbicientCode" />\n      <supportedOn ref="SUPPORTED_OrbicientCode" />`;
+    const common = `<parentCategory ref="T3Code" />\n      <supportedOn ref="SUPPORTED_T3Code" />`;
     if (policy.toggle !== undefined) {
       return `    ${head} valueName="${policy.toggle}">
       ${common}
@@ -250,11 +262,11 @@ export function windowsAdmx(): string {
   <resources minRequiredRevision="1.0" />
   <supportedOn>
     <definitions>
-      <definition name="SUPPORTED_OrbicientCode" displayName="$(string.SUPPORTED_OrbicientCode)" />
+      <definition name="SUPPORTED_T3Code" displayName="$(string.SUPPORTED_T3Code)" />
     </definitions>
   </supportedOn>
   <categories>
-    <category name="OrbicientCode" displayName="$(string.OrbicientCode)" />
+    <category name="T3Code" displayName="$(string.T3Code)" />
   </categories>
   <policies>
 ${body.join("\n")}
@@ -278,8 +290,8 @@ const presentationElement = (element: Element) => {
 /** The en-US strings and dialog layouts for `windowsAdmx`. */
 export function windowsAdml(): string {
   const strings: Array<readonly [string, string]> = [
-    ["OrbicientCode", "Orbicient Code"],
-    ["SUPPORTED_OrbicientCode", "Orbicient Code with managed policy support"],
+    ["T3Code", "Orbicient Code"],
+    ["SUPPORTED_T3Code", "Orbicient Code with managed policy support"],
   ];
   const presentations: Array<string> = [];
   for (const policy of policies()) {

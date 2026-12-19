@@ -1,6 +1,6 @@
-import { msg, T, useGT, useMessages } from "gt-react";
+import { mSource, msg, T, useGT, useMessages } from "gt-react";
 import { memo, useEffect, useRef, useState } from "react";
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import { isThemeColor, themeColorToHex, type ThemeColorRole } from "../../themePalette";
 import { cn } from "../../lib/utils";
 import { hexToHsv, hsvToHex, type HsvColor } from "../../lib/color";
@@ -25,7 +25,10 @@ const THEME_ROLE_LABELS: Partial<Record<ThemeColorRole, string>> = {
   updateSurface: msg("Update background"),
 };
 
-export function getThemeRoleLabel(role: ThemeColorRole, resolve: MessageResolver = m): string {
+export function getThemeRoleLabel(
+  role: ThemeColorRole,
+  resolve: MessageResolver = mSource,
+): string {
   const label = THEME_ROLE_LABELS[role];
   if (label) return resolve(label);
   return role.replace(/([A-Z])/g, " $1").replace(/^./, (character) => character.toUpperCase());
@@ -267,7 +270,7 @@ function ThemeColorPicker({
   // still firing through the exit animation) are dropped instead of landing on the restored colors.
   const cancelledRef = useRef(false);
   // Unmounting with the popover open (the editor closes mid-drag) never fires onOpenChange.
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- flushes the frame committer on unmount, since an open popover never fires onOpenChange
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- flushes the frame committer on unmount, since an open popover never fires onOpenChange
   useEffect(() => committer.flush, [committer]);
   return (
     <Popover

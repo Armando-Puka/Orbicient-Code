@@ -1,7 +1,6 @@
-import { thrownErrorMessage } from "@orbicient/client-runtime/errors";
-import { m as resolveMessage } from "~/i18n/messages";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
-import { msg, T, useGT, useMessages, type Msg } from "gt-react";
+import { type M, msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { useId, useRef, useState } from "react";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
@@ -11,7 +10,7 @@ import {
   type EasDeviceHostConfig,
   type EnvironmentId,
   type SettingsSecretValue,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import { XIcon } from "lucide-react";
 
 import { deviceEasAccountCheck, deviceEnvironment } from "../../state/device";
@@ -44,11 +43,9 @@ const SIGNED_IN_MESSAGES: Record<
     msg`Signed in as ${{ account }} with EXPO_TOKEN on the server.`,
 };
 
-const failureMessage = (cause: Cause.Cause<unknown>) => {
+const failureMessage = (cause: Cause.Cause<unknown>, m: M) => {
   const error = Cause.squash(cause);
-  return error instanceof Error
-    ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
-    : String(error);
+  return error instanceof Error ? (thrownErrorMessage(error, m) ?? error.message) : String(error);
 };
 
 type AccountCheck =
@@ -61,6 +58,8 @@ export function EasDeviceHostEditor(props: {
   environmentId: EnvironmentId;
   host: EasDeviceHostConfig;
   isNew: boolean;
+  /** Another client or an agent removed the host being edited, and saving would add it back. */
+  removed: boolean;
   busy: boolean;
   onSave: (host: EasDeviceHostConfig) => void;
   onClose: () => void;
@@ -96,7 +95,7 @@ export function EasDeviceHostEditor(props: {
       ? { status: "checking" }
       : openCheck._tag === "Success"
         ? { status: "signed-in", account: openCheck.value }
-        : { status: "failed", error: failureMessage(openCheck.cause) });
+        : { status: "failed", error: failureMessage(openCheck.cause, m) });
   const next: EasDeviceHostConfig = {
     ...draft,
     label: draft.label.trim(),
@@ -140,7 +139,7 @@ export function EasDeviceHostEditor(props: {
     setAccount(
       result._tag === "Success"
         ? { status: "signed-in", account: result.value }
-        : { status: "failed", error: failureMessage(result.cause) },
+        : { status: "failed", error: failureMessage(result.cause, m) },
     );
   };
   const checkAccount = () => {
@@ -181,7 +180,7 @@ export function EasDeviceHostEditor(props: {
           className="flex min-h-0 flex-col"
           onSubmit={(event) => {
             event.preventDefault();
-            if (valid && !props.busy) props.onSave(next);
+            if (valid && !props.busy && !props.removed) props.onSave(next);
           }}
         >
           <DialogHeader>
@@ -363,12 +362,17 @@ export function EasDeviceHostEditor(props: {
                 {problem}
               </p>
             )}
+            {props.removed ? (
+              <p className="text-xs text-destructive" role="alert">
+                <T>This device host no longer exists.</T>
+              </p>
+            ) : null}
           </DialogPanel>
           <DialogFooter>
             <Button type="button" variant="ghost" disabled={props.busy} onClick={props.onClose}>
               <T>Cancel</T>
             </Button>
-            <Button type="submit" disabled={props.busy || !valid}>
+            <Button type="submit" disabled={props.busy || !valid || props.removed}>
               {props.busy ? <Spinner size="xs" /> : null} <T>Save host</T>
             </Button>
           </DialogFooter>

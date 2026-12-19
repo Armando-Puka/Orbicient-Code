@@ -1,16 +1,20 @@
+---
+slug: index
+---
+
 # Orbicient Code User Guide
 
 Welcome to Orbicient Code. This guide explains how Orbicient Code works, what you need before starting, what to expect, and where to find documentation for every feature.
 
 ## How Orbicient Code works
 
-Orbicient Code is an open-source control plane for coding agents. It gives the coding agents already installed on your computer (or server) one fast, unified interface across **desktop**, **web** (served by your computer or server), and **mobile** (iOS and Android).
+Orbicient Code is an open-source control plane for coding agents. It gives the coding agents already installed on your computer (or server) one fast, unified interface across **desktop**, **web** (served by your own server), and **mobile** (iOS and Android).
 
 ![Desktop, web, and phone clients connect to the Orbicient Code server on your host, which drives the coding agents installed there; agents talk directly to your provider](./images/how-it-works.svg)
 
 ### Core concepts
 
-- **Host (Environment) vs. Clients**: A Orbicient Code **server** runs on the machine that holds your code and provider CLIs (your laptop, desktop, workstation, or VPS). Your desktop app, browser, and phone are **clients** connected to one or more environments.
+- **Host (Environment) vs. Clients**: An Orbicient Code **server** runs on the machine that holds your code and provider CLIs (your laptop, desktop, workstation, or VPS). Your desktop app, browser, and phone are **clients** connected to one or more environments.
 - **Orbicient Code is not a harness on its own**: It drives the agent harnesses you already have—Claude Code, Codex, Grok Build, Google Antigravity, OpenCode, Kiro, Pi, Muse Code, fx, or any [ACP](./providers-acp.md) agent. You can switch providers or models mid-thread and even let one agent delegate tasks to another.
 - **Projects**: A project points to a folder on an environment (a single Git repo, a [multi-repo folder](./multi-repo-projects.md), or a plain folder). You can also start scratch threads [without a project](./thread-sidebar.md#start-without-a-project).
 - **Threads & Worktrees**: Each task gets its own **thread**. Run a thread in the project's main checkout, or choose **New worktree** to give it an isolated Git branch and working directory so multiple agents can work in parallel without stepping on each other.
@@ -39,9 +43,9 @@ Orbicient Code is an open-source control plane for coding agents. It gives the c
 ### Getting started
 
 - [Install Orbicient Code](./install.md) — Desktop app, `orbicient` CLI, mobile app, WSL, and provider setup.
-- [Welcome page](./welcome-page.md) — First-run agent setup and the phone app.
+- [Welcome page](./welcome-page.md) — First-run setup and importing existing Claude, Codex, and Pi sessions.
 - [FAQ](./faq.md) — Common questions on pricing, subscriptions, privacy, limits, and troubleshooting.
-- [Threads from older versions](./thread-migration.md) — V1 → V2 database migration and recovery backups.
+- [Threads from older Orbicient Code versions](./thread-migration.md) — V1 → V2 database migration and recovery backups.
 
 ### Everyday workflow
 
@@ -69,12 +73,13 @@ Orbicient Code is an open-source control plane for coding agents. It gives the c
 ### Projects, automation & customization
 
 - [Settings and project overrides](./project-settings.md) — Scope inheritance, pinning/archiving projects, worktree cleanup, scheduled tasks, and webhooks.
-- [Project configuration (`orbicient.json`) and actions](./orbicient-json.md) — Checked-in repo config, setup/dev/settle scripts, and schema reference.
+- [Project configuration (`t3.json`) and actions](./t3-json.md) — Checked-in repo config, setup/dev/settle scripts, and schema reference.
 - [Projects with several repositories](./multi-repo-projects.md) — Multi-repo folders, external folders, submodules, and custom worktree layouts.
 - [Workflows](./workflows.md) — Durable multi-stage TypeScript workflows (Labs) with schedules, webhooks, and approvals.
 - [Text generation models](./text-generation.md) — Fast/cheap API models for titles, commits, PR descriptions, and voice cleanup.
 - [MCP servers and skills](./tools.md) — Adding MCP servers to agent sessions and hiding skills, in `settings.json`.
 - [Appearance and themes](./appearance.md) — Built-in themes, custom palettes/CSS, background images, LaTeX math, and environment themes.
+- [Custom frontends on desktop](./custom-frontends.md) — Hot reload a worktree or use your own build with your existing environments.
 - [Keybindings](./keybindings.md) — Shortcuts, `keybindings.json` syntax, `when` conditions, and hardware keyboards.
 - [Keyboard focus](./keyboard-focus.md) — Full keyboard workspace navigation (`F6`, sidebar, and settings).
 
@@ -94,6 +99,7 @@ Orbicient Code is an open-source control plane for coding agents. It gives the c
 ### Remote, mobile & integrations
 
 - [Remote access](./remote-access.md) — LAN/Tailscale pairing, desktop SSH, multi-route failover, load balancing, and linked environments.
+- [Home Screen widgets](./home-screen-widgets.md) — Phone widgets that agents build from your data, refreshed by scheduled tasks.
 - [Outside agents](./outside-agents.md) — Connecting Claude Code, Codex, ChatGPT, or bots to Orbicient Code over MCP, plus `orbicient thread` host scripting.
 - [Secrets](./secrets.md) — 1Password CLI references and private in-thread agent secret cards.
 - [1Password service account](./secrets-1password-service-account.md) — Headless 1Password setup with a service account token.
@@ -103,9 +109,8 @@ Orbicient Code is an open-source control plane for coding agents. It gives the c
 
 - [Running Orbicient Code in the background](./background-service.md) — Background user service, `service.env`, Linux OOM protection, and `orbicient doctor`.
 - [Updating Orbicient Code](./updating.md) — Updating desktop, servers, providers, Stable/Nightly tracks, and restart continuation.
-- [Usage limits](./usage.md) — Pooled subscription quotas and HTTP quota sources.
+- [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, and HTTP quota sources.
 - [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `orbicient trace`.
 - [CLI reference (`orbicient`)](./cli.md) — Complete overview of `orbicient` subcommands.
-- [Telemetry and diagnostics](./telemetry.md) — What stays on your machine (no telemetry is sent).
 - [Managed policy](./managed-policy.md) — Machine-wide enterprise configuration via JSON, macOS profiles, and Windows GPO/registry.
 - [Open source licenses](./open-source-licenses.md) — Viewing third-party license notices in the app.

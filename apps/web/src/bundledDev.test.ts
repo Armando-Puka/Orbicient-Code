@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - builds and executes real dev bundles on disk.
+// oxlint-disable effecttsgo/node-builtin-import -- builds and executes real dev bundles on disk.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
@@ -29,8 +29,6 @@ it("initializes React refresh before a shared UI chunk runs in bundled dev", asy
     for (const file of [
       "index.html",
       "src/bootstrap.ts",
-      "src/desktopHandover.ts",
-      "src/indexedDbCarryOver.ts",
       "src/lib/bootError.ts",
       "src/lib/chunkReloadGuard.ts",
     ]) {

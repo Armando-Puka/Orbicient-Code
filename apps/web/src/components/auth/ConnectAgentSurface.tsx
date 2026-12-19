@@ -6,18 +6,18 @@ import {
   AuthMcpAuthorizationRequest,
   isRuntimeModeAbove,
   parseMcpApprovalCode,
-} from "@orbicient/contracts";
-import { managedRuntimeModeCeilingMessage } from "@orbicient/client-runtime/contract-labels";
+} from "@t3tools/contracts";
+import { managedRuntimeModeCeilingMessage } from "@t3tools/client-runtime/contract-labels";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
-import { isLoopbackHost } from "@orbicient/shared/preview";
+import { isLoopbackHost } from "@t3tools/shared/preview";
 import { EyeIcon, type LucideIcon } from "lucide-react";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { getMessages, msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
+import { useEffectEvent, type ReactNode, useEffect, useState } from "react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 
 import { PrimaryEnvironmentHttpClient } from "~/environments/primary/httpClient";
 import { runPrimaryHttp } from "~/lib/runtime";
@@ -68,13 +68,13 @@ type Loaded =
 const UNREACHABLE = msg("Could not reach this environment. Try again.");
 const isApprovalError = Schema.is(AuthMcpApprovalError);
 
-type McpApprovalAnswer<A> =
+export type McpApprovalAnswer<A> =
   | { readonly kind: "ok"; readonly value: A }
   | { readonly kind: "redirect"; readonly url: string }
   | { readonly kind: "error"; readonly message: string };
 
 /** Where the consent page reads the sign-in request and sends the decision. */
-interface McpApprovalTransport {
+export interface McpApprovalTransport {
   readonly load: (
     authorization: AuthMcpAuthorizationRequest,
   ) => Promise<McpApprovalAnswer<AuthMcpApprovalDetails>>;
@@ -84,11 +84,12 @@ interface McpApprovalTransport {
   ) => Promise<McpApprovalAnswer<unknown>>;
 }
 
-function runApproval<A>(
+async function runApproval<A>(
   call: (
     client: Context.Service.Shape<typeof PrimaryEnvironmentHttpClient>,
   ) => Effect.Effect<A | { readonly redirectTo: string }, unknown>,
 ): Promise<McpApprovalAnswer<A>> {
+  const m = await getMessages();
   return runPrimaryHttp(
     PrimaryEnvironmentHttpClient.pipe(
       Effect.flatMap(call),
@@ -120,45 +121,60 @@ const primaryTransport: McpApprovalTransport = {
 const decodeAuthorizationRequest = Schema.decodeSync(AuthMcpAuthorizationRequest);
 
 /** The agent's OAuth request from this page's query; other parameters are ignored. */
-function readAuthorizationRequest(): AuthMcpAuthorizationRequest {
+export function readAuthorizationRequest(): AuthMcpAuthorizationRequest {
   return decodeAuthorizationRequest(Object.fromEntries(new URL(window.location.href).searchParams));
 }
 
 export function ConnectAgentSurface() {
   const [authorization] = useState(readAuthorizationRequest);
-  return <McpConsent authorization={authorization} transport={primaryTransport} />;
+  return <McpConsent authorization={authorization} transport={primaryTransport} acceptsCode />;
 }
 
-/** The consent screen for one agent sign-in. */
-function McpConsent({
+/**
+ * The consent screen for one agent sign-in. `acceptsCode` shows the sign-in code field;
+ * `requireLevelChoice` starts with no level picked; `footer` sits under the actions.
+ */
+export function McpConsent({
   authorization,
   transport,
+  acceptsCode = false,
+  requireLevelChoice = false,
+  environmentLabel,
+  footer,
 }: {
   readonly authorization: AuthMcpAuthorizationRequest;
   readonly transport: McpApprovalTransport;
+  readonly acceptsCode?: boolean;
+  readonly requireLevelChoice?: boolean;
+  readonly environmentLabel?: string | undefined;
+  readonly footer?: ReactNode;
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const readMessages = useEffectEvent(() => messages);
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
   const [requestedAccess, setAccess] = useState<AuthMcpClientAccess | null>(null);
   const [pairingCode, setPairingCode] = useState("");
   const [armed, setArmed] = useState(false);
-  const access = resolveMcpAccess(
-    requestedAccess,
-    loaded.status === "ready" ? loaded.details.runtimeModeCeiling : undefined,
-    pairingCode.trim().length > 0,
-  );
+  const access =
+    requireLevelChoice && requestedAccess === null
+      ? null
+      : resolveMcpAccess(
+          requestedAccess,
+          loaded.status === "ready" ? loaded.details.runtimeModeCeiling : undefined,
+          pairingCode.trim().length > 0,
+        );
   const [errorMessage, setErrorMessage] = useState("");
   const [pending, setPending] = useState<"approve" | "deny" | null>(null);
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- fetches the MCP OAuth approval and redirects the window or stores details, ignoring stale answers
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- fetches the MCP OAuth approval and redirects the window or stores details, ignoring stale answers
   useEffect(() => {
     let cancelled = false;
     void transport.load(authorization).then((answer) => {
       if (cancelled) return;
       if (answer.kind === "redirect") {
         if (!followRedirect(answer.url)) {
-          setLoaded({ status: "invalid", message: m(UNSAFE_REDIRECT) });
+          setLoaded({ status: "invalid", message: readMessages()(UNSAFE_REDIRECT) });
         }
         return;
       }
@@ -173,7 +189,7 @@ function McpConsent({
     };
   }, [authorization, transport]);
 
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- keeps Approve off briefly after the page shows or regains focus, so a click aimed at another window cannot land on it
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps Approve off briefly after the page shows or regains focus, so a click aimed at another window cannot land on it
   useEffect(() => {
     if (loaded.status !== "ready") return;
     let timer = window.setTimeout(() => setArmed(true), ARM_DELAY_MS);
@@ -235,6 +251,7 @@ function McpConsent({
         <p className="mt-4 text-sm text-muted-foreground">
           <T>Close this page and start the sign-in again from your agent.</T>
         </p>
+        {footer}
       </StandalonePage>
     );
   }
@@ -245,7 +262,7 @@ function McpConsent({
     pending === null &&
     access !== null &&
     resolveApprovalDecision({ code: pairingCode, access, details }) !== null;
-  // A code that names its level, such as AUTO-…, is not asked about again.
+  // A code from "Use Orbicient Code in another app" names its level, so the page does not ask again.
   const codeAccess = parseMcpApprovalCode(pairingCode)?.access;
   const approveLevel = codeAccess ?? access;
 
@@ -254,13 +271,23 @@ function McpConsent({
       <ConnectAgentHeading
         title={gt`Connect ${{ app: details.clientName }}`}
         description={
-          <T>
-            This agent wants to use the threads in every project on{" "}
-            <span className="font-medium text-foreground">
-              <Var>{details.environmentHost}</Var>
-            </span>
-            .
-          </T>
+          environmentLabel ? (
+            <T>
+              This agent wants to use the threads in every project on{" "}
+              <span className="font-medium text-foreground">
+                <Var>{environmentLabel}</Var>
+              </span>{" "}
+              (<Var>{details.environmentHost}</Var>).
+            </T>
+          ) : (
+            <T>
+              This agent wants to use the threads in every project on{" "}
+              <span className="font-medium text-foreground">
+                <Var>{environmentLabel ?? details.environmentHost}</Var>
+              </span>
+              .
+            </T>
+          )
         }
       />
       <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
@@ -307,29 +334,32 @@ function McpConsent({
           if (canApprove) void decide("approve", details);
         }}
       >
-        <div className="space-y-2">
-          <label className="text-sm font-medium" htmlFor="connect-agent-pairing-code">
-            <T>Sign-in code</T>
-          </label>
-          <Input
-            id="connect-agent-pairing-code"
-            autoCapitalize="none"
-            autoComplete="one-time-code"
-            autoCorrect="off"
-            disabled={pending !== null}
-            nativeInput
-            onChange={(event) => setPairingCode(event.currentTarget.value)}
-            placeholder={gt`Paste a code`}
-            spellCheck={false}
-            value={pairingCode}
-          />
-          <p className="text-xs text-muted-foreground">
-            <T>
-              Get one from Settings → Sharing & access, or{" "}
-              <code>orbicient auth pairing create</code> on this machine.
-            </T>
-          </p>
-        </div>
+        {acceptsCode ? (
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor="connect-agent-pairing-code">
+              <T>Sign-in code</T>
+            </label>
+            <Input
+              id="connect-agent-pairing-code"
+              autoCapitalize="none"
+              autoComplete="one-time-code"
+              autoCorrect="off"
+              disabled={pending !== null}
+              nativeInput
+              onChange={(event) => setPairingCode(event.currentTarget.value)}
+              placeholder={gt`Paste a code`}
+              spellCheck={false}
+              data-broadcast-field
+              value={pairingCode}
+            />
+            <p className="text-xs text-muted-foreground">
+              <T>
+                Get one from Use Orbicient Code in another app (MCP), Settings → Sharing & access, or{" "}
+                <code>orbicient auth pairing create</code> on this machine.
+              </T>
+            </p>
+          </div>
+        ) : null}
 
         {codeAccess ? (
           <p className="text-sm">
@@ -390,6 +420,7 @@ function McpConsent({
           </Button>
         </div>
       </form>
+      {footer}
     </StandalonePage>
   );
 }
@@ -422,7 +453,7 @@ function ceilingReason(
 }
 
 /** One access level in a radio group; `description` replaces the level's own, null hides it. */
-function AccessOption({
+export function AccessOption({
   access,
   selected,
   disabledReason,

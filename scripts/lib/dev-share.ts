@@ -9,7 +9,7 @@ import {
   type TailscaleCommandError,
   type TailscaleServeHttpsDisabledError,
   type TailscaleStderrDiagnostic,
-} from "@orbicient/tailscale";
+} from "@t3tools/tailscale";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import type { ChildProcessSpawner } from "effect/process";
@@ -93,7 +93,7 @@ export class DevServePortTakenError extends Schema.TaggedError<DevServePortTaken
   }
 
   get hint(): string {
-    return `Pick another port with ORBICIENT_PORT_OFFSET, or remove that mapping with \`tailscale serve --https=${String(this.webPort)} --set-path=/ off\` if nothing needs it.`;
+    return `Pick another port with T3CODE_PORT_OFFSET, or remove that mapping with \`tailscale serve --https=${String(this.webPort)} --set-path=/ off\` if nothing needs it.`;
   }
 }
 
@@ -155,7 +155,7 @@ export const shareDevServer = Effect.fn("devShare.shareDevServer")(function* (in
     return yield* new TailnetNameMissingError();
   }
 
-  const target = input.localTarget ?? { port: input.webPort, host: "localhost" };
+  const target = input.localTarget ?? { port: input.webPort, host: "127.0.0.1" };
   // A mapping left by an earlier run, or one dialing a dead loopback port, is safe to replace.
   const holder = yield* readTailscaleServeRootHolder(input.webPort, {
     port: target.port,
@@ -187,7 +187,7 @@ export const shareDevServer = Effect.fn("devShare.shareDevServer")(function* (in
     });
   }
 
-  // Vite's localhost can bind only ::1; a 127.0.0.1 proxy target would return 502.
+  // Vite binds 127.0.0.1; a `localhost` target could reach another account's ::1 listener.
   yield* ensureTailscaleServe({
     localPort: target.port,
     servePort: input.webPort,

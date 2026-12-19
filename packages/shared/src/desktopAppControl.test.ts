@@ -5,9 +5,7 @@ import { resolveDesktopAppControlAddress } from "./desktopAppControl.ts";
 describe("resolveDesktopAppControlAddress", () => {
   it.each([
     ["linux", "/tmp", "/tmp/orbicient-1000", 107],
-    ["linux", "/var/tmp/custom", "/var/tmp/custom/orbicient-1000", 107],
     ["linux", `/tmp/${"x".repeat(120)}`, "/tmp/orbicient-1000", 107],
-    ["darwin", `/tmp/${"é".repeat(30)}`, "/tmp/orbicient-1000", 103],
     ["darwin", `/tmp/${"x".repeat(53)}`, `/tmp/${"x".repeat(53)}/orbicient-1000`, 103],
   ] as const)("keeps %s sockets short under %s", (platform, tempDir, directory, maxBytes) => {
     const first = resolveDesktopAppControlAddress({
@@ -18,7 +16,7 @@ describe("resolveDesktopAppControlAddress", () => {
       joinPath: (...segments) => segments.join("/"),
     });
     const second = resolveDesktopAppControlAddress({
-      stateDir: "/home/user/.t3/other/userdata",
+      stateDir: "/home/user/.orbicient/other/userdata",
       platform,
       tempDir,
       userId: 1000,

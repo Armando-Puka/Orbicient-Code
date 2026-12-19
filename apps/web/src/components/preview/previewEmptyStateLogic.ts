@@ -1,4 +1,4 @@
-import type { ProjectScript } from "@orbicient/contracts";
+import type { ProjectScript } from "@t3tools/contracts";
 
 export function getConfiguredPreviewUrls(
   scripts: ReadonlyArray<ProjectScript> | undefined,

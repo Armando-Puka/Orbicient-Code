@@ -18,7 +18,7 @@ import {
   ProjectId,
   TrimmedNonEmptyString,
   WorkflowReferenceKind,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -154,6 +154,7 @@ export interface PullRequestQuery {
 export interface PullRequestPage {
   readonly entries: ReadonlyArray<PullRequest>;
   readonly cursors: PullRequestListCursors | undefined;
+  readonly incomplete: boolean;
 }
 
 type PullRequestSeen = Parameters<typeof pullRequestReference>[1];
@@ -332,7 +333,7 @@ export class WorkflowForge extends Context.Service<
       ) => Effect.Effect<void, WorkflowForgeError>;
     };
   }
->()("orbicient/workflows/WorkflowForge") {}
+>()("t3/workflows/WorkflowForge") {}
 
 const missing = (what: string) => () =>
   Effect.fail(
@@ -469,6 +470,7 @@ export const layer = Layer.effect(
       return {
         entries: result.entries,
         cursors: Object.keys(result.nextCursors).length === 0 ? undefined : result.nextCursors,
+        incomplete: result.errors.length > 0,
       };
     });
 

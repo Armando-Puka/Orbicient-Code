@@ -1,13 +1,13 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "Tab moves from the add-project Git URL field to its submit button",
   WEB,
-  async ({ orbicient, app, screen, browser }) => {
-    await orbicient.project("demo");
-    await orbicient.open();
+  async ({ t3, app, screen, browser }) => {
+    await t3.project("demo");
+    await t3.open();
 
     await screen.getByRole("combobox", "Projects").tap();
     await screen.getByRole("option", "Add project").tap();

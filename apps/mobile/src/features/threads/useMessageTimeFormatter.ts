@@ -1,8 +1,8 @@
 import { requireNativeModule } from "expo";
 import { useEffect, useMemo, useState } from "react";
 import { AppState, Platform } from "react-native";
+import { createMessageTimeFormatter } from "@t3tools/shared/messageTimestamp";
 import { useFormattingLocale } from "../../i18n/formattingLocale";
-import { createMessageTimeFormatter } from "./messageTimestamp";
 
 function systemUses24HourClock() {
   if (Platform.OS !== "android") return undefined;
@@ -12,7 +12,7 @@ function systemUses24HourClock() {
 export function useMessageTimeFormatter() {
   const locale = useFormattingLocale();
   const [is24Hour, setIs24Hour] = useState(systemUses24HourClock);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Refresh the native clock preference when Android returns to the foreground.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Refresh the native clock preference when Android returns to the foreground.
   useEffect(() => {
     if (Platform.OS !== "android") return;
     const subscription = AppState.addEventListener("change", (state) => {

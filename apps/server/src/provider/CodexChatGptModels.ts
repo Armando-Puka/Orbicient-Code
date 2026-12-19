@@ -1,4 +1,4 @@
-import type { ServerProviderModel } from "@orbicient/contracts";
+import type { ServerProviderModel } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientRequest } from "effect/http";
@@ -65,6 +65,7 @@ export const chatGptModels = Effect.fn("chatGptModels")(function* (
           : null;
       return {
         ...native,
+        supportsAudioInput: false,
         capabilities: native?.capabilities ?? catalogCapabilities,
         slug: model.slug,
         name: model.display_name,

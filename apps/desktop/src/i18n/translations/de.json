@@ -1,6 +1,26 @@
 {
   "0ddc213b207d734c": "Orbicient Code konnte nicht gestartet werden",
   "df98c8ffd8692e71": "Dieses Orbicient-Home ist nicht verfügbar",
+  "7325191f84d96c14": "Gib die Basis-URL eines laufenden Orbicient Code-Entwicklungsservers auf diesem Gerät, im LAN oder im Tailnet ein.",
+  "a296e790f9a214aa": ["Zu ", ["requestedApp"], " wechseln?"],
+  "0ce4afa127b42905": [
+    "Beim Wechsel wird ",
+    ["runningApp"],
+    " geschlossen. Befehle in lokalen Terminals werden beendet, und laufende Agenten können unterbrochen werden."
+  ],
+  "ca6445ddae9080f7": ["Zu ", ["requestedApp"], " wechseln"],
+  "a1f25b9eb19f653d": ["Wechsel zu ", ["requestedApp"], " nicht möglich"],
+  "e596d72661bcd5cc": "Prüfe, ob die App noch installiert ist und du sie öffnen darfst.",
+  "bc6141a0927f0417": [
+    "Nach dieser Meldung wird ",
+    ["runningApp"],
+    " geschlossen. Öffne ",
+    ["requestedApp"],
+    " selbst, um fortzufahren."
+  ],
+  "be9c862bf6362cf6": "Gib den vollständigen Pfad zu einem Build-Ordner mit index.html ein.",
+  "2fcf62b16083c240": "Die Frontend-Einstellung konnte nicht gespeichert werden",
+  "e65bbe9fcd576a10": "OK",
   "0d4569fb5cff90e0": "Nach einer neueren Version wird gesucht…",
   "be924a534cb8ecc5": [
     "Version ",
@@ -8,52 +28,50 @@
     " ist verfügbar. Sie enthält möglicherweise eine Korrektur."
   ],
   "72dea87608e4858d": ["Auf ", ["version"], " aktualisieren"],
-  "3eede11f95f71c7c": [
-    ["version"],
-    " wird heruntergeladen. Orbicient Code startet neu, wenn der Download fertig ist."
-  ],
-  "f00e3f6bdadc52f1": [
-    ["version"],
-    " wird heruntergeladen (",
-    ["percent"],
-    " %). Orbicient Code startet neu, wenn der Download fertig ist."
-  ],
-  "730c068f118b44f2": [
-    "Version ",
-    ["version"],
-    " lief auf diesem Computer korrekt. Installiere sie erneut, um zurückzuwechseln."
-  ],
+  "6c20f0e321c37953": [["version"], " wird heruntergeladen."],
+  "c94fd55a1205c79a": [["version"], " wird heruntergeladen (", ["percent"], " %)."],
   "c74adf5da44c1741": "Die verwaltete Richtlinie deiner Organisation hat den Start von Orbicient Code verhindert. Sende die folgenden Details an deinen IT-Administrator.",
-  "8fafd0675ee75453": "Orbicient Code konnte nicht starten",
   "2a1bb6d6e945a5e9": "Details kopieren",
   "36376190a4b2e0fa": "Beenden",
   "8ac85f6f6b935f15": "Der Server hat keine Ausgabe geschrieben.",
+  "464cdae853f8e951": "Diese Version von Orbicient Code unterstützt den Migrationsverlauf der Datenbank nicht. Verwende den Build, der zuletzt in die Datenbank geschrieben hat, oder installiere ein kompatibles Update.",
+  "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
   "968d62742f7cda03": [
     "Version ",
     ["version"],
     ". Orbicient Code versucht es im Hintergrund erneut. Logs: ",
     ["logDir"]
   ],
+  "8fafd0675ee75453": "Orbicient Code konnte nicht starten",
   "4f12f349194f1c68": "Das WSL-Backend ist weiterhin nicht verfügbar",
   "e660ba787e8c82f4": "Orbicient Code verwendet für diesen Start das Windows-Backend und versucht es beim nächsten App-Start erneut mit WSL.",
   "1d2cdba7f33a334f": "Das WSL-Backend konnte nicht starten",
   "3e874875a3bd4434": "Es wird auf das Windows-Backend ausgewichen, damit Orbicient Code sich öffnen kann. Aktiviere das WSL-Backend unter Einstellungen > Freigabe & Zugriff wieder, sobald die WSL-Distribution repariert ist.",
   "41a7f2ef7615b5eb": "Ein anderer Orbicient-Code-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `orbicient update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `orbicient service uninstall` aus und installiere ihn optional mit `orbicient service install` aus einer aktuellen CLI neu. Übergib jedem Befehl `--base-dir` mit dem Orbicient-Home des Dienstes. Öffne Orbicient Code dann erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln.",
-  "8a4ceb1494bd3de6": [
+  "f8a2c83ad84459c8": [
+    "Ein anderer Orbicient-Code-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `orbicient update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `orbicient service uninstall` aus und installiere ihn optional mit `orbicient service install` aus einer aktuellen CLI neu. Übergib jedem Befehl `",
+    ["flag"],
+    "`. Öffne Orbicient Code dann erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln."
+  ],
+  "a18e4d1866b8ae43": [
     "Der Orbicient-Code-Hintergrunddienst verwendet dieses Orbicient-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
     ", Version ",
     ["version"],
-    "). Stoppe ihn mit `orbicient service uninstall` und übergib dabei `--base-dir` mit diesem Orbicient-Home, und öffne Orbicient Code dann erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln."
+    "). Stoppe ihn mit `",
+    ["command"],
+    "` und öffne Orbicient Code dann erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "81e67a7ca2baf6e8": [
+  "95e43d0cb940fcd0": [
     "Der Orbicient-Code-Hintergrunddienst verwendet dieses Orbicient-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
-    "). Stoppe ihn mit `orbicient service uninstall` und übergib dabei `--base-dir` mit diesem Orbicient-Home, und öffne Orbicient Code dann erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln."
+    "). Stoppe ihn mit `",
+    ["command"],
+    "` und öffne Orbicient Code dann erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln."
   ],
   "c1fba0f35ed81fa9": [
     "Ein anderer Orbicient-Code-Server (zum Beispiel `orbicient serve` oder einer, der über SSH gestartet wurde) verwendet dieses Orbicient-Home (PID ",
@@ -71,8 +89,14 @@
     ["port"],
     "). Wenn eine Orbicient-Code-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne Orbicient Code erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln."
   ],
+  "8d0e24a49eef1cd1": "Prüfe den Entwicklungsserver und versuche es erneut.",
+  "84da4a267b180590": "Baue die Web-App in diesen Ordner. Das Fenster lädt neu, sobald index.html erscheint.",
+  "248cca9d2ff58753": "Eigenes Frontend nicht verfügbar",
+  "54aa046892677e0e": "Erneut versuchen",
+  "986a47a9a75b3176": "Mitgeliefertes Frontend verwenden",
   "90ccaf218f2b1927": "Bildschirmaufnahme einrichten",
   "bec9cd92b8557fb9": "Bedienungshilfen einrichten",
+  "b4083a48aa3b4572": "Festplattenvollzugriff einrichten",
   "399c67c8d01fcfa7": "Berechtigungshilfe schließen",
   "4e4f26f1588d9f89": "↑ Ziehe Orbicient Code in die Liste oben",
   "f9dce84d1cfc4609": "Ziehe Orbicient Code in die Systemeinstellungen oder klicke, um es im Finder anzuzeigen",
@@ -102,12 +126,16 @@
   "b99b41c2bbd45a69": "Blockieren",
   "50f30c68d9047924": [["origin"], " möchte deinen Standort erfahren"],
   "d2531b5fc19c58b3": [["origin"], " möchte in die Zwischenablage kopierte Texte und Bilder sehen"],
-  "e65bbe9fcd576a10": "OK",
   "72287c4f786d6136": "Erlaube Orbicient Code unter Systemeinstellungen › Datenschutz & Sicherheit und starte Orbicient Code dann neu.",
+  "3dc72d36f773ee32": "Verlassen",
+  "21da1557b49dac2b": "Bleiben",
+  "91e43e48467582a4": "Diese Seite verlassen?",
+  "024cc23f99870bbd": "Deine Änderungen werden möglicherweise nicht gespeichert.",
   "2605288cfd106cc8": ["Vorschau · ", ["title"]],
   "5fc83e63e028cfed": "Browservorschau",
   "9a977b37cce7d9ea": "Unbenannter Passkey",
   "8cfcc2b2943aae3e": "Passkey auswählen",
+  "1cf3eda3c00343a1": "Falls du ein AppImage entpackt hast, ändere das Ziel deiner Verknüpfung auf die ursprüngliche AppImage-Datei oder installiere unter Ubuntu oder Debian das .deb-Paket. Bei einer Installation über einen Paketmanager nutze diesen für Updates.",
   "936b24e87270b744": "Nightly",
   "e0b83984bb26f730": "Stable",
   "401d077e95c45668": "Du bist auf dem neuesten Stand!",
@@ -118,7 +146,6 @@
   ],
   "bc180ba81f137d59": "Update verfügbar",
   "b983356a7fabe275": "Eine neue Version von Orbicient Code ist verfügbar.",
-  "68e9ec6877832984": ["Orbicient Code ", ["version"], " ist verfügbar."],
   "d0f217729c080932": ["Du verwendest Orbicient Code ", ["version"], "."],
   "716c7a6c7bba40ad": "Herunterladen",
   "e821adbeb7085e2f": "Später",
@@ -175,6 +202,10 @@
   "cc423ba542c74378": "Neu laden",
   "f3ff0e3448460f67": "Neu laden erzwingen",
   "27887a295c8c4ffa": "Entwicklertools ein-/ausblenden",
+  "dd0d11e600a7b1c0": "Eigenes Frontend verwenden…",
+  "2460235e5d97a094": "Gespeichertes Frontend nicht verfügbar",
+  "65b878f79a7dbd5a": "Standard-Frontend wiederherstellen",
+  "0ab7f3c4b5dc0f32": "Mitgeliefertes Frontend wiederherstellen",
   "3f9808d216329e7f": "Originalgröße",
   "02adc8412a6aa3bf": "Vergrößern",
   "5cba23e34a00dd4f": "Verkleinern",
@@ -184,10 +215,24 @@
   "e70c04e71faf3b55": "Zoomen",
   "212f81a832f97856": "Alle nach vorne bringen",
   "b6cdad5a66a21f36": "Hilfe",
+  "cfbdf75fdb0c8102": "Eigenes Frontend",
+  "dd1682fe7badec3b": "Orbicient Code lädt dieses Frontend beim Start. Über „Ansicht“ kannst du jederzeit zurückwechseln.",
+  "8186594f19285dea": "Entwicklungsserver-URL oder Build-Ordner",
+  "d0e24bc088b596e9": "Durchsuchen…",
+  "823f1de841139edb": "Verwende nur Code, dem du vertraust.",
+  "bcc8af7701664bbc": "Dieses Frontend und künftige Änderungen können auf deine verbundenen Umgebungen zugreifen und Befehle mit deinen Berechtigungen ausführen.",
+  "cb27bf7770f47446": "Vertrauen und verwenden",
+  "0b5b18ce5695dd0c": "Die Identität des Frontend-Servers hat sich geändert",
+  "15966797423d9820": "Diesem Frontend-Server vertrauen?",
+  "b98a6454af6f04d4": "Über unverschlüsseltes HTTP können andere deinen Code und den Hot-Reload-Datenverkehr mitlesen. Nutze in gemeinsam genutzten Netzwerken HTTPS oder Tailscale.",
+  "4a406815f8830c75": "Vergleiche diesen Fingerabdruck mit der Ausgabe im Serverterminal. Fahre nur fort, wenn beide übereinstimmen und du dem Netzwerk vertraust.",
   "45e4a6de6b15817b": "Keine Vorschläge",
   "65f3b974446a77d7": "Link kopieren",
   "699e785bd8e7ccee": "E-Mail-Adresse kopieren",
   "7b82ecc522028dbb": "Bild kopieren",
   "a99041bf11de0677": "Desktop-Konfiguration",
-  "4188ef53a7b02ef1": "Bilder"
+  "4188ef53a7b02ef1": "Bilder",
+  "c38ec1ad5100c82e": "Manuelles Update erforderlich",
+  "68e9ec6877832984": ["Orbicient Code ", ["version"], " ist verfügbar."],
+  "50423d47fe8e463f": "Diese Kopie kann keine Updates installieren. Starte das AppImage direkt oder installiere unter Ubuntu oder Debian das .deb-Paket."
 }

@@ -3,8 +3,8 @@ import {
   workflowReferenceLabel,
   workflowReferencePullRequest,
   workflowReferenceThreadId,
-} from "@orbicient/client-runtime/workflows";
-import type { EnvironmentId, WorkflowRunSubject } from "@orbicient/contracts";
+} from "@t3tools/client-runtime/workflows";
+import type { EnvironmentId, WorkflowRunSubject } from "@t3tools/contracts";
 import { StackActions, useNavigation } from "@react-navigation/native";
 
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";

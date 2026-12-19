@@ -1,5 +1,5 @@
-import type { ServerProviderSkill } from "@orbicient/contracts";
-import { formatProviderSkillDisplayName } from "@orbicient/shared/inlineSkills";
+import type { ServerProviderSkill } from "@t3tools/contracts";
+import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 import { useGT } from "gt-react";
 import { BlocksIcon, HistoryIcon, PinIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { useRef, useState } from "react";

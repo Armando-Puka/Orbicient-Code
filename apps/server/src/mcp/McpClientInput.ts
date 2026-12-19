@@ -1,5 +1,5 @@
-import type { ProviderApprovalPushHooks } from "@orbicient/contracts";
-import type * as McpProviderSessions from "@orbicient/provider-core/server/McpProviderSessions";
+import type { ProviderApprovalPushHooks } from "@t3tools/contracts";
+import type * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -21,7 +21,7 @@ export class McpClientInput extends Context.Service<
     /** Where a thread's adapter finds what Orbicient Code asks through the thread's own client. */
     readonly sessions?: McpProviderSessions.McpProviderSessions["Service"] | undefined;
   }
->()("orbicient/mcp/McpClientInput") {}
+>()("t3/mcp/McpClientInput") {}
 
 /**
  * "asked": the request went out with this call's answer, so the handler ends now and runs again
@@ -157,6 +157,9 @@ export const askApproval = Effect.fn("McpClientInput.askApproval")(function* (in
       yield* requests.sessions.forgetApprovalRequest(requests.thread.threadId, sent.id);
     }
     return "declined";
+  }
+  if (requests !== undefined && sent?.id !== undefined) {
+    yield* requests.sessions.forgetApprovalRequest(requests.thread.threadId, sent.id);
   }
   const recorded = yield* record;
   yield* Ref.set(

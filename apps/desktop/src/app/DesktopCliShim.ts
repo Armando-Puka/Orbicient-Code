@@ -4,15 +4,13 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Random from "effect/Random";
 
-import { T3_CODE_DATA_FOLDER_NAME } from "@orbicient/shared/dataFolder";
-
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import { makeComponentLogger } from "./DesktopObservability.ts";
 
 // AppImage mounts change each run; the launcher must mount the image itself.
 const { logInfo, logWarning } = makeComponentLogger("desktop-cli-shim");
 
-export const MARKER = "Written by Orbicient Code: runs the desktop app's bundled orbicient CLI.";
+export const MARKER = "Written by Orbicient Code: runs the desktop app's bundled t3 CLI.";
 
 const SERVER_ENTRY = "apps/server/dist/bin.mjs";
 
@@ -32,14 +30,14 @@ export type CliShimTarget =
 export const renderCliShim = (input: {
   readonly target: CliShimTarget;
   readonly shimPath: string;
-  readonly orbicientHome: string;
+  readonly t3Home: string;
 }) => {
   const { target } = input;
   if (target.kind === "windows") {
-    const utf8 = [target.executable, target.entry, input.shimPath, input.orbicientHome].some(
-      (value) => [...value].some((character) => character.codePointAt(0)! > 0x7f),
+    const utf8 = [target.executable, target.entry, input.shimPath, input.t3Home].some((value) =>
+      [...value].some((character) => character.codePointAt(0)! > 0x7f),
     );
-    const restore = utf8 ? ["chcp %orbicient_codepage% >nul"] : [];
+    const restore = utf8 ? ["chcp %t3_codepage% >nul"] : [];
     return [
       "@echo off",
       `rem ${MARKER}`,
@@ -48,15 +46,15 @@ export const renderCliShim = (input: {
       // Ctrl-C skips codepage restoration, so switch to UTF-8 only for non-ASCII install paths.
       ...(utf8
         ? [
-            `for /f "tokens=2 delims=:." %%c in ('chcp') do set "orbicient_codepage=%%c"`,
+            `for /f "tokens=2 delims=:." %%c in ('chcp') do set "t3_codepage=%%c"`,
             "chcp 65001 >nul",
           ]
         : []),
-      `set "ORBICIENT_CLI_PATH=${cmdText(input.shimPath)}"`,
-      `if not defined ORBICIENT_HOME set "ORBICIENT_HOME=${cmdText(input.orbicientHome)}"`,
+      `set "T3CODE_CLI_PATH=${cmdText(input.shimPath)}"`,
+      `if not defined ORBICIENT_HOME set "ORBICIENT_HOME=${cmdText(input.t3Home)}"`,
       'set "ELECTRON_RUN_AS_NODE=1"',
       // Electron's Windows executable starts without stdin; this tells the CLI to reopen the console.
-      'set "ORBICIENT_DESKTOP_CLI_LAUNCHER=1"',
+      'set "T3CODE_DESKTOP_CLI_LAUNCHER=1"',
       // A goto, not a parenthesized block: "Program Files (x86)" would close the block early.
       `if exist ${cmdWord(target.executable)} goto run`,
       ...restore,
@@ -64,17 +62,17 @@ export const renderCliShim = (input: {
       "exit /b 127",
       ":run",
       `${cmdWord(target.executable)} ${cmdWord(target.entry)} %*`,
-      'set "orbicient_exit=%ERRORLEVEL%"',
+      'set "t3_exit=%ERRORLEVEL%"',
       ...restore,
-      "exit /b %orbicient_exit%",
+      "exit /b %t3_exit%",
       "",
     ].join("\r\n");
   }
   const header = [
     "#!/bin/sh",
     `# ${MARKER}`,
-    `export ORBICIENT_CLI_PATH=${shellWord(input.shimPath)}`,
-    `home=${shellWord(input.orbicientHome)}`,
+    `export T3CODE_CLI_PATH=${shellWord(input.shimPath)}`,
+    `home=${shellWord(input.t3Home)}`,
     'export ORBICIENT_HOME="${ORBICIENT_HOME:-$home}"',
     "export ELECTRON_RUN_AS_NODE=1",
     `app=${shellWord(target.kind === "appimage" ? target.appImage : target.executable)}`,
@@ -99,11 +97,29 @@ export const renderCliShim = (input: {
     "trap '' TERM",
     'setsid "$app" --appimage-mount >"$work/mount" 2>/dev/null &',
     "mounter=$!",
-    // It unmounts itself on TERM, which it now ignores, so the trap unmounts it. Lazily, like the
-    // runtime: the server's own children may still be exiting.
-    `trap '[ -z "$mount" ] || fusermount3 -uz "$mount" 2>/dev/null || fusermount -uz "$mount" 2>/dev/null; kill -HUP "$mounter" 2>/dev/null; rm -rf "$work"' EXIT`,
-    "trap 'exit 130' INT TERM HUP",
     "mount=",
+    // It unmounts itself on TERM, which it now ignores, so the trap unmounts it. Lazily, like the
+    // runtime: the server's own children may still be exiting. Wrappers such as AppImageLauncher's
+    // binfmt-bypass run the runtime as a child in the session, and a caller that ignores HUP passes
+    // that on, so HUP goes to the whole group and KILL follows when it is not enough.
+    "cleanup() {",
+    "  trap '' INT TERM HUP",
+    '  if [ -n "$mounter" ]; then',
+    '    [ -z "$mount" ] || fusermount3 -uz "$mount" 2>/dev/null || fusermount -uz "$mount" 2>/dev/null',
+    '    kill -HUP -"$mounter" 2>/dev/null',
+    "    i=0",
+    '    while [ "$i" -lt 20 ] && kill -0 -"$mounter" 2>/dev/null; do',
+    '      [ "$i" -ne 6 ] || kill -KILL -"$mounter" 2>/dev/null',
+    "      sleep 0.05",
+    "      i=$((i + 1))",
+    "    done",
+    // A killed runtime cannot remove its mount point; rmdir leaves it if anything is still in it.
+    '    [ -z "$mount" ] || rmdir "$mount" 2>/dev/null',
+    "  fi",
+    '  rm -rf "$work"',
+    "}",
+    "trap cleanup EXIT",
+    "trap 'exit 130' INT TERM HUP",
     'while kill -0 "$mounter" 2>/dev/null; do',
     '  mount=$(head -n 1 "$work/mount")',
     '  [ -d "$mount" ] && break',
@@ -112,6 +128,8 @@ export const renderCliShim = (input: {
     "done",
     // Without FUSE the runtime cannot mount (it prints why and exits); extracting the image still works.
     'if [ -z "$mount" ]; then',
+    '  wait "$mounter" 2>/dev/null',
+    "  mounter=",
     '  (cd "$work" && "$app" --appimage-extract >/dev/null) || { echo "Could not open $app." >&2; exit 1; }',
     '  mount="$work/squashfs-root"',
     "fi",
@@ -142,16 +160,6 @@ export const renderCliShim = (input: {
   ].join("\n");
 };
 
-/** Whether this home is T3 Code's data folder or inside it, where the app never writes. */
-export const isT3CodeHome = (environment: DesktopEnvironment.DesktopEnvironment["Service"]) => {
-  const { path } = environment;
-  const relative = path.relative(
-    path.join(environment.homeDirectory, T3_CODE_DATA_FOLDER_NAME),
-    environment.baseDir,
-  );
-  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
-};
-
 export const launcherPath = (environment: DesktopEnvironment.DesktopEnvironment["Service"]) =>
   environment.path.join(
     environment.baseDir,
@@ -162,12 +170,6 @@ export const launcherPath = (environment: DesktopEnvironment.DesktopEnvironment[
 export const install = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   if (!environment.isPackaged) return Option.none<string>();
-  if (isT3CodeHome(environment)) {
-    yield* logWarning("not writing a launcher into T3 Code's folder", {
-      home: environment.baseDir,
-    });
-    return Option.none<string>();
-  }
   const fs = yield* FileSystem.FileSystem;
   const path = environment.path;
   const windows = environment.platform === "win32";
@@ -183,12 +185,12 @@ export const install = Effect.gen(function* () {
         }),
         onNone: () => ({ kind: "direct" as const, executable: process.execPath, entry }),
       });
-  const content = renderCliShim({ target, shimPath, orbicientHome: environment.baseDir });
+  const content = renderCliShim({ target, shimPath, t3Home: environment.baseDir });
 
   return yield* Effect.gen(function* () {
     const existing = yield* fs.readFileString(shimPath).pipe(Effect.option);
     if (Option.isSome(existing) && !existing.value.includes(MARKER)) {
-      yield* logWarning("leaving an orbicient launcher the app did not write", { shimPath });
+      yield* logWarning("leaving a t3 launcher the app did not write", { shimPath });
       return Option.none<string>();
     }
     if (Option.getOrUndefined(existing) !== content) {
@@ -197,15 +199,14 @@ export const install = Effect.gen(function* () {
       const staging = `${shimPath}.${process.pid}.${yield* Random.nextIntBetween(0, 0xffffff)}.tmp`;
       yield* fs.writeFileString(staging, content, { mode: 0o755 });
       yield* fs.rename(staging, shimPath);
-      yield* logInfo("installed orbicient launcher", { shimPath });
+      yield* logInfo("installed t3 launcher", { shimPath });
     }
     return Option.some(shimPath);
   }).pipe(
     Effect.catchCause((cause) =>
-      logWarning("could not install orbicient launcher", {
-        shimPath,
-        cause: Cause.pretty(cause),
-      }).pipe(Effect.as(Option.none<string>())),
+      logWarning("could not install t3 launcher", { shimPath, cause: Cause.pretty(cause) }).pipe(
+        Effect.as(Option.none<string>()),
+      ),
     ),
     Effect.withSpan("desktop.cliShim.install"),
   );

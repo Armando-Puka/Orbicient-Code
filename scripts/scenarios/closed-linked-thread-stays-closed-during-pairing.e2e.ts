@@ -3,18 +3,18 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { ORBICIENT_HOME } from "../e2e.config.ts";
+import { T3_HOME } from "../e2e.config.ts";
 import { SECOND_HOME, startSecondServer } from "./second-server.ts";
-import { environmentId, makeState, rpcClient, runPromise, test, WEB } from "./orbicient.ts";
+import { environmentId, makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
 
 const decodeCredential = Schema.decodeUnknownSync(Schema.Struct({ credential: Schema.String }));
 
 test(
   "A closed linked-thread tab does not take over the conversation when pairing finishes",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("primary");
-    const parent = await orbicient.thread({
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("primary");
+    const parent = await t3.thread({
       project,
       title: "Current work",
       messages: ["Keep this conversation open"],
@@ -25,7 +25,7 @@ test(
       const { host } = await server.ready;
       const second = makeState(SECOND_HOME);
       const issued = await runPromise(second.cli(["auth", "session", "issue", "--token-only"]));
-      // @effect-diagnostics-next-line globalFetch:off -- Seeds the real peer link from the scenario's Node fixture.
+      // oxlint-disable-next-line effecttsgo/global-fetch -- Seeds the real peer link from the scenario's Node fixture.
       const pairing = await fetch(`${host}/api/auth/pairing-token`, {
         method: "POST",
         headers: {
@@ -38,11 +38,7 @@ test(
       const { credential } = decodeCredential(await pairing.json());
       await runPromise(
         Effect.gen(function* () {
-          const primary = yield* rpcClient(ORBICIENT_HOME, origin);
-          const remote = yield* rpcClient(SECOND_HOME, host);
-          for (const client of [primary, remote]) {
-            yield* client["server.updateSettings"]({ patch: { linkedEnvironmentsEnabled: true } });
-          }
+          const primary = yield* rpcClient(T3_HOME, origin);
           yield* primary["peerLinks.link"]({
             url: host,
             pairingCode: credential,
@@ -69,7 +65,7 @@ test(
           if (location.pathname !== `/${via}/${parentId}`) return;
           const id = `linked-thread:${encodeURIComponent(via)}:${encodeURIComponent(linked)}:${encodeURIComponent(childId)}`;
           localStorage.setItem(
-            "orbicient:right-panel-state:v2",
+            "t3code:right-panel-state:v2",
             JSON.stringify({
               version: 16,
               state: {
@@ -114,7 +110,7 @@ test(
         await route.continue();
       });
       try {
-        await orbicient.open(parent);
+        await t3.open(parent);
         await screen.getByText(linkedPrompt, { exact: true }).waitFor();
         const originalUrl = await browser.url();
         await screen.getByRole("button", "Connect to interact", { exact: true }).tap();

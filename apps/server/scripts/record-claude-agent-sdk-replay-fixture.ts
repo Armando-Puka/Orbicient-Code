@@ -8,13 +8,13 @@ import * as Schema from "effect/Schema";
 import {
   recordClaudeAgentSdkReplayTranscript,
   CLAUDE_AGENT_SDK_REPLAY_PROTOCOL,
-} from "../src/orchestration-v2/Adapters/ClaudeAdapterV2.testkit.ts";
-import { claudeRuntimeQueryPolicyForRuntimePolicy } from "../src/orchestration-v2/Adapters/ClaudeAdapterV2.ts";
-import type { RuntimeMode } from "@orbicient/contracts";
-import * as ProviderAdapter from "@orbicient/provider-core/server/ProviderAdapter";
+} from "../src/orchestration-v2/Adapters/ClaudeAdapter.testkit.ts";
+import { claudeRuntimeQueryPolicyForRuntimePolicy } from "../src/orchestration-v2/Adapters/ClaudeAdapter.ts";
+import type { RuntimeMode } from "@t3tools/contracts";
+import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import type { RuntimePolicyV2Override } from "../src/orchestration-v2/RuntimePolicy.ts";
-import { makeCheckpointWorkspace } from "@orbicient/provider-testing/replayWorkspace";
-import { CLAUDE_MODEL_SELECTION } from "../src/orchestration-v2/testkit/fixtures/shared.ts";
+import { makeCheckpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+import { CLAUDE_MODEL_SELECTION } from "../testkit/fixtures/shared.ts";
 import {
   MESSAGE_STEERING_INITIAL_PROMPT,
   MULTI_TURN_FIRST_PROMPT,
@@ -48,31 +48,31 @@ import {
   TURN_INTERRUPT_RECOVERY_PROMPT,
   WORKSPACE_NEVER_POLICY,
   WEB_SEARCH_PROMPT,
-} from "../src/orchestration-v2/testkit/fixtures/shared.ts";
-import { CLAUDE_BACKGROUND_SUBAGENT_AFTER_ROOT_PROMPT } from "../src/orchestration-v2/testkit/fixtures/claude_background_subagent_after_root/input.ts";
+} from "../testkit/fixtures/shared.ts";
+import { CLAUDE_BACKGROUND_SUBAGENT_AFTER_ROOT_PROMPT } from "../testkit/fixtures/claude_background_subagent_after_root/input.ts";
 import {
   CLAUDE_BACKGROUND_SUBAGENT_LIFECYCLE_FINAL_PROMPT,
   CLAUDE_BACKGROUND_SUBAGENT_LIFECYCLE_LAUNCH_PROMPT,
   CLAUDE_BACKGROUND_SUBAGENT_LIFECYCLE_RESUME_PROMPT,
   CLAUDE_BACKGROUND_SUBAGENT_LIFECYCLE_STOP_PROMPT,
-} from "../src/orchestration-v2/testkit/fixtures/claude_background_subagent_lifecycle/input.ts";
-import { CLAUDE_BACKGROUND_MONITOR_WAKE_PROMPT } from "../src/orchestration-v2/testkit/fixtures/claude_background_monitor_wake/input.ts";
-import { CLAUDE_NESTED_BACKGROUND_SUBAGENT_WAKE_PROMPT } from "../src/orchestration-v2/testkit/fixtures/claude_nested_background_subagent_wake/input.ts";
-import { CLAUDE_NESTED_SUBAGENT_MODEL_PROMPT } from "../src/orchestration-v2/testkit/fixtures/claude_nested_subagent_model/input.ts";
-import { CLAUDE_MCP_TOOL_PRESENTATION_PROMPT } from "../src/orchestration-v2/testkit/fixtures/claude_mcp_tool_presentation/input.ts";
-import { CLAUDE_BACKGROUND_TASK_INTERRUPT_PROMPT } from "../src/orchestration-v2/testkit/fixtures/claude_background_task_interrupt/input.ts";
-import { CLAUDE_BACKGROUND_WAKE_BEFORE_QUEUED_PROMPT_LAUNCH_PROMPT } from "../src/orchestration-v2/testkit/fixtures/claude_background_wake_before_queued_prompt/input.ts";
+} from "../testkit/fixtures/claude_background_subagent_lifecycle/input.ts";
+import { CLAUDE_BACKGROUND_MONITOR_WAKE_PROMPT } from "../testkit/fixtures/claude_background_monitor_wake/input.ts";
+import { CLAUDE_NESTED_BACKGROUND_SUBAGENT_WAKE_PROMPT } from "../testkit/fixtures/claude_nested_background_subagent_wake/input.ts";
+import { CLAUDE_NESTED_SUBAGENT_MODEL_PROMPT } from "../testkit/fixtures/claude_nested_subagent_model/input.ts";
+import { CLAUDE_MCP_TOOL_PRESENTATION_PROMPT } from "../testkit/fixtures/claude_mcp_tool_presentation/input.ts";
+import { CLAUDE_BACKGROUND_TASK_INTERRUPT_PROMPT } from "../testkit/fixtures/claude_background_task_interrupt/input.ts";
+import { CLAUDE_BACKGROUND_WAKE_BEFORE_QUEUED_PROMPT_LAUNCH_PROMPT } from "../testkit/fixtures/claude_background_wake_before_queued_prompt/input.ts";
 import {
   CLAUDE_BACKGROUND_TASK_WAKE_FOLLOW_UP_PROMPT,
   CLAUDE_BACKGROUND_TASK_WAKE_PROMPT,
-} from "../src/orchestration-v2/testkit/fixtures/claude_background_task_wake/input.ts";
+} from "../testkit/fixtures/claude_background_task_wake/input.ts";
 import {
   DENIED_WRITE_POLICY,
   TOOL_CALL_DENIED_WRITE_PROMPT,
   TOOL_CALL_DENIED_WRITE_TARGET,
-} from "../src/orchestration-v2/testkit/fixtures/tool_call_denied_write/input.ts";
-import { CLAUDE_AUTO_MODE_PROMPT } from "../src/orchestration-v2/testkit/fixtures/claude_auto_mode/input.ts";
-import { CLAUDE_AUTO_MODE_UNAVAILABLE_WORKSPACE_FILES } from "../src/orchestration-v2/testkit/fixtures/claude_auto_mode_unavailable/input.ts";
+} from "../testkit/fixtures/tool_call_denied_write/input.ts";
+import { CLAUDE_AUTO_MODE_PROMPT } from "../testkit/fixtures/claude_auto_mode/input.ts";
+import { CLAUDE_AUTO_MODE_UNAVAILABLE_WORKSPACE_FILES } from "../testkit/fixtures/claude_auto_mode_unavailable/input.ts";
 import {
   validateClaudeReplayRecordingSelection,
   type ClaudeRecordingQueryMode,
@@ -82,6 +82,13 @@ const CLAUDE_RECORDINGS = {
   simple: {
     prompts: [SIMPLE_PROMPT],
     defaultTranscriptFile: "fixtures/simple/claude_transcript.ndjson",
+    queryMode: "streaming",
+    enableTools: true,
+  },
+  // Record with ANTHROPIC_BASE_URL at a CLIProxyAPI hub whose upstream accounts answer 429.
+  usage_limit: {
+    prompts: [SIMPLE_PROMPT],
+    defaultTranscriptFile: "fixtures/usage_limit/claude_transcript.ndjson",
     queryMode: "streaming",
     enableTools: true,
   },
@@ -325,7 +332,7 @@ function readArgValue(name: string): string | undefined {
 }
 
 function selectedQueryMode(defaultMode: ClaudeRecordingQueryMode): ClaudeRecordingQueryMode {
-  const raw = readArgValue("--query-mode") ?? process.env.ORBICIENT_CLAUDE_REPLAY_QUERY_MODE;
+  const raw = readArgValue("--query-mode") ?? process.env.T3_CLAUDE_REPLAY_QUERY_MODE;
   if (raw === undefined) {
     return defaultMode;
   }
@@ -347,8 +354,7 @@ function selectedQueryMode(defaultMode: ClaudeRecordingQueryMode): ClaudeRecordi
   );
 }
 
-const scenario =
-  readArgValue("--scenario") ?? process.env.ORBICIENT_CLAUDE_REPLAY_SCENARIO ?? "simple";
+const scenario = readArgValue("--scenario") ?? process.env.T3_CLAUDE_REPLAY_SCENARIO ?? "simple";
 const recording = CLAUDE_RECORDINGS[scenario as keyof typeof CLAUDE_RECORDINGS];
 const encodeUnknownJsonString = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
@@ -364,12 +370,7 @@ const outputPath =
   readArgValue("--out") ??
   positionalOutputPath ??
   (await Effect.runPromise(
-    path.fromFileUrl(
-      new URL(
-        `../src/orchestration-v2/testkit/${recording.defaultTranscriptFile}`,
-        import.meta.url,
-      ),
-    ),
+    path.fromFileUrl(new URL(`../testkit/${recording.defaultTranscriptFile}`, import.meta.url)),
   ));
 
 function encodeTranscriptNdjson(
@@ -392,13 +393,13 @@ function runFileSystem<A, E>(effect: Effect.Effect<A, E, FileSystem.FileSystem>)
 }
 
 function selectedPrompts(): ReadonlyArray<string> {
-  if (process.env.ORBICIENT_CLAUDE_REPLAY_PROMPTS !== undefined) {
-    return process.env.ORBICIENT_CLAUDE_REPLAY_PROMPTS.split("\n---\n").filter(
+  if (process.env.T3_CLAUDE_REPLAY_PROMPTS !== undefined) {
+    return process.env.T3_CLAUDE_REPLAY_PROMPTS.split("\n---\n").filter(
       (prompt) => prompt.length > 0,
     );
   }
-  if (process.env.ORBICIENT_CLAUDE_REPLAY_PROMPT !== undefined) {
-    return [process.env.ORBICIENT_CLAUDE_REPLAY_PROMPT];
+  if (process.env.T3_CLAUDE_REPLAY_PROMPT !== undefined) {
+    return [process.env.T3_CLAUDE_REPLAY_PROMPT];
   }
   return recording.prompts;
 }
@@ -417,8 +418,8 @@ function runtimePolicyForRecording(input: {
   readonly cwd: string;
   readonly runtimeMode?: RuntimeMode;
   readonly override?: RuntimePolicyV2Override;
-}): ProviderAdapter.ProviderAdapterV2RuntimePolicy {
-  return ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+}): ProviderAdapter.ProviderAdapterRuntimePolicy {
+  return ProviderAdapter.ProviderAdapterRuntimePolicy.make({
     runtimeMode: input.runtimeMode ?? "full-access",
     interactionMode: "default",
     cwd: input.override?.cwd ?? input.cwd,
@@ -446,14 +447,14 @@ async function makeToolCallReadOnlyRecordingWorkspace(): Promise<string> {
 }
 
 const cwd =
-  process.env.ORBICIENT_CLAUDE_REPLAY_CWD ??
+  process.env.T3_CLAUDE_REPLAY_CWD ??
   (scenario === "tool_call_read_only"
     ? await makeToolCallReadOnlyRecordingWorkspace()
     : await makeCheckpointWorkspace(
         `claude-agent-sdk-record-${scenario}`,
         "workspaceFiles" in recording ? recording.workspaceFiles : undefined,
       ));
-const shouldRemoveCwd = process.env.ORBICIENT_CLAUDE_REPLAY_CWD === undefined;
+const shouldRemoveCwd = process.env.T3_CLAUDE_REPLAY_CWD === undefined;
 
 const expectedAbsentWorkspacePaths =
   "expectedAbsentWorkspacePaths" in recording ? recording.expectedAbsentWorkspacePaths : [];
@@ -522,12 +523,12 @@ try {
     prompts,
     modelSelection: {
       ...CLAUDE_MODEL_SELECTION,
-      model: process.env.ORBICIENT_CLAUDE_REPLAY_MODEL ?? CLAUDE_MODEL_SELECTION.model,
+      model: process.env.T3_CLAUDE_REPLAY_MODEL ?? CLAUDE_MODEL_SELECTION.model,
     },
     cwd,
-    ...(process.env.ORBICIENT_CLAUDE_REPLAY_SESSION_ID === undefined
+    ...(process.env.T3_CLAUDE_REPLAY_SESSION_ID === undefined
       ? {}
-      : { sessionId: process.env.ORBICIENT_CLAUDE_REPLAY_SESSION_ID }),
+      : { sessionId: process.env.T3_CLAUDE_REPLAY_SESSION_ID }),
     queryMode,
     ...("enableTools" in recording && recording.enableTools === true ? { enableTools: true } : {}),
     ...(queryPolicy.tools === undefined ? {} : { tools: queryPolicy.tools }),

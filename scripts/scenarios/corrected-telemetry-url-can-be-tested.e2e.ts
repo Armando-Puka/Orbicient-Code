@@ -1,13 +1,13 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- The test runs a loopback OTLP receiver.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- The test runs a loopback OTLP receiver.
 import * as NodeHttp from "node:http";
 import { expect } from "e2e";
 
-import { environmentId, runPromise, test, WEB } from "./orbicient.ts";
+import { environmentId, runPromise, test, WEB } from "./t3.ts";
 
 test(
   "The corrected traces endpoint can be tested while the previous URL is still checking",
   WEB,
-  async ({ orbicient, app, browser }) => {
+  async ({ t3, app, browser }) => {
     const firstProbe = Promise.withResolvers<void>();
     let slowProbeClosed = false;
     const collector = NodeHttp.createServer((request, response) => {
@@ -27,9 +27,9 @@ test(
       if (address === null || typeof address === "string") throw new Error("No collector port");
       const origin = `http://127.0.0.1:${address.port}`;
 
-      await orbicient.project("demo");
+      await t3.project("demo");
       const environment = await runPromise(environmentId(app.baseUrl ?? ""));
-      await orbicient.open(
+      await t3.open(
         `/settings/diagnostics?machine=${encodeURIComponent(environment)}#telemetry-export`,
       );
 

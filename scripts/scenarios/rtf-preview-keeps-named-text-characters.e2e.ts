@@ -1,6 +1,6 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 // Java's RTFEditorKit writing "Account<em space>Name<en space>Jean<nonbreaking hyphen>Luc".
 const JDK_RTF = String.raw`{\rtf1\ansi
@@ -13,14 +13,10 @@ Account\emspace Name\enspace Jean\_ Luc\par
 test(
   "An RTF preview keeps the spaces and hyphens written as named control words",
   WEB,
-  async ({ orbicient, app, screen, browser }) => {
-    const project = await orbicient.project("demo", { "contacts.rtf": JDK_RTF });
-    const thread = await orbicient.thread({
-      project,
-      title: "Review contacts",
-      messages: ["Start"],
-    });
-    await orbicient.open(thread);
+  async ({ t3, app, screen, browser }) => {
+    const project = await t3.project("demo", { "contacts.rtf": JDK_RTF });
+    const thread = await t3.thread({ project, title: "Review contacts", messages: ["Start"] });
+    await t3.open(thread);
     await expect(screen.getByText("fixture turn complete", { exact: false })).toBeVisible();
 
     await browser.keyboard.press("Control+p");

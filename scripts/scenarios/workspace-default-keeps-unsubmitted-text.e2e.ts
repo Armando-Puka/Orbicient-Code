@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 declare global {
   interface Window {
@@ -15,11 +15,9 @@ declare global {
 test(
   "A pending send does not submit text typed while workspace defaults load",
   WEB,
-  async ({ orbicient, app, browser, screen }) => {
-    const project = await orbicient.project("demo", {
-      "t3.json": '{"defaultThreadEnvMode":"local"}',
-    });
-    await orbicient.thread({ project, title: "Earlier work", messages: ["first"] });
+  async ({ t3, app, browser, screen }) => {
+    const project = await t3.project("demo", { "t3.json": '{"defaultThreadEnvMode":"local"}' });
+    await t3.thread({ project, title: "Earlier work", messages: ["first"] });
 
     await browser.addInitScript(() => {
       const requested = Promise.withResolvers<void>();
@@ -60,7 +58,7 @@ test(
         },
       };
     });
-    await orbicient.open();
+    await t3.open();
 
     await browser.evaluate(async () => {
       await window.workspaceDefaultHold.requested;

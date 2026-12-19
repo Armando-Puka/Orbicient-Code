@@ -1,4 +1,4 @@
-declare module "@orbicient/mobile-third-party-licenses" {
+declare module "@t3tools/mobile-third-party-licenses" {
   const manifest: unknown;
   export default manifest;
 }

@@ -1,4 +1,4 @@
-import { formatAttachmentSize } from "@orbicient/client-runtime/state/attachments";
+import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import {
   ChevronLeftIcon,
@@ -25,6 +25,7 @@ import { epubSource, prepareEpubDocument } from "./epubSource";
 import { EpubNarration } from "./EpubNarration";
 import { EpubMediaDialog } from "./EpubMediaDialog";
 import { Button } from "~/components/ui/button";
+import { hasRightToLeftLetter, textDirection } from "~/textDirection";
 import { previewFailureText } from "./previewFailureMessages";
 
 type Book = Extract<OfficeWorkerResult, { type: "epub" }>;
@@ -50,7 +51,7 @@ function ReadingFrame(props: {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [media, setMedia] = useState<readonly HTMLMediaElement[]>([]);
   const [openMedia, setOpenMedia] = useState<HTMLMediaElement | null>(null);
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Fit the authored viewport to its container as the preview resizes.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Fit the authored viewport to its container as the preview resizes.
   useEffect(() => {
     const element = container.current;
     if (!element || !fixed) return;
@@ -61,7 +62,7 @@ function ReadingFrame(props: {
   const scale = fixed
     ? Math.min(size.width / fixed.width, size.height / fixed.height) * props.zoom
     : 1;
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Change the sandboxed document's reading size without reloading or losing position.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Change the sandboxed document's reading size without reloading or losing position.
   useEffect(() => {
     if (!fixed)
       frame.current?.contentDocument?.documentElement?.style.setProperty(
@@ -71,7 +72,7 @@ function ReadingFrame(props: {
       );
   }, [fixed, props.zoom]);
   const anchor = props.location.anchor;
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- A table-of-contents entry can change the anchor within the current document.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A table-of-contents entry can change the anchor within the current document.
   useEffect(() => {
     const doc = frame.current?.contentDocument;
     if (doc?.body) goToAnchor(doc, anchor);
@@ -96,8 +97,8 @@ function ReadingFrame(props: {
                 setOpenMedia(item);
               }}
             >
-              {item.title ||
-                item.getAttribute("aria-label") ||
+              {item.title.trim() ||
+                item.getAttribute("aria-label")?.trim() ||
                 (item.localName === "video" ? gt`Video preview` : gt`Audio preview`)}
             </Button>
           ))}
@@ -182,7 +183,7 @@ export default function EpubViewer(props: {
   const [zoom, setZoom] = useState(1);
   const { index, anchor } = location;
   const loadPage = props.loadPage;
-  // oxlint-disable-next-line orbicient/no-unreasoned-state-sync -- Request the selected section from the EPUB worker.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Request the selected section from the EPUB worker.
   useEffect(() => loadPage(index), [index, loadPage]);
   const result = props.response?.index === index ? props.response.result : undefined;
   const page = result && "html" in result ? result : undefined;
@@ -197,9 +198,9 @@ export default function EpubViewer(props: {
       named.has(i) ? [] : [{ index: i, title: chapterLabel(i) }],
     ),
   ].sort((a, b) => a.index - b.index);
-  const selected = options.findIndex(
-    (option) => option.index === index && option.anchor === anchor,
-  );
+  const exact = options.findIndex((option) => option.index === index && option.anchor === anchor);
+  const selected = exact < 0 ? options.findIndex((option) => option.index === index) : exact;
+  const title = options[selected]?.title;
   const previous = props.book.chapters.findLastIndex((chapter, i) => i < index && chapter.linear);
   const next = props.book.chapters.findIndex((chapter, i) => i > index && chapter.linear);
   const reader = useRef<HTMLDivElement>(null);
@@ -249,12 +250,26 @@ export default function EpubViewer(props: {
                 aria-label={gt({ context: "noun, book chapter picker" })`Chapter`}
                 size="xs"
               >
-                <SelectValue>{options[selected]?.title ?? chapterLabel(index)}</SelectValue>
+                <SelectValue
+                  dir={title && hasRightToLeftLetter(title) ? textDirection(title) : undefined}
+                >
+                  {title ?? chapterLabel(index)}
+                </SelectValue>
               </SelectTrigger>
               <SelectPopup>
                 {options.map((option, i) => (
-                  <SelectItem key={`${option.index}:${option.anchor ?? ""}`} value={i}>
-                    {option.title}
+                  <SelectItem
+                    key={`${option.index}:${option.anchor ?? ""}`}
+                    value={i}
+                    label={option.title}
+                  >
+                    <span
+                      dir={
+                        hasRightToLeftLetter(option.title) ? textDirection(option.title) : undefined
+                      }
+                    >
+                      {option.title}
+                    </span>
                   </SelectItem>
                 ))}
               </SelectPopup>

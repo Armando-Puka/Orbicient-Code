@@ -1,15 +1,13 @@
-import { EnvironmentAuthInvalidError } from "@orbicient/contracts";
+import { EnvironmentAuthInvalidError, EnvironmentScopeRequiredError } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 
-import { connectionDiagnosisText, presentConnectionDiagnosis } from "./diagnosis.ts";
+import { presentConnectionDiagnosis } from "./diagnosis.ts";
 import { mapRemoteDpopEnvironmentError, mapRemoteEnvironmentError } from "./errors.ts";
 import {
   AVAILABLE_CONNECTION_STATE,
-  ConnectionBlockedError,
   type ConnectionAttemptError,
   type SupervisorConnectionState,
 } from "./model.ts";
-import { RemoteEnvironmentAuthFetchError } from "../rpc/http.ts";
 
 const backoff = (lastFailure: ConnectionAttemptError): SupervisorConnectionState => ({
   ...AVAILABLE_CONNECTION_STATE,
@@ -21,85 +19,165 @@ const backoff = (lastFailure: ConnectionAttemptError): SupervisorConnectionState
   retryAt: Date.UTC(2026, 9, 19, 12, 0, 30),
 });
 
-const unreachable = () =>
-  mapRemoteEnvironmentError(
-    new RemoteEnvironmentAuthFetchError({ message: "Failed to fetch", cause: new TypeError() }),
-  );
-
-const diagnose = (state: SupervisorConnectionState) =>
-  presentConnectionDiagnosis({ hostLabel: "Mac mini", state });
-
-const results = (state: SupervisorConnectionState) =>
-  diagnose(state)?.hops.map((hop) => `${hop.hop}:${hop.result}`);
+const diagnose = (state: SupervisorConnectionState, via: "relay" | "direct" = "relay") =>
+  presentConnectionDiagnosis({ hostLabel: "Mac mini", state, via });
 
 describe("presentConnectionDiagnosis", () => {
-  it("returns nothing while no attempt has failed", () => {
-    expect(diagnose(AVAILABLE_CONNECTION_STATE)).toBeNull();
-  });
-
-  it("checks only this device and Orbicient Code on the host", () => {
-    const diagnosis = diagnose(backoff(unreachable()));
-    expect(diagnosis?.headline).toBe("Orbicient Code on Mac mini did not answer");
-    expect(results(backoff(unreachable()))).toEqual(["device:ok", "server:failed"]);
-    expect(diagnosis?.facts.map(([label]) => label)).not.toContain("Route");
-  });
-
-  it("reports this device as offline before any other hop", () => {
-    const state = { ...backoff(unreachable()), network: "offline" as const };
-    expect(diagnose(state)?.headline).toBe("This device is offline");
-    expect(results(state)?.[0]).toBe("device:failed");
-  });
-
-  it("names a clock that is off instead of a refused pairing", () => {
-    const failure = mapRemoteDpopEnvironmentError(
-      new EnvironmentAuthInvalidError({
-        code: "auth_invalid",
-        reason: "invalid_credential",
-        dpopFailureReason: "time_window",
-        traceId: "trace-clock",
-      }),
+  it("explains expired, revoked, missing, proof-rejected, and forbidden access instead of generic refusal", () => {
+    const expired = diagnose(
+      {
+        ...AVAILABLE_CONNECTION_STATE,
+        desired: true,
+        network: "online",
+        phase: "blocked",
+        attempt: 1,
+        lastFailure: mapRemoteEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "invalid_credential",
+            credentialFailureReason: "session_expired",
+            traceId: "trace-expired",
+          }),
+          "direct",
+        ),
+      },
+      "direct",
     );
-    expect(diagnose(backoff(failure))?.headline).toBe("This device's clock is off");
-  });
+    expect(expired?.headline).toBe("This device's session on Mac mini expired");
+    expect(expired?.retryAttempt).toBeNull();
+    expect(expired?.facts).toContainEqual(["Attempts", "1"]);
+    expect(expired?.steps.join(" ")).toContain("session on Mac mini expired");
+    expect(expired?.facts).toContainEqual(["Cause", "session_expired"]);
 
-  it("tells a host that refused this device's login to sign in again, not to start Orbicient Code", () => {
-    const failure = mapRemoteEnvironmentError(
-      new EnvironmentAuthInvalidError({
-        code: "auth_invalid",
-        reason: "invalid_credential",
-        traceId: "trace-1",
-      }),
+    const revoked = diagnose(
+      backoff(
+        mapRemoteEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "invalid_credential",
+            credentialFailureReason: "session_revoked",
+            traceId: "trace-revoked",
+          }),
+          "direct",
+        ),
+      ),
+      "direct",
     );
-    const steps = diagnose(backoff(failure))?.steps.join(" ");
-    expect(steps).not.toContain("Make sure Orbicient Code is running");
-    expect(steps).toMatch(/pair|sign in/i);
-  });
+    expect(revoked?.headline).toBe("This device's access to Mac mini was revoked");
+    expect(revoked?.steps.join(" ")).toContain("access to Mac mini was revoked");
+    expect(revoked?.facts).toContainEqual(["Cause", "session_revoked"]);
 
-  it("asks to update a host that runs an older Orbicient Code", () => {
-    const failure = new ConnectionBlockedError({
-      reason: "unsupported",
-      detail: "Update the server to use this client.",
-      serverUpdateRequired: true,
-    });
-    expect(diagnose(backoff(failure))?.headline).toBe("Mac mini runs an older Orbicient Code");
-  });
-
-  it("does not report hops as working when the failure names none", () => {
-    const failure = new ConnectionBlockedError({
-      reason: "authentication",
-      detail: "The environment credential is invalid.",
-    });
-    expect(results(backoff(failure))).not.toContainEqual(expect.stringMatching(/:ok$/));
-  });
-
-  it("copies a report with the hops and facts and no outside link", () => {
-    const diagnosis = diagnose(backoff(unreachable()))!;
-    const text = connectionDiagnosisText("Mac mini", diagnosis);
-    expect(text).toContain(
-      "Orbicient Code connection to Mac mini: Orbicient Code on Mac mini did not answer",
+    const missing = diagnose(
+      backoff(
+        mapRemoteEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "missing_credential",
+            traceId: "trace-missing",
+          }),
+          "direct",
+        ),
+      ),
+      "direct",
     );
-    expect(text).toContain("Orbicient Code on Mac mini: FAILED");
-    expect(text).not.toContain("More info");
-    expect(text).not.toContain("T3 Connect");
+    expect(missing?.headline).toBe(
+      "Orbicient Code on Mac mini did not receive this device's sign-in",
+    );
+    expect(missing?.steps.join(" ")).toContain("Authorization header");
+    expect(missing?.steps.join(" ")).toContain("pair this device again");
+
+    const missingViaRelay = diagnose(
+      backoff(
+        mapRemoteEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "missing_credential",
+            traceId: "trace-missing-relay",
+          }),
+          "relay",
+        ),
+      ),
+      "relay",
+    );
+    expect(missingViaRelay?.headline).toBe(
+      "Orbicient Code on Mac mini did not receive this device's sign-in",
+    );
+    expect(missingViaRelay?.steps.join(" ")).toContain("sign out of Connect and sign in again");
+    expect(missingViaRelay?.steps.join(" ")).not.toContain("pair");
+
+    const proofRejected = diagnose(
+      backoff(
+        mapRemoteDpopEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "invalid_credential",
+            dpopFailureReason: "request_mismatch",
+            traceId: "trace-proof",
+          }),
+          "direct",
+        ),
+      ),
+      "direct",
+    );
+    expect(proofRejected?.headline).toBe(
+      "Orbicient Code on Mac mini rejected this device's sign-in proof",
+    );
+    expect(proofRejected?.steps.join(" ")).not.toContain("expired or was revoked");
+    expect(proofRejected?.steps.join(" ")).toContain("pair this device again");
+
+    const proofRejectedViaRelay = diagnose(
+      backoff(
+        mapRemoteDpopEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "invalid_credential",
+            dpopFailureReason: "request_mismatch",
+            traceId: "trace-proof-relay",
+          }),
+          "relay",
+        ),
+      ),
+      "relay",
+    );
+    expect(proofRejectedViaRelay?.headline).toBe(
+      "Orbicient Code on Mac mini rejected this device's sign-in proof",
+    );
+    expect(proofRejectedViaRelay?.steps.join(" ")).toContain(
+      "sign out of Connect and sign in again",
+    );
+    expect(proofRejectedViaRelay?.steps.join(" ")).not.toContain("pair");
+
+    const forbidden = diagnose(
+      backoff(
+        mapRemoteEnvironmentError(
+          new EnvironmentScopeRequiredError({
+            code: "insufficient_scope",
+            requiredScope: "orchestration:read",
+            traceId: "trace-scope",
+          }),
+          "direct",
+        ),
+      ),
+      "direct",
+    );
+    expect(forbidden?.headline).toBe("This device does not have permission to access Mac mini");
+    expect(forbidden?.steps.join(" ")).not.toContain("Make sure Orbicient Code is running");
+    expect(forbidden?.steps.join(" ")).toContain("permissions");
+
+    const legacy = diagnose(
+      backoff(
+        mapRemoteEnvironmentError(
+          new EnvironmentAuthInvalidError({
+            code: "auth_invalid",
+            reason: "invalid_credential",
+            traceId: "trace-legacy",
+          }),
+          "direct",
+        ),
+      ),
+      "direct",
+    );
+    expect(legacy?.headline).toBe("Orbicient Code on Mac mini did not accept this device");
+    expect(legacy?.steps.join(" ")).toContain("expired or was revoked");
   });
 });

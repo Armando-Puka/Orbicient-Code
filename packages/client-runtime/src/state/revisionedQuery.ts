@@ -1,4 +1,4 @@
-import type { VcsStatusResult } from "@orbicient/contracts";
+import type { VcsStatusResult } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 
@@ -121,7 +121,9 @@ export const workingTreeStatusRevision = (status: VcsStatusResult | null | undef
         status.refName,
         status.workingTree.insertions,
         status.workingTree.deletions,
-        status.workingTree.files.map((file) => [file.path, file.insertions, file.deletions]),
+        status.workingTree.filesOmitted === true
+          ? (status.workingTree.filesDigest ?? status.workingTree.fileCount ?? 0)
+          : status.workingTree.files.map((file) => [file.path, file.insertions, file.deletions]),
       ])
     : undefined;
 

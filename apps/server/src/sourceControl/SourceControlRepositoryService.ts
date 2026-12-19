@@ -16,16 +16,18 @@ import {
   type SourceControlCloneRepositoryResult,
   type SourceControlCloneProtocol,
   SourceControlProviderKind,
+  type SourceControlPublishHostInput,
+  type SourceControlPublishHostResult,
   type SourceControlPublishRepositoryInput,
   type SourceControlPublishRepositoryResult,
   type SourceControlRepositoryCloneUrls,
   type SourceControlRepositoryInfo,
   type SourceControlRepositoryLookupInput,
-} from "@orbicient/contracts";
+} from "@t3tools/contracts";
 
 import * as ServerConfig from "../config.ts";
-import { expandHomePath } from "@orbicient/provider-core/server/pathExpansion";
-import * as SourceControlRateLimit from "@orbicient/source-control-core/server/SourceControlRateLimit";
+import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 import {
   gitLfsDownloadProgressLine,
   isGitFilterProgressLine,
@@ -33,11 +35,11 @@ import {
   type GitCloneProgressLine,
 } from "../project/gitCloneProgress.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
-import * as SourceControlProvider from "@orbicient/source-control-core/server/SourceControlProvider";
+import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
 import * as SourceControlProviderRegistry from "./SourceControlProviderRegistry.ts";
 import { sourceControlDefinitions } from "./sourceControlDefinitions.ts";
-import * as HostProcess from "@orbicient/shared/HostProcess";
-import { cloneUrlForProtocol, cloneUrlProtocol } from "@orbicient/shared/cloneUrl";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { cloneUrlForProtocol, cloneUrlProtocol } from "@t3tools/shared/cloneUrl";
 const isSourceControlRepositoryError = Schema.is(SourceControlRepositoryError);
 const isSourceControlProviderError = Schema.is(SourceControlProviderError);
 const isGitCommandError = Schema.is(GitCommandError);
@@ -61,8 +63,11 @@ export class SourceControlRepositoryService extends Context.Service<
     readonly publishRepository: (
       input: SourceControlPublishRepositoryInput,
     ) => Effect.Effect<SourceControlPublishRepositoryResult, SourceControlRepositoryError>;
+    readonly publishHost: (
+      input: SourceControlPublishHostInput,
+    ) => Effect.Effect<SourceControlPublishHostResult, SourceControlRepositoryError>;
   }
->()("orbicient/sourceControl/SourceControlRepositoryService") {}
+>()("t3/sourceControl/SourceControlRepositoryService") {}
 
 export interface SourceControlPreparedClone {
   readonly destinationPath: string;
@@ -599,6 +604,7 @@ export const make = Effect.gen(function* () {
         cwd: input.cwd,
         repository: input.repository.trim(),
         visibility: input.visibility,
+        ...(input.expectedHost ? { expectedHost: input.expectedHost } : {}),
       });
       const remoteUrl = selectRemoteUrl(urls, input.protocol);
       const remoteName = yield* git.ensureRemote({
@@ -678,6 +684,13 @@ export const make = Effect.gen(function* () {
     },
   );
 
+  const publishHost = Effect.fn("SourceControlRepositoryService.publishHost")(function* (
+    input: SourceControlPublishHostInput,
+  ) {
+    const provider = yield* providers.get(input.provider);
+    return { host: provider.publishHost ? yield* provider.publishHost({ cwd: input.cwd }) : null };
+  });
+
   // Forwarders retain the underlying operation spans.
   return SourceControlRepositoryService.of({
     lookupRepository: Effect.fnUntraced(function* (input) {
@@ -710,6 +723,9 @@ export const make = Effect.gen(function* () {
       return yield* publishRepository(input).pipe(
         mapRepositoryError("publishRepository", input.provider),
       );
+    }),
+    publishHost: Effect.fnUntraced(function* (input) {
+      return yield* publishHost(input).pipe(mapRepositoryError("publishHost", input.provider));
     }),
   });
 });

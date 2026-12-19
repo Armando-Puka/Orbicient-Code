@@ -1,4 +1,4 @@
-import { ProjectId, TaskFolder, TaskFolderError, TaskFolderRepository } from "@orbicient/contracts";
+import { ProjectId, TaskFolder, TaskFolderError, TaskFolderRepository } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -8,7 +8,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlSchema from "effect/sql/SqlSchema";
-import * as NodeSqliteClient from "@orbicient/shared/nodeSqliteClient";
+import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 
 /**
  * The record of each task folder. Reads live here so the services that only need to know where a
@@ -23,7 +23,7 @@ export class TaskFolderStore extends Context.Service<
     readonly put: (taskFolder: TaskFolder) => Effect.Effect<void, TaskFolderError>;
     readonly remove: (root: string) => Effect.Effect<void, TaskFolderError>;
   }
->()("orbicient/workspace/TaskFolderStore") {}
+>()("t3/workspace/TaskFolderStore") {}
 
 const TaskFolderRow = Schema.Struct({
   root: Schema.String,
@@ -90,13 +90,21 @@ const make = Effect.gen(function* () {
     execute: () => sql`SELECT ${selectColumns} FROM task_folders ORDER BY root`,
   });
 
-  // Every send looks a folder up, so lookups use a reader instead of queuing behind event commits.
-  // A lookup that finds one of our writes queued keeps the writer, so it waits to see it. Relies on
-  // this store being the only writer of task_folders, outside transactions.
+  // Every send looks a folder up, so lookups use a reader (or, usually, a cached empty table) instead
+  // of queuing behind event commits. A lookup that finds one of our writes queued keeps the writer,
+  // and a probe overlapping a write never caches. Relies on this store being the only writer of
+  // task_folders, outside transactions.
+  const hasAny = sql`SELECT 1 FROM task_folders LIMIT 1`;
   let pendingWrites = 0;
+  let epoch = 0;
+  let empty: boolean | undefined;
   const writing = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.acquireUseRelease(
-      Effect.sync(() => pendingWrites++),
+      Effect.sync(() => {
+        empty = undefined;
+        epoch++;
+        pendingWrites++;
+      }),
       () => effect,
       () => Effect.sync(() => pendingWrites--),
     );
@@ -109,6 +117,14 @@ const make = Effect.gen(function* () {
     "TaskFolderStore.findContaining",
   )(function* (target) {
     if (!path.isAbsolute(target)) return null;
+    if (pendingWrites === 0) {
+      if (empty === undefined) {
+        const at = epoch;
+        const rows = yield* NodeSqliteClient.readOnly(hasAny).pipe(Effect.mapError(failed));
+        if (at === epoch && pendingWrites === 0) empty = rows.length === 0;
+      }
+      if (empty) return null;
+    }
     const named = path.resolve(target);
     const candidates = [
       ...new Set([...ancestors(named), ...ancestors(yield* realLocation(named))]),

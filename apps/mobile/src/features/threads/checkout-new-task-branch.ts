@@ -1,21 +1,19 @@
-import type { EnvironmentProject } from "@orbicient/client-runtime/state/shell";
-import type { VcsRef } from "@orbicient/client-runtime/state/vcs";
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import type { VcsRef } from "@t3tools/client-runtime/state/vcs";
 import {
   type AtomCommandResult,
   mapAtomCommandResult,
-} from "@orbicient/client-runtime/state/runtime";
+} from "@t3tools/client-runtime/state/runtime";
 import type {
   VcsListRefsInput,
   VcsListRefsResult,
   VcsSwitchRefInput,
   VcsSwitchRefResult,
-} from "@orbicient/contracts";
-import { deriveLocalBranchNameFromRemoteRef } from "@orbicient/shared/git";
+} from "@t3tools/contracts";
+import { deriveLocalBranchNameFromRemoteRef } from "@t3tools/shared/git";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
-import { msg } from "gt-react-native";
-
-import { m } from "../../i18n/messages";
+import { getMessages, msg } from "gt-react-native";
 
 const VCS_REF_QUERY_MAX_LENGTH = 256;
 
@@ -32,6 +30,7 @@ export async function checkoutNewTaskBranch<E>(input: {
     readonly input: VcsSwitchRefInput;
   }) => Promise<AtomCommandResult<VcsSwitchRefResult, E>>;
 }): Promise<AtomCommandResult<VcsRef, E | Error>> {
+  const m = await getMessages();
   if (!input.project) {
     return AsyncResult.failure(
       Cause.fail(

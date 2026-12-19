@@ -475,52 +475,6 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
-    path: "apps/server/src/persistence/orbicientDataSteps.ts",
-    category: "t3-name",
-    pattern: /'T3 Code (?:Web|Desktop|Mobile)'/,
-    reason:
-      "the data step renames session labels clients stored under T3 Code's name, so it must name them",
-  },
-  {
-    path: "apps/server/src/orbicientDataFolder.ts",
-    category: "t3-name",
-    pattern: /T3 Code's/,
-    reason: "the refusal of T3 Code's data folder names the app whose folder it refuses",
-  },
-  {
-    path: "apps/server/src/orbicientDataFolder.ts",
-    category: "t3-identity",
-    pattern: /^const T3_CODE_DATA_FOLDER_NAME = "\.t3";$/,
-    reason: "the folder the server refuses to open, so it never shares T3 Code's database",
-  },
-  {
-    path: "apps/desktop/src/electron/ElectronProtocol.ts",
-    category: "t3-identity",
-    pattern: /^const LEGACY_DESKTOP_(?:PRODUCTION|DEVELOPMENT)_SCHEME = "t3code(?:-dev)?";$/,
-    reason:
-      "transitional: the current fork's tree; the thin-layer candidate replaces it at Task 10, then remove this",
-  },
-  {
-    path: "packages/shared/src/dataFolder.ts",
-    category: "t3-identity",
-    pattern: /^export const T3_CODE_DATA_FOLDER_NAME = "\.t3";$/,
-    reason:
-      "transitional: the current fork's refusal of ~/.t3; replaced by apps/server/src/orbicientDataFolder.ts at Task 10, then remove this",
-  },
-  {
-    path: "packages/shared/src/devHome.ts",
-    category: "t3-identity",
-    pattern: /`\.t3`|^const LEGACY_WORKTREE_DEV_HOME = "\.t3";$/,
-    reason:
-      "transitional: the current fork's tree; the thin-layer candidate replaces it at Task 10, then remove this",
-  },
-  {
-    path: "scripts/orbicient/layerFixture.ts",
-    category: "t3-name",
-    pattern: /T3 Code/,
-    reason: "test fixture: a tiny upstream tree whose T3 Code text the branding step swaps",
-  },
-  {
     path: "scripts/orbicient/sync.ts",
     category: "other-app-folders",
     pattern: /^\s*"Read\(~\/\.(?:t3|claude|codex)\/\*\*\)",$/,
@@ -553,48 +507,96 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "the repair agent's prompt explains the layer over T3 Code and quotes the plan's Global Constraints; agents read it, users never see it",
   },
   {
-    path: "scripts/upstream-sync.ts",
+    path: "docs/operations/upstream-sync.md",
     category: "t3-name",
-    pattern:
-      /^(?:\s*\.replaceAll\("(?:[tT]3ProjectFile|@t3tools\/|T3 Code|T3CODE_)"|.*\|T3Connect\)\/iu\.test\(|.*reason !== "t3-name"\);$)/,
-    reason: "projects upstream names into the fork and rejects hosted features before merging",
+    pattern: /\bT3\b|T3 Code|T3CODE_|t3-/,
+    reason: "the maintainer runbook for syncing Orbicient with T3, which has to name it",
   },
   {
-    path: "scripts/upstream-sync.ts",
-    category: "telemetry",
-    pattern: /^\s*\/(?:telemetry\|analytics\|posthog|.*\|sendBeacon\|createConnection\|)/,
-    reason: "rejects upstream telemetry and network calls in review patches",
-  },
-  {
-    path: "scripts/upstream-sync.ts",
+    path: "pnpm-workspace.yaml",
     category: "connect",
-    pattern:
-      /^\s*\/(?:telemetry\|analytics\|posthog|.*\|DesktopClerk\|HostEnrollment\|ManagedRelay\|)/,
-    reason: "rejects upstream sign-in and relay modules in review patches",
+    pattern: /^\s*(?:- )?"@clerk\/[\w.-]+(?:>[\w@/.-]+)?(?:@[\w.-]+)?":?(?: |$)/,
+    reason: "inert version pin: no package depends on it; removing it forces a full re-resolve",
   },
   {
-    path: "packages/client-runtime/src/platform/storageDocument.ts",
-    category: "connect",
+    path: "apps/server/src/persistence/orbicientDataSteps.ts",
+    category: "t3-name",
+    pattern: /'T3 Code (?:Web|Desktop|Mobile)'/,
+    reason:
+      "the data step renames session labels clients stored under T3 Code's name, so it must name them",
+  },
+  {
+    path: "apps/server/src/orbicientDataFolder.ts",
+    category: "t3-name",
+    pattern: /T3 Code's/,
+    reason: "the refusal of T3 Code's data folder names the app whose folder it refuses",
+  },
+  {
+    path: "apps/server/src/orbicientDataFolder.ts",
+    category: "t3-identity",
+    pattern: /^const T3_CODE_DATA_FOLDER_NAME = "\.t3";$/,
+    reason: "the folder the server refuses to open, so it never shares T3 Code's database",
+  },
+  {
+    path: "scripts/orbicient/layerFixture.ts",
+    category: "t3-name",
+    pattern: /T3 Code/,
+    reason: "test fixture: a tiny upstream tree whose T3 Code text the branding step swaps",
+  },
+  // Guest links are gone (patch 0102): no RPC, route or screen creates a share. The share stays in
+  // the event-sourced thread model so stored thread events and projections still decode.
+  ...[
+    "packages/contracts/src/baseSchemas.ts",
+    "packages/contracts/src/composerContext.ts",
+    "packages/contracts/src/guestShare.ts",
+    "packages/contracts/src/index.ts",
+    "packages/contracts/src/milestones.ts",
+    "packages/contracts/src/orchestrationV2.ts",
+    "packages/provider-core/src/server/subagentProjection.ts",
+    "apps/server/src/milestones/OrchestrationMilestones.ts",
+    "apps/server/src/orchestration-v2/",
+    "apps/server/src/persistence/Migrations.ts",
+    "apps/server/src/persistence/Migrations/152_GuestShareLookupIndex.ts",
+    "apps/server/src/testUtils/shardWeights.json",
+  ].map((path) => ({
+    path,
+    category: "connect" as const,
+    pattern: /GuestShare|guestShare|guestPending|guestMilestones|guestShare\.ts/,
+    reason:
+      "the inert guest-share part of the event-sourced thread model, kept so stored events still decode; nothing creates a share",
+  })),
+  // Saved connection profiles may say they were paired over T3 Connect. They still decode and
+  // are routed as before, but no relay client, discovery or sign-in exists to reach them (0104).
+  ...[
+    "packages/client-runtime/src/connection/catalog.ts",
+    "packages/client-runtime/src/connection/onboarding.ts",
+    "packages/client-runtime/src/connection/resolver.ts",
+    "packages/client-runtime/src/connection/routes.ts",
+  ].map((path) => ({
+    path,
+    category: "connect" as const,
     pattern: /"t3-connect"/,
-    reason: "recognizes learned routes older builds saved, to drop them on load",
-  },
+    reason: "the inert T3 Connect marker on saved connection profiles, kept so they still decode",
+  })),
+  // Where the vendored dependency tarballs in the tree were built from; nothing downloads them.
+  ...["apps/mobile/deps/README.md", "apps/web/deps/README.md"].map((path) => ({
+    path,
+    category: "t3-fetch" as const,
+    pattern: /github\.com\/pingdotgg\/(?:react-native-screens|enriched-markdown|pierre)\b/,
+    reason: "names the fork a vendored tarball in the tree was built from; nothing fetches it",
+  })),
+  ...["evals/mcp-tool-use/README.md", "evals/pr-content/run.ts"].map((path) => ({
+    path,
+    category: "t3-fetch" as const,
+    pattern: /pingdotgg\/t3code(?:#\d+|\/(?:issues|pull)\/\d+)/,
+    reason: "cites the upstream issue an eval case reproduces; nothing fetches it",
+  })),
   {
-    path: "apps/desktop/src/settings/DesktopSavedEnvironments.ts",
+    path: "packages/client-runtime/src/connection/supervisor.ts",
     category: "connect",
-    pattern: /Written by builds that had T3 Connect/,
-    reason: "says why saved environments older builds wrote are skipped on read",
-  },
-  {
-    path: "apps/server/src/policy/policyTemplates.ts",
-    category: "connect",
-    pattern: /Allow T3 Connect \(no effect\)|no longer includes T3 Connect/,
-    reason: "the retired Connect policy toggle, kept inert so existing policies still load",
-  },
-  {
-    path: "packages/contracts/src/auth.ts",
-    category: "connect",
-    pattern: /issued while T3 Connect existed/,
-    reason: "says why the retired relay scopes still decode on stored credentials",
+    pattern: /logManagedRelayAccountChange/,
+    reason:
+      "the inert relay-lease branch of the connection supervisor; no relay lease can exist (0104)",
   },
   {
     path: "scripts/mobile-native-static-check.ts",
@@ -610,49 +612,25 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "an existence check only, never a read: refuses text generation that a custom Cursor sandbox could widen beyond its workspace",
   },
   {
-    path: "packages/shared/src/dataFolder.ts",
-    category: "other-app-folders",
-    pattern: /distinct from T3 Code's ~\/\.t3/,
-    reason: "names T3 Code's folder only to say Orbicient's data never shares it",
-  },
-  {
-    path: "apps/server/scripts/migrate-dev-db.ts",
-    category: "other-app-folders",
-    pattern: /Refusing to rebuild a live database \(~\/\.orbicient, or T3 Code's ~\/\.t3\)/,
-    reason: "the dev script's refusal to touch a live database, T3 Code's included",
-  },
-  {
-    path: "apps/server/scripts/orbicient-sqlite-state.ts",
-    category: "other-app-folders",
-    pattern: /Refusing to mutate a live database \(~\/\.orbicient, or T3 Code's ~\/\.t3\)/,
-    reason: "the dev script's refusal to touch a live database, T3 Code's included",
-  },
-  {
-    path: "evals/mcp-tool-use/secret-grading.ts",
-    category: "other-app-folders",
-    pattern: /as in S=~\/\.t3\/userdata\/secrets\/files/,
-    reason: "describes the secret paths the grader matches in transcripts captured under T3 Code",
-  },
-  {
-    path: "patches/@cursor__sdk@1.5.4.patch",
+    path: "patches/@cursor__sdk@1.5.5.patch",
     category: "other-app-folders",
     pattern: /./,
     reason: "Cursor's own SDK code, quoted whole on each line of this patch to it",
   },
   {
-    path: "patches/@cursor__sdk@1.5.4.patch",
+    path: "patches/@cursor__sdk@1.5.5.patch",
     category: "private-endpoints",
     pattern: /./,
     reason: "Cursor's own SDK talking to Cursor's servers, quoted inside this patch to it",
   },
   {
-    path: "patches/@cursor__sdk@1.5.4.patch",
+    path: "patches/@cursor__sdk@1.5.5.patch",
     category: "other-app-secrets",
     pattern: /./,
     reason: "Cursor's own SDK reading its own saved login, quoted inside this patch to it",
   },
   {
-    path: "patches/@cursor__sdk@1.5.4.patch",
+    path: "patches/@cursor__sdk@1.5.5.patch",
     category: "telemetry",
     pattern: /./,
     reason:
@@ -668,7 +646,8 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "apps/server/src/provider/antigravityUsageLimits.ts",
     category: "other-app-folders",
-    pattern: /^\s*"\.gemini",$/,
+    pattern:
+      /"usage-home", "\.gemini", "antigravity-cli"|path\.join\(usageHome, "\.gemini", "antigravity-cli"\)/,
     reason: "a .gemini folder inside Orbicient's own private Antigravity profile, not the user's",
   },
   {
@@ -700,8 +679,8 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "apps/server/src/provider/antigravityAuthSupport.ts",
     category: "other-app-folders",
-    pattern: /so it runs with a private home/,
-    reason: "a comment explaining why Antigravity runs with a private home",
+    pattern: /reads its sign-in under `\$HOME\/\.gemini`, so `home` points it/,
+    reason: "a comment explaining why `agy usage` runs with a private home",
   },
   {
     path: "apps/server/src/provider/acp/AntigravityTurnOutcome.ts",
@@ -731,14 +710,14 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "D10b: workflow agent transcripts of a session Orbicient launched, bounded and contained; joins the Claude transcript lookups, owner-approved 2026-12-19: read-only lookup of the session's own transcript",
   },
   {
-    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
     category: "other-app-folders",
     pattern: /^\s*: yield\* resolveClaudeHomePath\(\{ homePath: "" \}\);$/,
     reason: "D38: the task list of a session Orbicient launched, read by its id",
   },
   // Claude's and Codex's home paths, handed to them or compared, never opened.
   {
-    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
     category: "other-app-folders",
     pattern:
       /path\.resolve\(environment\.CLAUDE_CONFIG_DIR \?\? path\.join\(homeDirectory, "\.claude"\)\);$/,
@@ -767,8 +746,41 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
     path: "apps/server/src/provider/Drivers/CodexHomeLayout.ts",
     category: "other-app-folders",
-    pattern: /: path\.join\(home, "\.codex"\),$/,
+    pattern: /: path\.join\(home, "\.codex"\);$/,
     reason: "Codex's default home path, handed to Codex as CODEX_HOME; never opened",
+  },
+  // Task 5c: forms like the ones above, in files T3 added or renamed since the first fork.
+  {
+    path: "apps/server/src/provider/Drivers/ClaudeDriver.ts",
+    category: "other-app-folders",
+    pattern: /^\s*const configDir = yield\* resolveClaudeHomePath\(effectiveConfig, processEnv\);$/,
+    reason: "a usage-limit key from the home path; the folder is never opened",
+  },
+  {
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
+    category: "other-app-folders",
+    pattern:
+      /path\.join\(localDirectory, "\.claude", "settings\.local\.json"\)|path\.join\(cwd, "\.claude", "settings(\.local)?\.json"\)/,
+    reason:
+      "a project's own .claude settings inside the user's repository; Claude's home settings are not read",
+  },
+  {
+    path: "packages/provider-fx/src/server/skills.ts",
+    category: "other-app-folders",
+    pattern: /^ \* fx's menu order: managed `~\/\.fx\/skills`, then the workspace's `\.fx\/skills`/,
+    reason: "a comment describing fx's own menu order; home folders are not read",
+  },
+  {
+    path: "packages/provider-pi/src/server/fakePi.testkit.ts",
+    category: "other-app-folders",
+    pattern: /FAKE_SESSION_FILE = "\/fake\/\.pi\/agent\/sessions\//,
+    reason: "a made-up session path in a test double, never opened",
+  },
+  {
+    path: "packages/client-runtime/stories/ServerLifecycle.story.ts",
+    category: "other-app-folders",
+    pattern: /skill\("(lint|ship)", "user", "\/(repo|main)\/\.claude\/skills"\)/,
+    reason: "made-up skill paths in a story fixture, never opened",
   },
   // Text that names another app's folder or file without opening it.
   {
@@ -796,7 +808,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "a settings field's placeholder text",
   },
   {
-    path: "packages/provider-kiro/src/server/acpSupport.ts",
+    path: "packages/provider-kiro/src/server/constants.ts",
     category: "other-app-folders",
     pattern: /^ \* `~\/\.kiro\/agents`, and the workspace's `\.kiro\/agents`\)/,
     reason: "a comment describing the agents Kiro itself offers",
@@ -884,12 +896,172 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "the homepage field of a local CocoaPods spec; nothing fetches it",
   })),
   {
-    path: "packages/client-runtime/src/secretRequest.ts",
+    path: "apps/server/src/cli/browser.ts",
+    category: "new-address",
+    pattern: /Effect\.fn\("cli\.browser\.open"\)/,
+    reason: "a tracing span name, not a host",
+  },
+  {
+    path: "apps/server/src/mcp/McpClientOAuth.ts",
+    category: "new-address",
+    pattern: /authorization\.hostname\.endsWith\("google\.com"\)/,
+    reason: "a hostname check for Google's MCP sign-in quirk, not a request",
+  },
+  {
+    path: "apps/server/src/mcp/AcpMcpStdioBridge.ts",
+    category: "new-address",
+    pattern: /^\s*\/\/ https:\/\/modelcontextprotocol\.io\/specification\//,
+    reason: "a spec link in a comment",
+  },
+  {
+    path: "apps/server/src/mcp/McpServerIcons.ts",
+    category: "new-address",
+    pattern: /\x60mcp\.axiom\.co\x60 falls back to \x60axiom\.co\x60/,
+    reason: "an example in a comment",
+  },
+  {
+    path: "apps/server/src/speech/cleanup/itn.ts",
+    category: "new-address",
+    pattern: /"foo dot com slash docs" is "foo\.com\/docs"/,
+    reason: "an example in a comment",
+  },
+  {
+    path: "packages/client-runtime/src/providerClients.ts",
+    category: "new-address",
+    pattern: /^\s*\/\/ ElevenLabs' two-bar mark from https:\/\/elevenlabs\.io\/brand\.$/,
+    reason: "where the icon came from, in a comment",
+  },
+  {
+    path: "packages/shared/src/readAloud.ts",
+    category: "new-address",
+    pattern: /such as \x60t3\.codes\/docs\x60, is read whole/,
+    reason: "an example in a comment of how a host is read aloud",
+  },
+  {
+    path: "packages/client-runtime/stories/ServerLifecycle.story.ts",
     category: "new-address",
     pattern:
-      /^\s*\/\/ Two spellings of one page \(\x60https:\/\/a\.dev\x60 and \x60https:\/\/a\.dev\/\x60\) count once\.$/,
+      /^\s*transport: \{ type: "http", url: "https:\/\/mcp\.linear\.app\/v[12]", headers: \[\] \},$/,
+    reason: "story fixture data, never requested",
+  },
+  {
+    path: "packages/shared/src/t3ProjectFile.ts",
+    category: "new-address",
+    pattern: /^\s*\$schema: "https:\/\/json-schema\.org\/draft\/2020-12\/schema",$/,
+    reason: "the JSON Schema id, an identifier rather than a fetch",
+  },
+  // Owner-approved 2026-12-19: Windows-only native calls into system libraries.
+  {
+    path: "apps/desktop/package.json",
+    category: "native-loader",
+    pattern: /"koffi":/,
+    reason: "owner-approved 2026-12-19: declares koffi for the Windows system calls allowed below",
+  },
+  {
+    path: "apps/server/package.json",
+    category: "native-loader",
+    pattern: /"koffi":/,
+    reason: "owner-approved 2026-12-19: declares koffi for the Windows system calls allowed below",
+  },
+  {
+    path: "packages/shared/package.json",
+    category: "native-loader",
+    pattern: /"koffi":/,
+    reason: "owner-approved 2026-12-19: declares koffi for the Windows system calls allowed below",
+  },
+  {
+    path: "apps/desktop/src/app/DesktopCliCommand.ts",
+    category: "native-loader",
+    pattern: /koffi/,
     reason:
-      "transitional: an example in the current fork's comment; the thin-layer candidate replaces it at Task 10, then remove this",
+      "owner-approved 2026-12-19: koffi loads advapi32.dll and user32.dll to read and write the Windows user PATH; PowerShell is the fallback",
+  },
+  {
+    path: "apps/desktop/src/main.ts",
+    category: "native-loader",
+    pattern: /import\("koffi"\)/,
+    reason:
+      "owner-approved 2026-12-19: hands koffi to the Windows PATH, user PATH and WSL registry readers",
+  },
+  {
+    path: "apps/desktop/src/wsl/DesktopWslEnvironment.ts",
+    category: "native-loader",
+    pattern: /koffi/,
+    reason:
+      "owner-approved 2026-12-19: koffi loads advapi32.dll to read the WSL service registry keys on Windows",
+  },
+  {
+    path: "apps/server/src/os-jank.ts",
+    category: "native-loader",
+    pattern: /requireForKoffi\("koffi"\)/,
+    reason: "owner-approved 2026-12-19: hands koffi to the Windows registry PATH reader",
+  },
+  {
+    path: "apps/server/src/process/externalLauncher.ts",
+    category: "native-loader",
+    pattern: /koffi/,
+    reason:
+      "owner-approved 2026-12-19: koffi probes the Win32 session and HKCR registry to open files in other apps on Windows",
+  },
+  {
+    path: "apps/server/src/resourceTelemetry/windowsFixedDrives.ts",
+    category: "native-loader",
+    pattern: /koffi|ffi-rs/,
+    reason:
+      "owner-approved 2026-12-19: koffi loads kernel32.dll in a worker for the local disk list (GetLogicalDrives, GetVolumeInformationW) on Windows; nothing leaves the machine",
+  },
+  {
+    path: "packages/shared/src/shell.ts",
+    category: "native-loader",
+    pattern: /koffi/,
+    reason:
+      "owner-approved 2026-12-19: koffi loads advapi32.dll to read the registry PATH for the login shell's environment on Windows",
+  },
+  {
+    path: "apps/server/src/background/windowsKeepAwake.ts",
+    category: "native-loader",
+    pattern: /ffi-rs/,
+    reason:
+      "owner-approved 2026-12-19: ffi-rs loads kernel32 for SetThreadExecutionState, keeping Windows awake while agents work",
+  },
+  {
+    path: "apps/server/src/process/windowsJob.ts",
+    category: "native-loader",
+    pattern: /ffi-rs/,
+    reason:
+      "owner-approved 2026-12-19: ffi-rs loads kernel32 job objects so child processes are cleaned up on Windows",
+  },
+  {
+    path: "apps/server/src/process/windowsProcessEnvironment.ts",
+    category: "native-loader",
+    pattern: /ffi-rs/,
+    reason:
+      "owner-approved 2026-12-19: ffi-rs loads kernel32 and ntdll to read a Windows process's environment for the process table",
+  },
+  {
+    path: "apps/server/src/process/windowsProcessNames.ts",
+    category: "native-loader",
+    pattern: /ffi-rs/,
+    reason: "owner-approved 2026-12-19: ffi-rs loads kernel32 to read Windows process names",
+  },
+  {
+    path: "apps/server/src/process/windowsProcessTable.ts",
+    category: "native-loader",
+    pattern: /ffi-rs/,
+    reason: "owner-approved 2026-12-19: ffi-rs loads kernel32 to list Windows processes",
+  },
+  {
+    path: "apps/server/src/process/windowsShellOpenWorker.ts",
+    category: "native-loader",
+    pattern: /requireForFfi\("ffi-rs"\)/,
+    reason: "owner-approved 2026-12-19: ffi-rs calls ShellExecute to open files on Windows",
+  },
+  {
+    path: "apps/server/src/process/windowsTcpListeners.ts",
+    category: "native-loader",
+    pattern: /ffi-rs/,
+    reason:
+      "owner-approved 2026-12-19: ffi-rs loads iphlpapi.dll for the list of listening ports on Windows",
   },
   // The phone cannot be built here, so its native modules keep their folder, module, package and
   // generated names until the first phone build can prove a rename (D82).
@@ -929,25 +1101,25 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   // The web client's spans travel to its own server in OTLP's JSON shape and land in the local
   // trace file; nothing is exported off the machine.
   {
-    path: "apps/web/src/observability/clientTracing.ts",
+    path: "apps/web/src/observability/browserTraceExporter.ts",
     category: "telemetry",
     pattern:
-      /import \{ OtlpExporter, OtlpSerialization, OtlpTracer \} from "effect\/observability";|^\s*OtlpTracer\.make\(\{$/,
+      /import \{ OtlpExporter, OtlpTracer \} from "effect\/observability";|typeof OtlpTracer\.make>|OtlpTracer\.make\(\{$/,
     reason:
       "posts the web client's spans to its own server's local trace route, never off the machine",
   },
   {
     path: "apps/server/src/http.ts",
     category: "telemetry",
-    pattern:
-      /import \{ OtlpTracer \} from "effect\/observability";|cast<unknown, OtlpTracer\.TraceData>/,
-    reason: "decodes the web client's spans into the local trace file",
+    pattern: /OTLP_TRACES_PROXY_PATH/,
+    reason:
+      "the route that takes the web client's spans into the local trace file; it forwards nothing",
   },
   {
     path: "packages/shared/src/observability.ts",
     category: "telemetry",
     pattern:
-      /import \{ OtlpResource, OtlpTracer \} from "effect\/observability";|OtlpTracer\.(ScopeSpan|TraceData)/,
+      /import \{ OtlpResource, OtlpTracer(?:, OtlpSerialization)? \} from "effect\/observability";|OtlpTracer\.(ScopeSpan|TraceData)/,
     reason: "types for decoding the web client's spans into the local trace file",
   },
   ...[
@@ -966,29 +1138,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "the translated description of what a Claude home holds",
   })),
   // Prose keepers: docs that must name T3 to stay true.
-  ...["AGENTS.md", "docs/operations/00_development.md"].map((path) => ({
-    path,
-    category: "t3-name" as const,
-    pattern: /~\/\.t3|T3 Code's/,
-    reason: "the rule never to touch T3 Code's live ~/.t3 install",
-  })),
-  {
-    path: "docs/operations/upstream-sync.md",
-    category: "t3-name",
-    pattern: /\bT3\b|T3 Code|T3CODE_|t3-/,
-    reason: "the maintainer runbook for syncing Orbicient with T3, which has to name it",
-  },
-  ...[
-    "AGENTS.md",
-    "docs/operations/00_development.md",
-    ".agents/skills/test-app/SKILL.md",
-    ".agents/skills/test-mobile/SKILL.md",
-  ].map((path) => ({
-    path,
-    category: "other-app-folders" as const,
-    pattern: /~\/\.t3\b/,
-    reason: "the rule never to touch T3 Code's live ~/.t3 install",
-  })),
   ...["apps/mobile/deps/README.md", "apps/web/deps/README.md"].map((path) => ({
     path,
     category: "t3-name" as const,
@@ -1003,22 +1152,10 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "a phone native module's file, renamed at the first phone build (D82)",
   },
   {
-    path: "docs/user/orbicient-json.md",
-    category: "t3-name",
-    pattern: /`t3\.json`/,
-    reason: "t3.json is still read when a repository has no orbicient.json",
-  },
-  {
     path: "docs/user/tools.md",
     category: "t3-name",
     pattern: /`t3-code`|`t3-code-direct`/,
     reason: "the old MCP server names stay reserved, since history labels their tools as the app's",
-  },
-  {
-    path: "evals/mcp-tool-use/README.md",
-    category: "t3-name",
-    pattern: /T3 Code for GitHub/,
-    reason: "the real registered GitHub App the sign-in uses",
   },
   {
     path: ".macroscope/ignore.md",
@@ -1038,12 +1175,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason:
       "tells the user which folders the provider's own CLI or SDK loads; Orbicient opens none",
   })),
-  {
-    path: "evals/mcp-tool-use/README.md",
-    category: "private-endpoints",
-    pattern: /Codex models ran through CLIProxyAPI/,
-    reason: "records how upstream measured these past results. No Orbicient code runs it.",
-  },
   // Keepers: old T3 spellings that stay on purpose (Global constraints of the rebrand).
   {
     path: ".macroscope/ignore.md",
@@ -1051,216 +1182,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /t3-terminal|t3-highlights|t3_highlights|T3Highlights/,
     reason:
       "vendored and generated paths inside the phone's native modules, renamed at the first phone build (D82)",
-  },
-  ...[".agents/skills/test-app/SKILL.md", ".agents/skills/test-mobile/SKILL.md"].map((path) => ({
-    path,
-    category: "t3-name" as const,
-    pattern: /~\/\.t3|T3 Code's/,
-    reason: "the skill's rule never to run against T3 Code's live ~/.t3 install",
-  })),
-  {
-    path: "packages/shared/src/dataFolder.ts",
-    category: "t3-name",
-    pattern: /T3 Code|\.t3|T3_CODE_DATA_FOLDER_NAME/,
-    reason: "T3 Code's data folder name, kept so the app can refuse to open it",
-  },
-  {
-    path: "apps/server/src/os-jank.ts",
-    category: "t3-name",
-    pattern: /T3_CODE_DATA_FOLDER_NAME|T3CodeDataFolderError|T3 Code's/,
-    reason: "the server's refusal to use T3 Code's data folder, with its error and message",
-  },
-  ...["apps/server/scripts/migrate-dev-db.ts", "apps/server/scripts/orbicient-sqlite-state.ts"].map(
-    (path) => ({
-      path,
-      category: "t3-name" as const,
-      pattern: /T3_CODE_DATA_FOLDER_NAME|T3 Code's|t3CodeHome|~\/\.t3/,
-      reason: "the dev script's refusal to touch T3 Code's live database, and its test override",
-    }),
-  ),
-  {
-    path: "scripts/dev-runner.ts",
-    category: "t3-name",
-    pattern: /T3_CODE_DATA_FOLDER_NAME|T3 Code's/,
-    reason: "the dev runner's refusal to start against T3 Code's data folder",
-  },
-  {
-    path: "apps/desktop/src/app/DesktopCliShim.ts",
-    category: "t3-name",
-    pattern: /T3_CODE_DATA_FOLDER_NAME|isT3CodeHome|T3 Code's/,
-    reason: "the desktop never writes a launcher into T3 Code's data folder",
-  },
-  {
-    path: "apps/desktop/src/app/DesktopCliCommand.ts",
-    category: "t3-name",
-    pattern: /`t3`|"t3"|t3\.cmd|T3 Code's|old t3 command|isT3CodeHome/,
-    reason:
-      "finds and replaces the old t3 links older builds of this home made, never T3 Code's own (Task 4.5)",
-  },
-  {
-    path: "apps/desktop/src/app/DesktopUserData.ts",
-    category: "t3-name",
-    pattern: /T3 Code's profile|t3code-preview|t3code-certificate-approvals/,
-    reason:
-      "never opens T3 Code's profile; moves the old preview partitions and approvals file (Task 5.8)",
-  },
-  {
-    path: "apps/desktop/scripts/electron-launcher.mjs",
-    category: "t3-name",
-    pattern: /T3 Code's keychain/,
-    reason:
-      "says why the dev launcher has its own identity: macOS must never hand it T3 Code's keychain entry",
-  },
-  {
-    path: "apps/desktop/src/electron/DesktopHandoverPage.ts",
-    category: "t3-name",
-    pattern: /T3 Code's old|T3 names|t3code:/,
-    reason:
-      "the desktop hand-over page and the IndexedDB names the old window address may hold (Task 6.3a)",
-  },
-  {
-    path: "apps/desktop/src/electron/ElectronProtocol.ts",
-    category: "t3-name",
-    pattern: /T3 Code's old|"t3code"|"t3code-dev"/,
-    reason: "the hand-over's legacy scheme registration (Task 6.3a)",
-  },
-  {
-    path: "apps/web/src/desktopHandover.ts",
-    category: "t3-name",
-    pattern: /T3 Code's/,
-    reason: "the web side of the desktop storage hand-over from the old address",
-  },
-  {
-    path: "apps/web/src/bootstrap.ts",
-    category: "t3-name",
-    pattern: /T3 Code's old|T3 names/,
-    reason: "explains the order of the storage hand-over and key move at boot",
-  },
-  {
-    path: "apps/server/src/peer/PeerLinks.ts",
-    category: "t3-name",
-    pattern: /T3 Code's prefix|LEGACY_LINK_CLIENT_NAME_PREFIX|"T3 Code · "/,
-    reason: "reads the label prefix peer links made before the rename stored",
-  },
-  {
-    path: "apps/server/src/persistence/Migrations/",
-    category: "t3-name",
-    pattern: /./,
-    reason: "migrations run once against stored rows written under the old names",
-  },
-  {
-    path: "packages/shared/src/composerContextReferences.ts",
-    category: "t3-name",
-    pattern: /T3 Code|t3-context|t3_context/,
-    reason:
-      "t3-context:// links and <t3_context> envelopes in stored messages, drafts and answers still read",
-  },
-  {
-    path: "packages/shared/src/assistantCitations.ts",
-    category: "t3-name",
-    pattern: /T3 Code|t3-citation/,
-    reason: "t3-citation:// links in stored messages still read",
-  },
-  {
-    path: "packages/shared/src/markdownHast.ts",
-    category: "t3-name",
-    pattern: /T3 Code|t3-citation|t3-context/,
-    reason: "stored messages written under T3 Code keep their link protocols when sanitized",
-  },
-  {
-    path: "packages/contracts/src/orbicientProjectFile.ts",
-    category: "t3-name",
-    pattern: /T3 Code|t3\.json/,
-    reason: "t3.json is still read when a repository has no orbicient.json (Task 5.5)",
-  },
-  {
-    path: "apps/server/src/vcs/VcsProjectConfig.ts",
-    category: "t3-name",
-    pattern: /T3 Code|\.t3code/,
-    reason: ".t3code/vcs.json is still read in repos set up under T3 Code",
-  },
-  {
-    path: "apps/server/src/git/GitManager.ts",
-    category: "t3-name",
-    pattern: /t3code|t3-merge-base-ref|t3-pull-request|T3 Code/,
-    reason:
-      "branch names and branch.*.t3-* git config keys older builds wrote in users' repos, still recognized and read",
-  },
-  {
-    path: "apps/server/src/vcs/GitVcsDriverCore.ts",
-    category: "t3-name",
-    pattern: /T3 Code's key|before T3 had|t3-merge-base/,
-    reason:
-      "branch.*.t3-merge-base(-ref) keys older builds wrote in users' repos, read when the new key is unset",
-  },
-  {
-    path: "packages/shared/src/projectScripts.ts",
-    category: "t3-name",
-    pattern: /T3 Code|T3CODE_/,
-    reason: "scripts in users' repos may still read the T3CODE_ names, so both are set (Task 4.6)",
-  },
-  {
-    path: "apps/server/src/workspace/TaskFolders.ts",
-    category: "t3-name",
-    pattern: /T3 Code|T3_/,
-    reason:
-      "layout commands in users' repos may still read the T3_ names, so both are set (Task 4.6)",
-  },
-  {
-    path: "apps/server/src/terminal/Manager.ts",
-    category: "t3-name",
-    pattern: /T3CODE_|T3 Code/,
-    reason: "strips T3 Code's own variables a server inherits from a T3 Code shell",
-  },
-  {
-    path: "packages/provider-acp/src/server/clientTerminals.ts",
-    category: "t3-name",
-    pattern: /T3 names|T3 Code|T3_ACP_MCP_|T3CODE_THREAD_ID/,
-    reason: "strips T3 Code's variables an agent terminal would inherit from a T3 Code shell",
-  },
-  ...["apps/server/src/service/bootService.ts", "apps/server/src/service/serviceProtocol.ts"].map(
-    (path) => ({
-      path,
-      category: "t3-name" as const,
-      pattern: /T3 Code's/,
-      reason:
-        "service names must never match T3 Code's, or installing would replace T3 Code's service",
-    }),
-  ),
-  {
-    path: "apps/mobile/src/state/mediaActions.ts",
-    category: "t3-name",
-    pattern: /T3 Code/,
-    reason:
-      "Android's media folder name, changed with T3NativeControlsModule.kt at the first phone build (CP8 ruling)",
-  },
-  {
-    path: "apps/mobile/src/lib/saveToMediaLibrary.ts",
-    category: "t3-name",
-    pattern: /T3 Code/,
-    reason: "describes that same Android media folder",
-  },
-  {
-    path: "packages/source-control-github/src/shared/definition.ts",
-    category: "t3-name",
-    pattern: /T3 Code for GitHub|t3-code-for-github/,
-    reason:
-      "the real registered GitHub App the sign-in uses; its name and install URL are GitHub's, flagged to the owner",
-  },
-  ...[
-    "packages/shared/src/FeatureFlags.ts",
-    "apps/mobile/src/features/settings/components/SourceControlSignInSection.tsx",
-  ].map((path) => ({
-    path,
-    category: "t3-name" as const,
-    pattern: /T3 Code for GitHub/,
-    reason: "names that registered GitHub App",
-  })),
-  {
-    path: "apps/web/src/components/OrbicientAppIcon.tsx",
-    category: "t3-name",
-    pattern: /T3 Code app/,
-    reason: "says the icon stands in for that GitHub App's icon",
   },
   {
     path: "patches/",
@@ -1280,12 +1201,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "t3-name",
     pattern: /t3-acp-mock-agent|t3 code|"name": "t3"/,
     reason: "the mock agent's own name and canned data (7.4 ruling)",
-  },
-  {
-    path: "packages/provider-testing/src/replayWorkspace.ts",
-    category: "t3-name",
-    pattern: /t3-orchestrator-v2|T3 Code Test|t3code-test@/,
-    reason: "the workspace path and commit author recorded in replay fixtures",
   },
   {
     path: "apps/desktop/package.json",
@@ -1359,32 +1274,116 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /System\.loadLibrary\("(?:ghostty-vt|t3terminal)"\)/,
     reason: "loads the terminal emulator libraries this module bundles",
   },
-  // The layer's own patches and files, read as they ship: the same allowances as the layer's copy.
+  // Visible T3 names that stay T3's: the app reads or writes them under these names.
+  ...["docs/", "apps/web/src/i18n/translations/", "apps/mobile/src/i18n/translations/"].map(
+    (path) => ({
+      path,
+      category: "t3-name" as const,
+      pattern: /\bt3\.json\b/,
+      reason:
+        "t3.json is the project file the app reads and writes; orbicient.json is only read as the first fork's fallback (patch 0402)",
+    }),
+  ),
   {
     path: "docs/",
     category: "t3-name",
     pattern: /\bt3-json\.md\b/,
     reason: "the page that documents t3.json is named after that file",
   },
-  {
-    path: "docs/",
-    category: "t3-name",
+  ...["docs/", "SECURITY.md", "apps/mobile/README.md", "evals/", "skills/"].map((path) => ({
+    path,
+    category: "t3-name" as const,
     pattern: /\bT3CODE_(?!HOME\b|PORT\b|HOST\b|INSTALL_BIN_DIR\b)[A-Z0-9_]+/,
     reason:
       "a setting the server reads under T3's variable name; only the home, port, host and command-folder variables are Orbicient's own",
-  },
-  {
-    path: "apps/mobile/README.md",
-    category: "t3-name",
+  })),
+  ...["docs/", "apps/mobile/README.md"].map((path) => ({
+    path,
+    category: "t3-name" as const,
     pattern: /\bT3_(?!SERVICE_LAUNCHER_CONTEXT\b|BOOT_SERVICE_UNIT\b)[A-Z0-9_]+/,
     reason:
       "a variable that project scripts, scenario runs or native-client builds read under T3's name",
+  })),
+  ...["docs/", "AGENTS.md"].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /\bt3code\/(?:no|require)-[a-z-]+/,
+    reason: "a lint rule's name; the lint prefix stays T3's",
+  })),
+  ...["docs/", ".macroscope/"].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /@t3tools\//,
+    reason: "T3's package scope, which the workspace packages keep",
+  })),
+  ...["SECURITY.md", "docs/internals/05_remote.md"].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /`t3code-peer-link`|`T3-Mode-Limit`/,
+    reason: "the OAuth client id and HTTP header the server uses under T3's names",
+  })),
+  {
+    path: "docs/internals/02_effect-services.md",
+    category: "t3-name",
+    pattern: /T3ProjectFileLoader\.ts|"t3\/area\/Foo"/,
+    reason: "a source file's name and the service-tag form T3's code uses",
+  },
+  {
+    path: "docs/internals/15_testing.md",
+    category: "t3-name",
+    pattern: /\.\/t3(?:-mobile)?\.ts`|`t3\.(?:project|thread|open)\b/,
+    reason: "the scenario harness's files and object, named as T3's code names them",
+  },
+  {
+    path: ".agents/skills/test-app/SKILL.md",
+    category: "t3-name",
+    pattern: /`window\.t3dev\./,
+    reason: "the dev-build hook T3's web client exposes under this name",
+  },
+  {
+    path: ".agents/skills/test-app/references/sqlite-fixtures.md",
+    category: "t3-name",
+    pattern: /scripts\/t3-sqlite-state\.ts|\/tmp\/t3-seed\.sql/,
+    reason: "T3's state script, named as the repository names it, and its seed file",
+  },
+  {
+    path: ".macroscope/ignore.md",
+    category: "t3-name",
+    pattern: /^# ---- t3code ----$/,
+    reason: "a section header in the code-review bot's ignore list, which users never see",
   },
   {
     path: "apps/mobile/README.md",
     category: "t3-name",
     pattern: /~\/\.cache\/t3code\/native-clients|~\/\.config\/t3-task-cache\//,
     reason: "build caches the native-client helper keeps under T3's names",
+  },
+  {
+    path: "apps/mobile/deps/README.md",
+    category: "t3-name",
+    pattern: /t3-screens-fork|pack:t3|pack-t3\.mjs|\/t3code\/apps\/mobile\/deps|fork\/t3-mobile/,
+    reason:
+      "maintainer notes on T3's forks of two native dependencies, named as those forks name them",
+  },
+  {
+    path: "docs/user/appearance.md",
+    category: "t3-name",
+    pattern: /`orbicient theme set t3-chat`/,
+    reason: "the built-in theme's id",
+  },
+  {
+    path: "docs/user/remote-access.md",
+    category: "t3-name",
+    pattern: /`t3code\/moved\/…`/,
+    reason: "the branch prefix handoffs push, which stays T3's",
+  },
+  {
+    path: "evals/mcp-tool-use/README.md",
+    category: "t3-name",
+    pattern:
+      /github\.com\/pingdotgg\/t3code\/(?:pull|issues)\/\d+|worktree named `t3code`|\bon T3 as of `[0-9a-f]+`/,
+    reason:
+      "eval cases cite the T3 issues and pull requests they came from, the captured template's folder, and a result recorded on T3's code",
   },
   {
     path: "README.md",
@@ -1407,12 +1406,86 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason:
       "patch 0123 rewrites T3's fork paragraph and patch 0210 removes it; only 0123's added line names T3 Tools",
   },
+  // Task 5d: the last privacy forms that stay, each with what it does and does not open.
+  {
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
+    category: "other-app-folders",
+    pattern:
+      /^\s*(?:configDir \?\? |: )path\.join\(yield\* HostProcess\.HomeDirectory, "\.claude"\),$/,
+    reason:
+      "D38: the transcript of a session Orbicient launched, found by its id under the Claude home Orbicient hands Claude; resume, fork, rewind and missed-message checks need the file; owner-approved 2026-12-19: read-only lookup of the session's own transcript",
+  },
+  {
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
+    category: "other-app-secrets",
+    pattern:
+      /Claude merges this list from every settings source, so a server from `\.claude\.json`, a$/,
+    reason:
+      "says why a server is denied by name: Claude merges its own files, which Orbicient neither opens nor edits",
+  },
   {
     path: "apps/server/src/provider/Drivers/ClaudeSkills.ts",
     category: "other-app-secrets",
     pattern:
       /T3 read the signed-in account from Claude's `\.claude\.json`; Orbicient never opens it/,
     reason: "the comment 0112 adds to say Orbicient never opens Claude's account file",
+  },
+  {
+    path: "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts",
+    category: "private-endpoints",
+    pattern: /CLIProxyAPI nests upstream errors in its message; only its own cooldown counts\./,
+    reason:
+      "reads the 429 text Claude prints when the user's own ANTHROPIC_BASE_URL gateway answers; Orbicient calls no endpoint",
+  },
+  {
+    path: "apps/server/src/provider/codexUsageLimits.ts",
+    category: "private-endpoints",
+    pattern: /when a proxy such as CLIProxyAPI strips the rate-limit snapshot/,
+    reason: "reads the reset time from Codex's own error text; Orbicient calls no endpoint",
+  },
+  {
+    path: "apps/server/scripts/record-claude-agent-sdk-replay-fixture.ts",
+    category: "private-endpoints",
+    pattern: /Record with ANTHROPIC_BASE_URL at a CLIProxyAPI hub/,
+    reason:
+      "maintainer note on how T3 recorded the usage-limit replay fixture; the script only runs Claude",
+  },
+  {
+    path: "apps/server/src/serverSettings.ts",
+    category: "private-endpoints",
+    pattern: /Older clients decode only "cliproxy" sources|source\.kind === "cliproxy"/,
+    reason:
+      "inert stored kind: 0113 and 0124 removed the hub reader and its dialog, so no code calls a hub; kept so T3's shared contracts and tests stay unchanged",
+  },
+  {
+    path: "packages/contracts/src/environment.ts",
+    category: "private-endpoints",
+    pattern: /not only "cliproxy"/,
+    reason: "the same inert stored kind, named in a capability's comment",
+  },
+  {
+    path: "packages/contracts/src/providerUsageLimits.ts",
+    category: "private-endpoints",
+    pattern: /kind: Schema\.Literals\(\["cliproxy", "http"\]\)/,
+    reason: "the same inert stored kind, decoded so saved settings still load",
+  },
+  {
+    path: "packages/contracts/src/settings.ts",
+    category: "private-endpoints",
+    pattern: /kind: Schema\.Literals\(\["cliproxy", "http"\]\)/,
+    reason: "the same inert stored kind, decoded so saved settings still load",
+  },
+  {
+    path: "packages/shared/src/usageLimits.ts",
+    category: "private-endpoints",
+    pattern: /source\.kind === "cliproxy"/,
+    reason: "the same inert stored kind; no hub source can be read, so this never holds",
+  },
+  {
+    path: "evals/mcp-tool-use/README.md",
+    category: "private-endpoints",
+    pattern: /Codex models ran through CLIProxyAPI/,
+    reason: "records how upstream measured these past results. No Orbicient code runs it.",
   },
   {
     path: "docs/user/workflows.md",
@@ -1438,32 +1511,73 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason:
       "the author field of a local CocoaPods spec, never sent or committed as; renamed at the first phone build (D82)",
   })),
+  ...["apps/desktop/gnome-extension/metadata.json", "apps/desktop/gnome-extension/bundle.json"].map(
+    (path) => ({
+      path,
+      category: "t3-identity" as const,
+      pattern: /"uuid": "snap-shot@t3\.codes",$/,
+      reason:
+        "the GNOME extension's id, an address-shaped name nothing sends to; renaming it is deferred",
+    }),
+  ),
+  ...[
+    "AGENTS.md",
+    "docs/operations/00_development.md",
+    ".agents/skills/test-app/SKILL.md",
+    ".agents/skills/test-mobile/SKILL.md",
+  ].flatMap((path) =>
+    (["t3-name", "other-app-folders"] as const)
+      // 00_development's line also names T3CODE_ settings; the docs allowance for those covers it.
+      .filter((category) => category !== "t3-name" || path !== "docs/operations/00_development.md")
+      .map((category) => ({
+        path,
+        category,
+        pattern:
+          /`~\/\.t3` (?:is the developer's live T3 Code install|is T3 Code's live install|\(T3 Code's)/,
+        reason:
+          "the live T3 Code install warning: agents must never write to the owner's T3 Code data",
+      })),
+  ),
+  ...[
+    "evals/mcp-tool-use/README.md",
+    "packages/source-control-github/src/shared/definition.ts",
+    "packages/shared/src/FeatureFlags.ts",
+    "apps/mobile/src/features/settings/components/SourceControlSignInSection.tsx",
+  ].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /\bT3 Code for GitHub\b/,
+    reason:
+      "T3's GitHub app, named as GitHub lists it; Orbicient never signs in through it or links to installing it (patch 0175)",
+  })),
+  {
+    path: "apps/server/src/background/KeepAwake.ts",
+    category: "t3-name",
+    pattern: /-Namespace T3 -PassThru/,
+    reason: "a PowerShell type namespace inside the keep-awake script; nobody sees it",
+  },
   {
     path: "scripts/orbicient/",
     category: "t3-name",
     pattern: /\bT3\b(?![ -]Code\b)/,
     reason: "the layer's own tooling names T3, the upstream it builds on and syncs with",
   },
-  {
-    path: "evals/mcp-tool-use/README.md",
-    category: "t3-name",
-    pattern: /worktree named `t3code`, which models read as the source of T3 Code/,
-    reason: "the eval template's worktree is named after T3 Code's repository (patch 0216's line)",
-  },
-  {
-    path: "apps/server/src/mcp/OrchestratorMcpService.ts",
-    category: "t3-name",
-    pattern: /report about \$\{item\.preview\.subject\} for the T3 team/,
+  ...[
+    "scripts/lib/dev-runner-lock.ts",
+    "scripts/scenarios/start-app.ts",
+    "scripts/seed-issue-21397.py",
+    "apps/mobile/scripts/generate-device-stream.mts",
+    "apps/mobile/scripts/sync-pierre-file-icons.mjs",
+    "apps/server/stories/RunExecution.story.ts",
+    "native/hyprland-snap-shot/src/ipc.rs",
+    "scripts/metrics/core/report.ts",
+  ].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /\bT3\b(?![ -]Code\b)/,
     reason:
-      "transitional: the current fork's tree; the thin-layer candidate replaces it at Task 10, then remove this",
-  },
-  {
-    path: "packages/client-runtime/src/errors/transport.ts",
-    category: "t3-name",
-    pattern: /Unable to connect to the T3 server WebSocket/,
-    reason:
-      "transitional: the current fork's tree; the thin-layer candidate replaces it at Task 10, then remove this",
-  },
+      "maintainer scripts, stories and unit-test data as T3 wrote them; no user or agent reads them",
+  })),
 ];
 
 const SKIPPED_FOLDERS = [".repos/"];

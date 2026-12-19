@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - the guarded file read needs open
+// oxlint-disable effecttsgo/node-builtin-import -- the guarded file read needs open
 // flags (O_NOFOLLOW, O_NONBLOCK) the FileSystem service does not expose.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
@@ -11,15 +11,15 @@ import {
   EnvironmentThemeId,
   environmentThemeFileHasColors,
   THEME_CSS_MAX_LENGTH,
-} from "@orbicient/contracts";
-import { fromJsonStringPretty } from "@orbicient/shared/schemaJson";
-import { themeCssLoadsRemoteFiles } from "@orbicient/shared/themeCss";
+} from "@t3tools/contracts";
+import { fromJsonStringPretty } from "@t3tools/shared/schemaJson";
+import type { StoredSidebarRowLayout } from "@t3tools/shared/sidebarRowLayout";
+import { themeCssLoadsRemoteFiles } from "@t3tools/shared/themeCss";
 import {
   MOBILE_DEFAULT_THEME_ID,
-  RENAMED_THEME_IDS,
   MOBILE_THEME_IDS,
   UNPUBLISHABLE_THEME_IDS,
-} from "@orbicient/shared/themePalettes";
+} from "@t3tools/shared/themePalettes";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -112,7 +112,7 @@ export const acquireThemePublishLock = Effect.fn("EnvironmentTheme.acquirePublis
     Effect.tryPromise({
       try: () =>
         lock(themesDir, {
-          lockfilePath: NodePath.join(themesDir, ".orbicient-theme-publish.lock"),
+          lockfilePath: NodePath.join(themesDir, ".t3-theme-publish.lock"),
           stale: 60_000,
           onCompromised: () => {
             compromised = true;
@@ -134,17 +134,17 @@ export const acquireThemePublishLock = Effect.fn("EnvironmentTheme.acquirePublis
     Effect.suspend(() => (compromised ? Effect.void : rollback));
 });
 
-/** The settings write that makes a theme or mode the default failed. */
+/** The settings write that makes a theme, mode, or sidebar row layout the default failed. */
 export class EnvironmentThemeNotSelectedError extends Schema.TaggedError<EnvironmentThemeNotSelectedError>()(
   "EnvironmentThemeNotSelectedError",
   {
-    /** Absent when only the appearance was set. */
+    /** Absent when only the appearance or sidebar row layout was set. */
     themeId: Schema.optional(Schema.String),
     cause: Schema.Defect(),
   },
 ) {
   override get message(): string {
-    const subject = this.themeId === undefined ? "The appearance" : `Theme "${this.themeId}"`;
+    const subject = this.themeId === undefined ? "The change" : `Theme "${this.themeId}"`;
     return `${subject} was not applied, because the settings could not be saved.`;
   }
 }
@@ -158,6 +158,7 @@ export class EnvironmentThemeService extends Context.Service<
     readonly read: (themeId?: string) => Effect.Effect<
       {
         readonly current: string;
+        readonly sidebarRowLayout: StoredSidebarRowLayout;
         /** Where theme files and their background images live. */
         readonly themesDir: string;
         readonly themes: ReadonlyArray<EnvironmentTheme>;
@@ -167,24 +168,27 @@ export class EnvironmentThemeService extends Context.Service<
     >;
 
     /**
-     * Makes `themeId` the environment theme and `appearance` its mode, so connected clients
-     * switch to them. With `theme`, first publishes that file under the id, replacing one already
-     * there.
+     * Makes `themeId` the environment theme, `appearance` its mode, and `sidebarRowLayout` its
+     * sidebar row layout, so connected clients switch to them. With `theme`, first publishes that
+     * file under the id, replacing one already there. The layout must already be valid.
      */
     readonly apply: (
-      input:
+      input: (
         | {
             readonly themeId: string;
             readonly theme?: EnvironmentThemeFile | undefined;
-            readonly appearance?: Exclude<DefaultAppearancePreference, ""> | undefined;
           }
-        | { readonly appearance: Exclude<DefaultAppearancePreference, ""> },
+        | { readonly themeId?: undefined }
+      ) & {
+        readonly appearance?: Exclude<DefaultAppearancePreference, ""> | undefined;
+        readonly sidebarRowLayout?: StoredSidebarRowLayout | undefined;
+      },
     ) => Effect.Effect<void, EnvironmentThemeRefusedError | EnvironmentThemeNotSelectedError>;
 
     /** Subscribes before reading to retain changes during connection. */
     readonly streamChanges: Stream.Stream<ReadonlyArray<EnvironmentTheme>>;
   }
->()("orbicient/environmentTheme/EnvironmentThemeService") {}
+>()("t3/environmentTheme/EnvironmentThemeService") {}
 
 /** True when anything, a dangling symlink included, is at the path. */
 const pathIsTaken = (filePath: string): boolean => {
@@ -489,22 +493,18 @@ const make = Effect.gen(function* () {
     return yield* new EnvironmentThemeRefusedError({ themeId, problem: NOT_PUBLISHED });
   });
 
-  const currentThemeId = (themeId: string) => RENAMED_THEME_IDS[themeId] ?? themeId;
-
   const apply: EnvironmentThemeService["Service"]["apply"] = Effect.fn(
     "EnvironmentThemeService.apply",
   )(function* (input) {
-    const themeId = "themeId" in input ? input.themeId : undefined;
+    const { themeId, appearance, sidebarRowLayout } = input;
     const theme = "theme" in input ? input.theme : undefined;
-    const { appearance } = input;
     if (themeId !== undefined && !isEnvironmentThemeId(themeId)) {
       return yield* new EnvironmentThemeRefusedError({ themeId, problem: INVALID_ID });
     }
     // Timestamps make clients apply a set again when its value did not change. Theme and
     // appearance have one each, so setting one does not undo a later local choice of the other.
     // The stock theme is an empty default with a set time, which clients adopt as stock.
-    const current = themeId === undefined ? undefined : currentThemeId(themeId);
-    const defaultTheme = current === MOBILE_DEFAULT_THEME_ID ? "" : current;
+    const defaultTheme = themeId === MOBILE_DEFAULT_THEME_ID ? "" : themeId;
     const select = Effect.gen(function* () {
       const setAt = DateTime.formatIso(yield* DateTime.now);
       yield* settings
@@ -513,6 +513,12 @@ const make = Effect.gen(function* () {
           ...(appearance === undefined
             ? {}
             : { defaultAppearance: appearance, defaultAppearanceSetAt: setAt }),
+          ...(sidebarRowLayout === undefined
+            ? {}
+            : {
+                defaultSidebarRowLayout: sidebarRowLayout,
+                defaultSidebarRowLayoutSetAt: setAt,
+              }),
         })
         .pipe(Effect.mapError((cause) => new EnvironmentThemeNotSelectedError({ themeId, cause })));
     });
@@ -523,7 +529,7 @@ const make = Effect.gen(function* () {
         if (themeId === undefined) return yield* select;
         if (theme === undefined) {
           const known = [...MOBILE_THEME_IDS, ...(yield* refresh).themes.map(({ id }) => id)];
-          if (!known.includes(currentThemeId(themeId))) {
+          if (!known.includes(themeId)) {
             return yield* new EnvironmentThemeRefusedError({
               themeId,
               problem: "is not a built-in or published theme.",
@@ -542,9 +548,10 @@ const make = Effect.gen(function* () {
     "EnvironmentThemeService.read",
   )(function* (themeId) {
     const { themes } = yield* refresh;
-    const { defaultTheme } = yield* settings.getSettings;
+    const { defaultTheme, defaultSidebarRowLayout } = yield* settings.getSettings;
     const themesDir = environmentThemesDir;
-    if (themeId === undefined) return { current: defaultTheme, themesDir, themes };
+    const current = { current: defaultTheme, sidebarRowLayout: defaultSidebarRowLayout };
+    if (themeId === undefined) return { ...current, themesDir, themes };
     const theme = themes.find((candidate) => candidate.id === themeId);
     if (theme === undefined) {
       return yield* new EnvironmentThemeRefusedError({
@@ -553,7 +560,7 @@ const make = Effect.gen(function* () {
         known: themes.map(({ id }) => id),
       });
     }
-    return { current: defaultTheme, themesDir, themes, theme };
+    return { ...current, themesDir, themes, theme };
   });
 
   return {

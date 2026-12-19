@@ -1,13 +1,13 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./orbicient.ts";
+import { test, WEB } from "./t3.ts";
 
 test(
   "A clone suggests the repository folder when an SSH parent contains a question mark",
   WEB,
-  async ({ orbicient, app, screen, browser }) => {
-    await orbicient.project("demo");
-    await orbicient.open();
+  async ({ t3, app, screen, browser }) => {
+    await t3.project("demo");
+    await t3.open();
     await screen.getByTestId("composer-editor").waitFor();
     const palette = screen.getByRole("dialog", "Command palette");
     await browser.keyboard.press("Control+k");

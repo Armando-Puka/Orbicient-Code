@@ -3,21 +3,27 @@ import type * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Socket from "effect/socket/Socket";
 
-import { layerRemoteHttpClient } from "@orbicient/client-runtime/rpc";
+import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
 import * as PrimaryEnvironmentHttpClient from "../environments/primary/httpClient";
 import * as PrimaryEnvironmentHttpLayer from "../environments/primary/httpLayer";
 
-import * as Dpop from "../connection/dpop";
+import * as DpopProof from "@t3tools/client-runtime/dpop-proof";
+import * as Dpop from "../cloud/dpop";
 import * as ClientTracer from "../observability/clientTracer";
 
 const layerHttpClient = layerRemoteHttpClient((input, init) => globalThis.fetch(input, init));
+// Signs requests to environments this device paired with by DPoP.
+const layerDpopSigner = DpopProof.layerSigner({
+  keyStore: "indexed-db",
+  loadOrCreateKey: Dpop.loadOrCreateProofKey(),
+});
 
 type RuntimeLayerSource =
   | typeof layerHttpClient
   | typeof Dpop.layer
-  | typeof Dpop.layerSigner
   | typeof Socket.layerWebSocketConstructorGlobal
-  | typeof ClientTracer.layer;
+  | typeof ClientTracer.layer
+  | typeof layerDpopSigner;
 
 const primaryHttpRuntime = ManagedRuntime.make(
   PrimaryEnvironmentHttpClient.layer.pipe(Layer.provide(PrimaryEnvironmentHttpLayer.layer)),
@@ -43,12 +49,12 @@ export function __setPrimaryHttpRunnerForTests(runner?: PrimaryHttpEffectRunner)
 const layerRuntime = Layer.mergeAll(
   layerHttpClient,
   Dpop.layer,
-  Dpop.layerSigner,
   Socket.layerWebSocketConstructorGlobal,
   ClientTracer.layer,
+  layerDpopSigner.pipe(Layer.provide(Dpop.layer)),
 );
 
-const runtime: ManagedRuntime.ManagedRuntime<
+export const runtime: ManagedRuntime.ManagedRuntime<
   Layer.Success<RuntimeLayerSource>,
   Layer.Error<RuntimeLayerSource>
 > = ManagedRuntime.make(layerRuntime);

@@ -13,7 +13,7 @@ interface DevToolsHook {
     root: { current: Fiber & { readonly actualDuration?: number } },
     ...rest: unknown[]
   ) => unknown;
-  __orbicientBehaviorProbe?: true;
+  __t3BehaviorProbe?: true;
 }
 interface ListState {
   readonly scroll: number;
@@ -45,8 +45,8 @@ function installCommitHook() {
     setTimeout(installCommitHook, 50);
     return;
   }
-  if (hook.__orbicientBehaviorProbe) return;
-  hook.__orbicientBehaviorProbe = true;
+  if (hook.__t3BehaviorProbe) return;
+  hook.__t3BehaviorProbe = true;
   const original = hook.onCommitFiberRoot.bind(hook);
   hook.onCommitFiberRoot = (id, next, ...rest) => {
     roots.add(next);
@@ -69,7 +69,7 @@ const perfInput = (kind: string) => perf?.inputs.push({ kind, at: performance.no
 
 // The app's input points (see perf-probe-hooks.ts); they record only inside a window.
 Object.assign(globalThis, {
-  __orbicientPerfProbe: {
+  __t3PerfProbe: {
     touchStart: () => perfInput("touch-start"),
     touchEnd: () => perfInput("touch-end"),
     menuAction: () => perfInput("menu-action"),
@@ -152,16 +152,16 @@ function scanTree() {
         count?: number;
         expanded?: boolean;
       }>;
-      if (data.some((entry) => entry?.type?.startsWith("v2-"))) {
-        const { resolveThreadListV2Status } = require("../threads/threadListV2") as {
-          resolveThreadListV2Status: (thread: unknown) => string;
+      if (data.some((entry) => entry?.type?.startsWith("list-"))) {
+        const { resolveThreadListStatus } = require("../threads/threadList") as {
+          resolveThreadListStatus: (thread: unknown) => string;
         };
         homeList = data.map((entry) => ({
           type: String(entry.type),
           ...(entry.item?.thread?.id
             ? {
                 threadId: entry.item.thread.id,
-                status: resolveThreadListV2Status(entry.item.thread),
+                status: resolveThreadListStatus(entry.item.thread),
                 pinned: entry.item.pinned === true,
               }
             : {}),
@@ -239,8 +239,8 @@ function snapshot() {
   const { environmentThreadShells } = require("../../state/threads") as {
     environmentThreadShells: { threadShellsAtom: Atom };
   };
-  const { resolveThreadListV2Status } = require("../threads/threadListV2") as {
-    resolveThreadListV2Status: (thread: unknown) => string;
+  const { resolveThreadListStatus } = require("../threads/threadList") as {
+    resolveThreadListStatus: (thread: unknown) => string;
   };
   const shells = readAtom<ReadonlyArray<{ id: string; environmentId: string }>>(
     environmentThreadShells.threadShellsAtom,
@@ -249,9 +249,7 @@ function snapshot() {
     /** Saved environments the app has threads from. */
     environments: [...new Set(shells.map((shell) => shell.environmentId))],
     /** The app's own status for every thread it knows, including rows folded into a shelf. */
-    threads: Object.fromEntries(
-      shells.map((shell) => [shell.id, resolveThreadListV2Status(shell)]),
-    ),
+    threads: Object.fromEntries(shells.map((shell) => [shell.id, resolveThreadListStatus(shell)])),
     route: at,
     feed: feed ? feedState(feed) : null,
     composer: {
@@ -279,12 +277,12 @@ function jsFrame(time: number) {
 
 function uiFramesStart() {
   "worklet";
-  const ui = globalThis as { __orbicientUiFrames?: number[]; __orbicientUiFramesOn?: boolean };
-  ui.__orbicientUiFrames = [];
-  ui.__orbicientUiFramesOn = true;
+  const ui = globalThis as { __t3UiFrames?: number[]; __t3UiFramesOn?: boolean };
+  ui.__t3UiFrames = [];
+  ui.__t3UiFramesOn = true;
   const tick = (time: number) => {
-    if (!ui.__orbicientUiFramesOn) return;
-    ui.__orbicientUiFrames!.push(time);
+    if (!ui.__t3UiFramesOn) return;
+    ui.__t3UiFrames!.push(time);
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -292,9 +290,9 @@ function uiFramesStart() {
 
 function uiFramesStop() {
   "worklet";
-  const ui = globalThis as { __orbicientUiFrames?: number[]; __orbicientUiFramesOn?: boolean };
-  ui.__orbicientUiFramesOn = false;
-  return ui.__orbicientUiFrames ?? [];
+  const ui = globalThis as { __t3UiFrames?: number[]; __t3UiFramesOn?: boolean };
+  ui.__t3UiFramesOn = false;
+  return ui.__t3UiFrames ?? [];
 }
 
 let samples: Array<Record<string, unknown>> = [];
@@ -316,7 +314,7 @@ function visibleFeed(feeds: ReadonlyArray<Feed>) {
 installCommitHook();
 
 Object.assign(globalThis, {
-  __orbicientBehavior: {
+  __t3Behavior: {
     open(url: string) {
       const { Linking } = require("react-native") as typeof import("react-native");
       void Linking.openURL(url);
@@ -331,7 +329,7 @@ Object.assign(globalThis, {
     state: () => JSON.stringify(snapshot()),
     /** Removes these saved environments (and their cached threads) through the app's own command. */
     async forgetEnvironments(ids: ReadonlyArray<string>) {
-      const { runAtomCommand } = require("@orbicient/client-runtime/state/runtime") as {
+      const { runAtomCommand } = require("@t3tools/client-runtime/state/runtime") as {
         runAtomCommand: (
           registry: unknown,
           command: unknown,
@@ -374,8 +372,8 @@ Object.assign(globalThis, {
     /** Opens a perf window: inputs, commits, timeline content and frames until `perfStop`. */
     perfStart() {
       perf = { startedAt: performance.now(), inputs: [], commits: [], content: [], keys: [] };
-      const counter = globalThis as { __orbicientRenderCounterStart?: () => boolean };
-      counter.__orbicientRenderCounterStart?.();
+      const counter = globalThis as { __t3RenderCounterStart?: () => boolean };
+      counter.__t3RenderCounterStart?.();
       return this.recordStart(false);
     },
     /** Cheap progress of the open window, so the harness can wait for quiet without a tree walk. */
@@ -396,7 +394,7 @@ Object.assign(globalThis, {
     perfStop() {
       const window = perf;
       perf = null;
-      const counter = globalThis as { __orbicientRenderCounterStop?: () => unknown };
+      const counter = globalThis as { __t3RenderCounterStop?: () => unknown };
       const { js, ui } = JSON.parse(this.recordStop()) as { js: number[]; ui: number[] };
       const hermes = (
         globalThis as { HermesInternal?: { getInstrumentedStats?: () => Record<string, number> } }
@@ -405,7 +403,7 @@ Object.assign(globalThis, {
         ...window,
         js,
         ui,
-        renders: counter.__orbicientRenderCounterStop?.() ?? null,
+        renders: counter.__t3RenderCounterStop?.() ?? null,
         heapBytes: hermes?.js_heapSize ?? null,
       });
     },
