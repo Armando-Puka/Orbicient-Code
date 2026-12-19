@@ -25,6 +25,7 @@
     "orbicient:nightly": "node scripts/orbicient/nightly.ts",
     "orbicient:install-nightly": "node scripts/orbicient/install-nightly.ts",
     "orbicient:sync": "node scripts/orbicient/sync.ts",
+    "orbicient:schedule": "node scripts/orbicient/schedule.ts",
     "licenses:sync": "node scripts/sync-third-party-license-notices.ts",
     "icons:export:android": "node scripts/export-android-icons.ts",
     "build": "vp run --filter './apps/*' build",

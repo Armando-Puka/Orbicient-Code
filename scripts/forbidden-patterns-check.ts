@@ -903,6 +903,12 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /~\/\.t3|T3 Code's/,
     reason: "the rule never to touch T3 Code's live ~/.t3 install",
   })),
+  {
+    path: "docs/operations/upstream-sync.md",
+    category: "t3-name",
+    pattern: /\bT3\b|T3 Code|T3CODE_|t3-/,
+    reason: "the maintainer runbook for syncing Orbicient with T3, which has to name it",
+  },
   ...[
     "AGENTS.md",
     "docs/operations/00_development.md",
