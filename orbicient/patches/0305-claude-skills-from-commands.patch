@@ -1,0 +1,1198 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+index eef3062e0f..620744b980 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+@@ -100,7 +100,6 @@ import {
+ } from "../../provider/ClaudeModelCatalog.ts";
+ import { resolveProviderCatalog } from "../../provider/ModelManifest.ts";
+ import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
+-import { withInlineContext } from "../ContextHandoffDelivery.ts";
+ import { WorkflowAgentTranscriptReadObserver } from "../workflowAgentTranscript.ts";
+ import * as ClaudeAdapter from "./ClaudeAdapter.ts";
+ import {
+@@ -2498,20 +2497,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
+       command: undefined,
+       ultrathink: true,
+     },
+-    {
+-      name: "mid-sentence skill",
+-      prompt: "please $implement fixes\n\nThen report the result",
+-      expectedText: "Ultrathink:\nplease /implement fixes\n\nThen report the result",
+-      command: "/implement fixes\n\nThen report the result",
+-      ultrathink: true,
+-    },
+-    {
+-      name: "prompt-leading skill",
+-      prompt: "$implement fixes",
+-      expectedText: "/implement fixes",
+-      command: undefined,
+-      ultrathink: false,
+-    },
+   ])(
+     "preserves $name with native PDFs, images, and paths on sends and steering",
+     ({ prompt, expectedText, command, ultrathink }) =>
+@@ -3824,97 +3809,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
+ });
+ 
+ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
+-  it.effect("carries earlier user-only skill instructions on sends with attachments", () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem;
+-      const path = yield* Path.Path;
+-      const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skill-dispatch-" });
+-      for (const [name, userOnly] of [
+-        ["interrogate", true],
+-        ["implement", true],
+-        ["review", false],
+-      ] as const) {
+-        const dir = path.join(homePath, "skills", name);
+-        yield* fs.makeDirectory(dir, { recursive: true });
+-        yield* fs.writeFileString(
+-          path.join(dir, "SKILL.md"),
+-          `---\nname: ${name}\ndisable-model-invocation: ${userOnly}\n---\nFollow the ${name} instructions.\n`,
+-        );
+-      }
+-      const h = yield* makeClaudeHarness({
+-        settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath },
+-        runtimePolicy: { cwd: homePath },
+-      });
+-      const attachment = ChatFileAttachment.make({
+-        type: "file",
+-        id: ChatAttachmentId.make("skill-dispatch-12345678-1234-1234-1234-123456789abc"),
+-        name: "requirements.pdf",
+-        mimeType: "application/pdf",
+-        sizeBytes: 4,
+-      });
+-      yield* h.startTurn("$interrogate then $review then $implement the fixes", {
+-        attachments: [attachment],
+-      });
+-      const note = `\n\n[Attached file "requirements.pdf" is saved at: ${path.join(h.attachmentsDir, attachmentRelativePath(attachment)!)}]`;
+-      assert.deepEqual(h.claude.offers()[0]?.message.content, [
+-        {
+-          type: "text",
+-          text: `Ultrathink:\n/interrogate [The user invoked this skill. Follow the instructions at: ${path.join(homePath, "skills", "interrogate", "SKILL.md")}] then /review then /implement the fixes${note}`,
+-        },
+-        { type: "text", text: `/implement the fixes${note}` },
+-      ]);
+-    }).pipe(Effect.provide(layerAdapterTest)),
+-  );
+-
+-  // regression: #48542 #34393 installed skills decline steering and ignore handoff history
+-  it.effect(
+-    "declines steering an installed skill and ignores skills inside inline handoff history",
+-    () =>
+-      Effect.gen(function* () {
+-        const fs = yield* FileSystem.FileSystem;
+-        const path = yield* Path.Path;
+-        const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skill-steer-" });
+-        for (const name of ["full-send", "review"]) {
+-          const dir = path.join(homePath, "skills", name);
+-          yield* fs.makeDirectory(dir, { recursive: true });
+-          yield* fs.writeFileString(
+-            path.join(dir, "SKILL.md"),
+-            `---\nname: ${name}\n---\nShip it.\n`,
+-          );
+-        }
+-        const h = yield* makeClaudeHarness({
+-          settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath },
+-          runtimePolicy: { cwd: homePath },
+-        });
+-        const history = "Context handoff:\n[Historical user; user_message]\n$review the diff";
+-        const text = withInlineContext(history, "Start the long task.");
+-        const turn = yield* h.startTurn(text, {
+-          inlineContextLength: text.length - "Start the long task.".length,
+-        });
+-        const content = h.claude.offers()[0]?.message.content;
+-        const blocks =
+-          typeof content === "string"
+-            ? [content]
+-            : (content ?? []).map((b) => (b.type === "text" ? b.text : ""));
+-        assert.isFalse(blocks.some((b) => b.startsWith("/review")));
+-        assert.include(blocks.join("\n"), "$review the diff");
+-
+-        const needsOwnTurn = (prompt: string) =>
+-          h.adapter.needsOwnTurn!({ text: prompt, providerThreadId: h.providerThread.id });
+-        assert.isTrue(yield* needsOwnTurn("then fix it with $full-send . Ask it"));
+-        assert.isFalse(yield* needsOwnTurn("also check $HOME/cache and $unknown-skill"));
+-
+-        const declined = yield* h
+-          .steerTurn(turn, "then fix it with $full-send . Ask it")
+-          .pipe(Effect.flip);
+-        assert.equal(declined._tag, "ProviderAdapterSteerDeclinedError");
+-        assert.lengthOf(h.claude.offers(), 1);
+-
+-        yield* h.steerTurn(turn, "also check $HOME/cache and $unknown-skill");
+-        assert.equal(h.claude.offers()[1]?.priority, "next");
+-      }).pipe(Effect.provide(layerAdapterTest)),
+-  );
+-
+   it.effect("sends a leading path as literal text without disabling slash commands", () =>
+     Effect.gen(function* () {
+       const h = yield* makeClaudeHarness({ modelSelection: CLAUDE_TEST_RESTART_MODEL_SELECTION });
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+index 3955a53e88..629f78ea82 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+@@ -214,7 +214,6 @@ import {
+   claudeLaunchArgParseOptions,
+   claudeLaunchArgPluginDirectories,
+   customClaudeApiEndpointHost,
+-  discoverClaudeSkills,
+   readClaudeSettingsEnv,
+ } from "../../provider/Drivers/ClaudeSkills.ts";
+ import {
+@@ -6748,23 +6747,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+     return "";
+   });
+ 
+-  const userInvocableSkills = (cwd: string | null) =>
+-    discoverClaudeSkills(
+-      adapterOptions.settings,
+-      cwd ?? undefined,
+-      adapterOptions.environment,
+-    ).pipe(
+-      Effect.map(
+-        (skills) =>
+-          new Map(
+-            skills
+-              .filter((skill) => skill.enabled && skill.userInvocable !== false)
+-              .map((skill) => [skill.name, skill]),
+-          ),
+-      ),
+-      Effect.provideService(FileSystem.FileSystem, fileSystem),
+-      Effect.provideService(Path.Path, path),
+-    );
++  // Claude lists its skills as slash commands, which run as typed; its skill folders are never
++  // read, so no `$name` mention is rewritten to `/name`.
++  const userInvocableSkills = (_cwd: string | null) =>
++    Effect.succeed(new Map<string, ClaudeSkillTarget>());
+   // The skills each running turn loaded at its start, so promotion can check a message without disk I/O.
+   const runningTurnSkills = new Map<
+     string,
+diff --git a/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts b/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts
+index 62df619f01..d8d64ed7c2 100644
+--- a/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts
++++ b/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts
+@@ -116,6 +116,41 @@ it("drops strict MCP mode, and only that, next to an administrator's managed-mcp
+   assert.equal(options.env?.ENABLE_CLAUDEAI_MCP_SERVERS, "false");
+ });
+ 
++it.effect("lists Claude's skills only through its own commands, reading none of its folders", () =>
++  Effect.gen(function* () {
++    const fileSystem = yield* FileSystem.FileSystem;
++    const path = yield* Path.Path;
++    const workspace = yield* fileSystem.makeTempDirectoryScoped();
++    for (const root of [path.join(workspace, ".claude"), path.join(workspace, "home", ".claude")]) {
++      yield* fileSystem.makeDirectory(path.join(root, "skills", "folder-skill"), {
++        recursive: true,
++      });
++      yield* fileSystem.writeFileString(
++        path.join(root, "skills", "folder-skill", "SKILL.md"),
++        "---\nname: folder-skill\ndescription: From a folder\n---\nBody\n",
++      );
++    }
++    const binaryPath = yield* writeFakeClaudeCli(
++      workspace,
++      "claude-commands",
++      makeFakeClaudeCliSource({
++        initialize: { commands: [{ name: "review", description: "Review", argumentHint: "" }] },
++      }),
++    );
++    const snapshot = yield* probeClaudeWorkspaceSnapshot(
++      yield* decodeClaudeSettings({ binaryPath }),
++      makeMachineSnapshot(),
++      workspace,
++      { PATH: hostPath, HOME: path.join(workspace, "home") },
++    );
++    assert.deepEqual(snapshot.skills, []);
++    assert.include(
++      snapshot.slashCommands.map((command) => command.name),
++      "review",
++    );
++  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
++);
++
+ it.effect("keeps the machine's slash commands while a workspace probe fails", () =>
+   Effect.gen(function* () {
+     const fileSystem = yield* FileSystem.FileSystem;
+diff --git a/apps/server/src/provider/ClaudeProvider.ts b/apps/server/src/provider/ClaudeProvider.ts
+index 8bfe115cc6..10fe6758f9 100644
+--- a/apps/server/src/provider/ClaudeProvider.ts
++++ b/apps/server/src/provider/ClaudeProvider.ts
+@@ -54,7 +54,6 @@ import {
+ import {
+   claudeLaunchArgParseOptions,
+   customClaudeApiEndpointHost,
+-  discoverClaudeSkills,
+   readClaudeSettingsEnv,
+ } from "./Drivers/ClaudeSkills.ts";
+ import { readClaudeLaunchArgSettings } from "../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
+@@ -739,7 +738,6 @@ export const probeClaudeWorkspaceSnapshot = Effect.fn("probeClaudeWorkspaceSnaps
+   ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
+ > {
+   if (!claudeSettings.enabled) return machineSnapshot;
+-  const skills = yield* discoverClaudeSkills(claudeSettings, cwd, environment);
+   const fileSystem = yield* FileSystem.FileSystem;
+   // A deleted worktree can never answer the probe. Pending would make clients rescan it forever.
+   const cwdExists = yield* fileSystem.exists(cwd).pipe(Effect.orElseSucceed(() => true));
+@@ -750,7 +748,6 @@ export const probeClaudeWorkspaceSnapshot = Effect.fn("probeClaudeWorkspaceSnaps
+     probeResult && Result.isSuccess(probeResult) ? probeResult.success : undefined;
+   return {
+     ...machineSnapshot,
+-    skills,
+     // With no answer from the workspace (a failed probe or a deleted worktree), the machine
+     // probe's commands are the best known list.
+     slashCommands: dedupeSlashCommands([
+diff --git a/apps/server/src/provider/Drivers/ClaudeSkills.ts b/apps/server/src/provider/Drivers/ClaudeSkills.ts
+index 51f5cf4705..9ad302e520 100644
+--- a/apps/server/src/provider/Drivers/ClaudeSkills.ts
++++ b/apps/server/src/provider/Drivers/ClaudeSkills.ts
+@@ -1,103 +1,14 @@
+-import type { ClaudeSettings, ServerProviderSkill } from "@t3tools/contracts";
+-import { directoryCandidateNames } from "@t3tools/shared/directoryEntries";
++import type { ClaudeSettings } from "@t3tools/contracts";
+ import * as Effect from "effect/Effect";
+ import * as FileSystem from "effect/FileSystem";
+ import * as Path from "effect/Path";
+-import * as Option from "effect/Option";
+ import * as Schema from "effect/Schema";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import { tokenizeCliArgs } from "@t3tools/shared/cliArgs";
+ import { fromLenientJson } from "@t3tools/shared/schemaJson";
+-import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
+ 
+ import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+ 
+-import { claudeAccountConfigPath, readClaudeOauthAccount } from "../claudeResetCredits.ts";
+-import { parseGitfileTarget } from "../../project/worktreeContainer.ts";
+-import { quoteColonPlainScalars } from "./skillFrontmatter.ts";
+-
+-type ClaudeSkillScope = "user" | "project";
+-
+-type ClaudeSkillRoot = {
+-  readonly directory: string;
+-  readonly scope: ClaudeSkillScope;
+-  readonly prefix?: string;
+-  readonly synced?: boolean;
+-};
+-
+-const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
+-
+-type SkillFrontmatter =
+-  | { readonly kind: "missing" }
+-  | { readonly kind: "malformed" }
+-  | {
+-      readonly kind: "parsed";
+-      readonly name?: string;
+-      readonly description?: string;
+-      readonly userInvocationOnly?: boolean;
+-      readonly userInvocable?: boolean;
+-    };
+-
+-/** Claude accepts YAML 1.1 booleans that this YAML 1.2 parser leaves as strings or numbers. */
+-function parseFrontmatterBoolean(value: unknown): boolean | undefined {
+-  if (typeof value === "boolean") return value;
+-  if (typeof value === "number") {
+-    return value === 1 ? true : value === 0 ? false : undefined;
+-  }
+-  if (typeof value !== "string") return undefined;
+-  switch (value.trim().toLowerCase()) {
+-    case "true":
+-    case "yes":
+-    case "on":
+-    case "y":
+-      return true;
+-    case "false":
+-    case "no":
+-    case "off":
+-    case "n":
+-      return false;
+-    default:
+-      return undefined;
+-  }
+-}
+-
+-type ParseYamlDocument = typeof import("yaml").parse;
+-
+-function parseSkillFrontmatter(
+-  frontmatter: string,
+-  parseYamlDocument: ParseYamlDocument,
+-): SkillFrontmatter {
+-  let parsed: unknown;
+-  try {
+-    parsed = parseYamlDocument(frontmatter);
+-  } catch {
+-    const repaired = quoteColonPlainScalars(frontmatter);
+-    try {
+-      parsed = parseYamlDocument(repaired);
+-    } catch {
+-      return { kind: "malformed" };
+-    }
+-  }
+-  if (typeof parsed !== "object" || parsed === null) {
+-    return { kind: "malformed" };
+-  }
+-
+-  const record = parsed as Record<string, unknown>;
+-  const name = typeof record.name === "string" ? record.name.trim() : "";
+-  const description = typeof record.description === "string" ? record.description.trim() : "";
+-  return {
+-    kind: "parsed",
+-    ...(name ? { name } : {}),
+-    ...(description ? { description } : {}),
+-    ...(parseFrontmatterBoolean(record["disable-model-invocation"]) === true
+-      ? { userInvocationOnly: true }
+-      : {}),
+-    ...(parseFrontmatterBoolean(record["user-invocable"]) === false
+-      ? { userInvocable: false }
+-      : {}),
+-  };
+-}
+-
+ // A caller-supplied environment is a plain object, without Windows' case-insensitive keys.
+ function windowsEnvironmentValue(environment: NodeJS.ProcessEnv, name: string) {
+   const key = name.toLowerCase();
+@@ -158,621 +69,6 @@ function claudeSettingsPaths(
+   ];
+ }
+ 
+-// Untraced: skill discovery resolves every distinct plugin project path, too often for spans.
+-const findRepositoryRoot = Effect.fnUntraced(function* (
+-  cwd: string,
+-): Effect.fn.Return<string | undefined, never, FileSystem.FileSystem | Path.Path> {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  let current = path.resolve(cwd);
+-  while (true) {
+-    const isRoot = yield* fileSystem
+-      .exists(path.join(current, ".git"))
+-      .pipe(Effect.orElseSucceed(() => false));
+-    if (isRoot) {
+-      return current;
+-    }
+-    const parent = path.dirname(current);
+-    if (parent === current) {
+-      return undefined;
+-    }
+-    current = parent;
+-  }
+-});
+-
+-const findPluginRepositoryRoot = Effect.fnUntraced(function* (cwd: string) {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const root = yield* findRepositoryRoot(cwd);
+-  if (root === undefined) return undefined;
+-  const gitFile = yield* fileSystem
+-    .readFileString(path.join(root, ".git"))
+-    .pipe(Effect.orElseSucceed(() => ""));
+-  const gitFileTarget = parseGitfileTarget(gitFile);
+-  if (gitFileTarget === undefined) return root;
+-  const gitDirectory = path.resolve(root, gitFileTarget);
+-  const commonFile = yield* fileSystem
+-    .readFileString(path.join(gitDirectory, "commondir"))
+-    .pipe(Effect.orElseSucceed(() => ""));
+-  const worktreeFile = yield* fileSystem
+-    .readFileString(path.join(gitDirectory, "gitdir"))
+-    .pipe(Effect.orElseSucceed(() => ""));
+-  if (!commonFile.trim() || !worktreeFile.trim()) return root;
+-  const commonDirectory = path.resolve(gitDirectory, commonFile.trim());
+-  const backlinkPath = yield* fileSystem
+-    .realPath(path.resolve(gitDirectory, worktreeFile.trim()))
+-    .pipe(Effect.orElseSucceed(() => undefined));
+-  const worktreeGitPath = yield* fileSystem
+-    .realPath(path.join(root, ".git"))
+-    .pipe(Effect.orElseSucceed(() => undefined));
+-  if (
+-    path.dirname(gitDirectory) !== path.join(commonDirectory, "worktrees") ||
+-    backlinkPath === undefined ||
+-    backlinkPath !== worktreeGitPath
+-  ) {
+-    return root;
+-  }
+-  // Claude shares plugin install records across linked worktrees, using their common repository.
+-  return path.basename(commonDirectory) === ".git"
+-    ? path.dirname(commonDirectory)
+-    : commonDirectory;
+-});
+-
+-/**
+- * The CLI validates the whole map, not each entry: verified against it, one
+- * entry with an unknown value (or a boolean) makes it drop every override in
+- * that file, so this schema does the same rather than applying the valid
+- * siblings the CLI ignores.
+- */
+-const SkillOverrideValue = Schema.Literals(["on", "name-only", "user-invocable-only", "off"]);
+-
+-// Lenient because these settings files are hand-edited and Claude Code itself
+-// tolerates comments and trailing commas in them.
+-const SkillSettings = fromLenientJson(
+-  Schema.Struct({
+-    skillOverrides: Schema.optional(Schema.Record(Schema.String, SkillOverrideValue)),
+-    enabledPlugins: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+-    syncClaudeAiPlugins: Schema.optional(Schema.Unknown),
+-    syncClaudeAiSkills: Schema.optional(Schema.Unknown),
+-  }),
+-);
+-const decodeSkillSettings = Schema.decodeUnknownEffect(SkillSettings);
+-
+-type SkillOverride = {
+-  readonly enabled: boolean;
+-  readonly userInvocationOnly: boolean;
+-};
+-
+-function parseSkillOverride(value: typeof SkillOverrideValue.Type): SkillOverride {
+-  switch (value) {
+-    case "off":
+-      return { enabled: false, userInvocationOnly: false };
+-    case "user-invocable-only":
+-      return { enabled: true, userInvocationOnly: true };
+-    case "on":
+-    case "name-only":
+-      return { enabled: true, userInvocationOnly: false };
+-  }
+-}
+-
+-const readSkillSettings = Effect.fn("readSkillSettings")(function* (
+-  configDirPath: string,
+-  cwd: string | undefined,
+-  environment: NodeJS.ProcessEnv,
+-) {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const platform = yield* HostProcess.Platform;
+-  const overridesByName = new Map<string, SkillOverride>();
+-  const enabledPlugins = new Map<string, boolean>();
+-  const managedPluginNames = new Set<string>();
+-  const managedPaths = new Set(claudeManagedSettingsPaths(path, platform, environment));
+-  let syncedPluginsHidden = false;
+-  let syncedSkillsHidden = false;
+-  const repositoryRoot = cwd === undefined ? undefined : yield* findRepositoryRoot(cwd);
+-  const projectSettingsPath =
+-    cwd === undefined ? undefined : path.join(cwd, ".claude", "settings.json");
+-
+-  for (const settingsPath of claudeSettingsPaths(
+-    path,
+-    configDirPath,
+-    cwd,
+-    platform,
+-    environment,
+-    repositoryRoot,
+-  )) {
+-    const contents = yield* fileSystem
+-      .readFileString(settingsPath)
+-      .pipe(Effect.orElseSucceed(() => undefined));
+-    if (contents === undefined) {
+-      continue;
+-    }
+-
+-    const parsed = yield* decodeSkillSettings(contents).pipe(
+-      Effect.tapError((cause) =>
+-        Effect.logDebug("claude settings file is unreadable; ignoring skill settings", {
+-          path: settingsPath,
+-          cause,
+-        }),
+-      ),
+-      Effect.orElseSucceed(() => undefined),
+-    );
+-    for (const [name, value] of Object.entries(parsed?.skillOverrides ?? {})) {
+-      overridesByName.set(name, parseSkillOverride(value));
+-    }
+-    for (const [key, enabled] of Object.entries(parsed?.enabledPlugins ?? {})) {
+-      if (typeof enabled === "boolean") {
+-        enabledPlugins.set(key, enabled);
+-        if (managedPaths.has(settingsPath) && key.includes("@")) {
+-          managedPluginNames.add(pluginNameKey(key.slice(0, key.indexOf("@"))));
+-        }
+-      } else {
+-        // Extended formats replace lower-precedence values without enabling the plugin here.
+-        enabledPlugins.delete(key);
+-      }
+-    }
+-    // Claude ignores this switch in shared project settings, and honors only false.
+-    if (parsed?.syncClaudeAiPlugins === false && settingsPath !== projectSettingsPath) {
+-      syncedPluginsHidden = true;
+-    }
+-    if (parsed?.syncClaudeAiSkills === false && settingsPath !== projectSettingsPath) {
+-      syncedSkillsHidden = true;
+-    }
+-  }
+-
+-  return {
+-    skillOverrides: overridesByName,
+-    enabledPlugins,
+-    managedPluginNames,
+-    syncedPluginsHidden,
+-    syncedSkillsHidden,
+-  };
+-});
+-
+-const InstalledPlugins = Schema.fromJsonString(
+-  Schema.Struct({ plugins: Schema.Record(Schema.String, Schema.Array(Schema.Unknown)) }),
+-);
+-const decodeInstalledPlugin = Schema.decodeUnknownOption(
+-  Schema.Struct({
+-    scope: Schema.Literals(["user", "project", "local", "managed"]),
+-    installPath: Schema.NonEmptyString,
+-    projectPath: Schema.optional(Schema.NonEmptyString),
+-  }),
+-);
+-const PluginManifest = Schema.fromJsonString(
+-  Schema.Struct({
+-    name: Schema.optional(Schema.NonEmptyString),
+-    skills: Schema.optional(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
+-    defaultEnabled: Schema.optional(Schema.Unknown),
+-  }),
+-);
+-const KnownMarketplaces = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
+-const decodeKnownMarketplace = Schema.decodeUnknownOption(
+-  Schema.Struct({
+-    installLocation: Schema.NonEmptyString,
+-    source: Schema.optional(Schema.Struct({ source: Schema.String })),
+-  }),
+-);
+-const MarketplaceManifest = Schema.fromJsonString(
+-  Schema.Struct({ plugins: Schema.Array(Schema.Unknown) }),
+-);
+-const decodeMarketplaceEntry = Schema.decodeUnknownOption(
+-  Schema.Struct({
+-    name: Schema.String,
+-    source: Schema.Unknown,
+-    skills: Schema.optional(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
+-  }),
+-);
+-
+-const SyncedPlugins = Schema.fromJsonString(
+-  Schema.Struct({ plugins: Schema.Array(Schema.Unknown) }),
+-);
+-const decodeSyncedPlugin = Schema.decodeUnknownOption(
+-  Schema.Struct({
+-    pluginId: Schema.String,
+-    name: Schema.String,
+-    generation: Schema.optional(Schema.Number),
+-  }),
+-);
+-const ACCOUNT_UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+-
+-/** Claude compares plugin names case-insensitively. */
+-function pluginNameKey(name: string): string {
+-  return name.normalize("NFC").toLowerCase();
+-}
+-
+-/** Claude's folder for a synced row: reserved characters become `_`, trailing dots and spaces go. */
+-function syncedPluginDirectoryName(name: string): string {
+-  const replaced = name.replace(/[<>:"|?*\\/]/g, "_");
+-  let end = replaced.length;
+-  while (end > 0 && (replaced[end - 1] === "." || replaced[end - 1] === " ")) end--;
+-  return replaced.slice(0, end);
+-}
+-
+-function isInsideDirectory(path: Path.Path, directory: string, candidate: string): boolean {
+-  const relative = path.relative(directory, candidate);
+-  return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+-}
+-
+-const readPluginManifest = Effect.fn("readPluginManifest")(function* (pluginPath: string) {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  return yield* fileSystem
+-    .readFileString(path.join(pluginPath, ".claude-plugin", "plugin.json"))
+-    .pipe(
+-      Effect.flatMap(Schema.decodeUnknownEffect(PluginManifest)),
+-      Effect.orElseSucceed(() => undefined),
+-    );
+-});
+-
+-/** Declared skill folders that exist inside the install, through symlinks too, as the native loader requires. */
+-const containedSkillDirectories = Effect.fn("containedSkillDirectories")(function* (
+-  installPath: string,
+-  declared: ReadonlyArray<string>,
+-) {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const canonicalInstallPath = yield* fileSystem
+-    .realPath(installPath)
+-    .pipe(Effect.orElseSucceed(() => undefined));
+-  const directories: Array<string> = [];
+-  for (const relative of declared) {
+-    const directory = path.resolve(installPath, relative);
+-    if (!isInsideDirectory(path, installPath, directory) || canonicalInstallPath === undefined) {
+-      continue;
+-    }
+-    const canonicalDirectory = yield* fileSystem
+-      .realPath(directory)
+-      .pipe(Effect.orElseSucceed(() => undefined));
+-    if (
+-      canonicalDirectory !== undefined &&
+-      isInsideDirectory(path, canonicalInstallPath, canonicalDirectory)
+-    ) {
+-      directories.push(directory);
+-    }
+-  }
+-  return directories;
+-});
+-
+-const pluginSkillRoots = Effect.fn("pluginSkillRoots")(function* (
+-  installPath: string,
+-  scope: ClaudeSkillScope,
+-  prefix: string,
+-  manifest: typeof PluginManifest.Type | undefined,
+-  entrySkills?: ReadonlyArray<string>,
+-) {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const defaultDirectory = path.join(installPath, "skills");
+-  // A root-sourced marketplace entry's skills list replaces the plugin's skills; `./` means skills/.
+-  const entryDirectories =
+-    entrySkills === undefined ? [] : yield* containedSkillDirectories(installPath, entrySkills);
+-  if (entryDirectories.length > 0) {
+-    return entryDirectories.map((directory) => ({
+-      directory: directory === installPath ? defaultDirectory : directory,
+-      scope,
+-      prefix,
+-    }));
+-  }
+-  const roots: Array<ClaudeSkillRoot> = [];
+-  const hasDefaultDirectory = yield* fileSystem
+-    .exists(defaultDirectory)
+-    .pipe(Effect.orElseSucceed(() => false));
+-  if (hasDefaultDirectory) roots.push({ directory: defaultDirectory, scope, prefix });
+-  const declared = manifest?.skills;
+-  if (declared === undefined && !hasDefaultDirectory) {
+-    const hasRootSkill = yield* fileSystem
+-      .exists(path.join(installPath, "SKILL.md"))
+-      .pipe(Effect.orElseSucceed(() => false));
+-    if (hasRootSkill) roots.push({ directory: installPath, scope, prefix });
+-  }
+-  const declaredDirectories = yield* containedSkillDirectories(
+-    installPath,
+-    typeof declared === "string" ? [declared] : (declared ?? []),
+-  );
+-  for (const directory of declaredDirectories) roots.push({ directory, scope, prefix });
+-  return roots;
+-});
+-
+-/** The `<org>_<account>` folder Claude syncs the signed-in account's claude.ai plugins into. */
+-const resolveSyncedPluginBucket = Effect.fn("resolveSyncedPluginBucket")(function* (
+-  config: Pick<ClaudeSettings, "homePath">,
+-  configDirPath: string,
+-  environment: NodeJS.ProcessEnv,
+-) {
+-  const accountConfigPath = yield* claudeAccountConfigPath(
+-    config.homePath.trim() || environment.CLAUDE_CONFIG_DIR?.trim() ? configDirPath : undefined,
+-  );
+-  const account = yield* readClaudeOauthAccount(accountConfigPath);
+-  const organizationId = environment.CLAUDE_CODE_ORGANIZATION_UUID ?? account?.organizationUuid;
+-  // A stored claude.ai login names its own account; an injected token uses the env account.
+-  const environmentAccountId = environment.CLAUDE_CODE_ACCOUNT_UUID;
+-  const accountId =
+-    account !== undefined && !environment.CLAUDE_CODE_OAUTH_TOKEN
+-      ? typeof account.accountUuid === "string"
+-        ? account.accountUuid
+-        : undefined
+-      : environmentAccountId && ACCOUNT_UUID_PATTERN.test(environmentAccountId)
+-        ? environmentAccountId
+-        : "unbound";
+-  if (
+-    !organizationId ||
+-    !accountId ||
+-    !ACCOUNT_UUID_PATTERN.test(organizationId) ||
+-    (accountId !== "unbound" && !ACCOUNT_UUID_PATTERN.test(accountId))
+-  ) {
+-    return undefined;
+-  }
+-  return `${organizationId.toLowerCase()}_${accountId.toLowerCase()}`;
+-});
+-
+-/** A plugin folder itself, or else the manifest-bearing plugins directly inside it. */
+-const expandInlinePluginDirectory = Effect.fn("expandInlinePluginDirectory")(function* (
+-  directory: string,
+-) {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const exists = (candidate: string) =>
+-    fileSystem.exists(candidate).pipe(Effect.orElseSucceed(() => false));
+-  for (const component of [path.join(".claude-plugin", "plugin.json"), "skills", "SKILL.md"]) {
+-    if (yield* exists(path.join(directory, component))) return [directory];
+-  }
+-  const children = yield* fileSystem.readDirectoryEntries(directory).pipe(
+-    Effect.map(directoryCandidateNames),
+-    Effect.orElseSucceed((): ReadonlyArray<string> => []),
+-  );
+-  return yield* Effect.filter(
+-    [...children].sort().map((child) => path.join(directory, child)),
+-    (child) => exists(path.join(child, ".claude-plugin", "plugin.json")),
+-  );
+-});
+-
+-/**
+- * Plugin folders Claude Code loads inline, from --plugin-dir launch arguments and then
+- * CLAUDE_CODE_PLUGIN_DIRS, and their plugin names.
+- */
+-const discoverInlinePluginSkillRoots = Effect.fn("discoverInlinePluginSkillRoots")(function* (
+-  launchArgPluginDirectories: ReadonlyArray<string>,
+-  environmentPluginDirectories: string | undefined,
+-  cwd: string | undefined,
+-  enabledPlugins: ReadonlyMap<string, boolean>,
+-  managedPluginNames: ReadonlySet<string>,
+-) {
+-  const path = yield* Path.Path;
+-  const home = yield* HostProcess.HomeDirectory;
+-  const platform = yield* HostProcess.Platform;
+-  const roots: Array<ClaudeSkillRoot> = [];
+-  const names = new Set<string>();
+-  const seen = new Set<string>();
+-  const directories = [
+-    // Claude resolves a relative --plugin-dir against its cwd and expands no `~` in it.
+-    ...launchArgPluginDirectories
+-      .filter((directory) => directory && (cwd || path.isAbsolute(directory)))
+-      .map((directory) => path.resolve(cwd ?? ".", directory)),
+-    // Claude skips relative CLAUDE_CODE_PLUGIN_DIRS entries rather than resolving them.
+-    ...(environmentPluginDirectories ?? "")
+-      .split(platform === "win32" ? ";" : ":")
+-      .map((entry) => expandHomePath(entry.trim(), home))
+-      .filter((directory) => directory && path.isAbsolute(directory))
+-      .map((directory) => path.resolve(directory)),
+-  ];
+-  for (const directory of directories) {
+-    for (const installPath of yield* expandInlinePluginDirectory(directory)) {
+-      if (seen.has(installPath)) continue;
+-      seen.add(installPath);
+-      const manifest = yield* readPluginManifest(installPath);
+-      const prefix = manifest?.name ?? path.basename(installPath);
+-      // A `<name>@inline` setting wins; otherwise the manifest's `defaultEnabled` decides.
+-      const setting = enabledPlugins.get(`${prefix}@inline`);
+-      if (setting === false || (setting === undefined && manifest?.defaultEnabled === false)) {
+-        continue;
+-      }
+-      // Managed enabledPlugins entries, true or false, lock the name against inline copies.
+-      if (managedPluginNames.has(pluginNameKey(prefix))) continue;
+-      names.add(pluginNameKey(prefix));
+-      roots.push(...(yield* pluginSkillRoots(installPath, "user", prefix, manifest)));
+-    }
+-  }
+-  return { roots, names };
+-});
+-
+-const discoverPluginSkillRoots = Effect.fn("discoverPluginSkillRoots")(function* (
+-  configDirPath: string,
+-  cwd: string | undefined,
+-  enabledPlugins: ReadonlyMap<string, boolean>,
+-  inlinePluginNames: ReadonlySet<string>,
+-  syncedBucket: string | undefined,
+-  environment: NodeJS.ProcessEnv,
+-) {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const home = yield* HostProcess.HomeDirectory;
+-  const pluginDirectory = environment.CLAUDE_CODE_PLUGIN_CACHE_DIR;
+-  const pluginsPath = pluginDirectory
+-    ? path.resolve(cwd ?? ".", expandHomePath(pluginDirectory, home))
+-    : path.join(configDirPath, "plugins");
+-  const installed = yield* fileSystem
+-    .readFileString(path.join(pluginsPath, "installed_plugins.json"))
+-    .pipe(
+-      Effect.flatMap(Schema.decodeUnknownEffect(InstalledPlugins)),
+-      Effect.orElseSucceed(() => undefined),
+-    );
+-  const roots: Array<ClaudeSkillRoot> = [];
+-  // An enabled inline plugin replaces installed and synced plugins of the same name.
+-  const claimedPluginNames = new Set(inlinePluginNames);
+-  // The CLI's process.cwd() resolves symlinks; registry projectPath values remain lexical.
+-  const workspace =
+-    cwd === undefined
+-      ? undefined
+-      : yield* fileSystem.realPath(cwd).pipe(Effect.orElseSucceed(() => path.resolve(cwd)));
+-  // Install records repeat project paths, often hundreds of times per discovery.
+-  const projectRepositoryRoots = new Map<string, string | undefined>();
+-  const repositoryRoot =
+-    workspace === undefined ? undefined : yield* findPluginRepositoryRoot(workspace);
+-  const knownMarketplaces = yield* fileSystem
+-    .readFileString(path.join(pluginsPath, "known_marketplaces.json"))
+-    .pipe(
+-      Effect.flatMap(Schema.decodeUnknownEffect(KnownMarketplaces)),
+-      Effect.orElseSucceed((): Record<string, unknown> => ({})),
+-    );
+-  const marketplaces = new Map<
+-    string,
+-    { readonly directory: string | undefined; readonly entries: ReadonlyArray<unknown> }
+-  >();
+-  const readMarketplaceEntry = Effect.fnUntraced(function* (marketplace: string, plugin: string) {
+-    let cached = marketplaces.get(marketplace);
+-    if (cached === undefined) {
+-      const known = Option.getOrUndefined(decodeKnownMarketplace(knownMarketplaces[marketplace]));
+-      const manifest =
+-        known === undefined
+-          ? undefined
+-          : yield* fileSystem
+-              .readFileString(
+-                path.join(known.installLocation, ".claude-plugin", "marketplace.json"),
+-              )
+-              .pipe(
+-                Effect.flatMap(Schema.decodeUnknownEffect(MarketplaceManifest)),
+-                Effect.orElseSucceed(() => undefined),
+-              );
+-      cached = {
+-        directory: known?.source?.source === "directory" ? known.installLocation : undefined,
+-        entries: manifest?.plugins ?? [],
+-      };
+-      marketplaces.set(marketplace, cached);
+-    }
+-    const entry = cached.entries
+-      .flatMap((candidate) => Option.toArray(decodeMarketplaceEntry(candidate)))
+-      .find((candidate) => candidate.name === plugin);
+-    if (entry === undefined || typeof entry.source !== "string") return {};
+-    // Claude loads a local-folder marketplace's relative-source plugin from the folder, not the cache.
+-    const sourcePath =
+-      cached.directory === undefined ? undefined : path.resolve(cached.directory, entry.source);
+-    const livePath =
+-      sourcePath !== undefined &&
+-      cached.directory !== undefined &&
+-      isInsideDirectory(path, cached.directory, sourcePath)
+-        ? sourcePath
+-        : undefined;
+-    // Claude applies an entry's skills list only when the entry's source is the marketplace root.
+-    const isRootSource = entry.source
+-      .split(/[\\/]/)
+-      .every((segment) => segment === "" || segment === ".");
+-    const entrySkills =
+-      entry.skills === undefined || !isRootSource
+-        ? undefined
+-        : typeof entry.skills === "string"
+-          ? [entry.skills]
+-          : entry.skills;
+-    return { livePath, entrySkills };
+-  });
+-
+-  for (const [key, entries] of Object.entries(installed?.plugins ?? {}).sort()) {
+-    if (enabledPlugins.get(key) !== true) continue;
+-    const applicable = yield* Effect.filter(
+-      entries.flatMap((entry) => Option.toArray(decodeInstalledPlugin(entry))),
+-      (record) =>
+-        Effect.gen(function* () {
+-          if (record.scope === "user" || record.scope === "managed") return true;
+-          if (record.projectPath === undefined || workspace === undefined) return false;
+-          const projectPath = path.resolve(record.projectPath);
+-          if (projectPath === workspace) return true;
+-          if (repositoryRoot === undefined) return false;
+-          if (!projectRepositoryRoots.has(projectPath)) {
+-            projectRepositoryRoots.set(projectPath, yield* findPluginRepositoryRoot(projectPath));
+-          }
+-          return projectRepositoryRoots.get(projectPath) === repositoryRoot;
+-        }),
+-    );
+-    // The native loader keeps registry order, preferring the first install that exists.
+-    const existing = yield* Effect.findFirst(applicable, (record) =>
+-      fileSystem
+-        .exists(path.resolve(cwd ?? ".", record.installPath))
+-        .pipe(Effect.orElseSucceed(() => false)),
+-    );
+-    const install = Option.getOrElse(existing, () => applicable[0]);
+-    if (!install) continue;
+-    const scope = install.scope === "user" || install.scope === "managed" ? "user" : "project";
+-    const separator = key.lastIndexOf("@");
+-    const { livePath, entrySkills } =
+-      separator > 0
+-        ? yield* readMarketplaceEntry(key.slice(separator + 1), key.slice(0, separator))
+-        : {};
+-    const liveExists =
+-      livePath !== undefined &&
+-      (yield* fileSystem.exists(livePath).pipe(Effect.orElseSucceed(() => false)));
+-    const installPath = liveExists ? livePath : path.resolve(cwd ?? ".", install.installPath);
+-    const manifest = yield* readPluginManifest(installPath);
+-    const prefix = manifest?.name ?? key.split("@")[0];
+-    if (!prefix || inlinePluginNames.has(pluginNameKey(prefix))) continue;
+-    // A registry record whose install is gone loads nothing and claims no namespace.
+-    if (Option.isSome(existing)) claimedPluginNames.add(pluginNameKey(prefix));
+-    roots.push(...(yield* pluginSkillRoots(installPath, scope, prefix, manifest, entrySkills)));
+-  }
+-  if (syncedBucket === undefined) return roots;
+-
+-  const syncedPath = path.join(configDirPath, "plugins", "synced");
+-  const bucketPath = path.join(syncedPath, syncedBucket);
+-  const disabledSyncedPlugins = new Set(
+-    [...enabledPlugins].flatMap(([pluginKey, enabled]) =>
+-      !enabled && pluginKey.endsWith("@synced") ? [pluginNameKey(pluginKey.slice(0, -7))] : [],
+-    ),
+-  );
+-  const hasBucketMarker = yield* fileSystem
+-    .exists(path.join(syncedPath, `.bucket-${syncedBucket}`))
+-    .pipe(Effect.orElseSucceed(() => false));
+-  if (!hasBucketMarker) return roots;
+-  const synced = yield* fileSystem.readFileString(path.join(bucketPath, "manifest.json")).pipe(
+-    Effect.flatMap(Schema.decodeUnknownEffect(SyncedPlugins)),
+-    Effect.orElseSucceed(() => undefined),
+-  );
+-  for (const row of synced?.plugins ?? []) {
+-    const plugin = Option.getOrUndefined(decodeSyncedPlugin(row));
+-    const directoryName = plugin === undefined ? "" : syncedPluginDirectoryName(plugin.name);
+-    if (!plugin || !directoryName || directoryName.startsWith(".")) continue;
+-    const generation = plugin.generation;
+-    const pluginPath = path.join(
+-      bucketPath,
+-      generation !== undefined && Number.isInteger(generation) && generation >= 2
+-        ? `${directoryName}~g${generation}`
+-        : directoryName,
+-    );
+-    const manifest = yield* readPluginManifest(pluginPath);
+-    const prefix = manifest?.name ?? directoryName;
+-    // An installed plugin of the same name, then the first synced row, holds the namespace.
+-    const key = pluginNameKey(prefix);
+-    if (claimedPluginNames.has(key) || disabledSyncedPlugins.has(key)) continue;
+-    claimedPluginNames.add(key);
+-    roots.push(...(yield* pluginSkillRoots(pluginPath, "user", prefix, manifest)));
+-  }
+-  return roots;
+-});
+-
+-const SYNCED_SKILL_PREFIX = "anthropic-skills";
+-
+-const discoverSyncedSkillRoot = Effect.fn("discoverSyncedSkillRoot")(function* (
+-  config: Pick<ClaudeSettings, "homePath">,
+-  configDirPath: string,
+-  environment: NodeJS.ProcessEnv,
+-) {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const bucket = yield* resolveSyncedPluginBucket(config, configDirPath, environment);
+-  if (bucket === undefined) return [];
+-  const syncedPath = path.join(configDirPath, "skills", "synced");
+-  const hasBucketMarker = yield* fileSystem
+-    .exists(path.join(syncedPath, `.bucket-${bucket}`))
+-    .pipe(Effect.orElseSucceed(() => false));
+-  if (!hasBucketMarker) return [];
+-  return [
+-    {
+-      directory: path.join(syncedPath, bucket),
+-      scope: "user" as const,
+-      prefix: SYNCED_SKILL_PREFIX,
+-      synced: true,
+-    },
+-  ];
+-});
+-
+ const resolveClaudeConfigDirPath = Effect.fn("resolveClaudeConfigDirPath")(function* (
+   config: Pick<ClaudeSettings, "homePath">,
+   environment: NodeJS.ProcessEnv,
+@@ -905,157 +201,3 @@ export function claudeLaunchArgPluginDirectories(launchArgs?: string): ReadonlyA
+   }
+   return directories;
+ }
+-
+-/** First name wins: managed skills, then user skills, then project skills. */
+-export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* (
+-  config: Pick<ClaudeSettings, "homePath"> & Partial<Pick<ClaudeSettings, "launchArgs">>,
+-  cwd?: string,
+-  environment?: NodeJS.ProcessEnv,
+-): Effect.fn.Return<ReadonlyArray<ServerProviderSkill>, never, FileSystem.FileSystem | Path.Path> {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const env = environment ?? process.env;
+-  const configDirPath = yield* resolveClaudeConfigDirPath(config, env, cwd);
+-  const {
+-    skillOverrides,
+-    enabledPlugins,
+-    managedPluginNames,
+-    syncedPluginsHidden,
+-    syncedSkillsHidden,
+-  } = yield* readSkillSettings(configDirPath, cwd, env);
+-  const managedDirectory = claudeManagedDirectory(path, yield* HostProcess.Platform, env);
+-  // Most installs have no synced folder; skip reading `.claude.json` for them.
+-  const hasSyncedPlugins =
+-    !syncedPluginsHidden &&
+-    (yield* fileSystem
+-      .exists(path.join(configDirPath, "plugins", "synced"))
+-      .pipe(Effect.orElseSucceed(() => false)));
+-  const syncedBucket = hasSyncedPlugins
+-    ? yield* resolveSyncedPluginBucket(config, configDirPath, env)
+-    : undefined;
+-  // Claude applies its settings `env` over the inherited environment.
+-  const inlinePluginDirectories =
+-    (yield* readClaudeSettingsEnv(config, cwd, env)).CLAUDE_CODE_PLUGIN_DIRS ??
+-    env.CLAUDE_CODE_PLUGIN_DIRS;
+-  const inlinePlugins = yield* discoverInlinePluginSkillRoots(
+-    claudeLaunchArgPluginDirectories(config.launchArgs),
+-    inlinePluginDirectories,
+-    cwd,
+-    enabledPlugins,
+-    managedPluginNames,
+-  );
+-
+-  const roots: ReadonlyArray<ClaudeSkillRoot> = [
+-    ...(managedDirectory
+-      ? [{ directory: path.join(managedDirectory, ".claude", "skills"), scope: "user" as const }]
+-      : []),
+-    { directory: path.join(configDirPath, "skills"), scope: "user" },
+-    ...(cwd ? [{ directory: path.join(cwd, ".claude", "skills"), scope: "project" as const }] : []),
+-    ...claudeLaunchArgDirectories(config.launchArgs)
+-      .filter((directory) => directory && (cwd || path.isAbsolute(directory)))
+-      .map((directory) => ({
+-        directory: path.join(path.resolve(cwd ?? ".", directory), ".claude", "skills"),
+-        scope: "project" as const,
+-      })),
+-    // Ahead of plugins: Claude Code reserves `anthropic-skills:` names for synced skills.
+-    ...(syncedSkillsHidden ? [] : yield* discoverSyncedSkillRoot(config, configDirPath, env)),
+-    ...inlinePlugins.roots,
+-    ...(yield* discoverPluginSkillRoots(
+-      configDirPath,
+-      cwd,
+-      enabledPlugins,
+-      inlinePlugins.names,
+-      syncedBucket,
+-      env,
+-    )),
+-  ];
+-
+-  const skillsByName = new Map<string, ServerProviderSkill>();
+-  for (const root of roots) {
+-    const singleSkill =
+-      root.prefix !== undefined &&
+-      (yield* fileSystem
+-        .exists(path.join(root.directory, "SKILL.md"))
+-        .pipe(Effect.orElseSucceed(() => false)));
+-    const entries = singleSkill
+-      ? [path.basename(root.directory)]
+-      : yield* fileSystem.readDirectoryEntries(root.directory).pipe(
+-          Effect.map(directoryCandidateNames),
+-          Effect.orElseSucceed((): ReadonlyArray<string> => []),
+-        );
+-
+-    for (const entry of [...entries].sort()) {
+-      const skillPath = singleSkill
+-        ? path.join(root.directory, "SKILL.md")
+-        : path.join(root.directory, entry, "SKILL.md");
+-      const contents = yield* fileSystem
+-        .readFileString(skillPath)
+-        .pipe(Effect.orElseSucceed(() => undefined));
+-      if (contents === undefined) {
+-        continue;
+-      }
+-
+-      const frontmatterMatch = FRONTMATTER_PATTERN.exec(contents);
+-      const frontmatter: SkillFrontmatter = frontmatterMatch
+-        ? parseSkillFrontmatter(
+-            frontmatterMatch[1] ?? "",
+-            (yield* Effect.promise(() => import("yaml"))).parse,
+-          )
+-        : { kind: "missing" };
+-      if (frontmatter.kind === "malformed") {
+-        continue;
+-      }
+-
+-      const directoryName = entry.trim();
+-      if (!directoryName) continue;
+-      let name = directoryName;
+-      if (!root.prefix) {
+-        // Claude Code refuses local skills that claim the synced namespace by folder or name.
+-        const names = [directoryName, frontmatter.kind === "parsed" ? frontmatter.name : undefined];
+-        const reserved = (n?: string) =>
+-          n?.toLowerCase() === SYNCED_SKILL_PREFIX ||
+-          n?.toLowerCase().startsWith(`${SYNCED_SKILL_PREFIX}:`);
+-        if (names.some(reserved)) continue;
+-      } else {
+-        // Native folder skills use their folder; only a single SKILL.md uses its name field.
+-        const declaredName = singleSkill && frontmatter.kind === "parsed" ? frontmatter.name : "";
+-        const unprefixedName = declaredName?.startsWith(`${root.prefix}:`)
+-          ? declaredName.slice(root.prefix.length + 1)
+-          : declaredName;
+-        name = `${root.prefix}:${root.synced ? entry : (unprefixedName || entry).replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+-        // Advertise only exact native names the shared composer grammar can invoke.
+-        const [mention] = `$${name}`.matchAll(SKILL_MENTION_PATTERN);
+-        if (mention?.[2] !== name) continue;
+-      }
+-
+-      if (skillsByName.has(name)) {
+-        continue;
+-      }
+-
+-      // Plugin skills ignore skillOverrides; synced skills honor their prefixed or bare name.
+-      const override = !root.prefix
+-        ? skillOverrides.get(name)
+-        : root.synced
+-          ? (skillOverrides.get(name) ?? skillOverrides.get(directoryName))
+-          : undefined;
+-      const userInvocationOnly =
+-        (frontmatter.kind === "parsed" && frontmatter.userInvocationOnly === true) ||
+-        override?.userInvocationOnly === true;
+-      skillsByName.set(name, {
+-        name,
+-        path: skillPath,
+-        enabled: override?.enabled ?? true,
+-        scope: root.scope,
+-        ...(frontmatter.kind === "parsed" && frontmatter.description
+-          ? { description: frontmatter.description }
+-          : {}),
+-        ...(userInvocationOnly ? { userInvocationOnly: true } : {}),
+-        ...(frontmatter.kind === "parsed" && frontmatter.userInvocable === false
+-          ? { userInvocable: false }
+-          : {}),
+-      });
+-    }
+-  }
+-
+-  return [...skillsByName.values()].sort((left, right) => left.name.localeCompare(right.name));
+-});
+diff --git a/apps/server/src/provider/ProviderRegistry.test.ts b/apps/server/src/provider/ProviderRegistry.test.ts
+index 25d8cdd4fd..1c08482ca9 100644
+--- a/apps/server/src/provider/ProviderRegistry.test.ts
++++ b/apps/server/src/provider/ProviderRegistry.test.ts
+@@ -3504,7 +3504,7 @@ it.layer(
+       ),
+     );
+ 
+-    it.effect("leaves skills unscanned until a project's composer asks for them", () =>
++    it.effect("never lists skills from Claude's home folder, even for a project", () =>
+       Effect.gen(function* () {
+         const fs = yield* FileSystem.FileSystem;
+         const path = yield* Path.Path;
+@@ -3527,10 +3527,7 @@ it.layer(
+           path.join(homePath, "missing-project"),
+           { ANTHROPIC_BASE_URL: "" },
+         );
+-        assert.deepStrictEqual(
+-          workspace.skills.map((skill) => skill.name),
+-          ["review"],
+-        );
++        assert.deepStrictEqual(workspace.skills, []);
+       }).pipe(
+         Effect.provide(
+           layerMockSpawner((args) => {
+diff --git a/docs/user/composer.md b/docs/user/composer.md
+index 86182bb545..c6a2cdbb7a 100644
+--- a/docs/user/composer.md
++++ b/docs/user/composer.md
+@@ -173,7 +173,7 @@ If you stop the agent or the server restarts, queued messages pause in order. Cl
+ 
+ ## Commands and skills
+ 
+-Type `/` for commands or `$` for skills from the selected environment and provider.
++Type `/` for commands or `$` for skills from the selected environment and provider. Claude lists skills together with its slash commands.
+ 
+ Type `:skill-name` to use the same skill picker as a text expander on web, desktop, or mobile. Choosing a local skill inserts its instructions into your draft, without the YAML metadata. Edit or remove the text before sending; the skill file stays available for reuse. Unreadable or truncated files leave your draft unchanged. Remote-only skills still use `$` invocation.
+ 
+diff --git a/docs/user/providers-claude.md b/docs/user/providers-claude.md
+index c3557a5f3e..0a48392265 100644
+--- a/docs/user/providers-claude.md
++++ b/docs/user/providers-claude.md
+@@ -46,7 +46,7 @@ Add a second Claude instance in **Settings → Providers** (or **Add Claude acco
+ 
+ ## Skills and MCP sign-in
+ 
+-- **Skills**: Loaded from `<CLAUDE_CONFIG_DIR>/skills`, the project's `.claude/skills` (config dir wins on name collisions), and enabled Claude plugins (e.g. `plugin:review`). Invoke via `$`. Send `disable-model-invocation` skills one per message.
++- **Skills**: Claude Code lists its own skills, commands and plugin commands; they appear in the `/` menu. Start a message with `/name` to run one.
+ - **MCP OAuth**: When a Claude MCP server needs sign-in, open **Settings → Tools**, select **Sign in** next to the server, approve in your browser, and paste the final redirect URL into T3 Code (**Finish sign-in**). Connectors added on `claude.ai` authenticate there instead.
+ 
+ ## Claude in Chrome
+diff --git a/apps/server/src/provider/claudeResetCredits.ts b/apps/server/src/provider/claudeResetCredits.ts
+index d2000804cf..108e2062ba 100644
+--- a/apps/server/src/provider/claudeResetCredits.ts
++++ b/apps/server/src/provider/claudeResetCredits.ts
+@@ -229,7 +229,7 @@ export const readClaudeResetCredits = Effect.fn("readClaudeResetCredits")(
+   Effect.orElseSucceed(() => undefined),
+ );
+ 
+-export const readClaudeOauthAccount = (accountConfigPath: string) =>
++const readClaudeOauthAccount = (accountConfigPath: string) =>
+   readJson(Config, accountConfigPath).pipe(
+     Effect.map((config) => config.oauthAccount),
+     Effect.orElseSucceed(() => undefined),
