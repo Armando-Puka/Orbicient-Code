@@ -19,6 +19,7 @@
     "assets/prod/t3-black-web-apple-touch-180.png",
     "assets/prod/t3-black-web-icon-192x192.png",
     "assets/prod/t3-black-web-icon-512x512.png",
+    "apps/web/src/components/chat/ReadAloudBar.tsx",
     "apps/web/src/components/settings/ReadAloudKeyDialog.tsx",
     "apps/web/src/components/settings/ReadAloudSettingsSection.tsx",
     "apps/server/src/provider/Drivers/ClaudeSkills.test.ts"

@@ -116,26 +116,30 @@ index c3f197e0e0..2aa04aba32 100644
          <Button type="button" size="sm" variant="ghost" disabled={tooLong} onClick={askInSideChat}>
            <MessagesSquareIcon aria-hidden="true" />
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 834b54424b..09fd12fc23 100644
+index 834b54424b..2748d4df41 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -163,6 +163,7 @@ import {
+@@ -163,8 +163,8 @@ import {
    reconcileAttachmentContextReferences,
    useRetainedContextPayloads,
  } from "./composerContextUndo";
 +import { registerAlongDock } from "./Along";
  import { ComposerBanner } from "./ComposerBanner";
- import { ReadAloudBar } from "./ReadAloudBar";
+-import { ReadAloudBar } from "./ReadAloudBar";
  import { composerMainSurfaceClassName } from "./ComposerSurface";
-@@ -4901,7 +4902,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+ import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
+ import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
+@@ -4901,9 +4901,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
          <div className="relative">{dictationPill}</div>
        )}
        <ComposerBanner.Dock>
 -        <ComposerBanner.Column>
 +        <ComposerBanner.Column ref={registerAlongDock}>
            <ComposerBannerStack items={shelfItems} />
-           <ReadAloudBar />
+-          <ReadAloudBar />
            {showComposerTopDrawer ? (
+             <ComposerBanner.Attachment>
+               <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 index 7a778cb8e7..b01ef68b1d 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
@@ -161,229 +165,180 @@ index 7a778cb8e7..b01ef68b1d 100644
    it("moves focus to the cited response so screen readers follow it", async () => {
      await using _screen = await renderTimeline(
        [
-diff --git a/apps/web/src/components/settings/CloudVoiceConfiguration.tsx b/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
-index 50b9feed40..0a7a66e935 100644
---- a/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
-+++ b/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
-@@ -62,7 +62,7 @@ import { SecretInput } from "./SecretInput";
- import { SecretSourceSelect } from "./SecretSourceInput";
- 
- // Per dialog instance, not an Atom.family: key presence must be read fresh each time it opens.
--export function useCloudRead<A, E>(
-+function useCloudRead<A, E>(
-   prepared: PreparedConnection | null,
-   read: (prepared: PreparedConnection) => Effect.Effect<A, E, HttpClient.HttpClient>,
- ) {
-diff --git a/apps/web/src/components/settings/VoiceSettingsPanel.tsx b/apps/web/src/components/settings/VoiceSettingsPanel.tsx
-index c7fd917359..71e8c8a921 100644
---- a/apps/web/src/components/settings/VoiceSettingsPanel.tsx
-+++ b/apps/web/src/components/settings/VoiceSettingsPanel.tsx
-@@ -1,4 +1,3 @@
--import { ReadAloudSettingsSection } from "./ReadAloudSettingsSection";
- import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
- 
- import {
-@@ -2098,7 +2097,6 @@ export function VoiceSettingsPanel() {
-           ) : null}
-         </AdvancedSettings>
-       </SettingsSection>
--      <ReadAloudSettingsSection />
-     </SettingsPageContainer>
+diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
+index e3d635b04a..47ded814f3 100644
+--- a/apps/web/src/components/chat/MessagesTimeline.tsx
++++ b/apps/web/src/components/chat/MessagesTimeline.tsx
+@@ -1,8 +1,6 @@
+ import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
+ import { readAloudController } from "../../speech/readAloud";
+ import { setReadAloudRevealer } from "../../speech/readAloudHighlight";
+-import { readAloudSourceAt } from "../../speech/readAloudHighlight";
+-import { toastReadAloudError } from "./ReadAloudButton";
+ import { T, useGT, useMessages, Var } from "gt-react";
+ import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
+ import type { ThreadRunSummary } from "@t3tools/client-runtime/state/models";
+@@ -813,7 +811,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     });
+   }
+   const insetSettling = insetShrink.rows === rows;
+-  const readAloudSettings = useClientSettings((settings) => settings.readAloud);
+   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Lends the read-aloud player a way back to a reply that virtualization unmounted.
+   useEffect(
+     () =>
+@@ -831,35 +828,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
+       }),
+     [rows, routeThreadKey, listRef],
    );
+-  // Read aloud reads only finished replies, as the reply's own button does.
+-  const readableText = (messageId: string) => {
+-    const row = rows.find(
+-      (candidate) => candidate.kind === "message" && candidate.message.id === messageId,
+-    );
+-    return row?.kind === "message" &&
+-      row.message.role === "assistant" &&
+-      !row.message.streaming &&
+-      row.message.text.trim()
+-      ? row.message.text
+-      : null;
+-  };
+-  const readFromHere =
+-    readAloudSettings.provider === "off"
+-      ? undefined
+-      : {
+-          canRead: (messageId: string) => readableText(messageId) !== null,
+-          read: (messageId: string, node: Node, offset: number) => {
+-            const markdown = readableText(messageId);
+-            if (markdown === null) return;
+-            const id = `${routeThreadKey}:${messageId}`;
+-            const from = readAloudSourceAt(id, markdown, node, offset);
+-            void (
+-              from === null
+-                ? readAloudController.start(id, markdown, readAloudSettings)
+-                : readAloudController.start(id, markdown, readAloudSettings, from, true)
+-            ).then(() => toastReadAloudError(id, gt`Could not read aloud`));
+-          },
+-        };
+   const matchedApprovalRequestIds = new Set<string>();
+   for (const row of pendingApprovalRequestIds.size > 0 ? rows : []) {
+     const entries =
+@@ -1512,7 +1480,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+     timestampFormat,
+     routeThreadKey,
+     threadRef: citationThreadRef,
+-    readAloudEnabled: readAloudSettings.provider !== "off",
++    readAloudEnabled: false,
+     markdownCwd,
+     resolvedTheme,
+     workspaceRoot,
+@@ -1913,8 +1881,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+             // Scopes the find ::highlight rules in index.css to a timeline that is searching.
+             data-thread-find-highlights={findActive ? "" : undefined}
+           >
+-            {(onCiteAssistantText || onAskAssistantTextInSideChat || readFromHere) &&
+-            citationThreadRef ? (
++            {(onCiteAssistantText || onAskAssistantTextInSideChat) && citationThreadRef ? (
+               <AssistantSelectionToolbar
+                 isWorking={isWorking}
+                 viewport={timelineViewportElement}
+@@ -1924,7 +1891,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
+                 {...(onAskAssistantTextInSideChat
+                   ? { onAskInSideChat: onAskAssistantTextInSideChat }
+                   : {})}
+-                {...(readFromHere ? { readFromHere } : {})}
+               />
+             ) : null}
+             <LegendList<MessagesTimelineRow>
+diff --git a/apps/web/src/components/chat/ReadAloudButton.tsx b/apps/web/src/components/chat/ReadAloudButton.tsx
+index 103afca8a0..5b247de3d3 100644
+--- a/apps/web/src/components/chat/ReadAloudButton.tsx
++++ b/apps/web/src/components/chat/ReadAloudButton.tsx
+@@ -1,11 +1,4 @@
+-import { useEffect, useSyncExternalStore } from "react";
+-import { useGT } from "gt-react";
+-import { Volume2Icon } from "lucide-react";
+-import { useClientSettings } from "../../hooks/useSettings";
+-import { readAloudButtonAction } from "@t3tools/client-runtime/read-aloud";
+-import { readAloudController, warmReadAloud } from "../../speech/readAloud";
+-import { Button } from "../ui/button";
+-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
++import { readAloudController } from "../../speech/readAloud";
+ import { toastManager } from "../ui/toast";
+ 
+ /** Shows `title` and the error when reading message `id` failed. */
+@@ -14,52 +7,3 @@ export function toastReadAloudError(id: string, title: string) {
+   if (result.id === id && result.status === "error")
+     toastManager.add({ type: "error", title, description: result.error });
  }
-diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index ac4d87a187..68a0271036 100644
---- a/apps/web/src/components/settings/settingsSearch.ts
-+++ b/apps/web/src/components/settings/settingsSearch.ts
-@@ -707,14 +707,6 @@ const SETTINGS_SEARCH_ITEMS = [
-       ),
-     ],
-   },
--  {
--    id: "read-aloud",
--    title: msg("Read aloud"),
--    to: "/settings/voice",
--    searchTerms: [
--      msg("tts text to speech speak read aloud Grok OpenRouter ElevenLabs voice playback"),
--    ],
--  },
-   {
-     id: "voice-microphone",
-     title: msg("Microphone"),
-diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index ef4e76fd53..e5cfbcee69 100644
---- a/apps/web/src/index.css
-+++ b/apps/web/src/index.css
-@@ -494,6 +494,19 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
- 
- /* Read aloud keeps the text's own colour, so it stays legible under find matches on either theme.
-    The tokens carry the theme because a highlight selector cannot take the dark variant. */
-+:root[data-along-highlights] ::highlight(along-focus) {
-+  color: color-mix(in srgb, var(--foreground) 46%, var(--background));
-+}
-+
-+:root[data-along-highlights] ::highlight(along-sentence) {
-+  background-color: rgb(251 146 60 / 23%);
-+}
-+
-+:root[data-along-highlights] ::highlight(along-word) {
-+  background-color: #ff9f43;
-+  color: #17110a;
-+}
-+
- :root[data-read-aloud-highlights] ::highlight(t3-read-aloud-block) {
-   background-color: var(--read-aloud-block);
- }
-diff --git a/apps/web/src/lib/assistantTextSelection.ts b/apps/web/src/lib/assistantTextSelection.ts
-index 90d9fdc581..c34f71c019 100644
---- a/apps/web/src/lib/assistantTextSelection.ts
-+++ b/apps/web/src/lib/assistantTextSelection.ts
-@@ -50,7 +50,7 @@ type TextChunk = { node: Text | Element; start: number; end: number };
- 
- const isText = (node: Node): node is Text => node.nodeType === 3;
- 
--function readAssistantText(root: HTMLElement) {
-+function readAssistantText(root: HTMLElement, selection?: Range) {
-   const parts: string[] = [];
-   const chunks: TextChunk[] = [];
-   let length = 0;
-@@ -68,6 +68,7 @@ function readAssistantText(root: HTMLElement) {
-   };
- 
-   const visit = (node: Node) => {
-+    if (selection && !selection.intersectsNode(node)) return;
-     if (node.nodeType === 3) {
-       const text = node as Text;
-       if (text.length > 0) append(text, text.data);
-@@ -218,9 +219,21 @@ export function resolveAssistantCitationRange(
- 
-   const start = rawTextOffset(stream.text, match.start);
-   const end = rawTextOffset(stream.text, match.end);
--  const first = stream.chunks.find((chunk) => chunk.end > start);
--  const last = stream.chunks.findLast((chunk) => chunk.start < end);
--  if (first === undefined || last === undefined) return null;
-+  return renderedRange(root, stream.chunks, start, end);
-+}
-+
-+function renderedRange(root: HTMLElement, chunks: TextChunk[], start: number, end: number) {
-+  const first = chunks.find((chunk) => chunk.end > start);
-+  const last = chunks.findLast((chunk) => chunk.start < end);
-+  if (
-+    !first ||
-+    !last ||
-+    !root.contains(first.node) ||
-+    !root.contains(last.node) ||
-+    (isText(first.node) && first.node.length < start - first.start) ||
-+    (isText(last.node) && last.node.length < end - last.start)
-+  )
-+    return null;
- 
-   const range = root.ownerDocument.createRange();
-   // A match that touches a formula covers the formula as rendered.
-@@ -230,3 +243,24 @@ export function resolveAssistantCitationRange(
-   else range.setEndAfter(last.node);
-   return isUsableRange(root, range) ? range : null;
- }
-+
-+/** Offsets stay in the rendered text, including line breaks and inline Markdown, for the
-+ * lifetime of the read. A selection may start and end in the middle of a text node. */
-+export function alongSource(root: HTMLElement, selection?: Range) {
-+  const { text, chunks } = readAssistantText(root, selection);
-+  const first = chunks[0];
-+  const last = chunks.at(-1);
-+  if (!first || !last) return null;
-+  const from =
-+    selection?.startContainer === first.node && isText(first.node) ? selection.startOffset : 0;
-+  const to =
-+    selection?.endContainer === last.node && isText(last.node)
-+      ? last.start + selection.endOffset
-+      : text.length;
-+  if (to <= from) return null;
-+  return {
-+    root,
-+    text: text.slice(from, to),
-+    range: (start: number, end: number) => renderedRange(root, chunks, from + start, from + end),
-+  };
-+}
-diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
-index 5aba63bb23..a3afa9c291 100644
---- a/apps/web/src/routes/__root.tsx
-+++ b/apps/web/src/routes/__root.tsx
-@@ -17,6 +17,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
- import { useEffect, useEffectEvent, useRef, useState } from "react";
- 
- import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
-+import { AlongHost } from "../components/chat/Along";
- import { AppSidebarLayout } from "../components/AppSidebarLayout";
- import { CommandPalette } from "../components/CommandPalette";
- import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
-@@ -242,7 +243,10 @@ function RootRouteBranch() {
-       {/* Outside the Welcome/app branch: leaving Welcome remounts that subtree, which would drop
-           an activation in flight, such as the one that opens a project from Welcome. */}
-       {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
--        <DesktopAppActivationCoordinator />
-+        <>
-+          <AlongHost />
-+          <DesktopAppActivationCoordinator />
-+        </>
+-
+-export function ReadAloudButton({ id, text }: { id: string; text: string }) {
+-  const settings = useClientSettings((value) => value.readAloud);
+-  const state = useSyncExternalStore(
+-    readAloudController.subscribe,
+-    readAloudController.getSnapshot,
+-  );
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Loading the environment's local model while replies are on screen hides its startup from the first click.
+-  useEffect(() => warmReadAloud(settings), [settings]);
+-  const gt = useGT();
+-  if (settings.provider === "off") return null;
+-  const action = readAloudButtonAction(state, id);
+-  const reading = action !== "read";
+-  const label =
+-    action === "stop" || action === "cancel"
+-      ? gt`Stop reading`
+-      : action === "resume"
+-        ? gt`Resume reading`
+-        : gt`Read aloud`;
+-  return (
+-    <Tooltip>
+-      <TooltipTrigger
+-        render={
+-          <Button
+-            type="button"
+-            size="xs"
+-            // The player above the composer shows what is being read; this only marks which reply.
+-            variant={reading ? "ghost" : "ghost-muted"}
+-            aria-label={label}
+-            aria-pressed={reading}
+-            onClick={async () => {
+-              await readAloudController.toggle(id, text, settings);
+-              toastReadAloudError(id, gt`Could not read aloud`);
+-            }}
+-          >
+-            <Volume2Icon className="size-3" />
+-          </Button>
+-        }
+-      />
+-      <TooltipPopup>
+-        {action === "cancel"
+-          ? gt`Cancel speech generation`
+-          : state.id === id && state.error
+-            ? state.error
+-            : label}
+-      </TooltipPopup>
+-    </Tooltip>
+-  );
+-}
+diff --git a/apps/web/src/components/chat/TimelineAssistantRows.tsx b/apps/web/src/components/chat/TimelineAssistantRows.tsx
+index f45af79c4d..3bd932b9c5 100644
+--- a/apps/web/src/components/chat/TimelineAssistantRows.tsx
++++ b/apps/web/src/components/chat/TimelineAssistantRows.tsx
+@@ -1,4 +1,4 @@
+-import { ReadAloudButton, toastReadAloudError } from "./ReadAloudButton";
++import { toastReadAloudError } from "./ReadAloudButton";
+ import {
+   clearReadAloudHover,
+   hoverReadAloudWord,
+@@ -298,9 +298,6 @@ function AssistantMessageMeta({
+       {!message.streaming && projectedItem ? (
+         <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
        ) : null}
-       {isWelcome ? (
-         <>
-diff --git a/docs/user/composer.md b/docs/user/composer.md
-index 1e42bb0666..e304f061dd 100644
---- a/docs/user/composer.md
-+++ b/docs/user/composer.md
-@@ -107,9 +107,17 @@ On web and desktop, press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux) to stash t
- - Holds up to 100 prompts in browser storage; stashes are never auto-deleted.
- - Stashes with uploaded files must be restored in their original environment. Uploads expire after 24 hours; use **Attach again** or remove expired files before sending.
- 
--## Read replies aloud
-+## Listen with Along
- 
--Choose a speech provider in **Settings → Voice → Read aloud**, then use **Read aloud**
-+On web and desktop, select text and choose **Read**. In assistant replies, **Read** appears beside **Cite**. To hear a whole reply, choose **Read reply** on the right of its **Worked for** row. In narrow chats, look for the speaker icon. The waveform menu in the top right can also read the last reply loaded in the current chat.
-+
-+Use the player above the message box to pause, change speed, or stop. Turn on **Focus** to dim the text around the current sentence. In the waveform menu, you can change voices, skip to the previous or next sentence, and turn on **Follow along** to scroll the sentence into view. Outside a chat, the player floats in the top right.
-+
-+On Mac, the desktop app uses Along’s installed Kokoro voices and word timings. If timings are missing, word highlighting is approximate. Browsers use only local voices and highlight individual words when the voice reports them. Speech runs on the device displaying the chat, even when the server is remote.
-+
-+## Read replies aloud on mobile
-+
-+On mobile, choose a speech provider in **Settings → Voice → Read aloud**, then use **Read aloud**
- beside a completed assistant reply. Select it again to stop playback. Leaving the
- thread stops it; on mobile, screens opened over the thread, such as a file preview, keep it
- reading. Code blocks are skipped by default.
-diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
-index f38bb856b3..94bc2413eb 100644
---- a/packages/contracts/src/index.ts
-+++ b/packages/contracts/src/index.ts
-@@ -14,6 +14,7 @@ export * from "./desktopBrowser.ts";
- export * from "./desktopAppActivation.ts";
- export * from "./remoteAccess.ts";
- export * from "./ipc.ts";
-+export * from "./along.ts";
- export * from "./terminal.ts";
- export * from "./provider.ts";
- export * from "./providerInstance.ts";
-diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
-index 4e11d16900..d136cb2273 100644
---- a/packages/contracts/src/ipc.ts
-+++ b/packages/contracts/src/ipc.ts
-@@ -1,5 +1,6 @@
- import * as Schema from "effect/Schema";
- import type { DatabaseMigrationProgress } from "./server.ts";
-+import type { AlongAudio, AlongRequest } from "./along.ts";
- import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
- 
- import { SnapShotSource } from "./chatAttachment.ts";
-@@ -1292,6 +1293,7 @@ export interface DesktopBridge {
-     onRequest: (listener: (request: DesktopAppActivationRequest) => void) => () => void;
-   };
-   preview: DesktopPreviewBridge;
-+  along?: (input: AlongRequest) => Promise<AlongAudio | null>;
-   /** On-device dictation through macOS 26 SpeechAnalyzer; absent in older desktop builds. */
-   appleSpeech?: {
-     supportedLocales: () => Promise<readonly string[]>;
+-      {!copyStreaming && message.text?.trim() && (
+-        <ReadAloudButton id={`${ctx.routeThreadKey}:${message.id}`} text={message.text} />
+-      )}
+       {!message.streaming && (
+         <SharedTooltipTrigger
+           render={<p className="text-muted-foreground text-xs tabular-nums" />}
 diff --git a/apps/web/src/components/settings/CloudVoiceConfiguration.browser.test.tsx b/apps/web/src/components/settings/CloudVoiceConfiguration.browser.test.tsx
 index 61b3c32508..87672240dd 100644
 --- a/apps/web/src/components/settings/CloudVoiceConfiguration.browser.test.tsx
@@ -549,6 +504,19 @@ index 61b3c32508..87672240dd 100644
 -    await updateClientSettings({ readAloud: previous });
 -  }
 -});
+diff --git a/apps/web/src/components/settings/CloudVoiceConfiguration.tsx b/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
+index 50b9feed40..0a7a66e935 100644
+--- a/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
++++ b/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
+@@ -62,7 +62,7 @@ import { SecretInput } from "./SecretInput";
+ import { SecretSourceSelect } from "./SecretSourceInput";
+ 
+ // Per dialog instance, not an Atom.family: key presence must be read fresh each time it opens.
+-export function useCloudRead<A, E>(
++function useCloudRead<A, E>(
+   prepared: PreparedConnection | null,
+   read: (prepared: PreparedConnection) => Effect.Effect<A, E, HttpClient.HttpClient>,
+ ) {
 diff --git a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
 index 49d9c38dcb..21431b395d 100644
 --- a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
@@ -561,3 +529,250 @@ index 49d9c38dcb..21431b395d 100644
    ])
      expect(locator.element().closest("[inert]")).not.toBeNull();
  });
+diff --git a/apps/web/src/components/settings/VoiceSettingsPanel.tsx b/apps/web/src/components/settings/VoiceSettingsPanel.tsx
+index c7fd917359..71e8c8a921 100644
+--- a/apps/web/src/components/settings/VoiceSettingsPanel.tsx
++++ b/apps/web/src/components/settings/VoiceSettingsPanel.tsx
+@@ -1,4 +1,3 @@
+-import { ReadAloudSettingsSection } from "./ReadAloudSettingsSection";
+ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+ 
+ import {
+@@ -2098,7 +2097,6 @@ export function VoiceSettingsPanel() {
+           ) : null}
+         </AdvancedSettings>
+       </SettingsSection>
+-      <ReadAloudSettingsSection />
+     </SettingsPageContainer>
+   );
+ }
+diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
+index ac4d87a187..68a0271036 100644
+--- a/apps/web/src/components/settings/settingsSearch.ts
++++ b/apps/web/src/components/settings/settingsSearch.ts
+@@ -707,14 +707,6 @@ const SETTINGS_SEARCH_ITEMS = [
+       ),
+     ],
+   },
+-  {
+-    id: "read-aloud",
+-    title: msg("Read aloud"),
+-    to: "/settings/voice",
+-    searchTerms: [
+-      msg("tts text to speech speak read aloud Grok OpenRouter ElevenLabs voice playback"),
+-    ],
+-  },
+   {
+     id: "voice-microphone",
+     title: msg("Microphone"),
+diff --git a/apps/web/src/index.css b/apps/web/src/index.css
+index ef4e76fd53..b3671cbc88 100644
+--- a/apps/web/src/index.css
++++ b/apps/web/src/index.css
+@@ -492,6 +492,19 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+   );
+ }
+ 
++:root[data-along-highlights] ::highlight(along-focus) {
++  color: color-mix(in srgb, var(--foreground) 46%, var(--background));
++}
++
++:root[data-along-highlights] ::highlight(along-sentence) {
++  background-color: rgb(251 146 60 / 23%);
++}
++
++:root[data-along-highlights] ::highlight(along-word) {
++  background-color: #ff9f43;
++  color: #17110a;
++}
++
+ /* Read aloud keeps the text's own colour, so it stays legible under find matches on either theme.
+    The tokens carry the theme because a highlight selector cannot take the dark variant. */
+ :root[data-read-aloud-highlights] ::highlight(t3-read-aloud-block) {
+diff --git a/apps/web/src/lib/assistantTextSelection.ts b/apps/web/src/lib/assistantTextSelection.ts
+index 90d9fdc581..c34f71c019 100644
+--- a/apps/web/src/lib/assistantTextSelection.ts
++++ b/apps/web/src/lib/assistantTextSelection.ts
+@@ -50,7 +50,7 @@ type TextChunk = { node: Text | Element; start: number; end: number };
+ 
+ const isText = (node: Node): node is Text => node.nodeType === 3;
+ 
+-function readAssistantText(root: HTMLElement) {
++function readAssistantText(root: HTMLElement, selection?: Range) {
+   const parts: string[] = [];
+   const chunks: TextChunk[] = [];
+   let length = 0;
+@@ -68,6 +68,7 @@ function readAssistantText(root: HTMLElement) {
+   };
+ 
+   const visit = (node: Node) => {
++    if (selection && !selection.intersectsNode(node)) return;
+     if (node.nodeType === 3) {
+       const text = node as Text;
+       if (text.length > 0) append(text, text.data);
+@@ -218,9 +219,21 @@ export function resolveAssistantCitationRange(
+ 
+   const start = rawTextOffset(stream.text, match.start);
+   const end = rawTextOffset(stream.text, match.end);
+-  const first = stream.chunks.find((chunk) => chunk.end > start);
+-  const last = stream.chunks.findLast((chunk) => chunk.start < end);
+-  if (first === undefined || last === undefined) return null;
++  return renderedRange(root, stream.chunks, start, end);
++}
++
++function renderedRange(root: HTMLElement, chunks: TextChunk[], start: number, end: number) {
++  const first = chunks.find((chunk) => chunk.end > start);
++  const last = chunks.findLast((chunk) => chunk.start < end);
++  if (
++    !first ||
++    !last ||
++    !root.contains(first.node) ||
++    !root.contains(last.node) ||
++    (isText(first.node) && first.node.length < start - first.start) ||
++    (isText(last.node) && last.node.length < end - last.start)
++  )
++    return null;
+ 
+   const range = root.ownerDocument.createRange();
+   // A match that touches a formula covers the formula as rendered.
+@@ -230,3 +243,24 @@ export function resolveAssistantCitationRange(
+   else range.setEndAfter(last.node);
+   return isUsableRange(root, range) ? range : null;
+ }
++
++/** Offsets stay in the rendered text, including line breaks and inline Markdown, for the
++ * lifetime of the read. A selection may start and end in the middle of a text node. */
++export function alongSource(root: HTMLElement, selection?: Range) {
++  const { text, chunks } = readAssistantText(root, selection);
++  const first = chunks[0];
++  const last = chunks.at(-1);
++  if (!first || !last) return null;
++  const from =
++    selection?.startContainer === first.node && isText(first.node) ? selection.startOffset : 0;
++  const to =
++    selection?.endContainer === last.node && isText(last.node)
++      ? last.start + selection.endOffset
++      : text.length;
++  if (to <= from) return null;
++  return {
++    root,
++    text: text.slice(from, to),
++    range: (start: number, end: number) => renderedRange(root, chunks, from + start, from + end),
++  };
++}
+diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
+index 5aba63bb23..a3afa9c291 100644
+--- a/apps/web/src/routes/__root.tsx
++++ b/apps/web/src/routes/__root.tsx
+@@ -17,6 +17,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
+ import { useEffect, useEffectEvent, useRef, useState } from "react";
+ 
+ import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
++import { AlongHost } from "../components/chat/Along";
+ import { AppSidebarLayout } from "../components/AppSidebarLayout";
+ import { CommandPalette } from "../components/CommandPalette";
+ import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
+@@ -242,7 +243,10 @@ function RootRouteBranch() {
+       {/* Outside the Welcome/app branch: leaving Welcome remounts that subtree, which would drop
+           an activation in flight, such as the one that opens a project from Welcome. */}
+       {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
+-        <DesktopAppActivationCoordinator />
++        <>
++          <AlongHost />
++          <DesktopAppActivationCoordinator />
++        </>
+       ) : null}
+       {isWelcome ? (
+         <>
+diff --git a/apps/web/src/speech/readAloudHighlight.ts b/apps/web/src/speech/readAloudHighlight.ts
+index c23de6dd5c..86a71da857 100644
+--- a/apps/web/src/speech/readAloudHighlight.ts
++++ b/apps/web/src/speech/readAloudHighlight.ts
+@@ -75,15 +75,6 @@ function measureAway() {
+   setAway(rect.bottom < view.top ? "above" : rect.top > view.bottom ? "below" : null);
+ }
+ 
+-/** Which way the word being read is scrolled out of view, if it is; virtualized away counts. */
+-export const readAloudAway = () => away;
+-export function subscribeReadAloudAway(listener: () => void) {
+-  awayListeners.add(listener);
+-  return () => {
+-    awayListeners.delete(listener);
+-  };
+-}
+-
+ /** The timeline lends this a way to scroll a reply back in after virtualization dropped it. */
+ export function setReadAloudRevealer(next: (id: string) => boolean) {
+   revealers.add(next);
+@@ -92,16 +83,6 @@ export function setReadAloudRevealer(next: (id: string) => boolean) {
+   };
+ }
+ 
+-/** Brings the word being read back into view and lets the thread follow it again. */
+-export function returnToReadAloud() {
+-  if (!readingId) return;
+-  userScrolledAt = null;
+-  if (readingRange?.startContainer.isConnected) return follow(readingRange, true);
+-  for (const reveal of revealers) {
+-    if (reveal(readingId)) return;
+-  }
+-}
+-
+ /** Not `instanceof Text`: a popped-out thread's document makes text nodes of its own window. */
+ const isText = (node: Node): node is Text => node.nodeType === Node.TEXT_NODE;
+ 
+diff --git a/docs/user/composer.md b/docs/user/composer.md
+index 1e42bb0666..e304f061dd 100644
+--- a/docs/user/composer.md
++++ b/docs/user/composer.md
+@@ -107,9 +107,17 @@ On web and desktop, press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux) to stash t
+ - Holds up to 100 prompts in browser storage; stashes are never auto-deleted.
+ - Stashes with uploaded files must be restored in their original environment. Uploads expire after 24 hours; use **Attach again** or remove expired files before sending.
+ 
+-## Read replies aloud
++## Listen with Along
+ 
+-Choose a speech provider in **Settings → Voice → Read aloud**, then use **Read aloud**
++On web and desktop, select text and choose **Read**. In assistant replies, **Read** appears beside **Cite**. To hear a whole reply, choose **Read reply** on the right of its **Worked for** row. In narrow chats, look for the speaker icon. The waveform menu in the top right can also read the last reply loaded in the current chat.
++
++Use the player above the message box to pause, change speed, or stop. Turn on **Focus** to dim the text around the current sentence. In the waveform menu, you can change voices, skip to the previous or next sentence, and turn on **Follow along** to scroll the sentence into view. Outside a chat, the player floats in the top right.
++
++On Mac, the desktop app uses Along’s installed Kokoro voices and word timings. If timings are missing, word highlighting is approximate. Browsers use only local voices and highlight individual words when the voice reports them. Speech runs on the device displaying the chat, even when the server is remote.
++
++## Read replies aloud on mobile
++
++On mobile, choose a speech provider in **Settings → Voice → Read aloud**, then use **Read aloud**
+ beside a completed assistant reply. Select it again to stop playback. Leaving the
+ thread stops it; on mobile, screens opened over the thread, such as a file preview, keep it
+ reading. Code blocks are skipped by default.
+diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
+index f38bb856b3..94bc2413eb 100644
+--- a/packages/contracts/src/index.ts
++++ b/packages/contracts/src/index.ts
+@@ -14,6 +14,7 @@ export * from "./desktopBrowser.ts";
+ export * from "./desktopAppActivation.ts";
+ export * from "./remoteAccess.ts";
+ export * from "./ipc.ts";
++export * from "./along.ts";
+ export * from "./terminal.ts";
+ export * from "./provider.ts";
+ export * from "./providerInstance.ts";
+diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
+index 4e11d16900..d136cb2273 100644
+--- a/packages/contracts/src/ipc.ts
++++ b/packages/contracts/src/ipc.ts
+@@ -1,5 +1,6 @@
+ import * as Schema from "effect/Schema";
+ import type { DatabaseMigrationProgress } from "./server.ts";
++import type { AlongAudio, AlongRequest } from "./along.ts";
+ import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
+ 
+ import { SnapShotSource } from "./chatAttachment.ts";
+@@ -1292,6 +1293,7 @@ export interface DesktopBridge {
+     onRequest: (listener: (request: DesktopAppActivationRequest) => void) => () => void;
+   };
+   preview: DesktopPreviewBridge;
++  along?: (input: AlongRequest) => Promise<AlongAudio | null>;
+   /** On-device dictation through macOS 26 SpeechAnalyzer; absent in older desktop builds. */
+   appleSpeech?: {
+     supportedLocales: () => Promise<readonly string[]>;

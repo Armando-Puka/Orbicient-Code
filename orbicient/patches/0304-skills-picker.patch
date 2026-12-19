@@ -40,7 +40,7 @@ index 2baf168a95..ae17abe190 100644
                                  forceExpandedOnMobile={
                                    forceExpandedMobileComposer && isDraftHeroState
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 09fd12fc23..97f418df0b 100644
+index 2748d4df41..bf34c106ae 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -164,6 +164,11 @@ import {
@@ -53,9 +53,9 @@ index 09fd12fc23..97f418df0b 100644
 +import { isSkillDisabled } from "@t3tools/shared/agentTools";
 +import { commandSkills, skillInsertion } from "./skillLibrary";
  import { ComposerBanner } from "./ComposerBanner";
- import { ReadAloudBar } from "./ReadAloudBar";
  import { composerMainSurfaceClassName } from "./ComposerSurface";
-@@ -514,6 +519,8 @@ export interface ChatComposerProps {
+ import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
+@@ -513,6 +518,8 @@ export interface ChatComposerProps {
    activeThreadId: ThreadId | null;
    activeThread: Thread | undefined;
    activeThreadRuns: ReadonlyArray<OrchestrationV2Run>;
@@ -64,7 +64,7 @@ index 09fd12fc23..97f418df0b 100644
    readPromptHistory: () => ComposerPromptHistory;
    forceExpandedOnMobile: boolean;
    projectSelectionRequired: boolean;
-@@ -1332,6 +1339,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1331,6 +1338,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        instanceId: selectedProviderEntry?.instanceId,
      });
  
@@ -81,7 +81,7 @@ index 09fd12fc23..97f418df0b 100644
    const selectedPromptEffort = composerProviderState.promptEffort;
    const selectedModelOptionsForDispatch = composerProviderState.modelOptionsForDispatch;
    const selectedModelSelection: ModelSelection = createModelSelection(
-@@ -2271,6 +2288,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -2270,6 +2287,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
      return true;
    };
    const applyPromptReplacementStable = useStableCallback(applyPromptReplacement);
@@ -99,7 +99,7 @@ index 09fd12fc23..97f418df0b 100644
  
    const readComposerSnapshot = (): {
      value: string;
-@@ -4903,6 +4931,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4902,6 +4930,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        )}
        <ComposerBanner.Dock>
          <ComposerBanner.Column ref={registerAlongDock}>
@@ -114,9 +114,9 @@ index 09fd12fc23..97f418df0b 100644
 +            />
 +          ) : null}
            <ComposerBannerStack items={shelfItems} />
-           <ReadAloudBar />
            {showComposerTopDrawer ? (
-@@ -5319,6 +5357,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+             <ComposerBanner.Attachment>
+@@ -5317,6 +5355,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                    >
                      {composerControls}
                    </div>
