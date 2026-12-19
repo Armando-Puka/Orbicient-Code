@@ -38,7 +38,10 @@ export function rekeyCatalogs(input: {
   readonly newLocales: Readonly<Record<string, Catalog>>;
   readonly enTable?: ReplacementTable;
   readonly localeTable?: ReplacementTable;
+  readonly overlay?: Readonly<Record<string, Catalog>> | undefined;
 }) {
+  // Orbicient's own keys (listed in the overlay's `en`) take the overlay's translations.
+  const { en: overlayEn = {}, ...overlayLocales } = input.overlay ?? {};
   const enTable = input.enTable ?? [];
   const localeTable = input.localeTable ?? enTable;
   const moved = groupBy(
@@ -63,7 +66,7 @@ export function rekeyCatalogs(input: {
   const unmatched: Array<{ key: string; value: unknown; candidates: Array<string> }> = [];
   let contextOnly = 0;
   for (const [key, value] of Object.entries(input.newEn)) {
-    if (key in input.oldEn) continue;
+    if (key in input.oldEn || key in overlayEn) continue;
     const json = JSON.stringify(value);
     const candidates = moved.get(json) ?? [];
     const sameValue = removed.get(json) ?? [];
@@ -85,7 +88,10 @@ export function rekeyCatalogs(input: {
       next[newKey] = transformCatalogValue(old[oldKey], localeTable);
       carried[locale] += 1;
     }
+    for (const [key, value] of Object.entries(overlayLocales[locale] ?? {}))
+      if (key in input.newEn) next[key] = value;
     locales[locale] = next;
   }
-  return { locales, rekeyed: mapping.size, contextOnly, unmatched, carried };
+  const staleOverlay = Object.keys(overlayEn).filter((key) => !(key in input.newEn));
+  return { locales, rekeyed: mapping.size, contextOnly, unmatched, carried, staleOverlay };
 }

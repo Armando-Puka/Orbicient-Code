@@ -55,7 +55,9 @@ export const buildCandidate = Effect.fn("candidate.build")(function* (
   const generate = options.generateCatalogs ?? regenerateCatalogs;
   const catalogs =
     options.regenerateCatalogs && complete
-      ? yield* generate(treeDir).pipe(Effect.mapError(layerError("Catalog regeneration failed")))
+      ? yield* generate(treeDir, layerDir).pipe(
+          Effect.mapError(layerError("Catalog regeneration failed")),
+        )
       : [];
   return { removed, branded, copied, patches, patchedTree, catalogs };
 });

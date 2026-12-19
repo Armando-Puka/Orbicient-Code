@@ -58,3 +58,30 @@ describe("rekeyCatalogs", () => {
     });
   });
 });
+
+describe("rekeyCatalogs with the Orbicient overlay", () => {
+  it("writes the overlay's translations for Orbicient's own keys instead of failing on them", () => {
+    const result = rekeyCatalogs({
+      oldEn: { same: "Settings" },
+      newEn: { same: "Settings", along: "Read reply" },
+      oldLocales: { de: { same: "Einstellungen" } },
+      newLocales: { de: { same: "Einstellungen", along: "Read reply" } },
+      overlay: { en: { along: "Read reply" }, de: { along: "Antwort vorlesen" } },
+    });
+    expect(result.unmatched).toEqual([]);
+    expect(result.staleOverlay).toEqual([]);
+    expect(result.locales.de).toEqual({ same: "Einstellungen", along: "Antwort vorlesen" });
+  });
+
+  it("lists overlay keys the source no longer has", () => {
+    const result = rekeyCatalogs({
+      oldEn: {},
+      newEn: {},
+      oldLocales: { de: {} },
+      newLocales: { de: {} },
+      overlay: { en: { gone: "Read reply" }, de: { gone: "Antwort vorlesen" } },
+    });
+    expect(result.staleOverlay).toEqual(["gone"]);
+    expect(result.locales.de).toEqual({});
+  });
+});

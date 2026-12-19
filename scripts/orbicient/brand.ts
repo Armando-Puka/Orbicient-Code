@@ -197,9 +197,11 @@ const encodeCatalog = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, 
  * Regenerates each app's translation catalogs after applyBranding changed source strings, and
  * carries every translation to its new key. Needs the tree's dependencies installed (gt, vp).
  * applyBranding has already branded the old catalogs in place, so old and new English are equal.
+ * Orbicient's own strings take their translations from `<layerDir>/orbicient/translations/<app>`.
  */
 export const regenerateCatalogs = Effect.fn("brand.regenerateCatalogs")(function* (
   treeDir: string,
+  layerDir?: string,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -221,10 +223,20 @@ export const regenerateCatalogs = Effect.fn("brand.regenerateCatalogs")(function
     const { en: oldEn = {}, ...oldLocales } = yield* readCatalogs(dir);
     yield* run(path.join(treeDir, "apps", app), "vp", ["run", "i18n:generate"]);
     const { en: newEn = {}, ...newLocales } = yield* readCatalogs(dir);
-    const result = rekeyCatalogs({ oldEn, newEn, oldLocales, newLocales });
+    const overlayDir =
+      layerDir === undefined ? undefined : path.join(layerDir, "orbicient/translations", app);
+    const overlay =
+      overlayDir !== undefined && (yield* fs.exists(overlayDir))
+        ? yield* readCatalogs(overlayDir)
+        : undefined;
+    const result = rekeyCatalogs({ oldEn, newEn, oldLocales, newLocales, overlay });
     if (result.unmatched.length > 0)
       return yield* Effect.fail(
         `${app}: new catalog keys without a unique old match: ${result.unmatched.map((entry) => entry.key).join(", ")}`,
+      );
+    if (result.staleOverlay.length > 0)
+      return yield* Effect.fail(
+        `${app}: orbicient/translations keys the source no longer has: ${result.staleOverlay.join(", ")}`,
       );
     for (const [locale, catalog] of Object.entries(result.locales)) {
       const file = path.join(dir, `${locale}.json`);

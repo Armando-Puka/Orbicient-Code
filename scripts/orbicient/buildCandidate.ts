@@ -32,7 +32,7 @@ export const buildCandidateInto = Effect.fn("buildCandidate.into")(function* (
 
 const catalogsOnly = Effect.fn("buildCandidate.catalogsOnly")(function* (treeDir: string) {
   const path = yield* Path.Path;
-  const apps = yield* regenerateCatalogs(path.resolve(treeDir)).pipe(
+  const apps = yield* regenerateCatalogs(path.resolve(treeDir), yield* repoRoot()).pipe(
     Effect.mapError(
       (error) => new LayerError({ message: typeof error === "string" ? error : error.message }),
     ),
