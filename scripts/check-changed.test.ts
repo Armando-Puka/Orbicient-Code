@@ -413,6 +413,7 @@ function launcherFixture() {
     "scripts/orbicient/brand.ts",
     "scripts/orbicient/candidate.ts",
     "scripts/orbicient/layer.ts",
+    "scripts/orbicient/lockfile.ts",
     "scripts/orbicient/rekeyCatalogs.ts",
     "scripts/orbicient/verifyLayer.ts",
     ".github/scripts/ci-changes.cjs",

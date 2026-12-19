@@ -1,20 +1,21 @@
 diff --git a/scripts/check-changed.test.ts b/scripts/check-changed.test.ts
-index 75a59398d9..593d34214e 100644
+index 75a59398d9..53e3654df7 100644
 --- a/scripts/check-changed.test.ts
 +++ b/scripts/check-changed.test.ts
-@@ -149,6 +149,11 @@ function launcherFixture() {
+@@ -149,6 +149,12 @@ function launcherFixture() {
      "scripts/check-changed.ts",
      "scripts/check-changed-command.ts",
      ".github/scripts/ci-changes.cjs",
 +    "scripts/orbicient/brand.ts",
 +    "scripts/orbicient/candidate.ts",
 +    "scripts/orbicient/layer.ts",
++    "scripts/orbicient/lockfile.ts",
 +    "scripts/orbicient/rekeyCatalogs.ts",
 +    "scripts/orbicient/verifyLayer.ts",
    ]) {
      write(file, NodeFS.readFileSync(NodePath.join(import.meta.dirname, "..", file), "utf8"));
    }
-@@ -235,14 +240,16 @@ function launcherFixture() {
+@@ -235,14 +241,16 @@ function launcherFixture() {
      root,
      source,
      write,
@@ -32,7 +33,7 @@ index 75a59398d9..593d34214e 100644
          {
            cwd: root,
            encoding: "utf8",
-@@ -266,6 +273,46 @@ function launcherFixture() {
+@@ -266,6 +274,46 @@ function launcherFixture() {
    };
  }
  
@@ -80,7 +81,7 @@ index 75a59398d9..593d34214e 100644
    using project = launcherFixture();
    const run = () => {
 diff --git a/scripts/check-changed.ts b/scripts/check-changed.ts
-index c458c9af21..300349d6f6 100644
+index 03ba1c0d5c..dce4b936da 100644
 --- a/scripts/check-changed.ts
 +++ b/scripts/check-changed.ts
 @@ -43,6 +43,8 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
@@ -92,7 +93,7 @@ index c458c9af21..300349d6f6 100644
  
  const GiB = 1024 ** 3;
  
-@@ -382,6 +384,14 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+@@ -376,6 +378,14 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
    }
    yield* Console.log(`check:changed: ${files.length} files since ${base.slice(0, 12)} (${ref})`);
  
@@ -107,7 +108,7 @@ index c458c9af21..300349d6f6 100644
    // Ignored generated sources, declarations, env files, and install state affect check results.
    // Hash each category separately so a post-run mismatch names which kind of input changed.
    const ci = Option.getOrElse(yield* Config.option(Config.String("CI")), () => "");
-@@ -440,6 +450,8 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+@@ -434,6 +444,8 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
      const keyHash = NodeCrypto.createHash("sha256");
      // CI changes test behavior (vite.config.ts rejects .only under CI).
      keyHash.update(`${process.version}\0${base}\0${ci}\0`);
@@ -116,7 +117,7 @@ index c458c9af21..300349d6f6 100644
      for (const category of Object.keys(INPUT_CATEGORY_LABELS) as ReadonlyArray<InputCategory>) {
        keyHash.update(`${category}:${categories[category]}\0`);
      }
-@@ -685,6 +697,9 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+@@ -678,6 +690,9 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
          ]
        : []),
      ...(runKnip ? [command("knip", ["run", "knip:check"])] : []),
@@ -126,7 +127,7 @@ index c458c9af21..300349d6f6 100644
      ...graphql.map((dir) =>
        command(`graphql (${dir})`, ["run", "--filter", `./${dir}`, "generate", "--check"]),
      ),
-@@ -760,6 +775,12 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+@@ -753,6 +768,12 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
    if (ciOnly.length > 0) summary.push(`  CI also runs: ${ciOnly.join(", ")}`);
    if (!runPatchCheck) summary.push("  unused patch check skipped: no dependency files changed");
    if (!runKnip) summary.push("  knip skipped: no code or manifest changed");
