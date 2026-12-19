@@ -134,7 +134,8 @@ it.layer(NodeServices.layer)("verify layer", (it) => {
         trailer: ({ previous }) => previous,
       });
 
-      expect(yield* verifyLayer("HEAD", { repo: dir })).toMatchObject({ layered: false });
+      const error = yield* Effect.flip(verifyLayer("HEAD", { repo: dir }));
+      expect(error.message).toContain("does not match its second parent");
     }),
   );
 

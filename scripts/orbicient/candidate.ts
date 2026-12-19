@@ -106,7 +106,8 @@ export const syncTrailer = (t3Commit: string) => `${SYNC_TRAILER}: ${t3Commit}`;
 /**
  * The sync behind `commit` and its T3 parent: the nearest first-parent ancestor of `commit` (or
  * `commit` itself) whose sync trailer names its second parent. Pull request merges carry no
- * trailer, so they are never taken for syncs. Undefined when there is none.
+ * trailer, so they are never taken for syncs. Undefined when there is none; a trailer naming another
+ * commit fails, since a sync written that way cannot be verified.
  */
 export const layeredBase = Effect.fn("candidate.layeredBase")(function* (
   repo: string,
@@ -124,8 +125,12 @@ export const layeredBase = Effect.fn("candidate.layeredBase")(function* (
   for (const record of log.split("\0")) {
     const [hashes = "", values = ""] = record.split("\x1f");
     const [sync, , t3Parent] = hashes.trim().split(" ");
-    if (sync && t3Parent && values.trim().split(/\s+/).includes(t3Parent))
-      return { sync, t3Parent };
+    const named = values.trim().split(/\s+/).filter(Boolean);
+    if (!sync || !t3Parent || named.length === 0) continue;
+    if (named.includes(t3Parent)) return { sync, t3Parent };
+    return yield* new LayerError({
+      message: `${sync} carries ${SYNC_TRAILER}: ${named.join(" ")}, which does not match its second parent ${t3Parent}`,
+    });
   }
   return undefined;
 });
