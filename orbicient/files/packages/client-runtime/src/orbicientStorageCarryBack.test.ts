@@ -93,6 +93,29 @@ describe("carryBackOrbicientStorage", () => {
     expect(local.storage.getItem("orbicient:composer-drafts:v1")).toBe("draft");
   });
 
+  it("a copy that fails is retried on the next start", async () => {
+    const local = createStorageStub({ "orbicient:composer-drafts:v1": "draft" });
+    let quotaExceeded = true;
+    const flaky: Storage = {
+      ...local.storage,
+      key: (index) => local.storage.key(index),
+      get length() {
+        return local.storage.length;
+      },
+      setItem: (key, value) => {
+        if (quotaExceeded && key === "t3code:composer-drafts:v1") {
+          throw new DOMException("full", "QuotaExceededError");
+        }
+        local.storage.setItem(key, value);
+      },
+    };
+    await carryBackOrbicientStorage({ localStorage: flaky });
+    expect(local.storage.getItem("t3code:composer-drafts:v1")).toBeNull();
+    quotaExceeded = false;
+    await carryBackOrbicientStorage({ localStorage: flaky });
+    expect(local.storage.getItem("t3code:composer-drafts:v1")).toBe("draft");
+  });
+
   it("a theme saved under Orbicient's id is read under T3's id", async () => {
     const local = createStorageStub({
       "orbicient:theme": "orbicient",

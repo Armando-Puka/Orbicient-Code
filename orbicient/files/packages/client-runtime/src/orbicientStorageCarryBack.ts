@@ -84,7 +84,9 @@ export const ORBICIENT_DATABASE_COPIES: ReadonlyArray<OrbicientDatabaseCopy> = [
   },
 ];
 
-const copyStorage = (storage: Storage) => {
+/** Copies each value it can; returns false if any copy failed. */
+const copyStorage = (storage: Storage): boolean => {
+  let copied = true;
   const keys: Array<string> = [];
   for (let index = 0; index < storage.length; index++) {
     const key = storage.key(index);
@@ -100,8 +102,10 @@ const copyStorage = (storage: Storage) => {
       }
     } catch {
       // Near the quota this value stays under its Orbicient name only; the others still copy.
+      copied = false;
     }
   }
+  return copied;
 };
 
 const request = <T>(operation: IDBRequest<T>) =>
@@ -175,8 +179,9 @@ const copyDatabase = async (factory: IDBFactory, copy: OrbicientDatabaseCopy) =>
   }
 };
 
-const copyDatabases = async (factory: IDBFactory) => {
-  if (typeof factory.databases !== "function") return;
+const copyDatabases = async (factory: IDBFactory): Promise<boolean> => {
+  if (typeof factory.databases !== "function") return true;
+  let copied = true;
   const present = new Set((await factory.databases()).map((database) => database.name));
   for (const copy of ORBICIENT_DATABASE_COPIES) {
     if (!present.has(copy.from) || present.has(copy.to)) continue;
@@ -184,8 +189,10 @@ const copyDatabases = async (factory: IDBFactory) => {
       await copyDatabase(factory, copy);
     } catch {
       // The app starts without this database's values; the Orbicient copy is untouched.
+      copied = false;
     }
   }
+  return copied;
 };
 
 const isCarriedBack = (scope: { readonly localStorage?: Storage }) => {
@@ -197,9 +204,9 @@ const isCarriedBack = (scope: { readonly localStorage?: Storage }) => {
 };
 
 /**
- * Copies the first fork's browser storage to T3's names, once: after the first pass a marker
- * stops later starts from bringing back values the user has since deleted. Run before anything
- * reads storage.
+ * Copies the first fork's browser storage to T3's names, once: after the first pass in which
+ * every copy succeeded, a marker stops later starts from bringing back values the user has since
+ * deleted. Run before anything reads storage.
  */
 export const carryBackOrbicientStorage = async (
   scope: {
@@ -209,19 +216,24 @@ export const carryBackOrbicientStorage = async (
   } = globalThis,
 ): Promise<void> => {
   if (isCarriedBack(scope)) return;
+  let copied = true;
   for (const name of ["localStorage", "sessionStorage"] as const) {
     try {
       const storage = scope[name];
-      if (storage) copyStorage(storage);
+      if (storage && !copyStorage(storage)) copied = false;
     } catch {
       // Blocked storage: the app starts without the copied values.
+      copied = false;
     }
   }
   try {
-    if (scope.indexedDB) await copyDatabases(scope.indexedDB);
+    if (scope.indexedDB && !(await copyDatabases(scope.indexedDB))) copied = false;
   } catch {
     // An unreadable database list leaves every database where it is.
+    copied = false;
   }
+  // A failed copy is tried again on the next start, still only into empty names.
+  if (!copied) return;
   try {
     scope.localStorage?.setItem(ORBICIENT_CARRY_BACK_MARKER, "done");
   } catch {
