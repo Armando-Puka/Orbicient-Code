@@ -212,12 +212,21 @@ describe("applyBranding", () => {
     Effect.gen(function* () {
       const deps =
         "Built from the [T3 Screens fork](https://github.com/pingdotgg/react-native-screens).\n";
+      const githubApp = '  appName: "T3 Code for GitHub",\n';
+      const githubAppCase =
+        '{"result": "Sign in to T3 Code for GitHub with an account that has access."}\n';
       const { after } = yield* brandTree({
         "apps/mobile/deps/README.md": deps,
         "evals/mcp-tool-use/README.md":
           "- `cli-auth-missing` assume T3 is signed in through the T3 Code for GitHub app, whose quota is separate.\n3 samples per case, on T3 as of `6d6ca60`.\n",
+        "packages/source-control-github/src/shared/definition.ts": githubApp,
+        "evals/mcp-tool-use/cases/pr-tools-vs-cli.ndjson": githubAppCase,
       });
       expect(after["apps/mobile/deps/README.md"]).toBe(deps);
+      expect(after["packages/source-control-github/src/shared/definition.ts"]).toBe(githubApp);
+      expect(after["evals/mcp-tool-use/cases/pr-tools-vs-cli.ndjson"]).toBe(
+        '{"result": "Sign in to T3 Code for GitHub with an account that has access."}\n',
+      );
       expect(after["evals/mcp-tool-use/README.md"]).toBe(
         "- `cli-auth-missing` assume Orbicient is signed in through the T3 Code for GitHub app, whose quota is separate.\n3 samples per case, on T3 as of `6d6ca60`.\n",
       );

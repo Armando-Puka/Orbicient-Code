@@ -1134,7 +1134,7 @@
       "T3 Code vs Gemini Token Volume",
       "(?<![A-Za-z0-9_])[A-Z]:[\\\\/][^\"'`\\s]*\\.t3\\b",
       "\\[T3 Screens fork\\]",
-      "(?<=signed in through the )T3 Code for GitHub(?= app)",
+      "T3 Code for GitHub",
       "`~/\\.t3` is the developer's live T3 Code install",
       "`~/\\.t3` is T3 Code's live install",
       "`~/\\.t3` \\(T3 Code's(?=\\s+live)",

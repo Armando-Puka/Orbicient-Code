@@ -1353,12 +1353,18 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
           "the live T3 Code install warning: agents must never write to the owner's T3 Code data",
       })),
   ),
-  {
-    path: "evals/mcp-tool-use/README.md",
-    category: "t3-name",
-    pattern: /signed in through the T3 Code for GitHub app/,
-    reason: "the GitHub app these cases sign in through is T3's, named as GitHub lists it",
-  },
+  ...[
+    "evals/mcp-tool-use/README.md",
+    "packages/source-control-github/src/shared/definition.ts",
+    "packages/shared/src/FeatureFlags.ts",
+    "apps/mobile/src/features/settings/components/SourceControlSignInSection.tsx",
+  ].map((path) => ({
+    path,
+    category: "t3-name" as const,
+    pattern: /\bT3 Code for GitHub\b/,
+    reason:
+      "T3's GitHub app, named as GitHub lists it; Orbicient never signs in through it or links to installing it (patch 0175)",
+  })),
   {
     path: "apps/server/src/background/KeepAwake.ts",
     category: "t3-name",

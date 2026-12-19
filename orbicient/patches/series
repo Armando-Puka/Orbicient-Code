@@ -48,6 +48,7 @@
 0172-no-claude-user-settings-read.patch
 0173-no-google-favicons.patch
 0174-no-price-table-fetch.patch
+0175-no-t3-github-app.patch
 0200-refuse-t3-data-folder.patch
 0201-no-t3-profile-reads.patch
 0202-mcp-tool-names.patch
