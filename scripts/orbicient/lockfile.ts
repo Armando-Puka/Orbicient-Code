@@ -13,6 +13,30 @@ const isLayerError = Schema.is(LayerError);
 const unquote = (key: string) => key.replace(/^'(.*)'$/, "$1").replace(/^"(.*)"$/, "$1");
 
 /**
+ * Drops the peer groups pnpm appends to a resolved version (`1.0.0(react@19.2.0)`), keeping an
+ * applied patch's hash: a removed package takes its optional peers out of the remaining entries,
+ * and each peer's own version is still compared through its own entry.
+ */
+function withoutPeers(resolved: string): string {
+  let kept = "";
+  let depth = 0;
+  let group = "";
+  for (const char of resolved) {
+    if (char === "(") depth += 1;
+    if (depth === 0) kept += char;
+    else group += char;
+    if (char === ")") {
+      depth -= 1;
+      if (depth === 0) {
+        if (group.startsWith("(patch_hash=")) kept += group;
+        group = "";
+      }
+    }
+  }
+  return kept;
+}
+
+/**
  * The lockfile's entries, each document read on its own: every package and snapshot key, and each
  * importer's resolved version of each dependency.
  */
@@ -36,7 +60,7 @@ function lockfileEntries(text: string): Map<string, string> {
     }
     if (section === "packages" || section === "snapshots") {
       const key = KEY(2).exec(line);
-      if (key) entries.set(`${document}\0${section} ${unquote(key[1]!)}`, "");
+      if (key) entries.set(`${document}\0${section} ${withoutPeers(unquote(key[1]!))}`, "");
       continue;
     }
     if (section !== "importers") continue;
@@ -57,7 +81,10 @@ function lockfileEntries(text: string): Map<string, string> {
     }
     const version = /^ {8}version: (.*)$/.exec(line);
     if (version)
-      entries.set(`${document}\0importers ${importer} ${group} ${dependency}`, version[1]!.trim());
+      entries.set(
+        `${document}\0importers ${importer} ${group} ${dependency}`,
+        withoutPeers(version[1]!.trim()),
+      );
   }
   return entries;
 }

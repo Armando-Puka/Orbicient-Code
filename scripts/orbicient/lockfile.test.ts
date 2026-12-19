@@ -74,6 +74,34 @@ describe("lockfileChanges", () => {
     ]);
   });
 
+  it("accepts a remaining package that only lost a peer from a removed package", () => {
+    const withPeer = lock({
+      web: { "vite-plus": "1.9.0(@astrojs/compiler-rs@0.5.1)(typescript@6.0.3)" },
+      packages: ["vite-plus@1.9.0(@astrojs/compiler-rs@0.5.1)(typescript@6.0.3)"],
+    });
+    const after = lock({
+      web: { "vite-plus": "1.9.0(typescript@6.0.3)" },
+      packages: ["vite-plus@1.9.0(typescript@6.0.3)"],
+    });
+    expect(lockfileChanges(withPeer, after)).toEqual([]);
+  });
+
+  it("names a remaining package whose applied patch changed", () => {
+    const patched = lock({
+      web: { effect: "4.2.0(patch_hash=aa)" },
+      packages: ["effect@4.2.0(patch_hash=aa)"],
+    });
+    const after = lock({
+      web: { effect: "4.2.0(patch_hash=bb)" },
+      packages: ["effect@4.2.0(patch_hash=bb)"],
+    });
+    expect(lockfileChanges(patched, after)).toEqual([
+      "importers apps/web dependencies effect: 4.2.0(patch_hash=aa) -> 4.2.0(patch_hash=bb)",
+      "packages effect@4.2.0(patch_hash=bb): added",
+      "snapshots effect@4.2.0(patch_hash=bb): added",
+    ]);
+  });
+
   it("names a package the lockfile gained", () => {
     const after = lock({
       web: { "@clerk/react": "6.1.0", react: "19.2.0" },
