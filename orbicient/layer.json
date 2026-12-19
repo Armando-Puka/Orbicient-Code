@@ -24,7 +24,51 @@
     "apps/web/src/components/settings/ReadAloudSettingsSection.tsx",
     "apps/server/src/provider/Drivers/ClaudeSkills.test.ts"
   ],
-  "privacyPatches": ["01*", "0200-refuse-t3-data-folder.patch", "0201-no-t3-profile-reads.patch"],
+  "repairable": {
+    "patches": [
+      "0202-mcp-tool-names.patch",
+      "0203-app-display-name.patch",
+      "0205-orbicient-brand-mark.patch",
+      "0206-opencode-server-name-length.patch",
+      "0207-agent-context-budget.patch",
+      "0208-mobile-brand-mark.patch",
+      "0302-along-reader.patch",
+      "0303-along-read-from-summary.patch",
+      "0304-skills-picker.patch",
+      "0305-claude-skills-from-commands.patch"
+    ],
+    "files": [
+      "apps/desktop/src/ipc/methods/along.test.ts",
+      "apps/desktop/src/ipc/methods/along.ts",
+      "apps/web/src/components/ChatView.alongReader.browser.test.tsx",
+      "apps/web/src/components/chat/Along.browser.test.tsx",
+      "apps/web/src/components/chat/Along.tsx",
+      "apps/web/src/components/chat/AlongReplyButton.tsx",
+      "apps/web/src/lib/along.ts",
+      "packages/contracts/src/along.ts",
+      "apps/web/src/components/ChatView.skills.browser.test.tsx",
+      "apps/web/src/components/chat/SkillActivity.browser.test.tsx",
+      "apps/web/src/components/chat/SkillActivity.tsx",
+      "apps/web/src/components/chat/SkillPicker.tsx",
+      "apps/web/src/components/chat/skillEvents.ts",
+      "apps/web/src/components/chat/skillHistory.ts",
+      "apps/web/src/components/chat/skillLibrary.test.ts",
+      "apps/web/src/components/chat/skillLibrary.ts",
+      "apps/web/src/components/OrbicientBrand.tsx",
+      "apps/web/src/components/ui/standalone-page.test.tsx",
+      "apps/mobile/src/components/OrbicientBrand.tsx",
+      "apps/mobile/src/components/CompactBrandTitle.test.tsx",
+      "apps/web/public/apple-touch-icon.png",
+      "apps/web/public/favicon-16x16.png",
+      "apps/web/public/favicon-32x32.png",
+      "apps/web/public/favicon.ico",
+      "apps/web/public/icon-192x192.png",
+      "apps/web/public/icon-512x512.png",
+      "apps/desktop/resources/dmg/dmg-background-latest.svg",
+      "apps/desktop/resources/dmg/dmg-background-nightly.svg",
+      "assets/**"
+    ]
+  },
   "ownFilesDir": "orbicient/files",
   "patchSeries": "orbicient/patches/series"
 }

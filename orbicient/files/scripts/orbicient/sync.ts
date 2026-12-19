@@ -28,6 +28,7 @@ import {
 } from "./candidate.ts";
 import {
   LayerError,
+  type LayerManifest,
   type PatchResult,
   git,
   gitOk,
@@ -645,6 +646,12 @@ const head = (text: string, lines = 400) => {
     : [...all.slice(0, lines), `… ${all.length - lines} more lines`].join("\n");
 };
 const fence = (text: string) => "~~~~~\n" + text.trimEnd() + "\n~~~~~";
+const quoted = (names: ReadonlyArray<string>) =>
+  names.length === 0 ? "none" : names.map((name) => "`" + name + "`").join(", ");
+const repairableText = (repairable: LayerManifest["repairable"]) => ({
+  repairablePatches: quoted(repairable.patches),
+  repairableFiles: quoted(repairable.files),
+});
 
 /** Files a patch writes or reads, from its `--- a/` and `+++ b/` lines. */
 const patchPaths = (text: string) =>
@@ -655,7 +662,8 @@ export const repairPrompt = Effect.fn("sync.repairPrompt")(function* (parts: {
   failure: string;
   t3Change: string;
   design: string;
-  privacyPatches: string;
+  repairablePatches: string;
+  repairableFiles: string;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -663,7 +671,7 @@ export const repairPrompt = Effect.fn("sync.repairPrompt")(function* (parts: {
     yield* path.fromFileUrl(new URL("./repair-prompt.md", import.meta.url)),
   );
   return template.replace(
-    /\{\{(failure|t3Change|design|privacyPatches)\}\}/g,
+    /\{\{(failure|t3Change|design|repairablePatches|repairableFiles)\}\}/g,
     (_, key: keyof typeof parts) => parts[key],
   );
 });
@@ -702,7 +710,7 @@ type RepairContext = {
   exec: Exec;
   timeout: Duration.Input;
   design: Design;
-  privacyPatches: ReadonlyArray<string>;
+  repairable: LayerManifest["repairable"];
 };
 
 const runAgent = (context: RepairContext, tree: string, prompt: string) =>
@@ -745,7 +753,7 @@ export const repairPatch = Effect.fn("sync.repairPatch")(function* (
       ? `What T3 changed in the patch's files since the previous sync:\n\n${fence(head(t3Change))}`
       : "No T3 commit since the previous sync touched the patch's files; the patches before it moved them.",
     design: context.design.text,
-    privacyPatches: context.privacyPatches.map((name) => "`" + name + "`").join(", "),
+    ...repairableText(context.repairable),
   });
 
   const upTo = path.join(scratch, "up-to-failing");
@@ -847,7 +855,7 @@ export const repairChecks = Effect.fn("sync.repairChecks")(function* (
             .map((commit) => "- " + commit)
             .join("\n")}`,
     design: context.design.text,
-    privacyPatches: context.privacyPatches.map((name) => "`" + name + "`").join(", "),
+    ...repairableText(context.repairable),
   });
   return yield* withWorktree(context.repo, options.commit, (tree) =>
     Effect.gen(function* () {
@@ -891,13 +899,11 @@ const readLayerFiles = Effect.fn("sync.readLayerFiles")(function* (layerDir: str
   return files;
 });
 
-/** Own files holding the layer tooling, the guard and its lists. */
-const TOOLING_DIR = "orbicient/files/scripts/";
-
 /**
- * What a repair changed in the layer. It may change only patches outside `privacyPatches`, in
- * place, and own files outside the layer tooling; everything else it touched is listed in
- * `privacy` and waits for the owner. `dropped` lists patches it took out of the series or emptied.
+ * What a repair changed in the layer. It may change only the patches and own files the manifest's
+ * `repairable` names, each patch in place and writing only the files it wrote before; everything
+ * else it touched is listed in `privacy` and waits for the owner. `dropped` lists patches it took
+ * out of the series or emptied.
  */
 export const compareLayers = Effect.fn("sync.compareLayers")(function* (
   before: string,
@@ -908,8 +914,7 @@ export const compareLayers = Effect.fn("sync.compareLayers")(function* (
   const changed = [...new Set([...old.keys(), ...next.keys()])]
     .filter((file) => old.get(file) !== next.get(file))
     .sort();
-  const { removePaths, privacyPatches, ownFilesDir, patchSeries } =
-    yield* readLayerManifest(before);
+  const { repairable, ownFilesDir, patchSeries } = yield* readLayerManifest(before);
   const patchDir = patchSeries.slice(0, patchSeries.lastIndexOf("/") + 1);
   const ownDir = ownFilesDir + "/";
   const oldSeries = (yield* readPatchSeries(before)).names;
@@ -929,20 +934,19 @@ export const compareLayers = Effect.fn("sync.compareLayers")(function* (
     if (file.startsWith(patchDir) && file.endsWith(".patch")) {
       const name = file.slice(patchDir.length);
       if (dropped.includes(name)) continue;
-      if (matchesAny(name, privacyPatches)) privacy.push(`${name} is a privacy patch and changed`);
-      for (const written of patchPaths(next.get(file) ?? "")) {
-        if (matchesAny(written, removePaths))
-          privacy.push(`${name} writes the removed path ${written}`);
-        if (written.startsWith("orbicient/") || (ownDir + written).startsWith(TOOLING_DIR))
-          privacy.push(`${name} writes the layer's own ${written}`);
+      if (!matchesAny(name, repairable.patches)) {
+        privacy.push(`${name} changed, and it is not a patch a repair may change`);
+        continue;
       }
-    } else if (file.startsWith(TOOLING_DIR)) {
-      privacy.push(`${file} is layer tooling and changed`);
-    } else if (file.startsWith(ownDir)) {
-      const own = file.slice(ownDir.length);
-      if (matchesAny(own, removePaths)) privacy.push(`own file ${own} is a removed path`);
-    } else {
-      privacy.push(`${file} changed, and only the owner changes it`);
+      const wrote = new Set(patchPaths(old.get(file) ?? ""));
+      for (const written of patchPaths(next.get(file) ?? ""))
+        if (!wrote.has(written))
+          privacy.push(`${name} now writes ${written}, which it did not before`);
+    } else if (
+      !file.startsWith(ownDir) ||
+      !matchesAny(file.slice(ownDir.length), repairable.files)
+    ) {
+      privacy.push(`${file} changed, and it is not a file a repair may change`);
     }
   }
   return { changed, privacy, dropped };
@@ -1268,7 +1272,7 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
           exec,
           timeout: timeouts.repair,
           design: yield* stageDesign(designFile, scratch),
-          privacyPatches: (yield* readLayerManifest(layerDir)).privacyPatches,
+          repairable: (yield* readLayerManifest(layerDir)).repairable,
         };
         const repaired = failedPatch
           ? yield* repairPatch(context, failedPatch)

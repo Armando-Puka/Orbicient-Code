@@ -40,12 +40,15 @@ edit, write). After you finish, the sync rebuilds Orbicient and runs every check
   named below.
 - Never read `~/.orbicient/userdata`, `~/.t3`, or any tool's credential, session or config files.
 - Do not weaken a test or a check to make it pass, and do not delete the failing patch's change.
-- The privacy layer is the privacy patches ({{privacyPatches}}) and the paths the layer removes. You
-  may repair them, but a repair that changes them waits for the owner's review, whatever the checks
-  say. So does a change to anything else in `orbicient/` except other patches and own files (the
-  layer's settings, branding, allowed addresses, dependency policy, test baseline and translations),
-  to the layer's own files under `scripts/` (its tooling and the guard), to the order of the patch
-  series, or a new patch.
+- A repair ships without the owner only if it changes nothing but the feature and branding patches
+  ({{repairablePatches}}) and the feature and branding own files ({{repairableFiles}}, under
+  `orbicient/files/`). A changed patch must stay in its place in the series and write only the files
+  it already wrote. Anything else waits for the owner's review, whatever the checks say: the privacy
+  patches and every other patch, every other own file (the layer's tooling and guard under `scripts/`
+  among them), the rest of `orbicient/` (settings, removed paths, branding rules, allowed addresses,
+  dependency policy, test baseline, translations), a file the failing patch did not already write,
+  the order of the series, or a new patch. When the failure needs such a change, make it anyway and
+  say so; the owner decides.
 - Do not remove a patch or undo all of its change: that fails the repair.
 - What you say about your repair counts for nothing. When you finish, the sync turns your edits back
   into the layer (the failing patch is regenerated, own files are copied back), rebuilds Orbicient from

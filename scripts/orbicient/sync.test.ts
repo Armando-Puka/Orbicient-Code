@@ -207,6 +207,20 @@ const syncFixture = Effect.fn("syncFixture")(function* () {
   };
 });
 
+/** Commits a patch named `name` at the end of the series that turns src/other.ts into "other, patched". */
+const addPatch = Effect.fn("addPatch")(function* (
+  f: Effect.Success<ReturnType<typeof syncFixture>>,
+  name: string,
+) {
+  return yield* f.layerCommit({
+    ["orbicient/patches/" + name]: yield* f.t.patch({
+      "src/other.ts": ["other\n", "other, patched\n"],
+    }),
+    "orbicient/patches/series": `0001-first.patch\n0002-second.patch\n${name}\n`,
+    "src/other.ts": "other, patched\n",
+  });
+});
+
 it.layer(NodeServices.layer)("sync", (it) => {
   it.effect("a clean sync commits with two parents and labels quick-checked", () =>
     Effect.gen(function* () {
@@ -455,7 +469,8 @@ it.layer(NodeServices.layer)("sync", (it) => {
       expect(prompt).toContain("T3 moves on");
       expect(prompt).toContain("+bee");
       expect(prompt).toContain("## Global Constraints");
-      expect(prompt).toContain("0201-no-t3-profile-reads.patch");
+      expect(prompt).toContain("`0302-*`");
+      expect(prompt).toContain("`src/guard.ts`");
       expect(prompt).toContain("cannot run commands");
       const design = flag("--add-dir")!;
       expect(prompt).toContain(design);
@@ -710,6 +725,134 @@ it.layer(NodeServices.layer)("sync", (it) => {
       expect(second).toMatchObject({ status: "held", holds: ["privacy-repair"] });
       expect(second.heldRepair).not.toBe(first.heldRepair);
       expect(yield* f.heldRepairs()).toHaveLength(2);
+    }),
+  );
+
+  it.effect("a feature-patch repair that edits a path a privacy patch writes is held", () =>
+    Effect.gen(function* () {
+      const f = yield* syncFixture();
+      const privacy = yield* f.t.patch({ "src/other.ts": ["other\n", "other, kept private\n"] });
+      const previous = yield* f.layerCommit({
+        "orbicient/patches/0100-privacy.patch": privacy,
+        "orbicient/patches/series": "0100-privacy.patch\n0001-first.patch\n0002-second.patch\n",
+        "src/other.ts": "other, kept private\n",
+      });
+      yield* f.t3Commit({ "src/b.ts": "b1\nbee\nb3\n" });
+
+      // Repairing 0001, the agent also undoes 0100's change; that edit would join 0001.
+      const result = yield* runSync({
+        ...f.options("quick"),
+        exec: fakeExec(
+          [],
+          undefined,
+          editingAgent({ "src/b.ts": "b1\nBEE\nb3\n", "src/other.ts": "other\n" }),
+        ),
+      });
+
+      expect(result).toMatchObject({ status: "held", holds: ["privacy-repair"] });
+      expect(yield* f.originMain()).toBe(previous);
+      const report = yield* (yield* FileSystem.FileSystem).readFileString(result.reportPath);
+      expect(report).toContain("0001-first.patch now writes src/other.ts");
+    }),
+  );
+
+  it.effect("a repair that guts orbicientDataFolder.ts is held", () =>
+    Effect.gen(function* () {
+      const f = yield* syncFixture();
+      const folder = "apps/server/src/orbicientDataFolder.ts";
+      const previous = yield* f.layerCommit({
+        ["orbicient/files/" + folder]: "refuseT3CodeDataFolder()\n",
+        [folder]: "refuseT3CodeDataFolder()\n",
+      });
+      yield* f.t3Commit({ "src/api.ts": "src/guard.ts\n" });
+
+      const result = yield* runSync({
+        ...f.options("quick"),
+        exec: fakeExec(
+          [],
+          undefined,
+          editingAgent({ "src/guard.ts": "guard\nuses api\n", [folder]: "export {};\n" }),
+        ),
+      });
+
+      expect(result).toMatchObject({ status: "held", holds: ["privacy-repair"] });
+      expect(yield* f.originMain()).toBe(previous);
+      const report = yield* (yield* FileSystem.FileSystem).readFileString(result.reportPath);
+      expect(report).toContain(folder);
+    }),
+  );
+
+  it.effect("a repair that changes 0300 is held", () =>
+    Effect.gen(function* () {
+      const f = yield* syncFixture();
+      const previous = yield* addPatch(f, "0300-layer-tooling-scripts.patch");
+      yield* f.t3Commit({ "src/api.ts": "src/guard.ts\nsrc/other.ts\n" });
+
+      // The refresh folds the edit to src/other.ts into 0300, the last patch that writes it.
+      const result = yield* runSync({
+        ...f.options("quick"),
+        exec: fakeExec(
+          [],
+          undefined,
+          editingAgent({
+            "src/guard.ts": "guard\nuses api\n",
+            "src/other.ts": "other, patched\nuses api\n",
+          }),
+        ),
+      });
+
+      expect(result).toMatchObject({ status: "held", holds: ["privacy-repair"] });
+      expect(yield* f.originMain()).toBe(previous);
+      const report = yield* (yield* FileSystem.FileSystem).readFileString(result.reportPath);
+      expect(report).toContain("0300-layer-tooling-scripts.patch");
+    }),
+  );
+
+  it.effect("a repair that changes 0306 is held", () =>
+    Effect.gen(function* () {
+      const f = yield* syncFixture();
+      const previous = yield* addPatch(f, "0306-no-home-folder-skills.patch");
+      yield* f.t3Commit({ "src/other.ts": "other, changed by T3\n" });
+
+      const result = yield* runSync({
+        ...f.options("quick"),
+        exec: fakeExec(
+          [],
+          undefined,
+          editingAgent({ "src/other.ts": "other, changed by T3, patched\n" }),
+        ),
+      });
+
+      expect(result).toMatchObject({ status: "held", holds: ["privacy-repair"] });
+      expect(yield* f.originMain()).toBe(previous);
+      const report = yield* (yield* FileSystem.FileSystem).readFileString(result.reportPath);
+      expect(report).toContain("0306-no-home-folder-skills.patch");
+      expect(yield* f.heldRepairs()).toHaveLength(1);
+    }),
+  );
+
+  it.effect("a repair of 0302 confined to its own paths ships", () =>
+    Effect.gen(function* () {
+      const f = yield* syncFixture();
+      yield* addPatch(f, "0302-along-reader.patch");
+      const t3Next = yield* f.t3Commit({ "src/other.ts": "other, changed by T3\n" });
+
+      const result = yield* runSync({
+        ...f.options("quick"),
+        exec: fakeExec(
+          [],
+          undefined,
+          editingAgent({ "src/other.ts": "other, changed by T3, patched\n" }),
+        ),
+      });
+
+      expect(result).toMatchObject({ status: "shipped", t3Commit: t3Next, holds: [] });
+      const shipped = result.orbicientCommit!;
+      expect(yield* f.originMain()).toBe(shipped);
+      expect(yield* f.t.git(f.dir, "show", `${shipped}:src/other.ts`)).toBe(
+        "other, changed by T3, patched",
+      );
+      expect(yield* f.heldRepairs()).toEqual([]);
     }),
   );
 
