@@ -1335,6 +1335,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
         "the GNOME extension's id, an address-shaped name nothing sends to; renaming it is deferred",
     }),
   ),
+  ...[
     "AGENTS.md",
     "docs/operations/00_development.md",
     ".agents/skills/test-app/SKILL.md",

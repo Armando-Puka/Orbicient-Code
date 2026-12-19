@@ -1420,12 +1420,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "the layer's own tooling names T3, the upstream it builds on and syncs with",
   },
   {
-    path: "docs/user/home-screen-widgets.md",
-    category: "t3-name",
-    pattern: /`T3CODE_FEATURE_FLAGS=home_widgets`/,
-    reason: "a setting the server reads under T3's name (patch 0216's line)",
-  },
-  {
     path: "evals/mcp-tool-use/README.md",
     category: "t3-name",
     pattern: /worktree named `t3code`, which models read as the source of T3 Code/,
