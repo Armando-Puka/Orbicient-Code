@@ -1,0 +1,51 @@
+diff --git a/apps/mobile/README.md b/apps/mobile/README.md
+index f4d4841afd..fe25107c68 100644
+--- a/apps/mobile/README.md
++++ b/apps/mobile/README.md
+@@ -1,7 +1,7 @@
+ # Orbicient Code Mobile
+ 
+ > [!NOTE]
+-> To install the released app from the App Store or Google Play, see [Mobile app](../../docs/user/install.md#mobile-app). This guide covers building it from source.
++> The mobile app is not published in the App Store or Google Play. This guide covers building it from source; see [Mobile app](../../docs/user/install.md#mobile-app).
+ 
+ ## Quickstart
+ 
+diff --git a/docs/user/home-screen-widgets.md b/docs/user/home-screen-widgets.md
+index d79e4a5232..db54148a5a 100644
+--- a/docs/user/home-screen-widgets.md
++++ b/docs/user/home-screen-widgets.md
+@@ -1,6 +1,6 @@
+ # Home Screen widgets
+ 
+-> Home Screen widgets are in preview. Start the Orbicient Code server with `T3CODE_FEATURE_FLAGS=home_widgets` to give agents the widget tools. Placing a widget also needs the next version of the Orbicient Code mobile app; the current App Store and Google Play release cannot place them yet.
++> Home Screen widgets are in preview. Start the Orbicient Code server with `T3CODE_FEATURE_FLAGS=home_widgets` to give agents the widget tools. Placing a widget also needs a build of the Orbicient Code mobile app that includes widgets.
+ 
+ Ask any agent to make a widget for your phone, such as "a widget with my open PRs and which ones fail CI" or "a scoreboard for tonight's game". The agent gathers the data and lays it out as text, gauges and checklists. You then place it on your iOS or Android Home Screen with the Orbicient Code app.
+ 
+diff --git a/docs/user/updating.md b/docs/user/updating.md
+index 149737742e..e486190414 100644
+--- a/docs/user/updating.md
++++ b/docs/user/updating.md
+@@ -46,7 +46,7 @@ Turn on **Automatically update provider CLIs** in **Settings → Providers → A
+ ## Mobile updates
+ 
+ - Update connected environments and providers from **Settings → Environments** on mobile.
+-- Update the mobile app via the App Store or Google Play (background over-the-air updates apply on next app switch and preserve drafts/queued messages).
++- There is no published phone app in the App Store or Google Play, and over-the-air updates are off: update the mobile app by installing a newer build.
+ 
+ ## Troubleshooting
+ 
+diff --git a/evals/mcp-tool-use/README.md b/evals/mcp-tool-use/README.md
+index c2d37b9a8e..653f50ed0a 100644
+--- a/evals/mcp-tool-use/README.md
++++ b/evals/mcp-tool-use/README.md
+@@ -28,7 +28,7 @@ Cases are JSON lines in `cases/`, one file per area. The case schema in `run.ts`
+ - `kind`: `bad` reproduces a mistake, `guard` protects correct behavior, `control` is ordinary work.
+ - `experience`: the real mistake, in a sentence. `source`: where it happened.
+ - `setup`: the fake thread, its `world` (repo, branch, files, PRs, pages), `priorTurns`, and `mocks` for tool results. With `world.backgroundTasks`, `orbicient_background_wait` answers from Orbicient's own handler and ThreadManagementService, so its result and errors are the checkout's; a prior wait with `"result": "default"` gets that result too.
+-- `setup.world.cwd` and `setup.world.files`: set both when the case turns on which project the thread is in. The template's working directory is a worktree named `t3code`, which models read as Orbicient Code's own source, and the shell simulator sees the task and makes up files that fit it. A case about restyling Orbicient Code with no world gets a made-up copy of Orbicient Code's stylesheets to edit.
++- `setup.world.cwd` and `setup.world.files`: set both when the case turns on which project the thread is in. The template's working directory is a worktree named `t3code`, which models read as the source of T3 Code (the app Orbicient Code is built on), and the shell simulator sees the task and makes up files that fit it. A case about restyling Orbicient Code with no world gets a made-up copy of Orbicient Code's stylesheets to edit.
+ - `setup.priorTurns[].toolCalls[].resultFile`: load a repository-relative file as the tool result instead of copying its contents into the case. An empty `prompt` resumes a top-level thread after its last prior tool result without adding a user message. Side-chat and subagent setups require a nonempty prompt.
+ - `expect`: the checks, such as `calls`, `callsMustNot`, `maxCalls`, `order`, `shellMust`, `textMust`, `finalTextMust` (the last text, once the turn ended), and `linked`. A call's `args` match partially: `~text` is a case-insensitive substring, `re:` a case-sensitive regex, `"<=N"` / `">=N"` bound a number, `null` matches a missing key, and keys may be dotted paths. For `calls` and `callsMustNot`, `argsAnyOf` accepts any one of its partial argument objects, in addition to `args`. Only `calls` supports `success: true`, which requires a recorded successful result. `distinctCalls` supports only `tool` and `args`. Device cases also use `device` to check every child brief, forbid raw UI commands, bound failed device actions per user turn, and require artifact paths in completed final answers. Secrets cases use `secret` (see [Secrets cases](#secrets-cases)).
+ 

@@ -62,6 +62,9 @@
 0211-docs-no-removed-pages.patch
 0212-agents-guide-intro.patch
 0214-live-t3-install-warning.patch
+0215-agents-guide-current-surfaces.patch
+0216-docs-no-store-release.patch
+0218-docs-table-alignment.patch
 0300-layer-tooling-scripts.patch
 0301-layer-tooling-check-changed.patch
 0302-along-reader.patch
