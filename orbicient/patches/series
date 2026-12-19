@@ -7,3 +7,12 @@
 0206-opencode-server-name-length.patch
 0207-agent-context-budget.patch
 0208-mobile-brand-mark.patch
+0400-orbicient-data-steps.patch
+0401-client-storage-carry-back.patch
+0402-orbicient-project-file.patch
+0403-orbicient-vcs-config.patch
+0404-orbicient-git-config-keys.patch
+0405-orbicient-workflow-global.patch
+0406-orbicient-link-forms.patch
+0407-orbicient-session-cookie.patch
+0408-orbicient-preview-partitions.patch

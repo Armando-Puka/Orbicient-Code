@@ -1,0 +1,116 @@
+diff --git a/packages/shared/src/assistantCitations.ts b/packages/shared/src/assistantCitations.ts
+index 4e84b9510b..fe31643cf3 100644
+--- a/packages/shared/src/assistantCitations.ts
++++ b/packages/shared/src/assistantCitations.ts
+@@ -7,6 +7,7 @@ import {
+ } from "@t3tools/contracts";
+ import * as Option from "effect/Option";
+ import * as Schema from "effect/Schema";
++import { ORBICIENT_CITATION_HREF_PREFIX, t3CitationHref } from "./orbicientLinkForms.ts";
+ 
+ const CITATION_PROTOCOL = "t3-citation:";
+ const CITATION_HREF_PREFIX = `${CITATION_PROTOCOL}//v1/`;
+@@ -19,7 +20,7 @@ export const MAX_CITATION_HREF_LENGTH =
+       2 * ASSISTANT_CITATION_CONTEXT_LENGTH) +
+   1_000;
+ const CITATION_LINK = new RegExp(
+-  String.raw`\[Assistant quote\]\((${CITATION_HREF_PREFIX}[^\s)]{1,${MAX_CITATION_HREF_LENGTH - CITATION_HREF_PREFIX.length}})\)`,
++  String.raw`\[Assistant quote\]\(((?:${CITATION_HREF_PREFIX}|${ORBICIENT_CITATION_HREF_PREFIX})[^\s)]{1,${MAX_CITATION_HREF_LENGTH - CITATION_HREF_PREFIX.length}})\)`,
+   "g",
+ );
+ const decodeCitation = Schema.decodeUnknownOption(AssistantCitation);
+@@ -56,6 +57,8 @@ export function formatAssistantCitationHref(citation: AssistantCitation): string
+ }
+ 
+ export function parseAssistantCitationHref(href: string): AssistantCitation | null {
++  const t3Href = t3CitationHref(href);
++  if (t3Href !== undefined) return parseAssistantCitationHref(t3Href);
+   if (!href.startsWith(CITATION_HREF_PREFIX) || href.length > MAX_CITATION_HREF_LENGTH) {
+     return null;
+   }
+diff --git a/packages/shared/src/composerContextReferences.ts b/packages/shared/src/composerContextReferences.ts
+index bb2ca09a34..b9c86cf91a 100644
+--- a/packages/shared/src/composerContextReferences.ts
++++ b/packages/shared/src/composerContextReferences.ts
+@@ -18,6 +18,11 @@ import { unified } from "unified";
+ import { expandAssistantCitationsForProvider } from "./assistantCitations.ts";
+ import { graphemeCutIndex, trimCutPrefix } from "./String.ts";
+ import { replaceThreadLinks, threadLinkCandidates, threadLinkLabelText } from "./threadLinks.ts";
++import {
++  ORBICIENT_CONTEXT_HREF_PREFIX,
++  t3ContextEnvelope,
++  t3ContextHref,
++} from "./orbicientLinkForms.ts";
+ 
+ const CONTEXT_PROTOCOL = "t3-context:";
+ const COMPOSER_CONTEXT_HREF_PREFIX = `${CONTEXT_PROTOCOL}//v1/`;
+@@ -25,7 +30,7 @@ const CONTEXT_KIND_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
+ const CONTEXT_ID_PATTERN = /^[a-z0-9_-]{1,128}$/i;
+ const MAX_LINK_LABEL_LENGTH = 512;
+ const CONTEXT_LINK = new RegExp(
+-  String.raw`(!?)\[([^[\]\n]{0,${MAX_LINK_LABEL_LENGTH}})\]\((${COMPOSER_CONTEXT_HREF_PREFIX}[^\s)]{1,200})\)`,
++  String.raw`(!?)\[([^[\]\n]{0,${MAX_LINK_LABEL_LENGTH}})\]\(((?:${COMPOSER_CONTEXT_HREF_PREFIX}|${ORBICIENT_CONTEXT_HREF_PREFIX})[^\s)]{1,200})\)`,
+   "g",
+ );
+ 
+@@ -66,6 +71,8 @@ export function formatComposerContextHref(kind: ComposerContextKind, contextId:
+ export function parseComposerContextHref(
+   href: string,
+ ): { kind: ComposerContextKind; contextId: ComposerContextId } | null {
++  const t3Href = t3ContextHref(href);
++  if (t3Href !== undefined) return parseComposerContextHref(t3Href);
+   if (!href.startsWith(COMPOSER_CONTEXT_HREF_PREFIX)) return null;
+   const rest = href.slice(COMPOSER_CONTEXT_HREF_PREFIX.length);
+   const parts = rest.split("/");
+@@ -271,7 +278,7 @@ export function collectComposerContextReferences(
+   text: string,
+ ): ComposerContextReferenceOccurrence[] {
+   const occurrences: ComposerContextReferenceOccurrence[] = [];
+-  if (!text.includes("](t3-context:")) return occurrences;
++  if (!text.includes("](t3-context:") && !text.includes("](orbicient-context:")) return occurrences;
+   const firstTicks = text.indexOf("```");
+   const firstTildes = text.indexOf("~~~");
+   let fences: ReturnType<typeof codeRanges> | undefined;
+@@ -571,6 +578,8 @@ const MARKER_ENVELOPE_PREFIX = `\n\n<${CONTEXT_ENVELOPE_TAG} version="1">\n<${CO
+  * answers store it. Only an envelope right after its own marker is removed; typed XML stays.
+  */
+ export function composerContextProviderTextForDisplay(text: string): string {
++  const t3Text = t3ContextEnvelope(text);
++  if (t3Text !== undefined) return composerContextProviderTextForDisplay(t3Text);
+   let result = "";
+   let cursor = 0;
+   for (const match of text.matchAll(PROVIDER_MARKER)) {
+diff --git a/packages/shared/src/markdownHast.ts b/packages/shared/src/markdownHast.ts
+index 09b2c4ad5c..474a9f7c29 100644
+--- a/packages/shared/src/markdownHast.ts
++++ b/packages/shared/src/markdownHast.ts
+@@ -10,6 +10,7 @@ import {
+   parseMarkdownSandboxFileLink,
+ } from "./markdownLinks.ts";
+ import { THREAD_LINK_PROTOCOL } from "./threadLinks.ts";
++import { ORBICIENT_LINK_PROTOCOLS } from "./orbicientLinkForms.ts";
+ 
+ type MarkdownImageHastNode = {
+   type?: string;
+@@ -171,7 +172,12 @@ export function rehypePreserveImageSourceMeta() {
+   };
+ }
+ 
+-const IMAGE_SRC_PROTOCOLS = [...(defaultSchema.protocols?.src ?? []), "file", "t3-context"];
++const IMAGE_SRC_PROTOCOLS = [
++  ...(defaultSchema.protocols?.src ?? []),
++  "file",
++  "t3-context",
++  "orbicient-context",
++];
+ const NORMALIZED_HREF_SCHEMES = new Set([...(defaultSchema.protocols?.href ?? []), "file"]);
+ 
+ // The sanitizer compares schemes case-sensitively, so lowercase accepted link schemes first.
+@@ -255,6 +261,7 @@ export const CHAT_MARKDOWN_SANITIZE_SCHEMA = {
+       "sandbox",
+       "t3-citation",
+       "t3-context",
++      ...ORBICIENT_LINK_PROTOCOLS,
+       THREAD_LINK_PROTOCOL,
+       // Scheme only: the renderer's URL transform checks the rest of the link shape.
+       ...LOCAL_FILE_LINK_SCHEMES,

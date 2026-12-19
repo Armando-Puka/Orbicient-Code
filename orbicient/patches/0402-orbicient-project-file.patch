@@ -1,0 +1,222 @@
+diff --git a/apps/server/src/mcp/toolkits/project/handlers.ts b/apps/server/src/mcp/toolkits/project/handlers.ts
+index 96f0893208..d39e64cf06 100644
+--- a/apps/server/src/mcp/toolkits/project/handlers.ts
++++ b/apps/server/src/mcp/toolkits/project/handlers.ts
+@@ -67,6 +67,7 @@ import {
+ } from "../../threadAccess.ts";
+ import { ThreadToolkit } from "../thread/tools.ts";
+ import { ProjectToolkit } from "./tools.ts";
++import { projectFilePath } from "../../../project/orbicientProjectFile.ts";
+ 
+ const isAboveCeilingError = Schema.is(OrchestratorRuntimeModeAboveCeilingError);
+ 
+@@ -145,7 +146,7 @@ const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(funct
+ ) {
+   const fileSystem = yield* FileSystem.FileSystem;
+   const contents = yield* fileSystem
+-    .readFileString(`${workspaceRoot}/${T3_PROJECT_FILE_NAME}`)
++    .readFileString(yield* projectFilePath(`${workspaceRoot}/${T3_PROJECT_FILE_NAME}`))
+     .pipe(Effect.orElseSucceed(() => null));
+   return resolveProjectFileBackedSetting(
+     "defaultThreadEnvMode",
+@@ -759,11 +760,16 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
+           threads,
+           caller.id,
+           (group) =>
+-            forwarding.value.call(scope, ThreadToolkit.tools.orbicient_thread_group, environmentId, {
+-              threadId: launched.threadId,
+-              action: "group",
+-              group,
+-            }),
++            forwarding.value.call(
++              scope,
++              ThreadToolkit.tools.orbicient_thread_group,
++              environmentId,
++              {
++                threadId: launched.threadId,
++                action: "group",
++                group,
++              },
++            ),
+           `${environmentId}:${launched.threadId}`,
+         );
+         return launched;
+diff --git a/apps/server/src/peer/handoff/HandoffGit.ts b/apps/server/src/peer/handoff/HandoffGit.ts
+index 1e5046fef0..4c0a60e331 100644
+--- a/apps/server/src/peer/handoff/HandoffGit.ts
++++ b/apps/server/src/peer/handoff/HandoffGit.ts
+@@ -1,6 +1,5 @@
+ import {
+   MAX_HANDOFF_SUBAGENT_BRANCHES,
+-  T3_PROJECT_FILE_NAME,
+   VcsProcessTimeoutError,
+   type WorktreeSubmodules,
+ } from "@t3tools/contracts";
+@@ -19,6 +18,7 @@ import * as Schema from "effect/Schema";
+ 
+ import { branchNameFromHeadRef } from "../../vcs/gitRefs.ts";
+ import * as VcsProcess from "../../vcs/VcsProcess.ts";
++import { showProjectFile } from "../../project/orbicientProjectFile.ts";
+ 
+ /** A bundle larger than one upload can carry is refused; push the branch first. */
+ export const MAX_HANDOFF_BUNDLE_BYTES = 50 * 1024 * 1024;
+@@ -1558,9 +1558,9 @@ const make = Effect.gen(function* () {
+         savedSetting != null
+           ? null
+           : // Read repoRoot's own HEAD so incoming bundle content cannot override destination policy.
+-            yield* git(repoRoot, ["show", `HEAD:${T3_PROJECT_FILE_NAME}`], {
+-              allowNonZeroExit: true,
+-            }).pipe(
++            yield* showProjectFile("HEAD", (spec) =>
++              git(repoRoot, ["show", spec], { allowNonZeroExit: true }),
++            ).pipe(
+               Effect.map((result) =>
+                 result.exitCode === 0 && !result.stdoutTruncated
+                   ? parseT3ProjectFile(result.stdout)
+diff --git a/apps/server/src/project/T3ProjectFileLoader.ts b/apps/server/src/project/T3ProjectFileLoader.ts
+index 1cc008d07c..1148215a85 100644
+--- a/apps/server/src/project/T3ProjectFileLoader.ts
++++ b/apps/server/src/project/T3ProjectFileLoader.ts
+@@ -7,6 +7,7 @@ import * as Path from "effect/Path";
+ import * as Schema from "effect/Schema";
+ 
+ import { T3_PROJECT_FILE_NAME, type T3ProjectFile } from "@t3tools/contracts";
++import { projectFilePath } from "./orbicientProjectFile.ts";
+ import { T3ProjectFileFromJson } from "@t3tools/shared/t3ProjectFile";
+ 
+ const decodeT3ProjectFileJson = Schema.decodeEffect(T3ProjectFileFromJson);
+@@ -50,7 +51,9 @@ export const make = Effect.gen(function* () {
+ 
+   const load: T3ProjectFileLoader["Service"]["load"] = Effect.fn("T3ProjectFileLoader.load")(
+     function* (workspaceRoot) {
+-      const filePath = path.join(workspaceRoot, T3_PROJECT_FILE_NAME);
++      const filePath = yield* projectFilePath(path.join(workspaceRoot, T3_PROJECT_FILE_NAME)).pipe(
++        Effect.provideService(FileSystem.FileSystem, fileSystem),
++      );
+       const raw = yield* fileSystem.readFileString(filePath).pipe(
+         Effect.asSome,
+         Effect.catchTags({
+diff --git a/apps/server/src/workspace/TaskFolders.ts b/apps/server/src/workspace/TaskFolders.ts
+index 382322d813..dd08ee69a4 100644
+--- a/apps/server/src/workspace/TaskFolders.ts
++++ b/apps/server/src/workspace/TaskFolders.ts
+@@ -58,6 +58,7 @@ import * as LayoutCommandApprovals from "./LayoutCommandApprovals.ts";
+ import * as TaskFolderStore from "./TaskFolderStore.ts";
+ import { projectFolders, parseGitmodulesPaths } from "./WorkspaceFolders.ts";
+ import { withWorkspaceLease } from "./workspaceLease.ts";
++import { projectFilePath } from "../project/orbicientProjectFile.ts";
+ 
+ // Each worktree is a checkout: enough at once to finish four repositories together, few enough
+ // to leave Git's server-wide process slots to running threads.
+@@ -506,7 +507,9 @@ const make = Effect.gen(function* () {
+ 
+   // A project that lays its own thread folder out says so in its `t3.json`.
+   const projectFile = (projectRoot: string) =>
+-    fileSystem.readFileString(path.join(projectRoot, T3_PROJECT_FILE_NAME)).pipe(
++    projectFilePath(path.join(projectRoot, T3_PROJECT_FILE_NAME)).pipe(
++      Effect.provideService(FileSystem.FileSystem, fileSystem),
++      Effect.flatMap((filePath) => fileSystem.readFileString(filePath)),
+       Effect.map(parseT3ProjectFile),
+       Effect.orElseSucceed(() => null),
+     );
+diff --git a/apps/server/src/workspace/WorkspaceFileSystem.ts b/apps/server/src/workspace/WorkspaceFileSystem.ts
+index 62ebe0a66d..9fea9c768d 100644
+--- a/apps/server/src/workspace/WorkspaceFileSystem.ts
++++ b/apps/server/src/workspace/WorkspaceFileSystem.ts
+@@ -30,6 +30,7 @@ import * as WorkspaceEntries from "./WorkspaceEntries.ts";
+ import * as WorkspacePaths from "./WorkspacePaths.ts";
+ import { fileHeaderMimeType } from "./fileHeaderMimeType.ts";
+ import { toHostDrivePath } from "./hostDrivePath.ts";
++import { withProjectFileFallback } from "../project/orbicientProjectFile.ts";
+ 
+ const PROJECT_READ_FILE_MAX_BYTES = 1024 * 1024;
+ // Reading a file whose bytes never arrive (macOS evicted it to iCloud and the sync is stalled) holds a
+@@ -704,7 +705,11 @@ export const make = Effect.gen(function* () {
+     return { relativePath: target.relativePath };
+   });
+ 
+-  return WorkspaceFileSystem.of({ getMetadata, readFile, writeFile });
++  return WorkspaceFileSystem.of({
++    getMetadata,
++    readFile: withProjectFileFallback(readFile),
++    writeFile,
++  });
+ });
+ 
+ export const layer = Layer.effect(WorkspaceFileSystem, make);
+diff --git a/apps/server/src/workspace/WorkspaceFolders.ts b/apps/server/src/workspace/WorkspaceFolders.ts
+index 744327f903..32fdd1a194 100644
+--- a/apps/server/src/workspace/WorkspaceFolders.ts
++++ b/apps/server/src/workspace/WorkspaceFolders.ts
+@@ -32,6 +32,7 @@ import { parseGitfileTarget } from "../project/worktreeContainer.ts";
+ import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+ import { isWithinRoot } from "./KnownWorkspaces.ts";
+ import * as TaskFolderStore from "./TaskFolderStore.ts";
++import { projectFilePath } from "../project/orbicientProjectFile.ts";
+ 
+ /** A tracked folder a thread works in, besides its own cwd. */
+ export interface ThreadFolder {
+@@ -428,7 +429,7 @@ export const discoverFolders = Effect.fn("WorkspaceFolders.discover")(function*
+   const root = path.resolve(expandHomePath(workspaceRoot.trim(), yield* HostProcess.HomeDirectory));
+   const ignored = (
+     parseT3ProjectFile(
+-      yield* readRegularFile(path.join(root, T3_PROJECT_FILE_NAME)).pipe(
++      yield* readRegularFile(yield* projectFilePath(path.join(root, T3_PROJECT_FILE_NAME))).pipe(
+         Effect.orElseSucceed(() => ""),
+       ),
+     )?.ignoreRepositories ?? []
+diff --git a/apps/server/src/vcs/GitVcsDriverCore.ts b/apps/server/src/vcs/GitVcsDriverCore.ts
+index cd334b3..2e0875f 100644
+--- a/apps/server/src/vcs/GitVcsDriverCore.ts
++++ b/apps/server/src/vcs/GitVcsDriverCore.ts
+@@ -34,7 +34,6 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
+ import {
+   GitCommandError,
+   type GitCommandFailureReason,
+-  T3_PROJECT_FILE_NAME,
+   type ReviewBranchCommitsInput,
+   type ReviewDiffChangeType,
+   type ReviewDiffFileContentsInput,
+@@ -79,6 +78,7 @@ import {
+ import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";
+ import * as ServerConfig from "../config.ts";
+ import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
++import { showProjectFile } from "../project/orbicientProjectFile.ts";
+ 
+ const CHECKPOINT_REFS_PREFIX_SLASH = `${CHECKPOINT_REFS_PREFIX}/`;
+ 
+@@ -9662,11 +9662,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
+   ) {
+     // `git show` does not read a lone - as the previous checkout either.
+     const ref = refName === "-" ? "@{-1}" : refName;
+-    const projectFile = yield* executeGit(
+-      "GitVcsDriver.createWorktree.readProjectFile",
+-      cwd,
+-      ["show", `${ref}:${T3_PROJECT_FILE_NAME}`],
+-      { allowNonZeroExit: true },
++    const projectFile = yield* showProjectFile(ref, (spec) =>
++      executeGit("GitVcsDriver.createWorktree.readProjectFile", cwd, ["show", spec], {
++        allowNonZeroExit: true,
++      }),
+     );
+     if (projectFile.exitCode !== 0) return null;
+     const file = parseT3ProjectFile(projectFile.stdout);
+@@ -9854,11 +9853,13 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
+           options?.submodules != null
+             ? null
+             : // Read HEAD for the same reason: sparse patterns can leave t3.json out too.
+-              yield* executeGit(
+-                "GitVcsDriver.createWorktree.readProjectFile",
+-                worktreePath,
+-                ["show", `HEAD:${T3_PROJECT_FILE_NAME}`],
+-                { allowNonZeroExit: true },
++              yield* showProjectFile("HEAD", (spec) =>
++                executeGit(
++                  "GitVcsDriver.createWorktree.readProjectFile",
++                  worktreePath,
++                  ["show", spec],
++                  { allowNonZeroExit: true },
++                ),
+               ).pipe(
+                 Effect.flatMap((result) => {
+                   if (result.exitCode !== 0) return Effect.succeed(null);

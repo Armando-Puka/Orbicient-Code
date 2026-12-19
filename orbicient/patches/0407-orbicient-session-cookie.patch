@@ -1,0 +1,25 @@
+diff --git a/apps/server/src/auth/EnvironmentAuth.ts b/apps/server/src/auth/EnvironmentAuth.ts
+index 3f52228e8f..e5b133d0d8 100644
+--- a/apps/server/src/auth/EnvironmentAuth.ts
++++ b/apps/server/src/auth/EnvironmentAuth.ts
+@@ -59,6 +59,7 @@ import {
+   PEER_LINK_PAIRING_SUBJECT_PREFIX,
+ } from "../persistence/AuthPairingLinks.ts";
+ import { requestUrl } from "../requestUrl.ts";
++import { orbicientSessionCookieName } from "./orbicientSessionCookie.ts";
+ 
+ const DEFAULT_SESSION_SUBJECT = "cli-issued-session";
+ export const INTERNAL_ADMINISTRATIVE_BOOTSTRAP_SUBJECT = "administrative-bootstrap";
+@@ -817,6 +818,12 @@ export function selectRequestCredential(
+     return { token: legacyToken, source: "legacy-cookie" } as const;
+   }
+ 
++  const orbicientCookieName = orbicientSessionCookieName(cookieName);
++  const orbicientToken = orbicientCookieName ? request.cookies[orbicientCookieName] : undefined;
++  if (orbicientToken !== undefined) {
++    return { token: orbicientToken, source: "legacy-cookie" } as const;
++  }
++
+   return undefined;
+ }
+ 

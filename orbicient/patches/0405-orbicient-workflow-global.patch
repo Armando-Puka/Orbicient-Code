@@ -1,0 +1,13 @@
+diff --git a/apps/server/src/workflows/WorkflowRuntime.ts b/apps/server/src/workflows/WorkflowRuntime.ts
+index c51e2aa79f..d973f904bd 100644
+--- a/apps/server/src/workflows/WorkflowRuntime.ts
++++ b/apps/server/src/workflows/WorkflowRuntime.ts
+@@ -180,6 +180,8 @@ const evaluate = async (url: string, evaluation: Evaluation): Promise<ReadonlyAr
+   }) as typeof api.workflow;
+   Object.assign(globalThis, {
+     T3: { ...t3, workflow },
++    // Workflow files written under the first Orbicient fork reach the same API by this name.
++    Orbicient: { ...t3, workflow },
+     Effect: effect,
+     Schema: schema,
+     Option: option,

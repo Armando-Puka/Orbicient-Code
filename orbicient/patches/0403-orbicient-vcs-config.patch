@@ -1,0 +1,21 @@
+diff --git a/apps/server/src/vcs/VcsProjectConfig.ts b/apps/server/src/vcs/VcsProjectConfig.ts
+index dfd76b1f2b..518514e55a 100644
+--- a/apps/server/src/vcs/VcsProjectConfig.ts
++++ b/apps/server/src/vcs/VcsProjectConfig.ts
+@@ -8,6 +8,7 @@ import * as Schema from "effect/Schema";
+ 
+ import { VcsDriverKind, type VcsDriverKind as VcsDriverKindType } from "@t3tools/contracts";
+ import { fromLenientJson } from "@t3tools/shared/schemaJson";
++import { vcsConfigCandidate } from "./orbicientVcsConfig.ts";
+ 
+ const ProjectVcsConfig = Schema.Struct({
+   vcs: Schema.optional(
+@@ -72,7 +73,7 @@ export const make = Effect.gen(function* () {
+   const findConfigPath = Effect.fn("VcsProjectConfig.findConfigPath")(function* (cwd: string) {
+     let current = cwd;
+     while (true) {
+-      const candidate = path.join(current, ".t3code", "vcs.json");
++      const candidate = yield* vcsConfigCandidate(fileSystem, path, current);
+       const exists = yield* fileSystem.exists(candidate).pipe(
+         Effect.mapError(
+           (cause) =>

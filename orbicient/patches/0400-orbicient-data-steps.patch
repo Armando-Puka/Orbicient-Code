@@ -1,0 +1,32 @@
+diff --git a/apps/server/src/persistence/Migrations.ts b/apps/server/src/persistence/Migrations.ts
+index ab51d9e5aa..b346459834 100644
+--- a/apps/server/src/persistence/Migrations.ts
++++ b/apps/server/src/persistence/Migrations.ts
+@@ -18,6 +18,7 @@ import {
+   reconciledV2PreviewHistory,
+   reconcileV2PreviewMigration,
+ } from "./reconcileV2PreviewMigration.ts";
++import { orbicientReconciledHistory, reconcileOrbicientMigrations } from "./orbicientDataSteps.ts";
+ 
+ const migrationEntries = [
+   [1, "OrchestrationEvents", () => import("./Migrations/001_OrchestrationEvents.ts")],
+@@ -561,9 +562,10 @@ type MigrationRow = { readonly id: number; readonly name: string };
+ // A track switch is safe only when this build knows the recorded V2 history. Older
+ // databases can have site-local migrations before V2, so those remain warnings.
+ export function checkMigrationHistory(
+-  recorded: ReadonlyArray<MigrationRow>,
++  recordedHistory: ReadonlyArray<MigrationRow>,
+   throughId = BUILD_MIGRATION_HEAD,
+ ) {
++  const recorded = orbicientReconciledHistory(recordedHistory);
+   const unknown = recorded.findLast(
+     ({ id }) => id >= FIRST_V2_MIGRATION_ID && !manifestNames.has(id),
+   );
+@@ -655,6 +657,7 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
+ }: RunMigrationsOptions = {}) {
+   const progress = yield* Effect.serviceOption(DatabaseMigrationProgress.DatabaseMigrationProgress);
+   const { latest: latestRecordedId, preview } = yield* checkMigrations(toMigrationInclusive);
++  yield* reconcileOrbicientMigrations(yield* SqlClient.SqlClient);
+   // The desktop waits past its readiness budget until the finished line follows this one.
+   if (preview || latestRecordedId < (toMigrationInclusive ?? BUILD_MIGRATION_HEAD)) {
+     yield* Effect.log(DATABASE_MIGRATIONS_STARTED_MESSAGE);
