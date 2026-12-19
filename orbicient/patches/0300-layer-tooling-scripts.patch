@@ -2,7 +2,7 @@ diff --git a/package.json b/package.json
 index e815798562..b94461e760 100644
 --- a/package.json
 +++ b/package.json
-@@ -22,6 +22,10 @@
+@@ -22,6 +22,12 @@
      "icons:check": "node scripts/export-brand-icons.ts --check",
      "html-render:generate": "node scripts/generate-html-render.ts",
      "i18n:check": "node scripts/i18n-check.ts",
@@ -10,6 +10,8 @@ index e815798562..b94461e760 100644
 +    "orbicient:verify": "node scripts/orbicient/verifyLayer.ts",
 +    "orbicient:refresh": "node scripts/orbicient/refreshLayer.ts",
 +    "orbicient:candidate": "node scripts/orbicient/buildCandidate.ts",
++    "orbicient:nightly": "node scripts/orbicient/nightly.ts",
++    "orbicient:install-nightly": "node scripts/orbicient/install-nightly.ts",
      "licenses:sync": "node scripts/sync-third-party-license-notices.ts",
      "icons:export:android": "node scripts/export-android-icons.ts",
      "build": "vp run --filter './apps/*' build",
