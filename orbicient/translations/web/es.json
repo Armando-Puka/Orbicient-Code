@@ -1,5 +1,14 @@
 {
   "00bf05f8d011afbc": "Borrar historial",
+  "045c93b3c2494a71": [
+    "Instala ",
+    ["gt"],
+    " 2.0 o posterior desde ",
+    ["gtUrl"],
+    " y ejecuta ",
+    ["gtLogin"],
+    " para cada servidor de Forgejo o Gitea."
+  ],
   "04a6b4894a7cb84d": "Frecuente",
   "0a434c9aa5651eb9": "fuentes de uso HTTP cuota suscripción límites añadir quitar",
   "0f2a2fcff44ee366": "Leer selección",

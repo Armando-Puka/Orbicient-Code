@@ -1,5 +1,14 @@
 {
   "00bf05f8d011afbc": "Verlauf löschen",
+  "045c93b3c2494a71": [
+    "Installiere ",
+    ["gt"],
+    " 2.0 oder neuer von ",
+    ["gtUrl"],
+    " und führe ",
+    ["gtLogin"],
+    " für jeden Forgejo- oder Gitea-Server aus."
+  ],
   "04a6b4894a7cb84d": "Häufig",
   "0a434c9aa5651eb9": "nutzungsquellen HTTP kontingent abonnement limits hinzufügen entfernen",
   "0f2a2fcff44ee366": "Auswahl vorlesen",

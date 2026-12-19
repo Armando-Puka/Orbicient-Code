@@ -1,0 +1,11 @@
+{
+  "045c93b3c2494a71": [
+    "Installiere ",
+    ["gt"],
+    " 2.0 oder neuer von ",
+    ["gtUrl"],
+    " und führe ",
+    ["gtLogin"],
+    " für jeden Forgejo- oder Gitea-Server aus."
+  ]
+}

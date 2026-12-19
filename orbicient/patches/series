@@ -34,6 +34,12 @@
 0158-no-kimi-session-logs.patch
 0159-no-cursor-config-reads.patch
 0160-no-fx-profile-read.patch
+0161-forgejo-through-gt-only.patch
+0162-no-claude-managed-settings-read.patch
+0163-evals-use-own-openai-key.patch
+0164-docs-codex-accounts-own-home.patch
+0165-installer-no-t3-process-name.patch
+0166-docs-no-usage-hub.patch
 0200-refuse-t3-data-folder.patch
 0201-no-t3-profile-reads.patch
 0202-mcp-tool-names.patch

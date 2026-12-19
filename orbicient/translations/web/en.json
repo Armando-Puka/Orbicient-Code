@@ -1,5 +1,14 @@
 {
   "00bf05f8d011afbc": "Clear history",
+  "045c93b3c2494a71": [
+    "Install ",
+    ["gt"],
+    " 2.0 or later from ",
+    ["gtUrl"],
+    " and run ",
+    ["gtLogin"],
+    " for each Forgejo or Gitea server."
+  ],
   "04a6b4894a7cb84d": "Frequent",
   "0a434c9aa5651eb9": "usage sources HTTP quota subscription limits add remove",
   "0f2a2fcff44ee366": "Read selection",

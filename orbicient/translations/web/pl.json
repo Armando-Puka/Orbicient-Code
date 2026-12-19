@@ -1,5 +1,14 @@
 {
   "00bf05f8d011afbc": "Wyczyść historię",
+  "045c93b3c2494a71": [
+    "Zainstaluj ",
+    ["gt"],
+    " 2.0 lub nowszy z ",
+    ["gtUrl"],
+    " i uruchom ",
+    ["gtLogin"],
+    " dla każdego serwera Forgejo lub Gitea."
+  ],
   "04a6b4894a7cb84d": "Często używana",
   "0a434c9aa5651eb9": "użycie źródła HTTP limit subskrypcja limity dodaj usuń",
   "0f2a2fcff44ee366": "Przeczytaj zaznaczenie",
