@@ -30,10 +30,31 @@ describe("rekeyCatalogs", () => {
     const result = rekeyCatalogs({
       oldEn: { a: "Open T3", b: "Open T3" },
       newEn: { c: "Open T3" },
-      oldLocales: { fr: { a: "Ouvrir T3", b: "Ouvrir T3" } },
+      oldLocales: { fr: { a: "Ouvrir T3", b: "Ouvre T3" } },
       newLocales: { fr: { c: "Open T3" } },
     });
     expect(result.unmatched.map((entry) => entry.key)).toEqual(["c"]);
     expect(result.locales.fr).toEqual({ c: "Open T3" });
+  });
+
+  it("carries a translation that every same-English old key shares", () => {
+    const result = rekeyCatalogs({
+      oldEn: { a: "Sent by Orbicient Code", b: "Sent by Orbicient Code" },
+      newEn: { c: "Sent by Orbicient Code", d: "Sent by Orbicient Code" },
+      oldLocales: {
+        fr: { a: "Envoyé par Orbicient Code", b: "Envoyé par Orbicient Code" },
+        de: { b: "Gesendet von Orbicient Code" },
+      },
+      newLocales: { fr: { c: "x", d: "x" }, de: { c: "x", d: "x" } },
+    });
+    expect(result.unmatched).toEqual([]);
+    expect(result.locales.fr).toEqual({
+      c: "Envoyé par Orbicient Code",
+      d: "Envoyé par Orbicient Code",
+    });
+    expect(result.locales.de).toEqual({
+      c: "Gesendet von Orbicient Code",
+      d: "Gesendet von Orbicient Code",
+    });
   });
 });

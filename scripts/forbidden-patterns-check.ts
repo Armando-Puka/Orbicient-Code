@@ -26,6 +26,7 @@ export type ForbiddenCategory =
   | "t3-fetch"
   | "connect"
   | "t3-name"
+  | "t3-identity"
   | "new-address"
   | "dependency"
   | "native-loader";
@@ -65,6 +66,7 @@ const CATEGORY_TITLES: Record<ForbiddenCategory, string> = {
   "t3-fetch": "Fetches from or updates to T3's servers",
   connect: "Uses T3 Connect: its sign-in, relay, tunnels, hosted app, guest links or phone push",
   "t3-name": "Names Orbicient after T3 where the user sees it",
+  "t3-identity": "Shares T3 Code's machine identity, so it would collide with an installed T3 Code",
   "new-address": "Reaches an outside address that is not on orbicient/allowed-addresses.json",
   dependency: "Depends on a denied library, or on one added since the comparison commit",
   "native-loader": "Loads a native library",
@@ -77,7 +79,10 @@ export const PATH_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set(["t3-name
 const VISIBLE_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set(["t3-name"]);
 
 /** Categories that read only code that ships in an app, not tooling, config or docs. */
-const SHIPPED_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set(["native-loader"]);
+const SHIPPED_CATEGORIES: ReadonlySet<ForbiddenCategory> = new Set([
+  "native-loader",
+  "t3-identity",
+]);
 
 const VISIBLE_FILE = /\.(?:mdx?|png|ico|icns|svg|webp|jpe?g|gif)$/;
 
@@ -87,6 +92,34 @@ export function isVisibleSurface(path: string): boolean {
 }
 
 export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
+  {
+    category: "t3-identity",
+    pattern:
+      /(?<![A-Za-z0-9_])(?:T3CODE_HOME|T3CODE_PORT|T3CODE_HOST|T3_SERVICE_LAUNCHER_CONTEXT|T3_BOOT_SERVICE_UNIT)(?![A-Za-z0-9_])/,
+    reason:
+      "a variable that chooses T3 Code's home, port or service, which a T3 Code shell passes on",
+  },
+  {
+    category: "t3-identity",
+    pattern: /(?<![\w.-])\.t3(?=["'`/\\]|$)/,
+    reason: "T3 Code's data folder ~/.t3",
+  },
+  {
+    category: "t3-identity",
+    pattern: /com\.t3tools\.(?:t3code|T3Code)/,
+    reason: "T3 Code's bundle id",
+  },
+  {
+    category: "t3-identity",
+    pattern:
+      /\bt3code(?:-dev|-preview)?:\/\/|(?:SCHEMES?|[Ss]chemes?)\b[^\n]*["'`]t3code(?:-dev|-preview)?["'`]/,
+    reason: "T3 Code's link scheme",
+  },
+  {
+    category: "t3-identity",
+    pattern: /["'`](?:T3 Code \((?:Alpha|Beta|Nightly|Dev)\)|t3code-(?:dev|v2))["'`]/,
+    reason: "T3 Code's app or profile folder name",
+  },
   {
     category: "other-app-secrets",
     pattern: /\.credentials\.json|\.claude\.json/,
@@ -429,6 +462,39 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
 ];
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
+  {
+    path: "apps/server/src/orbicientDataFolder.ts",
+    category: "t3-name",
+    pattern: /T3 Code's/,
+    reason: "the refusal of T3 Code's data folder names the app whose folder it refuses",
+  },
+  {
+    path: "apps/server/src/orbicientDataFolder.ts",
+    category: "t3-identity",
+    pattern: /^const T3_CODE_DATA_FOLDER_NAME = "\.t3";$/,
+    reason: "the folder the server refuses to open, so it never shares T3 Code's database",
+  },
+  {
+    path: "apps/desktop/src/electron/ElectronProtocol.ts",
+    category: "t3-identity",
+    pattern: /^const LEGACY_DESKTOP_(?:PRODUCTION|DEVELOPMENT)_SCHEME = "t3code(?:-dev)?";$/,
+    reason:
+      "transitional: the current fork's tree; the thin-layer candidate replaces it at Task 10, then remove this",
+  },
+  {
+    path: "packages/shared/src/dataFolder.ts",
+    category: "t3-identity",
+    pattern: /^export const T3_CODE_DATA_FOLDER_NAME = "\.t3";$/,
+    reason:
+      "transitional: the current fork's refusal of ~/.t3; replaced by apps/server/src/orbicientDataFolder.ts at Task 10, then remove this",
+  },
+  {
+    path: "packages/shared/src/devHome.ts",
+    category: "t3-identity",
+    pattern: /`\.t3`|^const LEGACY_WORKTREE_DEV_HOME = "\.t3";$/,
+    reason:
+      "transitional: the current fork's tree; the thin-layer candidate replaces it at Task 10, then remove this",
+  },
   {
     path: "scripts/orbicient/layerFixture.ts",
     category: "t3-name",
@@ -1270,11 +1336,13 @@ function layerViews(file: ScannedFile): Array<FileView> {
   }
   return [
     { path: file.path, source: file.path, text: "", pathOnly: true },
-    ...targets.map((target) => ({
-      path: target.path,
-      source: file.path,
-      text: target.added.join("\n"),
-    })),
+    ...targets
+      .filter((target) => isScannedPath(target.path))
+      .map((target) => ({
+        path: target.path,
+        source: file.path,
+        text: target.added.join("\n"),
+      })),
   ];
 }
 

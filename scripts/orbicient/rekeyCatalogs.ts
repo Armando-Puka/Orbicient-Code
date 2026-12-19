@@ -27,10 +27,9 @@ const groupBy = (entries: Iterable<readonly [string, string]>) => {
 };
 
 /**
- * For each new English key, finds the one old key whose English, passed through `enTable`,
- * equals the new English; failing that, the one removed old key with the identical English
- * (a changed translation context re-keys a message whose English stays the same). That old
- * key's locale value, passed through `localeTable`, is written under the new key.
+ * Maps each new English key to the old key whose English, through `enTable`, equals it, else to the
+ * removed keys with identical English (a changed context) when every locale translates them alike.
+ * That old key's locale value, through `localeTable`, is written under the new key.
  */
 export function rekeyCatalogs(input: {
   readonly oldEn: Catalog;
@@ -53,7 +52,14 @@ export function rekeyCatalogs(input: {
       .filter(([key]) => !(key in input.newEn))
       .map(([key, value]) => [JSON.stringify(value), key] as const),
   );
-  const mapping = new Map<string, string>();
+  // Each locale has at most one distinct translation among the keys, where it has one at all.
+  const interchangeable = (keys: ReadonlyArray<string>) =>
+    Object.values(input.oldLocales).every(
+      (catalog) =>
+        new Set(keys.filter((key) => key in catalog).map((key) => JSON.stringify(catalog[key])))
+          .size <= 1,
+    );
+  const mapping = new Map<string, ReadonlyArray<string>>();
   const unmatched: Array<{ key: string; value: unknown; candidates: Array<string> }> = [];
   let contextOnly = 0;
   for (const [key, value] of Object.entries(input.newEn)) {
@@ -61,9 +67,9 @@ export function rekeyCatalogs(input: {
     const json = JSON.stringify(value);
     const candidates = moved.get(json) ?? [];
     const sameValue = removed.get(json) ?? [];
-    if (candidates.length === 1) mapping.set(key, candidates[0]!);
-    else if (candidates.length === 0 && sameValue.length === 1) {
-      mapping.set(key, sameValue[0]!);
+    if (candidates.length === 1) mapping.set(key, candidates);
+    else if (candidates.length === 0 && sameValue.length > 0 && interchangeable(sameValue)) {
+      mapping.set(key, sameValue);
       contextOnly += 1;
     } else unmatched.push({ key, value, candidates: [...candidates, ...sameValue] });
   }
@@ -73,8 +79,9 @@ export function rekeyCatalogs(input: {
     const old = input.oldLocales[locale] ?? {};
     const next = { ...current };
     carried[locale] = 0;
-    for (const [newKey, oldKey] of mapping) {
-      if (!(oldKey in old)) continue;
+    for (const [newKey, oldKeys] of mapping) {
+      const oldKey = oldKeys.find((key) => key in old);
+      if (oldKey === undefined) continue;
       next[newKey] = transformCatalogValue(old[oldKey], localeTable);
       carried[locale] += 1;
     }

@@ -433,7 +433,7 @@ describe("the T3-name category", () => {
           path: "apps/server/src/example.ts",
           text: [
             'import * as Git from "@t3tools/shared/git";',
-            "const home = process.env.T3CODE_HOME;",
+            "const level = process.env.T3CODE_LOG_LEVEL;",
             'const KEY = "t3code:theme";',
             'name: "t3_thread_launch",',
             "export const T3_PROJECT_FILE_NAME = projectFile;",
@@ -445,6 +445,52 @@ describe("the T3-name category", () => {
       rules: FORBIDDEN_RULES,
       allowed: [],
       pathCategories: PATH_CATEGORIES,
+    });
+
+    expect(hits).toEqual([]);
+  });
+
+  it("reading T3 Code's machine identity fails in shipped code", () => {
+    const lines = [
+      "const home = process.env.T3CODE_HOME;",
+      'const port = Config.Port("T3CODE_PORT");',
+      'const host = env["T3CODE_HOST"];',
+      'export const SERVICE_LAUNCHER_CONTEXT_ENV = "T3_SERVICE_LAUNCHER_CONTEXT";',
+      'export const SERVICE_UNIT_ENV = "T3_BOOT_SERVICE_UNIT";',
+      'return join(yield* HostProcess.HomeDirectory, ".t3");',
+      'STATE_DIR="$HOME/.t3/ssh-launch/$STATE_KEY"',
+      'const APP_BUNDLE_ID = "com.t3tools.t3code";',
+      'const DESKTOP_PRODUCTION_SCHEME = "t3code";',
+      'export const ORIGINS = ["t3code://app", "t3code-dev://app"] as const;',
+      'const names = { current: "t3code-v2", legacy: "T3 Code (Alpha)" };',
+    ];
+    const { hits } = findForbiddenHits({
+      files: [{ path: "apps/server/src/identity.ts", text: lines.join("\n") }],
+      rules: FORBIDDEN_RULES.filter((rule) => rule.category === "t3-identity"),
+      allowed: [],
+    });
+
+    expect(hits.map((hit) => hit.line)).toEqual(lines.map((_, index) => index + 1));
+  });
+
+  it("Orbicient's own identity and T3 Code's other names pass the identity check", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        {
+          path: "apps/server/src/identity.ts",
+          text: [
+            "const home = process.env.ORBICIENT_HOME;",
+            'const offset = Config.Int("T3CODE_PORT_OFFSET");',
+            'return join(yield* HostProcess.HomeDirectory, ".orbicient");',
+            "const temporary = `${target}.t3-${randomUUID()}`;",
+            "const key = `branch.${branch}.t3-merge-base`;",
+            'readonly attribution: "automation" | "agent" | "t3code" | null;',
+          ].join("\n"),
+        },
+        { path: "apps/server/src/identity.test.ts", text: "process.env.T3CODE_HOME;" },
+      ],
+      rules: FORBIDDEN_RULES.filter((rule) => rule.category === "t3-identity"),
+      allowed: [],
     });
 
     expect(hits).toEqual([]);
@@ -465,7 +511,8 @@ describe("the T3-name category", () => {
       pathCategories: PATH_CATEGORIES,
     });
 
-    expect(new Set(hits.map((hit) => hit.path))).toEqual(
+    const named = hits.filter((hit) => hit.category === "t3-name");
+    expect(new Set(named.map((hit) => hit.path))).toEqual(
       new Set([
         "apps/web/src/i18n/translations/en.json",
         "apps/mobile/src/i18n/translations/de.json",
@@ -475,7 +522,6 @@ describe("the T3-name category", () => {
         "apps/desktop/resources/t3-icon.png",
       ]),
     );
-    expect(hits.every((hit) => hit.category === "t3-name")).toBe(true);
   });
 });
 
@@ -565,6 +611,14 @@ describe("the Orbicient layer's own data", () => {
       '-import * as ManagedRelay from "@t3tools/client-runtime/relay";',
       '-const relay = "https://relay.t3.codes/v1";',
       " const end = 2;",
+    ]);
+
+    expect(scan([{ path: patchPath, text }])).toEqual([]);
+  });
+
+  it("a layer patch's lines in a test file are skipped, as the test file itself is", () => {
+    const text = patch("apps/desktop/src/app/DesktopUserData.test.ts", [
+      '+it.effect.each(["T3 Code (Alpha)"])("never reads %s", () => Effect.void);',
     ]);
 
     expect(scan([{ path: patchPath, text }])).toEqual([]);

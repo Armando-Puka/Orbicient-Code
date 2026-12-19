@@ -18,6 +18,9 @@ const CopyRule = Schema.Struct({
 
 const IdentityRule = Schema.Struct({
   paths: Schema.Array(Schema.String),
+  /** The names may follow an underscore separator, as tool ids do in `mcp__server__tool`. */
+  afterUnderscore: Schema.optionalKey(Schema.Boolean),
+  exclude: Schema.optionalKey(Schema.Array(Schema.String)),
   swaps: Schema.Array(Schema.Tuple([Schema.String, Schema.String])),
 });
 
@@ -55,7 +58,13 @@ function compile(rules: BrandRules) {
     })),
     identity: rules.identity.map((rule) => ({
       paths: rule.paths,
-      swaps: rule.swaps.map(([from, to]) => ({ from, to, regex: wholeName(from), hits: 0 })),
+      exclude: rule.exclude ?? [],
+      swaps: rule.swaps.map(([from, to]) => ({
+        from,
+        to,
+        regex: wholeName(from, rule.afterUnderscore ?? false),
+        hits: 0,
+      })),
     })),
     protectedText: rules.exceptions.patterns.map((pattern) => globalRegExp(pattern)),
   };
@@ -65,8 +74,9 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
 
 // An identity name is swapped only where it stands alone: a `from` that starts or ends with a
 // letter or digit is not swapped inside a longer identifier (T3CODE_PORT in T3CODE_PORT_OFFSET).
-function wholeName(from: string) {
-  const before = /^[A-Za-z0-9]/.test(from) ? "(?<![A-Za-z0-9_])" : "";
+function wholeName(from: string, afterUnderscore: boolean) {
+  const glue = afterUnderscore ? "A-Za-z0-9" : "A-Za-z0-9_";
+  const before = /^[A-Za-z0-9]/.test(from) ? `(?<![${glue}])` : "";
   const after = /[A-Za-z0-9]$/.test(from) ? "(?![A-Za-z0-9_])" : "";
   return new RegExp(before + escapeRegExp(from) + after, "g");
 }
@@ -122,7 +132,9 @@ export const applyBranding = Effect.fn("brand.apply")(function* (
     const copy = compiled.copy.filter(
       (rule) => matchesAny(file, rule.paths) && !matchesAny(file, rule.exclude),
     );
-    const identity = compiled.identity.filter((rule) => matchesAny(file, rule.paths));
+    const identity = compiled.identity.filter(
+      (rule) => matchesAny(file, rule.paths) && !matchesAny(file, rule.exclude),
+    );
     if (copy.length === 0 && identity.length === 0) continue;
     const before = yield* fs.readFileString(path.join(treeDir, file));
     if (before.includes("\0")) continue;

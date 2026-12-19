@@ -74,9 +74,11 @@ const command = Command.make(
       Argument.withDescription("An existing worktree checked out at the T3 commit to build on."),
     ),
     regenerate: Flag.Boolean("regenerate").pipe(
+      Flag.withDefault(false),
       Flag.withDescription("Regenerate the translation catalogs (needs dependencies installed)."),
     ),
     catalogsOnly: Flag.Boolean("catalogs-only").pipe(
+      Flag.withDefault(false),
       Flag.withDescription(
         "Only regenerate the catalogs of a tree already built, after vp i there.",
       ),

@@ -86,15 +86,12 @@ describe("applyBranding", () => {
       const { after, report } = yield* brandTree({
         "apps/desktop/scripts/electron-launcher.mjs":
           'const APP_BUNDLE_ID = isDevelopment\n  ? `com.t3tools.t3code.dev.${suffix}`\n  : "com.t3tools.t3code";\nconst APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];\n',
-        "apps/desktop/src/app/fixtures/launcher.test.ts":
-          'expect(id).toBe("com.t3tools.t3code");\n',
+        "docs/user/install.md": "Bundle id: com.t3tools.t3code\n",
       });
       expect(after["apps/desktop/scripts/electron-launcher.mjs"]).toBe(
         'const APP_BUNDLE_ID = isDevelopment\n  ? `com.orbicient.code.dev.${suffix}`\n  : "com.orbicient.code";\nconst APP_PROTOCOL_SCHEMES = isDevelopment ? ["orbicient-dev"] : ["orbicient"];\n',
       );
-      expect(after["apps/desktop/src/app/fixtures/launcher.test.ts"]).toBe(
-        'expect(id).toBe("com.t3tools.t3code");\n',
-      );
+      expect(after["docs/user/install.md"]).toBe("Bundle id: com.t3tools.t3code\n");
       expect(report.changed).toEqual(["apps/desktop/scripts/electron-launcher.mjs"]);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
@@ -128,6 +125,70 @@ describe("applyBranding", () => {
         'read("ORBICIENT_PORT", env.ORBICIENT_PORT, "T3CODE_PORT_OFFSET", "VITE_T3CODE_PORT");\nconst tool = "mcp__orbicient__html_render";\n',
       );
       expect(report.unusedIdentity).toEqual([]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("names that may follow an underscore are swapped inside qualified names", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-brand-test-" });
+      const file = path.join(root, "apps/server/src/tools.ts");
+      yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+      yield* fs.writeFileString(
+        file,
+        'const a = ["t3_thread_read", "mcp__orbicient__t3_thread_read", "thread_1_t3_thread_read"];\nconst b = ["xt3_thread_read", "t3_thread_reader", "VITE_T3CODE_PORT"];\n',
+      );
+      yield* applyBranding(root, {
+        copyPaths: [],
+        copyRules: [],
+        identity: [
+          {
+            paths: ["apps/**"],
+            afterUnderscore: true,
+            swaps: [["t3_thread_read", "orbicient_thread_read"]],
+          },
+          { paths: ["apps/**"], swaps: [["T3CODE_PORT", "ORBICIENT_PORT"]] },
+        ],
+        exceptions: { paths: [], patterns: [] },
+      });
+      expect(yield* fs.readFileString(file)).toBe(
+        'const a = ["orbicient_thread_read", "mcp__orbicient__orbicient_thread_read", "thread_1_orbicient_thread_read"];\nconst b = ["xt3_thread_read", "t3_thread_reader", "VITE_T3CODE_PORT"];\n',
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("identity rules skip the files they exclude", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-brand-test-" });
+      const files = {
+        "apps/server/src/adapter.ts": 'const server = "t3-code";\n',
+        "packages/shared/src/themePalettes.ts": 'const theme = "t3-code";\n',
+      };
+      for (const [name, text] of Object.entries(files)) {
+        yield* fs.makeDirectory(path.dirname(path.join(root, name)), { recursive: true });
+        yield* fs.writeFileString(path.join(root, name), text);
+      }
+      yield* applyBranding(root, {
+        copyPaths: [],
+        copyRules: [],
+        identity: [
+          {
+            paths: ["apps/**", "packages/**"],
+            exclude: ["packages/shared/src/theme*.ts"],
+            swaps: [["t3-code", "orbicient"]],
+          },
+        ],
+        exceptions: { paths: [], patterns: [] },
+      });
+      expect(yield* fs.readFileString(path.join(root, "apps/server/src/adapter.ts"))).toBe(
+        'const server = "orbicient";\n',
+      );
+      expect(
+        yield* fs.readFileString(path.join(root, "packages/shared/src/themePalettes.ts")),
+      ).toBe('const theme = "t3-code";\n');
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
