@@ -28,12 +28,14 @@
   "5219cccd5b9ef373": "Ler resposta",
   "55b807e48657f0ef": "Guarde neste dispositivo os nomes das skills e os IDs de até 50 turnos observados para este projeto e provedor. Desativar esta opção apaga o histórico.",
   "56b74515b80d312a": "Buscar skills",
+  "56b8ca3e316060d8": "Os agentes não escrevem relatórios de feedback.",
   "573bf3225a8fffdd": "Adicionar mesmo assim",
   "5ac29aa29ef0c494": "Foco",
   "5cc051e3cde7aeec": "Muitas skills podem sobrecarregar a conversa. Considere dividir o trabalho em etapas.",
   "6807bfa18e5c46b6": "No rascunho",
   "6d1e4c0ccf208196": "Acompanhar leitura",
   "75c204a54a869f8d": "Histórico local de skills",
+  "768864e5eb1a9a02": "Feedback sobre o Orbicient Code",
   "8c8283a5cd8c1d79": "Nenhuma skill correspondente",
   "8d0d31a11ee3bc1f": [
     "Um workflow reúne agentes, código, agendamentos e perguntas para você em uma única execução que sobrevive a reinicializações. Escreva um em",
@@ -46,6 +48,7 @@
     ", ou peça a um agente."
   ],
   "9db8f94687d166c5": "O Claude aceita um comando no início do rascunho.",
+  "9e1415a48e9219de": "Quando você pede, os agentes mostram um breve relatório sobre o Orbicient Code e o salvam nesta máquina se você aprovar.",
   "a64c092cb15f9d5a": "A limpeza pode remover trabalho em andamento. Use deslop separadamente quando as alterações estiverem prontas.",
   "b3b87fb870e58948": "Desafixar",
   "b72dc74a79dbc1f8": [
@@ -56,6 +59,7 @@
     },
     " no Orbicient Code."
   ],
+  "c38b6f15da26fa96": "Salvar este relatório nesta máquina?",
   "cb9621a01c02c3e1": "Adiciona menções apenas a este rascunho.",
   "d24fa281785d9b8f": "Essas revisões podem repetir trabalho. Dê um escopo diferente a cada uma ou peça uma segunda opinião em uma nova conversa.",
   "d2614b71329e1781": "As regras de design podem entrar em conflito. Escolha uma skill principal e indique às demais quais detalhes refinar.",

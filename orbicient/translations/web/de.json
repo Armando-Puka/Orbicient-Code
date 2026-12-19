@@ -28,12 +28,14 @@
   "5219cccd5b9ef373": "Antwort vorlesen",
   "55b807e48657f0ef": "Speichere auf diesem Gerät für dieses Projekt und diesen Anbieter Skill-Namen und Durchlauf-IDs für bis zu 50 beobachtete Durchläufe. Beim Ausschalten wird der Verlauf gelöscht.",
   "56b74515b80d312a": "Skills suchen",
+  "56b8ca3e316060d8": "Agenten schreiben keine Feedback-Berichte.",
   "573bf3225a8fffdd": "Trotzdem hinzufügen",
   "5ac29aa29ef0c494": "Fokus",
   "5cc051e3cde7aeec": "Viele Skills können den Thread überladen. Teile die Arbeit in Etappen auf.",
   "6807bfa18e5c46b6": "Im Entwurf",
   "6d1e4c0ccf208196": "Mitlesen",
   "75c204a54a869f8d": "Lokaler Skill-Verlauf",
+  "768864e5eb1a9a02": "Feedback zu Orbicient Code",
   "8c8283a5cd8c1d79": "Keine passenden Skills",
   "8d0d31a11ee3bc1f": [
     "Ein Workflow verbindet Agenten, Code, Zeitpläne und Fragen an dich zu einer Ausführung, die Neustarts übersteht. Schreib einen unter",
@@ -46,6 +48,7 @@
     ", oder bitte einen Agenten darum."
   ],
   "9db8f94687d166c5": "Claude akzeptiert einen Befehl am Anfang eines Entwurfs.",
+  "9e1415a48e9219de": "Wenn du darum bittest, zeigen dir Agenten einen kurzen Bericht über Orbicient Code und speichern ihn auf diesem Gerät, wenn du zustimmst.",
   "a64c092cb15f9d5a": "Beim Aufräumen können unfertige Änderungen verloren gehen. Nutze deslop separat, sobald die Änderungen fertig sind.",
   "b3b87fb870e58948": "Losheften",
   "b72dc74a79dbc1f8": [
@@ -56,6 +59,7 @@
     },
     "-Konten in Orbicient Code zu verwalten."
   ],
+  "c38b6f15da26fa96": "Diesen Bericht auf diesem Gerät speichern?",
   "cb9621a01c02c3e1": "Fügt Erwähnungen nur diesem Entwurf hinzu.",
   "d24fa281785d9b8f": "Diese Prüfungen können sich überschneiden. Gib jeder einen eigenen Schwerpunkt oder hol eine zweite Meinung in einem neuen Thread ein.",
   "d2614b71329e1781": "Designregeln können sich widersprechen. Wähle einen führenden Skill und lege fest, welche Details die anderen verfeinern sollen.",

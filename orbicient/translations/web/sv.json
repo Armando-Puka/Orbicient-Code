@@ -28,12 +28,14 @@
   "5219cccd5b9ef373": "Läs upp svaret",
   "55b807e48657f0ef": "Spara namn på färdigheter och tur-ID för upp till 50 observerade turer på den här enheten för detta projekt och denna leverantör. Historiken rensas när du stänger av funktionen.",
   "56b74515b80d312a": "Sök färdigheter",
+  "56b8ca3e316060d8": "Agenter skriver inga återkopplingsrapporter.",
   "573bf3225a8fffdd": "Lägg till ändå",
   "5ac29aa29ef0c494": "Fokus",
   "5cc051e3cde7aeec": "Flera färdigheter kan överbelasta tråden. Överväg att dela upp arbetet i steg.",
   "6807bfa18e5c46b6": "I utkastet",
   "6d1e4c0ccf208196": "Följ med i texten",
   "75c204a54a869f8d": "Lokal färdighetshistorik",
+  "768864e5eb1a9a02": "Återkoppling om Orbicient Code",
   "8c8283a5cd8c1d79": "Inga matchande färdigheter",
   "8d0d31a11ee3bc1f": [
     "Ett arbetsflöde knyter ihop agenter, kod, scheman och frågor till dig i en enda körning som överlever omstarter. Skriv ett under",
@@ -46,6 +48,7 @@
     ", eller be en agent göra det."
   ],
   "9db8f94687d166c5": "Claude tar emot ett kommando i början av ett utkast.",
+  "9e1415a48e9219de": "När du ber om det visar agenter en kort rapport om Orbicient Code och sparar den på den här datorn om du godkänner den.",
   "a64c092cb15f9d5a": "Städning kan ta bort pågående arbete. Kör deslop separat när ändringarna är klara.",
   "b3b87fb870e58948": "Lossa",
   "b72dc74a79dbc1f8": [
@@ -56,6 +59,7 @@
     },
     "-konton i Orbicient Code."
   ],
+  "c38b6f15da26fa96": "Spara den här rapporten på den här datorn?",
   "cb9621a01c02c3e1": "Lägger bara till omnämnanden i detta utkast.",
   "d24fa281785d9b8f": "Granskningarna kan överlappa. Ge var och en ett eget fokus eller be om en andra bedömning i en ny tråd.",
   "d2614b71329e1781": "Designregler kan krocka. Välj en ledande färdighet och ange vilka detaljer de andra ska finslipa.",

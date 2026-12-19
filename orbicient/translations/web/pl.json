@@ -28,12 +28,14 @@
   "5219cccd5b9ef373": "Przeczytaj odpowiedź",
   "55b807e48657f0ef": "Zapisuj na tym urządzeniu nazwy umiejętności i identyfikatory do 50 zaobserwowanych tur dla tego projektu i dostawcy. Wyłączenie tej opcji czyści historię.",
   "56b74515b80d312a": "Szukaj umiejętności",
+  "56b8ca3e316060d8": "Agenci nie piszą raportów z informacją zwrotną.",
   "573bf3225a8fffdd": "Dodaj mimo to",
   "5ac29aa29ef0c494": "Skupienie",
   "5cc051e3cde7aeec": "Wiele umiejętności może przeciążyć wątek. Rozważ podział pracy na etapy.",
   "6807bfa18e5c46b6": "W wersji roboczej",
   "6d1e4c0ccf208196": "Śledź czytany tekst",
   "75c204a54a869f8d": "Lokalna historia umiejętności",
+  "768864e5eb1a9a02": "Informacja zwrotna o Orbicient Code",
   "8c8283a5cd8c1d79": "Brak pasujących umiejętności",
   "8d0d31a11ee3bc1f": [
     "Workflow wiąże agentów, kod, harmonogramy i pytania do Ciebie w jedno uruchomienie, które przeżywa restarty. Napisz go w",
@@ -46,6 +48,7 @@
     ", albo poproś agenta."
   ],
   "9db8f94687d166c5": "Claude przyjmuje jedno polecenie na początku wersji roboczej.",
+  "9e1415a48e9219de": "Gdy poprosisz, agenci pokazują Ci krótki raport o Orbicient Code i zapisują go na tym komputerze, jeśli go zatwierdzisz.",
   "a64c092cb15f9d5a": "Porządkowanie może usunąć niedokończone zmiany. Uruchom deslop osobno, gdy zmiany będą gotowe.",
   "b3b87fb870e58948": "Odepnij",
   "b72dc74a79dbc1f8": [
@@ -56,6 +59,7 @@
     },
     " w aplikacji Orbicient Code."
   ],
+  "c38b6f15da26fa96": "Zapisać ten raport na tym komputerze?",
   "cb9621a01c02c3e1": "Dodaje wzmianki tylko do tej wersji roboczej.",
   "d24fa281785d9b8f": "Te przeglądy mogą się powielać. Wyznacz osobny zakres dla każdego lub poproś o drugą opinię w nowym wątku.",
   "d2614b71329e1781": "Zasady projektowania mogą być sprzeczne. Wybierz główną umiejętność i określ, które szczegóły mają dopracować pozostałe.",

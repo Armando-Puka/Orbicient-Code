@@ -7,5 +7,9 @@
     " et exécutez ",
     ["gtLogin"],
     " pour chaque serveur Forgejo ou Gitea."
-  ]
+  ],
+  "56b8ca3e316060d8": "Les agents n'écrivent aucun rapport de retour.",
+  "768864e5eb1a9a02": "Retour sur Orbicient Code",
+  "7d6787d196e8b08e": "Les rapports sont enregistrés sur cette machine. Un rapport demandé vous est d'abord présenté dans une carte, avec un résumé des derniers tours. Activez « Inclure la conversation » dans cette carte pour ajouter les messages des tours concernés par le rapport.",
+  "c38b6f15da26fa96": "Enregistrer ce rapport sur cette machine ?"
 }

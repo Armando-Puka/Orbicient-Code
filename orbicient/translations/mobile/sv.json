@@ -7,5 +7,9 @@
     " och kör ",
     ["gtLogin"],
     " för varje Forgejo- eller Gitea-server."
-  ]
+  ],
+  "56b8ca3e316060d8": "Agenter skriver inga återkopplingsrapporter.",
+  "768864e5eb1a9a02": "Återkoppling om Orbicient Code",
+  "7d6787d196e8b08e": "Rapporter sparas på den här datorn. En rapport du ber om visas för dig först i ett kort med en översikt över de senaste omgångarna. Slå på Ta med konversationen där för att lägga till meddelandena från de omgångar rapporten gäller.",
+  "c38b6f15da26fa96": "Spara den här rapporten på den här datorn?"
 }

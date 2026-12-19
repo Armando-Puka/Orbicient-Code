@@ -28,12 +28,14 @@
   "5219cccd5b9ef373": "Lire la réponse",
   "55b807e48657f0ef": "Conservez sur cet appareil les noms des skills et les identifiants de 50 tours observés au maximum pour ce projet et ce fournisseur. Désactiver cette option efface l’historique.",
   "56b74515b80d312a": "Rechercher des skills",
+  "56b8ca3e316060d8": "Les agents n'écrivent aucun rapport de retour.",
   "573bf3225a8fffdd": "Ajouter quand même",
   "5ac29aa29ef0c494": "Concentration",
   "5cc051e3cde7aeec": "Trop de skills peuvent encombrer ce fil. Pensez à procéder par étapes.",
   "6807bfa18e5c46b6": "Dans le brouillon",
   "6d1e4c0ccf208196": "Suivre la lecture",
   "75c204a54a869f8d": "Historique local des skills",
+  "768864e5eb1a9a02": "Retour sur Orbicient Code",
   "8c8283a5cd8c1d79": "Aucune skill correspondante",
   "8d0d31a11ee3bc1f": [
     "Un workflow réunit agents, code, planifications et questions qui vous sont posées en une seule exécution qui survit aux redémarrages. Écrivez-en un dans",
@@ -46,6 +48,7 @@
     ", ou demandez-le à un agent."
   ],
   "9db8f94687d166c5": "Claude accepte une commande au début du brouillon.",
+  "9e1415a48e9219de": "Quand vous le demandez, les agents vous montrent un court rapport sur Orbicient Code et l'enregistrent sur cette machine si vous l'approuvez.",
   "a64c092cb15f9d5a": "Le nettoyage peut supprimer du travail en cours. Utilisez deslop séparément une fois les modifications terminées.",
   "b3b87fb870e58948": "Désépingler",
   "b72dc74a79dbc1f8": [
@@ -56,6 +59,7 @@
     },
     " dans Orbicient Code."
   ],
+  "c38b6f15da26fa96": "Enregistrer ce rapport sur cette machine ?",
   "cb9621a01c02c3e1": "Ajoute les mentions à ce brouillon uniquement.",
   "d24fa281785d9b8f": "Ces analyses risquent de faire double emploi. Donnez à chacune un objectif distinct ou demandez un second avis dans un nouveau fil.",
   "d2614b71329e1781": "Les règles de conception peuvent se contredire. Choisissez une skill principale et indiquez aux autres les détails à affiner.",

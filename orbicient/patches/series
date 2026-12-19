@@ -64,6 +64,7 @@
 0214-live-t3-install-warning.patch
 0215-agents-guide-current-surfaces.patch
 0216-docs-no-store-release.patch
+0217-feedback-stays-on-this-machine.patch
 0218-docs-table-alignment.patch
 0300-layer-tooling-scripts.patch
 0301-layer-tooling-check-changed.patch

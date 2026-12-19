@@ -1,0 +1,173 @@
+diff --git a/apps/mobile/src/features/settings/ThreadSettingsSections.tsx b/apps/mobile/src/features/settings/ThreadSettingsSections.tsx
+index 76b733d41f..494bf83895 100644
+--- a/apps/mobile/src/features/settings/ThreadSettingsSections.tsx
++++ b/apps/mobile/src/features/settings/ThreadSettingsSections.tsx
+@@ -370,7 +370,7 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
+   readonly label: string;
+   readonly description: string;
+ }> = [
+-  { mode: "off", label: msg("Off"), description: msg("Agents send no feedback to the Orbicient team.") },
++  { mode: "off", label: msg("Off"), description: msg("Agents write no feedback reports.") },
+   {
+     mode: "on-request",
+     label: msg("When I ask"),
+@@ -438,7 +438,7 @@ function AgentFeedbackSection() {
+       })}
+       <Text className="px-2 text-sm text-foreground-muted">
+         <T>
+-          Reports go to the Orbicient team. A report you ask for is shown to you first in a card, with an
++          Reports are saved on this machine. A report you ask for is shown to you first in a card, with an
+           outline of recent turns. Turn on Include the conversation there to add the messages of the
+           turns the report is about.
+         </T>
+diff --git a/apps/mobile/src/features/threads/FeedbackRequestCard.tsx b/apps/mobile/src/features/threads/FeedbackRequestCard.tsx
+index f99086b8af..f8bfbf5493 100644
+--- a/apps/mobile/src/features/threads/FeedbackRequestCard.tsx
++++ b/apps/mobile/src/features/threads/FeedbackRequestCard.tsx
+@@ -30,7 +30,7 @@ import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
+ import { serverEnvironment } from "../../state/server";
+ import { useAtomCommand } from "../../state/use-atom-command";
+ 
+-const TITLE = msg("Feedback for the Orbicient team");
++const TITLE = msg("Feedback about Orbicient Code");
+ const LOCK_SYMBOL: AppSymbolName = { ios: "lock", android: "lock" };
+ 
+ export function FeedbackRequestCard(props: {
+@@ -118,7 +118,7 @@ function PendingFeedbackRequest(props: {
+     <View className="mb-3 gap-3 rounded-[20px] border border-border bg-card-alt p-4">
+       <View className="gap-1">
+         <Text className="font-t3-bold text-base text-foreground">
+-          <T>Send this report to the Orbicient team?</T>
++          <T>Save this report on this machine?</T>
+         </Text>
+         <Text className="font-sans text-xs text-foreground-muted">
+           <T>This is everything that leaves your machine. Nothing is sent unless you tap Send.</T>
+diff --git a/apps/server/src/binCli.ts b/apps/server/src/binCli.ts
+index e79aa6f885..249df4e503 100644
+--- a/apps/server/src/binCli.ts
++++ b/apps/server/src/binCli.ts
+@@ -205,7 +205,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
+     {
+       name: "feedback",
+       description:
+-        "Send feedback about Orbicient Code to the Orbicient team. Needs Agent feedback set to Automatic in Settings > Labs; to approve a report first, ask your agent in a thread.",
++        "Save feedback about Orbicient Code on this machine. Needs Agent feedback set to Automatic in Settings > Labs; to approve a report first, ask your agent in a thread.",
+       load: () => import("./cli/feedback.ts").then((m) => m.feedbackCommand),
+     },
+     {
+diff --git a/apps/server/src/cli/feedback.ts b/apps/server/src/cli/feedback.ts
+index e6a02ec6f5..b5e569d29c 100644
+--- a/apps/server/src/cli/feedback.ts
++++ b/apps/server/src/cli/feedback.ts
+@@ -150,7 +150,7 @@ export const feedbackCommand = Command.make("feedback", {
+   ),
+ }).pipe(
+   Command.withDescription(
+-    "Send feedback about Orbicient Code to the Orbicient team. Needs Agent feedback set to Automatic in Settings > Labs; to approve a report first, ask your agent in a thread.",
++    "Save feedback about Orbicient Code on this machine. Needs Agent feedback set to Automatic in Settings > Labs; to approve a report first, ask your agent in a thread.",
+   ),
+   Command.withHandler(({ baseDir, kind, subject, expected, actual, workaround }) =>
+     withThreadTools(
+diff --git a/apps/server/src/mcp/OrchestratorMcpService.ts b/apps/server/src/mcp/OrchestratorMcpService.ts
+index a2656b9de3..71f10d0aab 100644
+--- a/apps/server/src/mcp/OrchestratorMcpService.ts
++++ b/apps/server/src/mcp/OrchestratorMcpService.ts
+@@ -1383,7 +1383,7 @@ function turnItemText(item: OrchestrationV2TurnItem): string | null {
+     case "secret_request":
+       return `Asked the user for ${item.label}: ${item.secretStatus}.`;
+     case "feedback_request":
+-      return `Asked the user to approve a ${item.preview.kind} report about ${item.preview.subject} for the Orbicient team: ${item.feedbackStatus}.`;
++      return `Asked the user to approve a ${item.preview.kind} report about ${item.preview.subject}, kept on this machine: ${item.feedbackStatus}.`;
+     case "handoff_request":
+       return `Asked the user to move this thread${item.label === undefined ? "" : ` to ${item.label}`}: ${
+         item.failure === undefined
+diff --git a/apps/server/src/mcp/toolkits/feedback/tools.ts b/apps/server/src/mcp/toolkits/feedback/tools.ts
+index e0e6ee4c96..3413418e0e 100644
+--- a/apps/server/src/mcp/toolkits/feedback/tools.ts
++++ b/apps/server/src/mcp/toolkits/feedback/tools.ts
+@@ -25,7 +25,7 @@ export const FeedbackToolkit = Toolkit.make(
+   Tool.make("orbicient_feedback", {
+     ...shared,
+     description:
+-      "Send feedback to the Orbicient team: an Orbicient tool or `orbicient` command that misbehaved, a confusing instruction, a missing capability, or anything about Orbicient Code the user asks you to send. Not the user's own code. Use your own words; never quote the user's messages, code, files, or names. A report the user asks for opens a card where they approve it and choose whether to include the conversation of the `turns` you set, so call this when asked without asking first, and never paste the conversation into it.",
++      "Save feedback about Orbicient Code on this machine: an Orbicient tool or `orbicient` command that misbehaved, a confusing instruction, a missing capability, or anything about Orbicient Code the user asks you to send. Not the user's own code. Use your own words; never quote the user's messages, code, files, or names. A report the user asks for opens a card where they approve it and choose whether to include the conversation of the `turns` you set, so call this when asked without asking first, and never paste the conversation into it.",
+     parameters: FeedbackInput,
+     success: Schema.Union([FeedbackSubmitResult, FeedbackAwaitingApproval]),
+   })
+diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
+index a49056bb21..ec811fc596 100644
+--- a/apps/server/src/orchestration-v2/Orchestrator.ts
++++ b/apps/server/src/orchestration-v2/Orchestrator.ts
+@@ -12823,7 +12823,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+             : command.feedbackStatus === "sent"
+               ? "completed"
+               : "cancelled",
+-          title: "Feedback for the Orbicient team",
++          title: "Feedback about Orbicient Code",
+           startedAt: existing?.startedAt ?? now,
+           completedAt: pending ? null : now,
+           updatedAt: now,
+diff --git a/apps/web/src/components/chat/FeedbackRequestCard.tsx b/apps/web/src/components/chat/FeedbackRequestCard.tsx
+index 4e67827a61..ca6cb1d845 100644
+--- a/apps/web/src/components/chat/FeedbackRequestCard.tsx
++++ b/apps/web/src/components/chat/FeedbackRequestCard.tsx
+@@ -30,7 +30,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
+ import { Switch } from "../ui/switch";
+ import { WorkLogButton } from "./WorkLog";
+ 
+-const TITLE = msg("Feedback for the Orbicient team");
++const TITLE = msg("Feedback about Orbicient Code");
+ 
+ export function FeedbackRequestCard(props: {
+   readonly environmentId: EnvironmentId;
+@@ -126,7 +126,7 @@ function PendingFeedbackRequest(props: {
+       <div className="flex min-h-9 min-w-0 items-center gap-2 px-2.5 pb-1">
+         <MessageSquareIcon aria-hidden className="size-4 shrink-0 text-icon-muted" />
+         <h3 className="min-w-0 flex-1 text-sm font-medium text-foreground">
+-          <T>Send this report to the Orbicient team?</T>
++          <T>Save this report on this machine?</T>
+         </h3>
+       </div>
+       <div className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-background px-2.5 pt-2 pb-2.5">
+diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+index 7381bcd369..b416cea583 100644
+--- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
++++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+@@ -954,7 +954,7 @@ describe("MessagesTimeline work rows", () => {
+         optimisticMessages: [],
+       }),
+     );
+-    const toggle = screen.getByRole("button", { name: /Feedback for the Orbicient team/ });
++    const toggle = screen.getByRole("button", { name: /Feedback about Orbicient Code/ });
+     toggle.element().focus();
+     await userEvent.keyboard("{Enter}");
+     await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+diff --git a/apps/web/src/components/settings/LabsSettingsPanel.tsx b/apps/web/src/components/settings/LabsSettingsPanel.tsx
+index 2a5c04d371..14fe10fb3c 100644
+--- a/apps/web/src/components/settings/LabsSettingsPanel.tsx
++++ b/apps/web/src/components/settings/LabsSettingsPanel.tsx
+@@ -480,9 +480,9 @@ const AGENT_FEEDBACK_MODE_LABELS: Record<AgentFeedbackMode, string> = {
+   auto: msg("Automatic"),
+ };
+ const AGENT_FEEDBACK_MODE_DESCRIPTIONS: Record<AgentFeedbackMode, string> = {
+-  off: msg("Agents send no feedback to the Orbicient team."),
++  off: msg("Agents write no feedback reports."),
+   "on-request": msg(
+-    "When you ask, agents show you a short report about Orbicient Code and send it to the Orbicient team if you approve.",
++    "When you ask, agents show you a short report about Orbicient Code and save it on this machine if you approve.",
+   ),
+   auto: msg(
+     "Agents also report Orbicient Code problems they hit on their own, such as an Orbicient tool that failed.",
+diff --git a/packages/client-runtime/src/work-log/threadFeed.ts b/packages/client-runtime/src/work-log/threadFeed.ts
+index 530f084d5e..0eeb97911d 100644
+--- a/packages/client-runtime/src/work-log/threadFeed.ts
++++ b/packages/client-runtime/src/work-log/threadFeed.ts
+@@ -782,7 +782,7 @@ function itemSummary(
+     case "secret_request":
+       return item.label;
+     case "feedback_request":
+-      return resolve(msg("Feedback for the Orbicient team"));
++      return resolve(msg("Feedback about Orbicient Code"));
+     case "handoff_request":
+       return resolve(msg("Move this thread"));
+     case "link_request":

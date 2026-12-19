@@ -7,5 +7,9 @@
     " and run ",
     ["gtLogin"],
     " for each Forgejo or Gitea server."
-  ]
+  ],
+  "56b8ca3e316060d8": "Agents write no feedback reports.",
+  "768864e5eb1a9a02": "Feedback about Orbicient Code",
+  "7d6787d196e8b08e": "Reports are saved on this machine. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
+  "c38b6f15da26fa96": "Save this report on this machine?"
 }
