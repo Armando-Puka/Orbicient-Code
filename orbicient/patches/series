@@ -15,6 +15,14 @@
 0114-no-clerk-patched-dependency.patch
 0115-no-clerk-web-build.patch
 0116-webhook-notes-and-relay-copy.patch
+0117-no-removed-workspace-packages.patch
+0118-no-removed-areas-references.patch
+0119-no-t3-release-sources.patch
+0120-bundled-model-manifest.patch
+0121-no-t3-links.patch
+0122-no-connect-leftovers.patch
+0123-docs-without-t3-services.patch
+0124-no-usage-hub-dialog.patch
 0200-refuse-t3-data-folder.patch
 0201-no-t3-profile-reads.patch
 0202-mcp-tool-names.patch

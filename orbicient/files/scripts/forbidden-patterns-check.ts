@@ -463,6 +463,44 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
+    path: "scripts/orbicient/sync.ts",
+    category: "other-app-folders",
+    pattern: /^\s*"Read\(~\/\.(?:t3|claude|codex)\/\*\*\)",$/,
+    reason: "deny rules that keep the sync's repair agent out of these folders",
+  },
+  {
+    path: "scripts/orbicient/repair-prompt.md",
+    category: "other-app-folders",
+    pattern: /`~\/\.t3`/,
+    reason: "the repair agent's fixed prompt tells it never to read or touch T3 Code's folder",
+  },
+  {
+    path: "scripts/orbicient/repair-prompt.md",
+    category: "t3-fetch",
+    pattern: /^- T3 upstream: remote `upstream` = /,
+    reason:
+      "the repair agent's prompt quotes the plan's Global Constraints, which name T3's remote",
+  },
+  {
+    path: "scripts/orbicient/repair-prompt.md",
+    category: "connect",
+    pattern: /^ {2}- no T3 Connect, relay, Clerk, guest links or push through T3;$/,
+    reason: "the repair agent's prompt quotes the constraint that keeps T3 Connect out",
+  },
+  {
+    path: "scripts/orbicient/repair-prompt.md",
+    category: "t3-name",
+    pattern: /T3|t3/,
+    reason:
+      "the repair agent's prompt explains the layer over T3 Code and quotes the plan's Global Constraints; agents read it, users never see it",
+  },
+  {
+    path: "docs/operations/upstream-sync.md",
+    category: "t3-name",
+    pattern: /\bT3\b|T3 Code|T3CODE_|t3-/,
+    reason: "the maintainer runbook for syncing Orbicient with T3, which has to name it",
+  },
+  {
     path: "pnpm-workspace.yaml",
     category: "connect",
     pattern: /^\s*(?:- )?"@clerk\/[\w.-]+(?:>[\w@/.-]+)?(?:@[\w.-]+)?":?(?: |$)/,
@@ -514,61 +552,59 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /T3 Code/,
     reason: "test fixture: a tiny upstream tree whose T3 Code text the branding step swaps",
   },
-  {
-    path: "scripts/orbicient/sync.ts",
-    category: "other-app-folders",
-    pattern: /^\s*"Read\(~\/\.(?:t3|claude|codex)\/\*\*\)",$/,
-    reason: "deny rules that keep the sync's repair agent out of these folders",
-  },
-  {
-    path: "scripts/orbicient/repair-prompt.md",
-    category: "other-app-folders",
-    pattern: /`~\/\.t3`/,
-    reason: "the repair agent's fixed prompt tells it never to read or touch T3 Code's folder",
-  },
-  {
-    path: "scripts/orbicient/repair-prompt.md",
-    category: "t3-fetch",
-    pattern: /^- T3 upstream: remote `upstream` = /,
+  // Guest links are gone (patch 0102): no RPC, route or screen creates a share. The share stays in
+  // the event-sourced thread model so stored thread events and projections still decode.
+  ...[
+    "packages/contracts/src/baseSchemas.ts",
+    "packages/contracts/src/composerContext.ts",
+    "packages/contracts/src/guestShare.ts",
+    "packages/contracts/src/index.ts",
+    "packages/contracts/src/milestones.ts",
+    "packages/contracts/src/orchestrationV2.ts",
+    "packages/provider-core/src/server/subagentProjection.ts",
+    "apps/server/src/milestones/OrchestrationMilestones.ts",
+    "apps/server/src/orchestration-v2/",
+    "apps/server/src/persistence/Migrations.ts",
+    "apps/server/src/persistence/Migrations/152_GuestShareLookupIndex.ts",
+    "apps/server/src/testUtils/shardWeights.json",
+  ].map((path) => ({
+    path,
+    category: "connect" as const,
+    pattern: /GuestShare|guestShare|guestPending|guestMilestones|guestShare\.ts/,
     reason:
-      "the repair agent's prompt quotes the plan's Global Constraints, which name T3's remote",
-  },
-  {
-    path: "scripts/orbicient/repair-prompt.md",
-    category: "connect",
-    pattern: /^ {2}- no T3 Connect, relay, Clerk, guest links or push through T3;$/,
-    reason: "the repair agent's prompt quotes the constraint that keeps T3 Connect out",
-  },
-  {
-    path: "scripts/orbicient/repair-prompt.md",
-    category: "t3-name",
-    pattern: /T3|t3/,
-    reason:
-      "the repair agent's prompt explains the layer over T3 Code and quotes the plan's Global Constraints; agents read it, users never see it",
-  },
-  {
-    path: "packages/client-runtime/src/platform/storageDocument.ts",
-    category: "connect",
+      "the inert guest-share part of the event-sourced thread model, kept so stored events still decode; nothing creates a share",
+  })),
+  // Saved connection profiles may say they were paired over T3 Connect. They still decode and
+  // are routed as before, but no relay client, discovery or sign-in exists to reach them (0104).
+  ...[
+    "packages/client-runtime/src/connection/catalog.ts",
+    "packages/client-runtime/src/connection/onboarding.ts",
+    "packages/client-runtime/src/connection/resolver.ts",
+    "packages/client-runtime/src/connection/routes.ts",
+  ].map((path) => ({
+    path,
+    category: "connect" as const,
     pattern: /"t3-connect"/,
-    reason: "recognizes learned routes older builds saved, to drop them on load",
-  },
+    reason: "the inert T3 Connect marker on saved connection profiles, kept so they still decode",
+  })),
+  // Where the vendored dependency tarballs in the tree were built from; nothing downloads them.
+  ...["apps/mobile/deps/README.md", "apps/web/deps/README.md"].map((path) => ({
+    path,
+    category: "t3-fetch" as const,
+    pattern: /github\.com\/pingdotgg\/(?:react-native-screens|enriched-markdown|pierre)\b/,
+    reason: "names the fork a vendored tarball in the tree was built from; nothing fetches it",
+  })),
+  ...["evals/mcp-tool-use/README.md", "evals/pr-content/run.ts"].map((path) => ({
+    path,
+    category: "t3-fetch" as const,
+    pattern: /pingdotgg\/t3code(?:#\d+|\/(?:issues|pull)\/\d+)/,
+    reason: "cites the upstream issue an eval case reproduces; nothing fetches it",
+  })),
   {
-    path: "apps/desktop/src/settings/DesktopSavedEnvironments.ts",
+    path: "packages/client-runtime/src/connection/supervisor.ts",
     category: "connect",
-    pattern: /Written by builds that had T3 Connect/,
-    reason: "says why saved environments older builds wrote are skipped on read",
-  },
-  {
-    path: "apps/server/src/policy/policyTemplates.ts",
-    category: "connect",
-    pattern: /Allow T3 Connect \(no effect\)|no longer includes T3 Connect/,
-    reason: "the retired Connect policy toggle, kept inert so existing policies still load",
-  },
-  {
-    path: "packages/contracts/src/auth.ts",
-    category: "connect",
-    pattern: /issued while T3 Connect existed/,
-    reason: "says why the retired relay scopes still decode on stored credentials",
+    pattern: /logManagedRelayAccountChange/,
+    reason: "the inert relay-lease branch of the connection supervisor; no relay lease can exist (0104)",
   },
   {
     path: "scripts/mobile-native-static-check.ts",
@@ -626,7 +662,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "Cursor's own SDK reading its own saved login, quoted inside this patch to it",
   },
   {
-    path: "patches/@cursor__sdk@1.5.4.patch",
+    path: "patches/@cursor__sdk@1.5.5.patch",
     category: "telemetry",
     pattern: /./,
     reason:
@@ -878,25 +914,25 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   // The web client's spans travel to its own server in OTLP's JSON shape and land in the local
   // trace file; nothing is exported off the machine.
   {
-    path: "apps/web/src/observability/clientTracing.ts",
+    path: "apps/web/src/observability/browserTraceExporter.ts",
     category: "telemetry",
     pattern:
-      /import \{ OtlpExporter, OtlpSerialization, OtlpTracer \} from "effect\/observability";|^\s*OtlpTracer\.make\(\{$/,
+      /import \{ OtlpExporter, OtlpTracer \} from "effect\/observability";|typeof OtlpTracer\.make>|OtlpTracer\.make\(\{$/,
     reason:
       "posts the web client's spans to its own server's local trace route, never off the machine",
   },
   {
     path: "apps/server/src/http.ts",
     category: "telemetry",
-    pattern:
-      /import \{ OtlpTracer \} from "effect\/observability";|cast<unknown, OtlpTracer\.TraceData>/,
-    reason: "decodes the web client's spans into the local trace file",
+    pattern: /OTLP_TRACES_PROXY_PATH/,
+    reason:
+      "the route that takes the web client's spans into the local trace file; it forwards nothing",
   },
   {
     path: "packages/shared/src/observability.ts",
     category: "telemetry",
     pattern:
-      /import \{ OtlpResource, OtlpTracer \} from "effect\/observability";|OtlpTracer\.(ScopeSpan|TraceData)/,
+      /import \{ OtlpResource, OtlpTracer(?:, OtlpSerialization)? \} from "effect\/observability";|OtlpTracer\.(ScopeSpan|TraceData)/,
     reason: "types for decoding the web client's spans into the local trace file",
   },
   ...[
@@ -921,12 +957,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /~\/\.t3|T3 Code's/,
     reason: "the rule never to touch T3 Code's live ~/.t3 install",
   })),
-  {
-    path: "docs/operations/upstream-sync.md",
-    category: "t3-name",
-    pattern: /\bT3\b|T3 Code|T3CODE_|t3-/,
-    reason: "the maintainer runbook for syncing Orbicient with T3, which has to name it",
-  },
   ...[
     "AGENTS.md",
     "docs/operations/00_development.md",

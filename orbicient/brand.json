@@ -71,6 +71,11 @@
       "replacement": ""
     },
     {
+      "pattern": "\\bT3-(?=Connect-)",
+      "replacement": "",
+      "paths": ["apps/*/src/i18n/translations/*.json"]
+    },
+    {
       "pattern": "\\bT3(?= desktop\\b)",
       "replacement": "Orbicient"
     },
