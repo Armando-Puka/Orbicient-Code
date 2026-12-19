@@ -594,14 +594,8 @@
       ]
     },
     {
-      "paths": [
-        "apps/desktop/src/app/DesktopClerk.test.ts",
-        "apps/desktop/src/app/DesktopAppIdentity.test.ts"
-      ],
-      "swaps": [
-        ["/t3code-v2", "/orbicient"],
-        ["/t3code-dev", "/orbicient-dev"]
-      ]
+      "paths": ["apps/desktop/src/app/DesktopAppIdentity.test.ts"],
+      "swaps": [["/t3code-v2", "/orbicient"]]
     },
     {
       "paths": ["apps/desktop/src/app/DesktopCliCommand.test.ts"],
