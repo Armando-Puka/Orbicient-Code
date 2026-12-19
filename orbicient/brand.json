@@ -11,33 +11,28 @@
   ],
   "copyRules": [
     {
-      "pattern": "\\b([dD])(?:e|u) T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|[Tt]ools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
+      "pattern": "\\b([dD])(?:e|u) T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|tools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
       "replacement": "$1’Orbicient",
       "paths": ["apps/*/src/i18n/translations/fr.json"]
     },
     {
-      "pattern": "\\b([qQ])ue T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|[Tt]ools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
+      "pattern": "\\b([qQ])ue T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|tools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
       "replacement": "$1u’Orbicient",
       "paths": ["apps/*/src/i18n/translations/fr.json"]
     },
     {
-      "pattern": "\\b([lL])[ea] T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|[Tt]ools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
+      "pattern": "\\b([lL])[ea] T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|tools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
       "replacement": "$1’Orbicient",
       "paths": ["apps/*/src/i18n/translations/fr.json"]
     },
     {
-      "pattern": "\\b([Aa]) T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|[Tt]ools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
+      "pattern": "\\b([Aa]) T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|tools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
       "replacement": "$1n Orbicient",
       "exclude": ["apps/*/src/i18n/translations/{de,es,fr,ja,ko,pl,pt-BR,ru,sv,zh}.json"]
     },
     {
-      "pattern": "\\bT3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|[Tt]ools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
+      "pattern": "\\bT3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|tools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
       "replacement": "Orbicient"
-    },
-    {
-      "pattern": "(?<![\\w<\\/-])t3_(?=[a-z])",
-      "replacement": "orbicient_",
-      "paths": ["apps/server/src/mcp/**/*.ts", "apps/server/src/cli/{thread,workflow}.ts"]
     }
   ],
   "identity": [
@@ -112,14 +107,6 @@
       ]
     },
     {
-      "paths": [
-        "apps/*/src/**/*.{ts,tsx}",
-        "packages/*/src/**/*.{ts,tsx}",
-        "apps/desktop/scripts/*.mjs"
-      ],
-      "swaps": [["T3CODE_", "ORBICIENT_"]]
-    },
-    {
       "paths": ["packages/shared/src/git.ts"],
       "swaps": [["WORKTREE_BRANCH_PREFIX = \"t3\"", "WORKTREE_BRANCH_PREFIX = \"orbicient\""]]
     },
@@ -129,15 +116,6 @@
         "apps/server/src/peer/handoff/HandoffGit.ts"
       ],
       "swaps": [["\"t3code@users.noreply.github.com\"", "\"noreply@orbicient.invalid\""]]
-    },
-    {
-      "paths": [
-        "apps/server/src/orchestration-v2/Adapters/{Claude,Codex,Antigravity}Adapter.ts",
-        "apps/server/src/provider/acp/AntigravityAcpSupport.ts",
-        "apps/server/src/mcp/{McpHttpServer,McpServerIcons}.ts",
-        "packages/client-runtime/src/mcpApps/host.ts"
-      ],
-      "swaps": [["\"t3-code\"", "\"orbicient\""]]
     }
   ],
   "exceptions": {

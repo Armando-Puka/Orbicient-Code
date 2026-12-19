@@ -48,6 +48,23 @@ describe("applyBranding", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.effect("keeps the company name T3 Tools", () =>
+    Effect.gen(function* () {
+      const { after } = yield* brandTree({
+        "apps/desktop/src/window/DesktopFrontendPages.ts":
+          'const a = msg("Use at your own risk. T3 Tools’ liability is limited.");\nconst b = "Run T3 tools here.";\n',
+        "apps/desktop/src/i18n/translations/fr.json":
+          '{\n  "a1": "La responsabilité de T3 Tools est limitée."\n}\n',
+      });
+      expect(after["apps/desktop/src/window/DesktopFrontendPages.ts"]).toBe(
+        'const a = msg("Use at your own risk. T3 Tools’ liability is limited.");\nconst b = "Run Orbicient tools here.";\n',
+      );
+      expect(after["apps/desktop/src/i18n/translations/fr.json"]).toBe(
+        '{\n  "a1": "La responsabilité de T3 Tools est limitée."\n}\n',
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.effect("French elides before Orbicient", () =>
     Effect.gen(function* () {
       const { after } = yield* brandTree({
