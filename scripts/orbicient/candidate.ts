@@ -2,6 +2,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import { applyBranding, loadBrandRules, regenerateCatalogs } from "./brand.ts";
+import { installLockfileOnly, type LockfileInstall, pruneLockfile } from "./lockfile.ts";
 import {
   LayerError,
   applyPatchSeries,
@@ -24,8 +25,8 @@ const layerError = (what: string) => (error: unknown) =>
 export type CatalogGenerator = typeof regenerateCatalogs;
 
 /**
- * Turns a T3 tree into the Orbicient tree: removals, branding, own files, patches, then catalog
- * regeneration. Patches and refresh diffs therefore live in branded text, and own files are never
+ * Turns a T3 tree into the Orbicient tree: removals, branding, own files, patches, a lockfile that
+ * drops what the patches removed, then catalog regeneration. Patches and refresh diffs therefore live in branded text, and own files are never
  * branded. Regeneration needs the tree's dependencies installed (see `withWorktree`).
  * With `recordTrees`, `patchedTree` is the tree after the patches and before regeneration.
  */
@@ -36,6 +37,7 @@ export const buildCandidate = Effect.fn("candidate.build")(function* (
     regenerateCatalogs: boolean;
     generateCatalogs?: CatalogGenerator;
     recordTrees?: boolean;
+    lockfileInstall?: LockfileInstall;
   },
 ) {
   const path = yield* Path.Path;
@@ -52,6 +54,9 @@ export const buildCandidate = Effect.fn("candidate.build")(function* (
   });
   const patchedTree = options.recordTrees ? yield* snapshotTree(treeDir) : undefined;
   const complete = patches.every((patch) => patch.result === "applied");
+  const lockfile = complete
+    ? yield* pruneLockfile(treeDir, options.lockfileInstall ?? installLockfileOnly)
+    : { pruned: false, removed: 0 };
   const generate = options.generateCatalogs ?? regenerateCatalogs;
   const catalogs =
     options.regenerateCatalogs && complete
@@ -59,7 +64,7 @@ export const buildCandidate = Effect.fn("candidate.build")(function* (
           Effect.mapError(layerError("Catalog regeneration failed")),
         )
       : [];
-  return { removed, branded, copied, patches, patchedTree, catalogs };
+  return { removed, branded, copied, patches, lockfile, patchedTree, catalogs };
 });
 
 const COMPARED = [".", ":(exclude)orbicient"];
