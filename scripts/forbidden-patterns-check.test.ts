@@ -1,19 +1,28 @@
 // @effect-diagnostics nodeBuiltinImport:off - Runs the real check as a child process to prove a git failure is not a pass.
 import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  ALLOWED_HITS,
   FORBIDDEN_RULES,
   PATH_CATEGORIES,
   checkFails,
+  findAddressHits,
+  findDependencyHits,
   findForbiddenHits,
   formatCheckReport,
   isScannedPath,
+  type AllowedAddresses,
+  type DependencyPolicy,
   type ForbiddenHit,
   type ForbiddenRule,
 } from "./forbidden-patterns-check.ts";
+
+const readRepoJson = (path: string): unknown =>
+  JSON.parse(NodeFS.readFileSync(NodePath.join(import.meta.dirname, "..", path), "utf8"));
 
 const claudeFolderRule: ForbiddenRule = {
   category: "other-app-folders",
@@ -36,7 +45,6 @@ describe("findForbiddenHits", () => {
 
     expect(hits.map((hit) => [hit.category, hit.path, hit.line])).toEqual([
       ["telemetry", "apps/server/src/telemetry/Example.ts", 2],
-      ["t3-name", "apps/server/src/telemetry/Example.ts", 2],
     ]);
   });
 
@@ -280,7 +288,7 @@ describe("the T3 Connect category", () => {
 describe("the T3-name category", () => {
   const t3NameHits = (line: string) =>
     findForbiddenHits({
-      files: [{ path: "apps/server/src/example.ts", text: line }],
+      files: [{ path: "docs/user/example.md", text: line }],
       rules: FORBIDDEN_RULES,
       allowed: [],
     }).hits.filter((hit) => hit.category === "t3-name");
@@ -389,7 +397,7 @@ describe("the T3-name category", () => {
     expect(isScannedPath("apps/web/src/__fixtures__/notes.md")).toBe(false);
   });
 
-  it("flags a T3 name in the path of a file it does not read", () => {
+  it("flags a T3 name in the path of an icon, but not of an internal file", () => {
     const { hits } = findForbiddenHits({
       files: [
         { path: "assets/prod/t3-black-windows.ico", text: "", pathOnly: true },
@@ -402,20 +410,261 @@ describe("the T3-name category", () => {
 
     expect(hits.map((hit) => [hit.path, hit.line])).toEqual([
       ["assets/prod/t3-black-windows.ico", 0],
-      ["packages/shared/src/t3ProjectFile.test.ts", 0],
     ]);
   });
 
-  it("flags a T3 name in a file path", () => {
+  it("flags a T3 name in the path of a doc", () => {
     const { hits } = findForbiddenHits({
-      files: [{ path: "apps/web/src/components/T3Wordmark.tsx", text: "export const x = 1;" }],
+      files: [{ path: "docs/user/T3Guide.md", text: "Orbicient Code" }],
       rules: FORBIDDEN_RULES,
       allowed: [],
       pathCategories: PATH_CATEGORIES,
     });
 
     expect(hits.map((hit) => [hit.category, hit.line, hit.text])).toEqual([
-      ["t3-name", 0, "apps/web/src/components/T3Wordmark.tsx"],
+      ["t3-name", 0, "docs/user/T3Guide.md"],
+    ]);
+  });
+
+  it("an internal T3 identifier no longer fails", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        {
+          path: "apps/server/src/example.ts",
+          text: [
+            'import * as Git from "@t3tools/shared/git";',
+            "const home = process.env.T3CODE_HOME;",
+            'const KEY = "t3code:theme";',
+            'name: "t3_thread_launch",',
+            "export const T3_PROJECT_FILE_NAME = projectFile;",
+          ].join("\n"),
+        },
+        { path: "packages/shared/src/t3ProjectFile.ts", text: "export const x = 1;" },
+        { path: "apps/web/src/components/T3Wordmark.tsx", text: "export const x = 1;" },
+      ],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+      pathCategories: PATH_CATEGORIES,
+    });
+
+    expect(hits).toEqual([]);
+  });
+
+  it("visible T3 copy still fails", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        { path: "apps/web/src/i18n/translations/en.json", text: '  "a1": "Created T3 threads",' },
+        { path: "apps/mobile/src/i18n/translations/de.json", text: '  "b2": "T3 Code öffnen",' },
+        { path: "docs/user/install.md", text: "Run `t3 serve` first." },
+        { path: "apps/desktop/src/window/DesktopWindow.ts", text: 'title: "T3 Code (Nightly)",' },
+        { path: "apps/web/src/components/Header.tsx", text: "<span>T3 Code</span>" },
+        { path: "apps/desktop/resources/t3-icon.png", text: "", pathOnly: true },
+      ],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+      pathCategories: PATH_CATEGORIES,
+    });
+
+    expect(new Set(hits.map((hit) => hit.path))).toEqual(
+      new Set([
+        "apps/web/src/i18n/translations/en.json",
+        "apps/mobile/src/i18n/translations/de.json",
+        "docs/user/install.md",
+        "apps/desktop/src/window/DesktopWindow.ts",
+        "apps/web/src/components/Header.tsx",
+        "apps/desktop/resources/t3-icon.png",
+      ]),
+    );
+    expect(hits.every((hit) => hit.category === "t3-name")).toBe(true);
+  });
+});
+
+describe("a T3 Connect file moved to a new folder", () => {
+  it("still fails, because Connect is found by what a file holds, not where it lives", () => {
+    const text = [
+      'import * as ManagedRelay from "@t3tools/client-runtime/relay";',
+      'import { ClerkProvider } from "@clerk/react";',
+      'const relay = "https://relay.t3.codes/v1";',
+    ].join("\n");
+    const movedTo = "packages/brand-new-place/src/remote/Link.ts";
+
+    const { hits } = findForbiddenHits({
+      files: [{ path: movedTo, text }],
+      rules: FORBIDDEN_RULES,
+      allowed: [
+        ...ALLOWED_HITS,
+        {
+          path: "apps/server/src/relay/ManagedRelay.ts",
+          category: "connect",
+          pattern: /ManagedRelay|clerk|relay\.t3\.codes/i,
+          reason: "an allowance at the file's old path",
+        },
+      ],
+      pathCategories: PATH_CATEGORIES,
+    });
+
+    const connectLines = hits.filter((hit) => hit.category === "connect").map((hit) => hit.line);
+    expect(new Set(connectLines)).toEqual(new Set([1, 2, 3]));
+    expect(checkFails({ hits, unusedAllowances: [] })).toBe(true);
+  });
+});
+
+describe("the native-loader category", () => {
+  it("a native loader is flagged", () => {
+    const loaders = [
+      'import koffi from "koffi";',
+      "const lib = koffi.load(libraryPath);",
+      'const ffi = require("ffi-napi");',
+      "process.dlopen(module, binaryPath);",
+      'const handle = dlopen("libfoo.dylib", RTLD_NOW);',
+      'System.loadLibrary("speech")',
+      'const native = require("./build/Release/addon.node");',
+      'import { dlopen } from "bun:ffi";',
+    ];
+    for (const line of loaders) {
+      const { hits } = findForbiddenHits({
+        files: [{ path: "apps/server/src/example.ts", text: line }],
+        rules: FORBIDDEN_RULES,
+        allowed: [],
+      });
+      expect(
+        hits.map((hit) => hit.category),
+        line,
+      ).toContain("native-loader");
+    }
+  });
+
+  it("ignores names that only look like a loader", () => {
+    const { hits } = findForbiddenHits({
+      files: [
+        {
+          path: "apps/server/src/example.ts",
+          text: 'const coffee = "koffing";\nconst node = tree.node("a");\nloadLibraryState();',
+        },
+      ],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+    });
+    expect(hits.filter((hit) => hit.category === "native-loader")).toEqual([]);
+  });
+});
+
+describe("the new-address category", () => {
+  const allowed: AllowedAddresses = {
+    note: "test list",
+    providerSources: {
+      purpose: "each provider's own official download source",
+      hosts: ["downloads.claude.ai", "releases.openai.com"],
+    },
+    groups: [{ purpose: "source control", hosts: ["github.com", "*.githubusercontent.com"] }],
+  };
+  const addressHits = (path: string, text: string) =>
+    findAddressHits({ files: [{ path, text }], allowed });
+
+  it("a new address in shipped code fails", () => {
+    const hits = addressHits(
+      "apps/server/src/example.ts",
+      'const fine = "https://github.com/owner/repo";\nawait fetch("https://collector.new-vendor.com/v1/events");\nconst host = "api.other-vendor.io";',
+    );
+
+    expect(hits.map((hit) => [hit.category, hit.path, hit.line])).toEqual([
+      ["new-address", "apps/server/src/example.ts", 2],
+      ["new-address", "apps/server/src/example.ts", 3],
+    ]);
+    expect(hits[0]?.reason).toContain("collector.new-vendor.com");
+    expect(hits[1]?.reason).toContain("api.other-vendor.io");
+    expect(checkFails({ hits, unusedAllowances: [] })).toBe(true);
+  });
+
+  it("an allowed provider download source passes", () => {
+    expect(
+      addressHits(
+        "apps/server/src/provider/Drivers/ClaudeMaintenance.ts",
+        'const NATIVE_RELEASES = "https://downloads.claude.ai/claude-code-releases";\nconst CHANNEL = "https://releases.openai.com/codex/channels/latest";',
+      ),
+    ).toEqual([]);
+    const real = readRepoJson("orbicient/allowed-addresses.json") as AllowedAddresses;
+    expect(real.providerSources.hosts).toContain("downloads.claude.ai");
+  });
+
+  it("allows a listed wildcard's subdomains, local and reserved names, and reads only shipped code", () => {
+    const text = [
+      'const media = "https://objects.githubusercontent.com/a";',
+      'const local = "http://localhost:3000";',
+      'const loop = "http://127.0.0.1:8080";',
+      'const sample = "https://api.example.com";',
+      'const fake = "https://fixture.invalid";',
+      'const own = "https://orbicient-page.localhost";',
+      "const built = `https://${host}/path`;",
+      'const appId = "com.orbicient.code.dev";',
+    ].join("\n");
+    expect(addressHits("packages/shared/src/example.ts", text)).toEqual([]);
+
+    const unlisted = 'fetch("https://collector.new-vendor.com")';
+    expect(addressHits("scripts/release.ts", unlisted)).toEqual([]);
+    expect(addressHits("docs/user/guide.md", unlisted)).toEqual([]);
+    expect(addressHits("apps/server/scripts/fetch-schema.ts", unlisted)).toEqual([]);
+    expect(addressHits("apps/web/src/i18n/translations/en.json", unlisted)).not.toEqual([]);
+  });
+});
+
+describe("the dependency category", () => {
+  const policy = readRepoJson("orbicient/dependency-policy.json") as DependencyPolicy;
+  const manifest = (dependencies: Record<string, string>) => ({
+    path: "apps/web/package.json",
+    text: JSON.stringify({ name: "@t3tools/web", dependencies }, null, 2),
+  });
+
+  it("a denied package fails", () => {
+    const hits = findDependencyHits({
+      manifests: [manifest({ effect: "1.0.0", "posthog-js": "1.0.0", "@sentry/react": "8.0.0" })],
+      previousPackages: new Set(["effect", "posthog-js", "@sentry/react"]),
+      policy,
+    });
+
+    expect(hits.map((hit) => [hit.category, hit.path])).toEqual([
+      ["dependency", "apps/web/package.json"],
+      ["dependency", "apps/web/package.json"],
+    ]);
+    expect(hits.map((hit) => hit.text).join("\n")).toMatch(/posthog-js[\s\S]*@sentry\/react/);
+    expect(hits[0]?.line).toBeGreaterThan(0);
+    expect(checkFails({ hits, unusedAllowances: [] })).toBe(true);
+  });
+
+  it("a new package is flagged with its name", () => {
+    const hits = findDependencyHits({
+      manifests: [
+        manifest({ effect: "1.0.0", "left-pad": "1.3.0", "@t3tools/shared": "workspace:*" }),
+        { path: "packages/shared/package.json", text: '{ "name": "@t3tools/shared" }' },
+      ],
+      previousPackages: new Set(["effect"]),
+      policy,
+    });
+
+    expect(hits).toHaveLength(1);
+    expect(hits[0]?.category).toBe("dependency");
+    expect(hits[0]?.reason).toContain("left-pad");
+  });
+
+  it("the policy denies the known tracking libraries", () => {
+    expect(policy.deny).toEqual([
+      "@clerk/*",
+      "expo-observe",
+      "expo-notifications",
+      "@sentry/*",
+      "posthog-*",
+      "@axiom*",
+      "@opentelemetry/exporter-*",
+      "@vercel/analytics",
+      "@segment/*",
+      "mixpanel*",
+      "amplitude*",
+      "@datadog/*",
+      "statsig*",
+      "launchdarkly*",
+      "bugsnag*",
+      "rollbar*",
+      "logrocket*",
     ]);
   });
 });
@@ -511,6 +760,8 @@ describe("isScannedPath", () => {
     expect(isScannedPath("docs/user/telemetry.md")).toBe(true);
     expect(isScannedPath(".repos/effect/packages/effect/src/index.ts")).toBe(false);
     expect(isScannedPath("scripts/forbidden-patterns-check.ts")).toBe(false);
+    expect(isScannedPath("orbicient/allowed-addresses.json")).toBe(false);
+    expect(isScannedPath("orbicient/dependency-policy.json")).toBe(false);
   });
 });
 

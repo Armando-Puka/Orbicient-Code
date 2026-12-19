@@ -1,0 +1,21 @@
+{
+  "deny": [
+    "@clerk/*",
+    "expo-observe",
+    "expo-notifications",
+    "@sentry/*",
+    "posthog-*",
+    "@axiom*",
+    "@opentelemetry/exporter-*",
+    "@vercel/analytics",
+    "@segment/*",
+    "mixpanel*",
+    "amplitude*",
+    "@datadog/*",
+    "statsig*",
+    "launchdarkly*",
+    "bugsnag*",
+    "rollbar*",
+    "logrocket*"
+  ]
+}

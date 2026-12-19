@@ -1,0 +1,216 @@
+{
+  "note": "Transitional seed: every outside address the shipped code on main held when the thin-layer guard was added, grouped by purpose. The owner replaces this list when reviewing the first fresh base. A host starting with *. covers its subdomains.",
+  "providerSources": {
+    "purpose": "Each provider's own official download or release source, allowed as a category.",
+    "hosts": [
+      "downloads.claude.ai",
+      "releases.openai.com",
+      "downloads.cursor.com",
+      "releases.fx.sh",
+      "api.meta.ai",
+      "antigravity-cli-auto-updater-974169037036.us-central1.run.app"
+    ]
+  },
+  "groups": [
+    {
+      "purpose": "Coding-agent providers: sign-in, APIs, account and docs pages, and the ACP registry.",
+      "hosts": [
+        "accounts.google.com",
+        "antigravity.google",
+        "api.anthropic.com",
+        "api.cursor.com",
+        "api.openai.com",
+        "auth.openai.com",
+        "chatgpt.com",
+        "claude.ai",
+        "cloudcode-pa.googleapis.com",
+        "cognition.ai",
+        "cursor.com",
+        "www.cursor.com",
+        "developers.openai.com",
+        "platform.claude.com",
+        "platform.openai.com",
+        "agentclientprotocol.com",
+        "cdn.agentclientprotocol.com",
+        "agent-plugins.org"
+      ]
+    },
+    {
+      "purpose": "Package registries and runtime downloads: npm, Chrome for Testing, speech models, editor themes, Android builds.",
+      "hosts": [
+        "registry.npmjs.org",
+        "storage.googleapis.com",
+        "googlechromelabs.github.io",
+        "huggingface.co",
+        "open-vsx.org",
+        "repo.maven.apache.org",
+        "nitro.margelo.com"
+      ]
+    },
+    {
+      "purpose": "Source control hosts, their APIs, media and install pages.",
+      "hosts": [
+        "github.com",
+        "www.github.com",
+        "api.github.com",
+        "gist.github.com",
+        "cli.github.com",
+        "docs.github.com",
+        "github.githubassets.com",
+        "*.githubusercontent.com",
+        "ghe.com",
+        "gitlab.com",
+        "altssh.gitlab.com",
+        "bitbucket.org",
+        "api.bitbucket.org",
+        "altssh.bitbucket.org",
+        "ssh.bitbucket.org",
+        "dev.azure.com",
+        "ssh.dev.azure.com",
+        "vs-ssh.visualstudio.com",
+        "codeberg.org",
+        "gitea.com",
+        "git.cafe",
+        "origin.cursor.com",
+        "source.tanstack.com",
+        "git-scm.com"
+      ]
+    },
+    {
+      "purpose": "Issue trackers: Linear and Jira sites.",
+      "hosts": [
+        "linear.app",
+        "api.linear.app",
+        "auth.linear.app",
+        "atlassian.net",
+        "*.atlassian.net",
+        "id.atlassian.com"
+      ]
+    },
+    {
+      "purpose": "Speech and text-generation services the user chooses.",
+      "hosts": ["api.x.ai", "openrouter.ai"]
+    },
+    {
+      "purpose": "Device builds and device hosts.",
+      "hosts": ["api.expo.dev", "incubator.callstack.com"]
+    },
+    {
+      "purpose": "Remote access through Tailscale: its sign-in page and the user's own tailnet machines.",
+      "hosts": ["login.tailscale.com", "*.ts.net"]
+    },
+    {
+      "purpose": "Secret providers.",
+      "hosts": ["my.1password.com"]
+    },
+    {
+      "purpose": "Search engines the preview's address bar sends a typed search to.",
+      "hosts": [
+        "duckduckgo.com",
+        "kagi.com",
+        "search.brave.com",
+        "www.bing.com",
+        "www.ecosia.org",
+        "www.google.com"
+      ]
+    },
+    {
+      "purpose": "Pull-request bot avatars and badges the mobile app recognises.",
+      "hosts": [
+        "api.segment.io",
+        "app.codecov.io",
+        "app.netlify.com",
+        "app.parameter.ai",
+        "app.roocode.com",
+        "cla-assistant.io",
+        "codescene.io",
+        "codspeed.io",
+        "dependabot-badges.githubapp.com",
+        "developer.mend.io",
+        "greptile-static-assets.s3.amazonaws.com",
+        "gstatic.com",
+        "img.shields.io",
+        "new-codeant-butcket.s3.us-west-1.amazonaws.com",
+        "qodo.ai",
+        "raster.shields.io",
+        "res.cloudinary.com",
+        "sonarsource.github.io",
+        "static.deepsource.com",
+        "static.devin.ai",
+        "static.trunk.io",
+        "vercel.com",
+        "workers.cloudflare.com"
+      ]
+    },
+    {
+      "purpose": "XML namespaces, document types and schema identifiers, never fetched.",
+      "hosts": [
+        "www.w3.org",
+        "schemas.android.com",
+        "schemas.microsoft.com",
+        "schemas.openxmlformats.org",
+        "ns.adobe.com",
+        "purl.org",
+        "purl.oclc.org",
+        "www.idpf.org",
+        "www.daisy.org",
+        "openoffice.org",
+        "www.apple.com",
+        "type.googleapis.com",
+        "www.jsonrpc.org"
+      ]
+    },
+    {
+      "purpose": "References in comments, licences, vendored sources and generated schemas, never fetched.",
+      "hosts": [
+        "bugs.llvm.org",
+        "clang.llvm.org",
+        "creativecommons.org",
+        "en.wikipedia.org",
+        "gcc.gnu.org",
+        "home.online.no",
+        "nemequ.github.io",
+        "sleef.org",
+        "sourceforge.net",
+        "stackoverflow.com",
+        "trac.macports.org",
+        "web.archive.org",
+        "www.johndcook.com",
+        "sw.kovidgoyal.net",
+        "vt100.net",
+        "www.superlogical.com",
+        "www.apache.org",
+        "www.nayuki.io",
+        "webkit.org",
+        "tailwindcss.com",
+        "ui.shadcn.com",
+        "coss.com",
+        "spell.sh",
+        "choosealicense.com",
+        "github.blog",
+        "numfocus.org",
+        "opencollective.com",
+        "spdx.org",
+        "passkeydeveloper.github.io",
+        "www.ecma-international.org",
+        "html.spec.whatwg.org"
+      ]
+    },
+    {
+      "purpose": "T3's site in the package metadata of its native mobile modules, never fetched.",
+      "hosts": ["t3tools.com"]
+    },
+    {
+      "purpose": "Placeholders in examples, comments and test helpers.",
+      "hosts": [
+        "a.dev",
+        "acme.com",
+        "github.company.com",
+        "example.ghe.com",
+        "linear-development.ghe.com",
+        "monalisa.ghe.com",
+        "opencode2.replay"
+      ]
+    }
+  ]
+}
