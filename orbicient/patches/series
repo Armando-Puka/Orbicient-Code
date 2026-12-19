@@ -9,6 +9,7 @@
 0208-mobile-brand-mark.patch
 0300-layer-tooling-scripts.patch
 0301-layer-tooling-check-changed.patch
+0302-along-reader.patch
 0400-orbicient-data-steps.patch
 0401-client-storage-carry-back.patch
 0402-orbicient-project-file.patch
