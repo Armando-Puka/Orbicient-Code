@@ -7,6 +7,7 @@ import { gitOk } from "./layer.ts";
 type Files = Record<string, string>;
 type LayerInput = {
   removePaths?: string[];
+  privacyPatches?: string[];
   files?: Files;
   series?: string[];
   patches?: Files;
@@ -95,6 +96,7 @@ export const layerFixture = Effect.fn("layerFixture")(function* () {
     const files: Files = {
       "orbicient/layer.json": JSON.stringify({
         removePaths: layer.removePaths ?? [],
+        privacyPatches: layer.privacyPatches ?? [],
         ownFilesDir: "orbicient/files",
         patchSeries: "orbicient/patches/series",
       }),
@@ -167,6 +169,7 @@ export const layerFixture = Effect.fn("layerFixture")(function* () {
       ],
       layer: {
         removePaths: ["src/old.ts"],
+        privacyPatches: ["01*", "0201-no-t3-profile-reads.patch"],
         files: { "src/guard.ts": "guard\n" },
         series: ["0001-first.patch", "0002-second.patch"],
         patches: {

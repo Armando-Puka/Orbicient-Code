@@ -57,6 +57,7 @@ const fixture = Effect.fn("layerTest.fixture")(function* () {
       "orbicient/layer.json",
       JSON.stringify({
         removePaths: input.removePaths ?? [],
+        privacyPatches: [],
         ownFilesDir: "orbicient/files",
         patchSeries: "orbicient/patches/series",
       }),

@@ -589,35 +589,13 @@ const tail = (output: string, lines = 40) => output.trimEnd().split("\n").slice(
 export const REPAIR_MODEL = "claude-opus-5-5";
 export const REPAIR_EFFORT = "medium";
 
-const REPAIR_ALLOWED = [
-  "Read",
-  "Edit",
-  "Write",
-  "Glob",
-  "Grep",
-  "Bash(vp test run *)",
-  "Bash(vp run typecheck)",
-  "Bash(vp run lint)",
-  "Bash(vp run i18n:check)",
-  "Bash(vp run icons:check)",
-  "Bash(git status)",
-  "Bash(git status *)",
-  "Bash(git diff)",
-  "Bash(git diff *)",
-  "Bash(git log *)",
-  "Bash(git show *)",
-];
+// File tools only: the agent runs no commands, so it cannot push, install or run code it wrote.
+// The sync's own rebuild and checks decide whether a repair works.
+const REPAIR_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep"];
 
 const REPAIR_DENIED = [
   "WebFetch",
   "WebSearch",
-  "Bash(git push *)",
-  "Bash(git commit *)",
-  "Bash(git checkout *)",
-  "Bash(git switch *)",
-  "Bash(git reset *)",
-  "Bash(vp i *)",
-  "Bash(vp install *)",
   "Read(~/.orbicient/**)",
   "Read(~/.t3/**)",
   "Read(~/.claude/**)",
@@ -628,9 +606,10 @@ const REPAIR_DENIED = [
 const AGENT_ENV = { CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" };
 
 /**
- * The headless Claude Code run for a repair, started in the repair checkout. Only the tools above
- * are allowed and anything else is refused without asking; `--restricted` ignores settings files
- * (T3's tree could carry some) and keeps the file tools in the checkout and `readDirs`.
+ * The headless Claude Code run for a repair, started in the repair checkout. Only the file tools
+ * are offered and anything else is refused without asking; `--restricted` ignores settings files
+ * (T3's tree could carry some) and keeps the file tools in the checkout and `readDirs`, and
+ * `--strict-mcp-config` with no config starts no MCP server.
  */
 export const repairAgentCommand = (prompt: string, readDirs: ReadonlyArray<string>) => [
   "claude",
@@ -642,13 +621,13 @@ export const repairAgentCommand = (prompt: string, readDirs: ReadonlyArray<strin
   REPAIR_EFFORT,
   "--restricted",
   "--tools",
-  "Read,Edit,Write,Glob,Grep,Bash",
+  REPAIR_TOOLS.join(","),
   "--permission-mode",
   "dontAsk",
   "--permission-prompts",
   "none",
   "--allowedTools",
-  REPAIR_ALLOWED.join(","),
+  REPAIR_TOOLS.join(","),
   "--disallowedTools",
   REPAIR_DENIED.join(","),
   "--strict-mcp-config",
@@ -657,7 +636,6 @@ export const repairAgentCommand = (prompt: string, readDirs: ReadonlyArray<strin
   ...readDirs.flatMap((dir) => ["--add-dir", dir]),
 ];
 
-const PRIVACY_PATCH = /^01\d\d-/;
 const CONFLICT_MARKER = /^\+(?:<{7}|>{7})(?: |$)/m;
 
 const head = (text: string, lines = 400) => {
@@ -677,6 +655,7 @@ export const repairPrompt = Effect.fn("sync.repairPrompt")(function* (parts: {
   failure: string;
   t3Change: string;
   design: string;
+  privacyPatches: string;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -684,7 +663,7 @@ export const repairPrompt = Effect.fn("sync.repairPrompt")(function* (parts: {
     yield* path.fromFileUrl(new URL("./repair-prompt.md", import.meta.url)),
   );
   return template.replace(
-    /\{\{(failure|t3Change|design)\}\}/g,
+    /\{\{(failure|t3Change|design|privacyPatches)\}\}/g,
     (_, key: keyof typeof parts) => parts[key],
   );
 });
@@ -723,6 +702,7 @@ type RepairContext = {
   exec: Exec;
   timeout: Duration.Input;
   design: Design;
+  privacyPatches: ReadonlyArray<string>;
 };
 
 const runAgent = (context: RepairContext, tree: string, prompt: string) =>
@@ -765,6 +745,7 @@ export const repairPatch = Effect.fn("sync.repairPatch")(function* (
       ? `What T3 changed in the patch's files since the previous sync:\n\n${fence(head(t3Change))}`
       : "No T3 commit since the previous sync touched the patch's files; the patches before it moved them.",
     design: context.design.text,
+    privacyPatches: context.privacyPatches.map((name) => "`" + name + "`").join(", "),
   });
 
   const upTo = path.join(scratch, "up-to-failing");
@@ -866,6 +847,7 @@ export const repairChecks = Effect.fn("sync.repairChecks")(function* (
             .map((commit) => "- " + commit)
             .join("\n")}`,
     design: context.design.text,
+    privacyPatches: context.privacyPatches.map((name) => "`" + name + "`").join(", "),
   });
   return yield* withWorktree(context.repo, options.commit, (tree) =>
     Effect.gen(function* () {
@@ -909,9 +891,13 @@ const readLayerFiles = Effect.fn("sync.readLayerFiles")(function* (layerDir: str
   return files;
 });
 
+/** Own files holding the layer tooling, the guard and its lists. */
+const TOOLING_DIR = "orbicient/files/scripts/";
+
 /**
- * What a repair changed in the layer, and how it touches the privacy layer: patches 0100–0199,
- * the removed paths, and any patch or own file that writes a removed path.
+ * What a repair changed in the layer. It may change only patches outside `privacyPatches`, in
+ * place, and own files outside the layer tooling; everything else it touched is listed in
+ * `privacy` and waits for the owner. `dropped` lists patches it took out of the series or emptied.
  */
 export const compareLayers = Effect.fn("sync.compareLayers")(function* (
   before: string,
@@ -922,38 +908,44 @@ export const compareLayers = Effect.fn("sync.compareLayers")(function* (
   const changed = [...new Set([...old.keys(), ...next.keys()])]
     .filter((file) => old.get(file) !== next.get(file))
     .sort();
-  const { removePaths } = yield* readLayerManifest(before);
-  const privacy: string[] = [];
-  const nextRemovePaths = yield* readLayerManifest(after).pipe(
-    Effect.map((manifest) => manifest.removePaths),
-    Effect.orElseSucceed(() => undefined),
+  const { removePaths, privacyPatches, ownFilesDir, patchSeries } =
+    yield* readLayerManifest(before);
+  const patchDir = patchSeries.slice(0, patchSeries.lastIndexOf("/") + 1);
+  const ownDir = ownFilesDir + "/";
+  const oldSeries = (yield* readPatchSeries(before)).names;
+  const newSeries = yield* readPatchSeries(after).pipe(
+    Effect.map(({ names }) => names),
+    Effect.orElseSucceed((): ReadonlyArray<string> => []),
   );
-  if (
-    nextRemovePaths?.length !== removePaths.length ||
-    nextRemovePaths.some((glob, index) => glob !== removePaths[index])
-  )
-    privacy.push("the removed paths (removePaths in orbicient/layer.json) changed");
-  const privacySeries = (layerDir: string) =>
-    readPatchSeries(layerDir).pipe(
-      Effect.map(({ names }) => names.filter((name) => PRIVACY_PATCH.test(name)).join(",")),
-      Effect.orElseSucceed(() => undefined),
-    );
-  if ((yield* privacySeries(before)) !== (yield* privacySeries(after)))
-    privacy.push("the privacy patches in the series changed");
+  const dropped = oldSeries.filter(
+    (name) => !newSeries.includes(name) || !next.get(patchDir + name)?.trim(),
+  );
+  const privacy: string[] = [];
+  const kept = oldSeries.filter((name) => newSeries.includes(name));
+  if (kept.length !== newSeries.length || kept.some((name, index) => name !== newSeries[index]))
+    privacy.push(`the patch series changed: ${newSeries.join(", ")}`);
   for (const file of changed) {
-    const name = file.split("/").at(-1)!;
-    if (file.startsWith("orbicient/patches/") && PRIVACY_PATCH.test(name)) {
-      privacy.push(`${name} changed`);
-    } else if (file.startsWith("orbicient/patches/") && name.endsWith(".patch")) {
-      for (const written of patchPaths(next.get(file) ?? old.get(file) ?? ""))
+    if (file === patchSeries) continue;
+    if (file.startsWith(patchDir) && file.endsWith(".patch")) {
+      const name = file.slice(patchDir.length);
+      if (dropped.includes(name)) continue;
+      if (matchesAny(name, privacyPatches)) privacy.push(`${name} is a privacy patch and changed`);
+      for (const written of patchPaths(next.get(file) ?? "")) {
         if (matchesAny(written, removePaths))
           privacy.push(`${name} writes the removed path ${written}`);
-    } else if (file.startsWith("orbicient/files/")) {
-      const own = file.slice("orbicient/files/".length);
+        if (written.startsWith("orbicient/") || (ownDir + written).startsWith(TOOLING_DIR))
+          privacy.push(`${name} writes the layer's own ${written}`);
+      }
+    } else if (file.startsWith(TOOLING_DIR)) {
+      privacy.push(`${file} is layer tooling and changed`);
+    } else if (file.startsWith(ownDir)) {
+      const own = file.slice(ownDir.length);
       if (matchesAny(own, removePaths)) privacy.push(`own file ${own} is a removed path`);
+    } else {
+      privacy.push(`${file} changed, and only the owner changes it`);
     }
   }
-  return { changed, privacy };
+  return { changed, privacy, dropped };
 });
 
 export type RepairReport = {
@@ -1276,6 +1268,7 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
           exec,
           timeout: timeouts.repair,
           design: yield* stageDesign(designFile, scratch),
+          privacyPatches: (yield* readLayerManifest(layerDir)).privacyPatches,
         };
         const repaired = failedPatch
           ? yield* repairPatch(context, failedPatch)
@@ -1301,7 +1294,11 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
           : undefined;
         const failure =
           repaired.failure ??
-          (compared?.changed.length === 0 ? "the agent's edits changed nothing in the layer" : "");
+          (compared?.changed.length === 0
+            ? "the agent's edits changed nothing in the layer"
+            : compared && compared.dropped.length > 0
+              ? `the agent's edits dropped ${compared.dropped.join(", ")} from the layer`
+              : "");
         if (!repaired.layerDir || !compared || failure) {
           repair.failure = failure;
           report.holds = [{ hold: unrepaired, reason: `${repair.trigger}: ${failure}` }];
@@ -1327,10 +1324,23 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
         ];
         const held = outcome.candidate.commit;
         if (report.holds.length > 0 && held && !outcome.candidate.unchanged) {
-          const branch = `orbicient/held-repair-${stamp}`;
-          yield* gitOk(repo, ["branch", branch, held]);
-          repair.heldBranch = branch;
-          report.result.heldRepair = branch;
+          // The commit in the name keeps two held repairs from the same second apart; a branch the
+          // owner has since moved is left alone.
+          for (const branch of [12, 40].map(
+            (length) => `orbicient/held-repair-${stamp}-${held.slice(0, length)}`,
+          )) {
+            const existing = yield* git(repo, [
+              "rev-parse",
+              "--verify",
+              "-q",
+              `refs/heads/${branch}`,
+            ]);
+            if (existing.exit === 0 && existing.stdout.trim() !== held) continue;
+            if (existing.exit !== 0) yield* gitOk(repo, ["branch", branch, held]);
+            repair.heldBranch = branch;
+            report.result.heldRepair = branch;
+            break;
+          }
         }
       }
       const commit = outcome.candidate.commit;
