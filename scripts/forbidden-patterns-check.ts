@@ -430,6 +430,12 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
   {
+    path: "scripts/orbicient/layerFixture.ts",
+    category: "t3-name",
+    pattern: /T3 Code/,
+    reason: "test fixture: a tiny upstream tree whose T3 Code text the branding step swaps",
+  },
+  {
     path: "scripts/upstream-sync.ts",
     category: "t3-name",
     pattern:
