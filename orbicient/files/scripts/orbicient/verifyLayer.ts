@@ -12,13 +12,14 @@ import {
   type CatalogGenerator,
   buildCandidate,
   changedPaths,
+  extractLayer,
   layeredBase,
   repoRoot,
   snapshotTree,
   withWorktree,
 } from "./candidate.ts";
 import { loadBrandRules, matchesAny } from "./brand.ts";
-import { LayerError, gitOk, readLayerManifest, readPatchSeries } from "./layer.ts";
+import { LayerError, readLayerManifest, readPatchSeries } from "./layer.ts";
 
 const DESCRIBE = {
   added: "not in T3 parent + layer",
@@ -48,18 +49,8 @@ export const verifyLayer = Effect.fn("verifyLayer")(function* (
   const differences = yield* Effect.scoped(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
       const scratch = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-layer-" });
-      const layerDir = path.join(scratch, "layer");
-      // A private index lifts only orbicient/ out of the commit, binary files included.
-      const env = { GIT_INDEX_FILE: path.join(scratch, "index") };
-      yield* gitOk(
-        repo,
-        ["read-tree", "--prefix=orbicient/", commit + ":orbicient"],
-        undefined,
-        env,
-      );
-      yield* gitOk(repo, ["checkout-index", "-a", "--prefix=" + layerDir + "/"], undefined, env);
+      const layerDir = yield* extractLayer(repo, commit, scratch);
       return yield* withWorktree(repo, base.t3Parent, (tree) =>
         Effect.gen(function* () {
           const build = yield* buildCandidate(tree, layerDir, {

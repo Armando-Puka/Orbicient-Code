@@ -100,6 +100,21 @@ export const snapshotTree = (dir: string) =>
     Effect.map((out) => out.trim()),
   );
 
+/** Writes the orbicient/ folder `commit` holds to `scratch`/layer, binary files included. */
+export const extractLayer = Effect.fn("candidate.extractLayer")(function* (
+  repo: string,
+  commit: string,
+  scratch: string,
+) {
+  const path = yield* Path.Path;
+  const layerDir = path.join(scratch, "layer");
+  // A private index lifts only orbicient/ out of the commit.
+  const env = { GIT_INDEX_FILE: path.join(scratch, "index") };
+  yield* gitOk(repo, ["read-tree", "--prefix=orbicient/", commit + ":orbicient"], undefined, env);
+  yield* gitOk(repo, ["checkout-index", "-a", "--prefix=" + layerDir + "/"], undefined, env);
+  return layerDir;
+});
+
 const SYNC_TRAILER = "Orbicient-T3-Base";
 
 /** The trailer a sync commit carries in its message; `t3Commit` is the full id of its second parent. */
@@ -165,13 +180,14 @@ const linkDependencies = Effect.fn("candidate.linkDependencies")(function* (
 });
 
 /**
- * Runs `use` in a temporary detached worktree of `commit` with `repo`'s dependencies linked in.
- * The links and the worktree are removed afterwards, also on failure.
+ * Runs `use` in a temporary detached worktree of `commit`, by default with `repo`'s dependencies
+ * linked in. The links and the worktree are removed afterwards, also on failure.
  */
 export const withWorktree = <A, E, R>(
   repo: string,
   commit: string,
   use: (dir: string) => Effect.Effect<A, E, R>,
+  options: { linkDependencies?: boolean } = {},
 ) =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -195,9 +211,10 @@ export const withWorktree = <A, E, R>(
             Effect.ignore,
           ),
       );
-      yield* Effect.acquireRelease(linkDependencies(repo, dir), (links) =>
-        Effect.forEach(links, (link) => fs.remove(link), { discard: true }).pipe(Effect.ignore),
-      );
+      if (options.linkDependencies ?? true)
+        yield* Effect.acquireRelease(linkDependencies(repo, dir), (links) =>
+          Effect.forEach(links, (link) => fs.remove(link), { discard: true }).pipe(Effect.ignore),
+        );
       return yield* use(dir);
     }),
   );
