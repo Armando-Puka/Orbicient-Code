@@ -1,11 +1,18 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Migrator from "effect/sql/Migrator";
 import * as SqlClient from "effect/sql/SqlClient";
 
+import * as ServerConfig from "../config.ts";
+import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import { readServerSettingsFromDisk } from "../serverSettings.ts";
 import { checkMigrationHistory, migrationManifest, runMigrations } from "./Migrations.ts";
 import { orbicientReconciledHistory, reconcileOrbicientMigrations } from "./orbicientDataSteps.ts";
+import * as SqlitePersistence from "./Sqlite.ts";
 
 // The first fork's migration 128, as it shipped; its number is T3's RunRestartContinuationIndex.
 const FirstForkAuthSessionClientLabels = Effect.gen(function* () {
@@ -192,6 +199,24 @@ describe("Orbicient data steps", () => {
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 
+  it.effect("a raw-text column containing the literal member is left unchanged", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* seedOwnerDatabase;
+      const raw = '{"value":"orbicient:default","code":"orbicient_workspace_missing"}';
+      yield* sql`CREATE TABLE prompts (prompt TEXT, payload_json TEXT)`;
+      yield* sql`INSERT INTO prompts (prompt, payload_json) VALUES (${raw}, ${raw})`;
+      yield* runMigrations();
+      const rows = yield* sql<{ readonly prompt: string; readonly payload_json: string }>`
+        SELECT prompt, payload_json FROM prompts
+      `;
+      assert.deepStrictEqual(
+        rows.map((row) => [row.prompt, row.payload_json]),
+        [[raw, '{"value":"t3:default","code":"t3_workspace_missing"}']],
+      );
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
   it.effect("leaves a T3 database alone", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
@@ -215,4 +240,72 @@ describe("Orbicient data steps", () => {
     const foreign = [...owner.slice(0, 127), { id: 128, name: "SomethingElse" }];
     assert.notStrictEqual(checkMigrationHistory(foreign).reason, undefined);
   });
+});
+
+// A settings file the first fork saved, with its names for T3's theme and default variant.
+const FIRST_FORK_SETTINGS = `{
+  "defaultTheme": "orbicient",
+  "defaultModelSelection": {
+    "instanceId": "opencode",
+    "model": "anthropic/claude-sonnet",
+    "options": [{ "id": "variant", "value": "orbicient:default" }]
+  }
+}`;
+
+const settingsLayer = Layer.mergeAll(
+  ManagedPolicy.layerTest(),
+  ServerConfig.layerTest(process.cwd(), { prefix: "orbicient-data-steps-settings-test-" }),
+).pipe(Layer.provideMerge(NodeServices.layer));
+
+const writeSettings = (contents: string) =>
+  Effect.gen(function* () {
+    const { settingsPath } = yield* ServerConfig.ServerConfig;
+    yield* (yield* FileSystem.FileSystem).writeFileString(settingsPath, contents);
+  });
+
+const settingsOnDisk = Effect.gen(function* () {
+  const { settingsPath } = yield* ServerConfig.ServerConfig;
+  return yield* (yield* FileSystem.FileSystem).readFileString(settingsPath);
+});
+
+it.layer(settingsLayer)("Orbicient settings carry-back", (it) => {
+  it.effect("the settings file is carried back once, when the first fork's 128 is present", () =>
+    Effect.gen(function* () {
+      yield* writeSettings(FIRST_FORK_SETTINGS);
+      yield* runMigrations();
+      assert.strictEqual(yield* settingsOnDisk, FIRST_FORK_SETTINGS);
+      yield* Effect.gen(function* () {
+        yield* seedOwnerDatabase;
+        yield* writeSettings(FIRST_FORK_SETTINGS);
+        yield* runMigrations();
+      }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" })));
+      const carried = JSON.parse(yield* settingsOnDisk);
+      assert.strictEqual(carried.defaultTheme, "t3-chat");
+      assert.deepStrictEqual(carried.defaultModelSelection.options, [
+        { id: "variant", value: "t3:default" },
+      ]);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("the server's database layer carries the settings file back", () =>
+    Effect.gen(function* () {
+      const { dbPath } = yield* ServerConfig.ServerConfig;
+      yield* seedOwnerDatabase.pipe(Effect.provide(NodeSqliteClient.layer({ filename: dbPath })));
+      yield* writeSettings(FIRST_FORK_SETTINGS);
+      yield* Layer.build(SqlitePersistence.layerConfig).pipe(Effect.scoped);
+      assert.strictEqual(JSON.parse(yield* settingsOnDisk).defaultTheme, "t3-chat");
+    }),
+  );
+
+  it.effect("a custom theme with id orbicient set after the carry-back stays orbicient", () =>
+    Effect.gen(function* () {
+      yield* seedOwnerDatabase;
+      yield* writeSettings(FIRST_FORK_SETTINGS);
+      yield* runMigrations();
+      yield* writeSettings(`{ "defaultTheme": "orbicient" }`);
+      yield* runMigrations();
+      const settings = yield* readServerSettingsFromDisk;
+      assert.strictEqual(settings.defaultTheme, "orbicient");
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
 });

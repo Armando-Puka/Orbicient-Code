@@ -1,8 +1,17 @@
 import { WORKSPACE_MISSING_ERROR_CODE } from "@t3tools/contracts";
+import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { DEFAULT_VARIANT_CHOICE_ID } from "@t3tools/shared/model";
+import { fromJsonStringPretty, fromLenientJson } from "@t3tools/shared/schemaJson";
 import { T3_CHAT_THEME } from "@t3tools/shared/themePalettes";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
 import type * as SqlClient from "effect/sql/SqlClient";
+
+import * as ServerConfig from "../config.ts";
 
 type MigrationRow = { readonly id: number; readonly name: string };
 
@@ -33,25 +42,27 @@ const RENAMED_JSON_MEMBER_MARK = '":"orbicient';
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const carryBackValue = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(carryBackValue);
-  if (!isRecord(value)) return value;
-  const carried = Object.fromEntries(
-    Object.entries(value).map(([key, member]) => [key, carryBackValue(member)]),
-  );
-  if (carried.id === "variant" && carried.value === ORBICIENT_DEFAULT_VARIANT_CHOICE_ID) {
-    carried.value = DEFAULT_VARIANT_CHOICE_ID;
-  }
-  return carried;
-};
-
-/** A parsed settings file with the first fork's theme id and default variant under T3's names. */
-export const carryBackOrbicientSettings = (settings: unknown): unknown => {
-  const carried = carryBackValue(settings);
+/** Parsed settings with the first fork's theme id and default variant under T3's, if it had any. */
+const carryBackSettings = (settings: unknown): Option.Option<unknown> => {
+  let changed = false;
+  const visit = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(visit);
+    if (!isRecord(value)) return value;
+    const carried = Object.fromEntries(
+      Object.entries(value).map(([key, member]) => [key, visit(member)]),
+    );
+    if (carried.id === "variant" && carried.value === ORBICIENT_DEFAULT_VARIANT_CHOICE_ID) {
+      carried.value = DEFAULT_VARIANT_CHOICE_ID;
+      changed = true;
+    }
+    return carried;
+  };
+  const carried = visit(settings);
   if (isRecord(carried) && carried.defaultTheme === ORBICIENT_THEME_ID) {
     carried.defaultTheme = T3_CHAT_THEME.id;
+    changed = true;
   }
-  return carried;
+  return changed ? Option.some(carried) : Option.none();
 };
 
 /** The history as `reconcileOrbicientMigrations` leaves it, for checks that only read. */
@@ -62,7 +73,39 @@ export const orbicientReconciledHistory = (
     ? history.filter((row) => !isOrbicientMigration(row))
     : history;
 
-// Every text column of every ordinary table, so each stored copy (events and projections) agrees.
+const decodeSettingsJsonExit = Schema.decodeUnknownExit(fromLenientJson(Schema.Unknown));
+const encodeSettingsJson = Schema.encodeUnknownEffect(fromJsonStringPretty(Schema.Unknown));
+
+// Outside the database transaction, so it runs before the migration row is deleted: a crash in
+// between runs it again. Without the server's config (tests of the database alone) it is skipped.
+const rewriteSettingsFile = Effect.fn("rewriteOrbicientSettingsFile")(function* () {
+  const config = yield* Effect.serviceOption(ServerConfig.ServerConfig);
+  const fs = yield* Effect.serviceOption(FileSystem.FileSystem);
+  const path = yield* Effect.serviceOption(Path.Path);
+  if (Option.isNone(config) || Option.isNone(fs) || Option.isNone(path)) return;
+  const { settingsPath } = config.value;
+  const raw = yield* fs.value.readFileString(settingsPath).pipe(Effect.option);
+  if (Option.isNone(raw)) return;
+  const parsed = decodeSettingsJsonExit(raw.value);
+  // An unreadable file is left for the settings service to report.
+  if (Exit.isFailure(parsed)) return;
+  const carried = carryBackSettings(parsed.value);
+  if (Option.isNone(carried)) return;
+  yield* encodeSettingsJson(carried.value).pipe(
+    Effect.flatMap((contents) =>
+      writeFileStringAtomically({ filePath: settingsPath, contents: `${contents}\n` }),
+    ),
+    Effect.provideService(FileSystem.FileSystem, fs.value),
+    Effect.provideService(Path.Path, path.value),
+    Effect.catch((error) =>
+      Effect.logWarning("The first fork's settings could not be carried back").pipe(
+        Effect.annotateLogs({ settingsPath, error: String(error) }),
+      ),
+    ),
+  );
+});
+
+// Only JSON columns hold these values; raw text (prompts, plans, messages) is never rewritten.
 const rewriteRenamedJsonMembers = Effect.fn("rewriteRenamedJsonMembers")(function* (
   sql: SqlClient.SqlClient,
 ) {
@@ -73,6 +116,7 @@ const rewriteRenamedJsonMembers = Effect.fn("rewriteRenamedJsonMembers")(functio
       AND m.name NOT LIKE 'sqlite_%'
       AND m.sql NOT LIKE 'CREATE VIRTUAL TABLE%'
       AND upper(c.type) = 'TEXT'
+      AND substr(c.name, -5) = '_json'
   `;
   for (const { tableName, columnName } of columns) {
     const column = sql(columnName);
@@ -88,10 +132,9 @@ const rewriteRenamedJsonMembers = Effect.fn("rewriteRenamedJsonMembers")(functio
 });
 
 /**
- * Drops the first fork's record of its migration 128 so T3's 128 onward run, and applies that
- * migration's effect once more in the same transaction: session labels the clients wrote under
- * T3's name show under Orbicient's, as the branded clients now write them. Stored values the
- * first fork renamed (the default variant, the workspace-missing error) return to T3's names.
+ * Once, for a database with the first fork's 128: re-applies its session-label rename, returns
+ * the values the first fork renamed (variant, error code, theme id) to T3's names in the database
+ * and the settings file, then drops that 128 so T3's 128 onward run.
  */
 export const reconcileOrbicientMigrations = Effect.fn("reconcileOrbicientMigrations")(function* (
   sql: SqlClient.SqlClient,
@@ -106,6 +149,7 @@ export const reconcileOrbicientMigrations = Effect.fn("reconcileOrbicientMigrati
   `;
   // Only the owner's database takes the write lock; every other start stays a read.
   if (recorded.length === 0) return;
+  yield* rewriteSettingsFile();
   yield* sql.withTransaction(
     Effect.gen(function* () {
       yield* sql`
