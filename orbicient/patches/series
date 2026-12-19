@@ -41,6 +41,10 @@
 0165-installer-no-t3-process-name.patch
 0166-docs-no-usage-hub.patch
 0167-stack-rebase-orbicient-address.patch
+0168-web-no-t3-site-links.patch
+0169-mobile-no-t3-legal-pages.patch
+0170-desktop-no-t3-frontend-guide.patch
+0171-project-readme-no-t3-link.patch
 0200-refuse-t3-data-folder.patch
 0201-no-t3-profile-reads.patch
 0202-mcp-tool-names.patch
@@ -54,7 +58,6 @@
 0210-docs-no-t3-sites.patch
 0211-docs-no-removed-pages.patch
 0212-agents-guide-intro.patch
-0213-custom-frontend-no-t3-terms.patch
 0300-layer-tooling-scripts.patch
 0301-layer-tooling-check-changed.patch
 0302-along-reader.patch

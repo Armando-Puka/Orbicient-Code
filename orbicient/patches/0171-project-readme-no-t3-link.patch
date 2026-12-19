@@ -1,0 +1,26 @@
+diff --git a/apps/server/src/project/ManagedProjectFolders.test.ts b/apps/server/src/project/ManagedProjectFolders.test.ts
+index 522634f5b3..13a42dd209 100644
+--- a/apps/server/src/project/ManagedProjectFolders.test.ts
++++ b/apps/server/src/project/ManagedProjectFolders.test.ts
+@@ -407,6 +407,8 @@ it.effect("starts a named project as a committed repository, and suffixes a take
+         );
+         assert.include(readme, "# Pinball Stats");
+         assert.include(readme, `src="assets/icon.svg"`);
++        assert.include(readme, "Created in Orbicient Code.");
++        assert.notInclude(readme, "https://");
+         const icon = yield* fileSystem.readFileString(
+           path.join(first.workspaceRoot, "assets", "icon.svg"),
+         );
+diff --git a/apps/server/src/project/ManagedProjectFolders.ts b/apps/server/src/project/ManagedProjectFolders.ts
+index 8f0822ea36..482416b13a 100644
+--- a/apps/server/src/project/ManagedProjectFolders.ts
++++ b/apps/server/src/project/ManagedProjectFolders.ts
+@@ -206,7 +206,7 @@ function namedProjectReadme(name: string): string {
+     "",
+     `# ${name}`,
+     "",
+-    "Created in [Orbicient Code](https://t3.codes).",
++    "Created in Orbicient Code.",
+     "",
+   ].join("\n");
+ }
