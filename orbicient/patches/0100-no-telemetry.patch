@@ -1,0 +1,2149 @@
+diff --git a/apps/desktop/scripts/electron-launcher.mjs b/apps/desktop/scripts/electron-launcher.mjs
+index 6628cbbf22..b0f4e475a1 100644
+--- a/apps/desktop/scripts/electron-launcher.mjs
++++ b/apps/desktop/scripts/electron-launcher.mjs
+@@ -112,10 +112,6 @@ function makeDevelopmentEnvironmentScript(environment) {
+     ["ORBICIENT_PORT", environment.ORBICIENT_PORT],
+     ["ORBICIENT_HOME", environment.ORBICIENT_HOME],
+     ["T3CODE_COMMIT_HASH", environment.T3CODE_COMMIT_HASH],
+-    ["T3CODE_OTLP_TRACES_URL", environment.T3CODE_OTLP_TRACES_URL],
+-    ["T3CODE_OTLP_EXPORT_INTERVAL_MS", environment.T3CODE_OTLP_EXPORT_INTERVAL_MS],
+-    ["T3CODE_OTLP_HEADERS", environment.T3CODE_OTLP_HEADERS],
+-    ["T3CODE_OTLP_PROTOCOL", environment.T3CODE_OTLP_PROTOCOL],
+     ["T3CODE_DESKTOP_APP_USER_MODEL_ID", APP_BUNDLE_ID],
+   ].filter((entry) => typeof entry[1] === "string" && entry[1].trim().length > 0);
+   return [
+diff --git a/apps/desktop/src/app/DesktopConfig.ts b/apps/desktop/src/app/DesktopConfig.ts
+index b941c5084a..b66d4c03bc 100644
+--- a/apps/desktop/src/app/DesktopConfig.ts
++++ b/apps/desktop/src/app/DesktopConfig.ts
+@@ -1,4 +1,3 @@
+-import { OtlpHeadersFromString, OtlpProtocol } from "@t3tools/shared/observability";
+ import * as Config from "effect/Config";
+ import * as ConfigProvider from "effect/ConfigProvider";
+ import * as Option from "effect/Option";
+@@ -47,16 +46,6 @@ export const DesktopConfig = Config.all({
+   commitHashOverride: trimmedString("T3CODE_COMMIT_HASH"),
+   desktopLanHostOverride: trimmedString("T3CODE_DESKTOP_LAN_HOST"),
+   desktopHttpsEndpointUrls: commaSeparatedStrings("T3CODE_DESKTOP_HTTPS_ENDPOINTS"),
+-  otlpTracesUrl: trimmedString("T3CODE_OTLP_TRACES_URL"),
+-  otlpMetricsUrl: trimmedString("T3CODE_OTLP_METRICS_URL"),
+-  otlpLogsUrl: trimmedString("T3CODE_OTLP_LOGS_URL"),
+-  otlpExportIntervalMs: Config.Int("T3CODE_OTLP_EXPORT_INTERVAL_MS").pipe(
+-    Config.withDefault(10_000),
+-  ),
+-  otlpHeaders: Config.schema(OtlpHeadersFromString, "T3CODE_OTLP_HEADERS").pipe(Config.option),
+-  otlpProtocol: Config.schema(OtlpProtocol, "T3CODE_OTLP_PROTOCOL").pipe(
+-    Config.withDefault("http/json"),
+-  ),
+   desktopLauncherPath: trimmedString("T3CODE_DESKTOP_LAUNCHER_PATH"),
+   appImagePath: trimmedString("APPIMAGE"),
+   disableAutoUpdate: optionalBoolean("T3CODE_DISABLE_AUTO_UPDATE"),
+diff --git a/apps/desktop/src/app/DesktopEnvironment.ts b/apps/desktop/src/app/DesktopEnvironment.ts
+index 7eb01a9e9d..2b6d7c0627 100644
+--- a/apps/desktop/src/app/DesktopEnvironment.ts
++++ b/apps/desktop/src/app/DesktopEnvironment.ts
+@@ -17,7 +17,6 @@ import { resolveLinuxDesktopEntryName } from "./DesktopEarlyElectronStartup.ts";
+ import { resolveDesktopBaseDir, resolveDesktopStateDir } from "./DesktopStatePaths.ts";
+ import { isNightlyDesktopVersion } from "../updates/updateChannels.ts";
+ import { CLIENT_SETTINGS_FILE_NAME } from "@t3tools/shared/clientSettingsFile";
+-import type { OtlpProtocol } from "@t3tools/shared/observability";
+ 
+ export interface MakeDesktopEnvironmentInput {
+   readonly dirname: string;
+@@ -69,12 +68,6 @@ export class DesktopEnvironment extends Context.Service<
+     readonly devRemoteT3ServerEntryPath: Option.Option<string>;
+     readonly configuredBackendPort: Option.Option<number>;
+     readonly commitHashOverride: Option.Option<string>;
+-    readonly otlpTracesUrl: Option.Option<string>;
+-    readonly otlpMetricsUrl: Option.Option<string>;
+-    readonly otlpLogsUrl: Option.Option<string>;
+-    readonly otlpExportIntervalMs: number;
+-    readonly otlpHeaders: Option.Option<Record<string, string>>;
+-    readonly otlpProtocol: OtlpProtocol;
+     readonly branding: DesktopAppBranding;
+     readonly displayName: string;
+     readonly appUserModelId: string;
+@@ -228,12 +221,6 @@ const make = Effect.fn("desktop.environment.make")(function* (
+     devRemoteT3ServerEntryPath: config.devRemoteT3ServerEntryPath,
+     configuredBackendPort: config.configuredBackendPort,
+     commitHashOverride: config.commitHashOverride,
+-    otlpTracesUrl: config.otlpTracesUrl,
+-    otlpMetricsUrl: config.otlpMetricsUrl,
+-    otlpLogsUrl: config.otlpLogsUrl,
+-    otlpExportIntervalMs: config.otlpExportIntervalMs,
+-    otlpHeaders: config.otlpHeaders,
+-    otlpProtocol: config.otlpProtocol,
+     branding,
+     displayName,
+     appUserModelId: Option.getOrElse(config.appUserModelIdOverride, () =>
+diff --git a/apps/desktop/src/app/DesktopObservability.test.ts b/apps/desktop/src/app/DesktopObservability.test.ts
+index ef75b7cc41..6488419c81 100644
+--- a/apps/desktop/src/app/DesktopObservability.test.ts
++++ b/apps/desktop/src/app/DesktopObservability.test.ts
+@@ -6,8 +6,6 @@ import * as Effect from "effect/Effect";
+ import * as FileSystem from "effect/FileSystem";
+ import * as Layer from "effect/Layer";
+ import * as Schema from "effect/Schema";
+-import * as HttpClient from "effect/http/HttpClient";
+-import * as HttpClientResponse from "effect/http/HttpClientResponse";
+ 
+ import * as DesktopConfig from "./DesktopConfig.ts";
+ import * as DesktopEnvironment from "./DesktopEnvironment.ts";
+@@ -70,53 +68,9 @@ const layerEnvironmentFor = (
+     ),
+   );
+ 
+-interface ExportedRequest {
+-  readonly url: string;
+-  readonly headers: Readonly<Record<string, string>>;
+-  readonly body: string;
+-}
+-
+-const layerCollector = (requests: Array<ExportedRequest>) =>
+-  Layer.succeed(
+-    HttpClient.HttpClient,
+-    HttpClient.make((request) =>
+-      Effect.sync(() => {
+-        requests.push({
+-          url: request.url,
+-          headers: request.headers,
+-          body:
+-            request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "",
+-        });
+-        return HttpClientResponse.fromWeb(request, new Response(null, { status: 200 }));
+-      }),
+-    ),
+-  );
+-
+ // A developer's own OTEL_* variables would otherwise pick the endpoints.
+ const layerEmptyEnv = ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }));
+ 
+-const encodeObservabilitySettingsFile = Schema.encodeSync(
+-  Schema.fromJsonString(
+-    Schema.Struct({ observability: Schema.Record(Schema.String, Schema.String) }),
+-  ),
+-);
+-
+-const writeObservabilitySettings = Effect.fn(function* (
+-  environmentLayer: ReturnType<typeof layerEnvironmentFor>,
+-  observability: Readonly<Record<string, string>>,
+-) {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const { path, serverSettingsPath } = yield* Effect.gen(function* () {
+-    const environment = yield* DesktopEnvironment.DesktopEnvironment;
+-    return environment;
+-  }).pipe(Effect.provide(environmentLayer));
+-  yield* fileSystem.makeDirectory(path.dirname(serverSettingsPath), { recursive: true });
+-  yield* fileSystem.writeFileString(
+-    serverSettingsPath,
+-    encodeObservabilitySettingsFile({ observability }),
+-  );
+-});
+-
+ describe("DesktopObservability", () => {
+   it.effect("buffers backend child output and persists it only when a failure is reported", () =>
+     Effect.gen(function* () {
+@@ -263,36 +217,4 @@ describe("DesktopObservability", () => {
+     ),
+   );
+ 
+-  it.effect("stops every export when the OpenTelemetry SDK is disabled", () => {
+-    const requests: Array<ExportedRequest> = [];
+-    return Effect.gen(function* () {
+-      const fileSystem = yield* FileSystem.FileSystem;
+-      const baseDir = yield* fileSystem.makeTempDirectoryScoped({
+-        prefix: "t3-desktop-observability-test-",
+-      });
+-      const layerEnvironment = layerEnvironmentFor(baseDir);
+-      yield* writeObservabilitySettings(layerEnvironment, {
+-        otlpTracesUrl: "https://settings.example.com/v1/traces",
+-        otlpLogsUrl: "https://settings.example.com/v1/logs",
+-      });
+-
+-      yield* Effect.scoped(
+-        Effect.logInfo("desktop log stays local when disabled").pipe(
+-          Effect.withSpan("desktop-disabled-test"),
+-          Effect.provide(DesktopObservability.layer.pipe(Layer.provideMerge(layerEnvironment))),
+-        ),
+-      );
+-
+-      assert.lengthOf(requests, 0);
+-    }).pipe(
+-      Effect.scoped,
+-      Effect.provide(
+-        Layer.mergeAll(
+-          NodeServices.layer,
+-          layerCollector(requests),
+-          ConfigProvider.layer(ConfigProvider.fromEnv({ env: { OTEL_SDK_DISABLED: "true" } })),
+-        ),
+-      ),
+-    );
+-  });
+ });
+diff --git a/apps/desktop/src/app/DesktopObservability.ts b/apps/desktop/src/app/DesktopObservability.ts
+index 8b6badf389..83346c1176 100644
+--- a/apps/desktop/src/app/DesktopObservability.ts
++++ b/apps/desktop/src/app/DesktopObservability.ts
+@@ -1,19 +1,5 @@
+ import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@t3tools/contracts";
+-import {
+-  makeLocalFileTracer,
+-  makeTraceSink,
+-  nodeProcessRuntimeAttributes,
+-  processServiceInstanceId,
+-  type SignalExport,
+-} from "@t3tools/shared/observability";
+-import * as HostProcess from "@t3tools/shared/HostProcess";
+-import * as SharedObservability from "@t3tools/shared/observability";
+-import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
+-import { releaseChannelOf, releaseResourceAttributes } from "@t3tools/shared/releaseResource";
+-import {
+-  parsePersistedServerObservabilitySettings,
+-  type PersistedServerObservabilitySettings,
+-} from "@t3tools/shared/serverSettings";
++import { makeLocalFileTracer, makeTraceSink } from "@t3tools/shared/observability";
+ import * as Context from "effect/Context";
+ import * as DateTime from "effect/DateTime";
+ import * as Effect from "effect/Effect";
+@@ -30,9 +16,6 @@ import * as Scope from "effect/Scope";
+ import * as Semaphore from "effect/Semaphore";
+ import * as SynchronizedRef from "effect/SynchronizedRef";
+ import * as Tracer from "effect/Tracer";
+-import { OtlpExporter, OtlpLogger, OtlpTracer } from "effect/observability";
+-
+-import desktopPackageJson from "../../package.json" with { type: "json" };
+ 
+ import * as DesktopEnvironment from "./DesktopEnvironment.ts";
+ 
+@@ -364,68 +347,6 @@ export const makeRotatingLogFileWriter = Effect.fn("makeRotatingLogFileWriter")(
+   } satisfies RotatingLogFileWriter;
+ });
+ 
+-const noPersistedObservabilitySettings: PersistedServerObservabilitySettings = {
+-  otlpTracesUrl: undefined,
+-  otlpMetricsUrl: undefined,
+-  otlpLogsUrl: undefined,
+-};
+-
+-const readPersistedObservabilitySettings: Effect.Effect<
+-  PersistedServerObservabilitySettings,
+-  never,
+-  FileSystem.FileSystem | DesktopEnvironment.DesktopEnvironment
+-> = Effect.gen(function* () {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const environment = yield* DesktopEnvironment.DesktopEnvironment;
+-  const raw = yield* fileSystem.readFileString(environment.serverSettingsPath).pipe(Effect.option);
+-  return Option.isNone(raw)
+-    ? noPersistedObservabilitySettings
+-    : parsePersistedServerObservabilitySettings(raw.value);
+-});
+-
+-const resolveOtlpEndpoints = Effect.gen(function* () {
+-  const otel = yield* OtelEnvironment.load;
+-  if (otel.disabled) {
+-    return {
+-      traces: undefined,
+-      metrics: undefined,
+-      logs: undefined,
+-      warnings: otel.warnings,
+-      resourceAttributes: otel.resourceAttributes,
+-    };
+-  }
+-
+-  const environment = yield* DesktopEnvironment.DesktopEnvironment;
+-  const persisted = yield* readPersistedObservabilitySettings;
+-  const signalExport: SignalExport = {
+-    protocol: environment.otlpProtocol,
+-    headers: Option.getOrUndefined(environment.otlpHeaders),
+-    exportIntervalMs: environment.otlpExportIntervalMs,
+-  };
+-  return {
+-    traces: OtelEnvironment.resolveSignalEndpoint(
+-      otel,
+-      "traces",
+-      { url: Option.getOrUndefined(environment.otlpTracesUrl), export: signalExport },
+-      { bootstrapUrl: undefined, settingsUrl: persisted.otlpTracesUrl },
+-    ),
+-    metrics: OtelEnvironment.resolveSignalEndpoint(
+-      otel,
+-      "metrics",
+-      { url: Option.getOrUndefined(environment.otlpMetricsUrl), export: signalExport },
+-      { bootstrapUrl: undefined, settingsUrl: persisted.otlpMetricsUrl },
+-    ),
+-    logs: OtelEnvironment.resolveSignalEndpoint(
+-      otel,
+-      "logs",
+-      { url: Option.getOrUndefined(environment.otlpLogsUrl), export: signalExport },
+-      { bootstrapUrl: undefined, settingsUrl: persisted.otlpLogsUrl },
+-    ),
+-    warnings: otel.warnings,
+-    resourceAttributes: otel.resourceAttributes,
+-  };
+-});
+-
+ const writeDevelopmentConsoleOutput = (
+   streamName: "stdout" | "stderr",
+   chunk: Uint8Array,
+@@ -647,50 +568,10 @@ const layerBackendOutputLogFactory = Layer.effect(
+ const layerTelemetry = Layer.unwrap(
+   Effect.gen(function* () {
+     const environment = yield* DesktopEnvironment.DesktopEnvironment;
+-    const endpoints = yield* resolveOtlpEndpoints;
+-    // Unpackaged runs launch a script, so Electron reports its own version.
+-    const serviceVersion = environment.isPackaged
+-      ? environment.appVersion
+-      : desktopPackageJson.version;
+-    const resource = {
+-      serviceName: "t3code-desktop",
+-      serviceVersion,
+-      attributes: {
+-        "service.namespace": "t3code",
+-        "service.runtime": "desktop",
+-        "t3code.desktop.mode": environment.isDevelopment ? "development" : "packaged",
+-        "service.instance.id": processServiceInstanceId(endpoints.resourceAttributes),
+-        ...releaseResourceAttributes(
+-          environment.isDevelopment ? "dev" : releaseChannelOf(serviceVersion),
+-          endpoints.resourceAttributes,
+-        ),
+-        "host.name": endpoints.resourceAttributes["host.name"] || (yield* HostProcess.Hostname),
+-        ...nodeProcessRuntimeAttributes(),
+-      },
+-    };
+-
+-    // Logger.layer replaces the logger set. tracerLogger would duplicate OTLP in-span messages.
+-    const layerLogger = Logger.layer(
+-      endpoints.logs === undefined
+-        ? [Logger.consolePretty(), Logger.tracerLogger]
+-        : [
+-            Logger.consolePretty(),
+-            OtlpLogger.make({
+-              url: endpoints.logs.url,
+-              exportInterval: `${endpoints.logs.export.exportIntervalMs} millis`,
+-              headers: endpoints.logs.export.headers,
+-              resource,
+-            }),
+-          ],
+-      { mergeWithExisting: false },
+-    ).pipe(
+-      Layer.provide(OtlpExporter.layerFlusher),
+-      Layer.provide(
+-        SharedObservability.layerOtlpSerialization(
+-          endpoints.logs?.export.protocol ?? environment.otlpProtocol,
+-        ),
+-      ),
+-    );
++    // Logger.layer replaces the logger set.
++    const layerLogger = Logger.layer([Logger.consolePretty(), Logger.tracerLogger], {
++      mergeWithExisting: false,
++    });
+ 
+     const layerTracer = Layer.unwrap(
+       Effect.gen(function* () {
+@@ -703,40 +584,19 @@ const layerTelemetry = Layer.unwrap(
+         });
+         // Unscoped: Electron can exit without closing the app scope, e.g. when the display drops.
+         process.once("exit", sink.flushSync);
+-        const delegate =
+-          endpoints.traces === undefined
+-            ? undefined
+-            : yield* OtlpTracer.make({
+-                url: endpoints.traces.url,
+-                exportInterval: `${endpoints.traces.export.exportIntervalMs} millis`,
+-                headers: endpoints.traces.export.headers,
+-                resource,
+-              }).pipe(
+-                Effect.provide(
+-                  SharedObservability.layerOtlpSerialization(endpoints.traces.export.protocol),
+-                ),
+-              );
+         const tracer = yield* makeLocalFileTracer({
+           filePath: tracePath,
+           maxBytes: DESKTOP_LOG_FILE_MAX_BYTES,
+           maxFiles: DESKTOP_LOG_FILE_MAX_FILES,
+           batchWindowMs: DESKTOP_TRACE_BATCH_WINDOW_MS,
+           sink,
+-          ...(delegate ? { delegate } : {}),
+         });
+ 
+         return Layer.succeed(Tracer.Tracer, tracer);
+       }),
+-    ).pipe(Layer.provide(OtlpExporter.layerFlusher));
+-
+-    const layerOtelWarnings = Layer.effectDiscard(
+-      Effect.forEach(endpoints.warnings, (warning) => Effect.logWarning(warning)),
+     );
+ 
+-    return layerOtelWarnings.pipe(
+-      Layer.provideMerge(Layer.mergeAll(layerLogger, layerTracer)),
+-      Layer.provide(OtelEnvironment.layerResourceAttributes(endpoints.resourceAttributes)),
+-    );
++    return Layer.mergeAll(layerLogger, layerTracer);
+   }),
+ );
+ 
+diff --git a/apps/desktop/src/backend/DesktopBackendConfiguration.test.ts b/apps/desktop/src/backend/DesktopBackendConfiguration.test.ts
+index 9aa126dc1d..f52f7b6b98 100644
+--- a/apps/desktop/src/backend/DesktopBackendConfiguration.test.ts
++++ b/apps/desktop/src/backend/DesktopBackendConfiguration.test.ts
+@@ -70,9 +70,6 @@ function layerEnvironment(
+     readonly resourcesPath?: string;
+     readonly appVersion?: string;
+     readonly processArch?: NodeJS.Architecture;
+-    readonly otlpTracesUrl?: string;
+-    readonly otlpMetricsUrl?: string;
+-    readonly otlpLogsUrl?: string;
+   },
+ ) {
+   return DesktopEnvironment.layer({
+@@ -96,9 +93,6 @@ function layerEnvironment(
+           T3CODE_MODE: "desktop",
+           T3CODE_DESKTOP_LAN_HOST: "192.168.1.50",
+           VITE_DEV_SERVER_URL: options?.devServerUrl,
+-          T3CODE_OTLP_TRACES_URL: options?.otlpTracesUrl,
+-          T3CODE_OTLP_METRICS_URL: options?.otlpMetricsUrl,
+-          T3CODE_OTLP_LOGS_URL: options?.otlpLogsUrl,
+         }),
+       ),
+     ),
+@@ -636,10 +630,9 @@ describe("DesktopBackendConfiguration", () => {
+         assert.equal(config.httpBaseUrl.href, "http://172.27.0.99:5050/");
+         assert.equal(config.env.OPENAI_API_KEY, "openai-key");
+         assert.equal(config.env.ANTHROPIC_API_KEY, "anthropic-key");
+-        assert.equal(config.env.T3CODE_OTLP_PROTOCOL, "http/protobuf");
+         assert.equal(
+           config.env.WSLENV,
+-          "GOPATH/p:OPENAI_API_KEY/u:EMPTY::AZURE_DEVOPS_EXT_PAT/u:T3CODE_DESKTOP_HOST_SCOPE:ANTHROPIC_API_KEY:T3CODE_OTLP_HEADERS:T3CODE_OTLP_PROTOCOL",
++          "GOPATH/p:OPENAI_API_KEY/u:EMPTY::AZURE_DEVOPS_EXT_PAT/u:T3CODE_DESKTOP_HOST_SCOPE:ANTHROPIC_API_KEY",
+         );
+       }).pipe(
+         Effect.provide(
+@@ -661,8 +654,6 @@ describe("DesktopBackendConfiguration", () => {
+           WSLENV: "GOPATH/p:OPENAI_API_KEY/u:EMPTY::AZURE_DEVOPS_EXT_PAT/u",
+           OPENAI_API_KEY: "openai-key",
+           ANTHROPIC_API_KEY: "anthropic-key",
+-          T3CODE_OTLP_HEADERS: 'authorization="Bearer%20my-token"',
+-          T3CODE_OTLP_PROTOCOL: "http/protobuf",
+         }),
+       );
+     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+diff --git a/apps/desktop/src/backend/DesktopBackendConfiguration.ts b/apps/desktop/src/backend/DesktopBackendConfiguration.ts
+index aee6e6ca83..a5496d745d 100644
+--- a/apps/desktop/src/backend/DesktopBackendConfiguration.ts
++++ b/apps/desktop/src/backend/DesktopBackendConfiguration.ts
+@@ -1,6 +1,5 @@
+ import * as NodeOS from "node:os";
+ 
+-import { parsePersistedServerObservabilitySettings } from "@t3tools/shared/serverSettings";
+ import { currentDesktopBootstrapToken } from "@t3tools/shared/desktopBootstrapToken";
+ import {
+   DESKTOP_READINESS_CHALLENGE_PARAM,
+@@ -34,18 +33,6 @@ import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
+ import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
+ import * as DesktopWslServerTree from "../wsl/DesktopWslServerTree.ts";
+ 
+-export class DesktopBackendObservabilitySettingsReadError extends Schema.TaggedError<DesktopBackendObservabilitySettingsReadError>()(
+-  "DesktopBackendObservabilitySettingsReadError",
+-  {
+-    settingsPath: Schema.String,
+-    cause: Schema.Defect(),
+-  },
+-) {
+-  override get message(): string {
+-    return `Failed to read persisted backend observability settings at ${this.settingsPath}.`;
+-  }
+-}
+-
+ export class DesktopBackendConfiguration extends Context.Service<
+   DesktopBackendConfiguration,
+   {
+@@ -65,18 +52,6 @@ export class DesktopBackendConfiguration extends Context.Service<
+   }
+ >()("@t3tools/desktop/backend/DesktopBackendConfiguration") {}
+ 
+-interface BackendObservabilitySettings {
+-  readonly otlpTracesUrl: Option.Option<string>;
+-  readonly otlpMetricsUrl: Option.Option<string>;
+-  readonly otlpLogsUrl: Option.Option<string>;
+-}
+-
+-const emptyBackendObservabilitySettings: BackendObservabilitySettings = {
+-  otlpTracesUrl: Option.none(),
+-  otlpMetricsUrl: Option.none(),
+-  otlpLogsUrl: Option.none(),
+-};
+-
+ const DESKTOP_BACKEND_ENV_NAMES = [
+   "ORBICIENT_PORT",
+   "T3CODE_MODE",
+@@ -93,34 +68,8 @@ const DESKTOP_BACKEND_ENV_NAMES = [
+ const WSL_FORWARDED_ENV_NAMES = [
+   "OPENAI_API_KEY",
+   "ANTHROPIC_API_KEY",
+-  "T3CODE_TELEMETRY_ENABLED",
+   "DO_NOT_TRACK",
+   "T3CODE_FEATURE_FLAGS",
+-  // Otherwise the WSL server keeps exporting to endpoints from the bootstrap.
+-  "T3CODE_OTEL_SDK_DISABLED",
+-  "OTEL_SDK_DISABLED",
+-  "T3CODE_OTLP_HEADERS",
+-  "T3CODE_OTLP_PROTOCOL",
+-  // Untranslated T3 URLs must override bootstrap endpoints inside WSL, as they do on Windows.
+-  "T3CODE_OTLP_TRACES_URL",
+-  "T3CODE_OTLP_METRICS_URL",
+-  "T3CODE_OTLP_LOGS_URL",
+-  "OTEL_EXPORTER_OTLP_ENDPOINT",
+-  "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+-  "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT",
+-  "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT",
+-  "OTEL_EXPORTER_OTLP_HEADERS",
+-  "OTEL_EXPORTER_OTLP_TRACES_HEADERS",
+-  "OTEL_EXPORTER_OTLP_METRICS_HEADERS",
+-  "OTEL_EXPORTER_OTLP_LOGS_HEADERS",
+-  "OTEL_EXPORTER_OTLP_PROTOCOL",
+-  "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL",
+-  "OTEL_EXPORTER_OTLP_METRICS_PROTOCOL",
+-  "OTEL_EXPORTER_OTLP_LOGS_PROTOCOL",
+-  "OTEL_TRACES_EXPORTER",
+-  "OTEL_METRICS_EXPORTER",
+-  "OTEL_LOGS_EXPORTER",
+-  "OTEL_RESOURCE_ATTRIBUTES",
+ ] as const;
+ 
+ const WSL_SERVER_SYSTEM_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+@@ -158,19 +107,6 @@ const mergeWslEnv = (
+   return parts.length > 0 ? parts.join(":") : undefined;
+ };
+ 
+-const logBackendObservabilitySettingsReadFailure = (
+-  settingsPath: string,
+-  cause: PlatformError.PlatformError,
+-) => {
+-  const error = new DesktopBackendObservabilitySettingsReadError({ settingsPath, cause });
+-  return Effect.logWarning(error).pipe(
+-    Effect.annotateLogs({
+-      component: "desktop-backend-configuration",
+-      error,
+-    }),
+-  );
+-};
+-
+ function resourceMonitorBinaryName(platform: NodeJS.Platform): string {
+   return platform === "win32" ? "t3-resource-monitor.exe" : "t3-resource-monitor";
+ }
+@@ -209,46 +145,9 @@ const resolveResourceMonitorPath = Effect.fn(
+   return Option.none<string>();
+ });
+ 
+-const readPersistedBackendObservabilitySettings = Effect.gen(function* () {
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const environment = yield* DesktopEnvironment.DesktopEnvironment;
+-  const raw = yield* fileSystem.readFileString(environment.serverSettingsPath).pipe(
+-    Effect.asSome,
+-    Effect.catchTags({
+-      PlatformError: (cause) =>
+-        cause.reason._tag === "NotFound"
+-          ? Effect.succeedNone
+-          : logBackendObservabilitySettingsReadFailure(environment.serverSettingsPath, cause).pipe(
+-              Effect.as(Option.none()),
+-            ),
+-    }),
+-  );
+-  if (Option.isNone(raw)) {
+-    return emptyBackendObservabilitySettings;
+-  }
+-
+-  const parsed = parsePersistedServerObservabilitySettings(raw.value);
+-  return {
+-    otlpTracesUrl: Option.fromNullishOr(parsed.otlpTracesUrl),
+-    otlpMetricsUrl: Option.fromNullishOr(parsed.otlpMetricsUrl),
+-    otlpLogsUrl: Option.fromNullishOr(parsed.otlpLogsUrl),
+-  };
+-});
+-
+-const readBackendObservabilitySettings = Effect.gen(function* () {
+-  const environment = yield* DesktopEnvironment.DesktopEnvironment;
+-  const persisted = yield* readPersistedBackendObservabilitySettings;
+-  return {
+-    otlpTracesUrl: Option.orElse(environment.otlpTracesUrl, () => persisted.otlpTracesUrl),
+-    otlpMetricsUrl: Option.orElse(environment.otlpMetricsUrl, () => persisted.otlpMetricsUrl),
+-    otlpLogsUrl: Option.orElse(environment.otlpLogsUrl, () => persisted.otlpLogsUrl),
+-  } satisfies BackendObservabilitySettings;
+-});
+-
+ interface SharedBootstrapInput {
+   readonly bootstrapToken: string;
+   readonly bootstrapSecret: string;
+-  readonly observabilitySettings: BackendObservabilitySettings;
+   readonly hostScope: string;
+ }
+ 
+@@ -500,21 +399,6 @@ const isLocalHostIpv4 = (ip: string): boolean => {
+   return false;
+ };
+ 
+-const buildObservabilityFragment = (observabilitySettings: BackendObservabilitySettings) => ({
+-  ...Option.match(observabilitySettings.otlpTracesUrl, {
+-    onNone: () => ({}),
+-    onSome: (otlpTracesUrl) => ({ otlpTracesUrl }),
+-  }),
+-  ...Option.match(observabilitySettings.otlpMetricsUrl, {
+-    onNone: () => ({}),
+-    onSome: (otlpMetricsUrl) => ({ otlpMetricsUrl }),
+-  }),
+-  ...Option.match(observabilitySettings.otlpLogsUrl, {
+-    onNone: () => ({}),
+-    onSome: (otlpLogsUrl) => ({ otlpLogsUrl }),
+-  }),
+-});
+-
+ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolvePrimary")(
+   function* (
+     input: SharedBootstrapInput & {
+@@ -552,7 +436,6 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
+         onNone: () => ({}),
+         onSome: (resourceMonitorPath) => ({ resourceMonitorPath }),
+       }),
+-      ...buildObservabilityFragment(input.observabilitySettings),
+     };
+ 
+     return {
+@@ -623,7 +506,6 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
+     // PortSchema rejects 0 even when Tailscale Serve is disabled.
+     tailscaleServeEnabled: false,
+     tailscaleServePort: 443,
+-    ...buildObservabilityFragment(input.observabilitySettings),
+   };
+ 
+   const archivePath = environment.path.join(environment.resourcesPath, WSL_RUNTIME_ARCHIVE_NAME);
+@@ -838,14 +720,9 @@ export const make = Effect.gen(function* () {
+       bootstrapSecret,
+       yield* Clock.currentTimeMillis,
+     ).pipe(Effect.provideService(Mac.Mac, mac));
+-    const observabilitySettings = yield* readBackendObservabilitySettings.pipe(
+-      Effect.provideService(FileSystem.FileSystem, fileSystem),
+-      Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
+-    );
+     return {
+       bootstrapToken,
+       bootstrapSecret,
+-      observabilitySettings,
+       hostScope: yield* hostScope,
+     } satisfies SharedBootstrapInput;
+   });
+diff --git a/apps/desktop/src/shell/DesktopShellEnvironment.test.ts b/apps/desktop/src/shell/DesktopShellEnvironment.test.ts
+index 8060267081..2d6a02b63e 100644
+--- a/apps/desktop/src/shell/DesktopShellEnvironment.test.ts
++++ b/apps/desktop/src/shell/DesktopShellEnvironment.test.ts
+@@ -448,7 +448,6 @@ describe("DesktopShellEnvironment", () => {
+             NODE_EXTRA_CA_CERTS: "/cached/ca.pem",
+             SSL_CERT_FILE: "/cached/cert.pem",
+             SSL_CERT_DIR: "/cached/certs",
+-            T3CODE_TELEMETRY_ENABLED: "false",
+             SSH_AUTH_SOCK: "/stale.sock",
+             NODE_OPTIONS: "--bad",
+           },
+@@ -498,7 +497,6 @@ describe("DesktopShellEnvironment", () => {
+         assert.equal(env.NODE_EXTRA_CA_CERTS, "/launcher/ca.pem");
+         assert.equal(env.SSL_CERT_FILE, "");
+         assert.equal(env.SSL_CERT_DIR, "/cached/certs");
+-        assert.equal(env.T3CODE_TELEMETRY_ENABLED, "false");
+         assert.equal(env.SSH_AUTH_SOCK, "/current.sock");
+         assert.isUndefined(env.NODE_OPTIONS);
+         assert.equal(yield* fs.readFileString(cachePath), contents);
+@@ -951,7 +949,7 @@ describe("DesktopShellEnvironment", () => {
+     }),
+   );
+ 
+-  it.effect("applies saved Windows user telemetry opt-outs missing from the launcher", () =>
++  it.effect("applies a saved Windows user tracking opt-out missing from the launcher", () =>
+     Effect.gen(function* () {
+       const env: NodeJS.ProcessEnv = { PATH: "C:\\Windows\\System32" };
+ 
+@@ -960,16 +958,14 @@ describe("DesktopShellEnvironment", () => {
+         platform: "win32",
+         handler: (command) =>
+           command._tag === "StandardCommand" &&
+-          String(command.args.at(-1)).includes("T3CODE_TELEMETRY_ENABLED")
++          String(command.args.at(-1)).includes("DO_NOT_TRACK")
+             ? envOutput({
+                 PATH: "C:\\Windows\\System32",
+-                T3CODE_TELEMETRY_ENABLED: "false",
+                 DO_NOT_TRACK: "1",
+               })
+             : envOutput({ PATH: "C:\\Windows\\System32" }),
+       });
+ 
+-      assert.equal(env.T3CODE_TELEMETRY_ENABLED, "false");
+       assert.equal(env.DO_NOT_TRACK, "1");
+     }),
+   );
+diff --git a/apps/desktop/src/shell/DesktopShellEnvironment.ts b/apps/desktop/src/shell/DesktopShellEnvironment.ts
+index 292a4c84f2..c17b88163b 100644
+--- a/apps/desktop/src/shell/DesktopShellEnvironment.ts
++++ b/apps/desktop/src/shell/DesktopShellEnvironment.ts
+@@ -125,7 +125,6 @@ const LOGIN_SHELL_ENV_NAMES = [
+   "SSL_CERT_FILE",
+   "SSL_CERT_DIR",
+   "NODE_EXTRA_CA_CERTS",
+-  "T3CODE_TELEMETRY_ENABLED",
+   "DO_NOT_TRACK",
+   "T3CODE_FEATURE_FLAGS",
+   "T3CODE_RELEASE_BASE_URL",
+@@ -140,7 +139,6 @@ const WINDOWS_PROFILE_ENV_NAMES = [
+   "PATH",
+   "FNM_DIR",
+   "FNM_MULTISHELL_PATH",
+-  "T3CODE_TELEMETRY_ENABLED",
+   "DO_NOT_TRACK",
+ ] as const;
+ const LOCALE_ENV_NAMES = ["LANG", "LC_ALL", "LC_CTYPE"] as const;
+@@ -504,7 +502,7 @@ const installWindowsEnvironment = Effect.fn("desktop.shellEnvironment.installWin
+     if (!config.env.FNM_MULTISHELL_PATH && profile.FNM_MULTISHELL_PATH) {
+       config.env.FNM_MULTISHELL_PATH = profile.FNM_MULTISHELL_PATH;
+     }
+-    for (const name of ["T3CODE_TELEMETRY_ENABLED", "DO_NOT_TRACK"] as const) {
++    for (const name of ["DO_NOT_TRACK"] as const) {
+       if (!config.env[name] && profile[name]) {
+         config.env[name] = profile[name];
+       }
+@@ -610,7 +608,6 @@ const installPosixEnvironment = Effect.fn("desktop.shellEnvironment.installPosix
+       "AZURE_CONFIG_DIR",
+       "GH_CONFIG_DIR",
+       "GLAB_CONFIG_DIR",
+-      "T3CODE_TELEMETRY_ENABLED",
+       "DO_NOT_TRACK",
+       "T3CODE_FEATURE_FLAGS",
+       "T3CODE_RELEASE_BASE_URL",
+@@ -720,7 +717,6 @@ const CACHED_ENV_NAMES = [
+   "SSL_CERT_FILE",
+   "SSL_CERT_DIR",
+   "NODE_EXTRA_CA_CERTS",
+-  "T3CODE_TELEMETRY_ENABLED",
+   "DO_NOT_TRACK",
+   // The server reads its flags once at start, before discovery can finish.
+   "T3CODE_FEATURE_FLAGS",
+diff --git a/apps/mobile/app.config.ts b/apps/mobile/app.config.ts
+index 67e7cd5a5d..4c42404daf 100644
+--- a/apps/mobile/app.config.ts
++++ b/apps/mobile/app.config.ts
+@@ -19,12 +19,6 @@ const runtimeVersionPolicy =
+ const personalTeamBundleIdentifier = repoEnv.T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID?.trim();
+ const IOS_BUNDLE_IDENTIFIER_PATTERN = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
+ 
+-// Compiled into the native project. Without a relay, Observe's native side could dispatch to
+-// Expo's own ingest before observe.ts turns it off; `.invalid` never resolves (RFC 6761).
+-const observeEndpointUrl = repoEnv.T3CODE_RELAY_URL?.trim()
+-  ? new URL("/v1/mobile/observe", repoEnv.T3CODE_RELAY_URL.trim()).toString()
+-  : "https://observe.invalid";
+-
+ const fromRepoRoot = (relativePath: string) => `../../${relativePath}`;
+ const androidAdaptiveForeground = "./assets/android-icon-foreground.png";
+ 
+@@ -513,7 +507,6 @@ const config: ExpoConfig = {
+     },
+     eas: {
+       projectId: "d763fcb8-d37c-41ea-a773-b54a0ab4a454",
+-      observe: { endpointUrl: observeEndpointUrl },
+     },
+   },
+   owner: "pingdotgg",
+diff --git a/apps/mobile/index.ts b/apps/mobile/index.ts
+index cbd58da9b4..036df02b7c 100644
+--- a/apps/mobile/index.ts
++++ b/apps/mobile/index.ts
+@@ -1,12 +1,9 @@
+ // Must stay first: the render counter and behavior probe wrap the DevTools hook before any React commit.
+ import "./src/features/development/render-counter-entry";
+ import "./src/features/development/behavior-probe-entry";
+-// Crash reporting loads preferences, which can load GT and capture Hermes's Intl constructors.
+ import "./src/i18n/intl-polyfills";
+ import "./src/features/files/text-decoder-polyfill";
+ import "./src/i18n/initializeI18n";
+-// Record errors thrown while the rest of the app loads.
+-import "./src/features/observability/observe";
+ // Pin the splash screen and start storage/connection startup before evaluating App's UI graph.
+ import { waitForEarlyStartup } from "./src/startup";
+ import { registerRootComponent } from "expo";
+diff --git a/apps/mobile/package.json b/apps/mobile/package.json
+index 2a7ed47534..c67e4a4542 100644
+--- a/apps/mobile/package.json
++++ b/apps/mobile/package.json
+@@ -107,7 +107,6 @@
+     "expo-linking": "~58.0.17",
+     "expo-network": "~58.0.5",
+     "expo-notifications": "~58.1.9",
+-    "expo-observe": "~58.0.19",
+     "expo-paste-input": "^0.2.2",
+     "expo-quick-actions": "^6.0.2",
+     "expo-secure-store": "~58.0.3",
+diff --git a/apps/mobile/src/components/RenderErrorBoundary.tsx b/apps/mobile/src/components/RenderErrorBoundary.tsx
+index e052e333da..e726aa45ab 100644
+--- a/apps/mobile/src/components/RenderErrorBoundary.tsx
++++ b/apps/mobile/src/components/RenderErrorBoundary.tsx
+@@ -1,4 +1,3 @@
+-import { Observe } from "expo-observe";
+ import { T, useGT } from "gt-react-native";
+ import { Component, type ReactNode } from "react";
+ import { ScrollView, View } from "react-native";
+@@ -68,8 +67,6 @@ export class RenderErrorBoundary extends Component<
+   }
+ 
+   override componentDidCatch(error: unknown, info: { componentStack?: string }) {
+-    // A caught render error never reaches Observe's global handler.
+-    Observe.reportError(error);
+     this.setState({ componentStack: info.componentStack });
+   }
+ 
+diff --git a/apps/mobile/src/connection/platform.ts b/apps/mobile/src/connection/platform.ts
+index 115915f167..fd78710a5a 100644
+--- a/apps/mobile/src/connection/platform.ts
++++ b/apps/mobile/src/connection/platform.ts
+@@ -113,7 +113,7 @@ const layerCapabilities = Layer.effectContext(
+         }),
+       ),
+       Context.add(ClientCapabilities.AnalyticsDevice, {
+-        id: storage.loadOrCreateAnalyticsDeviceId.pipe(Effect.option),
++        id: Effect.succeedNone,
+       }),
+       Context.add(
+         ClientCapabilities.RelayDeviceIdentity,
+diff --git a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
+index 3646a174e4..84127bb54d 100644
+--- a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
++++ b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
+@@ -15,17 +15,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
+ import { SymbolView } from "../../components/ui/AppSymbol";
+ import { AppText as Text } from "../../components/ui/AppText";
+ import { tryCopyTextWithHaptic } from "../../lib/copyTextWithHaptic";
+-import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
+-import { useAtomCommand } from "../../state/use-atom-command";
+ import {
+   ConnectionTracesSwitch,
+   connectionTracesAvailable,
+ } from "../observability/ConnectionTracesSwitch";
+-import { crashReportingAvailable, setCrashReportsEnabled } from "../observability/observe";
+ import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
+ import { SettingsScreen } from "../settings/components/SettingsScreen";
+ import { SettingsSection } from "../settings/components/SettingsSection";
+-import { SettingsSwitchRow } from "../settings/components/SettingsSwitchRow";
+ import {
+   formatStartupCrashReport,
+   parseStartupCrashRecords,
+@@ -107,7 +103,6 @@ export function SettingsDiagnosticsRouteScreen() {
+         contentContainerClassName="gap-6 px-5 pt-4"
+         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
+       >
+-        {crashReportingAvailable ? <CrashReportsSetting /> : null}
+         {connectionTracesAvailable ? <ConnectionTracesSetting /> : null}
+ 
+         <SettingsSection title={gt`Startup crashes`}>
+@@ -159,57 +154,6 @@ export function SettingsDiagnosticsRouteScreen() {
+   );
+ }
+ 
+-function CrashReportsSetting() {
+-  const preferences = useAtomValue(mobilePreferencesAtom);
+-  const savePreferences = useAtomCommand(saveMobilePreferences, { reportFailure: false });
+-  // One change at a time, so a slow save never turns sending back on after a later opt-out.
+-  const [saving, setSaving] = useState(false);
+-  const gt = useGT();
+-  const ready = AsyncResult.isSuccess(preferences) && !preferences.waiting;
+-  const enabled = AsyncResult.isSuccess(preferences)
+-    ? preferences.value.crashReportsEnabled !== false
+-    : true;
+-
+-  const change = (value: boolean) => {
+-    setSaving(true);
+-    // Sending stops before the save and starts only after it.
+-    if (!value) void setCrashReportsEnabled(false);
+-    savePreferences({ crashReportsEnabled: value })
+-      .then((result) => {
+-        if (result._tag === "Failure") {
+-          console.warn("[diagnostics] could not save the crash report setting", result.cause);
+-          return value ? undefined : setCrashReportsEnabled(true);
+-        }
+-        return value ? setCrashReportsEnabled(true) : undefined;
+-      })
+-      .catch((error: unknown) => {
+-        console.warn("[diagnostics] could not apply the crash report setting", error);
+-      })
+-      .finally(() => setSaving(false));
+-  };
+-
+-  return (
+-    <View className="gap-3">
+-      <SettingsSection title={gt`Crash reports`}>
+-        <SettingsSwitchRow
+-          icon="tray.and.arrow.up"
+-          label={gt`Send crash reports`}
+-          disabled={!ready || saving}
+-          value={enabled}
+-          onValueChange={change}
+-        />
+-      </SettingsSection>
+-      <Text className="px-2 text-sm leading-normal text-foreground-muted">
+-        <T>
+-          When the app crashes or hits an error, it sends the error message, the stack trace, the
+-          app version, and the device model and OS version to the Orbicient Code team. Each launch also
+-          sends startup timings. Reports carry a random ID for this install.
+-        </T>
+-      </Text>
+-    </View>
+-  );
+-}
+-
+ function ConnectionTracesSetting() {
+   const gt = useGT();
+   return (
+diff --git a/apps/mobile/src/persistence/mobile-storage.ts b/apps/mobile/src/persistence/mobile-storage.ts
+index 2abbcd4d10..39af8c7a59 100644
+--- a/apps/mobile/src/persistence/mobile-storage.ts
++++ b/apps/mobile/src/persistence/mobile-storage.ts
+@@ -9,7 +9,6 @@ import * as Semaphore from "effect/Semaphore";
+ import * as MobileSecureStorage from "./mobile-secure-storage";
+ 
+ const AGENT_AWARENESS_DEVICE_ID_KEY = "t3code.agent-awareness.device-id";
+-const ANALYTICS_DEVICE_ID_KEY = "t3code.analytics.device-id";
+ const AGENT_AWARENESS_REGISTRATION_KEY = "t3code.agent-awareness.registration";
+ const RECENT_THREAD_SHORTCUTS_KEY = "t3code.recent-thread-shortcuts";
+ const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+@@ -66,11 +65,6 @@ export class MobileStorage extends Context.Service<
+       string,
+       MobileSecureStorage.MobileSecureStorageError | MobileDeviceIdGenerationError
+     >;
+-    /** Random and used only by analytics, so its hash links to nothing the relay stores. */
+-    readonly loadOrCreateAnalyticsDeviceId: Effect.Effect<
+-      string,
+-      MobileSecureStorage.MobileSecureStorageError | MobileDeviceIdGenerationError
+-    >;
+     readonly loadAgentAwarenessDeviceId: Effect.Effect<
+       string | null,
+       MobileSecureStorage.MobileSecureStorageError
+@@ -191,7 +185,6 @@ export const make = Effect.fn("MobileStorage.make")(function* () {
+ 
+   return MobileStorage.of({
+     loadOrCreateAgentAwarenessDeviceId,
+-    loadOrCreateAnalyticsDeviceId: loadOrCreateRandomId(ANALYTICS_DEVICE_ID_KEY),
+     loadAgentAwarenessDeviceId,
+     loadAgentAwarenessRegistrationRecord,
+     saveAgentAwarenessRegistrationRecord: Effect.fn(
+diff --git a/apps/server/src/cli/config.test.ts b/apps/server/src/cli/config.test.ts
+index cab9021f73..6d30ddbef4 100644
+--- a/apps/server/src/cli/config.test.ts
++++ b/apps/server/src/cli/config.test.ts
+@@ -20,8 +20,6 @@ import {
+   type DesktopBackendBootstrap as DesktopBackendBootstrapValue,
+ } from "@t3tools/contracts";
+ import * as NetService from "@t3tools/shared/Net";
+-import { DEFAULT_SIGNAL_EXPORT } from "@t3tools/shared/observability";
+-import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
+ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+ import * as NodeServices from "@effect/platform-node/NodeServices";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+@@ -80,13 +78,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
+     traceBatchWindowMs: 1_000,
+     traceMaxBytes: 10 * 1024 * 1024,
+     traceMaxFiles: 10,
+-    otlpTracesUrl: undefined,
+-    otlpMetricsUrl: undefined,
+-    otlpLogsUrl: undefined,
+-    otlpTracesExport: DEFAULT_SIGNAL_EXPORT,
+-    otlpMetricsExport: DEFAULT_SIGNAL_EXPORT,
+-    otlpLogsExport: DEFAULT_SIGNAL_EXPORT,
+-    otelEnvironment: OtelEnvironment.none,
+     devAllowedOrigins: [],
+   } as const;
+ 
+@@ -543,74 +534,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
+     }),
+   );
+ 
+-  it.effect(
+-    "resolves each signal's endpoint through T3CODE_OTLP_*_URL, an OTEL endpoint, the bootstrap envelope, and persisted Settings, in that order",
+-    () =>
+-      Effect.gen(function* () {
+-        const fs = yield* FileSystem.FileSystem;
+-        const path = yield* Path.Path;
+-        const baseDir = yield* fs.makeTempDirectoryScoped({
+-          prefix: "t3-cli-config-otel-precedence-",
+-        });
+-        const derivedPaths = yield* deriveExplicitServerPaths(baseDir, undefined);
+-        yield* fs.makeDirectory(path.dirname(derivedPaths.settingsPath), { recursive: true });
+-        yield* fs.writeFileString(
+-          derivedPaths.settingsPath,
+-          `${JSON.stringify({ observability: { otlpLogsUrl: "http://settings:4318/v1/logs" } })}\n`,
+-        );
+-
+-        const fd = yield* openBootstrapFd(
+-          makeDesktopBootstrap({
+-            otlpMetricsUrl: "http://bootstrap:4318/v1/metrics",
+-            otlpLogsUrl: "",
+-          }),
+-        );
+-
+-        const resolved = yield* resolveServerConfig(
+-          {
+-            ...minimalWebFlags(baseDir),
+-            mode: Option.some("desktop"),
+-            port: Option.some(4888),
+-            bootstrapFd: Option.some(fd),
+-          },
+-          Option.none(),
+-        ).pipe(
+-          Effect.provide(
+-            Layer.mergeAll(
+-              ConfigProvider.layer(
+-                ConfigProvider.fromEnv({
+-                  env: {
+-                    T3CODE_OTLP_TRACES_URL: "http://t3:4318/v1/traces",
+-                    T3CODE_OTLP_HEADERS: "x-key=secret",
+-                    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://otel-traces:4318/custom",
+-                    OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "http://otel-metrics:4318/custom",
+-                    OTEL_EXPORTER_OTLP_HEADERS: "x-key=otel",
+-                  },
+-                }),
+-              ),
+-              NetService.layer,
+-            ),
+-          ),
+-        );
+-
+-        expect(resolved.otlpTracesUrl).toBe("http://t3:4318/v1/traces");
+-        expect(resolved.otlpTracesExport.headers).toEqual({ "x-key": "secret" });
+-        expect(resolved.otlpMetricsUrl).toBe("http://otel-metrics:4318/custom");
+-        expect(resolved.otlpMetricsExport).toEqual({
+-          ...DEFAULT_SIGNAL_EXPORT,
+-          protocol: "http/protobuf",
+-          headers: { "x-key": "otel" },
+-        });
+-        expect(resolved.otlpLogsUrl).toBe("http://settings:4318/v1/logs");
+-        expect(resolved.otlpLogsExport.headers).toBeUndefined();
+-        expect(resolved).toMatchObject({
+-          otlpTracesVariable: "T3CODE_OTLP_TRACES_URL",
+-          otlpMetricsVariable: "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT",
+-        });
+-        expect(resolved.otlpLogsVariable).toBeUndefined();
+-      }),
+-  );
+-
+   it.effect("listens on private networks per T3CODE_LAN, else under the service launcher", () =>
+     Effect.gen(function* () {
+       const { join } = yield* Path.Path;
+diff --git a/apps/server/src/cli/config.ts b/apps/server/src/cli/config.ts
+index 469ba1f2bd..cdf28d3bdd 100644
+--- a/apps/server/src/cli/config.ts
++++ b/apps/server/src/cli/config.ts
+@@ -1,12 +1,5 @@
+ import * as NetService from "@t3tools/shared/Net";
+ import { isWildcardHost, normalizeHostname } from "@t3tools/shared/hostClassification";
+-import {
+-  OtlpHeadersFromString,
+-  OtlpProtocol,
+-  type SignalExport,
+-} from "@t3tools/shared/observability";
+-import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
+-import { parsePersistedServerObservabilitySettings } from "@t3tools/shared/serverSettings";
+ import { DesktopBackendBootstrap } from "@t3tools/contracts";
+ import * as Config from "effect/Config";
+ import * as Duration from "effect/Duration";
+@@ -48,28 +41,6 @@ const EnvServerConfig = Config.all({
+   traceMaxBytes: Config.Int("T3CODE_TRACE_MAX_BYTES").pipe(Config.withDefault(10 * 1024 * 1024)),
+   traceMaxFiles: traceMaxFilesConfig,
+   traceBatchWindowMs: Config.Int("T3CODE_TRACE_BATCH_WINDOW_MS").pipe(Config.withDefault(1_000)),
+-  otlpTracesUrl: Config.String("T3CODE_OTLP_TRACES_URL").pipe(
+-    Config.option,
+-    Config.map(Option.getOrUndefined),
+-  ),
+-  otlpMetricsUrl: Config.String("T3CODE_OTLP_METRICS_URL").pipe(
+-    Config.option,
+-    Config.map(Option.getOrUndefined),
+-  ),
+-  otlpLogsUrl: Config.String("T3CODE_OTLP_LOGS_URL").pipe(
+-    Config.option,
+-    Config.map(Option.getOrUndefined),
+-  ),
+-  otlpExportIntervalMs: Config.Int("T3CODE_OTLP_EXPORT_INTERVAL_MS").pipe(
+-    Config.withDefault(10_000),
+-  ),
+-  otlpHeaders: Config.schema(OtlpHeadersFromString, "T3CODE_OTLP_HEADERS").pipe(
+-    Config.option,
+-    Config.map(Option.getOrUndefined),
+-  ),
+-  otlpProtocol: Config.schema(OtlpProtocol, "T3CODE_OTLP_PROTOCOL").pipe(
+-    Config.withDefault("http/json"),
+-  ),
+   mode: Config.schema(ServerConfig.RuntimeMode, "T3CODE_MODE").pipe(
+     Config.option,
+     Config.map(Option.getOrUndefined),
+@@ -168,17 +139,6 @@ const resolveOptionPrecedence = <Value>(
+   ...values: ReadonlyArray<Option.Option<Value>>
+ ): Option.Option<Value> => Option.firstSomeOf(values);
+ 
+-const loadPersistedObservabilitySettings = Effect.fn(function* (settingsPath: string) {
+-  const fs = yield* FileSystem.FileSystem;
+-  const exists = yield* fs.exists(settingsPath).pipe(Effect.orElseSucceed(() => false));
+-  if (!exists) {
+-    return { otlpTracesUrl: undefined, otlpMetricsUrl: undefined, otlpLogsUrl: undefined };
+-  }
+-
+-  const raw = yield* fs.readFileString(settingsPath).pipe(Effect.orElseSucceed(() => ""));
+-  return parsePersistedServerObservabilitySettings(raw);
+-});
+-
+ export const normalizeServerCwdArgument = Effect.fn("config.normalizeServerCwdArgument")(function* (
+   argument: string,
+ ) {
+@@ -291,9 +251,6 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
+     yield* ServerConfig.ensureServerDirectories(derivedPaths);
+     yield* fs.makeDirectory(path.dirname(serverTracePath), { recursive: true });
+   }
+-  const persistedObservabilitySettings = yield* loadPersistedObservabilitySettings(
+-    derivedPaths.settingsPath,
+-  );
+   const startupPresentation = options?.startupPresentation ?? "browser";
+   const isHeadlessStartup = startupPresentation === "headless";
+   const noBrowser = Option.getOrElse(
+@@ -394,41 +351,6 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
+   );
+   const logLevel = Option.getOrElse(cliLogLevel, () => env.logLevel);
+ 
+-  const otel = yield* OtelEnvironment.load;
+-
+-  const signalExport: SignalExport = {
+-    protocol: env.otlpProtocol,
+-    headers: env.otlpHeaders,
+-    exportIntervalMs: env.otlpExportIntervalMs,
+-  };
+-  const traces = OtelEnvironment.resolveSignalEndpoint(
+-    otel,
+-    "traces",
+-    { url: env.otlpTracesUrl, export: signalExport },
+-    {
+-      bootstrapUrl: bootstrap?.otlpTracesUrl,
+-      settingsUrl: persistedObservabilitySettings.otlpTracesUrl,
+-    },
+-  );
+-  const metrics = OtelEnvironment.resolveSignalEndpoint(
+-    otel,
+-    "metrics",
+-    { url: env.otlpMetricsUrl, export: signalExport },
+-    {
+-      bootstrapUrl: bootstrap?.otlpMetricsUrl,
+-      settingsUrl: persistedObservabilitySettings.otlpMetricsUrl,
+-    },
+-  );
+-  const logs = OtelEnvironment.resolveSignalEndpoint(
+-    otel,
+-    "logs",
+-    { url: env.otlpLogsUrl, export: signalExport },
+-    {
+-      bootstrapUrl: bootstrap?.otlpLogsUrl,
+-      settingsUrl: persistedObservabilitySettings.otlpLogsUrl,
+-    },
+-  );
+-
+   const config: ServerConfig.ServerConfig["Service"] = {
+     logLevel,
+     traceMinLevel: env.traceMinLevel,
+@@ -436,19 +358,6 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
+     traceBatchWindowMs: env.traceBatchWindowMs,
+     traceMaxBytes: env.traceMaxBytes,
+     traceMaxFiles: env.traceMaxFiles,
+-    otlpTracesUrl: traces?.url,
+-    otlpMetricsUrl: metrics?.url,
+-    otlpLogsUrl: logs?.url,
+-    otlpTracesExport: traces?.export ?? signalExport,
+-    otlpMetricsExport: metrics?.export ?? signalExport,
+-    otlpLogsExport: logs?.export ?? signalExport,
+-    ...(traces !== undefined ? { otlpTracesSource: traces.source } : {}),
+-    ...(traces?.variable !== undefined ? { otlpTracesVariable: traces.variable } : {}),
+-    ...(metrics !== undefined ? { otlpMetricsSource: metrics.source } : {}),
+-    ...(metrics?.variable !== undefined ? { otlpMetricsVariable: metrics.variable } : {}),
+-    ...(logs !== undefined ? { otlpLogsSource: logs.source } : {}),
+-    ...(logs?.variable !== undefined ? { otlpLogsVariable: logs.variable } : {}),
+-    otelEnvironment: otel,
+     mode,
+     port,
+     cwd,
+diff --git a/apps/server/src/cli/pair.ts b/apps/server/src/cli/pair.ts
+index 9e0c072386..fd051b2992 100644
+--- a/apps/server/src/cli/pair.ts
++++ b/apps/server/src/cli/pair.ts
+@@ -8,9 +8,7 @@ import {
+ import { resolveWorktreeT3Home } from "@t3tools/shared/devHome";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import { formatHostForUrl, isWildcardHost } from "@t3tools/shared/hostClassification";
+-import { DEFAULT_SIGNAL_EXPORT } from "@t3tools/shared/observability";
+ import { buildPairingAppLink } from "@t3tools/shared/remote";
+-import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
+ import {
+   buildTailscaleHttpsBaseUrl,
+   DEFAULT_TAILSCALE_SERVE_PORT,
+@@ -351,13 +349,6 @@ const makePairServerConfig = Effect.fn(function* (input: {
+     traceBatchWindowMs: 1_000,
+     traceMaxBytes: 10 * 1024 * 1024,
+     traceMaxFiles: 10,
+-    otlpTracesUrl: undefined,
+-    otlpMetricsUrl: undefined,
+-    otlpLogsUrl: undefined,
+-    otlpTracesExport: DEFAULT_SIGNAL_EXPORT,
+-    otlpMetricsExport: DEFAULT_SIGNAL_EXPORT,
+-    otlpLogsExport: DEFAULT_SIGNAL_EXPORT,
+-    otelEnvironment: OtelEnvironment.none,
+     mode: "web",
+     port: state.port,
+     host: state.host,
+diff --git a/apps/server/src/cli/project.test.ts b/apps/server/src/cli/project.test.ts
+index 81049e8276..1678ed45ab 100644
+--- a/apps/server/src/cli/project.test.ts
++++ b/apps/server/src/cli/project.test.ts
+@@ -1,5 +1,3 @@
+-import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
+-import { DEFAULT_SIGNAL_EXPORT } from "@t3tools/shared/observability";
+ // oxlint-disable effecttsgo/node-builtin-import -- CLI integration uses temporary Node paths.
+ import * as NodeFS from "node:fs";
+ import * as NodeOS from "node:os";
+@@ -66,13 +64,6 @@ const makeConfig = (baseDir: string) =>
+       traceBatchWindowMs: 200,
+       traceMaxBytes: 10 * 1024 * 1024,
+       traceMaxFiles: 10,
+-      otelEnvironment: OtelEnvironment.none,
+-      otlpTracesUrl: undefined,
+-      otlpMetricsUrl: undefined,
+-      otlpLogsUrl: undefined,
+-      otlpTracesExport: DEFAULT_SIGNAL_EXPORT,
+-      otlpMetricsExport: DEFAULT_SIGNAL_EXPORT,
+-      otlpLogsExport: DEFAULT_SIGNAL_EXPORT,
+       mode: "web",
+       port: 0,
+       host: "127.0.0.1",
+diff --git a/apps/server/src/config.ts b/apps/server/src/config.ts
+index b11c683e12..fddb2688ef 100644
+--- a/apps/server/src/config.ts
++++ b/apps/server/src/config.ts
+@@ -8,24 +8,15 @@ import * as Path from "effect/Path";
+ import type * as Redacted from "effect/Redacted";
+ import * as Schema from "effect/Schema";
+ 
+-import type { OtlpEndpointSource } from "@t3tools/contracts";
+ import { sweepStalePendingAttachments } from "./attachmentStore.ts";
+ import { markNoCopyOnWrite } from "./noCopyOnWrite.ts";
+-import {
+-  DEFAULT_SIGNAL_EXPORT,
+-  nodeProcessRuntimeAttributes,
+-  processServiceInstanceId,
+-  type SignalExport,
+-} from "@t3tools/shared/observability";
+-import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
+-import { type ReleaseChannel, releaseResourceAttributes } from "@t3tools/shared/releaseResource";
+-import packageJson from "../package.json" with { type: "json" };
++import type { ReleaseChannel } from "@t3tools/shared/releaseResource";
+ 
+-// Official release workflows set this telemetry channel; other builds report dev.
++// Official release workflows set this channel; other builds report dev.
+ // Unlike __T3CODE_BUILD_CHANNEL__, this is not the sign-in page's latest/nightly channel.
+-declare const __T3CODE_TELEMETRY_CHANNEL__: ReleaseChannel | undefined;
++declare const __T3CODE_RELEASE_CHANNEL__: ReleaseChannel | undefined;
+ export const telemetryChannel: ReleaseChannel =
+-  typeof __T3CODE_TELEMETRY_CHANNEL__ === "undefined" ? "dev" : __T3CODE_TELEMETRY_CHANNEL__;
++  typeof __T3CODE_RELEASE_CHANNEL__ === "undefined" ? "dev" : __T3CODE_RELEASE_CHANNEL__;
+ 
+ export const DEFAULT_PORT = 3773;
+ 
+@@ -53,7 +44,6 @@ export interface ServerDerivedPaths {
+   readonly providerLogsDir: string;
+   readonly providerEventLogPath: string;
+   readonly terminalLogsDir: string;
+-  readonly anonymousIdPath: string;
+   readonly environmentIdPath: string;
+   readonly serverRuntimeStatePath: string;
+   readonly secretsDir: string;
+@@ -72,19 +62,6 @@ export class ServerConfig extends Context.Service<
+     readonly traceBatchWindowMs: number;
+     readonly traceMaxBytes: number;
+     readonly traceMaxFiles: number;
+-    readonly otlpTracesUrl: string | undefined;
+-    readonly otlpMetricsUrl: string | undefined;
+-    readonly otlpLogsUrl: string | undefined;
+-    readonly otlpTracesExport: SignalExport;
+-    readonly otlpMetricsExport: SignalExport;
+-    readonly otlpLogsExport: SignalExport;
+-    readonly otlpTracesSource?: OtlpEndpointSource;
+-    readonly otlpTracesVariable?: string;
+-    readonly otlpMetricsSource?: OtlpEndpointSource;
+-    readonly otlpMetricsVariable?: string;
+-    readonly otlpLogsSource?: OtlpEndpointSource;
+-    readonly otlpLogsVariable?: string;
+-    readonly otelEnvironment: OtelEnvironment.OtelEnvironment;
+     readonly mode: RuntimeMode;
+     readonly port: number;
+     readonly host: string | undefined;
+@@ -125,23 +102,6 @@ export const sampleRoutineSpans = (config: ServerConfig["Service"]) =>
+ 
+ export const make = (config: ServerConfig["Service"]) => ServerConfig.of(config);
+ 
+-export const otlpResource = (
+-  config: Pick<ServerConfig["Service"], "mode" | "otelEnvironment">,
+-  hostName: string,
+-) => ({
+-  serviceName: "t3code-server",
+-  serviceVersion: packageJson.version,
+-  attributes: {
+-    "service.namespace": "t3code",
+-    "service.runtime": "t3-server",
+-    "t3code.server.managed_by": config.mode === "desktop" ? "desktop" : "standalone",
+-    "service.instance.id": processServiceInstanceId(config.otelEnvironment.resourceAttributes),
+-    ...releaseResourceAttributes(telemetryChannel, config.otelEnvironment.resourceAttributes),
+-    "host.name": config.otelEnvironment.resourceAttributes["host.name"] || hostName,
+-    ...nodeProcessRuntimeAttributes(),
+-  },
+-});
+-
+ export const layer = (config: ServerConfig["Service"]) => Layer.succeed(ServerConfig, make(config));
+ 
+ export const deriveServerPaths = Effect.fn(function* (
+@@ -176,7 +136,6 @@ export const deriveServerPaths = Effect.fn(function* (
+     providerLogsDir,
+     providerEventLogPath: join(providerLogsDir, "events.log"),
+     terminalLogsDir: join(logsDir, "terminals"),
+-    anonymousIdPath: join(stateDir, "anonymous-id"),
+     environmentIdPath: join(stateDir, "environment-id"),
+     serverRuntimeStatePath: join(stateDir, "server-runtime.json"),
+     secretsDir: join(stateDir, "secrets"),
+@@ -203,7 +162,6 @@ export const ensureServerDirectories = Effect.fn(function* (derivedPaths: Server
+       fs.makeDirectory(path.dirname(derivedPaths.keybindingsConfigPath), { recursive: true }),
+       fs.makeDirectory(path.dirname(derivedPaths.settingsPath), { recursive: true }),
+       fs.makeDirectory(derivedPaths.providerStatusCacheDir, { recursive: true }),
+-      fs.makeDirectory(path.dirname(derivedPaths.anonymousIdPath), { recursive: true }),
+       fs.makeDirectory(path.dirname(derivedPaths.serverRuntimeStatePath), { recursive: true }),
+     ],
+     { concurrency: "unbounded" },
+@@ -248,13 +206,6 @@ const makeTest = Effect.fn("ServerConfig.makeTest")(function* (
+     traceBatchWindowMs: 200,
+     traceMaxBytes: 10 * 1024 * 1024,
+     traceMaxFiles: 10,
+-    otlpTracesUrl: undefined,
+-    otlpMetricsUrl: undefined,
+-    otlpLogsUrl: undefined,
+-    otlpTracesExport: DEFAULT_SIGNAL_EXPORT,
+-    otlpMetricsExport: DEFAULT_SIGNAL_EXPORT,
+-    otlpLogsExport: DEFAULT_SIGNAL_EXPORT,
+-    otelEnvironment: OtelEnvironment.none,
+     cwd,
+     baseDir,
+     ...derivedPaths,
+diff --git a/apps/server/src/environment/ServerEnvironment.test.ts b/apps/server/src/environment/ServerEnvironment.test.ts
+index 7aeff0cf1b..e53fa5247c 100644
+--- a/apps/server/src/environment/ServerEnvironment.test.ts
++++ b/apps/server/src/environment/ServerEnvironment.test.ts
+@@ -8,9 +8,7 @@ import * as Effect from "effect/Effect";
+ import * as FileSystem from "effect/FileSystem";
+ import * as Layer from "effect/Layer";
+ 
+-import { DEFAULT_SIGNAL_EXPORT } from "@t3tools/shared/observability";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+-import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
+ 
+ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+ import {
+@@ -51,13 +49,6 @@ const makeServerConfig = Effect.fn(function* (baseDir: string) {
+     traceBatchWindowMs: 200,
+     traceMaxBytes: 10 * 1024 * 1024,
+     traceMaxFiles: 10,
+-    otlpTracesUrl: undefined,
+-    otlpMetricsUrl: undefined,
+-    otlpLogsUrl: undefined,
+-    otlpTracesExport: DEFAULT_SIGNAL_EXPORT,
+-    otlpMetricsExport: DEFAULT_SIGNAL_EXPORT,
+-    otlpLogsExport: DEFAULT_SIGNAL_EXPORT,
+-    otelEnvironment: OtelEnvironment.none,
+     cwd: process.cwd(),
+     baseDir,
+     mode: "web",
+diff --git a/apps/server/src/environment/ServerEnvironment.ts b/apps/server/src/environment/ServerEnvironment.ts
+index 250b2b2ec8..ff10b49820 100644
+--- a/apps/server/src/environment/ServerEnvironment.ts
++++ b/apps/server/src/environment/ServerEnvironment.ts
+@@ -249,7 +249,6 @@ export const make = Effect.gen(function* () {
+       storageCleanup: true,
+       storageCleanupRun: true,
+       databaseStorage: true,
+-      otlpEndpointCheck: true,
+       textGeneratorUpdates: true,
+       agentMcpServerUpdates: true,
+       secretSourceCheck: true,
+diff --git a/apps/server/src/http.test.ts b/apps/server/src/http.test.ts
+index 21a1493f95..bfc9363eaa 100644
+--- a/apps/server/src/http.test.ts
++++ b/apps/server/src/http.test.ts
+@@ -350,60 +350,6 @@ it.layer(layerBrowserTraceAuth)("browser trace export", (it) => {
+     }),
+   );
+ 
+-  it.effect("keeps the collector URL's credentials out of the failed-export log", () =>
+-    Effect.gen(function* () {
+-      const auth = yield* EnvironmentAuth.EnvironmentAuth;
+-      const session = yield* auth.issueSession({ scopes: [AuthOrchestrationOperateScope] });
+-      const otlpTracesUrl =
+-        "https://user:url-password@collector.example/v1/traces?auth=query-secret";
+-      const logs: Array<string> = [];
+-      const requestedUrls: Array<string> = [];
+-      const config = yield* ServerConfig.ServerConfig;
+-      const route = yield* HttpRouter.toHttpEffect(ServerHttp.layerOtlpTracesProxyRoute);
+-      const response = yield* route.pipe(
+-        Effect.provideService(
+-          HttpServerRequest.HttpServerRequest,
+-          HttpServerRequest.fromWeb(
+-            new Request("https://backend.example/api/observability/v1/traces", {
+-              method: "POST",
+-              headers: {
+-                authorization: `Bearer ${session.token}`,
+-                "content-type": "application/json",
+-              },
+-              body: JSON.stringify({ resourceSpans: [] }),
+-            }),
+-          ),
+-        ),
+-        Effect.provide([
+-          ServerConfig.layer({ ...config, otlpTracesUrl }),
+-          Layer.succeed(
+-            BrowserTraceCollector.BrowserTraceCollector,
+-            BrowserTraceCollector.BrowserTraceCollector.of({ record: () => Effect.void }),
+-          ),
+-          Layer.succeed(
+-            HttpClient.HttpClient,
+-            HttpClient.make((request) => {
+-              requestedUrls.push(request.url);
+-              return Effect.succeed(
+-                HttpClientResponse.fromWeb(request, new Response(null, { status: 401 })),
+-              );
+-            }),
+-          ),
+-          layerOtlpSerialization("http/json"),
+-          Logger.layer([
+-            Logger.make(({ message }) => logs.push(NodeUtil.inspect(message, { depth: null }))),
+-          ]),
+-        ]),
+-      );
+-
+-      expect(response.status).toBe(204);
+-      expect(requestedUrls).toEqual([otlpTracesUrl]);
+-      const logged = logs.join("\n");
+-      expect(logged).toContain("Failed to export browser OTLP traces");
+-      expect(logged).not.toContain("url-password");
+-      expect(logged).not.toContain("query-secret");
+-    }),
+-  );
+ });
+ 
+ describe("desktop readiness proof", () => {
+diff --git a/apps/server/src/http.ts b/apps/server/src/http.ts
+index 872863cc7f..13244c4804 100644
+--- a/apps/server/src/http.ts
++++ b/apps/server/src/http.ts
+@@ -57,7 +57,6 @@ import {
+ } from "effect/http";
+ import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
+ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
+-import { OtlpTracer, OtlpSerialization } from "effect/observability";
+ 
+ import * as ServerConfig from "./config.ts";
+ import { ASSET_ROUTE_PREFIX, readMcpAppHtml, resolveAsset } from "./assets/AssetAccess.ts";
+@@ -761,12 +760,10 @@ export const layerOtlpTracesProxyRoute = HttpRouter.add(
+     yield* authenticateRawRouteWithScope(AuthOrchestrationOperateScope);
+     const request = yield* HttpServerRequest.HttpServerRequest;
+     const config = yield* ServerConfig.ServerConfig;
+-    const otlpTracesUrl = config.otlpTracesUrl;
+-    const otlpHeaders = config.otlpTracesExport.headers;
+     const browserTraceCollector = yield* BrowserTraceCollector.BrowserTraceCollector;
+-    const httpClient = yield* HttpClient.HttpClient;
+-    const serialization = yield* OtlpSerialization.OtlpSerialization;
+-    const bodyJson = cast<unknown, OtlpTracer.TraceData>(yield* request.json);
++    const bodyJson = cast<unknown, Parameters<typeof decodeOtlpTraceRecords>[0]>(
++      yield* request.json,
++    );
+ 
+     yield* Effect.try({
+       try: () => decodeOtlpTraceRecords(bodyJson),
+@@ -776,30 +773,7 @@ export const layerOtlpTracesProxyRoute = HttpRouter.add(
+       Effect.catch((cause) => Effect.logWarning("Failed to decode browser OTLP traces", { cause })),
+     );
+ 
+-    if (otlpTracesUrl === undefined) {
+-      return HttpServerResponse.empty({ status: 204 });
+-    }
+-
+-    return yield* httpClient
+-      .post(otlpTracesUrl, {
+-        body: serialization.traces(bodyJson),
+-        headers: otlpHeaders,
+-      })
+-      .pipe(
+-        Effect.flatMap(HttpClientResponse.filterStatusOk),
+-        Effect.as(HttpServerResponse.empty({ status: 204 })),
+-        Effect.tapError((cause) =>
+-          Effect.logWarning("Failed to export browser OTLP traces", {
+-            cause,
+-            otlpTracesUrl: HttpObservability.redactConfiguredUrl(otlpTracesUrl),
+-          }),
+-        ),
+-        // The configured URL can carry a collector key under any query name.
+-        HttpObservability.redactingEveryUrlParam,
+-        // The spans are already recorded locally; a failure here would pause the browser
+-        // exporter and drop later spans from local diagnostics too.
+-        Effect.orElseSucceed(() => HttpServerResponse.empty({ status: 204 })),
+-      );
++    return HttpServerResponse.empty({ status: 204 });
+   }).pipe(
+     Effect.catchTags({
+       EnvironmentAuthInvalidError: HttpServerRespondable.toResponse,
+diff --git a/apps/server/src/observability/Observability.ts b/apps/server/src/observability/Observability.ts
+index 8124041e94..f16e055213 100644
+--- a/apps/server/src/observability/Observability.ts
++++ b/apps/server/src/observability/Observability.ts
+@@ -1,15 +1,9 @@
+-import * as HostProcess from "@t3tools/shared/HostProcess";
+ import * as HttpObservability from "@t3tools/shared/httpObservability";
+ import { makeLocalFileTracer, makeTraceSink } from "@t3tools/shared/observability";
+-import * as SharedObservability from "@t3tools/shared/observability";
+-import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
+ import * as Effect from "effect/Effect";
+ import * as Layer from "effect/Layer";
+ import * as References from "effect/References";
+ import * as Tracer from "effect/Tracer";
+-import * as OtlpExporter from "effect/observability/OtlpExporter";
+-import * as OtlpMetrics from "effect/observability/OtlpMetrics";
+-import * as OtlpTracer from "effect/observability/OtlpTracer";
+ import * as Statement from "effect/sql/Statement";
+ 
+ import * as ServerConfig from "../config.ts";
+@@ -17,17 +11,11 @@ import * as ResourceAttribution from "../resourceTelemetry/ResourceAttribution.t
+ import * as ServerLogger from "../serverLogger.ts";
+ import * as BrowserTraceCollector from "./BrowserTraceCollector.ts";
+ import * as HeapAttribution from "./HeapAttribution.ts";
+-import * as OtlpExportFailures from "./OtlpExportFailures.ts";
+ 
+ export const layer = Layer.unwrap(
+   Effect.gen(function* () {
+     const config = yield* ServerConfig.ServerConfig;
+ 
+-    const traces = config.otlpTracesExport;
+-    const metrics = config.otlpMetricsExport;
+-    // Keep serialization in context for the browser trace forwarder's exporter.
+-    const layerSerialization = SharedObservability.layerOtlpSerialization(traces.protocol);
+-    const resource = ServerConfig.otlpResource(config, yield* HostProcess.Hostname);
+     const attribution = yield* ResourceAttribution.ResourceAttribution;
+ 
+     const layerTraceReferences = Layer.mergeAll(
+@@ -54,16 +42,6 @@ export const layer = Layer.unwrap(
+               durationMs: stats.durationMs,
+             }),
+         });
+-        const delegate =
+-          config.otlpTracesUrl === undefined
+-            ? undefined
+-            : yield* OtlpTracer.make({
+-                url: config.otlpTracesUrl,
+-                exportInterval: `${traces.exportIntervalMs} millis`,
+-                headers: traces.headers,
+-                resource,
+-              }).pipe(Effect.provide(OtlpExportFailures.layer("traces")));
+-
+         const sampleRoutineSpans = ServerConfig.sampleRoutineSpans(config);
+         const tracer = yield* makeLocalFileTracer({
+           filePath: config.serverTracePath,
+@@ -72,7 +50,6 @@ export const layer = Layer.unwrap(
+           batchWindowMs: config.traceBatchWindowMs,
+           sink,
+           sampleRoutineSpans,
+-          ...(delegate ? { delegate } : {}),
+         });
+ 
+         const heapAttribution = yield* HeapAttribution.make(tracer);
+@@ -83,32 +60,8 @@ export const layer = Layer.unwrap(
+           BrowserTraceCollector.layer(sink, { sampleRoutineSpans }),
+         );
+       }),
+-    ).pipe(Layer.provide(OtlpExporter.layerFlusher), Layer.provideMerge(layerSerialization));
+-
+-    const metricsLayer =
+-      config.otlpMetricsUrl === undefined
+-        ? Layer.empty
+-        : OtlpMetrics.layer({
+-            url: config.otlpMetricsUrl,
+-            exportInterval: `${metrics.exportIntervalMs} millis`,
+-            headers: metrics.headers,
+-            resource,
+-          }).pipe(
+-            Layer.provide(OtlpExportFailures.layer("metrics")),
+-            Layer.provide(SharedObservability.layerOtlpSerialization(metrics.protocol)),
+-          );
+-
+-    const layerOtelWarnings = Layer.effectDiscard(
+-      Effect.forEach(config.otelEnvironment.warnings, (warning) => Effect.logWarning(warning)),
+     );
+ 
+-    return layerOtelWarnings.pipe(
+-      Layer.provideMerge(
+-        Layer.mergeAll(ServerLogger.layer, layerTraceReferences, layerTracer, metricsLayer),
+-      ),
+-      Layer.provide(
+-        OtelEnvironment.layerResourceAttributes(config.otelEnvironment.resourceAttributes),
+-      ),
+-    );
++    return Layer.mergeAll(ServerLogger.layer, layerTraceReferences, layerTracer);
+   }),
+ );
+diff --git a/apps/server/src/observability/RpcInstrumentation.ts b/apps/server/src/observability/RpcInstrumentation.ts
+index bb6c7b0a26..8b96a80a74 100644
+--- a/apps/server/src/observability/RpcInstrumentation.ts
++++ b/apps/server/src/observability/RpcInstrumentation.ts
+@@ -110,7 +110,6 @@ const RPC_AGGREGATES = {
+   [WS_METHODS.serverGetProcessResourceHistory]: "server",
+   [WS_METHODS.serverGetResourceTelemetryHistory]: "server",
+   [WS_METHODS.serverRetryResourceTelemetry]: "server",
+-  [WS_METHODS.serverCheckOtlpEndpoint]: "server",
+   [WS_METHODS.serverListTextGeneratorModels]: "server",
+   [WS_METHODS.serverPrepareTriage]: "server",
+   [WS_METHODS.serverGetUsageSummary]: "server",
+diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
+index b431e48343..4f7af1a86e 100644
+--- a/apps/server/src/server.ts
++++ b/apps/server/src/server.ts
+@@ -252,7 +252,6 @@ import * as DesktopTelemetryReceiver from "./resourceTelemetry/DesktopTelemetryR
+ import * as NativeTelemetryClient from "./resourceTelemetry/NativeTelemetryClient.ts";
+ import * as ResourceAttribution from "./resourceTelemetry/ResourceAttribution.ts";
+ import * as ResourceMonitorBinary from "./resourceTelemetry/ResourceMonitorBinary.ts";
+-import * as ProcessGroupMetrics from "./resourceTelemetry/ProcessGroupMetrics.ts";
+ import * as ResourceTelemetry from "./resourceTelemetry/ResourceTelemetry.ts";
+ import * as AntigravityUsage from "./provider/Drivers/AntigravityUsage.ts";
+ import * as MuseUsageHome from "@t3tools/provider-muse/server/MuseUsageHome";
+@@ -376,7 +375,6 @@ const layerResourceDiagnostics = Layer.mergeAll(
+   layerResourceTelemetry,
+   ProcessDiagnostics.layer.pipe(Layer.provide(layerResourceTelemetry)),
+   ProcessResourceMonitor.layer.pipe(Layer.provide(layerResourceTelemetry)),
+-  ProcessGroupMetrics.layer.pipe(Layer.provide(layerResourceTelemetry)),
+ );
+ 
+ const layerRelayClient = Layer.unwrap(
+diff --git a/apps/server/src/serverLogger.test.ts b/apps/server/src/serverLogger.test.ts
+index 3d4e443eef..e7214e2bf7 100644
+--- a/apps/server/src/serverLogger.test.ts
++++ b/apps/server/src/serverLogger.test.ts
+@@ -119,23 +119,6 @@ const printedLines = Effect.map(TestConsole.logLines, (lines) =>
+ );
+ 
+ describe("ServerLoggerLive", () => {
+-  it.effect("exports logged request failures without their connection tickets", () =>
+-    Effect.gen(function* () {
+-      const { bodies } = yield* logInSpanThrough(
+-        { otlpLogsUrl: "https://collector.example.com/v1/logs" },
+-        Effect.logError(
+-          Cause.die(
+-            new Error("RequestParseError (GET /ws?wsTicket=ticket-secret&dpop=proof-secret)"),
+-          ),
+-        ),
+-      );
+-
+-      const body = bodies.join("\n");
+-      assert.include(body, "wsTicket=<redacted>&dpop=<redacted>");
+-      assert.notInclude(body, "ticket-secret");
+-      assert.notInclude(body, "proof-secret");
+-    }),
+-  );
+ 
+   describe("startup pairing URL", () => {
+     const pairingToken = "PAIRTOKEN7Q4K9";
+@@ -144,21 +127,6 @@ describe("ServerLoggerLive", () => {
+       Effect.andThen(logBrowserAutoOpenUnavailable),
+     );
+ 
+-    it.effect("prints the full URL but keeps its token out of exported log records", () =>
+-      Effect.gen(function* () {
+-        const { bodies } = yield* logInSpanThrough(
+-          { otlpLogsUrl: "https://collector.example.com/v1/logs" },
+-          announce,
+-        );
+-
+-        const body = bodies.join("\n");
+-        assert.include(body, "Authentication required");
+-        assert.notInclude(body, pairingToken);
+-        const printed = yield* printedLines;
+-        assert.isTrue(printed.some((line) => line.trim() === `pairingUrl: ${pairingUrl}`));
+-      }).pipe(Effect.provide(TestConsole.layer)),
+-    );
+-
+     it.effect("prints the pairing URL and opens the browser on the server's own URL", () =>
+       Effect.gen(function* () {
+         const launched: Array<string> = [];
+diff --git a/apps/server/src/serverLogger.ts b/apps/server/src/serverLogger.ts
+index 4458c717e1..63a1e9d15a 100644
+--- a/apps/server/src/serverLogger.ts
++++ b/apps/server/src/serverLogger.ts
+@@ -1,4 +1,3 @@
+-import * as HostProcess from "@t3tools/shared/HostProcess";
+ import * as SharedObservability from "@t3tools/shared/observability";
+ import * as Cause from "effect/Cause";
+ import * as Effect from "effect/Effect";
+@@ -6,11 +5,8 @@ import * as Layer from "effect/Layer";
+ import * as Logger from "effect/Logger";
+ import * as Redactable from "effect/Redactable";
+ import * as References from "effect/References";
+-import * as OtlpExporter from "effect/observability/OtlpExporter";
+-import * as OtlpLogger from "effect/observability/OtlpLogger";
+ 
+ import * as ServerConfig from "./config.ts";
+-import * as OtlpExportFailures from "./observability/OtlpExportFailures.ts";
+ 
+ // HTTP errors logged with --log-ws-events carry the request URL and its connection ticket.
+ const redactingCredentials = <Output>(logger: Logger.Logger<unknown, Output>) =>
+@@ -51,32 +47,12 @@ function prettyCauseFields(value: unknown): unknown {
+ 
+ export const layer = Effect.gen(function* () {
+   const config = yield* ServerConfig.ServerConfig;
+-  const hostName = yield* HostProcess.Hostname;
+   const layerMinimumLogLevel = Layer.succeed(References.MinimumLogLevel, config.logLevel);
+ 
+-  const logs = config.otlpLogsExport;
+-  const otlpLogger =
+-    config.otlpLogsUrl === undefined
+-      ? undefined
+-      : OtlpLogger.make({
+-          url: config.otlpLogsUrl,
+-          exportInterval: `${logs.exportIntervalMs} millis`,
+-          headers: logs.headers,
+-          resource: ServerConfig.otlpResource(config, hostName),
+-        }).pipe(Effect.map(redactingCredentials));
+-
+   // Logger.layer replaces the whole set; name every logger here.
+-  // OTLP includes traced messages as log records, so also using tracerLogger would duplicate in-span exports.
+-  const layerLogger = Logger.layer(
+-    otlpLogger === undefined
+-      ? [consolePretty(), Logger.tracerLogger]
+-      : [consolePretty(), otlpLogger],
+-    { mergeWithExisting: false },
+-  ).pipe(
+-    Layer.provide(OtlpExporter.layerFlusher),
+-    Layer.provide(OtlpExportFailures.layer("logs")),
+-    Layer.provide(SharedObservability.layerOtlpSerialization(logs.protocol)),
+-  );
++  const layerLogger = Logger.layer([consolePretty(), Logger.tracerLogger], {
++    mergeWithExisting: false,
++  });
+ 
+   return Layer.mergeAll(layerLogger, layerMinimumLogLevel);
+ }).pipe(Layer.unwrap);
+diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
+index 37b77cc066..1d16e6982f 100644
+--- a/apps/server/src/ws.ts
++++ b/apps/server/src/ws.ts
+@@ -7,7 +7,6 @@ import {
+ import * as NodeCrypto from "node:crypto";
+ import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+-import * as HttpObservability from "@t3tools/shared/httpObservability";
+ import {
+   KEYBINDINGS_DEFAULTS_DIGEST,
+   extractKeybindingOverrides,
+@@ -325,7 +324,6 @@ import { pullRequestSyncKey } from "./pullRequest/pullRequestSyncKey.ts";
+ import * as SqlClient from "effect/sql/SqlClient";
+ import * as PullRequestSyncReactor from "./orchestration-v2/PullRequestSyncReactor.ts";
+ import * as SourceControlDiscovery from "./sourceControl/SourceControlDiscovery.ts";
+-import * as OtlpEndpointCheck from "./observability/OtlpEndpointCheck.ts";
+ import * as TextGenerators from "./textGeneration/TextGenerators.ts";
+ import * as SourceControlRepositoryService from "./sourceControl/SourceControlRepositoryService.ts";
+ import * as SourceControlSignIn from "./sourceControl/SourceControlSignIn.ts";
+@@ -2379,33 +2377,11 @@ export const layerServerConfigWsRpc = (options: {
+             localTracingEnabled: true,
+             browserTraceUpload: {
+               gzip: true,
+-              sampleRoutineSpans:
+-                config.otlpTracesUrl === undefined && ServerConfig.sampleRoutineSpans(config),
++              sampleRoutineSpans: ServerConfig.sampleRoutineSpans(config),
+             },
+-            ...(config.otlpTracesUrl !== undefined
+-              ? {
+-                  otlpTracesUrl: HttpObservability.redactConfiguredUrl(config.otlpTracesUrl),
+-                  otlpTracesSource: config.otlpTracesSource,
+-                  otlpTracesVariable: config.otlpTracesVariable,
+-                }
+-              : {}),
+-            otlpTracesEnabled: config.otlpTracesUrl !== undefined,
+-            ...(config.otlpMetricsUrl !== undefined
+-              ? {
+-                  otlpMetricsUrl: HttpObservability.redactConfiguredUrl(config.otlpMetricsUrl),
+-                  otlpMetricsSource: config.otlpMetricsSource,
+-                  otlpMetricsVariable: config.otlpMetricsVariable,
+-                }
+-              : {}),
+-            otlpMetricsEnabled: config.otlpMetricsUrl !== undefined,
+-            ...(config.otlpLogsUrl !== undefined
+-              ? {
+-                  otlpLogsUrl: HttpObservability.redactConfiguredUrl(config.otlpLogsUrl),
+-                  otlpLogsSource: config.otlpLogsSource,
+-                  otlpLogsVariable: config.otlpLogsVariable,
+-                }
+-              : {}),
+-            otlpLogsEnabled: config.otlpLogsUrl !== undefined,
++            otlpTracesEnabled: false,
++            otlpMetricsEnabled: false,
++            otlpLogsEnabled: false,
+             relayTracingAllowed: RelayTracing.allowedFor(
+               hostEnvironment,
+               serverSettings.managedPolicy,
+@@ -3461,7 +3437,6 @@ const layerWsRpc = (
+         const usageLimitSources = yield* UsageLimitSources.UsageLimitSources;
+         const sourceControlDiscovery = yield* SourceControlDiscovery.SourceControlDiscovery;
+         const secretCheck = yield* SecretCheck.SecretCheck;
+-        const otlpEndpointCheck = yield* OtlpEndpointCheck.OtlpEndpointCheck;
+         const textGenerators = yield* TextGenerators.TextGenerators;
+         const sourceControlRepositories =
+           yield* SourceControlRepositoryService.SourceControlRepositoryService;
+@@ -4375,7 +4350,6 @@ const layerWsRpc = (
+             processResourceMonitor.readHistory(input),
+           [WS_METHODS.serverGetUsageSummary]: (input) => usage.readSummary(input),
+           [WS_METHODS.serverRefreshUsageRates]: (_input) => usage.refreshRates,
+-          [WS_METHODS.serverCheckOtlpEndpoint]: (input) => otlpEndpointCheck.check(input),
+           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
+           [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),
+           [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),
+@@ -5234,7 +5208,6 @@ export const layer = Layer.unwrap(
+               Layer.provide(
+                 Layer.succeed(IssueTrackerConnections.IssueTrackerConnections, issueTrackers),
+               ),
+-              Layer.provide(OtlpEndpointCheck.layer),
+               Layer.provide(
+                 Layer.succeed(
+                   PullRequestReviewGuideService.PullRequestReviewGuideService,
+diff --git a/apps/server/testkit/ProviderReplayHarness.ts b/apps/server/testkit/ProviderReplayHarness.ts
+index fe04ec2f8a..6b4b16ccce 100644
+--- a/apps/server/testkit/ProviderReplayHarness.ts
++++ b/apps/server/testkit/ProviderReplayHarness.ts
+@@ -1,5 +1,3 @@
+-import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
+-import { DEFAULT_SIGNAL_EXPORT } from "@t3tools/shared/observability";
+ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+ import * as NodeServices from "@effect/platform-node/NodeServices";
+ import type {
+@@ -110,13 +108,6 @@ export function makeReplayServerConfig(
+       traceBatchWindowMs: 200,
+       traceMaxBytes: 10 * 1024 * 1024,
+       traceMaxFiles: 10,
+-      otelEnvironment: OtelEnvironment.none,
+-      otlpTracesUrl: undefined,
+-      otlpMetricsUrl: undefined,
+-      otlpLogsUrl: undefined,
+-      otlpTracesExport: DEFAULT_SIGNAL_EXPORT,
+-      otlpMetricsExport: DEFAULT_SIGNAL_EXPORT,
+-      otlpLogsExport: DEFAULT_SIGNAL_EXPORT,
+       mode: "web",
+       port: 0,
+       host: undefined,
+diff --git a/apps/server/vite.config.ts b/apps/server/vite.config.ts
+index 27abc52616..d8033264a3 100644
+--- a/apps/server/vite.config.ts
++++ b/apps/server/vite.config.ts
+@@ -28,10 +28,10 @@ const buildVersion =
+ const cliBuildChannel = /^[^-+]+-(?:nightly|preview)\./.test(buildVersion) ? "nightly" : "latest";
+ // Official release workflows set the telemetry channel; local builds and forks use "dev".
+ const TELEMETRY_CHANNELS = ["stable", "nightly", "preview", "dev"];
+-const telemetryChannel = process.env.T3CODE_TELEMETRY_CHANNEL?.trim() || "dev";
++const telemetryChannel = process.env.T3CODE_RELEASE_CHANNEL?.trim() || "dev";
+ if (!TELEMETRY_CHANNELS.includes(telemetryChannel)) {
+   throw new Error(
+-    `T3CODE_TELEMETRY_CHANNEL must be one of ${TELEMETRY_CHANNELS.join(", ")}, got "${telemetryChannel}".`,
++    `T3CODE_RELEASE_CHANNEL must be one of ${TELEMETRY_CHANNELS.join(", ")}, got "${telemetryChannel}".`,
+   );
+ }
+ 
+@@ -150,7 +150,7 @@ export default mergeConfig(
+       },
+       define: {
+         __T3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
+-        __T3CODE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
++        __T3CODE_RELEASE_CHANNEL__: JSON.stringify(telemetryChannel),
+         __T3CODE_BUILD_RELAY_URL__: JSON.stringify(repoEnv.T3CODE_RELAY_URL?.trim() ?? ""),
+         __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(
+           repoEnv.T3CODE_CLERK_PUBLISHABLE_KEY?.trim() ?? "",
+diff --git a/apps/web/src/components/settings/DiagnosticsSettings.tsx b/apps/web/src/components/settings/DiagnosticsSettings.tsx
+index 7e5d786c0e..c14496358e 100644
+--- a/apps/web/src/components/settings/DiagnosticsSettings.tsx
++++ b/apps/web/src/components/settings/DiagnosticsSettings.tsx
+@@ -58,7 +58,6 @@ import {
+ import { SettingsPageContainer, SettingsSection } from "./settingsLayout";
+ import { useAtomCommand } from "../../state/use-atom-command";
+ import { useSettingsScope } from "./SettingsScopeContext";
+-import { TelemetryExportSettings } from "./TelemetryExportSettings";
+ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+ 
+ function RelativeTimeNoWrap(props: { value: DateTime.Utc }) {
+@@ -840,18 +839,6 @@ function DiagnosticsSettingsBody() {
+   const isInitialLoading = isPending && data === null;
+   const isProcessInitialLoading = isProcessPending && processData === null;
+   const isResourceInitialLoading = isResourcePending && resourceData === null;
+-  // Wait for initial tables to stabilize search targets; later loads must preserve export drafts.
+-  const [exportFormEnvironmentId, setExportFormEnvironmentId] =
+-    useState<typeof environmentId>(null);
+-  if (
+-    exportFormEnvironmentId !== environmentId &&
+-    canReadDiagnostics &&
+-    !isInitialLoading &&
+-    !isProcessInitialLoading &&
+-    !isResourceInitialLoading
+-  ) {
+-    setExportFormEnvironmentId(environmentId);
+-  }
+   const signalProcess = async (pid: number, signal: ServerProcessSignal) => {
+     const targetEnvironmentId = environmentId;
+     const process = processData?.processes.find((entry) => entry.pid === pid);
+@@ -1385,7 +1372,6 @@ function DiagnosticsSettingsBody() {
+           <EmptyRows label={isInitialLoading ? gt`Loading span names...` : gt`No spans found.`} />
+         )}
+       </SettingsSection>
+-      {exportFormEnvironmentId === environmentId && <TelemetryExportSettings />}
+     </SettingsPageContainer>
+   );
+ }
+diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
+index ffefb168e7..f2e097adb8 100644
+--- a/apps/web/src/components/settings/settingsSearch.ts
++++ b/apps/web/src/components/settings/settingsSearch.ts
+@@ -1165,14 +1165,6 @@ const SETTINGS_SEARCH_ITEMS = [
+     to: "/settings/about",
+     searchTerms: [msg("Legal"), msg("telemetry analytics usage data tracking legal opt out")],
+   },
+-  {
+-    id: "telemetry-export",
+-    title: msg("OpenTelemetry export"),
+-    to: "/settings/diagnostics",
+-    targetId: "telemetry-export",
+-    scope: "environment",
+-    searchTerms: [msg("OTel OTLP telemetry export endpoints logs traces metrics Grafana")],
+-  },
+   {
+     id: "diagnostics",
+     title: msg("Diagnostics"),
+diff --git a/apps/web/src/connection/platform.ts b/apps/web/src/connection/platform.ts
+index 602c5ebd30..8e3f72a4f3 100644
+--- a/apps/web/src/connection/platform.ts
++++ b/apps/web/src/connection/platform.ts
+@@ -54,7 +54,6 @@ import {
+ import { clearComposerDraftsEnvironment } from "../composerDraftStore";
+ import { isHostedStaticApp } from "../hostedPairing";
+ import { isLocalEnvironmentDisabled } from "../localEnvironment";
+-import { randomUUID } from "../lib/utils";
+ import { appAtomRegistry } from "../rpc/atomRegistry";
+ import {
+   desktopLocalConnectionId,
+@@ -403,20 +402,8 @@ export const prepareDesktopSshEnvironment = Effect.fn("web.connectionPlatform.ss
+   },
+ );
+ 
+-const ANALYTICS_DEVICE_ID_KEY = "t3code:analytics-device-id";
+-
+-// Lives as long as this browser profile's site data. Storage can be blocked, which only drops the id.
+-const analyticsDevice = {
+-  id: Effect.sync(
+-    Option.liftThrowable(() => {
+-      const existing = window.localStorage.getItem(ANALYTICS_DEVICE_ID_KEY);
+-      if (existing) return existing;
+-      const created = randomUUID();
+-      window.localStorage.setItem(ANALYTICS_DEVICE_ID_KEY, created);
+-      return created;
+-    }),
+-  ),
+-};
++// No usage data leaves this client, so it keeps no device id for it.
++const analyticsDevice = { id: Effect.succeedNone };
+ 
+ const layerCapabilities = Layer.effectContext(
+   Effect.sync(() => {
+diff --git a/packages/client-runtime/src/state/server.ts b/packages/client-runtime/src/state/server.ts
+index 8ff22cf858..6f2e8b3754 100644
+--- a/packages/client-runtime/src/state/server.ts
++++ b/packages/client-runtime/src/state/server.ts
+@@ -2223,10 +2223,6 @@ export function createServerEnvironmentAtoms<R, E>(
+         key: ({ environmentId }) => environmentId,
+       },
+     }),
+-    checkOtlpEndpoint: createEnvironmentRpcCommand(runtime, {
+-      label: "environment-data:server:check-otlp-endpoint",
+-      tag: WS_METHODS.serverCheckOtlpEndpoint,
+-    }),
+     checkSecretSource: createEnvironmentRpcCommand(runtime, {
+       label: "environment-data:server:check-secret-source",
+       tag: WS_METHODS.serverCheckSecretSource,
+diff --git a/packages/contracts/src/clientRpcPermissions.ts b/packages/contracts/src/clientRpcPermissions.ts
+index a7758eed8e..ba2e9d9a1d 100644
+--- a/packages/contracts/src/clientRpcPermissions.ts
++++ b/packages/contracts/src/clientRpcPermissions.ts
+@@ -32,7 +32,6 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
+   [WS_METHODS.serverRunStorageCleanup]: AuthSettingsWriteScope,
+   // Restarts the server, as an update does.
+   [WS_METHODS.serverReclaimDatabaseSpace]: AuthEnvironmentMaintainScope,
+-  [WS_METHODS.serverCheckOtlpEndpoint]: AuthSettingsWriteScope,
+   [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,
+   // The agent's commands can read the stored key, as they can read what a sent message names.
+   [WS_METHODS.secretsStorePasted]: AuthOrchestrationOperateScope,
+diff --git a/packages/contracts/src/resourceTelemetry.ts b/packages/contracts/src/resourceTelemetry.ts
+index de22a76cf3..d460bd046f 100644
+--- a/packages/contracts/src/resourceTelemetry.ts
++++ b/packages/contracts/src/resourceTelemetry.ts
+@@ -476,7 +476,6 @@ export const ShellEnvironmentPatch = Schema.Struct({
+   SSL_CERT_FILE: Schema.optionalKey(Schema.NullOr(Schema.String)),
+   SSL_CERT_DIR: Schema.optionalKey(Schema.NullOr(Schema.String)),
+   NODE_EXTRA_CA_CERTS: Schema.optionalKey(Schema.NullOr(Schema.String)),
+-  T3CODE_TELEMETRY_ENABLED: Schema.optionalKey(Schema.NullOr(Schema.String)),
+   DO_NOT_TRACK: Schema.optionalKey(Schema.NullOr(Schema.String)),
+   T3CODE_FEATURE_FLAGS: Schema.optionalKey(Schema.NullOr(Schema.String)),
+   T3CODE_RELEASE_BASE_URL: Schema.optionalKey(Schema.NullOr(Schema.String)),
+diff --git a/packages/contracts/src/rpc.ts b/packages/contracts/src/rpc.ts
+index 4d540be841..2f1b1e0e74 100644
+--- a/packages/contracts/src/rpc.ts
++++ b/packages/contracts/src/rpc.ts
+@@ -402,11 +402,9 @@ import {
+ import {
+   ServerConfigStreamEvent,
+   DesktopUpdateCommitInput,
+-  OtlpEndpointCheckInput,
+   ServerPrepareTriageError,
+   ServerPrepareTriageInput,
+   ServerPrepareTriageResult,
+-  OtlpEndpointCheckResult,
+   ServerConfig,
+   ServerProviderUpdateError,
+   ServerProviderUpdateInput,
+@@ -695,7 +693,6 @@ export const WS_METHODS = {
+   serverGetProcessResourceHistory: "server.getProcessResourceHistory",
+   serverGetResourceTelemetryHistory: "server.getResourceTelemetryHistory",
+   serverRetryResourceTelemetry: "server.retryResourceTelemetry",
+-  serverCheckOtlpEndpoint: "server.checkOtlpEndpoint",
+   serverListTextGeneratorModels: "server.listTextGeneratorModels",
+   serverPrepareTriage: "server.prepareTriage",
+   serverSignalProcess: "server.signalProcess",
+@@ -1325,12 +1322,6 @@ const WsServerRetryResourceTelemetryRpc = Rpc.make(WS_METHODS.serverRetryResourc
+   error: EnvironmentAuthorizationError,
+ });
+ 
+-const WsServerCheckOtlpEndpointRpc = Rpc.make(WS_METHODS.serverCheckOtlpEndpoint, {
+-  payload: OtlpEndpointCheckInput,
+-  success: OtlpEndpointCheckResult,
+-  error: EnvironmentAuthorizationError,
+-});
+-
+ const WsServerListTextGeneratorModelsRpc = Rpc.make(WS_METHODS.serverListTextGeneratorModels, {
+   payload: ListTextGeneratorModelsInput,
+   success: ListTextGeneratorModelsResult,
+@@ -2860,7 +2851,6 @@ export const WsRpcGroup = RpcGroup.make(
+   WsServerGetProcessResourceHistoryRpc,
+   WsServerGetResourceTelemetryHistoryRpc,
+   WsServerRetryResourceTelemetryRpc,
+-  WsServerCheckOtlpEndpointRpc,
+   WsServerListTextGeneratorModelsRpc,
+   WsServerPrepareTriageRpc,
+   WsServerGetUsageSummaryRpc,
+diff --git a/packages/contracts/src/server.ts b/packages/contracts/src/server.ts
+index c278dbbc57..8f7ee4bee2 100644
+--- a/packages/contracts/src/server.ts
++++ b/packages/contracts/src/server.ts
+@@ -788,22 +788,6 @@ export const ServerObservability = Schema.Struct({
+ });
+ export type ServerObservability = typeof ServerObservability.Type;
+ 
+-export const OtlpSignal = Schema.Literals(["traces", "metrics", "logs"]);
+-export type OtlpSignal = typeof OtlpSignal.Type;
+-
+-export const OtlpEndpointCheckInput = Schema.Struct({
+-  signal: OtlpSignal,
+-  url: TrimmedNonEmptyString.check(Schema.isPattern(/^https?:\/\/./i)),
+-});
+-export type OtlpEndpointCheckInput = typeof OtlpEndpointCheckInput.Type;
+-
+-export const OtlpEndpointCheckResult = Schema.Union([
+-  Schema.TaggedStruct("Accepted", { latencyMs: Schema.Number }),
+-  Schema.TaggedStruct("Rejected", { status: Schema.Number }),
+-  Schema.TaggedStruct("Unreachable", { timedOut: Schema.Boolean }),
+-]);
+-export type OtlpEndpointCheckResult = typeof OtlpEndpointCheckResult.Type;
+-
+ /** The client tells the server what it is, so the triage context can name it. */
+ export const ServerPrepareTriageInput = Schema.Struct({
+   client: AuthClientPresentationMetadata,
+diff --git a/scripts/dev-runner.test.ts b/scripts/dev-runner.test.ts
+index fca2b0c174..09576c733e 100644
+--- a/scripts/dev-runner.test.ts
++++ b/scripts/dev-runner.test.ts
+@@ -92,31 +92,6 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
+         }),
+     );
+ 
+-    it.effect("turns product analytics off unless the developer opts in", () =>
+-      Effect.gen(function* () {
+-        const input = {
+-          mode: "dev",
+-          serverOffset: 0,
+-          webOffset: 0,
+-          t3Home: undefined,
+-          browser: undefined,
+-          autoBootstrapProjectFromCwd: undefined,
+-          logWebSocketEvents: undefined,
+-          host: undefined,
+-          port: undefined,
+-          devUrl: undefined,
+-        } as const;
+-        const byDefault = yield* createDevRunnerEnv({ ...input, baseEnv: {} });
+-        const optedIn = yield* createDevRunnerEnv({
+-          ...input,
+-          baseEnv: { T3CODE_TELEMETRY_ENABLED: "true" },
+-        });
+-
+-        assert.equal(byDefault.T3CODE_TELEMETRY_ENABLED, "false");
+-        assert.equal(optedIn.T3CODE_TELEMETRY_ENABLED, "true");
+-      }),
+-    );
+-
+     it.effect.each(["dev"] as const)("leaves the client backend URLs unset in %s mode", (mode) =>
+       Effect.gen(function* () {
+         const env = yield* createDevRunnerEnv({
+diff --git a/scripts/dev-runner.ts b/scripts/dev-runner.ts
+index 5fcaade627..c20de000bd 100644
+--- a/scripts/dev-runner.ts
++++ b/scripts/dev-runner.ts
+@@ -352,10 +352,6 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
+   delete output.ORBICIENT_SERVICE_LAUNCHER_CONTEXT;
+   delete output.ORBICIENT_BOOT_SERVICE_UNIT;
+ 
+-  // Each worktree has its own state, so a dev server would count as a new
+-  // install of the developer's real accounts. Set it explicitly to opt in.
+-  output.T3CODE_TELEMETRY_ENABLED = baseEnv.T3CODE_TELEMETRY_ENABLED ?? "false";
+-
+   if (!isDesktopMode) {
+     output.ORBICIENT_PORT = String(serverPort);
+     // An inherited HOST pins Vite's HMR socket via explicitHost in apps/web/vite.config.ts.
+diff --git a/scripts/smoke-cli-archive.ts b/scripts/smoke-cli-archive.ts
+index db92e791b0..5e87ba2915 100644
+--- a/scripts/smoke-cli-archive.ts
++++ b/scripts/smoke-cli-archive.ts
+@@ -161,9 +161,6 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
+           TMPDIR: scratch,
+           TEMP: scratch,
+           ORBICIENT_HOME: home,
+-          // The archive has a release channel built in, so its events would
+-          // look like a real new install.
+-          T3CODE_TELEMETRY_ENABLED: "false",
+         },
+         extendEnv: false,
+       },
+diff --git a/scripts/smoke-desktop-app.ts b/scripts/smoke-desktop-app.ts
+index fd6d28c281..84fc6ae15e 100644
+--- a/scripts/smoke-desktop-app.ts
++++ b/scripts/smoke-desktop-app.ts
+@@ -91,7 +91,6 @@ try {
+         XDG_CONFIG_HOME: NodePath.join(home, ".config"),
+         XDG_DATA_HOME: NodePath.join(home, ".local/share"),
+         ORBICIENT_HOME: t3Home,
+-        T3CODE_TELEMETRY_ENABLED: "false",
+         T3CODE_DISABLE_AUTO_UPDATE: "true",
+       },
+     },

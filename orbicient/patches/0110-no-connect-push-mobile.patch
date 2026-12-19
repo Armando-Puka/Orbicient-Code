@@ -1,0 +1,2406 @@
+diff --git a/apps/mobile/app.config.test.ts b/apps/mobile/app.config.test.ts
+index 22344c7a2d..9aaf3a4d25 100644
+--- a/apps/mobile/app.config.test.ts
++++ b/apps/mobile/app.config.test.ts
+@@ -1,9 +1,5 @@
+-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+ import { afterEach, expect, it, vi } from "vite-plus/test";
+ 
+-import appleAppSiteAssociation from "../web/public/.well-known/apple-app-site-association.json";
+-import assetLinks from "../web/public/.well-known/assetlinks.json";
+-
+ // Keep config parsing independent of local env files and build credentials.
+ vi.mock("../../scripts/lib/public-config.ts", () => ({
+   loadRepoEnv: () => ({ APP_VARIANT: process.env.APP_VARIANT }),
+@@ -32,14 +28,4 @@ it.each([
+   const config = await loadConfig(value);
+   expect(config.ios?.bundleIdentifier).toBe(identifier);
+   expect(config.android?.package).toBe(identifier);
+-  // Copied thread links open this app only while app.t3.codes lists it.
+-  const host = new URL(DEFAULT_HOSTED_APP_URL).host;
+-  expect(config.ios?.associatedDomains).toContain(`applinks:${host}`);
+-  expect(appleAppSiteAssociation.applinks.details[0]?.appIDs).toContain(
+-    `${config.ios?.appleTeamId}.${identifier}`,
+-  );
+-  expect(config.android?.intentFilters?.[0]?.data).toEqual([
+-    { scheme: "https", host, pathPrefix: "/threads/" },
+-  ]);
+-  expect(assetLinks.map((link) => link.target.package_name)).toContain(identifier);
+ });
+diff --git a/apps/mobile/app.config.ts b/apps/mobile/app.config.ts
+index 4c42404daf..eefa15ce33 100644
+--- a/apps/mobile/app.config.ts
++++ b/apps/mobile/app.config.ts
+@@ -71,7 +71,6 @@ const VARIANT_CONFIG = {
+     scheme: "orbicient-dev",
+     iosBundleIdentifier: "com.orbicient.code.dev",
+     androidPackage: "com.orbicient.code.dev",
+-    relyingParty: "clerk.t3.codes",
+     assets: DEVELOPMENT_ASSETS,
+   },
+   preview: {
+@@ -79,7 +78,6 @@ const VARIANT_CONFIG = {
+     scheme: "orbicient-preview",
+     iosBundleIdentifier: "com.orbicient.code.preview",
+     androidPackage: "com.orbicient.code.preview",
+-    relyingParty: "clerk.t3.codes",
+     assets: PREVIEW_ASSETS,
+   },
+   production: {
+@@ -87,7 +85,6 @@ const VARIANT_CONFIG = {
+     scheme: "orbicient",
+     iosBundleIdentifier: "com.orbicient.code",
+     androidPackage: "com.orbicient.code",
+-    relyingParty: "clerk.t3.codes",
+     assets: RELEASE_ASSETS,
+   },
+ } as const;
+@@ -106,8 +103,6 @@ function resolveAppVariant(value: string | undefined): AppVariant {
+ }
+ 
+ const variant = VARIANT_CONFIG[APP_VARIANT];
+-// Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
+-const HOSTED_APP_HOST = "app.t3.codes";
+ const iosBundleIdentifier = isIosPersonalTeamBuild
+   ? personalTeamBundleIdentifier!
+   : variant.iosBundleIdentifier;
+@@ -128,7 +123,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
+   {
+     bundleIdentifier: `${iosBundleIdentifier}.widgets`,
+     groupIdentifier: `group.${iosBundleIdentifier}`,
+-    enablePushNotifications: true,
++    enablePushNotifications: false,
+     // Frequent updates need the iOS entitlement to avoid early throttling.
+     frequentUpdates: true,
+     enableAndroid: true,
+@@ -185,18 +180,6 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
+           initialLayout: "./src/widgets/SubscriptionUsage.android.tsx",
+         },
+       },
+-      {
+-        name: "AgentActivity",
+-        displayName: "Agent Activity",
+-        description: "Shows the current state of active Orbicient Code agents.",
+-        android: null,
+-        ios: {
+-          supportedFamilies: ["systemSmall", "systemMedium", "accessoryRectangular"],
+-          // Embeds the layout so the gallery preview and a new widget render
+-          // before the app has run once; the app replaces it on publish.
+-          initialLayout: "./src/widgets/AgentActivityWidget.tsx",
+-        },
+-      },
+     ],
+   },
+ ];
+@@ -243,11 +226,9 @@ const config: ExpoConfig = {
+   orientation: "portrait",
+   icon: variant.assets.appIcon,
+   userInterfaceStyle: "automatic",
++  // T3 shipped over-the-air updates from its own Expo project; Orbicient ships none.
+   updates: {
+-    enabled: repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
+-    url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
+-    checkAutomatically: "ON_LOAD",
+-    fallbackToCacheTimeout: 0,
++    enabled: false,
+   },
+   ios: {
+     icon: variant.assets.iosIcon,
+@@ -256,11 +237,6 @@ const config: ExpoConfig = {
+     bundleIdentifier: iosBundleIdentifier,
+     // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
+     appleTeamId: "ARK85ZXQ4Z",
+-    associatedDomains: [
+-      `applinks:${variant.relyingParty}`,
+-      `webcredentials:${variant.relyingParty}`,
+-      `applinks:${HOSTED_APP_HOST}`,
+-    ],
+     entitlements: {
+       "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
+     },
+@@ -298,9 +274,6 @@ const config: ExpoConfig = {
+   android: {
+     icon: variant.assets.appIcon,
+     package: variant.androidPackage,
+-    ...(repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE
+-      ? { googleServicesFile: repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE }
+-      : {}),
+     adaptiveIcon: {
+       backgroundColor: variant.assets.androidAdaptiveBackgroundColor,
+       ...(variant.assets.androidAdaptiveBackgroundImage
+@@ -313,14 +286,6 @@ const config: ExpoConfig = {
+     predictiveBackGestureEnabled: true,
+     // expo-sensors declares this for its pedometer, which the app does not use.
+     blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],
+-    intentFilters: [
+-      {
+-        action: "VIEW",
+-        autoVerify: true,
+-        data: [{ scheme: "https", host: HOSTED_APP_HOST, pathPrefix: "/threads/" }],
+-        category: ["BROWSABLE", "DEFAULT"],
+-      },
+-    ],
+   },
+   web: {
+     favicon: variant.assets.appIcon,
+@@ -375,16 +340,6 @@ const config: ExpoConfig = {
+     ...(isIosPersonalTeamBuild
+       ? [sharingPlugin]
+       : ["./plugins/withShareExtensionDisplayName.cjs", sharingPlugin]),
+-    [
+-      "expo-notifications",
+-      {
+-        icon: variant.assets.androidNotificationIcon,
+-        color: variant.assets.androidNotificationColor,
+-        mode: APP_VARIANT === "development" ? "development" : "production",
+-      },
+-    ],
+-    // Gate Clerk here: withoutIosPersonalTeamCapabilities runs too early to strip its entitlement.
+-    ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: !isIosPersonalTeamBuild }],
+     "expo-web-browser",
+     [
+       "expo-quick-actions",
+@@ -488,28 +443,7 @@ const config: ExpoConfig = {
+   extra: {
+     appVariant: APP_VARIANT,
+     iosPersonalTeamBuild: isIosPersonalTeamBuild,
+-    relay: {
+-      url: repoEnv.T3CODE_RELAY_URL ?? null,
+-    },
+-    clerk: {
+-      publishableKey: repoEnv.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? null,
+-      jwtTemplate: repoEnv.EXPO_PUBLIC_CLERK_JWT_TEMPLATE ?? null,
+-    },
+-    // Clerk reads these exact names at prebuild. Omit unset values: manifest null becomes truthy {}.
+-    EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID,
+-    EXPO_PUBLIC_CLERK_GOOGLE_IOS_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_IOS_CLIENT_ID,
+-    EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID,
+-    EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME,
+-    observability: {
+-      tracesUrl: repoEnv.EXPO_PUBLIC_OTLP_TRACES_URL ?? "https://api.axiom.co/v1/traces",
+-      tracesDataset: repoEnv.EXPO_PUBLIC_OTLP_TRACES_DATASET ?? null,
+-      tracesToken: repoEnv.EXPO_PUBLIC_OTLP_TRACES_TOKEN ?? null,
+-    },
+-    eas: {
+-      projectId: "d763fcb8-d37c-41ea-a773-b54a0ab4a454",
+-    },
+   },
+-  owner: "pingdotgg",
+   experiments: {
+     // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.
+     reactCompiler: true,
+diff --git a/apps/mobile/generated-uniwind-themes.css b/apps/mobile/generated-uniwind-themes.css
+index 039c7d694e..f52d949e16 100644
+--- a/apps/mobile/generated-uniwind-themes.css
++++ b/apps/mobile/generated-uniwind-themes.css
+@@ -157,11 +157,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 12%);
+       --color-adaptive-zinc-500-400: oklch(55.2% 0.016 285.938);
+       --color-adaptive-zinc-600-300: oklch(44.2% 0.017 285.786);
+-      --color-clerk-page: #fcfcfc;
+-      --color-clerk-foreground: #27272a;
+-      --color-clerk-foreground-muted: #71717b;
+-      --color-clerk-border: #e4e4e7;
+-      --color-clerk-danger: #c10007;
+     }
+ 
+     @variant dark {
+@@ -320,11 +315,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 16%);
+       --color-adaptive-zinc-500-400: oklch(70.5% 0.015 286.067);
+       --color-adaptive-zinc-600-300: oklch(87.1% 0.006 286.286);
+-      --color-clerk-page: #0a0a0a;
+-      --color-clerk-foreground: #f5f5f5;
+-      --color-clerk-foreground-muted: #818181;
+-      --color-clerk-border: #191919;
+-      --color-clerk-danger: #ff6467;
+     }
+ 
+     @variant t3-chat-light {
+@@ -483,11 +473,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 12%);
+       --color-adaptive-zinc-500-400: oklch(55.2% 0.016 285.938);
+       --color-adaptive-zinc-600-300: oklch(44.2% 0.017 285.786);
+-      --color-clerk-page: #fcfcfc;
+-      --color-clerk-foreground: #27272a;
+-      --color-clerk-foreground-muted: #71717b;
+-      --color-clerk-border: #e4e4e7;
+-      --color-clerk-danger: #c10007;
+     }
+ 
+     @variant t3-chat-dark {
+@@ -646,11 +631,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 16%);
+       --color-adaptive-zinc-500-400: oklch(70.5% 0.015 286.067);
+       --color-adaptive-zinc-600-300: oklch(87.1% 0.006 286.286);
+-      --color-clerk-page: #0a0a0a;
+-      --color-clerk-foreground: #f5f5f5;
+-      --color-clerk-foreground-muted: #818181;
+-      --color-clerk-border: #191919;
+-      --color-clerk-danger: #ff6467;
+     }
+ 
+     @variant grove-light {
+@@ -809,11 +789,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 12%);
+       --color-adaptive-zinc-500-400: oklch(55.2% 0.016 285.938);
+       --color-adaptive-zinc-600-300: oklch(44.2% 0.017 285.786);
+-      --color-clerk-page: #fcfcfc;
+-      --color-clerk-foreground: #27272a;
+-      --color-clerk-foreground-muted: #71717b;
+-      --color-clerk-border: #e4e4e7;
+-      --color-clerk-danger: #c10007;
+     }
+ 
+     @variant grove-dark {
+@@ -972,11 +947,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 16%);
+       --color-adaptive-zinc-500-400: oklch(70.5% 0.015 286.067);
+       --color-adaptive-zinc-600-300: oklch(87.1% 0.006 286.286);
+-      --color-clerk-page: #0a0a0a;
+-      --color-clerk-foreground: #f5f5f5;
+-      --color-clerk-foreground-muted: #818181;
+-      --color-clerk-border: #191919;
+-      --color-clerk-danger: #ff6467;
+     }
+ 
+     @variant ocean-light {
+@@ -1135,11 +1105,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 12%);
+       --color-adaptive-zinc-500-400: oklch(55.2% 0.016 285.938);
+       --color-adaptive-zinc-600-300: oklch(44.2% 0.017 285.786);
+-      --color-clerk-page: #fcfcfc;
+-      --color-clerk-foreground: #27272a;
+-      --color-clerk-foreground-muted: #71717b;
+-      --color-clerk-border: #e4e4e7;
+-      --color-clerk-danger: #c10007;
+     }
+ 
+     @variant ocean-dark {
+@@ -1298,11 +1263,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 16%);
+       --color-adaptive-zinc-500-400: oklch(70.5% 0.015 286.067);
+       --color-adaptive-zinc-600-300: oklch(87.1% 0.006 286.286);
+-      --color-clerk-page: #0a0a0a;
+-      --color-clerk-foreground: #f5f5f5;
+-      --color-clerk-foreground-muted: #818181;
+-      --color-clerk-border: #191919;
+-      --color-clerk-danger: #ff6467;
+     }
+ 
+     @variant ember-light {
+@@ -1461,11 +1421,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 12%);
+       --color-adaptive-zinc-500-400: oklch(55.2% 0.016 285.938);
+       --color-adaptive-zinc-600-300: oklch(44.2% 0.017 285.786);
+-      --color-clerk-page: #fcfcfc;
+-      --color-clerk-foreground: #27272a;
+-      --color-clerk-foreground-muted: #71717b;
+-      --color-clerk-border: #e4e4e7;
+-      --color-clerk-danger: #c10007;
+     }
+ 
+     @variant ember-dark {
+@@ -1624,11 +1579,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 16%);
+       --color-adaptive-zinc-500-400: oklch(70.5% 0.015 286.067);
+       --color-adaptive-zinc-600-300: oklch(87.1% 0.006 286.286);
+-      --color-clerk-page: #0a0a0a;
+-      --color-clerk-foreground: #f5f5f5;
+-      --color-clerk-foreground-muted: #818181;
+-      --color-clerk-border: #191919;
+-      --color-clerk-danger: #ff6467;
+     }
+ 
+     @variant iris-light {
+@@ -1787,11 +1737,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 12%);
+       --color-adaptive-zinc-500-400: oklch(55.2% 0.016 285.938);
+       --color-adaptive-zinc-600-300: oklch(44.2% 0.017 285.786);
+-      --color-clerk-page: #fcfcfc;
+-      --color-clerk-foreground: #27272a;
+-      --color-clerk-foreground-muted: #71717b;
+-      --color-clerk-border: #e4e4e7;
+-      --color-clerk-danger: #c10007;
+     }
+ 
+     @variant iris-dark {
+@@ -1950,11 +1895,6 @@
+       --color-adaptive-zinc-500-a12-a16: oklch(55.2% 0.016 285.938 / 16%);
+       --color-adaptive-zinc-500-400: oklch(70.5% 0.015 286.067);
+       --color-adaptive-zinc-600-300: oklch(87.1% 0.006 286.286);
+-      --color-clerk-page: #0a0a0a;
+-      --color-clerk-foreground: #f5f5f5;
+-      --color-clerk-foreground-muted: #818181;
+-      --color-clerk-border: #191919;
+-      --color-clerk-danger: #ff6467;
+     }
+   }
+ }
+diff --git a/apps/mobile/modules/t3-composer-editor/android/src/main/java/expo/modules/t3composereditor/T3ComposerEditorModule.kt b/apps/mobile/modules/t3-composer-editor/android/src/main/java/expo/modules/t3composereditor/T3ComposerEditorModule.kt
+index 57883bb0c5..39062180d7 100644
+--- a/apps/mobile/modules/t3-composer-editor/android/src/main/java/expo/modules/t3composereditor/T3ComposerEditorModule.kt
++++ b/apps/mobile/modules/t3-composer-editor/android/src/main/java/expo/modules/t3composereditor/T3ComposerEditorModule.kt
+@@ -11,7 +11,7 @@ import org.json.JSONArray
+ internal object T3ComposerClipboard {
+   // Pasted thread links become chips in JS; packages/shared/src/threadLinks.ts parses them.
+   fun hasThreadLink(text: String): Boolean =
+-    text.contains("t3-thread://v2/") || text.contains("https://app.t3.codes/threads/")
++    text.contains("t3-thread://v2/") || text.contains("http://localhost:3773/threads/")
+ 
+   // Clipboard bridges can echo our text back without its HTML context metadata.
+   private var copiedContext: Pair<String, String>? = null
+diff --git a/apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorModule.swift b/apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorModule.swift
+index f97dccb575..2ea6582f97 100644
+--- a/apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorModule.swift
++++ b/apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorModule.swift
+@@ -6,7 +6,7 @@ enum T3ComposerClipboard {
+ 
+   // Pasted thread links become chips in JS; packages/shared/src/threadLinks.ts parses them.
+   static func hasThreadLink(_ text: String) -> Bool {
+-    text.contains("t3-thread://v2/") || text.contains("https://app.t3.codes/threads/")
++    text.contains("t3-thread://v2/") || text.contains("http://localhost:3773/threads/")
+   }
+ 
+   private static func filteredFragment(for text: String, fragment: String) -> (encoded: Data, attribute: String)? {
+diff --git a/apps/mobile/package.json b/apps/mobile/package.json
+index c67e4a4542..508353e33e 100644
+--- a/apps/mobile/package.json
++++ b/apps/mobile/package.json
+@@ -52,8 +52,6 @@
+     "test": "vp test run --project unit --project react"
+   },
+   "dependencies": {
+-    "@clerk/expo": "catalog:",
+-    "@clerk/expo-native-components": "1.1.3",
+     "@effect/atom-react": "catalog:",
+     "@exodus/bytes": "1.15.1",
+     "@expo-google-fonts/dm-sans": "^0.4.2",
+@@ -106,7 +104,6 @@
+     "expo-keep-awake": "~58.0.4",
+     "expo-linking": "~58.0.17",
+     "expo-network": "~58.0.5",
+-    "expo-notifications": "~58.1.9",
+     "expo-paste-input": "^0.2.2",
+     "expo-quick-actions": "^6.0.2",
+     "expo-secure-store": "~58.0.3",
+@@ -177,7 +174,6 @@
+       "buildFromSource": [
+         "@expo/ui",
+         "expo-ui",
+-        "expo-notifications",
+         "react-native-screens",
+         "react-native-reanimated",
+         "@react-native-menu/menu",
+diff --git a/apps/mobile/scripts/generate-uniwind-themes.mts b/apps/mobile/scripts/generate-uniwind-themes.mts
+index 7f087395ad..a174452928 100644
+--- a/apps/mobile/scripts/generate-uniwind-themes.mts
++++ b/apps/mobile/scripts/generate-uniwind-themes.mts
+@@ -6,8 +6,6 @@ import tailwindColors from "tailwindcss/colors";
+ import { BUILT_IN_THEME_IDS, type BuiltInThemeId } from "@t3tools/shared/themePalettes";
+ 
+ import {
+-  createMobileThemeVariables,
+-  getMobileThemeColors,
+   getMobileThemeVariables,
+   DEFAULT_MOBILE_THEME_ID,
+   type MobileThemeAppearance,
+@@ -23,7 +21,6 @@ const GENERATED_DEFAULT_VARIABLES_PATH = NodePath.resolve(
+   import.meta.dirname,
+   "../generated-uniwind-default-theme-variables.json",
+ );
+-const GENERATED_CLERK_THEME_PATH = NodePath.resolve(import.meta.dirname, "../clerk-theme.json");
+ 
+ type TailwindColorFamily = keyof typeof tailwindColors;
+ type TailwindColorShade = 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950;
+@@ -172,45 +169,8 @@ const adaptiveVariablesFor = (appearance: MobileThemeAppearance) =>
+ const variablesFor = (themeId: BuiltInThemeId, appearance: MobileThemeAppearance) => ({
+   ...getMobileThemeVariables(themeId, appearance),
+   ...adaptiveVariablesFor(appearance),
+-  ...clerkVariablesFor(appearance),
+ });
+ 
+-// Profile pages must match Clerk's build-time palette even with a named app theme.
+-const clerkColorsFor = (appearance: MobileThemeAppearance) => {
+-  const variables = createMobileThemeVariables(
+-    getMobileThemeColors(DEFAULT_MOBILE_THEME_ID, appearance),
+-    appearance,
+-  );
+-  return {
+-    primary: variables["--color-primary"],
+-    background: variables["--color-sheet-solid"],
+-    input: variables["--color-input"],
+-    danger: variables["--color-danger-foreground"],
+-    success: appearance === "dark" ? "#34d399" : "#059669",
+-    warning: variables["--color-warning-foreground"],
+-    foreground: variables["--color-foreground"],
+-    mutedForeground: variables["--color-foreground-muted"],
+-    primaryForeground: variables["--color-primary-foreground"],
+-    inputForeground: variables["--color-foreground"],
+-    neutral: variables["--color-secondary"],
+-    border: variables["--color-border"],
+-    ring: variables["--color-focus"],
+-    muted: variables["--color-subtle"],
+-    shadow: variables["--color-primary-shadow"],
+-  };
+-};
+-
+-const clerkVariablesFor = (appearance: MobileThemeAppearance) => {
+-  const colors = clerkColorsFor(appearance);
+-  return {
+-    "--color-clerk-page": colors.background.toLowerCase(),
+-    "--color-clerk-foreground": colors.foreground.toLowerCase(),
+-    "--color-clerk-foreground-muted": colors.mutedForeground.toLowerCase(),
+-    "--color-clerk-border": colors.border,
+-    "--color-clerk-danger": colors.danger.toLowerCase(),
+-  };
+-};
+-
+ const renderVariant = (name: string, variables: Readonly<Record<string, string>>) => {
+   const declarations = Object.entries(variables)
+     .map(([variable, value]) => `      ${variable}: ${value};`)
+@@ -224,7 +184,6 @@ export const renderUniwindThemesCSS = () => {
+       renderVariant(appearance, {
+         ...getMobileThemeVariables(DEFAULT_MOBILE_THEME_ID, appearance),
+         ...adaptiveVariablesFor(appearance),
+-        ...clerkVariablesFor(appearance),
+       }),
+     ),
+     ...BUILT_IN_THEME_IDS.flatMap((themeId) =>
+@@ -262,10 +221,6 @@ export const getGeneratedUniwindThemeOutputs = (): ReadonlyArray<
+   [GENERATED_CSS_PATH, renderUniwindThemesCSS()],
+   [GENERATED_NAMES_PATH, `${JSON.stringify(customThemeNames, null, 2)}\n`],
+   [GENERATED_DEFAULT_VARIABLES_PATH, renderDefaultThemeVariablesJSON()],
+-  [
+-    GENERATED_CLERK_THEME_PATH,
+-    `${JSON.stringify({ colors: clerkColorsFor("light"), darkColors: clerkColorsFor("dark"), design: { borderRadius: 18 } }, null, 2)}\n`,
+-  ],
+ ];
+ 
+ const writeFileAtomically = (filename: string, contents: string) => {
+diff --git a/apps/mobile/src/App.tsx b/apps/mobile/src/App.tsx
+index 941c7b5643..11b1af8cc7 100644
+--- a/apps/mobile/src/App.tsx
++++ b/apps/mobile/src/App.tsx
+@@ -5,7 +5,7 @@ import * as Linking from "expo-linking";
+ import * as SplashScreen from "expo-splash-screen";
+ import { requireNativeModule } from "expo";
+ import { useLocale } from "gt-react-native";
+-import { useEffect, useLayoutEffect, useRef, useState } from "react";
++import { useEffect, useRef, useState } from "react";
+ import { AppState, Platform, StatusBar } from "react-native";
+ import { GestureHandlerRootView } from "react-native-gesture-handler";
+ import { KeyboardProvider } from "react-native-keyboard-controller";
+@@ -20,18 +20,14 @@ import {
+   type NavigationState,
+ } from "@react-navigation/native";
+ import { pipe } from "effect/Function";
+-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+ 
+ import { RegistryContext, useAtomValue } from "@effect/atom-react";
+ import { ProjectChipIconRasterizer } from "./native/ProjectChipIconImages";
+ import { ThreadArrangementHost } from "./features/threads/ThreadArrangementSheet";
+ import * as Dialog from "./components/ui/Dialog";
+-import { useAuth } from "@clerk/expo";
+ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+ import { subscribeMovedThreadDrafts } from "@t3tools/client-runtime/state/peerLinks";
+ import { environmentCatalog } from "./connection/catalog";
+-import { AccountSheetHost } from "./features/layout/account-presentation";
+-import { CloudAuthProvider } from "./features/cloud/CloudAuthProvider";
+ import { prepareNativeShowcaseCapture } from "./features/showcase/nativeShowcaseScene";
+ import { installShowcaseCapture } from "./features/showcase/ShowcaseCaptureCoordinator";
+ import {
+@@ -39,10 +35,6 @@ import {
+   pruneIncomingShareImports,
+   startIncomingShareInbox,
+ } from "./features/sharing/IncomingShareProvider";
+-import {
+-  installAgentNotificationNavigation,
+-  setAgentNotificationPathname,
+-} from "./features/agent-awareness/notificationNavigation";
+ import {
+   installAppShortcuts,
+   republishAppShortcuts,
+@@ -54,7 +46,7 @@ import {
+   useAppearancePreferences,
+ } from "./features/settings/appearance/AppearancePreferencesProvider";
+ import { installAgentThreadRowLayout } from "./features/threads/agentThreadRowLayout";
+-import { RootStack, rootPathnameFromState, workspaceLocationFromState } from "./Stack";
++import { RootStack, rootPathnameFromState } from "./Stack";
+ import { I18nProvider } from "./i18n/I18nProvider";
+ import { appAtomRegistry } from "./state/atom-registry";
+ import {
+@@ -70,8 +62,6 @@ import {
+ } from "./state/threads";
+ import { environmentShell, shellCachesReadAtom } from "./state/shell";
+ import { OverlayPortalHost } from "./components/ui/OverlayPortal";
+-import { useControlTheme } from "./components/ui/useControlTheme";
+-import { preloadWelcomeArt } from "./components/ui/WelcomeIntro";
+ import {
+   consumeInitialAppURL,
+   restoreDraftLinkState,
+@@ -79,8 +69,6 @@ import {
+   takeCachedAndroidNotificationPath,
+ } from "./lib/appLinking";
+ import { consumeAndroidLaunchIntent } from "./native/androidLaunchIntent";
+-import { hasCloudPublicConfig } from "./features/cloud/publicConfig";
+-import { WelcomeAfterSignOut } from "./features/connection/WelcomeRouteScreen";
+ import { takeScheduledTaskNewLink } from "./features/settings/scheduled-task-editor-state";
+ import {
+   pairingFormLinkAction,
+@@ -100,7 +88,6 @@ import {
+   type FoundationHotModule,
+ } from "./lib/foundation-fast-refresh";
+ import {
+-  holdLaunchSplashForWelcome,
+   launchSplashWelcomeHeld,
+   markLaunchSplashHidden,
+   useLaunchSplashWelcomeHeld,
+@@ -108,7 +95,6 @@ import {
+ import { useMobileNavigationTheme } from "./lib/useMobileNavigationTheme";
+ import { installUiRuntimeMemoryWarningGc } from "./lib/useUiRuntimeMemoryWarningGc";
+ import { SubscriptionUsageCoordinator } from "./widgets/SubscriptionUsageCoordinator";
+-import { ConnectDeviceApprovalCoordinator } from "./features/connection/ConnectDeviceApprovalCoordinator";
+ import { installSubscriptionUsageRefresh } from "./widgets/useSubscriptionUsage";
+ import { GlobalVoiceInputControl } from "./features/voice-input/GlobalVoiceInputControl";
+ import {
+@@ -135,7 +121,6 @@ import {
+   flushRootNavigationQueue,
+   linkToRootPath,
+   rootNavigationRef,
+-  whenRootNavigationReady,
+ } from "./lib/rootNavigation";
+ import { pruneNewTaskFlowStates } from "./features/threads/new-task-flow-state";
+ import { pruneNewTaskBranchCheckouts } from "./features/threads/NewTaskDraftRouteScreen";
+@@ -170,15 +155,9 @@ function getAppStateFromPath(path: string, options: Parameters<typeof getStateFr
+ }
+ 
+ const appLinking = {
+-  prefixes: [
+-    Linking.createURL("/"),
+-    "orbicient://",
+-    "orbicient-dev://",
+-    "orbicient-preview://",
+-    DEFAULT_HOSTED_APP_URL,
+-  ],
++  prefixes: [Linking.createURL("/"), "orbicient://", "orbicient-dev://", "orbicient-preview://"],
+   config: { initialRouteName: "Home" },
+-  filter: (url: string) => shouldHandleAppLink(url, hasCloudPublicConfig()),
++  filter: (url: string) => shouldHandleAppLink(url, false),
+   ...(Platform.OS === "android" && {
+     subscribe(listener: (url: string) => void) {
+       const subscription = Linking.addEventListener("url", ({ url }) => {
+@@ -193,7 +172,7 @@ const appLinking = {
+       getInitialURL: () => Linking.getInitialURL(),
+       clearInitialURL: () => Linking.clearInitialURL(),
+       consumeNativeLaunchIntent: () => consumeAndroidLaunchIntent("url"),
+-      cloudConfigured: hasCloudPublicConfig(),
++      cloudConfigured: false,
+       isAndroid: Platform.OS === "android",
+     })) ?? (await launchWorkspaceURL()),
+   getActionFromState: (
+@@ -235,7 +214,6 @@ function handleNavigationStateChange(state: NavigationState | undefined): void {
+   if (!state) return;
+   // A launch that opens another route has no Home rows for the splash to wait for.
+   if (state.routes[state.index]?.name !== "Home") settleLaunchSplashHomeRows();
+-  setAgentNotificationPathname(workspaceLocationFromState(state).pathname);
+   recordAppShortcutNavigationState(state);
+   pruneNewTaskFlowStates(state);
+   pruneNewTaskBranchCheckouts(state);
+@@ -292,7 +270,6 @@ const appServiceDisposers = [
+   installIdleThreadPages(),
+   installComposerAttachmentUploads(),
+   startIncomingShareInbox(),
+-  installAgentNotificationNavigation(linkToAppPath),
+   installAppShortcuts(linkToAppPath),
+   installAppUpdateChecks(),
+   installShowcaseCapture(rootPathnameFromState),
+@@ -304,43 +281,6 @@ disposeOnFoundationReplace(typeof module === "undefined" ? undefined : module.ho
+ // Cached shells are local reads that end in a fraction of this time; the limit keeps a failed
+ // read, or a list that does not lay out, from holding the splash screen.
+ const SPLASH_WAIT_MS = 1_500;
+-// Bundled images decode in a few frames; Welcome must open before the splash hold ends.
+-const WELCOME_PRELOAD_MS = 1_500;
+-
+-function ConnectLaunch() {
+-  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+-  const empty = useAtomValue(environmentCatalog.catalogValueAtom, (catalog) =>
+-    catalog.isReady ? catalog.entries.size === 0 : undefined,
+-  );
+-  const pending = !isSignedIn && (empty === undefined || (empty && !isLoaded));
+-  const decided = useRef(false);
+-  const { colorScheme } = useControlTheme();
+-
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Choose the first route once, even when account restoration outlasts the native splash.
+-  useLayoutEffect(() => {
+-    if (decided.current || pending) return;
+-    decided.current = true;
+-    if (!empty || isSignedIn) return;
+-    whenRootNavigationReady(() => {
+-      // A notification or link already chose its own destination.
+-      const routes = rootNavigationRef.getRootState()?.routes;
+-      if (routes?.length !== 1 || routes[0]?.name !== "Home") return;
+-      holdLaunchSplashForWelcome();
+-      // Welcome opens over the splash, so its first frame must already hold the decoded artwork.
+-      void Promise.race([
+-        preloadWelcomeArt(colorScheme).catch(() => {}),
+-        new Promise((resolve) => setTimeout(resolve, WELCOME_PRELOAD_MS)),
+-      ]).then(() => {
+-        const current = rootNavigationRef.getRootState()?.routes;
+-        if (current?.length === 1 && current[0]?.name === "Home") {
+-          rootNavigationRef.navigate("Welcome");
+-        }
+-      });
+-    });
+-  }, [colorScheme, pending, empty, isSignedIn]);
+-
+-  return <SplashScreenCoordinator welcomePending={pending} />;
+-}
+ 
+ function SplashScreenCoordinator({
+   welcomePending = false,
+@@ -401,13 +341,11 @@ function QuickActionsLanguage() {
+ export default function App() {
+   return (
+     <RegistryContext.Provider value={appAtomRegistry}>
+-      <CloudAuthProvider>
+-        <AppearancePreferencesProvider>
+-          <I18nProvider>
+-            <AppContent />
+-          </I18nProvider>
+-        </AppearancePreferencesProvider>
+-      </CloudAuthProvider>
++      <AppearancePreferencesProvider>
++        <I18nProvider>
++          <AppContent />
++        </I18nProvider>
++      </AppearancePreferencesProvider>
+     </RegistryContext.Provider>
+   );
+ }
+@@ -426,10 +364,9 @@ function AppContent() {
+ 
+   return (
+     <>
+-      {hasCloudPublicConfig() ? <ConnectLaunch /> : <SplashScreenCoordinator />}
++      <SplashScreenCoordinator />
+       <QuickActionsLanguage />
+       <SubscriptionUsageCoordinator />
+-      <ConnectDeviceApprovalCoordinator />
+       <GestureHandlerRootView
+         className="flex-1"
+         onTouchStartCapture={perfProbe?.touchStart}
+@@ -451,12 +388,10 @@ function AppContent() {
+                 />
+                 <Dialog.Host />
+                 <ThreadArrangementHost />
+-                <AccountSheetHost />
+                 <ProjectChipIconRasterizer />
+               </NativeLayoutMetricsProvider>
+             </GlobalVoiceInputControl>
+             <OverlayPortalHost />
+-            {hasCloudPublicConfig() ? <WelcomeAfterSignOut /> : null}
+           </SafeAreaProvider>
+         </KeyboardProvider>
+       </GestureHandlerRootView>
+diff --git a/apps/mobile/src/Stack.tsx b/apps/mobile/src/Stack.tsx
+index 945fbb1f07..ab46a57594 100644
+--- a/apps/mobile/src/Stack.tsx
++++ b/apps/mobile/src/Stack.tsx
+@@ -51,7 +51,6 @@ import {
+   type RenderFailureProps,
+ } from "./components/RenderErrorBoundary";
+ import { ArchivedThreadsRouteScreen } from "./features/archive/ArchivedThreadsRouteScreen";
+-import { ConnectOnboardingRouteScreen } from "./features/cloud/ConnectOnboardingRouteScreen";
+ import { AttachmentFileScreen } from "./features/files/AttachmentFileScreen";
+ import { ThreadFilesTreeScreen, ThreadFileScreen } from "./features/files/ThreadFilesRouteScreen";
+ import { AdaptiveWorkspaceLayout } from "./features/layout/AdaptiveWorkspaceLayout";
+@@ -83,7 +82,6 @@ import {
+ } from "./features/threads/ThreadRouteScreen";
+ import { McpAppFullscreenScreen } from "./features/threads/McpAppFullscreenScreen";
+ import { ConnectionsRouteScreen } from "./features/connection/ConnectionsRouteScreen";
+-import { WelcomeRouteScreen } from "./features/connection/WelcomeRouteScreen";
+ import { ConnectionsNewRouteScreen } from "./features/connection/ConnectionsNewRouteScreen";
+ import { AddProjectDestinationRoute } from "./features/projects/AddProjectDestinationRoute";
+ import {
+@@ -111,7 +109,6 @@ import { SettingsAppearanceRouteScreen } from "./features/settings/SettingsAppea
+ import { SettingsClientStorageRouteScreen } from "./features/settings/SettingsClientStorageRouteScreen";
+ import { SettingsDiagnosticsRouteScreen } from "./features/diagnostics/SettingsDiagnosticsRouteScreen";
+ import { SettingsProviderAccountsRouteScreen } from "./features/settings/SettingsProviderAccountsRouteScreen";
+-import { AccountRouteScreen, AccountSheetHost } from "./features/layout/account-presentation";
+ import { SettingsEnvironmentDetailRouteScreen } from "./features/settings/SettingsEnvironmentDetailRouteScreen";
+ import {
+   SettingsIssueTrackerRouteScreen,
+@@ -154,7 +151,6 @@ import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
+ import { WorkflowRunRouteScreen } from "./features/workflows/WorkflowRunRouteScreen";
+ import { WorkflowStepSheet } from "./features/workflows/WorkflowStepSheet";
+ import { SettingsAboutRouteScreen } from "./features/settings/SettingsAboutRouteScreen";
+-import { SettingsNotificationsRouteScreen } from "./features/settings/SettingsNotificationsRouteScreen";
+ import { SettingsRouteScreen } from "./features/settings/SettingsRouteScreen";
+ import { SettingsLabsRouteScreen } from "./features/settings/ThreadSettingsSections";
+ import { SettingsEnvironmentFilterProvider } from "./features/settings/settings-environment-filter";
+@@ -192,7 +188,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
+   SettingsLabs: msg("Labs"),
+   SettingsProviderAccounts: msg("Providers"),
+   SettingsEnvironmentMaintenance: msg("Maintenance"),
+-  SettingsNotifications: msg("Notifications"),
+   SettingsThreads: msg("Threads"),
+   SettingsAbout: msg("About"),
+   SettingsEnvironmentNew: msg("Add Environment"),
+@@ -228,7 +223,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
+   ThreadFiles: msg("Files"),
+   WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
+   SettingsLegal: msg("Legal"),
+-  ConnectOnboarding: msg`Set up ${{ product: "Connect" }}`,
+   Connections: msg("Environments"),
+   ConnectionsNew: msg("Add Environment"),
+ };
+@@ -313,11 +307,6 @@ const SETTINGS_SCREENS = {
+     linking: "settings/maintenance",
+     options: settingsPage(),
+   }),
+-  SettingsNotifications: createNativeStackScreen({
+-    screen: SettingsNotificationsRouteScreen,
+-    linking: "settings/notifications",
+-    options: settingsPage(),
+-  }),
+   SettingsThreads: createNativeStackScreen({
+     screen: SettingsThreadsRouteScreen,
+     linking: "settings/thread-preferences",
+@@ -457,16 +446,6 @@ const SETTINGS_SCREENS = {
+     linking: "settings/usage",
+     options: settingsPage(),
+   }),
+-  SettingsAuth: createNativeStackScreen({
+-    screen: AccountRouteScreen,
+-    linking: "settings/auth",
+-    options: { headerShown: false, presentation: "modal" },
+-  }),
+-  SettingsWaitlist: createNativeStackScreen({
+-    screen: AccountRouteScreen,
+-    linking: "settings/waitlist",
+-    options: { headerShown: false, presentation: "modal" },
+-  }),
+ };
+ 
+ // iOS 26 header morphing requires one UINavigationBar; nested stacks make the whole screen slide.
+@@ -888,22 +867,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
+       linking: "settings/legal",
+       options: modalRoute({ header: "solid" }),
+     }),
+-    Welcome: createNativeStackScreen({
+-      screen: WelcomeRouteScreen,
+-      options: {
+-        ...immersiveRoute({ spansRail: true }),
+-        animation: "none",
+-      },
+-    }),
+-    ConnectOnboarding: createNativeStackScreen({
+-      screen: ConnectOnboardingRouteScreen,
+-      linking: "connect-onboarding",
+-      options: sheetRoute({
+-        header: "solid",
+-        detent: 0.6,
+-        androidMaxDetent: 0.95,
+-      }),
+-    }),
+     Connections: createNativeStackScreen({
+       screen: ConnectionsRouteScreen,
+       linking: "connections",
+@@ -936,7 +899,6 @@ function GuardedScreenLayout(props: {
+       )}
+     >
+       {props.children}
+-      {FULL_SCREEN_MODAL_ROUTES.has(props.route.name) ? <AccountSheetHost /> : null}
+     </RenderErrorBoundary>
+   );
+ }
+@@ -967,14 +929,6 @@ registerPresentedRoutes(
+   }),
+ );
+ 
+-// A full-screen modal takes the root's views out of the window, so it hosts the account sheet.
+-const FULL_SCREEN_MODAL_ROUTES = new Set(
+-  Object.entries(RootStackConfig.config.screens ?? {}).flatMap(([name, screen]) => {
+-    const options = (screen as { readonly options?: { readonly presentation?: string } }).options;
+-    return options?.presentation === "fullScreenModal" ? [name] : [];
+-  }),
+-);
+-
+ export const RootStack = RootStackConfig.with(function AdaptiveRootStack({ Navigator }) {
+   const { width, height } = useWindowDimensions();
+   const nativeMetrics = useNativeLayoutMetrics();
+diff --git a/apps/mobile/src/connection/platform.ts b/apps/mobile/src/connection/platform.ts
+index fd78710a5a..3cbbe6a3e4 100644
+--- a/apps/mobile/src/connection/platform.ts
++++ b/apps/mobile/src/connection/platform.ts
+@@ -1,17 +1,11 @@
+ import { ClientCapabilities, PlatformConnectionSource } from "@t3tools/client-runtime/platform";
+-import {
+-  ConnectionBlockedError,
+-  ConnectionTransientError,
+-  Wakeups,
+-} from "@t3tools/client-runtime/connection";
+-import { managedRelayAccountChanges, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
++import { ConnectionBlockedError, Wakeups } from "@t3tools/client-runtime/connection";
+ import * as Clock from "effect/Clock";
+ import { translatableDetail } from "@t3tools/client-runtime/errors";
+ import { msg } from "gt-react-native";
+ import * as Context from "effect/Context";
+ import * as Effect from "effect/Effect";
+ import * as Layer from "effect/Layer";
+-import * as Option from "effect/Option";
+ import * as Queue from "effect/Queue";
+ import * as Stream from "effect/Stream";
+ import Constants from "expo-constants";
+@@ -20,8 +14,6 @@ import { AppState } from "react-native";
+ 
+ import { authClientMetadata } from "../lib/authClientMetadata";
+ import * as Runtime from "../lib/runtime";
+-import * as MobileStorage from "../persistence/mobile-storage";
+-import { appAtomRegistry } from "../state/atom-registry";
+ import { mobileApplicationActiveWakeup } from "./app-state-wakeups";
+ import * as EnvironmentOwnedDataCleanup from "./environment-owned-data-cleanup";
+ import { createMobileNetworkState } from "./network-state";
+@@ -59,115 +51,57 @@ const layerWakeups = Wakeups.layer({
+           (subscription) => Effect.sync(() => subscription.remove()),
+         ).pipe(Effect.asVoid),
+       ),
+-      managedRelayAccountChanges(appAtomRegistry).pipe(
+-        Stream.map(() => "credentials-changed" as const),
+-      ),
+       networkPathChanges,
+     ],
+     { concurrency: "unbounded" },
+   ),
+ });
+ 
+-const layerCapabilities = Layer.effectContext(
+-  Effect.gen(function* () {
+-    const storage = yield* MobileStorage.MobileStorage;
+-    return Context.make(
+-      ClientCapabilities.CloudSession,
+-      ClientCapabilities.CloudSession.of({
+-        identity: Effect.sync(() =>
+-          Option.fromNullishOr(appAtomRegistry.get(managedRelaySessionAtom)),
+-        ),
+-        clerkToken: Effect.gen(function* () {
+-          const session = appAtomRegistry.get(managedRelaySessionAtom);
+-          if (session === null) {
+-            return yield* new ConnectionBlockedError({
+-              reason: "authentication",
++const layerCapabilities = Layer.succeedContext(
++  Context.make(
++    ClientCapabilities.PrimaryEnvironmentAuth,
++    ClientCapabilities.PrimaryEnvironmentAuth.of({
++      bearerToken: Effect.succeedNone,
++    }),
++  ).pipe(
++    Context.add(ClientCapabilities.AnalyticsDevice, {
++      id: Effect.succeedNone,
++    }),
++    Context.add(
++      ClientCapabilities.ClientPresentation,
++      ClientCapabilities.ClientPresentation.of({
++        metadata: authClientMetadata(Constants.expoConfig?.version),
++      }),
++    ),
++    Context.add(
++      ClientCapabilities.SshEnvironmentGateway,
++      ClientCapabilities.SshEnvironmentGateway.of({
++        provision: Effect.fn("ClientCapabilities.SshEnvironmentGateway.provision")(() =>
++          Effect.fail(
++            new ConnectionBlockedError({
++              reason: "unsupported",
+               ...translatableDetail(
+-                msg`Sign in to ${{ product: "Connect" }} to connect this environment.`,
++                msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
+               ),
+-            });
+-          }
+-          const token = yield* session.readClerkToken().pipe(
+-            Effect.mapError(
+-              (error) =>
+-                new ConnectionTransientError({
+-                  reason: "network",
+-                  detail: error.message,
+-                }),
+-            ),
+-          );
+-          if (token === null) {
+-            return yield* new ConnectionBlockedError({
+-              reason: "authentication",
+-              ...translatableDetail(msg`The ${{ product: "Connect" }} session is unavailable.`),
+-            });
+-          }
+-          return token;
+-        }),
+-      }),
+-    ).pipe(
+-      Context.add(
+-        ClientCapabilities.PrimaryEnvironmentAuth,
+-        ClientCapabilities.PrimaryEnvironmentAuth.of({
+-          bearerToken: Effect.succeedNone,
+-        }),
+-      ),
+-      Context.add(ClientCapabilities.AnalyticsDevice, {
+-        id: Effect.succeedNone,
+-      }),
+-      Context.add(
+-        ClientCapabilities.RelayDeviceIdentity,
+-        ClientCapabilities.RelayDeviceIdentity.of({
+-          deviceId: storage.loadOrCreateAgentAwarenessDeviceId.pipe(
+-            Effect.mapError(
+-              (cause) =>
+-                new ConnectionTransientError({
+-                  reason: "remote-unavailable",
+-                  ...translatableDetail(
+-                    msg`Could not load the mobile device identity: ${{ cause: String(cause) }}`,
+-                  ),
+-                }),
+-            ),
+-            Effect.asSome,
+-          ),
+-        }),
+-      ),
+-      Context.add(
+-        ClientCapabilities.ClientPresentation,
+-        ClientCapabilities.ClientPresentation.of({
+-          metadata: authClientMetadata(Constants.expoConfig?.version),
+-        }),
+-      ),
+-      Context.add(
+-        ClientCapabilities.SshEnvironmentGateway,
+-        ClientCapabilities.SshEnvironmentGateway.of({
+-          provision: Effect.fn("ClientCapabilities.SshEnvironmentGateway.provision")(() =>
+-            Effect.fail(
+-              new ConnectionBlockedError({
+-                reason: "unsupported",
+-                ...translatableDetail(
+-                  msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
+-                ),
+-              }),
+-            ),
++            }),
+           ),
+-          prepare: Effect.fn("ClientCapabilities.SshEnvironmentGateway.prepare")(() =>
+-            Effect.fail(
+-              new ConnectionBlockedError({
+-                reason: "unsupported",
+-                ...translatableDetail(
+-                  msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
+-                ),
+-              }),
+-            ),
+-          ),
+-          disconnect: Effect.fn("ClientCapabilities.SshEnvironmentGateway.disconnect")(
+-            () => Effect.void,
++        ),
++        prepare: Effect.fn("ClientCapabilities.SshEnvironmentGateway.prepare")(() =>
++          Effect.fail(
++            new ConnectionBlockedError({
++              reason: "unsupported",
++              ...translatableDetail(
++                msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
++              ),
++            }),
+           ),
+-        }),
+-      ),
+-    );
+-  }),
++        ),
++        disconnect: Effect.fn("ClientCapabilities.SshEnvironmentGateway.disconnect")(
++          () => Effect.void,
++        ),
++      }),
++    ),
++  ),
+ );
+ 
+ const layerPlatformConnectionSource = Layer.succeed(
+diff --git a/apps/mobile/src/features/cloud/dpop.test.ts b/apps/mobile/src/features/cloud/dpop.test.ts
+index 618c31eda6..0967972ee0 100644
+--- a/apps/mobile/src/features/cloud/dpop.test.ts
++++ b/apps/mobile/src/features/cloud/dpop.test.ts
+@@ -4,7 +4,7 @@ import * as NodeCrypto from "node:crypto";
+ 
+ import { vi } from "vite-plus/test";
+ import { describe, expect, it } from "@effect/vitest";
+-import { DpopProof } from "@t3tools/client-runtime/relay";
++import * as DpopProof from "@t3tools/client-runtime/dpop-proof";
+ import { verifyDpopProof } from "@t3tools/shared/dpop";
+ import * as Effect from "effect/Effect";
+ 
+diff --git a/apps/mobile/src/features/cloud/dpop.ts b/apps/mobile/src/features/cloud/dpop.ts
+index 15941ccf03..463dbd9fec 100644
+--- a/apps/mobile/src/features/cloud/dpop.ts
++++ b/apps/mobile/src/features/cloud/dpop.ts
+@@ -11,7 +11,7 @@ import { msg } from "gt-react-native";
+ 
+ import { MarkedText, translatableError, translatableMessage } from "@t3tools/client-runtime/errors";
+ import * as SecureStore from "expo-secure-store";
+-import { DpopProof } from "@t3tools/client-runtime/relay";
++import * as DpopProof from "@t3tools/client-runtime/dpop-proof";
+ import { DpopPublicJwk } from "@t3tools/shared/dpopCommon";
+ import * as Layer from "effect/Layer";
+ 
+diff --git a/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.test.tsx b/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.test.tsx
+index 147f117457..c2f74942bb 100644
+--- a/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.test.tsx
++++ b/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.test.tsx
+@@ -43,7 +43,6 @@ vi.mock("@react-navigation/native", () => ({
+   useRoute: () => ({ name: "ConnectionsNew" }),
+ }));
+ vi.mock("@effect/atom-react", () => ({ useAtomValue: () => null }));
+-vi.mock("@clerk/expo", () => ({ useAuth: () => ({ isLoaded: false, isSignedIn: false }) }));
+ vi.mock("expo-camera", () => ({
+   CameraView: () => null,
+   useCameraPermissions: () => [null, vi.fn()],
+@@ -104,12 +103,6 @@ vi.mock("../settings/settings-navigation", () => ({
+ vi.mock("../layout/workspace/workspace-selection-store", () => ({
+   workspaceHasColumns: () => false,
+ }));
+-vi.mock("../cloud/publicConfig", () => ({ hasCloudPublicConfig: () => false }));
+-vi.mock("../layout/account-presentation", () => ({ openAccount: vi.fn() }));
+-vi.mock("./CloudEnvironmentRows", () => ({ CloudEnvironmentRows: () => null }));
+-vi.mock("./environmentSections", () => ({
+-  splitEnvironmentSections: () => ({ connectedCloudEnvironments: [] }),
+-}));
+ vi.mock("./devAutoConnect", () => ({
+   autoConnectReport: () => ({ connecting: false, error: null }),
+   devAutoConnectAttemptAtom: {},
+diff --git a/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx b/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx
+index 04438f0420..c1ac84170c 100644
+--- a/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx
++++ b/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx
+@@ -1,10 +1,8 @@
+ import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+ import { useMessages, T, useGT } from "gt-react-native";
+-import { Button } from "../../components/ui/Button";
+ import { ListRow } from "../../components/ui/ListRow";
+ import * as Dialog from "../../components/ui/Dialog";
+ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
+-import { useAuth } from "@clerk/expo";
+ import { CameraView, useCameraPermissions } from "expo-camera";
+ import * as Haptics from "expo-haptics";
+ import {
+@@ -28,18 +26,14 @@ import { FrostedCutout } from "../../components/ui/FrostedCutout";
+ import { buildPairingUrl, extractPairingUrlFromQrPayload, parsePairingUrl } from "./pairing";
+ import { useRemoteConnections } from "../../state/use-remote-environment-registry";
+ import { SymbolView } from "../../components/ui/AppSymbol";
+-import { hasCloudPublicConfig } from "../cloud/publicConfig";
+-import { CloudEnvironmentRows } from "./CloudEnvironmentRows";
+ import {
+   autoConnectReport,
+   devAutoConnectAttemptAtom,
+   pairingLinksAllowed,
+ } from "./devAutoConnect";
+ import { linkedEnvironmentPrefillAtom } from "./linkedEnvironmentPrefill";
+-import { splitEnvironmentSections } from "./environmentSections";
+ import { leaveSettingsPage } from "../settings/settings-navigation";
+ import { workspaceHasColumns } from "../layout/workspace/workspace-selection-store";
+-import { openAccount } from "../layout/account-presentation";
+ 
+ type ConnectionsNewRouteParams = {
+   readonly mode?: string;
+@@ -58,7 +52,7 @@ export function ConnectionsNewRouteScreen({
+   const routePairingUrl = pairingLinksAllowed() ? (params.pairingUrl?.trim() ?? "") : "";
+   const known = useAtomValue(linkedEnvironmentPrefillAtom);
+   const linked = known !== null && known.environmentId === params.linked ? known : null;
+-  const Form = hasCloudPublicConfig() && params.mode !== "direct" ? CloudPairingForm : PairingForm;
++  const Form = PairingForm;
+   // A new prefill link replaces whatever the form held.
+   return (
+     <Form
+@@ -76,22 +70,7 @@ type PairingFormProps = {
+   readonly linked: { readonly label: string; readonly host: string | null } | null;
+ };
+ 
+-function CloudPairingForm(props: PairingFormProps) {
+-  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+-  return (
+-    <PairingForm
+-      {...props}
+-      account={isSignedIn ? "signed-in" : isLoaded ? "signed-out" : "loading"}
+-    />
+-  );
+-}
+-
+-function PairingForm({
+-  routePairingUrl,
+-  routeFor,
+-  linked,
+-  account,
+-}: PairingFormProps & { readonly account?: "loading" | "signed-in" | "signed-out" }) {
++function PairingForm({ routePairingUrl, routeFor, linked }: PairingFormProps) {
+   const m = useMessages();
+   const gt = useGT();
+   const { connectionPairingUrl, onChangeConnectionPairingUrl, onConnectPress } =
+@@ -123,10 +102,8 @@ function PairingForm({
+     };
+   }, []);
+   const [scannerLocked, setScannerLocked] = useState(false);
+-  const showSignIn = account === "signed-out" || account === "loading";
+-  const signInFirst = showSignIn && !routeFor && !routePairingUrl;
+   // Wait for a tap when sign-in comes first, and park the camera after a good scan.
+-  const [scannerPaused, setScannerPaused] = useState(signInFirst);
++  const [scannerPaused, setScannerPaused] = useState(false);
+   const cameraActive = cameraPermission?.granted === true && screenFocused && !scannerPaused;
+ 
+   const headerIconColor = useUniwindTheme()["--color-icon"];
+@@ -227,21 +204,6 @@ function PairingForm({
+     }
+   };
+ 
+-  const signIn = showSignIn ? (
+-    <View className="gap-2">
+-      <Button
+-        fullWidth
+-        tone="primary"
+-        label={gt`Sign in to ${{ product: "Connect" }}`}
+-        disabled={account === "loading"}
+-        onPress={openAccount}
+-      />
+-      <Text className="px-2 text-center text-sm leading-normal text-foreground-muted">
+-        {gt`Connect to all your computers automatically.`}
+-      </Text>
+-    </View>
+-  ) : null;
+-
+   return (
+     <SettingsScreen
+       title={linked ? gt`Connect to ${{ environment: linked.label }}` : gt`Add environment`}
+@@ -269,14 +231,13 @@ function PairingForm({
+         className="flex-1"
+         contentContainerStyle={{
+           paddingHorizontal: 16,
+-          paddingTop: signInFirst ? 16 : 4,
++          paddingTop: 4,
+           paddingBottom: Math.max(insets.bottom, 18) + 18,
+         }}
+       >
+         <View collapsable={false} className="gap-6.5">
+-          {signInFirst ? signIn : null}
+           <PairingScanCard
+-            compact={signInFirst}
++            compact={false}
+             cameraActive={cameraActive}
+             onScan={handleQrScan}
+             onScanPress={() => void handleScanPress()}
+@@ -325,9 +286,6 @@ function PairingForm({
+                   : gt`For machines on your local network or tailnet. The machine keeps its own provider credentials.`)}
+             </Text>
+           </View>
+-
+-          {account === "signed-in" ? <T3ConnectSection /> : null}
+-          {!signInFirst ? signIn : null}
+         </View>
+       </ScrollView>
+     </SettingsScreen>
+@@ -441,29 +399,6 @@ function PairingScanCard(props: {
+   );
+ }
+ 
+-function T3ConnectSection() {
+-  const { connectedEnvironments, onSetEnvironmentEnabled, onRemoveEnvironmentPress } =
+-    useRemoteConnections();
+-  const { connectedCloudEnvironments } = splitEnvironmentSections({
+-    connectedEnvironments,
+-    cloudEnvironments: null,
+-  });
+-
+-  return (
+-    <View collapsable={false} className="gap-2">
+-      <Text className="px-4 text-sm font-t3-medium text-foreground-muted">
+-        <T>Or use the managed relay</T>
+-      </Text>
+-      <CloudEnvironmentRows
+-        connectedCloudEnvironments={connectedCloudEnvironments}
+-        onSetEnvironmentEnabled={onSetEnvironmentEnabled}
+-        onRemoveEnvironment={onRemoveEnvironmentPress}
+-        showHeader={false}
+-      />
+-    </View>
+-  );
+-}
+-
+ function PairingInputRow({
+   label,
+   ...inputProps
+diff --git a/apps/mobile/src/features/connection/environmentSections.test.ts b/apps/mobile/src/features/connection/environmentSections.test.ts
+index bba873283b..83e6acc41e 100644
+--- a/apps/mobile/src/features/connection/environmentSections.test.ts
++++ b/apps/mobile/src/features/connection/environmentSections.test.ts
+@@ -1,5 +1,4 @@
+ import { EnvironmentId } from "@t3tools/contracts";
+-import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
+ import { describe, expect, it } from "vite-plus/test";
+ import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-types";
+ import { splitEnvironmentSections } from "./environmentSections";
+@@ -23,19 +22,6 @@ function connectedEnvironment(
+   };
+ }
+ 
+-function cloudEnvironment(environmentId: string): RelayClientEnvironmentRecord {
+-  return {
+-    environmentId: EnvironmentId.make(environmentId),
+-    label: environmentId,
+-    endpoint: {
+-      httpBaseUrl: `https://${environmentId}.cloud.example.test/`,
+-      wsBaseUrl: `wss://${environmentId}.cloud.example.test/ws`,
+-      providerKind: "cloudflare_tunnel",
+-    },
+-    linkedAt: "2026-01-01T00:00:00.000Z",
+-  };
+-}
+-
+ describe("mobile environment settings sections", () => {
+   it("keeps saved relay-managed connections under Connect", () => {
+     const local = connectedEnvironment({
+@@ -49,16 +35,10 @@ describe("mobile environment settings sections", () => {
+ 
+     const sections = splitEnvironmentSections({
+       connectedEnvironments: [cloud, local],
+-      cloudEnvironments: [
+-        cloudEnvironment("environment-cloud"),
+-        cloudEnvironment("environment-new"),
+-      ],
++      cloudEnvironments: null,
+     });
+ 
+     expect(sections.localEnvironments).toEqual([local]);
+     expect(sections.connectedCloudEnvironments).toEqual([cloud]);
+-    expect(
+-      sections.availableCloudEnvironments.map((environment) => environment.environmentId),
+-    ).toEqual([EnvironmentId.make("environment-new")]);
+   });
+ });
+diff --git a/apps/mobile/src/features/connection/environmentSections.ts b/apps/mobile/src/features/connection/environmentSections.ts
+index fc8fd958ae..dc555feb10 100644
+--- a/apps/mobile/src/features/connection/environmentSections.ts
++++ b/apps/mobile/src/features/connection/environmentSections.ts
+@@ -1,16 +1,14 @@
+ import type { EnvironmentId } from "@t3tools/contracts";
+-import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
+ import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-types";
+ 
+ export interface EnvironmentSectionsInput {
+   readonly connectedEnvironments: ReadonlyArray<ConnectedEnvironmentSummary>;
+-  readonly cloudEnvironments: ReadonlyArray<RelayClientEnvironmentRecord> | null;
++  readonly cloudEnvironments: null;
+ }
+ 
+ export interface EnvironmentSections {
+   readonly localEnvironments: ReadonlyArray<ConnectedEnvironmentSummary>;
+   readonly connectedCloudEnvironments: ReadonlyArray<ConnectedEnvironmentSummary>;
+-  readonly availableCloudEnvironments: ReadonlyArray<RelayClientEnvironmentRecord>;
+ }
+ 
+ export function relayManagedEnvironmentIds(
+@@ -27,8 +25,6 @@ export function relayManagedEnvironmentIds(
+ }
+ 
+ export function splitEnvironmentSections(input: EnvironmentSectionsInput): EnvironmentSections {
+-  const savedEnvironmentIds = relayManagedEnvironmentIds(input.connectedEnvironments);
+-
+   return {
+     localEnvironments: input.connectedEnvironments.filter(
+       (environment) => !environment.isRelayManaged,
+@@ -36,8 +32,5 @@ export function splitEnvironmentSections(input: EnvironmentSectionsInput): Envir
+     connectedCloudEnvironments: input.connectedEnvironments.filter(
+       (environment) => environment.isRelayManaged,
+     ),
+-    availableCloudEnvironments: (input.cloudEnvironments ?? []).filter(
+-      (environment) => !savedEnvironmentIds.has(environment.environmentId),
+-    ),
+   };
+ }
+diff --git a/apps/mobile/src/features/connection/useConnectionController.ts b/apps/mobile/src/features/connection/useConnectionController.ts
+index 52d87e46df..5d1868c926 100644
+--- a/apps/mobile/src/features/connection/useConnectionController.ts
++++ b/apps/mobile/src/features/connection/useConnectionController.ts
+@@ -1,17 +1,4 @@
+-import { useAtomValue } from "@effect/atom-react";
+-import {
+-  RelayConnectionRegistration,
+-  RelayConnectionTarget,
+-} from "@t3tools/client-runtime/connection";
+ import type { EnvironmentId } from "@t3tools/contracts";
+-import type {
+-  RelayClientEnvironmentRecord,
+-  RelayEnvironmentStatusResponse,
+-} from "@t3tools/contracts/relay";
+-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+-import { useMessages } from "gt-react-native";
+-import * as Option from "effect/Option";
+-import { useMemo } from "react";
+ 
+ import { environmentCatalog } from "../../connection/catalog";
+ import {
+@@ -19,27 +6,14 @@ import {
+   updateBearerConnection,
+ } from "../../connection/onboarding";
+ import { useWorkspaceEnvironments } from "../../state/workspace";
+-import { relayEnvironmentDiscovery } from "../../state/relay";
+ import { useAtomCommand } from "../../state/use-atom-command";
+-import { relayManagedEnvironmentIds } from "./environmentSections";
+-
+-export interface RelayEnvironmentView {
+-  readonly environment: RelayClientEnvironmentRecord;
+-  readonly availability: "checking" | "online" | "offline" | "error";
+-  readonly status: RelayEnvironmentStatusResponse | null;
+-  readonly error: string | null;
+-  readonly traceId: string | null;
+-}
+ 
+ export function useConnectionController() {
+-  const messages = useMessages();
+   const connectedEnvironments = useWorkspaceEnvironments();
+-  const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
+   const connectPairingUrlMutation = useAtomCommand(connectPairingUrlAtom, {
+     reportFailure: false,
+   });
+   const updateBearer = useAtomCommand(updateBearerConnection, { reportFailure: false });
+-  const registerEnvironment = useAtomCommand(environmentCatalog.register, "environment register");
+   const removeEnvironmentMutation = useAtomCommand(environmentCatalog.remove, "environment remove");
+   const setEnvironmentEnabledMutation = useAtomCommand(
+     environmentCatalog.setEnabled,
+@@ -49,45 +23,12 @@ export function useConnectionController() {
+     environmentCatalog.setPinned,
+     "environment pin",
+   );
+-  const refreshRelayEnvironments = useAtomCommand(
+-    relayEnvironmentDiscovery.refresh,
+-    "relay environment refresh",
+-  );
+-
+-  const registeredIds = useMemo(
+-    () => relayManagedEnvironmentIds(connectedEnvironments),
+-    [connectedEnvironments],
+-  );
+-  const relayEnvironments = useMemo<ReadonlyArray<RelayEnvironmentView>>(
+-    () =>
+-      [...discovery.environments.values()].map((entry) => ({
+-        environment: entry.environment,
+-        availability: entry.availability,
+-        status: Option.getOrNull(entry.status),
+-        error: errorDisplayMessage(Option.getOrNull(entry.error), messages),
+-        traceId: Option.getOrNull(entry.error)?.traceId ?? null,
+-      })),
+-    [discovery.environments, messages],
+-  );
+-  const availableRelayEnvironments = useMemo(
+-    () => relayEnvironments.filter((entry) => !registeredIds.has(entry.environment.environmentId)),
+-    [registeredIds, relayEnvironments],
+-  );
+ 
+   const connectPairingUrl = (pairingUrl: string, expectedEnvironmentId?: EnvironmentId) =>
+     connectPairingUrlMutation({
+       pairingUrl,
+       ...(expectedEnvironmentId === undefined ? {} : { expectedEnvironmentId }),
+     });
+-  const connectRelayEnvironment = (environment: RelayClientEnvironmentRecord) =>
+-    registerEnvironment(
+-      new RelayConnectionRegistration({
+-        target: new RelayConnectionTarget({
+-          environmentId: environment.environmentId,
+-          label: environment.label,
+-        }),
+-      }),
+-    );
+   const removeEnvironment = (environmentId: EnvironmentId) =>
+     removeEnvironmentMutation(environmentId);
+   const setEnvironmentEnabled = (environmentId: EnvironmentId, enabled: boolean) =>
+@@ -105,20 +46,10 @@ export function useConnectionController() {
+ 
+   return {
+     connectedEnvironments,
+-    relayEnvironments,
+-    availableRelayEnvironments,
+-    relayDiscovery: {
+-      isRefreshing: discovery.refreshing,
+-      isOffline: discovery.offline,
+-      error: errorDisplayMessage(Option.getOrNull(discovery.error), messages),
+-      errorTraceId: Option.getOrNull(discovery.error)?.traceId ?? null,
+-    },
+     connectPairingUrl,
+-    connectRelayEnvironment,
+     removeEnvironment,
+     setEnvironmentEnabled,
+     setEnvironmentPinned,
+     updateEnvironment,
+-    refreshRelayEnvironments,
+   };
+ }
+diff --git a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
+index 84127bb54d..dcce965b24 100644
+--- a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
++++ b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
+@@ -15,10 +15,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
+ import { SymbolView } from "../../components/ui/AppSymbol";
+ import { AppText as Text } from "../../components/ui/AppText";
+ import { tryCopyTextWithHaptic } from "../../lib/copyTextWithHaptic";
+-import {
+-  ConnectionTracesSwitch,
+-  connectionTracesAvailable,
+-} from "../observability/ConnectionTracesSwitch";
+ import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
+ import { SettingsScreen } from "../settings/components/SettingsScreen";
+ import { SettingsSection } from "../settings/components/SettingsSection";
+@@ -103,8 +99,6 @@ export function SettingsDiagnosticsRouteScreen() {
+         contentContainerClassName="gap-6 px-5 pt-4"
+         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
+       >
+-        {connectionTracesAvailable ? <ConnectionTracesSetting /> : null}
+-
+         <SettingsSection title={gt`Startup crashes`}>
+           {state.status === "loading" ? (
+             <View className="items-center gap-3 px-6 py-8">
+@@ -154,20 +148,6 @@ export function SettingsDiagnosticsRouteScreen() {
+   );
+ }
+ 
+-function ConnectionTracesSetting() {
+-  const gt = useGT();
+-  return (
+-    <View className="gap-3">
+-      <SettingsSection title={gt`Connection diagnostics`}>
+-        <ConnectionTracesSwitch />
+-      </SettingsSection>
+-      <Text className="px-2 text-sm leading-normal text-foreground-muted">
+-        {gt`When the app connects to a computer through ${{ product: "Connect" }}, it sends the Orbicient Code team how long each step took, any error type, an ID for this app session, and the app version. Traces never include your threads, prompts, or code.`}
+-      </Text>
+-    </View>
+-  );
+-}
+-
+ function EmptyState(props: {
+   readonly icon: "exclamationmark.triangle" | "checkmark.circle";
+   readonly title: string;
+diff --git a/apps/mobile/src/features/home/HomeScreen.tsx b/apps/mobile/src/features/home/HomeScreen.tsx
+index 7c309a7416..cce68590c6 100644
+--- a/apps/mobile/src/features/home/HomeScreen.tsx
++++ b/apps/mobile/src/features/home/HomeScreen.tsx
+@@ -76,7 +76,6 @@ import { useThreadListNow } from "../threads/use-thread-list-now";
+ import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollRestoration";
+ import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
+ import { usePendingThreadOrder } from "../../state/thread-order";
+-import { relayEnvironmentDiscovery } from "../../state/relay";
+ import { threadListEnvironmentsAtom } from "../../state/presentation";
+ import { threadRowPermissionsAtom } from "../../state/thread-row-permissions-atom";
+ import { DEFAULT_THREAD_ROW_PERMISSIONS } from "../../state/thread-row-permissions";
+@@ -909,15 +908,7 @@ export function HomeScreen(props: HomeScreenProps) {
+     props.selectedEnvironmentId === null
+       ? null
+       : (environmentLabelsById.get(props.selectedEnvironmentId) ?? "this environment");
+-  const discovering = useAtomValue(
+-    relayEnvironmentDiscovery.stateValueAtom,
+-    (state) => !props.catalogState.hasConnections && state.refreshing,
+-  );
+-  const emptyState = deriveHomeEmptyState(
+-    discovering ? { ...props.catalogState, isLoadingConnections: true } : props.catalogState,
+-    props.projects.length,
+-    m,
+-  );
++  const emptyState = deriveHomeEmptyState(props.catalogState, props.projects.length, m);
+   const bottomNotice = (
+     <ThreadUndoNotice
+       visible={props.visible}
+diff --git a/apps/mobile/src/features/layout/workspace-overlay-routes.ts b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
+index 105ec61af6..d0407ddbba 100644
+--- a/apps/mobile/src/features/layout/workspace-overlay-routes.ts
++++ b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
+@@ -5,7 +5,6 @@
+ const LISTED_OVERLAY_ROUTES: ReadonlySet<string> = new Set([
+   "PullRequestReview",
+   "PullRequestInlineComment",
+-  "ConnectOnboarding",
+   "Connections",
+   "ConnectionsNew",
+   "GitBranches",
+diff --git a/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
+index 87ccdf8aae..992282fdba 100644
+--- a/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
++++ b/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
+@@ -1,30 +1,21 @@
+ import { T, useGT } from "gt-react-native";
+ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
+ import { useNavigation } from "@react-navigation/native";
+-import { useAtomValue } from "@effect/atom-react";
+-import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+ import type { EnvironmentId } from "@t3tools/contracts";
+-import { useRef, useState } from "react";
+ import { View } from "react-native";
+-import { RefreshControl } from "../../components/ui/RefreshControl";
+ import { useSafeAreaInsets } from "react-native-safe-area-context";
+ 
+ import { AppText as Text } from "../../components/ui/AppText";
+ 
+ import { SettingsScreen } from "./components/SettingsScreen";
+-import { CloudEnvironmentRows } from "../connection/CloudEnvironmentRows";
+ import { LocalEnvironmentList } from "../connection/LocalEnvironmentList";
+ import { PullRequestRoutingSettings } from "../connection/PullRequestRoutingSettings";
+ import { splitEnvironmentSections } from "../connection/environmentSections";
+ import { useUniwindTheme } from "../../lib/useUniwindTheme";
+ import { useRemoteConnections } from "../../state/use-remote-environment-registry";
+-import { relayEnvironmentDiscovery } from "../../state/relay";
+-import { useAtomCommand } from "../../state/use-atom-command";
+ import {
+   applyShowcaseLocalEnvironmentDisplayUrls,
+   resolveShowcaseEnvironmentUpdateDisplayUrl,
+-  SHOWCASE_AVAILABLE_CLOUD_ENVIRONMENTS,
+-  SHOWCASE_CONNECTED_CLOUD_ENVIRONMENTS,
+ } from "../showcase/showcaseEnvironmentRows";
+ 
+ const SHOWCASE_ENABLED = process.env.EXPO_PUBLIC_SHOWCASE === "1";
+@@ -48,35 +39,11 @@ export function SettingsEnvironmentsRouteScreen() {
+   const localEnvironments = SHOWCASE_ENABLED
+     ? applyShowcaseLocalEnvironmentDisplayUrls(environmentSections.localEnvironments)
+     : environmentSections.localEnvironments;
+-  const connectedCloudEnvironments = SHOWCASE_ENABLED
+-    ? SHOWCASE_CONNECTED_CLOUD_ENVIRONMENTS
+-    : environmentSections.connectedCloudEnvironments;
+-  const pinnedEnvironments = [
+-    ...localEnvironments.filter((environment) => environment.isPinned),
+-    ...connectedCloudEnvironments.filter((environment) => environment.isPinned),
+-  ];
++  const pinnedEnvironments = localEnvironments.filter((environment) => environment.isPinned);
+   const unpinnedLocalEnvironments = localEnvironments.filter(
+     (environment) => !environment.isPinned,
+   );
+-  const unpinnedCloudEnvironments = connectedCloudEnvironments.filter(
+-    (environment) => !environment.isPinned,
+-  );
+   const headerIconColor = useUniwindTheme()["--color-icon"];
+-  const relaySession = useAtomValue(managedRelaySessionAtom);
+-  const refreshRelayEnvironments = useAtomCommand(
+-    relayEnvironmentDiscovery.refresh,
+-    "relay environment refresh",
+-  );
+-  const [isRefreshingCloud, setIsRefreshingCloud] = useState(false);
+-  const cloudRefreshPendingRef = useRef(false);
+-  async function refreshCloudEnvironments() {
+-    if (!relaySession || cloudRefreshPendingRef.current) return;
+-    cloudRefreshPendingRef.current = true;
+-    setIsRefreshingCloud(true);
+-    await refreshRelayEnvironments();
+-    cloudRefreshPendingRef.current = false;
+-    setIsRefreshingCloud(false);
+-  }
+ 
+   const openEnvironment = (environmentId: EnvironmentId) => {
+     navigation.navigate("SettingsEnvironmentDetail", { environmentId });
+@@ -108,15 +75,6 @@ export function SettingsEnvironmentsRouteScreen() {
+   return (
+     <SettingsScreen
+       title={gt`Environments`}
+-      refresh={
+-        relaySession
+-          ? {
+-              accessibilityLabel: gt`Refresh cloud environments`,
+-              disabled: isRefreshingCloud,
+-              onPress: () => void refreshCloudEnvironments(),
+-            }
+-          : undefined
+-      }
+       actions={[
+         {
+           accessibilityLabel: gt`Add environment`,
+@@ -135,14 +93,6 @@ export function SettingsEnvironmentsRouteScreen() {
+         contentContainerStyle={{
+           paddingBottom: Math.max(insets.bottom, 18) + 18,
+         }}
+-        refreshControl={
+-          relaySession ? (
+-            <RefreshControl
+-              refreshing={isRefreshingCloud}
+-              onRefresh={() => void refreshCloudEnvironments()}
+-            />
+-          ) : undefined
+-        }
+       >
+         {pinnedEnvironments.length > 0 ? (
+           <View collapsable={false} className="mb-5 gap-3">
+@@ -165,9 +115,7 @@ export function SettingsEnvironmentsRouteScreen() {
+           </View>
+         ) : null}
+ 
+-        {/* Its empty state would claim nothing is connected while saved Connect rows are listed below. */}
+-        {unpinnedLocalEnvironments.length > 0 ||
+-        (pinnedEnvironments.length === 0 && connectedCloudEnvironments.length === 0) ? (
++        {unpinnedLocalEnvironments.length > 0 || pinnedEnvironments.length === 0 ? (
+           <View collapsable={false} className={pinnedEnvironments.length > 0 ? "gap-3" : undefined}>
+             {pinnedEnvironments.length > 0 ? (
+               <View className="px-1">
+@@ -190,20 +138,6 @@ export function SettingsEnvironmentsRouteScreen() {
+           </View>
+         ) : null}
+ 
+-        {/* Keep connected relays visible and removable without cloud config or sign-in; this component gates discovery. */}
+-        <CloudEnvironmentRows
+-          connectedCloudEnvironments={unpinnedCloudEnvironments}
+-          onOpenEnvironment={openEnvironment}
+-          onSetEnvironmentEnabled={onSetEnvironmentEnabled}
+-          onSetEnvironmentPinned={onSetEnvironmentPinned}
+-          onRemoveEnvironment={onRemoveEnvironmentPress}
+-          {...(SHOWCASE_ENABLED
+-            ? {
+-                showcaseAvailableEnvironments: SHOWCASE_AVAILABLE_CLOUD_ENVIRONMENTS,
+-                showcaseSignedIn: true,
+-              }
+-            : {})}
+-        />
+         <PullRequestRoutingSettings />
+       </ScrollView>
+     </SettingsScreen>
+diff --git a/apps/mobile/src/features/settings/SettingsRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsRouteScreen.tsx
+index ec62e986b9..d555050bae 100644
+--- a/apps/mobile/src/features/settings/SettingsRouteScreen.tsx
++++ b/apps/mobile/src/features/settings/SettingsRouteScreen.tsx
+@@ -14,7 +14,6 @@ import {
+ } from "../layout/workspace/WorkspaceTabsContext";
+ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
+ import { EmptyState } from "../../components/ui/EmptyState";
+-import { useAuth, useUser } from "@clerk/expo";
+ import { useNavigationState } from "@react-navigation/native";
+ import { use, type ComponentProps } from "react";
+ import { Platform, View } from "react-native";
+@@ -22,7 +21,6 @@ import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics
+ import { deriveProjectGroupLabel } from "@t3tools/client-runtime/state/project-grouping";
+ import { useSafeAreaInsets } from "react-native-safe-area-context";
+ 
+-import { hasCloudPublicConfig } from "../cloud/publicConfig";
+ import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
+ import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
+ import { SettingsRow } from "./components/SettingsRow";
+@@ -34,7 +32,6 @@ import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
+ import { filterSettingsSections } from "./settings-search";
+ import { usePaneRole } from "../../components/ui/Pane";
+ import { useGT, useMessages } from "gt-react-native";
+-import { openAccount } from "../layout/account-presentation";
+ 
+ export function SettingsRouteScreen() {
+   const list = useSettingsListPlacement();
+@@ -68,7 +65,7 @@ function useSettingsListPlacement() {
+ }
+ 
+ function SettingsListContent() {
+-  return hasCloudPublicConfig() ? <ConfiguredSettingsRouteScreen /> : <LocalSettingsRouteScreen />;
++  return <LocalSettingsRouteScreen />;
+ }
+ 
+ export function SettingsListScreen(props: {
+@@ -111,40 +108,6 @@ interface SettingsListSection {
+   readonly rows: readonly SettingsListRow[];
+ }
+ 
+-function ConfiguredSettingsRouteScreen() {
+-  const gt = useGT();
+-  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+-  const { user } = useUser();
+-  const { savedConnectionsById } = useSavedRemoteConnections();
+-  const accountLabel = !isLoaded
+-    ? gt`Checking`
+-    : !isSignedIn
+-      ? gt`Sign in`
+-      : (user?.primaryEmailAddress?.emailAddress ?? gt`Signed in`);
+-
+-  return (
+-    <SettingsList
+-      connections={[
+-        {
+-          id: "account",
+-          icon: "person.crop.circle",
+-          label: gt`T3 Account`,
+-          value: accountLabel,
+-          disabled: !isLoaded,
+-          onPress: openAccount,
+-        },
+-        environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length),
+-        {
+-          id: "SettingsNotifications",
+-          icon: "bell.badge",
+-          label: gt`Notifications`,
+-          target: "SettingsNotifications",
+-        },
+-      ]}
+-    />
+-  );
+-}
+-
+ function LocalSettingsRouteScreen() {
+   const gt = useGT();
+   const { savedConnectionsById } = useSavedRemoteConnections();
+diff --git a/apps/mobile/src/features/settings/components/settings-page-targets.ts b/apps/mobile/src/features/settings/components/settings-page-targets.ts
+index 26cc7cfb78..26cc46be6c 100644
+--- a/apps/mobile/src/features/settings/components/settings-page-targets.ts
++++ b/apps/mobile/src/features/settings/components/settings-page-targets.ts
+@@ -1,7 +1,6 @@
+ /** Settings pages a Settings row opens. */
+ export const SETTINGS_PAGE_TARGETS = [
+   "SettingsEnvironments",
+-  "SettingsNotifications",
+   "SettingsThreads",
+   "SettingsAbout",
+   "SettingsArchive",
+diff --git a/apps/mobile/src/features/settings/settings-search.ts b/apps/mobile/src/features/settings/settings-search.ts
+index c971d8550a..dbe8a68b84 100644
+--- a/apps/mobile/src/features/settings/settings-search.ts
++++ b/apps/mobile/src/features/settings/settings-search.ts
+@@ -7,13 +7,6 @@ import type { SettingsPageTarget } from "./components/settings-page-targets";
+ 
+ /** What each page holds besides its row's label, so search finds a setting by its own name. */
+ const SETTINGS_SEARCH_TERMS = {
+-  account: [
+-    msg({ context: "settings search keyword" })`sign in`,
+-    msg({ context: "settings search keyword" })`sign out`,
+-    msg({ context: "settings search keyword" })`login`,
+-    "clerk",
+-    msg({ context: "settings search keyword" })`connect`,
+-  ],
+   SettingsEnvironments: [
+     msg({ context: "settings search keyword" })`servers`,
+     msg({ context: "settings search keyword" })`connections`,
+@@ -24,12 +17,6 @@ const SETTINGS_SEARCH_TERMS = {
+     msg({ context: "settings search keyword" })`link machine`,
+     "tailscale",
+   ],
+-  SettingsNotifications: [
+-    msg({ context: "settings search keyword" })`push`,
+-    msg({ context: "settings search keyword" })`alerts`,
+-    msg({ context: "settings search keyword" })`live activity`,
+-    msg({ context: "settings search keyword" })`agent activity`,
+-  ],
+   SettingsAppearance: [
+     msg({ context: "settings search keyword" })`show usage consumed`,
+     msg({ context: "settings search keyword" })`usage limits`,
+diff --git a/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx b/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx
+index 18f2a1a4e0..fe0fdcf5b0 100644
+--- a/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx
++++ b/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx
+@@ -1,4 +1,3 @@
+-import { getMessages } from "gt-react-native";
+ import { useSyncExternalStore } from "react";
+ import { Appearance, Keyboard, View } from "react-native";
+ import {
+@@ -35,7 +34,6 @@ import {
+   markNativeShowcaseReady,
+   type ShowcaseScene,
+ } from "./nativeShowcaseScene";
+-import { buildShowcaseAgentActivity } from "./showcaseAgentActivity";
+ import {
+   isShowcaseThemeApplied,
+   SHOWCASE_THREAD_ID,
+@@ -54,7 +52,6 @@ import {
+   subscribeToShowcaseRenderSignal,
+ } from "./showcaseRenderSignal";
+ import { retryShowcaseOperation } from "./showcaseRetry";
+-import { stageShowcaseAgentActivity } from "./stageShowcaseAgentActivity";
+ import { settingsNavigationState } from "../settings/settings-navigation";
+ import { selectWorkspaceDetail } from "../layout/workspace/workspace-detail-selection";
+ 
+@@ -100,8 +97,6 @@ function showcaseNavigationAction(
+   switch (scene) {
+     case "threads":
+       return StackActions.popToTop();
+-    case "agent-activity":
+-      return CommonActions.reset({ index: 0, routes: [{ name: "Home" }] });
+     case "environments":
+       return CommonActions.reset(settingsNavigationState(rootState, "SettingsEnvironments"));
+     case "terminal":
+@@ -129,7 +124,6 @@ export function installShowcaseCapture(
+   let orientationSettled = false;
+   let requestedScene: ShowcaseScene | null = null;
+   let pendingTasks: Run | null = null;
+-  let agentActivity: Run | null = null;
+   let lastNavigation: ShowcaseNavigationTarget | null = null;
+   let readiness: { key: string; cancel: () => void } | null = null;
+   const isCancelled = (run?: Run) => () => disposed || run?.cancelled === true;
+@@ -188,7 +182,6 @@ export function installShowcaseCapture(
+       requestedScene = scene;
+       // Draws belong to their scene request; revisiting review must wait for its new surface.
+       clearShowcaseRenderSignal();
+-      agentActivity = cancelRun(agentActivity);
+     }
+   };
+ 
+@@ -218,39 +211,6 @@ export function installShowcaseCapture(
+     });
+   };
+ 
+-  const stageAgentActivity = () => {
+-    const run: Run = { cancelled: false, done: false };
+-    agentActivity = run;
+-    let lastOutcome: string | null = null;
+-    void retryShowcaseOperation(
+-      async () => {
+-        const m = await getMessages();
+-        const now = Date.now();
+-        const activity = buildShowcaseAgentActivity(
+-          appAtomRegistry.get(environmentThreadShells.threadShellsAtom),
+-          appAtomRegistry.get(environmentProjects.projectsAtom),
+-          now,
+-          m,
+-        );
+-        const outcome =
+-          activity === null
+-            ? "fixture threads not loaded"
+-            : await stageShowcaseAgentActivity(activity, now);
+-        if (outcome === true) return true;
+-        if (outcome !== lastOutcome) {
+-          console.warn(`[showcase] agent activity not staged: ${outcome}`);
+-        }
+-        lastOutcome = outcome;
+-        return false;
+-      },
+-      { isCancelled: isCancelled(run), attemptTimeoutMs: 60_000 },
+-    ).then((staged) => {
+-      if (run.cancelled || !staged) return;
+-      run.done = true;
+-      evaluate();
+-    });
+-  };
+-
+   const updateReadiness = (key: string | null, scene: ShowcaseScene | null) => {
+     if (readiness?.key === key) return;
+     readiness?.cancel();
+@@ -334,12 +294,6 @@ export function installShowcaseCapture(
+       }
+     }
+ 
+-    if (scene === "agent-activity" && hasFixture) {
+-      if (agentActivity === null) stageAgentActivity();
+-    } else if (agentActivity?.done === false) {
+-      agentActivity = cancelRun(agentActivity);
+-    }
+-
+     const render = getShowcaseRenderSnapshot();
+     updateReadiness(
+       showcaseReadinessKey({
+@@ -348,7 +302,6 @@ export function installShowcaseCapture(
+         hasFixture,
+         orientationSettled,
+         themeApplied,
+-        agentActivityStaged: agentActivity?.done === true,
+         themeId,
+         renderSignal: render.signal,
+         renderReports: render.reports,
+@@ -398,7 +351,6 @@ export function installShowcaseCapture(
+     appearanceSubscription.remove();
+     for (const unsubscribe of unsubscribers) unsubscribe();
+     pendingTasks = cancelRun(pendingTasks);
+-    agentActivity = cancelRun(agentActivity);
+     readiness?.cancel();
+     readiness = null;
+     setReadyScene(null);
+diff --git a/apps/mobile/src/features/showcase/nativeShowcaseScene.ts b/apps/mobile/src/features/showcase/nativeShowcaseScene.ts
+index 3d7bdd004c..b0e30a47ac 100644
+--- a/apps/mobile/src/features/showcase/nativeShowcaseScene.ts
++++ b/apps/mobile/src/features/showcase/nativeShowcaseScene.ts
+@@ -2,14 +2,7 @@ import { requireOptionalNativeModule } from "expo";
+ 
+ import { MOBILE_THEME_IDS, type MobileThemeId } from "../../lib/mobileTheme";
+ 
+-const SHOWCASE_SCENES = [
+-  "threads",
+-  "thread",
+-  "terminal",
+-  "review",
+-  "environments",
+-  "agent-activity",
+-] as const;
++const SHOWCASE_SCENES = ["threads", "thread", "terminal", "review", "environments"] as const;
+ export type ShowcaseScene = (typeof SHOWCASE_SCENES)[number];
+ 
+ export type ShowcaseOrientation = "portrait" | "landscape";
+diff --git a/apps/mobile/src/features/showcase/showcaseCaptureModel.ts b/apps/mobile/src/features/showcase/showcaseCaptureModel.ts
+index c47c58621c..3ae267f1bb 100644
+--- a/apps/mobile/src/features/showcase/showcaseCaptureModel.ts
++++ b/apps/mobile/src/features/showcase/showcaseCaptureModel.ts
+@@ -16,15 +16,11 @@ function sceneFromPathname(pathname: string): ShowcaseScene | null {
+   return null;
+ }
+ 
+-/** Agent activity is staged on the threads list, so that route counts as the scene. */
+ export function showcaseSceneOnScreen(
+-  requestedScene: ShowcaseScene | null,
++  _requestedScene: ShowcaseScene | null,
+   pathname: string,
+ ): ShowcaseScene | null {
+-  const routeScene = sceneFromPathname(pathname);
+-  return requestedScene === "agent-activity" && routeScene === "threads"
+-    ? "agent-activity"
+-    : routeScene;
++  return sceneFromPathname(pathname);
+ }
+ 
+ export interface ShowcaseNavigationTarget {
+@@ -69,7 +65,6 @@ export interface ShowcaseReadinessInput {
+   readonly hasFixture: boolean;
+   readonly orientationSettled: boolean;
+   readonly themeApplied: boolean;
+-  readonly agentActivityStaged: boolean;
+   readonly themeId: MobileThemeId;
+   readonly renderSignal: ShowcaseRenderSignal | null;
+   /** Counts render-signal changes; a redraw report restarts the settle delay. */
+@@ -88,7 +83,6 @@ export function showcaseReadinessKey(input: ShowcaseReadinessInput): string | nu
+     !input.hasFixture ||
+     !input.orientationSettled ||
+     !input.themeApplied ||
+-    (scene === "agent-activity" && !input.agentActivityStaged) ||
+     !isShowcaseNativeContentReady({
+       scene,
+       themeId: input.themeId,
+diff --git a/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts b/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts
+index 6c0fc24edc..ebecd8ca8a 100644
+--- a/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts
++++ b/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts
+@@ -1,11 +1,8 @@
+-import { EnvironmentId } from "@t3tools/contracts";
+-
+-import type { RelayEnvironmentView } from "../connection/useConnectionController";
+ import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-types";
+ 
+ const SHOWCASE_LOCAL_ENVIRONMENT_DISPLAY_URLS: Readonly<Record<string, string>> = {
+   "Moonbase Terminal": "https://moonbase.tail9f3a.ts.net/",
+-  "Suspense Station": "https://suspense-vps.hel1.t3.sh/",
++  "Suspense Station": "https://suspense-vps.example.com/",
+   "Kernel Cabin": "http://100.82.16.5:3773/",
+ };
+ 
+@@ -29,46 +26,3 @@ export function resolveShowcaseEnvironmentUpdateDisplayUrl(input: {
+     ? input.actualDisplayUrl
+     : input.submittedDisplayUrl;
+ }
+-
+-const pocketPiId = EnvironmentId.make("showcase-pocket-pi");
+-const pocketPiEndpoint = {
+-  httpBaseUrl: "https://pocket-pi.t3.sh",
+-  wsBaseUrl: "wss://pocket-pi.t3.sh",
+-  providerKind: "t3_relay" as const,
+-};
+-
+-export const SHOWCASE_CONNECTED_CLOUD_ENVIRONMENTS: ReadonlyArray<ConnectedEnvironmentSummary> = [
+-  {
+-    environmentId: EnvironmentId.make("showcase-studio-gpu"),
+-    // oxlint-disable-next-line t3code/no-untranslated-copy -- showcase fixture data
+-    environmentLabel: "Studio GPU Pod",
+-    displayUrl: "https://studio-gpu.t3.sh",
+-    isRelayManaged: true,
+-    isEnabled: true,
+-    isPinned: false,
+-    connectionState: "connected",
+-    connectionError: null,
+-    connectionErrorTraceId: null,
+-  },
+-];
+-
+-export const SHOWCASE_AVAILABLE_CLOUD_ENVIRONMENTS: ReadonlyArray<RelayEnvironmentView> = [
+-  {
+-    environment: {
+-      environmentId: pocketPiId,
+-      // oxlint-disable-next-line t3code/no-untranslated-copy -- showcase fixture data
+-      label: "Pocket Pi",
+-      endpoint: pocketPiEndpoint,
+-      linkedAt: "2026-07-16T08:00:00.000Z",
+-    },
+-    availability: "online",
+-    status: {
+-      environmentId: pocketPiId,
+-      endpoint: pocketPiEndpoint,
+-      status: "online",
+-      checkedAt: "2026-07-16T08:41:00.000Z",
+-    },
+-    error: null,
+-    traceId: null,
+-  },
+-];
+diff --git a/apps/mobile/src/features/threads/ThreadComposer.tsx b/apps/mobile/src/features/threads/ThreadComposer.tsx
+index 562b97b2f0..f81d11ad1f 100644
+--- a/apps/mobile/src/features/threads/ThreadComposer.tsx
++++ b/apps/mobile/src/features/threads/ThreadComposer.tsx
+@@ -60,7 +60,6 @@ import Animated, {
+ } from "react-native-reanimated";
+ import { useUniwindTheme } from "../../lib/useUniwindTheme";
+ import { themeColorWithAlpha } from "../../lib/mobileTheme";
+-import { armAgentAwarenessLiveActivityForLocalWork } from "../agent-awareness/remoteRegistration";
+ import { scopedThreadKey } from "../../lib/scopedEntities";
+ import {
+   captureComposerDraftInsertion,
+@@ -792,12 +791,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
+         },
+       });
+     }
+-    // Arm after send so preference reads and native Activity startup do not delay tap-frame feedback.
+-    armAgentAwarenessLiveActivityForLocalWork({
+-      environmentId: props.environmentId,
+-      threadTitle: props.selectedThread.title,
+-      projectTitle: props.environmentLabel ?? "Orbicient Code",
+-    });
+   };
+ 
+   const handleDictationSend = (followUp?: ActiveTurnComposerAction) => {
+diff --git a/apps/mobile/src/features/threads/ThreadQueueControl.tsx b/apps/mobile/src/features/threads/ThreadQueueControl.tsx
+index c91e96f7a1..6edc81a3d7 100644
+--- a/apps/mobile/src/features/threads/ThreadQueueControl.tsx
++++ b/apps/mobile/src/features/threads/ThreadQueueControl.tsx
+@@ -45,11 +45,10 @@ import { Menu } from "../../components/ui/Menu";
+ import { ScreenContent } from "../../components/ui/ScreenContent";
+ import { scopedThreadKey } from "../../lib/scopedEntities";
+ import { useAssetUrl } from "../../state/assets";
+-import { armAgentAwarenessLiveActivityForLocalWork } from "../agent-awareness/remoteRegistration";
+ import { useMissingWorkspace } from "./useThreadWorkspace";
+ import { useQuietThreadShell } from "../../state/entities";
+ import { useEnvironmentQuery } from "../../state/query";
+-import { environmentServerConfigsAtom, serverEnvironment } from "../../state/server";
++import { serverEnvironment } from "../../state/server";
+ import { useEnvironmentScope } from "../../state/session";
+ import { assetImageSource } from "../../lib/assetImageSource";
+ import { appAtomRegistry } from "../../state/atom-registry";
+@@ -296,13 +295,6 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
+                 }
+                 return;
+               }
+-              armAgentAwarenessLiveActivityForLocalWork({
+-                environmentId: target.environmentId,
+-                threadTitle: threadShell?.title ?? "",
+-                projectTitle:
+-                  appAtomRegistry.get(environmentServerConfigsAtom).get(target.environmentId)
+-                    ?.environment.label ?? "Orbicient Code",
+-              });
+             }}
+           />
+         </View>
+diff --git a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
+index 33692fbaa8..f18b89eb85 100644
+--- a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
++++ b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
+@@ -5,7 +5,6 @@ import { useRememberThreadProject } from "./useRememberThreadProject";
+ import { useOpenPullRequest } from "../../native/useOpenPullRequest";
+ import { makeTurnCommandMetadata } from "../../lib/commandMetadata";
+ import { buildProjectThreadStartTurnInput } from "../../lib/projectThreadStartTurn";
+-import { armAgentAwarenessLiveActivityForLocalWork } from "../agent-awareness/remoteRegistration";
+ import { useWorktreeSetup } from "./use-worktree-setup";
+ import { worktreeSetupAgentStarted } from "@t3tools/client-runtime/worktree-setup";
+ import { AppBar, type AppBarMenu, type AppBarMenuItem } from "../../components/ui/AppBar";
+@@ -1146,11 +1145,6 @@ function ThreadRouteContent(
+       }
+       return;
+     }
+-    armAgentAwarenessLiveActivityForLocalWork({
+-      environmentId: selectedThread.environmentId,
+-      threadTitle: selectedThread.title,
+-      projectTitle: selectedEnvironmentConnection?.environmentLabel ?? "Orbicient Code",
+-    });
+   };
+ 
+   const handleOpenTerminal = (nextTerminalId?: string | null) => {
+@@ -1428,11 +1422,6 @@ function ThreadRouteContent(
+     });
+     localResendBusy.current = false;
+     if (launched._tag !== "Success") return;
+-    armAgentAwarenessLiveActivityForLocalWork({
+-      environmentId: selectedThread.environmentId,
+-      threadTitle: selectedThread.title,
+-      projectTitle: selectedEnvironmentConnection?.environmentLabel ?? "Orbicient Code",
+-    });
+     navigation.dispatch(
+       StackActions.replace("Thread", {
+         environmentId: String(selectedThread.environmentId),
+diff --git a/apps/mobile/src/features/threads/useStartSideChat.ts b/apps/mobile/src/features/threads/useStartSideChat.ts
+index 2779b63803..b48296d087 100644
+--- a/apps/mobile/src/features/threads/useStartSideChat.ts
++++ b/apps/mobile/src/features/threads/useStartSideChat.ts
+@@ -25,10 +25,8 @@ import { useMessages, msg, useGT } from "gt-react-native";
+ import * as Dialog from "../../components/ui/Dialog";
+ import { uuidv4 } from "../../lib/uuid";
+ import { appAtomRegistry } from "../../state/atom-registry";
+-import { environmentServerConfigsAtom } from "../../state/server";
+ import { environmentThreadShells, threadEnvironment } from "../../state/threads";
+ import { useAtomCommand } from "../../state/use-atom-command";
+-import { armAgentAwarenessLiveActivityForLocalWork } from "../agent-awareness/remoteRegistration";
+ import { waitForThreadShell } from "./threadForkNavigation";
+ import { useOpenLinkedThread } from "./useOpenLinkedThread";
+ 
+@@ -167,13 +165,6 @@ export function useStartSideChat() {
+       discard();
+       return false;
+     }
+-    armAgentAwarenessLiveActivityForLocalWork({
+-      environmentId: source.environmentId,
+-      threadTitle: titleSeed || sideChat.title,
+-      projectTitle:
+-        appAtomRegistry.get(environmentServerConfigsAtom).get(source.environmentId)?.environment
+-          .label ?? "Orbicient Code",
+-    });
+     openLinkedThread({ environmentId: source.environmentId, threadId: targetThreadId });
+     return true;
+   };
+diff --git a/apps/mobile/src/lib/composerContextClipboard.test.ts b/apps/mobile/src/lib/composerContextClipboard.test.ts
+index 71567de1c3..eff5b9231a 100644
+--- a/apps/mobile/src/lib/composerContextClipboard.test.ts
++++ b/apps/mobile/src/lib/composerContextClipboard.test.ts
+@@ -255,7 +255,7 @@ describe("mobile context clipboard imports", () => {
+ 
+   it("pastes a thread link as a chip only where the destination's agent reads its machine", async () => {
+     const text = [
+-      "https://app.t3.codes/threads/destination/local-thread",
++      "http://localhost:3773/threads/destination/local-thread",
+       "<t3-thread://v2/source/foreign-thread>",
+     ].join(" ");
+     const result = await importComposerContextClipboard(
+diff --git a/apps/mobile/src/lib/protectedData.test.ts b/apps/mobile/src/lib/protectedData.test.ts
+index d8a7fd7f02..03fe8a487c 100644
+--- a/apps/mobile/src/lib/protectedData.test.ts
++++ b/apps/mobile/src/lib/protectedData.test.ts
+@@ -43,17 +43,12 @@ vi.mock("../persistence/layer", async () => {
+ });
+ vi.mock("../features/cloud/dpop", async () => ({
+   layer: (await import("effect/Layer")).empty,
++  loadOrCreateProofKey: () => undefined,
+ }));
+-vi.mock("../features/cloud/managedRelayLayer", async () => {
++vi.mock("@t3tools/client-runtime/dpop-proof", async () => {
+   const Layer = await import("effect/Layer");
+-  return { layer: () => Layer.empty };
++  return { layerSigner: () => Layer.empty };
+ });
+-vi.mock("../features/cloud/publicConfig", () => ({
+-  resolveCloudPublicConfig: () => ({ relay: { url: null } }),
+-}));
+-vi.mock("../features/observability/tracing", async () => ({
+-  layer: (await import("effect/Layer")).empty,
+-}));
+ vi.mock("@t3tools/client-runtime/rpc", async () => {
+   const Layer = await import("effect/Layer");
+   return { layerRemoteHttpClient: () => Layer.empty };
+diff --git a/apps/mobile/src/lib/runtime.ts b/apps/mobile/src/lib/runtime.ts
+index 64b98d42f5..5d71bbc133 100644
+--- a/apps/mobile/src/lib/runtime.ts
++++ b/apps/mobile/src/lib/runtime.ts
+@@ -2,12 +2,10 @@ import * as Effect from "effect/Effect";
+ import * as Layer from "effect/Layer";
+ import * as ManagedRuntime from "effect/ManagedRuntime";
+ 
++import * as DpopProof from "@t3tools/client-runtime/dpop-proof";
+ import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
+ 
+ import * as Dpop from "../features/cloud/dpop";
+-import * as ManagedRelayLayer from "../features/cloud/managedRelayLayer";
+-import { resolveCloudPublicConfig } from "../features/cloud/publicConfig";
+-import * as Tracing from "../features/observability/tracing";
+ import * as NativeWebSocket from "../native/nativeWebSocket";
+ import * as Persistence from "../persistence/layer";
+ import { disposeOnFoundationReplace, type FoundationHotModule } from "./foundation-fast-refresh";
+@@ -15,27 +13,23 @@ import { isProtectedDataAvailableSync, whenProtectedDataAvailable } from "./prot
+ 
+ declare const module: { readonly hot?: FoundationHotModule } | undefined;
+ 
+-function configuredRelayUrl(): string {
+-  return resolveCloudPublicConfig().relay.url ?? "http://relay.invalid";
+-}
++const layerDpopSigner = DpopProof.layerSigner({
++  keyStore: "expo-secure-store",
++  loadOrCreateKey: Dpop.loadOrCreateProofKey(),
++});
+ 
+ const layerHttpClient = layerRemoteHttpClient(fetch);
+ 
+ type RuntimeLayerSource =
+-  | ReturnType<typeof ManagedRelayLayer.layer>
++  | typeof layerDpopSigner
+   | typeof NativeWebSocket.layer
+   | typeof Dpop.layer
+   | typeof layerHttpClient
+-  | typeof Persistence.layer
+-  | typeof Tracing.layer;
++  | typeof Persistence.layer;
+ 
+-const layerRuntime = Layer.merge(
+-  ManagedRelayLayer.layer(configuredRelayUrl()),
+-  NativeWebSocket.layer,
+-).pipe(
++const layerRuntime = Layer.merge(layerDpopSigner, NativeWebSocket.layer).pipe(
+   Layer.provideMerge(Dpop.layer),
+   Layer.provideMerge(layerHttpClient),
+-  Layer.provideMerge(Tracing.layer.pipe(Layer.provide(layerHttpClient))),
+   Layer.provideMerge(Persistence.layer),
+   // These layers read the keychain and the database while they build, and a
+   // failed build is kept for the life of the process.
+diff --git a/apps/mobile/src/state/peerLinks.ts b/apps/mobile/src/state/peerLinks.ts
+index b757de164c..8139d38605 100644
+--- a/apps/mobile/src/state/peerLinks.ts
++++ b/apps/mobile/src/state/peerLinks.ts
+@@ -16,9 +16,7 @@ import {
+   environmentIdentitiesAtom,
+   environmentPresentations,
+ } from "./presentation";
+-import { relayEnvironmentDiscovery } from "./relay";
+ import { useEnvironmentQuery } from "./query";
+-import { useAtomCommand } from "./use-atom-command";
+ 
+ export const peerLinkEnvironment = createPeerLinkEnvironmentAtoms(connectionAtomRuntime);
+ 
+@@ -98,18 +96,6 @@ export function useLinkedEnvironments(
+  */
+ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boolean) {
+   const { environments } = useEnvironments();
+-  const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
+-  const refreshDiscovery = useAtomCommand(relayEnvironmentDiscovery.refresh, {
+-    reportFailure: false,
+-  });
+-  // Connect hosts are listed only once something asked for them, so ask on open.
+-  const discoverIfUnasked = useEffectEvent(() => {
+-    if (discovery.environments.size === 0 && !discovery.refreshing) void refreshDiscovery();
+-  });
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- discovery follows the picker's visibility, which a card's mount or a dialog's open sets
+-  useEffect(() => {
+-    if (enabled) discoverIfUnasked();
+-  }, [enabled]);
+   const links = useEnvironmentQuery(
+     enabled ? peerLinkEnvironment.list({ environmentId, input: {} }) : null,
+   );
+@@ -117,6 +103,5 @@ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boole
+     environments,
+     threadEnvironmentId: environmentId,
+     links: links.data?.links ?? [],
+-    connect: discovery.environments,
+   });
+ }
+diff --git a/apps/mobile/src/state/use-remote-environment-registry.ts b/apps/mobile/src/state/use-remote-environment-registry.ts
+index 0ebe937687..6807cb9faa 100644
+--- a/apps/mobile/src/state/use-remote-environment-registry.ts
++++ b/apps/mobile/src/state/use-remote-environment-registry.ts
+@@ -1,15 +1,12 @@
+ import * as Dialog from "../components/ui/Dialog";
+ import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+ import { useAtomValue } from "@effect/atom-react";
+-import { Discovery } from "@t3tools/client-runtime/relay";
+ import type { EnvironmentId } from "@t3tools/contracts";
+ import * as Cause from "effect/Cause";
+-import { getMessages, useMessages, msg, type Msg, type M } from "gt-react-native";
++import { getMessages, useMessages, msg, type M } from "gt-react-native";
+ import { AsyncResult, Atom } from "effect/reactivity";
+ import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+ 
+-import { hasCloudPublicConfig } from "../features/cloud/publicConfig";
+-
+ import { useConnectionController } from "../features/connection/useConnectionController";
+ import { useRetryEnvironment } from "../features/connection/useRetryEnvironment";
+ import { environmentPresentations } from "./presentation";
+@@ -24,15 +21,7 @@ import {
+   createSavedEnvironmentLabelsAtom,
+ } from "./remote-environment-projections";
+ import { serverEnvironment } from "./server";
+-import { relayEnvironmentDiscovery } from "./relay";
+ import { connectPairingUrl as connectPairingUrlCommand } from "../connection/onboarding";
+-import { openAccount as openAccountSheet } from "../features/layout/account-presentation";
+-
+-const RELAY_REMOVAL_ACCOUNT_NOTE: Record<Discovery.RelayEnvironmentRegistration, string | Msg> = {
+-  registered: msg`It stays on your ${{ connect: "Connect" }} account and keeps its host space. Deregister it under ${{ account: "T3 Account" }} → ${{ connect: "Connect" }} to free it.`,
+-  unregistered: msg`It's no longer on your ${{ connect: "Connect" }} account.`,
+-  unknown: msg`This doesn't change your ${{ connect: "Connect" }} account. To deregister it there, use ${{ account: "T3 Account" }} → ${{ connect: "Connect" }}.`,
+-};
+ 
+ const connectionPairingUrlAtom = Atom.make("").pipe(
+   Atom.keepAlive,
+@@ -207,27 +196,6 @@ export function useRemoteConnections() {
+         void controller.removeEnvironment(environmentId);
+       },
+     } as const;
+-    if (environment.isRelayManaged) {
+-      const registration = Discovery.relayEnvironmentRegistration(
+-        appAtomRegistry.get(relayEnvironmentDiscovery.stateValueAtom),
+-        environmentId,
+-      );
+-      const openAccount = {
+-        text: m(msg`Open ${{ account: "T3 Account" }}`),
+-        onPress: openAccountSheet,
+-      };
+-      const cancel = { text: m(msg("Cancel")), style: "cancel" } as const;
+-      Dialog.alert(
+-        m(msg("Remove from this device?")),
+-        `${m(
+-          msg`Forget ${{ name: environment.environmentLabel }} and its cached threads on this device.`,
+-        )}\n\n${m(RELAY_REMOVAL_ACCOUNT_NOTE[registration])}`,
+-        registration === "unregistered" || !hasCloudPublicConfig()
+-          ? [cancel, remove]
+-          : [cancel, openAccount, remove],
+-      );
+-      return;
+-    }
+     Dialog.alert(
+       m(msg("Remove from this device?")),
+       m(
+diff --git a/apps/mobile/src/widgets/SubscriptionUsageCoordinator.test.tsx b/apps/mobile/src/widgets/SubscriptionUsageCoordinator.test.tsx
+index de1f0f77dc..75f300ceec 100644
+--- a/apps/mobile/src/widgets/SubscriptionUsageCoordinator.test.tsx
++++ b/apps/mobile/src/widgets/SubscriptionUsageCoordinator.test.tsx
+@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
+ const harness = vi.hoisted(() => ({
+   installed: false,
+   published: [] as unknown[],
+-  republishedActivity: 0,
+   presenceListeners: new Set<() => void>(),
+   setInstalled(next: boolean) {
+     if (next === this.installed) return;
+@@ -64,12 +63,6 @@ vi.mock("../state/presentation", async () => {
+   };
+ });
+ 
+-vi.mock("./publishAgentActivityWidget", () => ({
+-  republishAgentActivityWidget: async () => {
+-    harness.republishedActivity += 1;
+-  },
+-}));
+-
+ vi.mock("./publishSubscriptionUsage", () => ({
+   publishSubscriptionUsage: async (snapshot: unknown) => {
+     harness.published.push(snapshot);
+@@ -97,7 +90,6 @@ describe("SubscriptionUsageCoordinator", () => {
+     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+     harness.installed = false;
+     harness.published = [];
+-    harness.republishedActivity = 0;
+ 
+     const container = document.createElement("div");
+     const root = createRoot(container);
+diff --git a/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx b/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx
+index 09a460b2e7..d5271f8f66 100644
+--- a/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx
++++ b/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx
+@@ -2,12 +2,11 @@ import { useAtomValue } from "@effect/atom-react";
+ import { Atom } from "effect/reactivity";
+ import { useLocale, useMessages } from "gt-react-native";
+ import * as Linking from "expo-linking";
+-import { useEffect, useEffectEvent } from "react";
++import { useEffect } from "react";
+ import { Platform } from "react-native";
+ import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
+ import { environmentCatalog } from "../connection/catalog";
+ import { environmentPresentations } from "../state/presentation";
+-import { republishAgentActivityWidget } from "./publishAgentActivityWidget";
+ import { publishSubscriptionUsage } from "./publishSubscriptionUsage";
+ import { buildSubscriptionUsageSnapshot } from "./subscriptionUsageSnapshot";
+ import { useSubscriptionUsageWidgetInstalled } from "./subscriptionUsageWidgetPresence";
+@@ -83,19 +82,6 @@ export function SubscriptionUsageCoordinator() {
+   const resolve = useMessages();
+   const locale = useLocale();
+   const widgetInstalled = useSubscriptionUsageWidgetInstalled();
+-  const republishActivity = useEffectEvent(() => {
+-    republishAgentActivityWidget(resolve).catch((error: unknown) => {
+-      console.warn("Could not update agent activity widget", error);
+-    });
+-  });
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- republishes the agent activity widget's copy in the new UI language
+-  useEffect(
+-    () => republishActivity(),
+-    [
+-      // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the widget's copy follows the UI language.
+-      locale,
+-    ],
+-  );
+   if (!widgetInstalled) return null;
+   return <SubscriptionUsagePublisher locale={locale} resolve={resolve} />;
+ }

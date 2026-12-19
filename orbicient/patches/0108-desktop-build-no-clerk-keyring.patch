@@ -1,0 +1,400 @@
+diff --git a/scripts/build-desktop-artifact.test.ts b/scripts/build-desktop-artifact.test.ts
+index 406897310c..5c727636c0 100644
+--- a/scripts/build-desktop-artifact.test.ts
++++ b/scripts/build-desktop-artifact.test.ts
+@@ -447,7 +447,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+           "node-pty": "1.1.0",
+         },
+         desktopDependencies: {
+-          "@napi-rs/keyring": "1.3.0",
+           "playwright-core": "1.60.0",
+         },
+         arch: "arm64",
+@@ -457,7 +456,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+         "@cursor/sdk": "1.0.22",
+         "@ff-labs/fff-node": "0.9.4",
+         "node-pty": "1.1.0",
+-        "@napi-rs/keyring": "1.3.0",
+         "playwright-core": "1.60.0",
+         "@ff-labs/fff-bin-darwin-arm64": "0.9.4",
+       },
+@@ -889,27 +887,11 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+     }),
+   );
+ 
+-  it("derives macOS passkey signing configuration from the Clerk publishable key", () => {
+-    const configuration = resolveMacPasskeySigningConfiguration({
+-      T3CODE_APPLE_TEAM_ID: "abc1234567",
+-      T3CODE_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
+-      T3CODE_CLERK_PUBLISHABLE_KEY: `pk_test_${btoa("example.clerk.accounts.dev$")}`,
+-    });
+-
+-    assert.deepStrictEqual(configuration, {
+-      appId: "com.orbicient.code",
+-      teamId: "ABC1234567",
+-      rpDomains: ["example.clerk.accounts.dev"],
+-      provisioningProfilePath: "/tmp/t3code.provisionprofile",
+-    });
+-  });
+-
+   it("normalizes explicit macOS passkey RP domains and renders required entitlements", () => {
+     const configuration = resolveMacPasskeySigningConfiguration({
+       T3CODE_APPLE_TEAM_ID: "ABC1234567",
+       T3CODE_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
+-      T3CODE_CLERK_PASSKEY_RP_DOMAINS:
+-        " Clerk.Example.com,example.clerk.accounts.dev,clerk.example.com ",
++      T3CODE_PASSKEY_RP_DOMAINS: " Passkeys.Example.com,example.accounts.dev,passkeys.example.com ",
+     });
+     const entitlements = renderMacPasskeyEntitlements(configuration, {
+       touchIdKeychainAccessGroup: undefined,
+@@ -917,12 +899,12 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+     });
+ 
+     assert.deepStrictEqual(configuration.rpDomains, [
+-      "clerk.example.com",
+-      "example.clerk.accounts.dev",
++      "passkeys.example.com",
++      "example.accounts.dev",
+     ]);
+     assert.include(entitlements, "<string>ABC1234567.com.orbicient.code</string>");
+-    assert.include(entitlements, "<string>webcredentials:clerk.example.com</string>");
+-    assert.include(entitlements, "<string>webcredentials:example.clerk.accounts.dev</string>");
++    assert.include(entitlements, "<string>webcredentials:passkeys.example.com</string>");
++    assert.include(entitlements, "<string>webcredentials:example.accounts.dev</string>");
+     assert.include(entitlements, "<key>com.apple.security.cs.allow-jit</key>");
+     assert.match(
+       entitlements,
+@@ -983,7 +965,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+     );
+ 
+     const entitlements = renderMacPasskeyEntitlements(
+-      { ...configuration, rpDomains: ["clerk.example.com"], provisioningProfilePath: "" },
++      { ...configuration, rpDomains: ["passkeys.example.com"], provisioningProfilePath: "" },
+       resolveMacWebAuthnEntitlements(
+         profile(
+           `${teamWildcardGroups}<key>com.apple.developer.web-browser.public-key-credential</key><true/>`,
+diff --git a/scripts/build-desktop-artifact.ts b/scripts/build-desktop-artifact.ts
+index 8144294214..1d968ebda3 100644
+--- a/scripts/build-desktop-artifact.ts
++++ b/scripts/build-desktop-artifact.ts
+@@ -3,7 +3,6 @@
+ 
+ import * as NodeFSP from "node:fs/promises";
+ import * as NodeCrypto from "node:crypto";
+-import * as NodeModule from "node:module";
+ import { macOfficeUnpackPatterns } from "./lib/mac-update-assets.ts";
+ // plist is CommonJS; Node cannot load its named exports from an ES module.
+ import Plist from "plist";
+@@ -18,7 +17,6 @@ import {
+ 
+ import { fromYaml } from "@t3tools/shared/schemaYaml";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+-import { clerkFrontendApiHostnameFromPublishableKey } from "@t3tools/shared/relayAuth";
+ import { resolveSpawnCommand } from "@t3tools/shared/shell";
+ import rootPackageJson from "../package.json" with { type: "json" };
+ import desktopPackageJson from "../apps/desktop/package.json" with { type: "json" };
+@@ -243,38 +241,6 @@ export class StagePackageMutationOutsideStageError extends Schema.TaggedError<St
+   }
+ }
+ 
+-export class KeyringNativePackageMissingError extends Schema.TaggedError<KeyringNativePackageMissingError>()(
+-  "KeyringNativePackageMissingError",
+-  {
+-    packageName: Schema.String,
+-    binaryFileName: Schema.String,
+-    packageEntryPath: Schema.String,
+-    platform: BuildPlatform,
+-    arch: BuildArch,
+-    cause: Schema.Defect(),
+-  },
+-) {
+-  override get message(): string {
+-    return `Keyring native package is missing: ${this.packageName}`;
+-  }
+-}
+-
+-export class ClerkPasskeyNativePackageMissingError extends Schema.TaggedError<ClerkPasskeyNativePackageMissingError>()(
+-  "ClerkPasskeyNativePackageMissingError",
+-  {
+-    packageName: Schema.String,
+-    binaryFileName: Schema.String,
+-    packageEntryPath: Schema.String,
+-    platform: BuildPlatform,
+-    arch: BuildArch,
+-    cause: Schema.Defect(),
+-  },
+-) {
+-  override get message(): string {
+-    return `Clerk passkey native package is missing: ${this.packageName}`;
+-  }
+-}
+-
+ export class UnsupportedHostBuildPlatformError extends Schema.TaggedError<UnsupportedHostBuildPlatformError>()(
+   "UnsupportedHostBuildPlatformError",
+   {
+@@ -1206,18 +1172,7 @@ export class MissingMacPasskeyDomainConfigurationError extends Schema.TaggedErro
+   {},
+ ) {
+   override get message(): string {
+-    return "T3CODE_CLERK_PUBLISHABLE_KEY or T3CODE_CLERK_PASSKEY_RP_DOMAINS is required for signed macOS passkey builds.";
+-  }
+-}
+-
+-export class InvalidMacPasskeyPublishableKeyError extends Schema.TaggedError<InvalidMacPasskeyPublishableKeyError>()(
+-  "InvalidMacPasskeyPublishableKeyError",
+-  {
+-    cause: Schema.Defect(),
+-  },
+-) {
+-  override get message(): string {
+-    return "T3CODE_CLERK_PUBLISHABLE_KEY is invalid.";
++    return "T3CODE_PASSKEY_RP_DOMAINS is required for signed macOS passkey builds.";
+   }
+ }
+ 
+@@ -1226,7 +1181,7 @@ export class MissingMacPasskeyRpDomainError extends Schema.TaggedError<MissingMa
+   {},
+ ) {
+   override get message(): string {
+-    return "At least one Clerk passkey RP domain is required.";
++    return "At least one passkey RP domain is required.";
+   }
+ }
+ 
+@@ -1235,7 +1190,6 @@ export const MacPasskeySigningConfigurationError = Schema.Union([
+   InvalidAppleTeamIdError,
+   MissingMacPasskeyProvisioningProfileError,
+   MissingMacPasskeyDomainConfigurationError,
+-  InvalidMacPasskeyPublishableKeyError,
+   MissingMacPasskeyRpDomainError,
+ ]);
+ export type MacPasskeySigningConfigurationError = typeof MacPasskeySigningConfigurationError.Type;
+@@ -1295,23 +1249,11 @@ export function resolveMacPasskeySigningConfiguration(
+     throw new MissingMacPasskeyProvisioningProfileError();
+   }
+ 
+-  const configuredRpDomains = env.T3CODE_CLERK_PASSKEY_RP_DOMAINS?.trim();
+-  let rpDomains: readonly string[];
+-  if (configuredRpDomains) {
+-    rpDomains = configuredRpDomains.split(",").map(normalizePasskeyRpDomain);
+-  } else {
+-    const publishableKey = env.T3CODE_CLERK_PUBLISHABLE_KEY?.trim();
+-    if (!publishableKey) {
+-      throw new MissingMacPasskeyDomainConfigurationError();
+-    }
+-    let hostname: string;
+-    try {
+-      hostname = clerkFrontendApiHostnameFromPublishableKey(publishableKey);
+-    } catch (cause) {
+-      throw new InvalidMacPasskeyPublishableKeyError({ cause });
+-    }
+-    rpDomains = [normalizePasskeyRpDomain(hostname)];
++  const configuredRpDomains = env.T3CODE_PASSKEY_RP_DOMAINS?.trim();
++  if (!configuredRpDomains) {
++    throw new MissingMacPasskeyDomainConfigurationError();
+   }
++  const rpDomains = configuredRpDomains.split(",").map(normalizePasskeyRpDomain);
+ 
+   const uniqueRpDomains = [...new Set(rpDomains)];
+   if (uniqueRpDomains.length === 0) {
+@@ -1490,60 +1432,6 @@ export const stageCursorSdkPlatformPackages = Effect.fn("stageCursorSdkPlatformP
+   },
+ );
+ 
+-export interface ClerkPasskeyNativeArtifact {
+-  readonly packageName: string;
+-  readonly binaryFileName: string;
+-}
+-
+-export function resolveClerkPasskeyNativeArtifacts(
+-  platform: typeof BuildPlatform.Type,
+-  arch: typeof BuildArch.Type,
+-): readonly ClerkPasskeyNativeArtifact[] {
+-  const architectures = arch === "universal" ? (["arm64", "x64"] as const) : [arch];
+-
+-  if (platform === "mac") {
+-    return architectures.map((architecture) => ({
+-      packageName: `@clerk/electron-passkeys-darwin-${architecture}`,
+-      binaryFileName: `electron-passkeys.darwin-${architecture}.node`,
+-    }));
+-  }
+-
+-  if (platform === "win") {
+-    return architectures.map((architecture) => ({
+-      packageName: `@clerk/electron-passkeys-win32-${architecture}-msvc`,
+-      binaryFileName: `electron-passkeys.win32-${architecture}-msvc.node`,
+-    }));
+-  }
+-
+-  return [];
+-}
+-
+-export function resolveKeyringNativeArtifacts(
+-  platform: typeof BuildPlatform.Type,
+-  arch: typeof BuildArch.Type,
+-): readonly ClerkPasskeyNativeArtifact[] {
+-  const architectures = arch === "universal" ? (["arm64", "x64"] as const) : [arch];
+-
+-  if (platform === "mac") {
+-    return architectures.map((architecture) => ({
+-      packageName: `@napi-rs/keyring-darwin-${architecture}`,
+-      binaryFileName: `keyring.darwin-${architecture}.node`,
+-    }));
+-  }
+-
+-  if (platform === "win") {
+-    return architectures.map((architecture) => ({
+-      packageName: `@napi-rs/keyring-win32-${architecture}-msvc`,
+-      binaryFileName: `keyring.win32-${architecture}-msvc.node`,
+-    }));
+-  }
+-
+-  return architectures.map((architecture) => ({
+-    packageName: `@napi-rs/keyring-linux-${architecture}-gnu`,
+-    binaryFileName: `keyring.linux-${architecture}-gnu.node`,
+-  }));
+-}
+-
+ export const assertStagedPathWithinStageDir = Effect.fn("assertStagedPathWithinStageDir")(
+   function* (stageDir: string, targetPath: string, operation: string) {
+     const fs = yield* FileSystem.FileSystem;
+@@ -1568,76 +1456,6 @@ export const assertStagedPathWithinStageDir = Effect.fn("assertStagedPathWithinS
+   },
+ );
+ 
+-/** electron-builder omits pnpm-nested platform packages; stage keyring's binary beside its loader, which checks there first. */
+-const stageKeyringNativeBinaries = Effect.fn("stageKeyringNativeBinaries")(function* (
+-  stageAppDir: string,
+-  platform: typeof BuildPlatform.Type,
+-  arch: typeof BuildArch.Type,
+-) {
+-  const fs = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const packageEntryPath = yield* fs.realPath(
+-    path.join(stageAppDir, "node_modules", "@napi-rs", "keyring", "index.js"),
+-  );
+-  const packageDir = yield* assertStagedPathWithinStageDir(
+-    stageAppDir,
+-    path.dirname(packageEntryPath),
+-    "stage keyring native binaries",
+-  );
+-  const packageRequire = NodeModule.createRequire(packageEntryPath);
+-
+-  for (const artifact of resolveKeyringNativeArtifacts(platform, arch)) {
+-    const sourcePath = yield* Effect.try({
+-      try: () => packageRequire.resolve(`${artifact.packageName}/${artifact.binaryFileName}`),
+-      catch: (cause) =>
+-        new KeyringNativePackageMissingError({
+-          packageName: artifact.packageName,
+-          binaryFileName: artifact.binaryFileName,
+-          packageEntryPath,
+-          platform,
+-          arch,
+-          cause,
+-        }),
+-    });
+-    yield* fs.copyFile(sourcePath, path.join(packageDir, artifact.binaryFileName));
+-  }
+-});
+-
+-// Stage pnpm-nested Clerk binaries beside index.js so the loader finds them and electron-builder unpacks them.
+-const stageClerkPasskeyNativeBinaries = Effect.fn("stageClerkPasskeyNativeBinaries")(function* (
+-  stageAppDir: string,
+-  platform: typeof BuildPlatform.Type,
+-  arch: typeof BuildArch.Type,
+-) {
+-  const fs = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const packageEntryPath = yield* fs.realPath(
+-    path.join(stageAppDir, "node_modules", "@clerk", "electron-passkeys", "index.js"),
+-  );
+-  const packageDir = yield* assertStagedPathWithinStageDir(
+-    stageAppDir,
+-    path.dirname(packageEntryPath),
+-    "stage Clerk passkey native binaries",
+-  );
+-  const packageRequire = NodeModule.createRequire(packageEntryPath);
+-
+-  for (const artifact of resolveClerkPasskeyNativeArtifacts(platform, arch)) {
+-    const sourcePath = yield* Effect.try({
+-      try: () => packageRequire.resolve(artifact.packageName),
+-      catch: (cause) =>
+-        new ClerkPasskeyNativePackageMissingError({
+-          packageName: artifact.packageName,
+-          binaryFileName: artifact.binaryFileName,
+-          packageEntryPath,
+-          platform,
+-          arch,
+-          cause,
+-        }),
+-    });
+-    yield* fs.copyFile(sourcePath, path.join(packageDir, artifact.binaryFileName));
+-  }
+-});
+-
+ // ONNX ships every native binding in one package. Smart unpack would put foreign ELF files
+ // next to the Linux app, and signing would pick up other architectures on macOS and Windows.
+ export const pruneOnnxBindings = Effect.fn("pruneOnnxBindings")(function* (
+@@ -3096,7 +2914,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
+     if (buildConfig.publish) {
+       buildConfig.appImage = {
+         artifactName:
+-          updateChannel === "nightly" ? "Orbicient-Code-Nightly-${arch}.${ext}" : "Orbicient-Code-${arch}.${ext}",
++          updateChannel === "nightly"
++            ? "Orbicient-Code-Nightly-${arch}.${ext}"
++            : "Orbicient-Code-${arch}.${ext}",
+       };
+     }
+     buildConfig.deb = {
+@@ -4260,8 +4080,6 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
+     }),
+     { label: "vp install --prod", verbose: options.verbose },
+   );
+-  yield* stageClerkPasskeyNativeBinaries(stageAppDir, options.platform, options.arch);
+-  yield* stageKeyringNativeBinaries(stageAppDir, options.platform, options.arch);
+   if (options.platform !== "win")
+     yield* pruneOnnxBindings(stageAppDir, options.platform, options.arch);
+ 
+diff --git a/scripts/lib/cli-external-packages.test.ts b/scripts/lib/cli-external-packages.test.ts
+index f8b10fed3b..c3d157d90a 100644
+--- a/scripts/lib/cli-external-packages.test.ts
++++ b/scripts/lib/cli-external-packages.test.ts
+@@ -36,12 +36,10 @@ describe("shouldBundleCliDependency", () => {
+       "ffi-rs",
+       "@yuuang/ffi-rs-win32-x64-msvc",
+       "@ff-labs/fff-node",
+-      "@napi-rs/keyring",
+       "transcribe-cpp",
+       "@transcribe-cpp/win32-x64-cpu-vulkan",
+       "koffi",
+       "onnxruntime-node",
+-      "@clerk/electron-passkeys",
+       "node-addon-api",
+     ]) {
+       assert.strictEqual(shouldBundleCliDependency(id), false, id);
+diff --git a/scripts/lib/cli-external-packages.ts b/scripts/lib/cli-external-packages.ts
+index 8731492e9a..3eba347e4c 100644
+--- a/scripts/lib/cli-external-packages.ts
++++ b/scripts/lib/cli-external-packages.ts
+@@ -23,8 +23,6 @@ const CLI_RUNTIME_EXTERNAL_PREFIXES = [
+   "@xmldom/xmldom",
+   "commander",
+   "wicked-good-xpath",
+-  "@napi-rs/keyring",
+-  "@clerk/electron-passkeys",
+   "node-gyp-build",
+   "node-addon-api",
+   "bufferutil",
+diff --git a/scripts/lib/desktop-external-packages.ts b/scripts/lib/desktop-external-packages.ts
+index bdfdc7e665..ee7682e0d7 100644
+--- a/scripts/lib/desktop-external-packages.ts
++++ b/scripts/lib/desktop-external-packages.ts
+@@ -1,8 +1,6 @@
+ /** Keep bundler externals aligned with the staged production dependency list. */
+ const DESKTOP_RUNTIME_EXTERNAL_PREFIXES = [
+-  "@napi-rs/keyring",
+   "@crowecawcaw/xa11y",
+-  "@clerk/electron-passkeys",
+   "electron-webauthn",
+   "ffi-rs",
+   "koffi",

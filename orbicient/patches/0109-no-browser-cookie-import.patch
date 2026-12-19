@@ -1,0 +1,739 @@
+diff --git a/apps/desktop/package.json b/apps/desktop/package.json
+index bef9e5dbdc..d361d38824 100644
+--- a/apps/desktop/package.json
++++ b/apps/desktop/package.json
+@@ -13,7 +13,6 @@
+   "dependencies": {
+     "@crowecawcaw/xa11y": "0.15.4",
+     "@effect/platform-node": "catalog:",
+-    "@napi-rs/keyring": "^1.3.0",
+     "@t3tools/client-runtime": "workspace:*",
+     "@t3tools/contracts": "workspace:*",
+     "@t3tools/shared": "workspace:*",
+diff --git a/apps/desktop/src/app/DesktopApp.test.ts b/apps/desktop/src/app/DesktopApp.test.ts
+index a81e29d9b3..89559d2ed7 100644
+--- a/apps/desktop/src/app/DesktopApp.test.ts
++++ b/apps/desktop/src/app/DesktopApp.test.ts
+@@ -54,7 +54,6 @@ import * as DesktopApplicationMenu from "../window/DesktopApplicationMenu.ts";
+ import * as DesktopWindow from "../window/DesktopWindow.ts";
+ import * as DesktopWslBackend from "../wsl/DesktopWslBackend.ts";
+ 
+-import * as BrowserImport from "../preview/BrowserImport/BrowserImport.ts";
+ import * as DesktopBackendConfiguration from "../backend/DesktopBackendConfiguration.ts";
+ import * as DesktopCliCommand from "./DesktopCliCommand.ts";
+ import * as DesktopCliShim from "./DesktopCliShim.ts";
+@@ -211,7 +210,6 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
+             current: () => undefined,
+             start: Effect.void,
+           }),
+-          Layer.mock(BrowserImport.BrowserImport, {}),
+           Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {}),
+           Layer.mock(DesktopBackendConfiguration.DesktopBackendConfiguration, {}),
+           Layer.mock(DesktopCliCommand.DesktopCliCommand, {}),
+diff --git a/apps/desktop/src/ipc/DesktopIpcHandlers.ts b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
+index 1a0f4283f0..657fb8c362 100644
+--- a/apps/desktop/src/ipc/DesktopIpcHandlers.ts
++++ b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
+@@ -203,6 +203,4 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
+       Effect.Services<ReturnType<(typeof PreviewIpc.methods)[number]["handler"]>>
+     >(previewMethod);
+   }
+-  yield* ipc.handle(PreviewIpc.listBrowserImportSources);
+-  yield* ipc.handle(PreviewIpc.importBrowserCookies);
+ });
+diff --git a/apps/desktop/src/ipc/channels.ts b/apps/desktop/src/ipc/channels.ts
+index 1f48ec2809..3c4b11fa89 100644
+--- a/apps/desktop/src/ipc/channels.ts
++++ b/apps/desktop/src/ipc/channels.ts
+@@ -111,8 +111,6 @@ export const PREVIEW_OPEN_DEVTOOLS_CHANNEL = "desktop:preview-open-devtools";
+ export const PREVIEW_CLEAR_COOKIES_CHANNEL = "desktop:preview-clear-cookies";
+ export const PREVIEW_CLEAR_CACHE_CHANNEL = "desktop:preview-clear-cache";
+ export const PREVIEW_GET_CONFIG_CHANNEL = "desktop:preview-get-config";
+-export const PREVIEW_IMPORT_SOURCES_CHANNEL = "desktop:preview-import-sources";
+-export const PREVIEW_IMPORT_COOKIES_CHANNEL = "desktop:preview-import-cookies";
+ export const PREVIEW_SET_ANNOTATION_THEME_CHANNEL = "desktop:preview-set-annotation-theme";
+ export const PREVIEW_SET_ANNOTATION_SEND_ENABLED_CHANNEL =
+   "desktop:preview-set-annotation-send-enabled";
+diff --git a/apps/desktop/src/ipc/methods/preview.ts b/apps/desktop/src/ipc/methods/preview.ts
+index 8493170a88..5c867e7a83 100644
+--- a/apps/desktop/src/ipc/methods/preview.ts
++++ b/apps/desktop/src/ipc/methods/preview.ts
+@@ -17,10 +17,7 @@ import {
+   DesktopPreviewSetCaptureDrawnInputSchema,
+   DesktopPreviewSetColorSchemeInputSchema,
+   DesktopPreviewSetZoomFactorInputSchema,
+-  BrowserImportResult,
+-  BrowserImportSource,
+   DesktopPreviewClearDataInputSchema,
+-  DesktopPreviewImportCookiesInputSchema,
+   DesktopPreviewCreateTabInputSchema,
+   DesktopPreviewTabInputSchema,
+   DesktopPreviewTunnelAccessResolutionInputSchema,
+@@ -42,7 +39,6 @@ import * as NodeURL from "node:url";
+ 
+ import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
+ import * as ElectronWindow from "../../electron/ElectronWindow.ts";
+-import * as BrowserImport from "../../preview/BrowserImport/BrowserImport.ts";
+ import * as LoopbackTunnel from "../../preview/LoopbackTunnel.ts";
+ import * as PreviewManager from "../../preview/Manager.ts";
+ import { normalizeCaptureFailure } from "../../preview/captureErrors.ts";
+@@ -429,38 +425,6 @@ const sharesLoopback = DesktopIpc.makeIpcMethod({
+   }),
+ });
+ 
+-export const listBrowserImportSources = DesktopIpc.makeIpcMethod({
+-  channel: IpcChannels.PREVIEW_IMPORT_SOURCES_CHANNEL,
+-  payload: Schema.Void,
+-  result: Schema.Array(BrowserImportSource),
+-  handler: Effect.fn("desktop.ipc.preview.listBrowserImportSources")(function* () {
+-    const browserImport = yield* BrowserImport.BrowserImport;
+-    return yield* browserImport.listSources;
+-  }),
+-});
+-
+-export const importBrowserCookies = DesktopIpc.makeIpcMethod({
+-  channel: IpcChannels.PREVIEW_IMPORT_COOKIES_CHANNEL,
+-  payload: DesktopPreviewImportCookiesInputSchema,
+-  result: BrowserImportResult,
+-  handler: Effect.fn("desktop.ipc.preview.importBrowserCookies")(function* ({
+-    environmentId,
+-    ...importInput
+-  }) {
+-    const browserImport = yield* BrowserImport.BrowserImport;
+-    const { scope, persistent, namespace } = resolvePartitionScope(
+-      environmentId,
+-      importInput.targetProfileId,
+-    );
+-    return yield* browserImport.importCookies({
+-      input: importInput,
+-      scope,
+-      persistent,
+-      ...(namespace === undefined ? {} : { namespace }),
+-    });
+-  }),
+-});
+-
+ const setAnnotationTheme = DesktopIpc.makeIpcMethod({
+   channel: IpcChannels.PREVIEW_SET_ANNOTATION_THEME_CHANNEL,
+   payload: DesktopPreviewAnnotationThemeInputSchema,
+diff --git a/apps/desktop/src/ipc/methods/window.ts b/apps/desktop/src/ipc/methods/window.ts
+index 038bffd256..7c053459c0 100644
+--- a/apps/desktop/src/ipc/methods/window.ts
++++ b/apps/desktop/src/ipc/methods/window.ts
+@@ -49,7 +49,6 @@ import * as DesktopWindow from "../../window/DesktopWindow.ts";
+ import * as Electron from "electron";
+ import { msg } from "gt-i18n";
+ import * as MacPermissions from "../../permissions/MacPermissions.ts";
+-import { safariPermissionCheck } from "../../preview/BrowserImport/SafariPermission.ts";
+ import { m } from "../../i18n/messages.ts";
+ import { pickCustomFrontend } from "../../window/DesktopFrontendPicker.ts";
+ import * as IpcChannels from "../channels.ts";
+@@ -523,8 +522,8 @@ export const openSystemSettings = DesktopIpc.makeIpcMethod({
+     const opened = yield* shell.openSystemSettings(pane);
+     if (opened && environment.isPackaged) {
+       const permissions = yield* MacPermissions.MacPermissions;
+-      const isGranted = yield* safariPermissionCheck;
+-      yield* permissions.showHelper(pane, owner, isGranted);
++      // T3 probed Safari's cookie store here; Orbicient never opens another app's data.
++      yield* permissions.showHelper(pane, owner, () => Promise.resolve(false));
+     }
+     return opened;
+   }),
+@@ -714,12 +713,8 @@ export const checkSystemPermission = DesktopIpc.makeIpcMethod({
+   channel: IpcChannels.CHECK_SYSTEM_PERMISSION_CHANNEL,
+   payload: SystemSettingsPaneSchema,
+   result: Schema.Boolean,
+-  handler: Effect.fn("desktop.ipc.window.checkSystemPermission")(function* () {
+-    const environment = yield* DesktopEnvironment.DesktopEnvironment;
+-    if (environment.platform !== "darwin") return false;
+-    const check = yield* safariPermissionCheck;
+-    return yield* Effect.promise(check);
+-  }),
++  // T3 probed Safari's cookie store to see this grant; Orbicient never opens another app's data.
++  handler: () => Effect.succeed(false),
+ });
+ 
+ export const restartAudioService = DesktopIpc.makeIpcMethod({
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 605132c9c4..8070e44d87 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -72,8 +72,6 @@ import * as DesktopTelemetryPublisher from "./telemetry/DesktopTelemetryPublishe
+ import * as DesktopRendererHistory from "./telemetry/DesktopRendererHistory.ts";
+ import * as DesktopUpdatePolicy from "./updates/DesktopUpdatePolicy.ts";
+ import * as DesktopUpdates from "./updates/DesktopUpdates.ts";
+-import * as BrowserImport from "./preview/BrowserImport/BrowserImport.ts";
+-import * as LinuxBrowserSecret from "./preview/BrowserImport/LinuxBrowserSecret.ts";
+ import * as AppleSpeech from "./speech/AppleSpeech.ts";
+ import * as BrowserSession from "./preview/BrowserSession.ts";
+ import * as DesktopBrowserHost from "./preview/DesktopBrowserHost.ts";
+@@ -177,7 +175,6 @@ const layerDesktopPreview = PreviewManager.layer.pipe(
+   Layer.provideMerge(LoopbackTunnel.layer),
+   Layer.provideMerge(DesktopBrowserHost.layer),
+   // IPC needs both services on the same BrowserSession.
+-  Layer.provideMerge(BrowserImport.layer.pipe(Layer.provide(LinuxBrowserSecret.layer))),
+   Layer.provideMerge(BrowserSession.layer),
+   Layer.provideMerge(PreviewPasskeys.layer),
+   Layer.provideMerge(layerDesktopFoundation),
+diff --git a/apps/desktop/src/preload.ts b/apps/desktop/src/preload.ts
+index ed95da62f8..afe2762997 100644
+--- a/apps/desktop/src/preload.ts
++++ b/apps/desktop/src/preload.ts
+@@ -455,9 +455,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
+       ipcRenderer.invoke(IpcChannels.PREVIEW_SET_CAPTURE_DRAWN_CHANNEL, { tabId, drawn }),
+     openDevTools: (tabId) =>
+       ipcRenderer.invoke(IpcChannels.PREVIEW_OPEN_DEVTOOLS_CHANNEL, { tabId }),
+-    listBrowserImportSources: () => ipcRenderer.invoke(IpcChannels.PREVIEW_IMPORT_SOURCES_CHANNEL),
+-    importBrowserCookies: (input) =>
+-      ipcRenderer.invoke(IpcChannels.PREVIEW_IMPORT_COOKIES_CHANNEL, input),
+     clearCookies: (environmentId, profileId) =>
+       ipcRenderer.invoke(IpcChannels.PREVIEW_CLEAR_COOKIES_CHANNEL, { environmentId, profileId }),
+     clearCache: (environmentId, profileId) =>
+diff --git a/apps/web/src/components/settings/IntegrationsSettings.tsx b/apps/web/src/components/settings/IntegrationsSettings.tsx
+index 4b2fb80832..e65b5b4b31 100644
+--- a/apps/web/src/components/settings/IntegrationsSettings.tsx
++++ b/apps/web/src/components/settings/IntegrationsSettings.tsx
+@@ -1,4 +1,3 @@
+-import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
+ import { DeviceHostUpdates } from "../device/DeviceHostUpdates";
+ import { DeviceToolVersions } from "../device/DeviceToolVersions";
+ import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
+@@ -6,7 +5,6 @@ import { ScopedSwitch } from "./ScopedSwitch";
+ import { DeviceSourcesSettings } from "./DeviceSourcesSettings";
+ import {
+   AuthSettingsWriteScope,
+-  BrowserImportFailureReason,
+   BROWSER_PROFILE_MAX_COUNT,
+   type BrowserLinkTarget,
+   type BrowserProfile,
+@@ -32,24 +30,20 @@ import {
+   findBrowserProfile,
+   isBuiltInBrowserProfileId,
+   resolveBrowserProfiles,
+-  type BrowserImportSource,
+   type PreviewAppearancePreference,
+   type PreviewViewportSetting,
+ } from "@t3tools/contracts";
+-import { usePrimaryManagedPolicy } from "~/state/managedPolicy";
+ import { isValidSearchUrlTemplate } from "@t3tools/shared/preview";
+ import { PREVIEW_VIEWPORT_PRESETS } from "@t3tools/shared/previewViewport";
+ import { MoreVertical, Plus as PlusIcon } from "lucide-react";
+-import * as Schema from "effect/Schema";
+-import { useRef, useState } from "react";
++import { useState } from "react";
+ import { getMessages, msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
+ import { type MessageResolver } from "../../i18n/messages";
+ 
+ import { ScreenRotationIcon } from "~/browser/ScreenRotationIcon";
+-import { resolveEnvironmentOptionLabel } from "~/components/BranchToolbar.logic";
+ import { previewBridge } from "~/components/preview/previewBridge";
+ import { cn, randomUUID } from "~/lib/utils";
+-import { useEnvironments, usePrimaryEnvironment } from "~/state/environments";
++import { useEnvironments } from "~/state/environments";
+ import { deviceEnvironment, useDeviceState } from "~/state/device";
+ import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
+ import { useAtomCommand } from "~/state/use-atom-command";
+@@ -65,16 +59,7 @@ import {
+ import { isElectron } from "../../env";
+ 
+ import { Badge } from "../ui/badge";
+-import {
+-  Menu,
+-  MenuGroup,
+-  MenuGroupLabel,
+-  MenuItem,
+-  MenuPopup,
+-  MenuSeparator,
+-  MenuTrigger,
+-} from "../ui/menu";
+-import { readLocalApi } from "~/localApi";
++import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
+ 
+ import { toastManager } from "../ui/toast";
+ import {
+@@ -101,7 +86,6 @@ import {
+ import { Switch } from "../ui/switch";
+ import {
+   getClientSettings,
+-  persistClientSettingsUpdate,
+   useClientSettings,
+   useClientSettingsHydrated,
+   useUpdatePrimarySettings,
+@@ -118,8 +102,6 @@ import { useSearchableSetting } from "./settingsSearch";
+ import { AdvancedSettings } from "./AdvancedSettings";
+ import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
+ import { useSettingsScope } from "./SettingsScopeContext";
+-import { BrowserImportWizard, type WizardTarget } from "./BrowserImportWizard";
+-import type { ImportOutcome } from "./browserImportWizard.logic";
+ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+ 
+ const FILL_VALUE = "fill";
+@@ -176,121 +158,6 @@ const APPEARANCE_LABELS: Readonly<Record<PreviewAppearancePreference, string | M
+ 
+ const zoomLabel = (zoomFactor: number) => `${Math.round(zoomFactor * 100)}%`;
+ 
+-/** IPC carries reason tokens inside messages; treat unknown tokens as read failures without exposing raw
+- * text. */
+-class ProfileLimitReachedError extends Schema.TaggedError<ProfileLimitReachedError>()(
+-  "ProfileLimitReachedError",
+-  {},
+-) {
+-  override get message(): string {
+-    return "Browser profile limit reached.";
+-  }
+-}
+-
+-const isProfileLimitReachedError = Schema.is(ProfileLimitReachedError);
+-
+-const importFailureReason = (cause: unknown): BrowserImportFailureReason => {
+-  const message = String((cause as { message?: unknown } | undefined)?.message ?? "");
+-  return (
+-    BrowserImportFailureReason.literals.find((reason) => message.includes(`failed: ${reason}.`)) ??
+-    "readFailed"
+-  );
+-};
+-
+-/**
+- * The desktop's refusal when the machine's managed policy forbids cookie import. IPC wraps the
+- * message in its own prefixes, so the sentence is matched on the contract's wording.
+- */
+-const importPolicyRefusal = (cause: unknown): string | undefined => {
+-  const message = String((cause as { message?: unknown } | undefined)?.message ?? "");
+-  return (
+-    /The managed policy at .* importing browser cookies is not allowed\./u.exec(message)?.[0] ??
+-    /(?:^|: )([^:]*'s policy does not allow importing browser cookies\.)/u.exec(message)?.[1]
+-  );
+-};
+-
+-async function importBrowserCookiesIntoTarget(
+-  bridge: NonNullable<typeof previewBridge>,
+-  source: BrowserImportSource,
+-  environmentId: EnvironmentId,
+-  input: { readonly sourceProfileDirectory: string; readonly target: WizardTarget },
+-): Promise<ImportOutcome> {
+-  try {
+-    const result = await bridge.importBrowserCookies({
+-      environmentId,
+-      sourceId: source.id,
+-      sourceProfileDirectory: input.sourceProfileDirectory,
+-      targetProfileId: input.target.profileId,
+-    });
+-    if (
+-      input.target.kind === "existing" &&
+-      !resolveBrowserProfiles(getClientSettings().browserProfiles).some(
+-        (profile) => profile.id === input.target.profileId,
+-      )
+-    ) {
+-      return { kind: "blocked", reason: "readFailed" };
+-    }
+-    let targetName: string;
+-    if (input.target.kind === "new") {
+-      if (result.imported > 0) {
+-        try {
+-          const persisted = await persistClientSettingsUpdate((current) => {
+-            const existing = current.browserProfiles.find(
+-              (profile) => profile.id === input.target.profileId,
+-            );
+-            if (existing) return current;
+-            // The profile cap may be reached during import; enforce it against the updater's latest settings.
+-            if (current.browserProfiles.length >= BROWSER_PROFILE_MAX_COUNT) {
+-              throw new ProfileLimitReachedError();
+-            }
+-            const taken = new Set(
+-              resolveBrowserProfiles(current.browserProfiles).map((profile) => profile.name),
+-            );
+-            let name = source.name;
+-            for (let index = 2; taken.has(name); index += 1) name = `${source.name} ${index}`;
+-            return {
+-              ...current,
+-              browserProfiles: [
+-                ...current.browserProfiles,
+-                { id: input.target.profileId, name, kind: "persistent" as const },
+-              ],
+-            };
+-          });
+-          targetName =
+-            persisted.browserProfiles.find((profile) => profile.id === input.target.profileId)
+-              ?.name ?? source.name;
+-        } catch (cause) {
+-          // Clear the new target's partition on registration failure so imported cookies cannot outlive its
+-          // profile.
+-          await clearBrowserProfileData(bridge, [environmentId], input.target.profileId).catch(
+-            () => undefined,
+-          );
+-          const reason = isProfileLimitReachedError(cause)
+-            ? "profileLimitReached"
+-            : "profileNotSaved";
+-          throw new Error(`Importing cookies from ${source.id} failed: ${reason}.`, { cause });
+-        }
+-      } else {
+-        targetName = source.name;
+-      }
+-    } else {
+-      targetName = input.target.name;
+-    }
+-    return {
+-      kind: "imported",
+-      imported: result.imported,
+-      skipped: result.skipped,
+-      skippedDomains: result.skippedDomains,
+-      targetName,
+-    };
+-  } catch (cause) {
+-    const policyRefusal = importPolicyRefusal(cause);
+-    return policyRefusal !== undefined
+-      ? { kind: "blocked", reason: "readFailed", message: policyRefusal }
+-      : { kind: "blocked", reason: importFailureReason(cause) };
+-  }
+-}
+-
+ const viewportSelectValue = (viewport: PreviewViewportSetting): string => {
+   if (viewport._tag === "fill") return FILL_VALUE;
+   if (
+@@ -1190,20 +1057,6 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+   // The default profile is a device preference, which a project cannot override.
+   const defaultProfileReadOnly = scope.kind === "project" || scope.kind === "checkout";
+   const { environments, isReady: environmentsReady } = useEnvironments();
+-  const primaryEnvironment = usePrimaryEnvironment();
+-  // Cookie import runs on this desktop, whose policy the primary environment reports.
+-  const messages = useMessages();
+-  const cookieImportDenial = managedCapabilityDenial(
+-    usePrimaryManagedPolicy(),
+-    "browserCookieImport",
+-    messages,
+-  );
+-  const [sources, setSources] = useState<ReadonlyArray<BrowserImportSource> | null>(null);
+-  const [importSession, setImportSession] = useState<{
+-    readonly source: BrowserImportSource;
+-    readonly environmentId: EnvironmentId;
+-    readonly environmentName: string;
+-  } | null>(null);
+   const [profilePendingRemoval, setProfilePendingRemoval] = useState<BrowserProfile | null>(null);
+   const [profilePendingClear, setProfilePendingClear] = useState<BrowserProfile | null>(null);
+   const [profileRemovalError, setProfileRemovalError] = useState<string | null>(null);
+@@ -1230,8 +1083,6 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+     environments.length,
+     serverProfileData.environmentIds.length,
+   );
+-  const importInFlightRef = useRef(false);
+-  const [importInFlight, setImportInFlight] = useState(false);
+   const profileWritesDisabled = disabled || !settingsHydrated;
+ 
+   const profiles = resolveBrowserProfiles(userProfiles);
+@@ -1240,7 +1091,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+     findBrowserProfile(listedProfiles, defaultProfileId)?.id ?? DEFAULT_BROWSER_PROFILE_ID;
+ 
+   const createProfile = (baseName: string) => {
+-    if (!settingsHydrated || importInFlightRef.current) return undefined;
++    if (!settingsHydrated) return undefined;
+     const currentProfiles = getClientSettings().browserProfiles;
+     // Check live settings; repeated clicks before render can bypass the disabled control.
+     if (currentProfiles.length >= BROWSER_PROFILE_MAX_COUNT) return undefined;
+@@ -1254,7 +1105,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+   };
+ 
+   const renameProfile = (id: string, next: string) => {
+-    if (!settingsHydrated || importInFlightRef.current) return;
++    if (!settingsHydrated) return;
+     const name = next.trim().slice(0, BROWSER_PROFILE_NAME_MAX_LENGTH);
+     if (name === "") return;
+     const currentProfiles = getClientSettings().browserProfiles;
+@@ -1266,7 +1117,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+   };
+ 
+   const clearProfileData = (id: string, name: string) => {
+-    if (!settingsHydrated || importInFlightRef.current) return;
++    if (!settingsHydrated) return;
+     if (!removalAvailable) {
+       toastManager.add({
+         type: "error",
+@@ -1293,7 +1144,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+   };
+ 
+   const removeProfile = async (id: string) => {
+-    if (!settingsHydrated || importInFlightRef.current) return;
++    if (!settingsHydrated) return;
+     if (!removalAvailable) {
+       setProfileRemovalError(gt`Connect to an environment before removing this profile.`);
+       return;
+@@ -1323,58 +1174,6 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+     setProfilePendingRemoval(null);
+   };
+ 
+-  const importableSources = (sources ?? []).filter(
+-    (source) =>
+-      source.unavailable !== "notInstalled" && source.unavailable !== "unsupportedPlatform",
+-  );
+-
+-  const loadSources = () => {
+-    if (!previewBridge) return;
+-    void previewBridge
+-      .listBrowserImportSources()
+-      .then(setSources)
+-      .catch(() => setSources((previous) => previous ?? []));
+-  };
+-
+-  const runWizardImport = async (
+-    source: BrowserImportSource,
+-    environmentId: EnvironmentId,
+-    input: { readonly sourceProfileDirectory: string; readonly target: WizardTarget },
+-  ): Promise<ImportOutcome> => {
+-    if (!previewBridge) return { kind: "blocked", reason: "sessionUnavailable" };
+-    if (!settingsHydrated) return { kind: "blocked", reason: "sessionUnavailable" };
+-    if (
+-      input.target.kind === "existing" &&
+-      !resolveBrowserProfiles(getClientSettings().browserProfiles).some(
+-        (profile) => profile.id === input.target.profileId,
+-      )
+-    ) {
+-      return { kind: "blocked", reason: "readFailed" };
+-    }
+-    if (importInFlightRef.current) return { kind: "blocked", reason: "readFailed" };
+-    importInFlightRef.current = true;
+-    setImportInFlight(true);
+-    return importBrowserCookiesIntoTarget(previewBridge, source, environmentId, input).finally(
+-      () => {
+-        importInFlightRef.current = false;
+-        setImportInFlight(false);
+-      },
+-    );
+-  };
+-
+-  const refreshImportSource = async (
+-    sourceId: BrowserImportSource["id"],
+-  ): Promise<BrowserImportSource | undefined> => {
+-    if (!previewBridge) return undefined;
+-    try {
+-      const latest = await previewBridge.listBrowserImportSources();
+-      setSources(latest);
+-      return latest.find((source) => source.id === sourceId);
+-    } catch {
+-      return undefined;
+-    }
+-  };
+-
+   const atProfileLimit = userProfiles.length >= BROWSER_PROFILE_MAX_COUNT;
+ 
+   return (
+@@ -1382,15 +1181,9 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+       {...searchableSetting("browser-profiles")}
+       description={gt`Profiles separate cookies and logins. Incognito data is cleared when the app closes.`}
+       control={
+-        <Menu onOpenChange={(open) => open && loadSources()}>
++        <Menu>
+           <MenuTrigger
+-            render={
+-              <Button
+-                size="sm"
+-                variant="outline"
+-                disabled={profileWritesDisabled || importInFlight}
+-              />
+-            }
++            render={<Button size="sm" variant="outline" disabled={profileWritesDisabled} />}
+           >
+             <PlusIcon />
+             <T>Add profile</T>
+@@ -1407,54 +1200,6 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+                 <T>You&rsquo;ve reached the profile limit</T>
+               </MenuItem>
+             ) : null}
+-            <MenuSeparator />
+-            <MenuGroup>
+-              <MenuGroupLabel>
+-                <T>Import from</T>
+-              </MenuGroupLabel>
+-              {cookieImportDenial !== undefined ? (
+-                <MenuItem disabled>{cookieImportDenial}</MenuItem>
+-              ) : sources === null ? (
+-                <MenuItem disabled>
+-                  <T>Looking for browsers…</T>
+-                </MenuItem>
+-              ) : importableSources.length === 0 ? (
+-                <MenuItem disabled>
+-                  <T>No supported browsers found</T>
+-                </MenuItem>
+-              ) : (
+-                <>
+-                  {importableSources.map((source) => (
+-                    <MenuItem
+-                      key={source.id}
+-                      disabled={!settingsHydrated || primaryEnvironment == null}
+-                      onClick={() => {
+-                        if (!settingsHydrated || primaryEnvironment == null) return;
+-                        setImportSession({
+-                          source,
+-                          environmentId: primaryEnvironment.environmentId,
+-                          environmentName: resolveEnvironmentOptionLabel(
+-                            {
+-                              isPrimary: true,
+-                              environmentId: primaryEnvironment.environmentId,
+-                              runtimeLabel: primaryEnvironment.label,
+-                            },
+-                            messages,
+-                          ),
+-                        });
+-                      }}
+-                    >
+-                      {source.name}
+-                    </MenuItem>
+-                  ))}
+-                  {primaryEnvironment == null ? (
+-                    <MenuItem disabled>
+-                      <T>Connect to an environment to import cookies</T>
+-                    </MenuItem>
+-                  ) : null}
+-                </>
+-              )}
+-            </MenuGroup>
+           </MenuPopup>
+         </Menu>
+       }
+@@ -1488,7 +1233,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+                     className="w-full max-w-56"
+                     aria-label={gt`Rename ${{ name: profile.name }}`}
+                     dir="auto"
+-                    disabled={profileWritesDisabled || importInFlight}
++                    disabled={profileWritesDisabled}
+                     maxLength={BROWSER_PROFILE_NAME_MAX_LENGTH}
+                     value={profile.name}
+                     onCommit={(next) => renameProfile(profile.id, next)}
+@@ -1506,7 +1251,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+                     <Button
+                       size="icon-xs"
+                       variant="ghost-muted"
+-                      disabled={profileWritesDisabled || importInFlight}
++                      disabled={profileWritesDisabled}
+                       aria-label={gt`${{ name: profile.name }} options`}
+                     />
+                   }
+@@ -1651,35 +1396,6 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
+           </AlertDialogFooter>
+         </AlertDialogPopup>
+       </AlertDialog>
+-      {importSession ? (
+-        <BrowserImportWizard
+-          source={importSession.source}
+-          destinationEnvironmentName={importSession.environmentName}
+-          targetProfiles={listedProfiles.map((profile) => ({ id: profile.id, name: profile.name }))}
+-          canCreateProfile={settingsHydrated && !atProfileLimit}
+-          onImport={(input) =>
+-            runWizardImport(importSession.source, importSession.environmentId, input)
+-          }
+-          onRefreshSource={() => refreshImportSource(importSession.source.id)}
+-          onCheckFullDiskAccess={
+-            window.desktopBridge
+-              ? () => window.desktopBridge!.checkSystemPermission("full-disk-access")
+-              : undefined
+-          }
+-          onOpenFullDiskAccessSettings={async () => {
+-            await readLocalApi()
+-              ?.shell.openSystemSettings("full-disk-access")
+-              .catch(() => {
+-                toastManager.add({
+-                  type: "error",
+-                  title: gt`Could not open System Settings`,
+-                  description: gt`Open Privacy & Security → Full Disk Access manually.`,
+-                });
+-              });
+-          }}
+-          onClose={() => setImportSession(null)}
+-        />
+-      ) : null}
+     </SettingsRow>
+   );
+ }
+diff --git a/packages/client-runtime/src/contractLabels.ts b/packages/client-runtime/src/contractLabels.ts
+index ca99c8ffed..9cdf0f0297 100644
+--- a/packages/client-runtime/src/contractLabels.ts
++++ b/packages/client-runtime/src/contractLabels.ts
+@@ -3,7 +3,6 @@
+  * English; apps call these instead of the contracts helpers so the text follows the UI language.
+  */
+ import {
+-  type BrowserImportFailureReason,
+   isRuntimeModeAbove,
+   managedCapabilityDenial as contractsManagedCapabilityDenial,
+   managedUpdatesDenial as contractsManagedUpdatesDenial,
+@@ -211,40 +210,6 @@ export function idleCompactionModeLabel(
+   return resolve(IDLE_COMPACTION_MODE_LABELS[mode]);
+ }
+ 
+-const BROWSER_IMPORT_FAILURE_MESSAGES: Record<BrowserImportFailureReason, string> = {
+-  notInstalled: msg("Not installed on this machine."),
+-  needsKeychainApproval: msg("Needs Keychain access to read its cookies."),
+-  keychainItemMissing: msg(
+-    "No encryption key in your Keychain. Sign in to that browser once, then retry.",
+-  ),
+-  needsFullDiskAccess: msg(
+-    "Give Orbicient Code Full Disk Access in System Settings → Privacy & Security, then retry.",
+-  ),
+-  browserRunning: msg("Quit the browser first so its cookie database can be read."),
+-  unsupportedPlatform: msg("Importing from this browser isn't possible on this platform."),
+-  keychainUnavailable: msg(
+-    "The system keyring could not be accessed. Make sure your desktop keyring is running and unlocked, then retry.",
+-  ),
+-  unknownSource: msg("That browser is no longer available to import from."),
+-  unknownSourceProfile: msg("That browser profile no longer exists."),
+-  sessionUnavailable: msg("The target profile could not be opened."),
+-  profileNotSaved: msg(
+-    "The cookies were imported, but the new profile couldn't be saved. Try again.",
+-  ),
+-  profileLimitReached: msg(
+-    "You've reached the profile limit. Delete a profile or import into an existing one.",
+-  ),
+-  readFailed: msg("The browser's cookie database could not be read."),
+-};
+-
+-/** @public `BROWSER_IMPORT_FAILURE_COPY[reason]`, translated. */
+-export function browserImportFailureMessage(
+-  reason: BrowserImportFailureReason,
+-  resolve: M = mSource,
+-): string {
+-  return resolve(BROWSER_IMPORT_FAILURE_MESSAGES[reason]);
+-}
+-
+ // The server's source-control discovery hints, in the same English; commands and URLs stay as is.
+ const INSTALL_HINTS = [
+   msg`Install Git from ${{ url: "https://git-scm.com/downloads" }} or with your package manager.`,
+diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
+index a9eeae5e9c..0a59eccef5 100644
+--- a/packages/contracts/src/index.ts
++++ b/packages/contracts/src/index.ts
+@@ -59,7 +59,6 @@ export * from "./agentSessions.ts";
+ export * from "./assets.ts";
+ export * from "./review.ts";
+ export * from "./mcpApps.ts";
+-export * from "./browserImport.ts";
+ export * from "./browserProfile.ts";
+ export * from "./device.ts";
+ export * from "./preview.ts";
+diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
+index bb7a4ae086..204f851ca6 100644
+--- a/packages/contracts/src/ipc.ts
++++ b/packages/contracts/src/ipc.ts
+@@ -5,11 +5,6 @@ import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
+ import { SnapShotSource } from "./chatAttachment.ts";
+ import { EnvironmentId, PortSchema, TrimmedNonEmptyString } from "./baseSchemas.ts";
+ import { BrowserProfileId } from "./browserProfile.ts";
+-import type {
+-  BrowserImportResult,
+-  BrowserImportSource,
+-  BrowserImportSourceId,
+-} from "./browserImport.ts";
+ import { AuthAccessTokenResult, AuthSessionState } from "./auth.ts";
+ import { AdvertisedEndpoint } from "./remoteAccess.ts";
+ import { ExecutionEnvironmentDescriptor } from "./environment.ts";
+@@ -1416,13 +1411,6 @@ export interface DesktopPreviewBridge {
+   /** Whether the environment runs on this machine, where its ports need no forward. */
+   sharesLoopback: (environmentId: EnvironmentId) => Promise<boolean>;
+   onPortForwards: (listener: (forwards: ReadonlyArray<DesktopPortForward>) => void) => () => void;
+-  listBrowserImportSources: () => Promise<ReadonlyArray<BrowserImportSource>>;
+-  importBrowserCookies: (input: {
+-    readonly environmentId: EnvironmentId;
+-    readonly sourceId: BrowserImportSourceId;
+-    readonly sourceProfileDirectory: string;
+-    readonly targetProfileId: string;
+-  }) => Promise<BrowserImportResult>;
+   setAnnotationTheme: (theme: DesktopPreviewAnnotationTheme) => Promise<void>;
+   setAnnotationSendEnabled: (tabId: string, enabled: boolean) => Promise<void>;
+   annotationVoice: {

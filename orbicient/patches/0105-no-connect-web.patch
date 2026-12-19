@@ -1,0 +1,2481 @@
+diff --git a/apps/web/src/appInit.tsx b/apps/web/src/appInit.tsx
+index 7d711c6e3d..a0880e9a16 100644
+--- a/apps/web/src/appInit.tsx
++++ b/apps/web/src/appInit.tsx
+@@ -14,7 +14,6 @@ import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from ".
+ import { startElectronBrowserHost } from "./browser/ElectronBrowserHost";
+ import { startBrowserProfileReporting } from "./browser/BrowserProfileReporter";
+ import { startPreviewTitleRecording } from "./browserHistoryStore";
+-import { setServerRelayTelemetry } from "./cloud/publicConfig";
+ import {
+   dismissChatOverlays,
+   retainThreadOverlaysForThread,
+@@ -61,7 +60,7 @@ import { getRouter, type AppRouter } from "./router";
+ import { useThreadPopoutStore } from "./threadPopoutStore";
+ import { appAtomRegistry } from "./rpc/atomRegistry";
+ import { environmentProjects } from "./state/projects";
+-import { primaryRelayTracingAllowedAtom, primaryServerConfigAtom } from "./state/server";
++import { primaryServerConfigAtom } from "./state/server";
+ import { environmentShell } from "./state/shell";
+ import { startWorkspaceFocus } from "./lib/workspaceFocus";
+ import { startI18n, whenLocaleReady } from "./i18n/runtime";
+@@ -291,9 +290,6 @@ export function startAppServices(): AppRouter {
+   startKeybindingsUpdateToasts();
+   startThreadNotifications(appAtomRegistry, router);
+   startHostEnvironmentLookup();
+-  appAtomRegistry.subscribe(primaryRelayTracingAllowedAtom, setServerRelayTelemetry, {
+-    immediate: true,
+-  });
+   startEnvironmentThemeRepaint();
+   startThemeBackground();
+   startBrowserChromeThemeSync(router);
+diff --git a/apps/web/src/cloud/dpop.ts b/apps/web/src/cloud/dpop.ts
+index 2c804b3b13..9dcce88e34 100644
+--- a/apps/web/src/cloud/dpop.ts
++++ b/apps/web/src/cloud/dpop.ts
+@@ -1,6 +1,6 @@
+ import { msg } from "gt-react";
+ import { MarkedText, translatableMessage } from "@t3tools/client-runtime/errors";
+-import { DpopProof } from "@t3tools/client-runtime/relay";
++import * as DpopProof from "@t3tools/client-runtime/dpop-proof";
+ import { computeDpopJwkThumbprint, DpopPublicJwk } from "@t3tools/shared/dpop";
+ import * as Digest from "effect/crypto/Digest";
+ import * as SecureRandom from "effect/crypto/SecureRandom";
+diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
+index 703c89f6fb..8d7fe86243 100644
+--- a/apps/web/src/components/CommandPalette.tsx
++++ b/apps/web/src/components/CommandPalette.tsx
+@@ -82,7 +82,6 @@ import {
+   MonitorIcon,
+   PinIcon,
+   PinOffIcon,
+-  PlugIcon,
+   SquarePenIcon,
+   TextSearchIcon,
+   WorkflowIcon,
+@@ -283,7 +282,6 @@ import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
+ import { Checkbox } from "./ui/checkbox";
+ import { ProjectFilePicker } from "./files/ProjectFilePicker";
+ import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
+-import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
+ import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
+ import { primaryServerKeybindingsAtom } from "../state/server";
+ import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
+@@ -2026,34 +2024,6 @@ function OpenCommandPaletteDialog(props: {
+     });
+   }
+ 
+-  actionItems.push({
+-    kind: "action",
+-    value: "action:use-in-another-app",
+-    searchTerms: [
+-      "mcp",
+-      "connector",
+-      "another app",
+-      "poke",
+-      "claude",
+-      "chatgpt",
+-      "grok",
+-      "muse",
+-      "instinct",
+-      "openclaw",
+-      "hermes",
+-    ],
+-    title: gt`Use Orbicient Code in another app (MCP)`,
+-    icon: <PlugIcon className={ITEM_ICON_CLASS} />,
+-    run: async () => {
+-      openUseInAnotherApp(
+-        currentProjectEnvironmentId ??
+-          (paletteRouteTarget?.kind === "server"
+-            ? paletteRouteTarget.threadRef.environmentId
+-            : null),
+-      );
+-    },
+-  });
+-
+   if (workflowsReachable) {
+     actionItems.push({
+       kind: "action",
+diff --git a/apps/web/src/components/LazyRootDialogs.tsx b/apps/web/src/components/LazyRootDialogs.tsx
+index c49ac2d082..1bd7f82e43 100644
+--- a/apps/web/src/components/LazyRootDialogs.tsx
++++ b/apps/web/src/components/LazyRootDialogs.tsx
+@@ -1,18 +1,11 @@
+-import { useAtomValue } from "@effect/atom-react";
+ import { lazy, Suspense, useEffect } from "react";
+ 
+ import { finishCustomSnooze, useCustomSnoozeRequest } from "./customSnoozeDialogStore";
+ import { DialogWindow } from "./DialogWindow";
+-import { mcpAppDialogRequestAtom } from "./mcp/useInAnotherAppDialogStore";
+ 
+ const LazyCustomSnoozeDialog = lazy(() =>
+   import("./CustomSnoozeDialog").then((module) => ({ default: module.CustomSnoozeDialog })),
+ );
+-const LazyUseInAnotherAppDialog = lazy(() =>
+-  import("./mcp/UseInAnotherAppDialog").then((module) => ({
+-    default: module.UseInAnotherAppDialog,
+-  })),
+-);
+ 
+ export function CustomSnoozeDialogHost() {
+   const request = useCustomSnoozeRequest((state) => state.request);
+@@ -27,14 +20,3 @@ export function CustomSnoozeDialogHost() {
+     </DialogWindow>
+   );
+ }
+-
+-/** Hosted once at the root, so Cmd-K and Settings can open it from anywhere. */
+-export function UseInAnotherAppDialogHost() {
+-  const request = useAtomValue(mcpAppDialogRequestAtom);
+-  if (request === null) return null;
+-  return (
+-    <Suspense fallback={null}>
+-      <LazyUseInAnotherAppDialog requested={request.environmentId} />
+-    </Suspense>
+-  );
+-}
+diff --git a/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx b/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx
+index c6ffdedc4e..a06b672a2b 100644
+--- a/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx
++++ b/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx
+@@ -52,10 +52,6 @@ vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
+     })) as never,
+   };
+ });
+-vi.mock(import("../../cloud/publicConfig"), async (original) => ({
+-  ...(await original()),
+-  hasCloudPublicConfig: () => false,
+-}));
+ vi.mock(import("../../state/environments"), async (original) => ({
+   ...(await original()),
+   useEnvironmentIdentities: (() => [{ environmentId: "primary", label: "primary" }]) as never,
+diff --git a/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx b/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
+index d6737800d3..caeade7b90 100644
+--- a/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
++++ b/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
+@@ -10,7 +10,6 @@ import {
+   type AgentSessionProjectCandidate,
+   type AuthEnvironmentScope,
+   type AuthSessionState,
+-  type EnvironmentCloudLinkStateResult,
+   type ServerProvider,
+ } from "@t3tools/contracts";
+ import { AsyncResult, Atom } from "effect/reactivity";
+@@ -40,11 +39,6 @@ const state = vi.hoisted(() => ({
+   scan: vi.fn(),
+   refreshScan: vi.fn(),
+   waitForProject: vi.fn(),
+-  cloud: false,
+-  auth: { isLoaded: true, isSignedIn: false, userId: null as string | null },
+-  linkState: null as unknown,
+-  linkError: null as string | null,
+-  refreshLinkState: vi.fn(),
+   scanError: null as string | null,
+   scanPending: false,
+   runningTerminalIds: null as unknown,
+@@ -63,34 +57,6 @@ vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
+     })) as never,
+   };
+ });
+-vi.mock(import("../../cloud/publicConfig"), async (original) => ({
+-  ...(await original()),
+-  hasCloudPublicConfig: () => state.cloud,
+-}));
+-vi.mock(import("@clerk/react"), async (original) => ({
+-  ...(await original()),
+-  useAuth: (() => state.auth) as never,
+-}));
+-vi.mock(import("../clerk/clerkLoadFailure"), async (original) => ({
+-  ...(await original()),
+-  useClerkLoadFailed: () => false,
+-}));
+-vi.mock(import("../clerk/useT3ConnectAuthPrompt"), async (original) => ({
+-  ...(await original()),
+-  useT3ConnectAuthPrompt: (() => ({ openAuthPrompt: () => {} })) as never,
+-}));
+-vi.mock(import("../../cloud/cloudLinkState"), async (original) => {
+-  const { useAtomValue } = await import("@effect/atom-react");
+-  return {
+-    ...(await original()),
+-    useCloudLinkState: (() => ({
+-      data: useAtomValue(state.linkState as Atom.Atom<EnvironmentCloudLinkStateResult | null>),
+-      error: state.linkError,
+-      isPending: false,
+-      refresh: state.refreshLinkState,
+-    })) as never,
+-  };
+-});
+ vi.mock(import("../../onboarding/firstRun"), async (original) => ({
+   ...(await original()),
+   completeOnboarding: state.completeOnboarding,
+@@ -362,11 +328,6 @@ function setup() {
+   state.scan.mockReset();
+   state.refreshScan.mockReset();
+   state.waitForProject.mockReset().mockImplementation(waitForRecordedProject);
+-  state.cloud = false;
+-  state.auth = { isLoaded: true, isSignedIn: false, userId: null };
+-  state.linkState = Atom.make<EnvironmentCloudLinkStateResult | null>(null).pipe(Atom.keepAlive);
+-  state.linkError = null;
+-  state.refreshLinkState.mockReset();
+   state.scanError = null;
+   state.scanPending = false;
+   state.runningTerminalIds = Atom.make<ReadonlyArray<string>>([]).pipe(Atom.keepAlive);
+diff --git a/apps/web/src/components/onboarding/WelcomePage.tsx b/apps/web/src/components/onboarding/WelcomePage.tsx
+index a02753a40a..4c3ef83b17 100644
+--- a/apps/web/src/components/onboarding/WelcomePage.tsx
++++ b/apps/web/src/components/onboarding/WelcomePage.tsx
+@@ -1,4 +1,3 @@
+-import { useAuth } from "@clerk/react";
+ import { useAtomValue } from "@effect/atom-react";
+ import type {
+   AgentSessionProjectCandidate,
+@@ -19,8 +18,6 @@ import {
+ import {
+   AgentSessionSource,
+   AuthProvidersManageScope,
+-  AuthRelayReadScope,
+-  AuthRelayWriteScope,
+   AuthTerminalOperateScope,
+   CommandId,
+   AuthOrchestrationOperateScope,
+@@ -34,28 +31,21 @@ import * as Option from "effect/Option";
+ import * as Schema from "effect/Schema";
+ import { Atom } from "effect/reactivity";
+ import {
+-  CheckIcon,
+   ChevronDownIcon,
+   ChevronRightIcon,
+   FolderSearchIcon,
+   PlusIcon,
+-  SmartphoneIcon,
+   TerminalIcon,
+ } from "lucide-react";
+ import { msg, T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
+ import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
+ 
+ import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "../../appearanceFonts";
+-import { MOBILE_APP_URL } from "../../branding";
+ import { isElectron } from "../../env";
+ import { useLocalStorage } from "../../hooks/useLocalStorage";
+ import { usePersistEnvironmentProviderInstanceMutation } from "../../hooks/useSettings";
+-import { useCloudLinkState } from "../../cloud/cloudLinkState";
+-import { hasCloudPublicConfig } from "../../cloud/publicConfig";
+ import { PRIVACY_POLICY_URL } from "../../legalLinks";
+ import { workspaceAreaProps } from "../../lib/workspaceFocus";
+-import { retryClerkLoad, useClerkLoadFailed } from "../clerk/clerkLoadFailure";
+-import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
+ import { completeOnboarding } from "../../onboarding/firstRun";
+ import {
+   groupOnboardingProjects,
+@@ -74,7 +64,6 @@ import {
+   isFirstClassAgentDriver,
+   turnedOnInstance,
+   welcomeAgentState,
+-  welcomeOffersPhone,
+ } from "../../onboarding/welcomePage.logic";
+ import {
+   openSetupAgent,
+@@ -123,7 +112,6 @@ import { ACPRegistryIcon } from "../Icons";
+ import { Button, InlineButton } from "../ui/button";
+ import { Checkbox } from "../ui/checkbox";
+ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
+-import { QRCodeSvg } from "../ui/qr-code";
+ import { ScrollArea } from "../ui/scroll-area";
+ import { SidebarInset } from "../ui/sidebar";
+ import { toastManager } from "../ui/toast";
+@@ -167,15 +155,6 @@ export function WelcomePage({
+   const projectsOpen = agentReady || reviewProjects;
+   // The phone and `orbicient` on PATH belong to the primary computer, so only it offers them.
+   const isPrimary = usePrimaryEnvironmentId() === environmentId;
+-  // The same access Settings → Sharing & access checks.
+-  const canReadRelay = useEnvironmentScope(environmentId, AuthRelayReadScope);
+-  const canWriteRelay = useEnvironmentScope(environmentId, AuthRelayWriteScope);
+-  const showPhone = welcomeOffersPhone({
+-    isPrimary,
+-    cloud: hasCloudPublicConfig(),
+-    canShare: canReadRelay && canWriteRelay,
+-    policy: useManagedPolicy(environmentId),
+-  });
+   const [storedSelection, storeSelection] = useLocalStorage(
+     welcomeImportSelectionKey(environmentId),
+     null,
+@@ -354,7 +333,6 @@ export function WelcomePage({
+                 )}
+               </div>
+             ) : null}
+-            {projectsOpen && showPhone ? <PhoneSection environmentId={environmentId} /> : null}
+             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+               {projectsOpen ? (
+                 <span />
+@@ -449,7 +427,8 @@ function TelemetryNotice({ environmentId }: { readonly environmentId: Environmen
+     <p className="mt-auto pt-12 text-2xs leading-relaxed text-muted-foreground/70">
+       {telemetryOff === undefined ? (
+         <T>
+-          Orbicient Code collects pseudonymous product usage data to improve the app. To opt out, see the{" "}
++          Orbicient Code collects pseudonymous product usage data to improve the app. To opt out,
++          see the{" "}
+           <a
+             className="underline decoration-current/40 underline-offset-2 hover:text-muted-foreground"
+             href={PRIVACY_POLICY_URL}
+@@ -1011,8 +990,8 @@ function FindProjectsSection({
+           </span>
+           <span className="block text-xs text-muted-foreground">
+             <T>
+-              Orbicient Code can read your <Var>{importSourcesLabel}</Var> session history to find the
+-              folders you worked in, and their git remotes.
++              Orbicient Code can read your <Var>{importSourcesLabel}</Var> session history to find
++              the folders you worked in, and their git remotes.
+             </T>
+           </span>
+         </span>
+@@ -1233,153 +1212,6 @@ function ProjectsSection({
+   );
+ }
+ 
+-function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId }) {
+-  const gt = useGT();
+-  const [open, setOpen] = useState(false);
+-  return (
+-    <WelcomeSection title={gt`Phone`}>
+-      <Collapsible open={open} onOpenChange={setOpen}>
+-        <div className="flex min-h-10 items-center gap-3 py-1">
+-          <RowIcon>
+-            <SmartphoneIcon className="size-4" />
+-          </RowIcon>
+-          <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
+-            <T>Use Orbicient Code on your phone</T>
+-          </span>
+-          <CollapsibleTrigger render={<Button variant="ghost-muted" size="xs" />}>
+-            {open ? gt`Hide` : gt`Set up`}
+-            <ChevronDownIcon className={cn("size-3.5", open && "rotate-180")} />
+-          </CollapsibleTrigger>
+-        </div>
+-        <CollapsiblePanel>
+-          <div className="flex items-center gap-8 pt-2 pb-3 pl-8">
+-            <ol className="min-w-0 flex-1 space-y-5">
+-              <PhoneStep step={1}>
+-                <p className="text-sm text-foreground">
+-                  <T>Scan with your phone to get the app.</T>
+-                </p>
+-              </PhoneStep>
+-              <PhoneStep step={2}>
+-                <PhoneConnectLink environmentId={environmentId} />
+-              </PhoneStep>
+-            </ol>
+-            {/* One code for both stores: the link opens the store that matches the phone. */}
+-            <div className="shrink-0 rounded-lg bg-white p-1.5">
+-              <QRCodeSvg
+-                value={MOBILE_APP_URL}
+-                size={124}
+-                level="M"
+-                marginSize={2}
+-                title={gt`Orbicient Code app for iPhone and Android`}
+-              />
+-            </div>
+-          </div>
+-        </CollapsiblePanel>
+-      </Collapsible>
+-    </WelcomeSection>
+-  );
+-}
+-
+-function PhoneStep({ step, children }: { readonly step: number; readonly children: ReactNode }) {
+-  return (
+-    <li className="flex gap-3">
+-      <span className="w-3 shrink-0 text-sm text-muted-foreground tabular-nums">{step}</span>
+-      <div className="flex min-w-0 flex-col items-start gap-2">{children}</div>
+-    </li>
+-  );
+-}
+-
+-function PhoneConnectLink({ environmentId }: { readonly environmentId: EnvironmentId }) {
+-  const { isLoaded, isSignedIn, userId } = useAuth({ treatPendingAsSignedOut: false });
+-  const gt = useGT();
+-  const loadFailed = useClerkLoadFailed();
+-  const { openAuthPrompt } = useT3ConnectAuthPrompt();
+-  const linkState = useCloudLinkState(environmentId);
+-  const refreshLinkState = useEffectEvent(linkState.refresh);
+-  // The server rechecks the tunnel every 30 s; read its latest result while this panel is open.
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- 30 s interval that refreshes the cloud link reachability while mounted
+-  useEffect(() => {
+-    const interval = window.setInterval(() => refreshLinkState(), 30_000);
+-    return () => window.clearInterval(interval);
+-  }, []);
+-  const link = linkState.data;
+-  // The phone reaches this computer through its tunnel; older servers leave that flag out.
+-  const shared =
+-    link !== null &&
+-    link.linked &&
+-    link.linkRevoked !== true &&
+-    link.cloudUserId === userId &&
+-    link.managedTunnelActive !== false;
+-  // The server checks the tunnel on its own; until it has, the result is unknown.
+-  const reachability = shared ? link.reachability?.status : undefined;
+-  const settingsLink = (label: string) => (
+-    <Button variant="outline" size="xs" render={<Link to="/settings/access" />}>
+-      {label}
+-    </Button>
+-  );
+-  if (isSignedIn && link === null && linkState.isPending) {
+-    return (
+-      <p className="text-sm text-muted-foreground">
+-        <T>Checking Connect…</T>
+-      </p>
+-    );
+-  }
+-  if (isSignedIn && linkState.error !== null) {
+-    return (
+-      <>
+-        <p className="text-sm text-foreground">
+-          <T>Could not check Connect.</T>
+-        </p>
+-        {settingsLink(gt`Check Connect`)}
+-      </>
+-    );
+-  }
+-  if (isSignedIn && reachability === "reachable") {
+-    return (
+-      <p className="flex gap-1.5 text-sm text-foreground">
+-        <CheckIcon className="mt-0.5 size-4 shrink-0 text-success-foreground" />
+-        <T>Your phone can reach this computer. Sign in to the app with the same account.</T>
+-      </p>
+-    );
+-  }
+-  if (isSignedIn && shared && reachability === undefined) {
+-    return (
+-      <p className="text-sm text-foreground">
+-        <T>Connect is on for this computer. Sign in to the app with the same account.</T>
+-      </p>
+-    );
+-  }
+-  if (isSignedIn) {
+-    // Signing in alone does not share this computer, for example after "Not now".
+-    return (
+-      <>
+-        <p className="text-sm text-foreground">
+-          {shared
+-            ? gt`Connect is on, but the app cannot reach this computer.`
+-            : gt`Signed in. Share this computer so the app can reach it.`}
+-        </p>
+-        {settingsLink(shared ? gt`Check Connect` : gt`Set up Connect`)}
+-      </>
+-    );
+-  }
+-  return (
+-    <>
+-      <p className="text-sm text-foreground">
+-        <T>Sign in to Connect here, then in the app with the same account.</T>
+-      </p>
+-      {loadFailed ? (
+-        <Button variant="outline" size="xs" onClick={retryClerkLoad}>
+-          <T>Retry sign-in</T>
+-        </Button>
+-      ) : (
+-        <Button variant="outline" size="xs" disabled={!isLoaded} onClick={openAuthPrompt}>
+-          <T>Sign in to Connect</T>
+-        </Button>
+-      )}
+-    </>
+-  );
+-}
+-
+ function TerminalAction({
+   name,
+   signIn,
+diff --git a/apps/web/src/components/settings/AddEnvironmentDialog.tsx b/apps/web/src/components/settings/AddEnvironmentDialog.tsx
+index 6f119699e8..cc3cbab9a6 100644
+--- a/apps/web/src/components/settings/AddEnvironmentDialog.tsx
++++ b/apps/web/src/components/settings/AddEnvironmentDialog.tsx
+@@ -8,10 +8,6 @@ import {
+   type DesktopDiscoveredSshHost,
+   type DesktopSshEnvironmentTarget,
+ } from "@t3tools/contracts";
+-import {
+-  RelayConnectionRegistration,
+-  RelayConnectionTarget,
+-} from "@t3tools/client-runtime/connection";
+ import {
+   isAtomCommandInterrupted,
+   squashAtomCommandFailure,
+@@ -43,14 +39,13 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
+ import { Alert, AlertDescription } from "../ui/alert";
+ import { Button } from "../ui/button";
+ import { AnimatedHeight } from "../AnimatedHeight";
+-import { environmentCatalog } from "~/connection/catalog";
+ import {
+   connectPairing as connectPairingAtom,
+   connectSshEnvironment as connectSshEnvironmentAtom,
+ } from "~/connection/onboarding";
+ import { useEnvironmentQuery } from "~/state/query";
+ import { desktopSshHostsStateAtom, filterDiscoveredSshHosts } from "~/state/desktopSshHosts";
+-import { type EnvironmentPresentation, useRelayEnvironmentDiscovery } from "~/state/environments";
++import { type EnvironmentPresentation } from "~/state/environments";
+ import type { AddEnvironmentPrefill } from "~/state/linkedThreadView";
+ import { useAtomCommand } from "../../state/use-atom-command";
+ import { primaryServerKeybindingsAtom } from "~/state/server";
+@@ -101,10 +96,6 @@ export function AddEnvironmentDialog({
+   const connectSshEnvironment = useAtomCommand(connectSshEnvironmentAtom, {
+     reportFailure: false,
+   });
+-  const registerEnvironment = useAtomCommand(environmentCatalog.register, {
+-    reportFailure: false,
+-  });
+-  const relayDiscoveryState = useRelayEnvironmentDiscovery();
+   const savedDesktopSshEnvironmentKeys = (() => {
+     const keys = new Set<string>();
+     for (const environment of savedEnvironments) {
+@@ -466,59 +457,8 @@ export function AddEnvironmentDialog({
+       </div>
+     </div>
+   );
+-  const relayRouteOffer =
+-    routeTarget !== null &&
+-    !routeTarget.relayManaged &&
+-    relayDiscoveryState.environments.has(routeTarget.environmentId)
+-      ? relayDiscoveryState.environments.get(routeTarget.environmentId)!.environment
+-      : null;
+-  const addRelayRoute = async () => {
+-    if (relayRouteOffer === null || routeTarget === null) return;
+-    setIsAddingSavedBackend(true);
+-    const result = await registerEnvironment(
+-      new RelayConnectionRegistration({
+-        target: new RelayConnectionTarget({
+-          environmentId: relayRouteOffer.environmentId,
+-          label: routeTarget.label,
+-        }),
+-      }),
+-    );
+-    setIsAddingSavedBackend(false);
+-    if (result._tag === "Failure") {
+-      if (!isAtomCommandInterrupted(result)) {
+-        const error = squashAtomCommandFailure(result);
+-        onErrorChange(
+-          error instanceof Error
+-            ? (thrownErrorMessage(error, m) ?? error.message)
+-            : gt`Could not add the route.`,
+-        );
+-      }
+-      return;
+-    }
+-    handleOpenChange(false);
+-    toastManager.add({
+-      type: "success",
+-      title: gt`Route added`,
+-      description: gt`${{ environment: routeTarget.label }} falls back to Connect when its other routes are unreachable.`,
+-    });
+-  };
+   const renderRemoteModeBody = () => (
+     <div className="space-y-4">
+-      {relayRouteOffer !== null ? (
+-        <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
+-          <p className="text-xs text-muted-foreground">
+-            <T>This machine is on your Connect account. Use it as a fallback route.</T>
+-          </p>
+-          <Button
+-            size="xs"
+-            variant="outline"
+-            disabled={isAddingSavedBackend}
+-            onClick={() => void addRelayRoute()}
+-          >
+-            <T>Add Connect</T>
+-          </Button>
+-        </div>
+-      ) : null}
+       {renderRemoteFields()}
+       {error ? <p className="text-xs text-destructive">{error}</p> : null}
+       <Button
+diff --git a/apps/web/src/components/settings/AuthorizedClientsSettings.tsx b/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
+index 115ad620d6..0382084d61 100644
+--- a/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
++++ b/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
+@@ -2,7 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+ 
+ import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
+ import { AUTH_SCOPE_OPTIONS as PAIRING_SCOPE_OPTIONS } from "@t3tools/shared/authScopeOptions";
+-import { CheckIcon, PlugIcon, PlusIcon, QrCodeIcon } from "lucide-react";
++import { CheckIcon, PlusIcon, QrCodeIcon } from "lucide-react";
+ import { type ReactNode, memo, useId, useRef, useState } from "react";
+ import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
+ import {
+@@ -65,7 +65,6 @@ import { readEnvironmentScope } from "~/state/session";
+ import { useManagedPolicy, usePrimaryManagedPolicy } from "~/state/managedPolicy";
+ import { useAtomCommand } from "~/state/use-atom-command";
+ import { ManagedControl } from "../ManagedPolicy";
+-import { openUseInAnotherApp } from "../mcp/useInAnotherAppDialogStore";
+ import { ConnectionStatusDot } from "../ConnectionStatusDot";
+ import { ITEM_ROW_CLASSNAME, ITEM_ROW_INNER_CLASSNAME } from "./itemRows";
+ import {
+@@ -710,15 +709,6 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
+ 
+   return (
+     <div className="flex flex-wrap items-center justify-end gap-2">
+-      <Button
+-        size="xs-multiline"
+-        className="max-w-full"
+-        variant="outline"
+-        onClick={() => openUseInAnotherApp(environmentId)}
+-      >
+-        <PlugIcon className="size-3" />
+-        <T>Use in another app (MCP)</T>
+-      </Button>
+       <Button
+         size="xs-multiline"
+         className="max-w-full"
+diff --git a/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx b/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx
+index 2e022a8e75..8b2884d801 100644
+--- a/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx
++++ b/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx
+@@ -8,14 +8,13 @@ import {
+   hasRelayRoute,
+   presentConnectionDiagnosis,
+ } from "@t3tools/client-runtime/connection";
+-import * as Option from "effect/Option";
+ import { AsyncResult } from "effect/reactivity";
+ import { msg, T, useGT, useMessages, Var } from "gt-react";
+ import { ChevronRightIcon } from "lucide-react";
+ 
+ import { APP_VERSION } from "~/branding";
+ import { environmentCatalog } from "~/connection/catalog";
+-import { type EnvironmentPresentation, useRelayEnvironmentDiscovery } from "~/state/environments";
++import { type EnvironmentPresentation } from "~/state/environments";
+ import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+ import { useDeadlinePassed } from "../../hooks/useDeadline";
+ import { useNowSecond } from "../../hooks/useNowSecond";
+@@ -35,7 +34,6 @@ export function useConnectionDiagnosis(environment: EnvironmentPresentation) {
+     useAtomValue(environmentCatalog.stateAtom(environmentId)),
+     () => AVAILABLE_CONNECTION_STATE,
+   );
+-  const relayStatus = useRelayEnvironmentDiscovery().environments.get(environmentId)?.status;
+   const routes = connectionRoutes(environment.entry);
+   const relayOnly = routes.length === 1 && hasRelayRoute(environment.entry);
+   const phase = environment.connection.phase;
+@@ -46,8 +44,7 @@ export function useConnectionDiagnosis(environment: EnvironmentPresentation) {
+             hostLabel: environment.label,
+             state,
+             via: relayOnly ? "relay" : "direct",
+-            // With a direct route as well, the relay's health says nothing about the route in use.
+-            relayStatus: relayOnly ? Option.getOrNull(relayStatus ?? Option.none()) : null,
++            relayStatus: null,
+             clientVersion: APP_VERSION,
+             serverVersion: environment.serverConfig?.environment.serverVersion,
+           },
+diff --git a/apps/web/src/components/settings/ConnectionsSettings.tsx b/apps/web/src/components/settings/ConnectionsSettings.tsx
+index 444ffefce6..744227af7a 100644
+--- a/apps/web/src/components/settings/ConnectionsSettings.tsx
++++ b/apps/web/src/components/settings/ConnectionsSettings.tsx
+@@ -11,8 +11,6 @@ import {
+   AuthAccessReadScope,
+   AuthAccessWriteScope,
+   AuthEnvironmentMaintainScope,
+-  AuthRelayReadScope,
+-  AuthRelayWriteScope,
+   allowsPreviewTunnel,
+   isManagedSettingPath,
+   type AuthClientSession,
+@@ -99,8 +97,6 @@ import {
+   resolveServerSelfUpdateCapability,
+   supportsDesktopAppUpdate,
+ } from "~/versionSkew";
+-import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+-import { RemoveT3ConnectEnvironmentDialog } from "../clerk/RemoveT3ConnectEnvironmentDialog";
+ import { authEnvironment } from "~/state/auth";
+ import { environmentCatalog } from "~/connection/catalog";
+ import {
+@@ -151,12 +147,7 @@ import {
+   PairingClientsList,
+ } from "./AuthorizedClientsSettings";
+ import { ITEM_ROW_CLASSNAME } from "./itemRows";
+-import {
+-  CloudLinkRow,
+-  CloudRemoteEnvironmentRows,
+-  LocalEnvironmentMcpUrlRow,
+-  SavedBackendListRow,
+-} from "./SavedEnvironmentRows";
++import { LocalEnvironmentMcpUrlRow, SavedBackendListRow } from "./SavedEnvironmentRows";
+ import { AddEnvironmentDialog } from "./AddEnvironmentDialog";
+ import {
+   type ConnectDeviceRevokeRequest,
+@@ -448,9 +439,7 @@ function ConnectionsSettingsContent({
+   );
+   const canReadAccess = useEnvironmentScope(accessEnvironmentId, AuthAccessReadScope);
+   const canWriteAccess = useEnvironmentScope(accessEnvironmentId, AuthAccessWriteScope);
+-  const canReadRelay = useEnvironmentScope(accessEnvironmentId, AuthRelayReadScope);
+   const canMaintain = useEnvironmentScope(accessEnvironmentId, AuthEnvironmentMaintainScope);
+-  const canManageRelay = useEnvironmentScope(accessEnvironmentId, AuthRelayWriteScope);
+   const canManageLocalBackend = isPrimaryAccess && !isLocalEnvironmentDisabled() && canMaintain;
+   const showsAccess = view === "access";
+   const authAccessChanges = useEnvironmentQuery(
+@@ -789,15 +778,7 @@ function ConnectionsSettingsContent({
+     }
+   };
+ 
+-  // Removing a Connect route preserves account registration; use a separate dialog pointing to
+-  // deregistration.
+-  const [pendingT3ConnectRemoval, setPendingT3ConnectRemoval] =
+-    useState<EnvironmentPresentation | null>(null);
+   const handleRemoveSavedBackend = async (environment: EnvironmentPresentation) => {
+-    if (environment.relayManaged && hasCloudPublicConfig()) {
+-      setPendingT3ConnectRemoval(environment);
+-      return;
+-    }
+     const confirmed = await requestConfirmDialog(
+       gt`Remove ${{ environment: environment.label }} from this device?
+ This forgets its pairing, credentials, and cached threads here. Switch it off instead to keep it saved.`,
+@@ -1437,21 +1418,6 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+             ) : canManageLocalBackend ? (
+               renderDisabledNetworkAccessRow()
+             ) : null}
+-            {canReadRelay || canManageRelay ? (
+-              <CloudLinkRow
+-                environmentId={accessEnvironmentId}
+-                canReadRelay={canReadRelay}
+-                canManageRelay={canManageRelay}
+-                connectDeviceApproval={
+-                  accessServerConfig?.settings.requireConnectDeviceApproval === undefined
+-                    ? null
+-                    : {
+-                        required: accessServerConfig.settings.requireConnectDeviceApproval,
+-                        canManage: canWriteAccess,
+-                      }
+-                }
+-              />
+-            ) : null}
+             {isPrimaryAccess && accessEnvironment ? (
+               <LocalEnvironmentMcpUrlRow entry={accessEnvironment.entry} />
+             ) : null}
+@@ -1770,8 +1736,8 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+                 </DialogTitle>
+                 <DialogDescription>
+                   <T>
+-                    Orbicient Code will restart the local backend with Tailscale Serve enabled and ask
+-                    Tailscale to proxy HTTPS traffic to this backend.
++                    Orbicient Code will restart the local backend with Tailscale Serve enabled and
++                    ask Tailscale to proxy HTTPS traffic to this backend.
+                   </T>
+                 </DialogDescription>
+               </DialogHeader>
+@@ -1904,6 +1870,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+           <EnvironmentsMap
+             footerId={searchableSetting("linked-environments").id}
+             onAddEnvironment={openAddEnvironment}
++            renderConnectMachine={() => null}
+             renderSavedEnvironment={(environment) =>
+               listedEnvironments.some(
+                 (listed) => listed.environmentId === environment.environmentId,
+@@ -1920,13 +1887,6 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+                 />
+               ) : null
+             }
+-            renderConnectMachine={(environmentId) => (
+-              <CloudRemoteEnvironmentRows
+-                only={environmentId}
+-                primaryEnvironmentId={primaryEnvironmentId}
+-                savedEnvironments={savedEnvironments}
+-              />
+-            )}
+           />
+         ) : (
+           <>
+@@ -1958,25 +1918,9 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+                 </Fragment>
+               );
+             })}
+-            <CloudRemoteEnvironmentRows
+-              primaryEnvironmentId={primaryEnvironmentId}
+-              savedEnvironments={savedEnvironments}
+-            />
+           </>
+         )}
+       </SettingsSection>
+-      {hasCloudPublicConfig() ? (
+-        <RemoveT3ConnectEnvironmentDialog
+-          environmentLabel={pendingT3ConnectRemoval?.label ?? null}
+-          environmentId={pendingT3ConnectRemoval?.environmentId ?? null}
+-          onCancel={() => setPendingT3ConnectRemoval(null)}
+-          onConfirm={() => {
+-            if (!pendingT3ConnectRemoval) return;
+-            setPendingT3ConnectRemoval(null);
+-            void removeSavedBackend(pendingT3ConnectRemoval);
+-          }}
+-        />
+-      ) : null}
+       {environmentsView === "list"
+         ? peerLinkHosts.map((environment, index) => (
+             <LinkedEnvironmentsSettings
+diff --git a/apps/web/src/components/settings/EnvironmentsMap.tsx b/apps/web/src/components/settings/EnvironmentsMap.tsx
+index 1effc0c9ea..6c4d1b641c 100644
+--- a/apps/web/src/components/settings/EnvironmentsMap.tsx
++++ b/apps/web/src/components/settings/EnvironmentsMap.tsx
+@@ -12,7 +12,6 @@ import {
+   linkableMachines,
+   offersLinkedEnvironments,
+ } from "@t3tools/client-runtime/link-request";
+-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+ import type { PeerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
+ import { AuthAccessWriteScope, type EnvironmentId } from "@t3tools/contracts";
+ import * as DateTime from "effect/DateTime";
+@@ -48,7 +47,6 @@ import {
+   useState,
+ } from "react";
+ 
+-import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+ import { isElectron } from "~/env";
+ import { useLiveRefresh } from "~/hooks/useLiveRefresh";
+ import { useNowMinute } from "~/hooks/useNowMinute";
+@@ -56,18 +54,11 @@ import { useStableCallback } from "~/hooks/useStableCallback";
+ import { observeResize } from "~/lib/observeResize";
+ import { cn } from "~/lib/utils";
+ import { textDirection } from "~/textDirection";
+-import {
+-  type EnvironmentPresentation,
+-  useEnvironments,
+-  useRelayEnvironmentDiscovery,
+-  useRetainedRelayEnvironments,
+-} from "~/state/environments";
++import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
+ import { environmentIdsKey } from "~/state/environmentAtomList";
+ import { peerLinkEnvironment, peerLinkListsAtom, usePeerLinkHosts } from "~/state/peerLinks";
+ import { formatEnvironmentQueryError } from "~/state/query";
+-import { relayEnvironmentDiscovery } from "~/state/relay";
+ import { preparedConnectionsAtom, useEnvironmentsWithScope } from "~/state/session";
+-import { useAtomCommand } from "~/state/use-atom-command";
+ import { accessConfig } from "../auth/ConnectAgentSurface";
+ import { connectionPhaseDotClassName } from "../ConnectionStatusDot";
+ import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+@@ -242,32 +233,6 @@ function routeStateLabel(state: FleetRouteState, gt: GT): string {
+   }
+ }
+ 
+-/** Asks Connect for the account's machines once, as the list's own rows do on mount. */
+-function useConnectMachines() {
+-  const gt = useGT();
+-  const m = useMessages();
+-  const discovery = useRelayEnvironmentDiscovery();
+-  const refresh = useAtomCommand(relayEnvironmentDiscovery.refresh, { reportFailure: false });
+-  const discoverIfUnasked = useEffectEvent(() => {
+-    if (hasCloudPublicConfig() && !discovery.listed && !discovery.refreshing) void refresh();
+-  });
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- one Connect listing when the map mounts, the request the list makes on mount
+-  useEffect(() => {
+-    discoverIfUnasked();
+-  }, []);
+-  const machines = useRetainedRelayEnvironments();
+-  // A failed listing is not an account with no machines: say so, with a way to ask again.
+-  const message = discovery.refreshing
+-    ? null
+-    : discovery.offline && !discovery.listed
+-      ? gt`You appear to be offline.`
+-      : thrownErrorMessage(Option.getOrNull(discovery.error), m);
+-  return {
+-    machines,
+-    problem: message === null ? null : { message, retry: () => void refresh() },
+-  };
+-}
+-
+ function useFleetGraph() {
+   const gt = useGT();
+   const m = useMessages();
+@@ -295,12 +260,11 @@ function useFleetGraph() {
+     ),
+   );
+   const writable = useEnvironmentsWithScope(environments, AuthAccessWriteScope);
+-  const { machines: connect, problem: connectProblem } = useConnectMachines();
++  const connectProblem = null;
+   const machines = linkableMachines({
+     environments,
+     threadEnvironmentId: null,
+     links: [],
+-    connect,
+   });
+   const machineById = new Map(machines.map((machine) => [machine.environmentId, machine]));
+   const listByHost = new Map(hosts.map((host, index) => [host.environmentId, lists[index]]));
+@@ -341,14 +305,7 @@ function useFleetGraph() {
+   const graph = buildFleetGraph({
+     clientLabel: isElectron ? gt`This device` : gt`This browser`,
+     environments: inputs,
+-    connectMachines: machines
+-      .filter((machine) => machine.connectOnly)
+-      .map((machine) => ({
+-        environmentId: machine.environmentId,
+-        label: machine.label,
+-        machine: machine.machine,
+-        availability: connect.get(machine.environmentId)?.availability ?? "checking",
+-      })),
++    connectMachines: [],
+     now: DateTime.makeUnsafe(nowMinute),
+   });
+   return { graph, environments, connectProblem };
+diff --git a/apps/web/src/components/settings/SavedEnvironmentRows.tsx b/apps/web/src/components/settings/SavedEnvironmentRows.tsx
+index cbd6c0eea2..83847797a0 100644
+--- a/apps/web/src/components/settings/SavedEnvironmentRows.tsx
++++ b/apps/web/src/components/settings/SavedEnvironmentRows.tsx
+@@ -1,9 +1,7 @@
+ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+-import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
+ import { SessionPermissions } from "./SessionPermissions";
+ import {
+   ChevronRightIcon,
+-  ChevronsLeftRightEllipsisIcon,
+   EllipsisIcon,
+   PencilIcon,
+   PinIcon,
+@@ -11,14 +9,8 @@ import {
+   RouteIcon,
+ } from "lucide-react";
+ import { useAtomValue } from "@effect/atom-react";
+-import { useEffect, useEffectEvent, useState } from "react";
+-import {
+-  AuthRelayWriteScope,
+-  type EnvironmentId,
+-  connectReachabilityHelpUrl,
+-  formatConnectReachable,
+-  resolveEnvironmentMachineKind,
+-} from "@t3tools/contracts";
++import { useState } from "react";
++import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
+ import {
+   connectionRoutes,
+   hasSavedBearerRoute,
+@@ -28,7 +20,6 @@ import {
+   localEnvironmentMcpUrl,
+   type ConnectionCatalogEntry,
+ } from "@t3tools/client-runtime/connection";
+-import * as Option from "effect/Option";
+ import { mSource, msg, T, useGT, useMessages, plural, part } from "gt-react";
+ import type { MessageResolver } from "../../i18n/messages";
+ 
+@@ -51,37 +42,23 @@ import { Switch } from "../ui/switch";
+ import { stackedThreadToast, toastManager } from "../ui/toast";
+ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+-import { Button, InlineButton } from "../ui/button";
+-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
++import { Button } from "../ui/button";
+ import {
+   resolveServerConfigVersionMismatch,
+   resolveServerSelfUpdateCapability,
+   supportsDesktopAppUpdate,
+ } from "~/versionSkew";
+-import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+-import { useT3ConnectTurnOn } from "~/cloud/useT3ConnectTurnOn";
+-import { useCloudLinkController } from "~/cloud/useCloudLinkController";
+-import { usePrimaryCloudLinkState } from "~/cloud/cloudLinkState";
+-import { t3ConnectMcpUrl } from "~/cloud/t3ConnectState";
+-import { useManagedTunnelUsage } from "~/cloud/managedRelayState";
+-import { useT3ConnectAccountPage } from "../clerk/T3ConnectAccountPages";
+-import { TunnelLimitAlert, TunnelUsageMeter, TunnelUsageMeterSkeleton } from "../cloud/TunnelUsage";
+ import { environmentCatalog } from "~/connection/catalog";
+ import { isLoopbackHostname } from "~/environments/primary/target";
+-import { readEnvironmentScope } from "~/state/session";
+-import { type EnvironmentPresentation, useRelayEnvironmentDiscovery } from "~/state/environments";
++import { type EnvironmentPresentation } from "~/state/environments";
+ import { APP_VERSION } from "~/branding";
+-import { useManagedPolicy } from "~/state/managedPolicy";
+ import { useAtomCommand } from "../../state/use-atom-command";
+-import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
+ import { serverEnvironment } from "~/state/server";
+ import {
+   OutdatedServerUpdateAction,
+   ServerUpdateAction,
+   ServerUpdateProgress,
+ } from "../ServerUpdateAction";
+-import { CloudEnvironmentConnectRows } from "../cloud/CloudEnvironmentConnectList";
+-import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
+ 
+ type SavedBackendListRowProps = {
+   environment: EnvironmentPresentation;
+@@ -210,25 +187,6 @@ export function SavedBackendListRow({
+     serverUpdateState.status === "running" && serverUpdateState.stage === "resuming";
+   const status = savedBackendStatus(environment, messages);
+   const serverVersion = environment.serverConfig?.environment.serverVersion ?? null;
+-  // Discovery empties its map on every refresh, so hold the last descriptor
+-  // seen or the glyph would blink back to the generic one each time.
+-  const relayDiscovery = useRelayEnvironmentDiscovery();
+-  const discoveredDescriptor = Option.getOrNull(
+-    relayDiscovery.environments.get(environmentId)?.status ?? Option.none(),
+-  )?.descriptor;
+-  const [lastDescriptor, setLastDescriptor] = useState(discoveredDescriptor);
+-  if (discoveredDescriptor !== undefined && discoveredDescriptor !== lastDescriptor) {
+-    setLastDescriptor(discoveredDescriptor);
+-  }
+-  const discoveredRelayHttpBaseUrl =
+-    relayDiscovery.environments.get(environmentId)?.environment.endpoint.httpBaseUrl;
+-  const [lastRelayHttpBaseUrl, setLastRelayHttpBaseUrl] = useState(discoveredRelayHttpBaseUrl);
+-  if (
+-    discoveredRelayHttpBaseUrl !== undefined &&
+-    discoveredRelayHttpBaseUrl !== lastRelayHttpBaseUrl
+-  ) {
+-    setLastRelayHttpBaseUrl(discoveredRelayHttpBaseUrl);
+-  }
+   const retryNow = useAtomCommand(environmentCatalog.retryNow);
+   const {
+     diagnosis: currentDiagnosis,
+@@ -240,13 +198,9 @@ export function SavedBackendListRow({
+   const connectedTarget = isConnected && prepared._tag === "Some" ? prepared.value.target : null;
+   const mcpUrl = environmentMcpUrl({
+     entry: environment.entry,
+-    relayHttpBaseUrl: discoveredRelayHttpBaseUrl ?? lastRelayHttpBaseUrl,
+     connectedTarget,
+   });
+-  const machineKind = resolveEnvironmentMachineKind(
+-    environment.serverConfig ??
+-      (lastDescriptor === undefined ? null : { environment: lastDescriptor }),
+-  );
++  const machineKind = resolveEnvironmentMachineKind(environment.serverConfig ?? null);
+   const routeCount = connectionRoutes(environment.entry).length;
+   const subtitleText = [
+     environmentTransportLabel(environment, connectedTarget, messages),
+@@ -411,7 +365,7 @@ export function SavedBackendListRow({
+           serverLabel={gt({
+             context: "names an Orbicient server inside sentences such as {serverLabel} updated",
+           })`${{ label: environment.label }} server`}
+-          fromVersion={lastDescriptor?.serverVersion}
++          fromVersion={undefined}
+           targetVersion={APP_VERSION}
+           switchedOn={environment.entry.enabled}
+           label={serverUpdateState.status === "failed" ? gt`Retry update` : gt`Update`}
+@@ -542,35 +496,21 @@ export function SavedBackendListRow({
+   );
+ }
+ 
+-/** Copying the host's own MCP address, for hosted agents or agents on this machine. */
++/** Copying the host's own MCP address, for agents that can reach this machine. */
+ export function LocalEnvironmentMcpUrlRow({ entry }: { readonly entry: ConnectionCatalogEntry }) {
+-  const cloudLink = usePrimaryCloudLinkState();
+   const setting = useSearchableSetting();
+   const gt = useGT();
+   const { copyToClipboard: copyMcpUrl } = useCopyMcpUrl();
+-  const tunnelMcpUrl = t3ConnectMcpUrl({
+-    thisMachine: true,
+-    tunnelHostname: cloudLink.data?.tunnelHostname,
+-    relayEndpoint: undefined,
+-  });
+-  const mcpUrl = tunnelMcpUrl ?? localEnvironmentMcpUrl({ entry });
++  const mcpUrl = localEnvironmentMcpUrl({ entry });
+   if (mcpUrl === null) return null;
+-  const tunnelAvailable = tunnelMcpUrl !== null;
+-  const tunnelReachability = tunnelAvailable ? cloudLink.data?.reachability : undefined;
+   const loopback = isLoopbackHostname(new URL(mcpUrl).hostname);
+   return (
+     <SettingsRow
+       {...setting("mcp-url")}
+       description={
+-        tunnelReachability?.status === "reachable"
+-          ? gt`Tunnel connected. Give this URL to a hosted agent, such as ChatGPT: ${{ url: mcpUrl }}`
+-          : tunnelReachability?.status === "unreachable"
+-            ? gt`Connect is unreachable right now, so a hosted agent can use this URL after the tunnel recovers: ${{ url: mcpUrl }}`
+-            : tunnelAvailable
+-              ? gt`Give this URL to a hosted agent, such as ChatGPT: ${{ url: mcpUrl }}`
+-              : loopback
+-                ? gt`Give this URL to an agent running on this machine: ${{ url: mcpUrl }}`
+-                : gt`Give this URL to an agent that can reach this environment: ${{ url: mcpUrl }}`
++        loopback
++          ? gt`Give this URL to an agent running on this machine: ${{ url: mcpUrl }}`
++          : gt`Give this URL to an agent that can reach this environment: ${{ url: mcpUrl }}`
+       }
+       control={
+         <Button size="sm" variant="outline" onClick={() => copyMcpUrl(mcpUrl, { url: mcpUrl })}>
+@@ -580,455 +520,3 @@ export function LocalEnvironmentMcpUrlRow({ entry }: { readonly entry: Connectio
+     />
+   );
+ }
+-
+-function CloudLinkSwitch({
+-  checked,
+-  disabled,
+-  disabledReason,
+-  onCheckedChange,
+-  ariaLabel,
+-}: {
+-  readonly checked: boolean;
+-  readonly disabled: boolean;
+-  readonly disabledReason: string | null;
+-  readonly onCheckedChange?: (enabled: boolean) => void;
+-  readonly ariaLabel?: string;
+-}) {
+-  const gt = useGT();
+-  const control = (
+-    <Switch
+-      aria-label={ariaLabel ?? gt`Enable Connect`}
+-      checked={checked}
+-      disabled={disabled}
+-      {...(onCheckedChange ? { onCheckedChange } : {})}
+-    />
+-  );
+-  return disabledReason ? (
+-    <SharedTooltipTrigger
+-      render={<span className="inline-flex">{control}</span>}
+-      label={disabledReason}
+-    />
+-  ) : (
+-    control
+-  );
+-}
+-
+-/** Tunnel meter, plus the upgrade prompt after the relay refuses a tunnel at the cap. */
+-function T3ConnectTunnelUsage({ tunnelLimit }: { readonly tunnelLimit: number | null }) {
+-  const usage = useManagedTunnelUsage();
+-  const accountPage = useT3ConnectAccountPage();
+-  const openAccountPage = accountPage.open;
+-  // Usage when the relay refused. The relay also counts tunnels still being set up, so only
+-  // a freed tunnel or a higher cap clears the alert, not a meter that merely shows room.
+-  const [usedAtRefusal, setUsedAtRefusal] = useState<number | null>(null);
+-  if (tunnelLimit === null) {
+-    if (usedAtRefusal !== null) setUsedAtRefusal(null);
+-  } else if (usedAtRefusal === null && usage.used !== null) {
+-    setUsedAtRefusal(usage.used);
+-  }
+-  const showLimitAlert =
+-    tunnelLimit !== null &&
+-    !(usedAtRefusal !== null && usage.used !== null && usage.used < usedAtRefusal) &&
+-    !(usage.limit !== null && usage.limit > tunnelLimit);
+-  const meter =
+-    usage.used !== null && usage.limit !== null ? (
+-      <TunnelUsageMeter
+-        used={usage.used}
+-        limit={usage.limit}
+-        action={
+-          // At the cap the alert below carries the same actions.
+-          !openAccountPage || showLimitAlert ? null : usage.upgrade ? (
+-            <InlineButton onClick={() => openAccountPage("t3-chat")}>
+-              <T>Get more tunnels</T>
+-            </InlineButton>
+-          ) : usage.used >= usage.limit ? (
+-            <InlineButton onClick={() => openAccountPage("t3-connect")}>
+-              <T>Manage tunnels</T>
+-            </InlineButton>
+-          ) : null
+-        }
+-      />
+-    ) : usage.loading ? (
+-      <TunnelUsageMeterSkeleton />
+-    ) : null;
+-  return (
+-    <>
+-      {meter || showLimitAlert ? (
+-        <div className="flex flex-col gap-3 pb-3">
+-          {meter}
+-          {showLimitAlert ? (
+-            <TunnelLimitAlert
+-              upgrade={usage.upgrade}
+-              onLinkT3Chat={openAccountPage ? () => openAccountPage("t3-chat") : null}
+-              onManageTunnels={openAccountPage ? () => openAccountPage("t3-connect") : null}
+-            />
+-          ) : null}
+-        </div>
+-      ) : null}
+-      {/* Kept outside the conditional so an open account page does not remount. */}
+-      {accountPage.portals}
+-    </>
+-  );
+-}
+-
+-function ConfiguredCloudLinkRow({
+-  environmentId,
+-  canManageRelay,
+-  connectDeviceApproval,
+-}: {
+-  readonly environmentId: EnvironmentId;
+-  readonly canManageRelay: boolean;
+-  readonly connectDeviceApproval: ConnectDeviceApprovalControl | null;
+-}) {
+-  const setting = useSearchableSetting();
+-  const gt = useGT();
+-  const updateEnvironmentSettings = useUpdateEnvironmentSettings(environmentId);
+-  const {
+-    isSignedIn,
+-    linkState: cloudLinkState,
+-    linkRevoked,
+-    managedTunnelActive,
+-    managedTunnelOutOfSync,
+-    publishAgentActivity,
+-    holdWebhooksWhileOffline,
+-    operationError,
+-    tunnelLimit,
+-    needsRelayConfiguration,
+-    reconcileCloudState,
+-  } = useCloudLinkController(environmentId);
+-  const { openAuthPrompt } = useT3ConnectAuthPrompt();
+-  // The server unlinks and refuses relay changes under such a policy; unlinking stays possible.
+-  const messages = useMessages();
+-  const connectDenial = managedCapabilityDenial(
+-    useManagedPolicy(environmentId),
+-    "connect",
+-    messages,
+-  );
+-  const turnOn = useT3ConnectTurnOn(environmentId);
+-  // Turning on needs relay configuration permission; turning off works from anywhere.
+-  const showSwitch = turnOn.kind !== "on-host" || managedTunnelActive;
+-  const [isUpdating, setIsUpdating] = useState(false);
+-  const [isUpdatingPreference, setIsUpdatingPreference] = useState(false);
+-
+-  const disabledReason = canManageRelay
+-    ? null
+-    : gt`Your session does not have permission to manage Connect access.`;
+-  const isBusy = isUpdating || isUpdatingPreference;
+-  const switchDisabled =
+-    !canManageRelay ||
+-    !isSignedIn ||
+-    cloudLinkState.data === null ||
+-    cloudLinkState.isPending ||
+-    isBusy;
+-  const configureReason = gt`This connection needs the relay configuration permission to configure Connect.`;
+-  const tunnelNeedsConfigure = needsRelayConfiguration({
+-    managedTunnel: !managedTunnelActive,
+-    publish: publishAgentActivity,
+-  });
+-  const publishNeedsConfigure = needsRelayConfiguration({
+-    managedTunnel: managedTunnelActive,
+-    publish: !publishAgentActivity,
+-  });
+-  // `isSignedIn` is undefined until Clerk loads. Signed out, one row shows a
+-  // sign-in button instead of its switch; the onboarding dialog that opens after
+-  // a fresh sign-in offers both linking and publishing.
+-  const signedOut = isSignedIn === false;
+-  const signInButton = (
+-    <Button size="sm" variant="outline" onClick={openAuthPrompt}>
+-      <T>Sign in</T>
+-    </Button>
+-  );
+-  const refreshLinkState = useEffectEvent(cloudLinkState.refresh);
+-  // The onboarding dialog keeps this atom mounted from app start, so its revalidate-on-mount never
+-  // fires for this row. Refresh on open, but leave a read that is still running to answer.
+-  const refreshOnOpen = useEffectEvent(() => {
+-    if (!cloudLinkState.isPending) cloudLinkState.refresh();
+-  });
+-  // The server rechecks reachability when the tunnel's 30 s readiness poll changes.
+-  // Poll while mounted, so a failed read does not stop later ones.
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes the cloud link state on open and every 30 s while mounted
+-  useEffect(() => {
+-    refreshOnOpen();
+-    const interval = window.setInterval(() => refreshLinkState(), 30_000);
+-    return () => window.clearInterval(interval);
+-  }, []);
+-  const reachability = managedTunnelActive ? cloudLinkState.data?.reachability : undefined;
+-  const reachabilityStatus =
+-    reachability?.status === "reachable" ? (
+-      formatConnectReachable(reachability)
+-    ) : reachability?.status === "unreachable" ? (
+-      <span className="block text-destructive">
+-        {[reachability.reason, reachability.hint, gt`Fix: ${{ fix: reachability.fix }}`]
+-          .filter(Boolean)
+-          .join(" ")}{" "}
+-        <a
+-          href={connectReachabilityHelpUrl(reachability.cause)}
+-          target="_blank"
+-          rel="noreferrer"
+-          className="underline underline-offset-2"
+-        >
+-          <T>More info</T>
+-        </a>
+-      </span>
+-    ) : null;
+-
+-  const updateManagedTunnel = async (enabled: boolean) => {
+-    if (!readEnvironmentScope(environmentId, AuthRelayWriteScope)) return;
+-    setIsUpdating(true);
+-    const ok = await reconcileCloudState({ managedTunnel: enabled, publish: publishAgentActivity });
+-    if (ok) {
+-      toastManager.add({
+-        type: "success",
+-        title: enabled
+-          ? gt`Connect linked`
+-          : publishAgentActivity
+-            ? gt`Connect tunnel disabled`
+-            : gt`Connect unlinked`,
+-        description: enabled
+-          ? gt`This environment is available through Connect.`
+-          : publishAgentActivity
+-            ? gt`The managed tunnel was removed. Agent activity publishing stays on.`
+-            : gt`This environment is no longer available through Connect.`,
+-      });
+-    }
+-    setIsUpdating(false);
+-  };
+-
+-  const updatePublishAgentActivity = async (enabled: boolean) => {
+-    if (!readEnvironmentScope(environmentId, AuthRelayWriteScope)) return;
+-    setIsUpdatingPreference(true);
+-    const ok = await reconcileCloudState({ managedTunnel: managedTunnelActive, publish: enabled });
+-    if (ok) {
+-      toastManager.add({
+-        type: "success",
+-        title: enabled ? gt`Agent activity enabled` : gt`Agent activity disabled`,
+-        description: enabled
+-          ? gt`This environment publishes agent activity to your mobile clients.`
+-          : gt`This environment will stop publishing agent activity.`,
+-      });
+-    }
+-    setIsUpdatingPreference(false);
+-  };
+-
+-  const updateHoldWebhooks = async (enabled: boolean) => {
+-    setIsUpdatingPreference(true);
+-    const ok = await reconcileCloudState({
+-      managedTunnel: managedTunnelActive,
+-      publish: publishAgentActivity,
+-      holdWebhooksWhileOffline: enabled,
+-    });
+-    if (ok) {
+-      toastManager.add({
+-        type: "success",
+-        title: enabled ? gt`Webhooks held while offline` : gt`Webhooks no longer held`,
+-        description: enabled
+-          ? gt`Connect keeps webhook requests for up to 24 hours while this environment is offline.`
+-          : gt`Requests to an offline environment now fail. Anything already held is still delivered.`,
+-      });
+-    }
+-    setIsUpdatingPreference(false);
+-  };
+-
+-  return (
+-    <>
+-      {showSwitch ? (
+-        <SettingsRow
+-          title={setting("t3-connect").title}
+-          description={
+-            connectDenial !== undefined && !managedTunnelActive
+-              ? connectDenial
+-              : signedOut
+-                ? gt`Sign in to make this environment available to your other devices through Connect.`
+-                : linkRevoked
+-                  ? gt`This environment was removed from Connect. Turn it on to link it again.`
+-                  : managedTunnelActive
+-                    ? reachability?.status === "unreachable"
+-                      ? gt`Connect is on, but other devices cannot reach this environment.`
+-                      : reachability?.status === "reachable"
+-                        ? gt`This environment is available to your other devices through Connect.`
+-                        : gt`Connect is on. Reachability has not been checked yet.`
+-                    : managedTunnelOutOfSync
+-                      ? gt`Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn Connect on to repair it.`
+-                      : gt`Make this environment available to your other devices through Connect.`
+-          }
+-          status={operationError ?? cloudLinkState.error ?? reachabilityStatus}
+-          managed={managedTunnelActive ? undefined : connectDenial}
+-          control={
+-            signedOut ? (
+-              signInButton
+-            ) : (
+-              <CloudLinkSwitch
+-                checked={managedTunnelActive}
+-                disabled={switchDisabled || tunnelNeedsConfigure}
+-                disabledReason={disabledReason ?? (tunnelNeedsConfigure ? configureReason : null)}
+-                onCheckedChange={(enabled) => void updateManagedTunnel(enabled)}
+-              />
+-            )
+-          }
+-        >
+-          {signedOut || connectDenial !== undefined ? null : (
+-            <T3ConnectTunnelUsage tunnelLimit={tunnelLimit} />
+-          )}
+-        </SettingsRow>
+-      ) : linkRevoked ? (
+-        <SettingsRow
+-          title={setting("t3-connect").title}
+-          description={gt`This environment was removed from Connect. Run \`orbicient connect link\` on the host to link it again.`}
+-        />
+-      ) : (
+-        <SettingsRow
+-          title={setting("t3-connect").title}
+-          description={gt`Run \`orbicient connect link\` on the host, then restart Orbicient Code there.`}
+-        />
+-      )}
+-      {signedOut && showSwitch ? null : (
+-        <SettingsRow
+-          title={setting("publish-agent-activity").title}
+-          description={
+-            signedOut
+-              ? gt`Sign in to send activity to mobile notifications and Live Activities.`
+-              : gt`Send activity to mobile notifications and Live Activities without Connect.`
+-          }
+-          managed={connectDenial}
+-          control={
+-            signedOut ? (
+-              signInButton
+-            ) : (
+-              <CloudLinkSwitch
+-                ariaLabel={gt`Publish agent activity to mobile clients`}
+-                checked={publishAgentActivity}
+-                disabled={switchDisabled || publishNeedsConfigure}
+-                disabledReason={disabledReason ?? (publishNeedsConfigure ? configureReason : null)}
+-                onCheckedChange={(enabled) => void updatePublishAgentActivity(enabled)}
+-              />
+-            )
+-          }
+-        />
+-      )}
+-      {managedTunnelActive && !signedOut ? (
+-        <SettingsRow
+-          title={setting("hold-webhooks-while-offline").title}
+-          description={gt`Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: Connect only forwards requests and stores nothing.`}
+-          managed={connectDenial}
+-          control={
+-            <CloudLinkSwitch
+-              ariaLabel={gt`Hold webhook requests while this environment is offline`}
+-              checked={holdWebhooksWhileOffline}
+-              disabled={switchDisabled}
+-              disabledReason={disabledReason}
+-              onCheckedChange={(enabled) => void updateHoldWebhooks(enabled)}
+-            />
+-          }
+-        />
+-      ) : null}
+-      {managedTunnelActive && connectDeviceApproval ? (
+-        <SettingsRow
+-          title={setting("connect-device-approval").title}
+-          description={gt`Devices that sign in to your Connect account wait until someone already connected here approves them.`}
+-          managed={connectDenial}
+-          control={
+-            <CloudLinkSwitch
+-              ariaLabel={gt`Require approval for new Connect devices`}
+-              checked={connectDeviceApproval.required}
+-              disabled={!connectDeviceApproval.canManage}
+-              disabledReason={
+-                connectDeviceApproval.canManage
+-                  ? null
+-                  : gt`Your session does not have permission to manage access.`
+-              }
+-              onCheckedChange={(enabled) =>
+-                updateEnvironmentSettings({ requireConnectDeviceApproval: enabled })
+-              }
+-            />
+-          }
+-        />
+-      ) : null}
+-    </>
+-  );
+-}
+-
+-/** Older servers have no device approval, so callers pass null and the row stays hidden. */
+-export interface ConnectDeviceApprovalControl {
+-  readonly required: boolean;
+-  readonly canManage: boolean;
+-}
+-
+-export function CloudLinkRow({
+-  environmentId,
+-  canReadRelay,
+-  canManageRelay,
+-  connectDeviceApproval,
+-}: {
+-  readonly environmentId: EnvironmentId;
+-  readonly canReadRelay: boolean;
+-  readonly canManageRelay: boolean;
+-  readonly connectDeviceApproval: ConnectDeviceApprovalControl | null;
+-}) {
+-  const gt = useGT();
+-  if (!hasCloudPublicConfig()) return null;
+-  if (!canReadRelay) {
+-    return (
+-      <SettingsRow
+-        title={gt`Connect`}
+-        description={gt`To edit these settings, pair this connection with both View relay and Manage relay permissions.`}
+-      />
+-    );
+-  }
+-  return (
+-    <ConfiguredCloudLinkRow
+-      environmentId={environmentId}
+-      canManageRelay={canManageRelay}
+-      connectDeviceApproval={connectDeviceApproval}
+-    />
+-  );
+-}
+-
+-function EmptyRemoteEnvironments({ cloudEnabled = true }: { readonly cloudEnabled?: boolean }) {
+-  const gt = useGT();
+-  return (
+-    <Empty className="min-h-52">
+-      <EmptyMedia variant="icon">
+-        <ChevronsLeftRightEllipsisIcon />
+-      </EmptyMedia>
+-      <EmptyHeader>
+-        <EmptyTitle>
+-          <T>No saved remote environments</T>
+-        </EmptyTitle>
+-        <EmptyDescription>
+-          {cloudEnabled
+-            ? gt`Click “Add environment” to pair another environment, or connect one from Connect.`
+-            : gt`Click “Add environment” to pair another environment.`}
+-        </EmptyDescription>
+-      </EmptyHeader>
+-    </Empty>
+-  );
+-}
+-
+-export function CloudRemoteEnvironmentRows({
+-  primaryEnvironmentId,
+-  savedEnvironments,
+-  only,
+-}: {
+-  readonly primaryEnvironmentId: EnvironmentId | null;
+-  readonly savedEnvironments: ReadonlyArray<EnvironmentPresentation>;
+-  readonly only?: EnvironmentId;
+-}) {
+-  if (only !== undefined) {
+-    return (
+-      <CloudEnvironmentConnectRows
+-        only={only}
+-        primaryEnvironmentId={primaryEnvironmentId}
+-        savedEnvironments={savedEnvironments}
+-      />
+-    );
+-  }
+-  return hasCloudPublicConfig() ? (
+-    <CloudEnvironmentConnectRows
+-      primaryEnvironmentId={primaryEnvironmentId}
+-      savedEnvironments={savedEnvironments}
+-      empty={<EmptyRemoteEnvironments />}
+-    />
+-  ) : savedEnvironments.length === 0 ? (
+-    <EmptyRemoteEnvironments cloudEnabled={false} />
+-  ) : null;
+-}
+diff --git a/apps/web/src/components/settings/ScheduledTasksSettings.tsx b/apps/web/src/components/settings/ScheduledTasksSettings.tsx
+index ce6880b7d1..8a6c490aa7 100644
+--- a/apps/web/src/components/settings/ScheduledTasksSettings.tsx
++++ b/apps/web/src/components/settings/ScheduledTasksSettings.tsx
+@@ -85,7 +85,6 @@ import {
+ import { useClientSettings, useEnvironmentSettings } from "../../hooks/useSettings";
+ import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
+ import { providerInstanceEntriesFor } from "../../providerInstances";
+-import { usePrimaryCloudLinkState } from "../../cloud/cloudLinkState";
+ import { requestConfirmDialog } from "../../confirmDialog";
+ import { webhookAddress } from "@t3tools/client-runtime/webhook-address";
+ import { Link, useNavigate } from "@tanstack/react-router";
+@@ -1404,27 +1403,10 @@ function WebhookEndpointField({
+         </Button>
+       </div>
+       {note !== null ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+-      {endpoint.url !== null ? <WebhookDeliveryMode environmentId={environmentId} /> : null}
+     </div>
+   );
+ }
+ 
+-function WebhookDeliveryMode({ environmentId }: { readonly environmentId: EnvironmentId }) {
+-  const gt = useGT();
+-  const cloudLink = usePrimaryCloudLinkState();
+-  if (cloudLink.target?.environmentId !== environmentId || cloudLink.data === null) return null;
+-  return (
+-    <p className="text-xs text-muted-foreground">
+-      {cloudLink.data.holdWebhooksWhileOffline
+-        ? gt`Held for up to 24 hours while this environment is offline. `
+-        : gt`Forwarded live. Requests fail while this environment is offline. `}
+-      <Link to="/settings/access" className="underline underline-offset-2">
+-        <T>Change in Sharing & access</T>
+-      </Link>
+-    </p>
+-  );
+-}
+-
+ function ScheduledTaskEditorDialog({
+   initialEnvironmentId,
+   task,
+diff --git a/apps/web/src/components/settings/SettingsSidebarNav.tsx b/apps/web/src/components/settings/SettingsSidebarNav.tsx
+index 32158cb505..e5a7b1e233 100644
+--- a/apps/web/src/components/settings/SettingsSidebarNav.tsx
++++ b/apps/web/src/components/settings/SettingsSidebarNav.tsx
+@@ -1,12 +1,4 @@
+-import {
+-  lazy,
+-  Suspense,
+-  useEffect,
+-  useRef,
+-  useState,
+-  type ComponentType,
+-  type KeyboardEvent,
+-} from "react";
++import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
+ import { flushSync } from "react-dom";
+ import {
+   CircleAlertIcon,
+@@ -49,7 +41,6 @@ import { Kbd } from "../ui/kbd";
+ import { PickerRowContent } from "../ui/picker-row-content";
+ import {
+   SidebarContent,
+-  SidebarFooter,
+   SidebarGroup,
+   SidebarMenu,
+   SidebarMenuButton,
+@@ -87,17 +78,6 @@ const SnapShotIcon = createLucideIcon("snap-shot", [
+   ["circle", { cx: "12", cy: "12", r: "1.5", key: "lens" }],
+ ]);
+ 
+-const T3ConnectSidebarSignIn = lazy(() =>
+-  import("../clerk/T3ConnectSidebarSignIn").then((module) => ({
+-    default: module.T3ConnectSidebarSignIn,
+-  })),
+-);
+-const T3ConnectSidebarAvatar = lazy(() =>
+-  import("../clerk/T3ConnectSidebarSignIn").then((module) => ({
+-    default: module.T3ConnectSidebarAvatar,
+-  })),
+-);
+-
+ const SETTINGS_SECTION_ICONS: Readonly<
+   Record<SettingsPath, ComponentType<{ className?: string }>>
+ > = {
+@@ -563,14 +543,6 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
+           </div>
+         </SidebarGroup>
+       </SidebarContent>
+-      <SidebarFooter className="max-md:hidden">
+-        <Suspense fallback={null}>
+-          <T3ConnectSidebarSignIn />
+-        </Suspense>
+-        <Suspense fallback={null}>
+-          <T3ConnectSidebarAvatar />
+-        </Suspense>
+-      </SidebarFooter>
+     </nav>
+   );
+ }
+diff --git a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
+index 49d9c38dcb..0e732f17ce 100644
+--- a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
++++ b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
+@@ -1,7 +1,6 @@
+ import {
+   BearerConnectionTarget,
+   PrimaryConnectionTarget,
+-  RelayConnectionTarget,
+   type PreparedConnection,
+ } from "@t3tools/client-runtime/connection";
+ import {
+@@ -22,7 +21,6 @@ import {
+   useVoiceTranscriptionDestination,
+ } from "../../speech/useEnvironmentSpeechInput";
+ import { useEnvironmentScope } from "../../state/session";
+-import { toastManager } from "../ui/toast";
+ import {
+   SettingsScopeProvider,
+   useOptionalSettingsScope,
+@@ -34,43 +32,6 @@ vi.mock(import("../../speech/useEnvironmentSpeechInput"), { spy: true });
+ vi.mock(import("../../state/session"), { spy: true });
+ vi.mock(import("./SettingsScopeContext"), { spy: true });
+ 
+-// The real connection runtime authorizes relay requests with a signed-in cloud session.
+-vi.mock("../../connection/runtime", async () => {
+-  const [{ ManagedRelay }, rpc, { RemoteEnvironmentAuthorization }, { Atom }, Effect, Layer] =
+-    await Promise.all([
+-      import("@t3tools/client-runtime/relay"),
+-      import("@t3tools/client-runtime/rpc"),
+-      import("@t3tools/client-runtime/authorization"),
+-      import("effect/reactivity"),
+-      import("effect/Effect"),
+-      import("effect/Layer"),
+-    ]);
+-  return {
+-    connectionAtomRuntime: Atom.runtime(
+-      Layer.mergeAll(
+-        rpc.layerRemoteHttpClient((input, init) => globalThis.fetch(input, init)),
+-        Layer.succeed(ManagedRelay.ManagedRelayDpopSigner, {
+-          thumbprint: Effect.succeed("thumbprint"),
+-          createProof: () => Effect.succeed("proof"),
+-        }),
+-        Layer.mock(RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization, {
+-          authorizeDpopHttp: ({ expectedEnvironmentId }) =>
+-            Effect.succeed({
+-              environmentId: expectedEnvironmentId,
+-              label: "MacBook Pro",
+-              httpBaseUrl: window.location.origin,
+-              httpAuthorization: {
+-                _tag: "Dpop",
+-                accessToken: "relay-access-token",
+-                expiresAtEpochMs: 4_102_444_800_000,
+-              },
+-            }),
+-        }),
+-      ),
+-    ),
+-  };
+-});
+-
+ function deferred<T>() {
+   let resolve!: (value: T) => void;
+   const promise = new Promise<T>((done) => {
+@@ -519,126 +480,6 @@ it("treats a silent model test as a quiet note, not an error to retry", async ()
+   );
+ });
+ 
+-it.each([{ tier: "cpu", legacy: false }] as const)(
+-  "loads relay models using the server tier $tier (legacy: $legacy)",
+-  async ({ tier, legacy }) => {
+-    const target = new RelayConnectionTarget({
+-      environmentId: EnvironmentId.make("voice-relay"),
+-      label: "MacBook Pro",
+-    });
+-    const prepared = {
+-      environmentId: target.environmentId,
+-      label: target.label,
+-      httpBaseUrl: window.location.origin,
+-      socketUrl: "ws://localhost",
+-      httpAuthorization: {
+-        _tag: "Dpop" as const,
+-        accessToken: "stale-access-token",
+-        expiresAtEpochMs: 4_102_444_800_000,
+-      },
+-      target,
+-    };
+-    const model = {
+-      id: "gpu",
+-      name: "GPU pick",
+-      description: "",
+-      size: 100,
+-      languages: ["en"],
+-      benchmark: {
+-        accuracy: { en: { grade: "A", errorPercent: 4 } },
+-        secondsPer30s: { cpu: 20, accelerated: 1 },
+-      },
+-      accuracy: 1,
+-      speed: 1,
+-      recommended: false,
+-      supportsStreaming: false,
+-      supportsTranslation: false,
+-      supportsLanguageDetection: false,
+-      active: false,
+-      state: "downloadable",
+-    } satisfies EnvironmentSpeechModel;
+-    const status = {
+-      supported: true,
+-      state: "missing-model",
+-      modelId: model.id,
+-      model: model.name,
+-      size: model.size,
+-      supportsStreaming: false,
+-      supportsTranslation: false,
+-      acceleration: "auto",
+-      benchmarkTier: tier,
+-      modelUnloadTimeout: "never",
+-      gpuDevices: [{ id: "remote-gpu", name: "Remote GPU" }],
+-    } satisfies EnvironmentSpeechStatus;
+-    const cpuModel = {
+-      ...model,
+-      id: "cpu",
+-      name: "CPU pick",
+-      benchmark: {
+-        accuracy: { en: { grade: "B+", errorPercent: 6 } },
+-        secondsPer30s: { cpu: 1, accelerated: 8 },
+-      },
+-    };
+-    const { benchmarkTier: _tier, ...legacyStatus } = status;
+-    const models = [model, cpuModel];
+-    const authorizations: Array<string | null> = [];
+-    const fetch = globalThis.fetch;
+-    using _network = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+-      const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+-      if (url.pathname === "/api/voice/status") {
+-        authorizations.push(new Headers(init?.headers).get("authorization"));
+-        return Promise.resolve(
+-          Response.json(legacy ? { ...legacyStatus, acceleration: "cpu", gpuDevices: [] } : status),
+-        );
+-      }
+-      if (url.pathname === "/api/voice/models")
+-        return Promise.resolve(
+-          Response.json({
+-            models: legacy
+-              ? models.map(({ benchmark, ...entry }) => ({
+-                  ...entry,
+-                  benchmark: {
+-                    accuracy: benchmark.accuracy,
+-                    secondsPer30s: benchmark.secondsPer30s.accelerated,
+-                  },
+-                }))
+-              : models,
+-          }),
+-        );
+-      return fetch(input, init);
+-    });
+-    using notify = vi.spyOn(toastManager, "add").mockReturnValue("test");
+-    // Restored even when an assertion fails, unlike `withImplementation`.
+-    using _destination = vi.mocked(useVoiceTranscriptionDestination).mockImplementation(() => ({
+-      environmentId: target.environmentId,
+-      label: target.label,
+-      grantId: "test",
+-      prepared,
+-    }));
+-    await using screen = await render(
+-      <SettingsScopeProvider search={{}} onChange={() => {}}>
+-        <VoiceSettingsPanel />
+-      </SettingsScopeProvider>,
+-    );
+-    await vi.waitFor(() => expect(authorizations.length + notify.mock.calls.length).not.toBe(0));
+-    expect(notify).not.toHaveBeenCalled();
+-    expect(authorizations).toEqual(["DPoP relay-access-token"]);
+-    await userEvent.click(screen.getByRole("button", { name: "Advanced", exact: true }));
+-    const region = screen.getByRole("region", { name: "Transcription models" });
+-    await vi.waitFor(() => expect(region.element().textContent).toContain("CPU pick"));
+-    if (legacy) {
+-      expect(region.element().textContent).toContain("update server for this benchmark");
+-      expect(region.element().textContent).not.toContain("Recommended");
+-    } else {
+-      const winner = tier === "cpu" ? "CPU pick" : "GPU pick";
+-      await vi.waitFor(() =>
+-        expect(region.element().firstElementChild?.textContent).toContain(winner + "Recommended"),
+-      );
+-      expect(region.element().textContent).toContain("Speed: 1 s / 30 s");
+-    }
+-  },
+-);
+-
+ it("keeps punctuation in a saved dictionary term and its alias", async () => {
+   const previous = getClientSettings();
+   using cleanup = new DisposableStack();
+diff --git a/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts b/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
+index b94b9f9276..e5f1eb29d4 100644
+--- a/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
++++ b/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
+@@ -3,8 +3,6 @@ import { useMessages } from "gt-react";
+ import { hasFeatureFlag } from "@t3tools/client-runtime/state/server";
+ import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
+ 
+-import { usePrimaryCloudLinkState } from "~/cloud/cloudLinkState";
+-import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+ import { isElectron } from "~/env";
+ import { isLocalEnvironmentDisabled } from "~/localEnvironment";
+ import { desktopWslStateAtom } from "~/state/desktopWslState";
+@@ -82,24 +80,19 @@ export function useAvailableSettingsSearchItems() {
+   const primaryEnvironmentId = usePrimaryEnvironmentId();
+   const canMaintain = useEnvironmentScope(primaryEnvironmentId, AuthEnvironmentMaintainScope);
+   const hasPeerLinkHost = usePeerLinkHosts().length > 0;
+-  const cloudLinkState = usePrimaryCloudLinkState().data;
+-  // Same fallback as the Connections row: older servers imply a tunnel from `linked`.
+-  const managedTunnelActive =
+-    cloudLinkState?.linkRevoked !== true &&
+-    (cloudLinkState?.managedTunnelActive ?? cloudLinkState?.linked ?? false) === true;
++  const managedTunnelActive = false;
+   const localEnvironmentDisabled = isLocalEnvironmentDisabled() === true;
+   const canManageLocalBackend = !localEnvironmentDisabled && canMaintain;
+   const desktopWsl = useEnvironmentQuery(
+     isElectron && canManageLocalBackend ? desktopWslStateAtom : null,
+     useMessages(),
+   );
+-  const cloudPublicConfig = hasCloudPublicConfig() === true;
+   const wslSettingsRowVisible =
+     isWslSettingsRowVisible({ state: desktopWsl.data, error: desktopWsl.error }) === true;
+ 
+   return filterAvailableSettingsSearchItems({
+     localEnvironmentDisabled,
+-    hasCloudPublicConfig: cloudPublicConfig,
++    hasCloudPublicConfig: false,
+     hasEnvironment,
+     hasProviderSettingsEnvironment,
+     canManageLocalBackend,
+diff --git a/apps/web/src/connection/platform.ts b/apps/web/src/connection/platform.ts
+index 8e3f72a4f3..a1173936d4 100644
+--- a/apps/web/src/connection/platform.ts
++++ b/apps/web/src/connection/platform.ts
+@@ -22,7 +22,6 @@ import {
+ } from "@t3tools/client-runtime/connection";
+ import { bootstrapRemoteBearerSession } from "@t3tools/client-runtime/authorization";
+ import { fetchRemoteEnvironmentDescriptor } from "@t3tools/client-runtime/environment";
+-import { managedRelayAccountChanges, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+ import { clearIssueCommentDraftsEnvironment } from "@t3tools/client-runtime/state/issues";
+ import {
+   AuthStandardClientScopes,
+@@ -172,9 +171,6 @@ const layerWakeups = Layer.effect(
+             }),
+         ).pipe(Effect.asVoid),
+       ),
+-      managedRelayAccountChanges(appAtomRegistry).pipe(
+-        Stream.map(() => "credentials-changed" as const),
+-      ),
+       networkPathChanges,
+     ],
+     { concurrency: "unbounded" },
+@@ -410,40 +406,6 @@ const layerCapabilities = Layer.effectContext(
+     const presentation = ClientCapabilities.ClientPresentation.of({
+       metadata: currentClientMetadata(),
+     });
+-    const cloudSession = ClientCapabilities.CloudSession.of({
+-      identity: Effect.sync(() =>
+-        Option.fromNullishOr(appAtomRegistry.get(managedRelaySessionAtom)),
+-      ),
+-      clerkToken: Effect.gen(function* () {
+-        const m = yield* Effect.promise(() => getMessages());
+-        const session = appAtomRegistry.get(managedRelaySessionAtom);
+-        if (session === null) {
+-          return yield* new ConnectionBlockedError({
+-            reason: "authentication",
+-            detail: m(msg("Sign in to Connect to connect this environment.")),
+-          });
+-        }
+-        const token = yield* session.readClerkToken().pipe(
+-          Effect.mapError(
+-            (error) =>
+-              new ConnectionTransientError({
+-                reason: "network",
+-                detail: error.message,
+-              }),
+-          ),
+-        );
+-        if (token === null) {
+-          return yield* new ConnectionBlockedError({
+-            reason: "authentication",
+-            detail: m(msg("The Connect session is unavailable.")),
+-          });
+-        }
+-        return token;
+-      }),
+-    });
+-    const identity = ClientCapabilities.RelayDeviceIdentity.of({
+-      deviceId: Effect.succeedNone,
+-    });
+     const primaryAuth = ClientCapabilities.PrimaryEnvironmentAuth.of({
+       bearerToken: Effect.tryPromise({
+         try: readDesktopPrimaryBearerToken,
+@@ -500,10 +462,8 @@ const layerCapabilities = Layer.effectContext(
+       }),
+     });
+ 
+-    return Context.make(ClientCapabilities.CloudSession, cloudSession).pipe(
+-      Context.add(ClientCapabilities.AnalyticsDevice, analyticsDevice),
++    return Context.make(ClientCapabilities.AnalyticsDevice, analyticsDevice).pipe(
+       Context.add(ClientCapabilities.PrimaryEnvironmentAuth, primaryAuth),
+-      Context.add(ClientCapabilities.RelayDeviceIdentity, identity),
+       Context.add(ClientCapabilities.ClientPresentation, presentation),
+       Context.add(ClientCapabilities.SshEnvironmentGateway, ssh),
+     );
+diff --git a/apps/web/src/lib/runtime.ts b/apps/web/src/lib/runtime.ts
+index 51af089468..b933a32fb9 100644
+--- a/apps/web/src/lib/runtime.ts
++++ b/apps/web/src/lib/runtime.ts
+@@ -4,43 +4,26 @@ import * as Layer from "effect/Layer";
+ import * as Socket from "effect/socket/Socket";
+ 
+ import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
+-import * as RelayTracing from "@t3tools/shared/relayTracing";
+ import * as PrimaryEnvironmentHttpClient from "../environments/primary/httpClient";
+ import * as PrimaryEnvironmentHttpLayer from "../environments/primary/httpLayer";
+ 
++import * as DpopProof from "@t3tools/client-runtime/dpop-proof";
+ import * as Dpop from "../cloud/dpop";
+-import * as ManagedRelayLayer from "../cloud/managedRelayLayer";
+-import {
+-  relayTelemetryEnabled,
+-  resolveCloudPublicConfig,
+-  resolveRelayTracingConfig,
+-} from "../cloud/publicConfig";
+ import * as ClientTracer from "../observability/clientTracer";
+ 
+-function configuredRelayUrl(): string {
+-  return resolveCloudPublicConfig().relayUrl ?? "http://relay.invalid";
+-}
+-
+ const layerHttpClient = layerRemoteHttpClient((input, init) => globalThis.fetch(input, init));
+-const layerRelayTracing = RelayTracing.layer(
+-  resolveRelayTracingConfig(),
+-  {
+-    serviceName: "t3code-web",
+-    serviceVersion: import.meta.env.APP_VERSION,
+-    runtime: "browser",
+-    serviceInstanceId: ClientTracer.serviceInstanceId,
+-    client: typeof window !== "undefined" && window.desktopBridge ? "desktop" : "web",
+-  },
+-  { isEnabled: () => relayTelemetryEnabled() === true },
+-).pipe(Layer.provide(layerHttpClient));
++// Signs requests to environments this device paired with by DPoP.
++const layerDpopSigner = DpopProof.layerSigner({
++  keyStore: "indexed-db",
++  loadOrCreateKey: Dpop.loadOrCreateProofKey(),
++});
+ 
+ type RuntimeLayerSource =
+   | typeof layerHttpClient
+   | typeof Dpop.layer
+   | typeof Socket.layerWebSocketConstructorGlobal
+-  | typeof layerRelayTracing
+   | typeof ClientTracer.layer
+-  | ReturnType<typeof ManagedRelayLayer.layer>;
++  | typeof layerDpopSigner;
+ 
+ const primaryHttpRuntime = ManagedRuntime.make(
+   PrimaryEnvironmentHttpClient.layer.pipe(Layer.provide(PrimaryEnvironmentHttpLayer.layer)),
+@@ -68,10 +51,7 @@ const layerRuntime = Layer.mergeAll(
+   Dpop.layer,
+   Socket.layerWebSocketConstructorGlobal,
+   ClientTracer.layer,
+-  layerRelayTracing,
+-  ManagedRelayLayer.layer(configuredRelayUrl()).pipe(
+-    Layer.provide(Layer.mergeAll(layerHttpClient, Dpop.layer)),
+-  ),
++  layerDpopSigner.pipe(Layer.provide(Dpop.layer)),
+ );
+ 
+ export const runtime: ManagedRuntime.ManagedRuntime<
+diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+index 21a4ca668d..fd8b4656b1 100644
+--- a/apps/web/src/main.tsx
++++ b/apps/web/src/main.tsx
+@@ -6,7 +6,6 @@ import "@fontsource-variable/inter";
+ import "./index.css";
+ 
+ import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
+-import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
+ import { isElectron } from "./env";
+ import { startAppServices } from "./appInit";
+ import { AppRoot } from "./AppRoot";
+@@ -18,18 +17,8 @@ import.meta.hot?.dispose(stopTrackingKeyboardLayout);
+ 
+ const router = startAppServices();
+ 
+-const cloudConfig = resolveCloudPublicConfig();
+-const { clerkPublishableKey } = cloudConfig;
+-
+ const app = <AppRoot router={router} />;
+ 
+-// Split by runtime to keep Clerk out of local startup and clerk-js out of browser builds.
+-const managedAuthShellModule = hasCloudPublicConfig(cloudConfig)
+-  ? isElectron
+-    ? import("./components/clerk/ElectronManagedAuthShell")
+-    : import("./components/clerk/BrowserManagedAuthShell")
+-  : null;
+-
+ const initialRouteLoad = router.load();
+ if (isElectron) {
+   // Preload the /_chat route chunk while Electron's root auth check waits on the local server.
+@@ -40,22 +29,14 @@ if (isElectron) {
+   }
+ }
+ 
+-export const startup = Promise.all([
+-  managedAuthShellModule?.then((module) => module.default) ?? null,
+-  // Chained so settings have usually hydrated; English resolves without a chunk load.
+-  initialRouteLoad.then(whenLocaleReady),
+-])
+-  .then(([ManagedAuthShell]) => {
++// Chained so settings have usually hydrated; English resolves without a chunk load.
++export const startup = initialRouteLoad
++  .then(whenLocaleReady)
++  .then(() => {
+     // Route chunk failures resolve router.load() and surface later through the error boundary.
+     if (chunkLoadState.reloadScheduled) return;
+     ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+-      <React.StrictMode>
+-        {ManagedAuthShell && clerkPublishableKey ? (
+-          <ManagedAuthShell publishableKey={clerkPublishableKey}>{app}</ManagedAuthShell>
+-        ) : (
+-          app
+-        )}
+-      </React.StrictMode>,
++      <React.StrictMode>{app}</React.StrictMode>,
+     );
+   })
+   .catch((error: unknown) => {
+diff --git a/apps/web/src/routeTree.gen.ts b/apps/web/src/routeTree.gen.ts
+index 704985fba4..db52248ee8 100644
+--- a/apps/web/src/routeTree.gen.ts
++++ b/apps/web/src/routeTree.gen.ts
+@@ -12,8 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
+ import { Route as WelcomeRouteImport } from './routes/welcome'
+ import { Route as PairRouteImport } from './routes/pair'
+ import { Route as ConnectAgentRouteImport } from './routes/connect-agent'
+-import { Route as ConnectRouteImport } from './routes/connect'
+-import { Route as ApproveAgentRouteImport } from './routes/approve-agent'
+ import { Route as ChatRouteImport } from './routes/_chat'
+ import { Route as ChatIndexRouteImport } from './routes/_chat.index'
+ import { Route as ProjectsProjectKeyRouteImport } from './routes/projects.$projectKey'
+@@ -71,16 +69,6 @@ const ConnectAgentRoute = ConnectAgentRouteImport.update({
+   path: '/connect-agent',
+   getParentRoute: () => rootRouteImport,
+ } as any)
+-const ConnectRoute = ConnectRouteImport.update({
+-  id: '/connect',
+-  path: '/connect',
+-  getParentRoute: () => rootRouteImport,
+-} as any)
+-const ApproveAgentRoute = ApproveAgentRouteImport.update({
+-  id: '/approve-agent',
+-  path: '/approve-agent',
+-  getParentRoute: () => rootRouteImport,
+-} as any)
+ const ChatRoute = ChatRouteImport.update({
+   id: '/_chat',
+   getParentRoute: () => rootRouteImport,
+@@ -297,8 +285,6 @@ const ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute =
+ 
+ export interface FileRoutesByFullPath {
+   '/': typeof ChatIndexRoute
+-  '/approve-agent': typeof ApproveAgentRoute
+-  '/connect': typeof ConnectRoute
+   '/connect-agent': typeof ConnectAgentRoute
+   '/pair': typeof PairRoute
+   '/welcome': typeof WelcomeRoute
+@@ -343,8 +329,6 @@ export interface FileRoutesByFullPath {
+   '/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId': typeof ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute
+ }
+ export interface FileRoutesByTo {
+-  '/approve-agent': typeof ApproveAgentRoute
+-  '/connect': typeof ConnectRoute
+   '/connect-agent': typeof ConnectAgentRoute
+   '/pair': typeof PairRoute
+   '/welcome': typeof WelcomeRoute
+@@ -392,8 +376,6 @@ export interface FileRoutesByTo {
+ export interface FileRoutesById {
+   __root__: typeof rootRouteImport
+   '/_chat': typeof ChatRouteWithChildren
+-  '/approve-agent': typeof ApproveAgentRoute
+-  '/connect': typeof ConnectRoute
+   '/connect-agent': typeof ConnectAgentRoute
+   '/pair': typeof PairRoute
+   '/welcome': typeof WelcomeRoute
+@@ -442,8 +424,6 @@ export interface FileRouteTypes {
+   fileRoutesByFullPath: FileRoutesByFullPath
+   fullPaths:
+     | '/'
+-    | '/approve-agent'
+-    | '/connect'
+     | '/connect-agent'
+     | '/pair'
+     | '/welcome'
+@@ -488,8 +468,6 @@ export interface FileRouteTypes {
+     | '/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId'
+   fileRoutesByTo: FileRoutesByTo
+   to:
+-    | '/approve-agent'
+-    | '/connect'
+     | '/connect-agent'
+     | '/pair'
+     | '/welcome'
+@@ -536,8 +514,6 @@ export interface FileRouteTypes {
+   id:
+     | '__root__'
+     | '/_chat'
+-    | '/approve-agent'
+-    | '/connect'
+     | '/connect-agent'
+     | '/pair'
+     | '/welcome'
+@@ -585,8 +561,6 @@ export interface FileRouteTypes {
+ }
+ export interface RootRouteChildren {
+   ChatRoute: typeof ChatRouteWithChildren
+-  ApproveAgentRoute: typeof ApproveAgentRoute
+-  ConnectRoute: typeof ConnectRoute
+   ConnectAgentRoute: typeof ConnectAgentRoute
+   PairRoute: typeof PairRoute
+   WelcomeRoute: typeof WelcomeRoute
+@@ -617,20 +591,6 @@ declare module '@tanstack/react-router' {
+       preLoaderRoute: typeof ConnectAgentRouteImport
+       parentRoute: typeof rootRouteImport
+     }
+-    '/connect': {
+-      id: '/connect'
+-      path: '/connect'
+-      fullPath: '/connect'
+-      preLoaderRoute: typeof ConnectRouteImport
+-      parentRoute: typeof rootRouteImport
+-    }
+-    '/approve-agent': {
+-      id: '/approve-agent'
+-      path: '/approve-agent'
+-      fullPath: '/approve-agent'
+-      preLoaderRoute: typeof ApproveAgentRouteImport
+-      parentRoute: typeof rootRouteImport
+-    }
+     '/_chat': {
+       id: '/_chat'
+       path: ''
+@@ -1018,8 +978,6 @@ const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)
+ 
+ const rootRouteChildren: RootRouteChildren = {
+   ChatRoute: ChatRouteWithChildren,
+-  ApproveAgentRoute: ApproveAgentRoute,
+-  ConnectRoute: ConnectRoute,
+   ConnectAgentRoute: ConnectAgentRoute,
+   PairRoute: PairRoute,
+   WelcomeRoute: WelcomeRoute,
+diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
+index 9fe0f8f71b..367dcecfe2 100644
+--- a/apps/web/src/routes/__root.tsx
++++ b/apps/web/src/routes/__root.tsx
+@@ -19,7 +19,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
+ import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
+ import { AppSidebarLayout } from "../components/AppSidebarLayout";
+ import { CommandPalette } from "../components/CommandPalette";
+-import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
++import { CustomSnoozeDialogHost } from "../components/LazyRootDialogs";
+ import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
+ import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
+ import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
+@@ -29,8 +29,6 @@ import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
+ import { WorktreeLayoutApprovalDialogHost } from "../components/WorktreeLayoutApprovalDialogHost";
+ import { DevReplayHost } from "../components/DevReplayHost";
+ import { FirstRunGate } from "../components/onboarding/FirstRunGate";
+-import { ConnectOnboardingDialog } from "../components/cloud/ConnectOnboardingDialog";
+-import { RelayClientInstallDialog } from "../components/cloud/RelayClientInstallDialog";
+ import { SshPasswordPromptDialog } from "../components/desktop/SshPasswordPromptDialog";
+ import { SnapShotCoordinator } from "../components/desktop/SnapShotCoordinator";
+ import { DesktopAppActivationCoordinator } from "../components/desktop/DesktopAppActivationCoordinator";
+@@ -39,7 +37,6 @@ import { RunningThreadKeepAlive } from "../components/desktop/RunningThreadKeepA
+ import { ReopenClosedViewShortcut } from "../components/ReopenClosedViewShortcut";
+ import { isShellLessPage } from "../components/sidebar/mainAppLocation";
+ import { ProjectCloneToastCoordinator } from "../components/ProjectCloneToastCoordinator";
+-import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
+ import { ChatGptWelcomeCoordinator } from "../components/settings/ChatGptWelcomeCoordinator";
+ import { ThemeEditorHost } from "../components/settings/ThemeEditorHost";
+ import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
+@@ -58,7 +55,6 @@ import { useUiStateStore } from "../uiStateStore";
+ import { configureClientTracing } from "../observability/clientTracing";
+ import { resolveInitialServerAuthGateState } from "../environments/primary";
+ import { hasHostedPairingRequest, isHostedStaticApp } from "../hostedPairing";
+-import { useHostedPromptLinkLanding } from "../components/promptLinks/HostedPromptLinkLanding";
+ import { isLocalEnvironmentDisabled } from "../localEnvironment";
+ import { useAtomValue } from "@effect/atom-react";
+ import { appAtomRegistry } from "../rpc/atomRegistry";
+@@ -169,17 +165,9 @@ function RootRouteBranch() {
+   // Once true, stays true: a visit to /welcome means the bootstrap already chose a route.
+   const [returningFromWelcome, setReturningFromWelcome] = useState(isWelcome);
+   if (isWelcome && !returningFromWelcome) setReturningFromWelcome(true);
+-  const hostedPromptLinkLanding = useHostedPromptLinkLanding(
+-    authGateState.status === "hosted-static",
+-  );
+ 
+   if (isShellLessPage(pathname)) return <Outlet />;
+ 
+-  // Handle links before onboarding redirects lose them.
+-  if (hostedPromptLinkLanding !== null) {
+-    return hostedPromptLinkLanding;
+-  }
+-
+   if (authGateState.status !== "authenticated" && authGateState.status !== "hosted-static") {
+     return <Outlet />;
+   }
+@@ -193,8 +181,6 @@ function RootRouteBranch() {
+         <DesktopWebLinkCoordinator />
+       ) : null}
+       {isElectron ? <RunningThreadKeepAlive /> : null}
+-      <RelayClientInstallDialog />
+-      <ConnectOnboardingDialog />
+       <SshPasswordPromptDialog />
+       <SnapShotCoordinator />
+       <ReopenClosedViewShortcut />
+@@ -206,9 +192,7 @@ function RootRouteBranch() {
+       <ThreadHandoffDialogHost />
+       <ThreadWorkspaceDialogHost />
+       <ProjectCloneToastCoordinator />
+-      <ConnectDeviceApprovalCoordinator />
+       <AddProjectToMachineDialogHost />
+-      <UseInAnotherAppDialogHost />
+       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}
+     </>
+   );
+diff --git a/apps/web/src/routes/_chat.index.tsx b/apps/web/src/routes/_chat.index.tsx
+index 0750bbfe52..c5a7908e84 100644
+--- a/apps/web/src/routes/_chat.index.tsx
++++ b/apps/web/src/routes/_chat.index.tsx
+@@ -10,7 +10,6 @@ import { isElectron } from "../env";
+ import { NoProjectsHero } from "../components/NoProjectsHero";
+ import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
+ import { Button } from "../components/ui/button";
+-import { HostedEmptyState } from "../components/HostedEmptyState";
+ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/ui/empty";
+ import { SidebarInset } from "../components/ui/sidebar";
+ import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
+@@ -22,24 +21,12 @@ import {
+   useProjects,
+   useVisibleThreadShells,
+ } from "../state/entities";
+-import {
+-  useConnectedEnvironmentIds,
+-  useEnvironments,
+-  usePrimaryEnvironment,
+-} from "../state/environments";
++import { useConnectedEnvironmentIds, usePrimaryEnvironment } from "../state/environments";
+ import { expectsPrimaryEnvironment, useEnvironmentShellHasSnapshot } from "../state/shell";
+ 
+ const PRIMARY_STARTUP_TIMEOUT_MS = 5_000;
+ 
+ function ChatIndexRouteView() {
+-  const { authGateState } = Route.useRouteContext();
+-  const { environments, isReady } = useEnvironments();
+-
+-  if (authGateState.status === "hosted-static") {
+-    if (!isReady) return null;
+-    if (environments.length === 0) return <HostedEmptyState />;
+-  }
+-
+   return <IndexDraftLanding />;
+ }
+ 
+diff --git a/apps/web/src/routes/welcome.tsx b/apps/web/src/routes/welcome.tsx
+index de5d946219..0789b08141 100644
+--- a/apps/web/src/routes/welcome.tsx
++++ b/apps/web/src/routes/welcome.tsx
+@@ -5,7 +5,6 @@ import * as Schema from "effect/Schema";
+ import * as Option from "effect/Option";
+ 
+ import { NoProjectsHero } from "../components/NoProjectsHero";
+-import { DesktopSignInStep } from "../components/onboarding/DesktopSignInStep";
+ import { WelcomePage } from "../components/onboarding/WelcomePage";
+ import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+ import {
+@@ -64,29 +63,26 @@ function WelcomeRouteView() {
+   if (waitingForCatalog) return null;
+   if (environmentId === null || !isWelcomeRoute || dismissed) return <NoProjectsHero />;
+   return (
+-    // Plain first-run setup only: a shortcut into one part of setup goes straight there.
+-    <DesktopSignInStep enabled={!reviewProjects && !resumeAgents && setupInstanceId === undefined}>
+-      <WelcomePage
+-        key={environmentId}
+-        environmentId={environmentId}
+-        reviewProjects={reviewProjects}
+-        setupInstanceId={setupForEnvironment}
+-        onCancel={
+-          reviewProjects
+-            ? () => void navigate({ to: "/settings/projects", replace: true })
+-            : undefined
++    <WelcomePage
++      key={environmentId}
++      environmentId={environmentId}
++      reviewProjects={reviewProjects}
++      setupInstanceId={setupForEnvironment}
++      onCancel={
++        reviewProjects
++          ? () => void navigate({ to: "/settings/projects", replace: true })
++          : undefined
++      }
++      onDone={async (projectRef) => {
++        setDismissed(true);
++        if (projectRef !== undefined) {
++          await openNewThread(projectRef, { replace: true }).catch(() =>
++            navigate({ to: "/", replace: true }),
++          );
++          return;
+         }
+-        onDone={async (projectRef) => {
+-          setDismissed(true);
+-          if (projectRef !== undefined) {
+-            await openNewThread(projectRef, { replace: true }).catch(() =>
+-              navigate({ to: "/", replace: true }),
+-            );
+-            return;
+-          }
+-          await navigate({ to: "/", replace: true });
+-        }}
+-      />
+-    </DesktopSignInStep>
++        await navigate({ to: "/", replace: true });
++      }}
++    />
+   );
+ }
+diff --git a/apps/web/src/state/environments.ts b/apps/web/src/state/environments.ts
+index 5a768b9be7..685149d7bf 100644
+--- a/apps/web/src/state/environments.ts
++++ b/apps/web/src/state/environments.ts
+@@ -4,10 +4,8 @@ import {
+   hasRelayRoute,
+   type EnvironmentPresentation as BaseEnvironmentPresentation,
+ } from "@t3tools/client-runtime/connection";
+-import { Discovery } from "@t3tools/client-runtime/relay";
+ import type { EnvironmentId } from "@t3tools/contracts";
+ import * as Option from "effect/Option";
+-import { useState } from "react";
+ 
+ import { environmentCatalog } from "../connection/catalog";
+ import { appAtomRegistry } from "../rpc/atomRegistry";
+@@ -17,7 +15,6 @@ import {
+   useEnvironmentPresentation,
+ } from "./presentation";
+ import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
+-import { relayEnvironmentDiscovery } from "./relay";
+ import {
+   providerUpdateCandidatesByEnvironmentAtom,
+   providersByEnvironmentIgnoringCheckedAtAtom,
+@@ -118,22 +115,6 @@ export function useEnvironmentHttpBaseUrl(environmentId: EnvironmentId | null):
+   return Option.isSome(prepared) ? prepared.value.httpBaseUrl : null;
+ }
+ 
+-export function useRelayEnvironmentDiscovery(): Discovery.RelayEnvironmentDiscoveryState {
+-  return useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
+-}
+-
+-/**
+- * The account's Connect machines for a view that keeps one in front of the user. A refresh
+- * empties the list until it answers; the machines last seen stay meanwhile.
+- */
+-export function useRetainedRelayEnvironments() {
+-  const discovery = useRelayEnvironmentDiscovery();
+-  const [seen, setSeen] = useState(discovery.environments);
+-  const emptied = discovery.refreshing && discovery.environments.size === 0;
+-  if (!emptied && seen !== discovery.environments) setSeen(discovery.environments);
+-  return emptied ? seen : discovery.environments;
+-}
+-
+ export function useEnvironmentCatalogReady() {
+   return useAtomValue(environmentCatalog.catalogValueAtom, (catalog) => catalog.isReady);
+ }
+diff --git a/apps/web/src/state/peerLinks.ts b/apps/web/src/state/peerLinks.ts
+index a74625e980..9be0c4b0fd 100644
+--- a/apps/web/src/state/peerLinks.ts
++++ b/apps/web/src/state/peerLinks.ts
+@@ -12,17 +12,15 @@ import {
+ import { AuthAccessReadScope, AuthAccessWriteScope, type EnvironmentId } from "@t3tools/contracts";
+ import * as DateTime from "effect/DateTime";
+ import { Atom } from "effect/reactivity";
+-import { useContext, useEffect, useEffectEvent } from "react";
++import { useContext, useEffect } from "react";
+ 
+ import { useNowMinute } from "../hooks/useNowMinute";
+ import { connectionAtomRuntime } from "../connection/runtime";
+ import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
+ import { useEnvironmentIdentities, useEnvironments } from "./environments";
+ import { environmentPresentations } from "./presentation";
+-import { relayEnvironmentDiscovery } from "./relay";
+ import { useEnvironmentQuery } from "./query";
+ import { useEnvironmentsWithScope } from "./session";
+-import { useAtomCommand } from "./use-atom-command";
+ 
+ export const peerLinkEnvironment = createPeerLinkEnvironmentAtoms(connectionAtomRuntime);
+ 
+@@ -83,25 +81,12 @@ export function usePeerLinkHosts() {
+ }
+ 
+ /**
+- * The user's other machines, for picking one to link `environmentId` to,
+- * including those only on their Connect account. Reads that environment's
+- * links only while `enabled`, since listing them asks every linked machine
++ * The user's other machines, for picking one to link `environmentId` to. Reads that
++ * environment's links only while `enabled`, since listing them asks every linked machine
+  * whether it answers.
+  */
+ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boolean) {
+   const { environments } = useEnvironments();
+-  const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
+-  const refreshDiscovery = useAtomCommand(relayEnvironmentDiscovery.refresh, {
+-    reportFailure: false,
+-  });
+-  // Connect hosts are listed only once something asked for them, so ask on open.
+-  const discoverIfUnasked = useEffectEvent(() => {
+-    if (discovery.environments.size === 0 && !discovery.refreshing) void refreshDiscovery();
+-  });
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- discovery follows the picker's visibility, which a card's mount or a dialog's open sets
+-  useEffect(() => {
+-    if (enabled) discoverIfUnasked();
+-  }, [enabled]);
+   const links = useEnvironmentQuery(
+     enabled ? peerLinkEnvironment.list({ environmentId, input: {} }) : null,
+   );
+@@ -109,7 +94,6 @@ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boole
+     environments,
+     threadEnvironmentId: environmentId,
+     links: links.data?.links ?? [],
+-    connect: discovery.environments,
+   });
+ }
+ 
+@@ -156,13 +140,11 @@ export function useLinkBackOffers(
+   enabled: boolean,
+ ) {
+   const { environments } = useEnvironments();
+-  const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
+   const writable = useEnvironmentsWithScope(environments, AuthAccessWriteScope);
+   const source = linkableMachines({
+     environments,
+     threadEnvironmentId: null,
+     links: [],
+-    connect: discovery.environments,
+   }).find((machine) => machine.environmentId === sourceId);
+   const wanted = new Set(targetIds);
+   const targets = environments.filter((environment) => wanted.has(environment.environmentId));

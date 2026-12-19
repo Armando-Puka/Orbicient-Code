@@ -1,0 +1,1458 @@
+diff --git a/apps/mobile/src/Stack.tsx b/apps/mobile/src/Stack.tsx
+index 46b9a03940..945fbb1f07 100644
+--- a/apps/mobile/src/Stack.tsx
++++ b/apps/mobile/src/Stack.tsx
+@@ -73,7 +73,6 @@ import { ThreadPullRequestsSheet } from "./features/threads/ThreadPullRequestsSh
+ import { ThreadGroupEditSheet } from "./features/threads/ThreadGroupEditSheet";
+ import { ThreadAgentsSheet } from "./features/threads/ThreadAgentsSheet";
+ import { LinkedThreadSheet } from "./features/threads/LinkedThreadSheet";
+-import { ThreadGuestShareSheet } from "./features/threads/ThreadGuestShareSheet";
+ import { ThreadWorkspaceSheet } from "./features/threads/ThreadWorkspaceSheet";
+ import { ThreadHandoffSheet } from "./features/threads/ThreadHandoffSheet";
+ import { ThreadBackgroundWorkSheet } from "./features/threads/ThreadBackgroundWorkSheet";
+@@ -846,10 +845,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
+       screen: LinkedThreadSheet,
+       options: modalRoute({ header: "glass", itemStyle: "editor", duoMinimize: "onScrollUp" }),
+     }),
+-    ThreadGuestShare: createNativeStackScreen({
+-      screen: ThreadGuestShareSheet,
+-      options: sheetRoute({ detent: 0.5 }),
+-    }),
+     ThreadWorkspaceFolder: createNativeStackScreen({
+       screen: ThreadWorkspaceFolderRoute,
+       options: pageRoute(),
+diff --git a/apps/mobile/src/features/keyboard/CommandPalette.tsx b/apps/mobile/src/features/keyboard/CommandPalette.tsx
+index 11f432e6e1..ab82e92a64 100644
+--- a/apps/mobile/src/features/keyboard/CommandPalette.tsx
++++ b/apps/mobile/src/features/keyboard/CommandPalette.tsx
+@@ -55,7 +55,6 @@ import {
+ import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
+ import { useThreadSearch } from "../../state/queries";
+ import { requestThreadMessageJump } from "../threads/threadMessageJump";
+-import { useCanShareWithGuest } from "../threads/useCanShareWithGuest";
+ import { useCanMoveThreads } from "../../state/threadHandoff";
+ import { useCanMoveThreadWorkspace } from "../threads/useThreadWorkspace";
+ import {
+@@ -299,7 +298,6 @@ export function CommandPalette(props: {
+     query.startsWith(">") ? "" : query,
+     environmentLabels === undefined ? {} : { environmentLabels },
+   );
+-  const canShareWithGuest = useCanShareWithGuest(activeThreadRef?.environmentId ?? null);
+   const canMoveThreads = useCanMoveThreads(activeThreadRef?.environmentId ?? null);
+   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
+   const contentMatchByKey = useMemo(
+@@ -444,15 +442,6 @@ export function CommandPalette(props: {
+           run: () => runCommand(command),
+         })),
+       );
+-      if (canShareWithGuest) {
+-        actions.push({
+-          key: "shareWithGuest",
+-          kind: "action",
+-          title: gt`Share with guest`,
+-          searchTerms: ["share", "guest", "invite", "link", "teammate"],
+-          run: () => navigation.navigate("ThreadGuestShare", activeThreadRef),
+-        });
+-      }
+       if (
+         canMoveWorkspace &&
+         activeThread != null &&
+@@ -552,7 +541,6 @@ export function CommandPalette(props: {
+     boringSidebarEnabled,
+     savePreferences,
+     environments.length,
+-    canShareWithGuest,
+     canMoveThreads,
+     canMoveWorkspace,
+     navigation,
+diff --git a/apps/mobile/src/features/layout/workspace-overlay-routes.ts b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
+index c20924e426..105ec61af6 100644
+--- a/apps/mobile/src/features/layout/workspace-overlay-routes.ts
++++ b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
+@@ -30,7 +30,6 @@ const LISTED_OVERLAY_ROUTES: ReadonlySet<string> = new Set([
+   "SettingsWaitlist",
+   "ThreadAgents",
+   "ThreadBackgroundWork",
+-  "ThreadGuestShare",
+   "ThreadHandoff",
+   "ThreadPullRequests",
+   "ThreadQueue",
+diff --git a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
+index a2cd92457e..89dbc8ae8f 100644
+--- a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
++++ b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
+@@ -254,7 +254,6 @@ import { WorkspaceMutationIdProvider } from "./WorkspaceMutationIdProvider";
+ import { useThreadHasSubagents, useThreadTurnSubagents } from "./ThreadAgentsSheet";
+ import { ComposerQueuedEditBanner } from "./ComposerQueuedEdit";
+ import { useThreadQueuedCount } from "./ThreadQueueControl";
+-import { ThreadGuestShareBar } from "./ThreadGuestShareBar";
+ import { ThreadSideChatsRow } from "./ThreadSideChatsRow";
+ import { ReadAloudBar } from "../read-aloud/ReadAloudBar";
+ import type { ThreadContentPresentation } from "./threadContentPresentation";
+@@ -2071,10 +2070,6 @@ function ThreadDetailBody(
+                       threadRef={props.selectedThreadDetailRef}
+                       maxHeight={pendingUserInputMaxHeight}
+                     />
+-                    <ThreadGuestShareBar
+-                      threadRef={props.selectedThreadDetailRef}
+-                      canOperateThread={props.canOperateThread}
+-                    />
+                     {props.sideChats?.length ? (
+                       <ThreadSideChatsRow
+                         sideChats={props.sideChats}
+diff --git a/apps/mobile/src/features/threads/ThreadFeed.tsx b/apps/mobile/src/features/threads/ThreadFeed.tsx
+index 8d298b13ef..2534b1eb05 100644
+--- a/apps/mobile/src/features/threads/ThreadFeed.tsx
++++ b/apps/mobile/src/features/threads/ThreadFeed.tsx
+@@ -52,7 +52,6 @@ import {
+   ThreadModelSwitchDivider,
+ } from "./thread-handoff-row";
+ import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle";
+-import { ThreadGuestPendingMessage, useThreadGuestShare } from "./ThreadGuestShareBar";
+ import { LinkRequestCard } from "./LinkRequestCard";
+ import { FeedbackRequestCard } from "./FeedbackRequestCard";
+ import { HandoffRequestCard } from "./HandoffRequestCard";
+@@ -327,7 +326,6 @@ import {
+ } from "./thread-work-log";
+ import { ThreadSubagentGroup } from "./thread-subagent-group";
+ import {
+-  appendGuestPendingMessages,
+   appendPendingThreadMessages,
+   createPendingTurnAppender,
+   createThreadFeedGrouping,
+@@ -2315,25 +2313,6 @@ function renderFeedEntry(
+   const entry = info.item;
+   const { markdownStyles, iconSubtleColor, userBubbleColor, m } = props;
+ 
+-  if (entry.type === "guest-pending") {
+-    return (
+-      <ThreadGuestPendingMessage
+-        threadRef={scopeThreadRef(props.environmentId, props.threadId)}
+-        guestName={entry.guestName}
+-        message={entry.message}
+-        bubbleMaxWidth={props.duoColumns ? "85%" : props.userBubbleMaxWidth}
+-        renderAttachments={(attachments) => (
+-          <MessageAttachmentList
+-            attachments={attachments}
+-            environmentId={props.environmentId}
+-            onPressPreview={props.onPressPreview}
+-            onPlaybackStart={props.onPlaybackStart}
+-          />
+-        )}
+-      />
+-    );
+-  }
+-
+   if (entry.type === "pending-fold") {
+     return (
+       <View className="mb-1 flex-row items-center border-b border-border-subtle px-2">
+@@ -3587,7 +3566,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+   );
+   const { listRef, onIsAtEndChange, onHeaderMaterialVisibilityChange } = props;
+   const workflowOpening = useWorkflowOpening(props.detailRef);
+-  const guestShare = useThreadGuestShare(props.detailRef);
+   const deviceType = useDeviceType();
+   const duoColumns = useNativeWorkspaceColumnsSupported() && isDuoDevice(deviceType);
+   const openPullRequest = useOpenPullRequest();
+@@ -4480,9 +4458,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+     expandedWorkGroups,
+     revealedMessageId,
+   );
+-  const presentedFeed = appendGuestPendingMessages(
+-    appendPendingTurn(basePresentedFeed, { zen: props.toolCallVisibility === "zen" }, m),
+-    guestShare,
++  const presentedFeed: ReadonlyArray<ThreadFeedRow> = appendPendingTurn(
++    basePresentedFeed,
++    { zen: props.toolCallVisibility === "zen" },
+     m,
+   );
+   const pendingFoldMessageId =
+@@ -4525,7 +4503,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+     props.historyControls?.gaps,
+     groupedFeed,
+     (row) =>
+-      row.type === "guest-pending" || row.type === "pending-fold"
++      row.type === "pending-fold"
+         ? undefined
+         : feedEntryHistoryEndOrdinal(row),
+     (row) => (row.type === "run-fold" && !row.expanded ? row.runId : undefined),
+@@ -5088,7 +5066,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+   // corrects each row's height as it mounts — the feed visibly jumps.
+   const getFixedItemSize = (entry: ThreadFeedRow) => {
+     if (gapSeamsByRow.has(entry.id)) return undefined;
+-    if (entry.type === "guest-pending") return undefined;
+     if (entry.type === "pending-fold") {
+       return workRowSizing.fixedRowHeight === undefined
+         ? undefined
+@@ -5210,7 +5187,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+       // Messages waiting to send are this device's own, so they stay clear.
+       dimmed={
+         props.syncing === true &&
+-        info.item.type !== "guest-pending" &&
+         info.item.type !== "pending-fold" &&
+         info.item.pendingMessage === undefined
+       }
+diff --git a/apps/mobile/src/features/threads/pending-thread-feed.ts b/apps/mobile/src/features/threads/pending-thread-feed.ts
+index e07131834c..190fd5a7b9 100644
+--- a/apps/mobile/src/features/threads/pending-thread-feed.ts
++++ b/apps/mobile/src/features/threads/pending-thread-feed.ts
+@@ -1,8 +1,4 @@
+-import {
+-  isCompactionCommandMessage,
+-  type ThreadGuestMessage,
+-  type ThreadGuestShare,
+-} from "@t3tools/contracts";
++import { isCompactionCommandMessage } from "@t3tools/contracts";
+ import {
+   LIVE_ACTIVITY_ROW_ID,
+   type ThreadFeedEntry,
+@@ -18,18 +14,6 @@ import type {
+   QueuedThreadMessage,
+ } from "../../state/thread-outbox-model";
+ 
+-/**
+- * A guest's message waiting for the owner's Send or Dismiss. It is a feed row, not the list
+- * footer, so the feed follows it arriving and leaving the way it follows any row.
+- */
+-export interface GuestPendingFeedEntry {
+-  readonly type: "guest-pending";
+-  readonly id: string;
+-  readonly createdAt: string;
+-  readonly guestName: string;
+-  readonly message: ThreadGuestMessage;
+-}
+-
+ export type PendingThreadFeedEntry = ThreadFeedEntry & {
+   readonly pendingMessage?: QueuedThreadMessage;
+   readonly acknowledged?: boolean;
+@@ -69,7 +53,7 @@ export interface PendingFoldFeedEntry {
+ }
+ 
+ /** A row of the thread feed's list. */
+-export type ThreadFeedRow = PendingThreadFeedEntry | GuestPendingFeedEntry | PendingFoldFeedEntry;
++export type ThreadFeedRow = PendingThreadFeedEntry | PendingFoldFeedEntry;
+ 
+ export type GroupedThreadFeedRow = ThreadFeedRow & {
+   readonly userMessageGrouping: ReturnType<typeof resolveUserMessageGrouping>;
+@@ -115,27 +99,6 @@ export function createThreadFeedGrouping() {
+   };
+ }
+ 
+-/** Waiting guest messages go after the transcript, oldest first. */
+-export function appendGuestPendingMessages(
+-  presentedFeed: ReadonlyArray<PendingThreadFeedEntry | PendingFoldFeedEntry>,
+-  share: ThreadGuestShare | null,
+-  resolve: MessageResolver = mSource,
+-): ReadonlyArray<ThreadFeedRow> {
+-  const pending = share?.messages.filter((message) => message.status === "pending") ?? [];
+-  if (share === null || pending.length === 0) return presentedFeed;
+-  const guestName = share.guestName ?? resolve(msg("Guest"));
+-  return [
+-    ...presentedFeed,
+-    ...pending.map((message): GuestPendingFeedEntry => ({
+-      type: "guest-pending",
+-      id: `guest-pending:${message.id}`,
+-      createdAt: message.submittedAt,
+-      guestName,
+-      message,
+-    })),
+-  ];
+-}
+-
+ export function appendPendingThreadMessages(
+   presentedFeed: ReadonlyArray<ThreadFeedEntry>,
+   feed: ReadonlyArray<ThreadFeedEntry>,
+diff --git a/apps/mobile/src/features/threads/thread-list-items.tsx b/apps/mobile/src/features/threads/thread-list-items.tsx
+index b2eb4d8043..4f526b38af 100644
+--- a/apps/mobile/src/features/threads/thread-list-items.tsx
++++ b/apps/mobile/src/features/threads/thread-list-items.tsx
+@@ -1971,12 +1971,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
+       if (nativeEvent.event === "copy-thread-id") {
+         copyTextWithHaptic(thread.id, { target: "thread-id" });
+       }
+-      if (nativeEvent.event === "share-guest") {
+-        navigation.navigate("ThreadGuestShare", {
+-          environmentId: thread.environmentId,
+-          threadId: thread.id,
+-        });
+-      }
+       if (nativeEvent.event === "move-workspace") {
+         navigation.navigate("ThreadWorkspace", {
+           environmentId: thread.environmentId,
+diff --git a/apps/mobile/src/lib/filePreview.test.ts b/apps/mobile/src/lib/filePreview.test.ts
+index 138c5cba7d..aba23dc46b 100644
+--- a/apps/mobile/src/lib/filePreview.test.ts
++++ b/apps/mobile/src/lib/filePreview.test.ts
+@@ -343,7 +343,6 @@ vi.mock("./attachmentDownload", () => ({}));
+ vi.mock("./uuid", () => ({}));
+ vi.mock("../features/threads/thread-context-divider", () => ({}));
+ vi.mock("../features/threads/thread-handoff-row", () => ({ ThreadModelSwitchDivider: () => null }));
+-vi.mock("../features/threads/ThreadGuestShareBar", () => ({ useThreadGuestShare: () => null }));
+ vi.mock("../features/threads/SecretRequestCard", () => ({}));
+ vi.mock("../features/threads/LinkRequestCard", () => ({ LinkRequestCard: () => null }));
+ vi.mock("../features/threads/worktree-setup-card", () => ({}));
+diff --git a/apps/mobile/src/state/thread-row-permissions-atom.ts b/apps/mobile/src/state/thread-row-permissions-atom.ts
+index 3239ee800f..0fb9362cde 100644
+--- a/apps/mobile/src/state/thread-row-permissions-atom.ts
++++ b/apps/mobile/src/state/thread-row-permissions-atom.ts
+@@ -15,6 +15,5 @@ export const threadRowPermissionsAtom = createThreadRowPermissionsAtom({
+   environmentIdsAtom: enabledEnvironmentIdsAtom,
+   configsAtom: environmentServerConfigsAtom,
+   sessionStateAtom: environmentSession.sessionStateAtom,
+-  guestSharePermissionAtom: serverEnvironment.createGuestShare.permissionAtom,
+   moveThreadPermissionAtom: threadHandoffEnvironment.start.permissionAtom,
+ });
+diff --git a/apps/mobile/src/state/thread-row-permissions.test.ts b/apps/mobile/src/state/thread-row-permissions.test.ts
+index 79384b1a7d..f04be8f2eb 100644
+--- a/apps/mobile/src/state/thread-row-permissions.test.ts
++++ b/apps/mobile/src/state/thread-row-permissions.test.ts
+@@ -38,7 +38,7 @@ function serverConfig(options: { readonly guestSharingEnabled?: boolean }): Serv
+ }
+ 
+ describe("createThreadRowPermissionsAtom", () => {
+-  it("derives operate, triage, guest-share, and move permissions with structural stability", () => {
++  it("derives operate, triage and move permissions with structural stability", () => {
+     const registry = AtomRegistry.make();
+     const environmentIds = Atom.make<ReadonlyArray<EnvironmentId>>([ENV_A, ENV_B]);
+     const configs = Atom.make<ReadonlyMap<EnvironmentId, ServerConfig>>(new Map());
+@@ -48,8 +48,6 @@ describe("createThreadRowPermissionsAtom", () => {
+     const sessionB = Atom.make<AsyncResult.AsyncResult<AuthSessionState, unknown>>(
+       AsyncResult.initial(),
+     );
+-    const guestShareA = Atom.make(false);
+-    const guestShareB = Atom.make(false);
+     const moveA = Atom.make(false);
+     const moveB = Atom.make(false);
+ 
+@@ -57,7 +55,6 @@ describe("createThreadRowPermissionsAtom", () => {
+       environmentIdsAtom: environmentIds,
+       configsAtom: configs,
+       sessionStateAtom: (id) => (id === ENV_A ? sessionA : sessionB),
+-      guestSharePermissionAtom: (id) => (id === ENV_A ? guestShareA : guestShareB),
+       moveThreadPermissionAtom: (id) => (id === ENV_A ? moveA : moveB),
+     });
+ 
+@@ -69,11 +66,10 @@ describe("createThreadRowPermissionsAtom", () => {
+     registry.set(configs, new Map([[ENV_A, serverConfig({})]]));
+     expect(registry.get(permissionsAtom)).toBe(initial);
+ 
+-    // Granting operate + guest share on ENV_A updates ENV_A while preserving ENV_B's entry reference.
++    // Granting operate on ENV_A updates ENV_A while preserving ENV_B's entry reference.
+     const previousB = initial.get(ENV_B);
+     registry.set(sessionA, AsyncResult.success(sessionState([AuthOrchestrationOperateScope])));
+-    registry.set(guestShareA, true);
+-    registry.set(configs, new Map([[ENV_A, serverConfig({ guestSharingEnabled: true })]]));
++    registry.set(configs, new Map([[ENV_A, serverConfig({})]]));
+     registry.set(moveA, true);
+ 
+     const granted = registry.get(permissionsAtom);
+@@ -81,7 +77,7 @@ describe("createThreadRowPermissionsAtom", () => {
+     expect(granted.get(ENV_A)).toEqual({
+       canOperateThread: true,
+       triageOnly: false,
+-      canShareWithGuest: true,
++      canShareWithGuest: false,
+       canMoveThreads: true,
+       canGroupThreads: false,
+     });
+diff --git a/apps/mobile/src/state/thread-row-permissions.ts b/apps/mobile/src/state/thread-row-permissions.ts
+index 22158bccb0..74f89d0f25 100644
+--- a/apps/mobile/src/state/thread-row-permissions.ts
++++ b/apps/mobile/src/state/thread-row-permissions.ts
+@@ -9,7 +9,6 @@ import {
+ } from "@t3tools/contracts";
+ import { AsyncResult, Atom } from "effect/reactivity";
+ 
+-import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
+ 
+ export interface ThreadRowPermissions {
+   readonly canOperateThread: boolean;
+@@ -53,7 +52,6 @@ export function createThreadRowPermissionsAtom(input: {
+   readonly sessionStateAtom: (
+     environmentId: EnvironmentId,
+   ) => Atom.Atom<AsyncResult.AsyncResult<AuthSessionState, unknown>>;
+-  readonly guestSharePermissionAtom: (environmentId: EnvironmentId) => Atom.Atom<boolean>;
+   readonly moveThreadPermissionAtom: (environmentId: EnvironmentId) => Atom.Atom<boolean>;
+ }): Atom.Atom<ReadonlyMap<EnvironmentId, ThreadRowPermissions>> {
+   let previous = new Map<EnvironmentId, ThreadRowPermissions>();
+@@ -71,10 +69,7 @@ export function createThreadRowPermissionsAtom(input: {
+       const computed: ThreadRowPermissions = {
+         canOperateThread,
+         triageOnly,
+-        canShareWithGuest: canShareWithGuest(
+-          get(input.guestSharePermissionAtom(environmentId)),
+-          config,
+-        ),
++        canShareWithGuest: false,
+         canMoveThreads:
+           get(input.moveThreadPermissionAtom(environmentId)) && offersLinkedEnvironments(config),
+         canGroupThreads: canOperateThread && config?.settings.threadGroupsEnabled === true,
+diff --git a/apps/mobile/vite.config.ts b/apps/mobile/vite.config.ts
+index 427f0fdfb7..46627a2066 100644
+--- a/apps/mobile/vite.config.ts
++++ b/apps/mobile/vite.config.ts
+@@ -6,7 +6,6 @@ import "vite-plus/test/config";
+ const reactTests = [
+   "src/features/browser/LocalPreviewRouteScreen.test.tsx",
+   "src/features/settings/ReadAloudSection.test.tsx",
+-  "src/features/threads/ThreadGuestShareSheet.test.tsx",
+   "src/features/threads/useSubmitAfterNativeImages.test.tsx",
+   "src/features/threads/useHandoffProject.test.tsx",
+   "src/features/threads/git/GitBranchesSheet.test.tsx",
+diff --git a/apps/server/src/auth/RpcAuthorization.test.ts b/apps/server/src/auth/RpcAuthorization.test.ts
+index e16c2ee59a..4ecd73f7f3 100644
+--- a/apps/server/src/auth/RpcAuthorization.test.ts
++++ b/apps/server/src/auth/RpcAuthorization.test.ts
+@@ -364,7 +364,7 @@ it.effect("pairs a client with a linked environment only for one that may hand o
+   }).pipe(Effect.scoped),
+ );
+ 
+-it.effect("hands out a link code or a guest link only within what the session itself holds", () =>
++it.effect("hands out a link code only within what the session itself holds", () =>
+   Effect.gen(function* () {
+     const group = WsRpcGroup.omit(
+       ...[...WsRpcGroup.requests.keys()].filter(
+@@ -372,13 +372,12 @@ it.effect("hands out a link code or a guest link only within what the session it
+           tag,
+         ): tag is Exclude<
+           keyof typeof RPC_REQUIRED_SCOPES,
+-          typeof WS_METHODS.peerLinksPairLink | typeof WS_METHODS.guestShareCreate
+-        > => tag !== WS_METHODS.peerLinksPairLink && tag !== WS_METHODS.guestShareCreate,
++          typeof WS_METHODS.peerLinksPairLink
++        > => tag !== WS_METHODS.peerLinksPairLink,
+       ),
+     );
+     let handled = 0;
+     const environmentId = EnvironmentId.make("environment-box");
+-    const threadId = ThreadId.make("thread-1");
+     const handlers = Layer.mergeAll(
+       group.toLayerHandler(WS_METHODS.peerLinksPairLink, () =>
+         Effect.sync(() => {
+@@ -392,9 +391,6 @@ it.effect("hands out a link code or a guest link only within what the session it
+           };
+         }),
+       ),
+-      group.toLayerHandler(WS_METHODS.guestShareCreate, () =>
+-        Effect.sync(() => handled++).pipe(Effect.andThen(Effect.die("no share in this test"))),
+-      ),
+     );
+     const clientWith = (scopes: Parameters<typeof RpcAuthorization.layer>[0]) =>
+       RpcTest.makeClient(group).pipe(
+@@ -408,9 +404,6 @@ it.effect("hands out a link code or a guest link only within what the session it
+         Effect.flip,
+       ),
+     ).toMatchObject({ requiredPermission: AuthOrchestrationReadScope });
+-    expect(
+-      yield* manager[WS_METHODS.guestShareCreate]({ threadId }).pipe(Effect.flip),
+-    ).toMatchObject({ requiredPermission: AuthOrchestrationReadScope });
+ 
+     const supervisor = yield* clientWith([
+       AuthAccessWriteScope,
+@@ -429,8 +422,6 @@ it.effect("hands out a link code or a guest link only within what the session it
+       (yield* supervisor[WS_METHODS.peerLinksPairLink]({ environmentId, access: "auto" })).type,
+     ).toBe("unsupported");
+     expect(handled).toBe(1);
+-    yield* supervisor[WS_METHODS.guestShareCreate]({ threadId }).pipe(Effect.exit);
+-    expect(handled).toBe(2);
+   }).pipe(Effect.scoped),
+ );
+ 
+diff --git a/apps/server/src/observability/RpcInstrumentation.ts b/apps/server/src/observability/RpcInstrumentation.ts
+index 8b96a80a74..70e6517b02 100644
+--- a/apps/server/src/observability/RpcInstrumentation.ts
++++ b/apps/server/src/observability/RpcInstrumentation.ts
+@@ -140,7 +140,6 @@ const RPC_AGGREGATES = {
+   [WS_METHODS.secretsAnswerRequest]: "secrets",
+   [WS_METHODS.secretsStorePasted]: "secrets",
+   [WS_METHODS.agentFeedbackAnswerRequest]: "agentFeedback",
+-  [WS_METHODS.guestShareCreate]: "guest-share",
+   [WS_METHODS.cloudGetRelayClientStatus]: "cloud",
+   [WS_METHODS.cloudInstallRelayClient]: "cloud",
+   [WS_METHODS.pullRequestsList]: "pull-requests",
+diff --git a/apps/server/src/orchestration-v2/runtimeLayer.ts b/apps/server/src/orchestration-v2/runtimeLayer.ts
+index b30003569a..bc49140192 100644
+--- a/apps/server/src/orchestration-v2/runtimeLayer.ts
++++ b/apps/server/src/orchestration-v2/runtimeLayer.ts
+@@ -1,5 +1,4 @@
+ import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
+-import * as GuestShareService from "../guest/GuestShareService.ts";
+ import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
+ import * as Scheduler from "../scheduling/Scheduler.ts";
+ import * as Layer from "effect/Layer";
+@@ -451,7 +450,6 @@ export const layerProduction = Layer.mergeAll(
+   layerThreadWorkspaceServiceProvided,
+   layerSecretRequestsProvided,
+   layerFeedbackStoreProvided,
+-  GuestShareService.layer.pipe(Layer.provide(layerOrchestratorProvided)),
+   UsageLimitRecoveryWorker.layer.pipe(
+     Layer.provide(Layer.merge(layerThreadManagementProvided, layerOrchestratorProvided)),
+   ),
+diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
+index 1e2df078c6..9548d45b47 100644
+--- a/apps/server/src/server.ts
++++ b/apps/server/src/server.ts
+@@ -220,7 +220,6 @@ import {
+ import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
+ import * as EnvironmentAuthPolicy from "./auth/EnvironmentAuthPolicy.ts";
+ import * as CloudHttp from "./cloud/http.ts";
+-import * as GuestHttp from "./guest/http.ts";
+ import * as LinkThreadHttp from "./peer/linkThreadHttp.ts";
+ import * as CloudLink from "./cloud/CloudLink.ts";
+ import * as HostEnrollment from "./cloud/HostEnrollment.ts";
+@@ -1005,7 +1004,6 @@ const layerMakeRoutes = Layer.mergeAll(
+     ServerHttp.layerDesktopReadinessProofRoute,
+     ServerHttp.layerAssetRoute,
+     ServerHttp.layerAttachmentUploadRoute,
+-    GuestHttp.layer,
+     LinkThreadHttp.layer,
+     DeviceHubProxy.layer,
+     ServerBrowserStream.routeLayer,
+diff --git a/apps/server/src/telemetry/FeatureUsage.ts b/apps/server/src/telemetry/FeatureUsage.ts
+index 61fb57ada4..e8f5a94993 100644
+--- a/apps/server/src/telemetry/FeatureUsage.ts
++++ b/apps/server/src/telemetry/FeatureUsage.ts
+@@ -72,7 +72,6 @@ const METHOD_FEATURES: Readonly<Record<string, (payload: Payload) => FeatureUsag
+   [WS_METHODS.sourceControlPublishRepository]: () => ({ feature: "repository.publish" }),
+   [WS_METHODS.sourceControlSignInStart]: () => ({ feature: "source_control.sign_in" }),
+   [WS_METHODS.serverUpsertKeybinding]: () => ({ feature: "keybinding.customize" }),
+-  [WS_METHODS.guestShareCreate]: () => ({ feature: "guest_share.create" }),
+ };
+ 
+ /** The feature a dispatched command uses, or undefined when it is not a tracked feature. */
+diff --git a/apps/server/src/testUtils/shardWeights.json b/apps/server/src/testUtils/shardWeights.json
+index 9a3cc62d97..0da90434ca 100644
+--- a/apps/server/src/testUtils/shardWeights.json
++++ b/apps/server/src/testUtils/shardWeights.json
+@@ -43,7 +43,6 @@
+   "src/entrypoint.test.ts": 3.1,
+   "src/feedback/FeedbackService.test.ts": 3.1,
+   "src/git/GitManager.test.ts": 135,
+-  "src/guest/GuestShareService.test.ts": 9,
+   "src/mcp/McpClientOAuth.test.ts": 0.7,
+   "src/mcp/McpHttpServer.test.ts": 1.2,
+   "src/mcp/OrchestratorMcpService.test.ts": 3.4,
+diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
+index 3bf0da9afd..495fce361a 100644
+--- a/apps/server/src/ws.ts
++++ b/apps/server/src/ws.ts
+@@ -175,7 +175,6 @@ import * as Workflows from "./workflows/Workflows.ts";
+ import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
+ import * as SecretRequests from "./secrets/SecretRequests.ts";
+ import * as FeedbackStore from "./feedback/FeedbackStore.ts";
+-import * as GuestShareService from "./guest/GuestShareService.ts";
+ import {
+   SHELL_EVENT_BATCH_SIZE,
+   applyShellStreamWireOptions,
+@@ -3365,7 +3364,6 @@ const layerWsRpc = (
+           new WorkflowRequestError({ message: error.message });
+         const secretRequests = yield* SecretRequests.SecretRequests;
+         const feedbackStore = yield* FeedbackStore.FeedbackStore;
+-        const guestShares = yield* GuestShareService.GuestShareService;
+         const pullRequests = yield* PullRequestService.PullRequestService;
+         const issues = yield* IssueService.IssueService;
+         const threadIssues = yield* ThreadIssueService.ThreadIssueService;
+@@ -3970,10 +3968,6 @@ const layerWsRpc = (
+             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
+               Effect.andThen(scheduledTasks.rotateWebhookToken(input)),
+             ),
+-          [WS_METHODS.guestShareCreate]: (input) =>
+-            Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
+-              Effect.andThen(guestShares.create(input)),
+-            ),
+           [WS_METHODS.secretsAnswerRequest]: (input) =>
+             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
+               Effect.andThen(secretRequests.answer(input)),
+diff --git a/apps/web/src/appInit.tsx b/apps/web/src/appInit.tsx
+index 705860594d..7d711c6e3d 100644
+--- a/apps/web/src/appInit.tsx
++++ b/apps/web/src/appInit.tsx
+@@ -153,17 +153,14 @@ function readOpenThreadRef(router: AppRouter): ScopedThreadRef | null {
+  * Screen readers read it on Alt+Tab, so it can lead with the thread and what it's doing.
+  */
+ function startDocumentTitle(router: AppRouter): void {
+-  const readOnGuestPage = () => router.state.matches.some((match) => match.routeId === "/guest");
+   let openThreadRef = readOpenThreadRef(router);
+-  let onGuestPage = readOnGuestPage();
+   const write = async () => {
+     if (!isClientSettingsHydrated() || getClientSettings().broadcastMode) {
+       if (document.title !== APP_DISPLAY_NAME) document.title = APP_DISPLAY_NAME;
+       return;
+     }
+     const m = await getMessages();
+-    // GuestPage titles the tab after the shared thread.
+-    if (onGuestPage || getClientSettings().broadcastMode) return;
++    if (getClientSettings().broadcastMode) return;
+     const thread =
+       openThreadRef === null
+         ? null
+@@ -211,15 +208,10 @@ function startDocumentTitle(router: AppRouter): void {
+   // The draft store changes on every keystroke; only a new open thread matters here.
+   const updateOpenThread = () => {
+     const next = readOpenThreadRef(router);
+-    const nextOnGuestPage = readOnGuestPage();
+-    if (
+-      nextOnGuestPage === onGuestPage &&
+-      (next && scopedThreadKey(next)) === (openThreadRef && scopedThreadKey(openThreadRef))
+-    ) {
++    if ((next && scopedThreadKey(next)) === (openThreadRef && scopedThreadKey(openThreadRef))) {
+       return;
+     }
+     openThreadRef = next;
+-    onGuestPage = nextOnGuestPage;
+     watchOpenThread();
+     write();
+   };
+diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
+index b3d22c3389..20c000fef5 100644
+--- a/apps/web/src/components/ChatView.tsx
++++ b/apps/web/src/components/ChatView.tsx
+@@ -246,7 +246,6 @@ import {
+ } from "../previewMiniPlayerStore";
+ import { threadPullRequestPanelTarget } from "./pullRequest/pullRequestDetail.logic";
+ import { LinkPullRequestDialogHost } from "./pullRequest/LinkPullRequestDialog";
+-import { GuestPendingMessages } from "./chat/GuestShareControls";
+ import {
+   ThreadHandoffFollower,
+   threadHandoffSendBlockReason,
+@@ -3741,35 +3740,6 @@ export default function ChatView(props: ChatViewProps) {
+   const onComposerCompactContextStable = useStableCallback(onCompactContext);
+   // Rebuilt on every item update but only read from key handlers, so the composer can skip those.
+   const readPromptHistoryStable = useStableCallback(readPromptHistory);
+-  // Read from the projection the footer renders, so the scroll below sees the new message.
+-  const pendingGuestMessageIds =
+-    serverProjection?.thread.guestShare?.messages.flatMap((message) =>
+-      message.status === "pending" ? [message.id] : [],
+-    ) ?? [];
+-  const pendingGuestMessageCount = pendingGuestMessageIds.length;
+-  const pendingGuestMessageKey = pendingGuestMessageIds.join(",");
+-  const previousPendingGuestMessagesRef = useRef({
+-    threadKey: routeThreadKey,
+-    key: pendingGuestMessageKey,
+-  });
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the timeline list to the end when a new pending guest message joins its footer
+-  useEffect(() => {
+-    const previous = previousPendingGuestMessagesRef.current;
+-    previousPendingGuestMessagesRef.current = {
+-      threadKey: routeThreadKey,
+-      key: pendingGuestMessageKey,
+-    };
+-    // Opening another thread is not a new message; its own scroll position wins.
+-    if (previous.threadKey !== routeThreadKey) return;
+-    // Pending guest messages sit in the list footer, which the list does not follow on its own.
+-    // The follow flag reflects the owner's position before the footer grew; a live measure may not.
+-    // Any new id counts, even when another one was resolved in the same update.
+-    const previousIds = new Set(previous.key.split(","));
+-    const hasNewMessage = pendingGuestMessageKey
+-      .split(",")
+-      .some((id) => id !== "" && !previousIds.has(id));
+-    if (hasNewMessage && timelineLiveFollowEnabled) scrollToEnd(true);
+-  }, [routeThreadKey, pendingGuestMessageKey, timelineLiveFollowEnabled, scrollToEnd]);
+   const onExpandTimelineImage = (preview: ExpandedImagePreview) => {
+     openExpandedImagePreview(routeThreadKey, preview, true);
+   };
+@@ -3948,11 +3918,10 @@ export default function ChatView(props: ChatViewProps) {
+       .filter((part) => part !== null)
+       .join(" · ") || null;
+   // The end of the timeline holds the thread's present and next turns: what it is doing now,
+-  // its lifecycle status, guest messages awaiting you, then your queued messages.
++  // its lifecycle status, then your queued messages.
+   const timelineFooter =
+     !hasThreadNow &&
+     threadStatusLine === null &&
+-    pendingGuestMessageCount === 0 &&
+     !hasQueuedTurns &&
+     missingWorkspace === null ? (
+       pendingHandoff
+@@ -3961,13 +3930,6 @@ export default function ChatView(props: ChatViewProps) {
+         {pendingHandoff}
+         <ThreadNow key={routeThreadKey} attention={attentionNow} work={workNow} goal={goalNow} />
+         {threadStatusLine}
+-        {pendingGuestMessageCount > 0 && isServerThread && activeThread ? (
+-          <GuestPendingMessages
+-            threadRef={scopeThreadRef(activeThread.environmentId, activeThread.id)}
+-            onImageExpand={onExpandTimelineImageStable}
+-            onFileOpen={openFileAttachmentStable}
+-          />
+-        ) : null}
+         {hasQueuedTurns ? queuedRunsControl : null}
+         {missingWorkspace !== null && activeThreadRef !== null ? (
+           <MissingWorkspaceWarning
+diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
+index 3515668f16..703c89f6fb 100644
+--- a/apps/web/src/components/CommandPalette.tsx
++++ b/apps/web/src/components/CommandPalette.tsx
+@@ -85,7 +85,6 @@ import {
+   PlugIcon,
+   SquarePenIcon,
+   TextSearchIcon,
+-  UserPlusIcon,
+   WorkflowIcon,
+ } from "lucide-react";
+ import { openThreadFind } from "./chat/threadFindStore";
+@@ -284,8 +283,6 @@ import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
+ import { Checkbox } from "./ui/checkbox";
+ import { ProjectFilePicker } from "./files/ProjectFilePicker";
+ import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
+-import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
+-import { openGuestShareDialog } from "./chat/guestShareDialogState";
+ import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
+ import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
+ import { primaryServerKeybindingsAtom } from "../state/server";
+@@ -609,9 +606,6 @@ function OpenCommandPaletteDialog(props: {
+   const activeThreadServerConfig = useServerConfigs().get(
+     activeThread?.environmentId ?? ("" as EnvironmentId),
+   );
+-  const canShareActiveThreadWithGuest = useAtomValue(
+-    canShareWithGuestAtom(activeThread?.environmentId ?? ("" as EnvironmentId)),
+-  );
+   const activeThreadReferenceCopyTarget = useActiveCopyReferenceTarget({
+     panelRef: referencePanelRef,
+     fallbackEnvironmentId: pathname === "/issues" ? issuesPanelEnvironmentId : null,
+@@ -1838,20 +1832,6 @@ function OpenCommandPaletteDialog(props: {
+     });
+   }
+ 
+-  if (activeThread !== null && canShareActiveThreadWithGuest) {
+-    const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
+-    actionItems.push({
+-      kind: "action",
+-      value: "action:share-thread-with-guest",
+-      searchTerms: ["share", "guest", "invite", "link", "teammate"],
+-      title: gt`Share with guest`,
+-      icon: <UserPlusIcon className={ITEM_ICON_CLASS} />,
+-      run: async () => {
+-        openGuestShareDialog(threadRef);
+-      },
+-    });
+-  }
+-
+   if (activeThread !== null) {
+     const thread = activeThread;
+     actionItems.push({
+diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
+index 00df0acc59..dd11090984 100644
+--- a/apps/web/src/components/Sidebar.tsx
++++ b/apps/web/src/components/Sidebar.tsx
+@@ -177,8 +177,6 @@ import {
+   useEnvironmentsWithScope,
+ } from "../state/session";
+ import { appAtomRegistry } from "../rpc/atomRegistry";
+-import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
+-import { openGuestShareDialog } from "./chat/guestShareDialogState";
+ import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
+ import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
+ import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHandoff";
+@@ -3392,9 +3390,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+                 isRegeneratingTitle,
+                 isRunning: !threadRuntimeCanArchive(thread.runtime),
+                 hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
+-                canShareWithGuest: appAtomRegistry.get(
+-                  canShareWithGuestAtom(threadRef.environmentId),
+-                ),
++                canShareWithGuest: false,
+                 canMoveWorkspace: canMoveThreadWorkspace(thread),
+                 canContinueElsewhere:
+                   threadCanStartHandoff(thread.handoff) &&
+@@ -3492,9 +3488,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+           case "rename":
+             startThreadRename(threadRef, thread.title);
+             return;
+-          case "share-guest":
+-            openGuestShareDialog(threadRef);
+-            return;
+           case "move-workspace":
+             openThreadWorkspaceDialog(threadRef, "project");
+             return;
+diff --git a/apps/web/src/components/chat/ChatHeader.tsx b/apps/web/src/components/chat/ChatHeader.tsx
+index 80eb2b4a99..0cb6a7157c 100644
+--- a/apps/web/src/components/chat/ChatHeader.tsx
++++ b/apps/web/src/components/chat/ChatHeader.tsx
+@@ -35,7 +35,6 @@ import { readLocalApi } from "~/localApi";
+ import { useProjects } from "../../state/entities";
+ import { useProjectIconFallbacks } from "../../state/projects";
+ import { threadEnvironment } from "../../state/threads";
+-import { canShareWithGuestAtom } from "./guestShareAvailability";
+ import { shortcutLabelForCommand } from "../../keybindings";
+ import { primaryServerKeybindingsAtom } from "../../state/server";
+ import { useAtomValue } from "@effect/atom-react";
+@@ -52,7 +51,6 @@ import { observeResize } from "~/lib/observeResize";
+ import { cn } from "~/lib/utils";
+ import { textDirection } from "~/textDirection";
+ import { useClientSettings } from "../../hooks/useSettings";
+-import { GuestShareIndicator } from "./GuestShareControls";
+ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+ 
+ interface ChatHeaderProps {
+@@ -113,7 +111,6 @@ export const ChatHeader = memo(function ChatHeader({
+     activeThreadEnvironmentId,
+     AuthOrchestrationOperateScope,
+   );
+-  const canShareWithGuest = useAtomValue(canShareWithGuestAtom(activeThreadEnvironmentId));
+   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
+     reportFailure: false,
+@@ -228,7 +225,7 @@ export const ChatHeader = memo(function ChatHeader({
+     projectCwd: activeProjectCwd,
+     onStartRename: startRename,
+     onFind: onFindInThread,
+-    canShareWithGuest,
++    canShareWithGuest: false,
+     shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command),
+   });
+   const openMenuFromTitle = (event: ReactMouseEvent<HTMLButtonElement>) => {
+@@ -454,7 +451,6 @@ export const ChatHeader = memo(function ChatHeader({
+           ) : null}
+         </WorkspaceBreadcrumbItem>
+       </WorkspaceBreadcrumb>
+-      {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
+     </div>
+   );
+ });
+diff --git a/apps/web/src/components/settings/LabsSettingsPanel.tsx b/apps/web/src/components/settings/LabsSettingsPanel.tsx
+index 923f5323cd..efe8d4abfd 100644
+--- a/apps/web/src/components/settings/LabsSettingsPanel.tsx
++++ b/apps/web/src/components/settings/LabsSettingsPanel.tsx
+@@ -1,9 +1,5 @@
+ import { msg } from "gt-react";
+-import {
+-  backgroundCompactionDescription,
+-  managedCapabilityDenial,
+-} from "@t3tools/client-runtime/contract-labels";
+-import { useAuth } from "@clerk/react";
++import { backgroundCompactionDescription } from "@t3tools/client-runtime/contract-labels";
+ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+ import { FlaskConicalIcon } from "lucide-react";
+ import { useState } from "react";
+@@ -14,13 +10,11 @@ import {
+ } from "@t3tools/contracts";
+ import { T, useGT, useMessages } from "gt-react";
+ 
+-import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+ import {
+   persistClientSettingsUpdate,
+   useClientSettings,
+   useClientSettingsHydrationStatus,
+ } from "~/hooks/useSettings";
+-import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
+ import { Button } from "../ui/button";
+ import { toastManager } from "../ui/toast";
+ import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
+@@ -40,8 +34,7 @@ import {
+   useScopedSettingsMixed,
+   useUpdateScopedSettings,
+ } from "./useScopedSettings";
+-import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
+-import { firstManagedDenial, usePrimaryManagedPolicy } from "~/state/managedPolicy";
++import { useSettingsScope } from "./SettingsScopeContext";
+ import { threadPopoutsSupported } from "~/threadPopoutStore";
+ 
+ /** Features still settling in. */
+@@ -124,8 +117,6 @@ function LabsSettings() {
+         <ThreadGroupTintRow />
+         <BroadcastModeRow />
+         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
+-        {/* Clerk is only mounted when this build has Connect. */}
+-        {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
+         <WorkflowsRow />
+         <WorkflowSkippedRunsRow />
+         <BackgroundCompactionRow />
+@@ -279,71 +270,6 @@ function ThreadPopoutWindowsRow() {
+   );
+ }
+ 
+-/** Signed out of Connect, the row offers to sign in instead of its switch. */
+-function GuestLinksRowWithSignIn() {
+-  const searchableSetting = useSearchableSetting();
+-  const gt = useGT();
+-  const { isSignedIn } = useAuth();
+-  const { openAuthPrompt } = useT3ConnectAuthPrompt();
+-  // `isSignedIn` is undefined until Clerk loads.
+-  if (isSignedIn !== false) return <GuestLinksRow />;
+-  return (
+-    <SettingsRow
+-      {...searchableSetting("guest-links")}
+-      description={gt`Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to Connect to use guest links.`}
+-      control={
+-        <Button size="sm" variant="outline" onClick={openAuthPrompt}>
+-          <T>Sign in</T>
+-        </Button>
+-      }
+-    />
+-  );
+-}
+-
+-function GuestLinksRow() {
+-  const searchableSetting = useSearchableSetting();
+-  const settings = useScopedSettings();
+-  const updateSettings = useUpdateScopedSettings();
+-  const gt = useGT();
+-  const messages = useMessages();
+-  const scope = useOptionalSettingsScope();
+-  const primaryPolicy = usePrimaryManagedPolicy();
+-  // Guests arrive through Connect, so a policy that turns Connect off turns this off too.
+-  const connectDenial = firstManagedDenial(
+-    scope
+-      ? scope.connectedEnvironments.map((environment) => environment.serverConfig?.managedPolicy)
+-      : [primaryPolicy],
+-    (policy) => managedCapabilityDenial(policy, "connect", messages),
+-  );
+-  return (
+-    <SettingsRow
+-      serverScoped
+-      {...searchableSetting("guest-links")}
+-      settingKeys={["guestSharingEnabled"]}
+-      // Turning guest links off still works without Connect.
+-      managed={settings.guestSharingEnabled ? undefined : connectDenial}
+-      description={
+-        <T>
+-          Share a thread with a guest who watches it live in a browser and sends messages you
+-          approve. Needs Connect: sign in and link this machine in{" "}
+-          <Link to="/settings/access" className="underline underline-offset-2">
+-            Sharing & access
+-          </Link>
+-          . Turning it off stops every guest link.
+-        </T>
+-      }
+-      control={
+-        <ScopedSwitch
+-          settingKeys={["guestSharingEnabled"]}
+-          checked={settings.guestSharingEnabled}
+-          onCheckedChange={(checked) => updateSettings({ guestSharingEnabled: Boolean(checked) })}
+-          aria-label={gt`Guest links`}
+-        />
+-      }
+-    />
+-  );
+-}
+-
+ function WorkflowsRow() {
+   const searchableSetting = useSearchableSetting();
+   const settings = useScopedSettings();
+diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
+index f2e097adb8..155e98ed9b 100644
+--- a/apps/web/src/components/settings/settingsSearch.ts
++++ b/apps/web/src/components/settings/settingsSearch.ts
+@@ -641,13 +641,6 @@ const SETTINGS_SEARCH_ITEMS = [
+       ),
+     ],
+   },
+-  {
+-    id: "guest-links",
+-    title: msg("Guest links"),
+-    to: "/settings/labs",
+-    scope: "environment-defaults",
+-    searchTerms: [msg("beta share guest invite link teammate watch orbicient connect tunnel")],
+-  },
+   {
+     id: "workflows-beta",
+     title: msg("Workflows"),
+diff --git a/apps/web/src/components/sidebar/mainAppLocation.ts b/apps/web/src/components/sidebar/mainAppLocation.ts
+index c66671fcf6..7dd88eb3ae 100644
+--- a/apps/web/src/components/sidebar/mainAppLocation.ts
++++ b/apps/web/src/components/sidebar/mainAppLocation.ts
+@@ -1,6 +1,5 @@
+ import { useNavigate, useRouter, type AnyRouter } from "@tanstack/react-router";
+ 
+-import { GUEST_PAGE_PATH } from "../../guestPage";
+ import { withoutAssistantCitationHash } from "../../lib/assistantCitationNavigation";
+ import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../../threadRoutes";
+ 
+@@ -28,7 +27,6 @@ const SHELL_LESS_PATHS = new Set([
+   "/connect",
+   "/connect-agent",
+   "/approve-agent",
+-  GUEST_PAGE_PATH,
+ ]);
+ 
+ export function isShellLessPage(pathname: string) {
+diff --git a/apps/web/src/connection/runtime.ts b/apps/web/src/connection/runtime.ts
+index a80d84c30f..b3dbae5aaf 100644
+--- a/apps/web/src/connection/runtime.ts
++++ b/apps/web/src/connection/runtime.ts
+@@ -12,7 +12,6 @@ import * as Effect from "effect/Effect";
+ import * as Layer from "effect/Layer";
+ import { Atom } from "effect/reactivity";
+ 
+-import { isGuestPage } from "../guestPage";
+ import { isLocalEnvironmentDisabled } from "../localEnvironment";
+ 
+ import * as Runtime from "../lib/runtime";
+@@ -79,18 +78,7 @@ const layerConnection = BackgroundActivityReporter.layer.pipe(
+   Layer.provideMerge(layerProvidedClientConnection),
+ );
+ 
+-/**
+- * A guest has no session here. Building the connection would open the page origin's environment
+- * with whatever cookie this browser holds, plus every environment saved in it, so on the guest
+- * page the runtime fails to build and every atom on it keeps its empty value.
+- */
+-const layerForPage = Layer.unwrap(
+-  Effect.suspend((): Effect.Effect<typeof layerConnection> =>
+-    isGuestPage()
+-      ? Effect.die(new Error("The guest page has no environment connection."))
+-      : Effect.succeed(layerConnection),
+-  ),
+-);
++const layerForPage = layerConnection;
+ 
+ export const connectionAtomRuntime: Atom.AtomRuntime<
+   Layer.Success<ConnectionLayerSource>,
+diff --git a/apps/web/src/hooks/useThreadActionMenu.ts b/apps/web/src/hooks/useThreadActionMenu.ts
+index 967430213f..429d1da861 100644
+--- a/apps/web/src/hooks/useThreadActionMenu.ts
++++ b/apps/web/src/hooks/useThreadActionMenu.ts
+@@ -7,7 +7,6 @@ import {
+ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+ import { requestCustomSnooze } from "../components/customSnoozeDialogStore";
+-import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
+ import {
+   type AtomCommandResult,
+   isAtomCommandInterrupted,
+@@ -339,9 +338,6 @@ export function useThreadActionMenu(input: {
+         case "continue-elsewhere":
+           openThreadHandoffDialog(threadRef);
+           return;
+-        case "share-guest":
+-          openGuestShareDialog(threadRef);
+-          return;
+         case "turn-into-project": {
+           const result = await turnThreadIntoProject(threadRef);
+           if (result._tag === "Success") {
+diff --git a/apps/web/src/routeTree.gen.ts b/apps/web/src/routeTree.gen.ts
+index adae0ab091..704985fba4 100644
+--- a/apps/web/src/routeTree.gen.ts
++++ b/apps/web/src/routeTree.gen.ts
+@@ -11,7 +11,6 @@
+ import { Route as rootRouteImport } from './routes/__root'
+ import { Route as WelcomeRouteImport } from './routes/welcome'
+ import { Route as PairRouteImport } from './routes/pair'
+-import { Route as GuestRouteImport } from './routes/guest'
+ import { Route as ConnectAgentRouteImport } from './routes/connect-agent'
+ import { Route as ConnectRouteImport } from './routes/connect'
+ import { Route as ApproveAgentRouteImport } from './routes/approve-agent'
+@@ -67,11 +66,6 @@ const PairRoute = PairRouteImport.update({
+   path: '/pair',
+   getParentRoute: () => rootRouteImport,
+ } as any)
+-const GuestRoute = GuestRouteImport.update({
+-  id: '/guest',
+-  path: '/guest',
+-  getParentRoute: () => rootRouteImport,
+-} as any)
+ const ConnectAgentRoute = ConnectAgentRouteImport.update({
+   id: '/connect-agent',
+   path: '/connect-agent',
+@@ -306,7 +300,6 @@ export interface FileRoutesByFullPath {
+   '/approve-agent': typeof ApproveAgentRoute
+   '/connect': typeof ConnectRoute
+   '/connect-agent': typeof ConnectAgentRoute
+-  '/guest': typeof GuestRoute
+   '/pair': typeof PairRoute
+   '/welcome': typeof WelcomeRoute
+   '/issues': typeof ChatIssuesRoute
+@@ -353,7 +346,6 @@ export interface FileRoutesByTo {
+   '/approve-agent': typeof ApproveAgentRoute
+   '/connect': typeof ConnectRoute
+   '/connect-agent': typeof ConnectAgentRoute
+-  '/guest': typeof GuestRoute
+   '/pair': typeof PairRoute
+   '/welcome': typeof WelcomeRoute
+   '/issues': typeof ChatIssuesRoute
+@@ -403,7 +395,6 @@ export interface FileRoutesById {
+   '/approve-agent': typeof ApproveAgentRoute
+   '/connect': typeof ConnectRoute
+   '/connect-agent': typeof ConnectAgentRoute
+-  '/guest': typeof GuestRoute
+   '/pair': typeof PairRoute
+   '/welcome': typeof WelcomeRoute
+   '/_chat/issues': typeof ChatIssuesRoute
+@@ -454,7 +445,6 @@ export interface FileRouteTypes {
+     | '/approve-agent'
+     | '/connect'
+     | '/connect-agent'
+-    | '/guest'
+     | '/pair'
+     | '/welcome'
+     | '/issues'
+@@ -501,7 +491,6 @@ export interface FileRouteTypes {
+     | '/approve-agent'
+     | '/connect'
+     | '/connect-agent'
+-    | '/guest'
+     | '/pair'
+     | '/welcome'
+     | '/issues'
+@@ -550,7 +539,6 @@ export interface FileRouteTypes {
+     | '/approve-agent'
+     | '/connect'
+     | '/connect-agent'
+-    | '/guest'
+     | '/pair'
+     | '/welcome'
+     | '/_chat/issues'
+@@ -600,7 +588,6 @@ export interface RootRouteChildren {
+   ApproveAgentRoute: typeof ApproveAgentRoute
+   ConnectRoute: typeof ConnectRoute
+   ConnectAgentRoute: typeof ConnectAgentRoute
+-  GuestRoute: typeof GuestRoute
+   PairRoute: typeof PairRoute
+   WelcomeRoute: typeof WelcomeRoute
+   ProjectsProjectKeyRoute: typeof ProjectsProjectKeyRoute
+@@ -623,13 +610,6 @@ declare module '@tanstack/react-router' {
+       preLoaderRoute: typeof PairRouteImport
+       parentRoute: typeof rootRouteImport
+     }
+-    '/guest': {
+-      id: '/guest'
+-      path: '/guest'
+-      fullPath: '/guest'
+-      preLoaderRoute: typeof GuestRouteImport
+-      parentRoute: typeof rootRouteImport
+-    }
+     '/connect-agent': {
+       id: '/connect-agent'
+       path: '/connect-agent'
+@@ -1041,7 +1021,6 @@ const rootRouteChildren: RootRouteChildren = {
+   ApproveAgentRoute: ApproveAgentRoute,
+   ConnectRoute: ConnectRoute,
+   ConnectAgentRoute: ConnectAgentRoute,
+-  GuestRoute: GuestRoute,
+   PairRoute: PairRoute,
+   WelcomeRoute: WelcomeRoute,
+   ProjectsProjectKeyRoute: ProjectsProjectKeyRoute,
+diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
+index 5aba63bb23..9fe0f8f71b 100644
+--- a/apps/web/src/routes/__root.tsx
++++ b/apps/web/src/routes/__root.tsx
+@@ -24,7 +24,6 @@ import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachine
+ import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
+ import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
+ import { ThreadPopoutHost } from "../components/ThreadPopoutHost";
+-import { GuestShareDialogHost } from "../components/chat/GuestShareControls";
+ import { ThreadWorkspaceDialogHost } from "../components/chat/ThreadWorkspaceDialog";
+ import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
+ import { WorktreeLayoutApprovalDialogHost } from "../components/WorktreeLayoutApprovalDialogHost";
+@@ -58,7 +57,6 @@ import {
+ import { useUiStateStore } from "../uiStateStore";
+ import { configureClientTracing } from "../observability/clientTracing";
+ import { resolveInitialServerAuthGateState } from "../environments/primary";
+-import { GUEST_PAGE_PATH } from "../guestPage";
+ import { hasHostedPairingRequest, isHostedStaticApp } from "../hostedPairing";
+ import { useHostedPromptLinkLanding } from "../components/promptLinks/HostedPromptLinkLanding";
+ import { isLocalEnvironmentDisabled } from "../localEnvironment";
+@@ -78,16 +76,6 @@ let hostedPairingPageOpened = false;
+ export const Route = createRootRoute({
+   beforeLoad: async ({ location }) => {
+     if (location.pathname !== "/pair") hostedPairingPageOpened = false;
+-    // Guest links open on the owner's tunnel host in a browser with no Orbicient session, and must
+-    // not trigger pairing or an environment connection.
+-    if (location.pathname === GUEST_PAGE_PATH) {
+-      return {
+-        authGateState: {
+-          status: "guest",
+-        } as const,
+-      };
+-    }
+-
+     if (
+       location.pathname === "/pair" &&
+       (hostedPairingPageOpened || hasHostedPairingRequest(new URL(window.location.href)))
+@@ -215,7 +203,6 @@ function RootRouteBranch() {
+       <WorktreeLayoutApprovalDialogHost />
+       <CustomSnoozeDialogHost />
+       <ThreadGroupDialogHost />
+-      <GuestShareDialogHost />
+       <ThreadHandoffDialogHost />
+       <ThreadWorkspaceDialogHost />
+       <ProjectCloneToastCoordinator />
+diff --git a/apps/web/src/routes/pair.tsx b/apps/web/src/routes/pair.tsx
+index a71f44e3e2..bfb43b7445 100644
+--- a/apps/web/src/routes/pair.tsx
++++ b/apps/web/src/routes/pair.tsx
+@@ -17,8 +17,7 @@ export const Route = createFileRoute("/pair")({
+ 
+     if (
+       authGateState.status === "authenticated" ||
+-      authGateState.status === "hosted-static" ||
+-      authGateState.status === "guest"
++      authGateState.status === "hosted-static"
+     ) {
+       throw redirect({ to: "/", replace: true });
+     }
+diff --git a/packages/client-runtime/package.json b/packages/client-runtime/package.json
+index 670f6ffd2e..7a750edf03 100644
+--- a/packages/client-runtime/package.json
++++ b/packages/client-runtime/package.json
+@@ -348,10 +348,6 @@
+       "types": "./src/state/commandOutput.ts",
+       "default": "./src/state/commandOutput.ts"
+     },
+-    "./state/guest-share": {
+-      "types": "./src/state/guestShare.ts",
+-      "default": "./src/state/guestShare.ts"
+-    },
+     "./state/item-support": {
+       "types": "./src/state/itemSupport.ts",
+       "default": "./src/state/itemSupport.ts"
+diff --git a/packages/client-runtime/src/operations/commands.ts b/packages/client-runtime/src/operations/commands.ts
+index f2db30d33c..922286ea5c 100644
+--- a/packages/client-runtime/src/operations/commands.ts
++++ b/packages/client-runtime/src/operations/commands.ts
+@@ -598,8 +598,7 @@ function simpleThreadCommand(
+     | "thread.unarchive"
+     | "thread.settle"
+     | "thread.pin"
+-    | "thread.unpin"
+-    | "thread.guest-share.close",
++    | "thread.unpin",
+   input: ThreadCommandInput,
+ ) {
+   return allocateCommandId(input).pipe(
+@@ -618,13 +617,6 @@ export const deleteThread = Effect.fn("EnvironmentCommands.deleteThread")(functi
+   });
+ });
+ 
+-export type CloseGuestShareInput = ThreadCommandInput;
+-export const closeGuestShare = Effect.fn("EnvironmentCommands.closeGuestShare")(function* (
+-  input: CloseGuestShareInput,
+-) {
+-  return yield* simpleThreadCommand("thread.guest-share.close", input);
+-});
+-
+ export interface ResolveGuestMessageInput extends ThreadCommandInput {
+   readonly guestMessageId: GuestMessageId;
+   readonly decision: "send" | "dismiss";
+diff --git a/packages/client-runtime/src/state/server.ts b/packages/client-runtime/src/state/server.ts
+index 6f2e8b3754..09269f6ef0 100644
+--- a/packages/client-runtime/src/state/server.ts
++++ b/packages/client-runtime/src/state/server.ts
+@@ -2152,10 +2152,6 @@ export function createServerEnvironmentAtoms<R, E>(
+       scheduler: workflowDefinitionScheduler,
+       concurrency: workflowDefinitionConcurrency,
+     }),
+-    createGuestShare: createEnvironmentRpcCommand(runtime, {
+-      label: "environment-data:server:guest-share:create",
+-      tag: WS_METHODS.guestShareCreate,
+-    }),
+     // Off the config lane: answering a card must not queue behind settings
+     // edits. One answer per card at a time.
+     answerSecretRequest: createEnvironmentRpcCommand(runtime, {
+diff --git a/packages/client-runtime/src/state/threadCommands.ts b/packages/client-runtime/src/state/threadCommands.ts
+index bc839cce68..53a246d0e9 100644
+--- a/packages/client-runtime/src/state/threadCommands.ts
++++ b/packages/client-runtime/src/state/threadCommands.ts
+@@ -24,7 +24,6 @@ import {
+   type InterruptThreadTurnInput,
+   type UpdateThreadMetadataInput,
+   archiveThread,
+-  closeGuestShare,
+   resolveGuestMessage,
+   cancelQueuedRun,
+   createThread,
+@@ -259,7 +258,6 @@ export function createThreadEnvironmentAtoms<R, E>(
+ 
+     create: threadCommand("create", createThread),
+     delete: threadCommand("delete", deleteThread),
+-    closeGuestShare: threadCommand("close-guest-share", closeGuestShare),
+     resolveGuestMessage: threadCommand("resolve-guest-message", resolveGuestMessage),
+     archive: threadCommand("archive", archiveThread),
+     unarchive: threadCommand("unarchive", unarchiveThread),
+diff --git a/packages/contracts/src/clientRpcPermissions.ts b/packages/contracts/src/clientRpcPermissions.ts
+index ba2e9d9a1d..7c36a3c143 100644
+--- a/packages/contracts/src/clientRpcPermissions.ts
++++ b/packages/contracts/src/clientRpcPermissions.ts
+@@ -102,8 +102,6 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
+   [WS_METHODS.workflowsDeleteDefinition]: AuthTerminalOperateScope,
+   // Force stop kills agent processes, as Stop on a terminal does.
+   [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: AuthOrchestrationOperateScope,
+-  // A guest link hands thread access to someone outside, like a pairing link.
+-  [WS_METHODS.guestShareCreate]: AuthAccessWriteScope,
+   [WS_METHODS.peerLinksLink]: AuthAccessWriteScope,
+   [WS_METHODS.peerLinksUnlink]: AuthAccessWriteScope,
+   // A link lets every agent here reach the other environment: Settings' bar.
+@@ -145,9 +143,6 @@ export function clientRpcRequiredScopes(
+     const held = mcpClientScopes(decodeLinkPairing(input).access);
+     return [AuthAccessWriteScope, ...held];
+   }
+-  if (method === WS_METHODS.guestShareCreate) {
+-    return [AuthAccessWriteScope, AuthOrchestrationReadScope];
+-  }
+   // Checking a secret source resolves a caller-named reference and applies it to providers.
+   if (method === WS_METHODS.serverCheckSecretSource) {
+     return [AuthSettingsWriteScope, AuthProvidersManageScope];
+diff --git a/packages/contracts/src/guestShare.ts b/packages/contracts/src/guestShare.ts
+index 31ac21879e..399851a731 100644
+--- a/packages/contracts/src/guestShare.ts
++++ b/packages/contracts/src/guestShare.ts
+@@ -5,15 +5,12 @@ import {
+   GuestMessageId,
+   GuestShareId,
+   IsoDateTime,
+-  ThreadId,
+   TrimmedNonEmptyString,
+-  TrimmedString,
+ } from "./baseSchemas.ts";
+ 
+ /**
+- * A guest share lets one unauthenticated browser watch a thread over Connect and propose
+- * messages the owner must send or dismiss. The thread projection holds this public state; the
+- * credentials are derived from the share id with a server key and never stored.
++ * T3's guest share state on a thread. Orbicient keeps the shape so stored threads decode, and
++ * has no way to create a share: guest links need T3's hosted tunnel.
+  */
+ export const GUEST_SHARE_TTL_MS = 24 * 60 * 60 * 1000;
+ export const GUEST_MESSAGE_MAX_LENGTH = 4_000;
+@@ -54,95 +51,3 @@ export type ThreadGuestShare = typeof ThreadGuestShare.Type;
+ 
+ export const pendingGuestMessageCount = (share: ThreadGuestShare | null | undefined): number =>
+   share?.messages.filter((message) => message.status === "pending").length ?? 0;
+-
+-export const GuestShareCreateInput = Schema.Struct({ threadId: ThreadId });
+-export type GuestShareCreateInput = typeof GuestShareCreateInput.Type;
+-
+-export const GuestShareCreateResult = Schema.Struct({
+-  url: TrimmedNonEmptyString,
+-  share: ThreadGuestShare,
+-});
+-export type GuestShareCreateResult = typeof GuestShareCreateResult.Type;
+-
+-const GUEST_SHARE_CREATE_MESSAGES = {
+-  disabled: "Guest links are off. Turn them on in Settings > Labs.",
+-  connect_unavailable: "Guest links need a running Connect tunnel.",
+-  thread_unavailable: "This thread cannot be shared.",
+-  read_failed: "Failed to read the shared thread.",
+-  changed: "The guest link changed while it was being created.",
+-} as const;
+-
+-export class GuestShareCreateError extends Schema.TaggedError<GuestShareCreateError>()(
+-  "GuestShareCreateError",
+-  {
+-    reason: Schema.Literals([
+-      "disabled",
+-      "connect_unavailable",
+-      "thread_unavailable",
+-      "read_failed",
+-      "changed",
+-    ]),
+-  },
+-) {
+-  override get message(): string {
+-    return GUEST_SHARE_CREATE_MESSAGES[this.reason];
+-  }
+-}
+-
+-// The name lands in the agent's attribution line, so it must stay one plain line, and the owner
+-// reads it, so direction overrides cannot make it look like another name.
+-const NAME_BREAKING_CHARACTER = /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
+-
+-export const GuestRedeemRequest = Schema.Struct({
+-  credential: TrimmedNonEmptyString,
+-  name: TrimmedNonEmptyString.check(
+-    Schema.isMaxLength(GUEST_NAME_MAX_LENGTH),
+-    Schema.makeFilter((name) => !NAME_BREAKING_CHARACTER.test(name), {
+-      description: "a single line of text",
+-    }),
+-  ),
+-});
+-export type GuestRedeemRequest = typeof GuestRedeemRequest.Type;
+-
+-/**
+- * The fields of a guest message. The page posts them as multipart form data, with each file as a
+- * `file` part; text can be empty when files are attached.
+- */
+-export const GuestSubmitRequest = Schema.Struct({
+-  /** The share the page shows, so a message from a page for a replaced link is refused instead
+-      of reaching the new one. */
+-  shareId: GuestShareId,
+-  text: TrimmedString.check(Schema.isMaxLength(GUEST_MESSAGE_MAX_LENGTH)),
+-});
+-export type GuestSubmitRequest = typeof GuestSubmitRequest.Type;
+-
+-export const GUEST_ROUTE_PREFIX = "/api/guest";
+-/** The guest page and guest routes name the share they mean with this query parameter. */
+-export const GUEST_SHARE_PARAM = "share";
+-
+-/**
+- * One session cookie per share, so a guest keeps every link they joined on a host, and a page
+- * for one share never acts with another share's session.
+- */
+-export const guestSessionCookieName = (shareId: string) => `t3_guest_${shareId}`;
+-/** Serves one HTML render in the shared thread: `?share=<share id>&item=<turn item id>`. */
+-export const GUEST_RENDER_ROUTE = `${GUEST_ROUTE_PREFIX}/render`;
+-/** One item of the shared thread, as an expanded row loads it: `?share=<share id>&item=<id>`. */
+-export const GUEST_ITEM_ROUTE = `${GUEST_ROUTE_PREFIX}/item`;
+-/**
+- * Older turns of the shared thread, as the owner's "Load earlier turns" pages them:
+- * `?share=<share id>&cursor=<history cursor>`.
+- */
+-export const GUEST_HISTORY_ROUTE = `${GUEST_ROUTE_PREFIX}/history`;
+-/** Server-sent output frames of one command in the shared thread: `?share=<share id>&item=<id>`. */
+-export const GUEST_COMMAND_OUTPUT_ROUTE = `${GUEST_ROUTE_PREFIX}/command-output`;
+-/**
+- * A file in the shared thread or a guest's waiting message: `?share=<share id>&id=<attachment id>`.
+- * Images load inline; other files download.
+- */
+-export const GUEST_ATTACHMENT_ROUTE = `${GUEST_ROUTE_PREFIX}/attachment`;
+-/**
+- * An image file on the host that an agent message in the shared thread embeds:
+- * `?share=<share id>&path=<absolute path>`.
+- */
+-export const GUEST_MEDIA_ROUTE = `${GUEST_ROUTE_PREFIX}/media`;
+diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
+index f38bb856b3..57c471e06d 100644
+--- a/packages/contracts/src/index.ts
++++ b/packages/contracts/src/index.ts
+@@ -43,7 +43,6 @@ export * from "./orchestrationDispatch.ts";
+ export * from "./orchestrationProject.ts";
+ export * from "./orchestrationV2.ts";
+ export * from "./guestShare.ts";
+-export * from "./guestStream.ts";
+ export * from "./applicationEvent.ts";
+ export * from "./orchestratorMcp.ts";
+ export * from "./peerLink.ts";
+diff --git a/packages/contracts/src/rpc.ts b/packages/contracts/src/rpc.ts
+index 2f1b1e0e74..028f35518a 100644
+--- a/packages/contracts/src/rpc.ts
++++ b/packages/contracts/src/rpc.ts
+@@ -248,11 +248,6 @@ import {
+   IssueUpdateInput,
+   ThreadIssueKey,
+ } from "./issue.ts";
+-import {
+-  GuestShareCreateError,
+-  GuestShareCreateInput,
+-  GuestShareCreateResult,
+-} from "./guestShare.ts";
+ import { PullRequestReviewGuideResult } from "./pullRequestReviewGuide.ts";
+ import {
+   PullRequestActionInput,
+@@ -723,7 +718,6 @@ export const WS_METHODS = {
+   secretsAnswerRequest: "secrets.answerRequest",
+   secretsStorePasted: "secrets.storePasted",
+   agentFeedbackAnswerRequest: "agentFeedback.answerRequest",
+-  guestShareCreate: "guestShare.create",
+   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
+   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
+ 
+@@ -2708,12 +2702,6 @@ const WsHomeWidgetsApplyEditsRpc = Rpc.make(WS_METHODS.homeWidgetsApplyEdits, {
+   error: Schema.Union([HomeWidgetError, EnvironmentAuthorizationError]),
+ });
+ 
+-const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
+-  payload: GuestShareCreateInput,
+-  success: GuestShareCreateResult,
+-  error: Schema.Union([GuestShareCreateError, EnvironmentAuthorizationError]),
+-});
+-
+ const WsSecretsAnswerRequestRpc = Rpc.make(WS_METHODS.secretsAnswerRequest, {
+   payload: SecretRequestAnswerInput,
+   error: Schema.Union([SecretRequestError, EnvironmentAuthorizationError]),
+@@ -2783,7 +2771,6 @@ export const WsRpcGroup = RpcGroup.make(
+   WsIssueTrackersListRpc,
+   WsIssueTrackersConnectRpc,
+   WsIssueTrackersBindProjectRpc,
+-  WsGuestShareCreateRpc,
+   WsServerProbeRpc,
+   WsServerGetConfigRpc,
+   WsServerRefreshProvidersRpc,

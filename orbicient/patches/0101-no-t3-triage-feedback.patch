@@ -1,0 +1,319 @@
+diff --git a/apps/mobile/src/features/keyboard/CommandPalette.tsx b/apps/mobile/src/features/keyboard/CommandPalette.tsx
+index 28ffad3d61..11f432e6e1 100644
+--- a/apps/mobile/src/features/keyboard/CommandPalette.tsx
++++ b/apps/mobile/src/features/keyboard/CommandPalette.tsx
+@@ -52,7 +52,6 @@ import {
+   useProjects,
+   useQuietThreadShell,
+ } from "../../state/entities";
+-import { environmentPresentations } from "../../state/presentation";
+ import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
+ import { useThreadSearch } from "../../state/queries";
+ import { requestThreadMessageJump } from "../threads/threadMessageJump";
+@@ -66,14 +65,10 @@ import {
+ import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
+ import { threadEnvironment } from "../../state/threads";
+ import { useAtomCommand } from "../../state/use-atom-command";
+-import { serverEnvironment } from "../../state/server";
+ import { useWorkspaceEnvironments } from "../../state/workspace";
+ import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
+ import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+ import { ThreadSearchMatchExcerpt } from "../threads/thread-search-match";
+-import { pickTriageEnvironment } from "../triage/triageTarget";
+-import { useStartTriage } from "../triage/useStartTriage";
+-import { useActiveNewTaskEnvironmentId } from "../../state/active-new-task";
+ import {
+   filterCommandPaletteItems,
+   nextPaletteIndex,
+@@ -304,21 +299,6 @@ export function CommandPalette(props: {
+     query.startsWith(">") ? "" : query,
+     environmentLabels === undefined ? {} : { environmentLabels },
+   );
+-  // Without providers, so a provider status push leaves the palette alone.
+-  const serverConfigs = useAtomValue(environmentPresentations.serverConfigsAtom);
+-  const startTriage = useStartTriage();
+-  const draftEnvironmentId = useActiveNewTaskEnvironmentId();
+-  const triageEnvironmentId = pickTriageEnvironment({
+-    // The route names the machine even before the thread shell loads.
+-    onScreen: activeThreadRef?.environmentId ?? draftEnvironmentId,
+-    connected: searchEnvironmentIds,
+-    supportsTriage: (environmentId) =>
+-      serverConfigs.get(environmentId)?.environment.capabilities.triage === true,
+-  });
+-  const canTriage =
+-    useAtomValue(serverEnvironment.prepareTriage.permissionAtom(triageEnvironmentId)) &&
+-    triageEnvironmentId !== null &&
+-    serverConfigs.get(triageEnvironmentId)?.environment.capabilities.triage === true;
+   const canShareWithGuest = useCanShareWithGuest(activeThreadRef?.environmentId ?? null);
+   const canMoveThreads = useCanMoveThreads(activeThreadRef?.environmentId ?? null);
+   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
+@@ -421,21 +401,6 @@ export function CommandPalette(props: {
+         run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
+       });
+     }
+-    if (canTriage) {
+-      const triageEnvironmentLabel = savedConnectionsById[triageEnvironmentId]?.environmentLabel;
+-      actions.push({
+-        key: "triage",
+-        kind: "action",
+-        title: gt`Triage an issue`,
+-        // Mobile has no triage hero, so name the machine before it starts.
+-        detail:
+-          triageEnvironmentLabel !== undefined
+-            ? gt`On ${{ environment: triageEnvironmentLabel }}`
+-            : gt`On this machine`,
+-        searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
+-        run: () => void startTriage(triageEnvironmentId),
+-      });
+-    }
+     const projectByKey = new Map(
+       projects.map((project) => [scopedProjectKey(project.environmentId, project.id), project]),
+     );
+@@ -587,7 +552,6 @@ export function CommandPalette(props: {
+     boringSidebarEnabled,
+     savePreferences,
+     environments.length,
+-    canTriage,
+     canShareWithGuest,
+     canMoveThreads,
+     canMoveWorkspace,
+@@ -597,9 +561,7 @@ export function CommandPalette(props: {
+     runCommand,
+     savedConnectionsById,
+     selectDetail,
+-    startTriage,
+     threads,
+-    triageEnvironmentId,
+     gt,
+   ]);
+   const rankedMessageKeys = useMemo(() => {
+diff --git a/apps/server/src/binCli.ts b/apps/server/src/binCli.ts
+index 6f029e34c0..212cf5c34b 100644
+--- a/apps/server/src/binCli.ts
++++ b/apps/server/src/binCli.ts
+@@ -35,7 +35,6 @@ import type { sshHelperCommand } from "./cli/sshHelper.ts";
+ import type { themeCommand } from "./cli/theme.ts";
+ import type { threadCommand } from "./cli/thread.ts";
+ import type { traceCommand } from "./cli/trace.ts";
+-import type { triageCommand } from "./cli/triage.ts";
+ import type { uninstallCommand } from "./cli/uninstall.ts";
+ import type { connectCommand, statusCommand, upCommand } from "./cli/up.ts";
+ import type { updateCommand } from "./cli/update.ts";
+@@ -143,7 +142,6 @@ type LoadedCliSubcommand =
+   | typeof traceCommand
+   | typeof doctorCommand
+   | typeof policyCommand
+-  | typeof triageCommand
+   | typeof connectCommand
+   | typeof connectUnavailableCommand;
+ 
+@@ -320,12 +318,6 @@ function makeSubcommandEntries(
+       description: "Inspect the administrator's managed policy.",
+       load: () => import("./cli/policy.ts").then((m) => m.policyCommand),
+     },
+-    {
+-      name: "triage",
+-      description:
+-        "Investigate an Orbicient Code problem on this machine with Claude Code, Codex, or Antigravity, and help file a good issue.",
+-      load: () => import("./cli/triage.ts").then((m) => m.triageCommand),
+-    },
+     cloudEnabled
+       ? {
+           name: "connect",
+diff --git a/apps/server/src/environment/ServerEnvironment.ts b/apps/server/src/environment/ServerEnvironment.ts
+index ff10b49820..6e29146542 100644
+--- a/apps/server/src/environment/ServerEnvironment.ts
++++ b/apps/server/src/environment/ServerEnvironment.ts
+@@ -293,7 +293,6 @@ export const make = Effect.gen(function* () {
+       ignoredFileListing: true,
+       ignoredFileSearch: true,
+       windowsDrivePaths,
+-      triage: true,
+       oneTimeSchedules: true,
+       freshContext: true,
+       scheduledTaskThreadModes: true,
+@@ -327,7 +326,6 @@ export const make = Effect.gen(function* () {
+       shellThreadFamilies: true,
+       shellOlderSettled: true,
+       htmlPreviewTheme: true,
+-      agentFeedback: true,
+       wsAckWindow: MAX_SOCKET_ACK_WINDOW,
+     },
+   };
+diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
+index 4f7af1a86e..1e2df078c6 100644
+--- a/apps/server/src/server.ts
++++ b/apps/server/src/server.ts
+@@ -247,7 +247,6 @@ import * as HistoryReads from "./diagnostics/HistoryReads.ts";
+ import * as HostResources from "./resourceTelemetry/HostResources.ts";
+ import * as ProcessResourceMonitor from "./diagnostics/ProcessResourceMonitor.ts";
+ import * as TraceDiagnostics from "./diagnostics/TraceDiagnostics.ts";
+-import * as TriageService from "./triage/TriageService.ts";
+ import * as DesktopTelemetryReceiver from "./resourceTelemetry/DesktopTelemetryReceiver.ts";
+ import * as NativeTelemetryClient from "./resourceTelemetry/NativeTelemetryClient.ts";
+ import * as ResourceAttribution from "./resourceTelemetry/ResourceAttribution.ts";
+@@ -965,7 +964,6 @@ const layerRuntimeDependencies = layerRuntimeCoreDependencies.pipe(
+   Layer.provideMerge(ThreadViewers.layer),
+   Layer.provideMerge(layerResourceDiagnostics),
+   Layer.provideMerge(TraceDiagnostics.layer),
+-  Layer.provideMerge(TriageService.layer.pipe(Layer.provide(GitVcsDriver.layer))),
+   // Layers memoize by reference, so this is the same policy the settings layer reads.
+   Layer.provideMerge(AnalyticsService.layer.pipe(Layer.provide(ManagedPolicy.layer))),
+   Layer.provideMerge(layerExternalLauncher),
+diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
+index 1d16e6982f..3bf0da9afd 100644
+--- a/apps/server/src/ws.ts
++++ b/apps/server/src/ws.ts
+@@ -68,6 +68,7 @@ import {
+   type OrchestrationV2Command,
+   type GitActionProgressEvent,
+   type GitManagerServiceError,
++  ServerPrepareTriageError,
+   type GitRunStackedActionInput,
+   type GitRunStackedActionResult,
+   type MessageId,
+@@ -313,7 +314,6 @@ import { commandFeatureUsage, featureUsage } from "./telemetry/FeatureUsage.ts";
+ import type { TelemetryOwner } from "./telemetry/Identify.ts";
+ import * as UsageService from "./usage/UsageService.ts";
+ import * as TraceDiagnostics from "./diagnostics/TraceDiagnostics.ts";
+-import * as TriageService from "./triage/TriageService.ts";
+ import * as PullRequestService from "./pullRequest/PullRequestService.ts";
+ import * as IssueService from "./issue/IssueService.ts";
+ import * as ThreadIssueService from "./orchestration-v2/ThreadIssueService.ts";
+@@ -3448,7 +3448,6 @@ const layerWsRpc = (
+           true,
+         );
+         const processDiagnostics = yield* ProcessDiagnostics.ProcessDiagnostics;
+-        const triage = yield* TriageService.TriageService;
+         const hostResources = yield* HostResources.HostResources;
+         const processResourceMonitor = yield* ProcessResourceMonitor.ProcessResourceMonitor;
+         const relayClient = yield* RelayClient.RelayClient;
+@@ -4351,7 +4350,8 @@ const layerWsRpc = (
+           [WS_METHODS.serverGetUsageSummary]: (input) => usage.readSummary(input),
+           [WS_METHODS.serverRefreshUsageRates]: (_input) => usage.refreshRates,
+           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
+-          [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),
++          // Triage files issues with T3; Orbicient leaves it out.
++          [WS_METHODS.serverPrepareTriage]: () => Effect.fail(new ServerPrepareTriageError({})),
+           [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),
+           [WS_METHODS.cloudGetRelayClientStatus]: (_input) => relayClient.resolve,
+           [WS_METHODS.cloudInstallRelayClient]: (_input) =>
+diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
+index a5d796f353..3515668f16 100644
+--- a/apps/web/src/components/CommandPalette.tsx
++++ b/apps/web/src/components/CommandPalette.tsx
+@@ -65,7 +65,6 @@ import {
+   AppWindowIcon,
+   ArrowLeftIcon,
+   BotIcon,
+-  BugIcon,
+   ChartNoAxesColumnIcon,
+   CheckIcon,
+   ChevronRightIcon,
+@@ -141,8 +140,6 @@ import { useOrchestrationCommand } from "../state/use-orchestration-command";
+ import { useAtomQueryRunner } from "../state/use-atom-query-runner";
+ import { useScratchProject } from "../hooks/useScratchProject";
+ import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
+-import { useStartTriage } from "../hooks/useStartTriage";
+-import { pickTriageEnvironment } from "../lib/triageTarget";
+ import { useNewProject } from "../hooks/useNewProject";
+ import { useSetEnvironmentPinned } from "../hooks/useEnvironmentPin";
+ import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
+@@ -559,7 +556,6 @@ function OpenCommandPaletteDialog(props: {
+     label: "project unarchive",
+   });
+   const { scratchEnvironmentId, scratchWorkspaceRootFor, startScratchThread } = useScratchProject();
+-  const startTriage = useStartTriage();
+   const lookupRepository = useAtomQueryRunner(sourceControlEnvironment.repository, {
+     reportFailure: false,
+   });
+@@ -948,20 +944,6 @@ function OpenCommandPaletteDialog(props: {
+     activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null;
+   const currentProjectId = activeThread?.projectId ?? activeDraftThread?.projectId ?? null;
+   const scratchTargetEnvironmentId = scratchEnvironmentId(currentProjectEnvironmentId);
+-  const supportsTriage = (environmentId: EnvironmentId | null) =>
+-    environments.find((environment) => environment.environmentId === environmentId)?.serverConfig
+-      ?.environment.capabilities.triage === true;
+-  const triageEnvironmentId = pickTriageEnvironment({
+-    onScreen: currentProjectEnvironmentId,
+-    primary: primaryEnvironmentId,
+-    connected: environments
+-      .filter((environment) => environment.connection.phase === "connected")
+-      .map((environment) => environment.environmentId),
+-    supportsTriage,
+-  });
+-  const canTriage =
+-    useAtomValue(serverEnvironment.prepareTriage.permissionAtom(triageEnvironmentId)) &&
+-    supportsTriage(triageEnvironmentId);
+   const currentProject = resolveCommandPaletteProject(
+     projectByKey,
+     currentProjectEnvironmentId,
+@@ -1655,18 +1637,6 @@ function OpenCommandPaletteDialog(props: {
+     });
+   }
+ 
+-  if (triageEnvironmentId !== null && canTriage) {
+-    actionItems.push({
+-      kind: "action",
+-      value: "action:triage",
+-      searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
+-      title: gt`Triage an issue`,
+-      description: gt`An agent investigates an Orbicient Code problem and helps file an issue`,
+-      icon: <BugIcon className={ITEM_ICON_CLASS} />,
+-      run: () => startTriage(triageEnvironmentId),
+-    });
+-  }
+-
+   const desktopBridge = window.desktopBridge;
+   if (desktopBridge?.chooseCustomFrontend && desktopBridge.restoreBundledFrontend) {
+     const { chooseCustomFrontend, restoreBundledFrontend } = desktopBridge;
+diff --git a/apps/web/src/components/chat/DraftHeroHeadline.tsx b/apps/web/src/components/chat/DraftHeroHeadline.tsx
+index 8d2853475d..55702d0ab7 100644
+--- a/apps/web/src/components/chat/DraftHeroHeadline.tsx
++++ b/apps/web/src/components/chat/DraftHeroHeadline.tsx
+@@ -25,7 +25,6 @@ import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
+ import { useScratchProject } from "~/hooks/useScratchProject";
+ import { textDirection } from "~/textDirection";
+ import { useClientSettings } from "~/hooks/useSettings";
+-import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
+ import {
+   groupIconFallbacks,
+   isPickableProjectMember,
+@@ -59,7 +58,6 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+ import { InlineButton } from "../ui/button";
+ import { DraftProjectName } from "./DraftProjectName";
+ import { DraftHeroProjectHeading } from "./DraftHeroProjectHeading";
+-import { TriageDraftHero } from "./TriageDraftHero";
+ 
+ const ADD_PROJECT_VALUE = "add-project";
+ 
+@@ -86,10 +84,6 @@ export function DraftHeroHeadline({
+   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
+   const { environments } = useEnvironments();
+   const primaryEnvironmentId = usePrimaryEnvironmentId();
+-  // A boolean, so typing in a draft does not re-render the hero.
+-  const isTriageDraftPrompt = useComposerDraftStore((store) =>
+-    draftId ? isTriagePrompt(store.getComposerDraft(draftId)?.prompt ?? "") : false,
+-  );
+   const groupName = useComposerDraftStore((store) =>
+     draftId ? (store.getDraftSession(draftId)?.group?.name ?? null) : null,
+   );
+@@ -236,18 +230,6 @@ export function DraftHeroHeadline({
+       </Tooltip>
+     ) : null;
+ 
+-  if (isScratchDraft && isTriageDraftPrompt) {
+-    const environment = environments.find(
+-      (entry) => entry.environmentId === activeProject.environmentId,
+-    );
+-    return (
+-      <TriageDraftHero
+-        machineLabel={environment?.label ?? null}
+-        serverVersion={environment?.serverConfig?.environment.serverVersion ?? null}
+-      />
+-    );
+-  }
+-
+   return (
+     <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
+       {hasResolvedProject && !isScratchDraft ? (
