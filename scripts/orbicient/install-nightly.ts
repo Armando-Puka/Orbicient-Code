@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off - node:sqlite's backup API and lstat/statfs/hashing have no Effect counterpart.
+// @effect-diagnostics nodeBuiltinImport:off - node:sqlite's backup API, lstat/statfs/hashing and terminal prompts have no Effect counterpart.
 
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeNet from "node:net";
+import * as NodeReadlinePromises from "node:readline/promises";
 import * as NodeSqlite from "node:sqlite";
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
@@ -315,6 +316,10 @@ export type InstallOptions = {
   /** Passed explicitly by the owner; otherwise an interactive terminal stands for the owner. */
   owner: boolean;
   interactive: boolean;
+  /** The environment the install runs in; an agent's shell is refused. */
+  env?: Readonly<Record<string, string | undefined>>;
+  /** Asks the owner a question in the terminal and returns what they typed. */
+  confirm?: (question: string) => Effect.Effect<string, InstallError>;
   target?: string;
   dataDir?: string;
   profileDir?: string;
@@ -324,16 +329,44 @@ export type InstallOptions = {
   host?: InstallHost;
 };
 
+/** Variables Claude Code, Codex and Orbicient's own agent and terminal shells set. */
+const agentVariable = (env: Readonly<Record<string, string | undefined>>) =>
+  Object.keys(env).find(
+    (name) =>
+      env[name] !== undefined &&
+      (name === "CLAUDECODE" ||
+        name === "CLAUDE_CODE_ENTRYPOINT" ||
+        name === "ORBICIENT_THREAD_ID" ||
+        name.startsWith("CODEX_")),
+  );
+
+const askOnTerminal = (question: string) =>
+  attempt("Cannot read the confirmation", async () => {
+    const prompt = NodeReadlinePromises.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    try {
+      return await prompt.question(question);
+    } finally {
+      prompt.close();
+    }
+  });
+
 /**
- * Installs the Nightly app at `appPath` over the owner's Nightly, run only by the owner. It waits
- * for the running app to quit (it never quits or signals it), backs up the data folder and the
- * Electron profile with a verified copy, swaps the app keeping the previous bundle, relaunches and
- * verifies; when the new app does not start, it puts the previous bundle back and opens it.
+ * Installs the Nightly at `appPath` over the owner's, run only by the owner: waits for the app to
+ * quit (never signals it), backs up data and profile with proof, swaps, relaunches and verifies.
+ * A failed launch puts the backed-up data back before reopening the previous app, or opens nothing.
  */
 export const installNightly = Effect.fn("installNightly")(function* (
   appPath: string,
   options: InstallOptions,
 ) {
+  const agent = agentVariable(options.env ?? process.env);
+  if (agent !== undefined)
+    return yield* fail(
+      `An agent's shell is running this (${agent} is set). Only the owner installs a Nightly, from their own terminal.`,
+    );
   if (!options.owner && !options.interactive)
     return yield* fail(
       "Only the owner installs a Nightly: run vp run orbicient:install-nightly yourself in a terminal, or pass --owner.",
@@ -347,6 +380,7 @@ export const installNightly = Effect.fn("installNightly")(function* (
   const backupsDir =
     options.backupsDir ?? path.join(yield* upgradesRoot().pipe(Effect.orDie), "backups");
   const host = options.host ?? macHost(dataDir);
+  const confirm = options.confirm ?? askOnTerminal;
   const pollMs = options.pollMs ?? 1200;
   const attempts = Math.ceil((options.launchTimeoutMs ?? 240_000) / pollMs);
   const tryFs = <A, E, R>(what: string, effect: Effect.Effect<A, E, R>) =>
@@ -362,20 +396,17 @@ export const installNightly = Effect.fn("installNightly")(function* (
   ] as const)
     if (!(yield* fs.exists(dir))) return yield* fail(`${what} is missing: ${dir}`);
   yield* host.verifyApp(appPath);
-  const version = (yield* appVersion(appPath)) ?? "unknown version";
+  const version = yield* appVersion(appPath);
+  if (version === undefined) return yield* fail(`${appPath} does not say which version it is`);
+  const typed = yield* confirm(
+    `This installs Orbicient Code ${version} over ${target}.\nType ${version} to go on: `,
+  );
+  if (typed.trim() !== version)
+    return yield* fail("The install was not confirmed; nothing was changed.");
 
   const stamp = (yield* isoNow).replaceAll(":", "-");
   const backupDir = path.join(backupsDir, stamp);
   yield* tryFs("Cannot make the backup folder", fs.makeDirectory(backupDir, { recursive: true }));
-  const sameDevice = yield* attempt("Cannot compare disks", async () => {
-    const [a, b] = await Promise.all([NodeFSP.stat(path.dirname(target)), NodeFSP.stat(backupDir)]);
-    return a.dev === b.dev;
-  });
-  if (!sameDevice)
-    return yield* fail(
-      `${backupsDir} must be on the same disk as ${target} to keep the previous app`,
-    );
-
   const logFile = path.join(backupDir, "install.log");
   const status = (message: string) =>
     Console.log(message).pipe(
@@ -383,124 +414,195 @@ export const installNightly = Effect.fn("installNightly")(function* (
       Effect.flatMap((at) => fs.writeFileString(logFile, `${at}  ${message}\n`, { flag: "a" })),
       Effect.ignore,
     );
+  const namesBackup = (error: InstallError) =>
+    error.message.includes(backupDir)
+      ? error
+      : new InstallError({ message: `${error.message}. The backup folder is ${backupDir}.` });
 
-  const databases = yield* attempt("Cannot read the data folder", async () => {
-    const found: string[] = [];
-    for (const name of await NodeFSP.readdir(dataDir)) {
-      const file = path.join(dataDir, name);
-      if ((await NodeFSP.lstat(file)).isFile() && (await isSqlite(file))) found.push(file);
-    }
-    return found;
-  });
-
-  const idle = Effect.gen(function* () {
-    if ((yield* host.runningPids(target)).length > 0) return false;
-    for (const db of databases) if (yield* host.fileInUse(db)) return false;
-    return true;
-  });
-
-  yield* status(`Installing Orbicient Code ${version} from ${appPath}`);
-  if (!(yield* idle)) {
-    yield* status(
-      "Waiting for Orbicient to quit. Quit Orbicient Code (Nightly) with Command-Q when ready; the backup starts by itself.",
-    );
-    while (!(yield* idle)) yield* host.wait(pollMs);
-  }
-
-  const needed = yield* attempt("Cannot measure the backup", async () => {
-    const data = await sizeOf(dataDir);
-    const profile = NodeFS.existsSync(profileDir) ? await sizeOf(profileDir) : 0;
-    const space = await NodeFSP.statfs(backupDir);
-    return { needed: data + profile + 1024 ** 3, free: space.bavail * space.bsize };
-  });
-  if (needed.free < needed.needed)
-    return yield* fail(`Not enough disk space to back up Orbicient in ${backupDir}`);
-
-  yield* status("Backing up the data folder. This can take several minutes.");
-  yield* attempt("The data folder backup failed; nothing was installed", () =>
-    copyVerified(dataDir, path.join(backupDir, "userdata")),
-  );
-  if (yield* fs.exists(profileDir)) {
-    yield* status("Backing up the app profile.");
-    yield* attempt("The app profile backup failed; nothing was installed", () =>
-      copyVerified(profileDir, path.join(backupDir, "profile")),
-    );
-  }
-  if (!(yield* idle))
-    return yield* fail("Orbicient was opened during the backup; nothing was installed.");
-  yield* status(`Backup verified in ${backupDir}.`);
-
-  const staged = path.join(path.dirname(target), `.${path.basename(target)}.incoming`);
-  yield* tryFs(
-    "Cannot clear an old staged app",
-    fs.remove(staged, { recursive: true, force: true }),
-  );
-  yield* attempt("Cannot copy the new app next to the installed one", () =>
-    NodeFSP.cp(appPath, staged, { recursive: true, verbatimSymlinks: true }),
-  );
-  yield* host.verifyApp(staged);
-
-  const previous = path.join(backupDir, "previous", path.basename(target));
-  yield* tryFs("Cannot make the previous-app folder", fs.makeDirectory(path.dirname(previous)));
-  yield* tryFs("Cannot move the installed app aside", fs.rename(target, previous));
-  yield* fs
-    .rename(staged, target)
-    .pipe(
-      Effect.catch((error) =>
-        fs
-          .rename(previous, target)
-          .pipe(
-            Effect.ignore,
-            Effect.andThen(Effect.fail(failWith("Cannot put the new app in place")(error))),
-          ),
-      ),
-    );
-
-  const launchAndVerify = Effect.gen(function* () {
-    const since = yield* Clock.currentTimeMillis;
-    yield* status(`Opening Orbicient Code ${version}. Keep this terminal open while it verifies.`);
-    yield* host.launch(target);
-    let started = false;
-    for (let attempt = 0; attempt < attempts && !started; attempt++) {
-      started = yield* host.started(target, since);
-      if (!started) yield* host.wait(pollMs);
-    }
-    if (!started) return yield* fail("The new app did not open its window and server in time");
-    for (const db of databases) {
-      const backedUp = yield* attemptSync("Cannot read the backup", () =>
-        inspectDatabase(path.join(backupDir, "userdata", path.basename(db))),
+  return yield* Effect.gen(function* () {
+    const sameDevice = yield* attempt("Cannot compare disks", async () => {
+      const [a, b] = await Promise.all([
+        NodeFSP.stat(path.dirname(target)),
+        NodeFSP.stat(backupDir),
+      ]);
+      return a.dev === b.dev;
+    });
+    if (!sameDevice)
+      return yield* fail(
+        `${backupsDir} must be on the same disk as ${target} to keep the previous app`,
       );
-      const live = yield* attemptSync("The database did not open cleanly", () =>
-        inspectDatabase(db),
-      );
-      const lost = Object.keys(backedUp).filter((table) => !(table in live));
-      if (lost.length > 0) return yield* fail(`The database lost tables: ${lost.join(", ")}`);
-    }
-  });
 
-  const restore = Effect.fn("installNightly.restore")(function* (reason: InstallError) {
-    yield* status(`${reason.message}. Putting the previous app back.`);
+    const databases = yield* attempt("Cannot read the data folder", async () => {
+      const found: string[] = [];
+      for (const name of await NodeFSP.readdir(dataDir)) {
+        const file = path.join(dataDir, name);
+        if ((await NodeFSP.lstat(file)).isFile() && (await isSqlite(file))) found.push(file);
+      }
+      return found;
+    });
+
+    const idle = Effect.gen(function* () {
+      if ((yield* host.runningPids(target)).length > 0) return false;
+      for (const db of databases) if (yield* host.fileInUse(db)) return false;
+      return true;
+    });
+
+    yield* status(`Installing Orbicient Code ${version} from ${appPath}`);
     if (!(yield* idle)) {
       yield* status(
-        "Quit Orbicient Code (Nightly) with Command-Q; the previous app then comes back.",
+        "Waiting for Orbicient to quit. Quit Orbicient Code (Nightly) with Command-Q when ready; the backup starts by itself.",
       );
       while (!(yield* idle)) yield* host.wait(pollMs);
     }
-    const failed = path.join(backupDir, "failed", path.basename(target));
-    yield* tryFs("Cannot make the failed-app folder", fs.makeDirectory(path.dirname(failed)));
-    yield* tryFs("Cannot move the new app aside", fs.rename(target, failed));
-    yield* tryFs("Cannot put the previous app back", fs.rename(previous, target));
-    yield* host.launch(target);
-    const message = `${reason.message}; the previous app was restored and reopened. The data backup is in ${backupDir}.`;
-    yield* status(message);
-    return yield* fail(message);
-  });
 
-  yield* launchAndVerify.pipe(Effect.catch(restore));
-  yield* status(
-    `VERIFIED. Orbicient Code ${version} is running. The backup and the previous app are in ${backupDir}.`,
+    const needed = yield* attempt("Cannot measure the backup", async () => {
+      const data = await sizeOf(dataDir);
+      const profile = NodeFS.existsSync(profileDir) ? await sizeOf(profileDir) : 0;
+      const space = await NodeFSP.statfs(backupDir);
+      return { needed: data + profile + 1024 ** 3, free: space.bavail * space.bsize };
+    });
+    if (needed.free < needed.needed)
+      return yield* fail(`Not enough disk space to back up Orbicient in ${backupDir}`);
+
+    const dataBackup = path.join(backupDir, "userdata");
+    const profileBackup = path.join(backupDir, "profile");
+    yield* status("Backing up the data folder. This can take several minutes.");
+    yield* attempt("The data folder backup failed; nothing was installed", () =>
+      copyVerified(dataDir, dataBackup),
+    );
+    const profileBackedUp = yield* tryFs("Cannot read the app profile", fs.exists(profileDir));
+    if (profileBackedUp) {
+      yield* status("Backing up the app profile.");
+      yield* attempt("The app profile backup failed; nothing was installed", () =>
+        copyVerified(profileDir, profileBackup),
+      );
+    }
+    if (!(yield* idle))
+      return yield* fail("Orbicient was opened during the backup; nothing was installed.");
+    yield* status(`Backup verified in ${backupDir}.`);
+
+    const staged = path.join(path.dirname(target), `.${path.basename(target)}.incoming`);
+    yield* tryFs(
+      "Cannot clear an old staged app",
+      fs.remove(staged, { recursive: true, force: true }),
+    );
+    yield* attempt("Cannot copy the new app next to the installed one", () =>
+      NodeFSP.cp(appPath, staged, { recursive: true, verbatimSymlinks: true }),
+    );
+    yield* host.verifyApp(staged);
+
+    const previous = path.join(backupDir, "previous", path.basename(target));
+    yield* tryFs("Cannot make the previous-app folder", fs.makeDirectory(path.dirname(previous)));
+    yield* tryFs("Cannot move the installed app aside", fs.rename(target, previous));
+    yield* fs.rename(staged, target).pipe(
+      Effect.catch((error) =>
+        fs.rename(previous, target).pipe(
+          Effect.matchEffect({
+            onFailure: () =>
+              fail(
+                `Cannot put the new app in place: ${error.message}. The previous app is at ${previous}; move it back to ${target} to use it`,
+              ),
+            onSuccess: () => Effect.fail(failWith("Cannot put the new app in place")(error)),
+          }),
+        ),
+      ),
+    );
+
+    const launchAndVerify = Effect.gen(function* () {
+      const since = yield* Clock.currentTimeMillis;
+      yield* status(
+        `Opening Orbicient Code ${version}. Keep this terminal open while it verifies.`,
+      );
+      yield* host.launch(target);
+      let started = false;
+      for (let attempt = 0; attempt < attempts && !started; attempt++) {
+        started = yield* host.started(target, since);
+        if (!started) yield* host.wait(pollMs);
+      }
+      if (!started) return yield* fail("The new app did not open its window and server in time");
+      for (const db of databases) {
+        const name = path.basename(db);
+        const backedUp = yield* attemptSync("Cannot read the backup", () =>
+          inspectDatabase(path.join(dataBackup, name)),
+        );
+        const live = yield* attemptSync("The database did not open cleanly", () =>
+          inspectDatabase(db),
+        );
+        const lost = Object.keys(backedUp).filter((table) => !(table in live));
+        if (lost.length > 0) return yield* fail(`The database lost tables: ${lost.join(", ")}`);
+        yield* status(`${name} opened cleanly with every table.`);
+      }
+    });
+
+    const failedData = path.join(backupDir, "failed-userdata");
+    const failedProfile = path.join(backupDir, "failed-profile");
+    const failedApp = path.join(backupDir, "failed", path.basename(target));
+
+    // The new app may have migrated the database; the previous app must not open it.
+    const restoreData = Effect.gen(function* () {
+      yield* tryFs("Cannot move the failed data aside", fs.rename(dataDir, failedData));
+      if (yield* tryFs("Cannot read the app profile", fs.exists(profileDir)))
+        yield* tryFs("Cannot move the failed profile aside", fs.rename(profileDir, failedProfile));
+      yield* status("Putting the backed-up data back.");
+      yield* attempt("Cannot put the backed-up data back", () => copyVerified(dataBackup, dataDir));
+      if (profileBackedUp)
+        yield* attempt("Cannot put the backed-up profile back", () =>
+          copyVerified(profileBackup, profileDir),
+        );
+    });
+
+    const restore = Effect.fn("installNightly.restore")(function* (reason: InstallError) {
+      yield* status(`${reason.message}. Putting the backed-up data and the previous app back.`);
+      if (!(yield* idle)) {
+        yield* status(
+          "Quit Orbicient Code (Nightly) with Command-Q; the previous app then comes back.",
+        );
+        while (!(yield* idle)) yield* host.wait(pollMs);
+      }
+      yield* restoreData.pipe(
+        Effect.catch((error) =>
+          fail(
+            [
+              `${reason.message}, and then the data could not be put back (${error.message}). The previous app was not reopened.`,
+              `  The verified backup: ${dataBackup}${profileBackedUp ? ` and ${profileBackup}` : ""}`,
+              `  What the failed launch left: ${failedData} and ${failedProfile}, if they were moved there`,
+              `  The previous app: ${previous}`,
+              `  The new app is still installed at ${target}`,
+              "To go back by hand, with Orbicient quit:",
+              `  1. Move ${dataDir} aside if it is there, then copy ${dataBackup} to ${dataDir}.`,
+              profileBackedUp
+                ? `  2. Move ${profileDir} aside if it is there, then copy ${profileBackup} to ${profileDir}.`
+                : `  2. Move ${profileDir} aside if it is there.`,
+              `  3. Move ${target} aside, then move ${previous} to ${target}, and open it.`,
+            ].join("\n"),
+          ),
+        ),
+      );
+      yield* tryFs("Cannot make the failed-app folder", fs.makeDirectory(path.dirname(failedApp)));
+      yield* tryFs("Cannot move the new app aside", fs.rename(target, failedApp));
+      yield* fs.rename(previous, target).pipe(
+        Effect.mapError(
+          (error) =>
+            new InstallError({
+              message: `Cannot put the previous app back: ${error.message}. The data is restored. The previous app is at ${previous}; move it to ${target} to use it`,
+            }),
+        ),
+      );
+      yield* host.launch(target);
+      return yield* fail(
+        `${reason.message}; the backed-up data and the previous app were restored and reopened. The data backup is in ${backupDir}; what the failed launch left is in ${failedData}.`,
+      );
+    });
+
+    yield* launchAndVerify.pipe(Effect.catch(restore));
+    yield* status(
+      `VERIFIED. Orbicient Code ${version} is running. The backup and the previous app are in ${backupDir}.`,
+    );
+    return { version, backupDir };
+  }).pipe(
+    Effect.mapError(namesBackup),
+    Effect.tapError((error) => status(error.message)),
   );
-  return { version, backupDir };
 });
 
 const command = Command.make(

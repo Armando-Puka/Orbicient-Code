@@ -271,10 +271,19 @@ export const buildNightly = Effect.fn("nightly.build")(function* (
 
   const startedAt = yield* Clock.currentTimeMillis;
   const date = localDate(startedAt);
-  const sameDay = (yield* listNightlies(buildsDir))
-    .map((build) => stampOf(build.version)!)
-    .filter((stamp) => stamp.date === date);
-  const n = Math.max(0, ...sameDay.map((stamp) => stamp.n)) + 1;
+  // Folders count whether or not they hold a record, so a half-made leftover never blocks a build.
+  const folderPattern = new RegExp(`^${BUILD_PREFIX}${date}\\.(\\d+)$`);
+  const sameDay = [
+    ...(yield* listNightlies(buildsDir))
+      .map((build) => stampOf(build.version)!)
+      .filter((stamp) => stamp.date === date)
+      .map((stamp) => stamp.n),
+    ...((yield* fs.exists(buildsDir)) ? yield* fs.readDirectory(buildsDir) : [])
+      .map((entry) => folderPattern.exec(entry))
+      .filter((match) => match !== null)
+      .map((match) => Number(match[1])),
+  ];
+  const n = Math.max(0, ...sameDay) + 1;
   const buildDir = path.join(buildsDir, `${BUILD_PREFIX}${date}.${n}`);
   if (yield* fs.exists(buildDir))
     return yield* fail(`${buildDir} already exists; remove it or let the next build number it`);

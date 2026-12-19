@@ -162,4 +162,28 @@ it.layer(NodeServices.layer)("nightly builds", (it) => {
       ]);
     }),
   );
+
+  it.effect("numbering skips past any folder left for the day, recorded or not", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const t = yield* nightlyFixture();
+      yield* t.priorBuild("20261219.1");
+      // Half-made by an interrupted build: no nightly.json.
+      yield* t.write(path.join(t.builds, "Orbicient-Nightly-20261219.3/out/partial"), "x\n");
+
+      yield* TestClock.setTime(NOON_19_DEC);
+      const result = yield* buildNightly(t.commit, "quick-checked", {
+        repo: t.repo,
+        buildsDir: t.builds,
+        builder: t.builder,
+        installedApp: path.join(t.root, "nowhere", NIGHTLY_APP_NAME),
+      });
+
+      expect(result.version).toBe("0.1.13-nightly.20261219.4");
+      expect(
+        yield* fs.exists(path.join(t.builds, "Orbicient-Nightly-20261219.3/out/partial")),
+      ).toBe(true);
+    }),
+  );
 });

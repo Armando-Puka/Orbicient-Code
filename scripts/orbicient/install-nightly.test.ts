@@ -9,6 +9,30 @@ import * as Path from "effect/Path";
 import { type InstallHost, installNightly } from "./install-nightly.ts";
 import { NIGHTLY_APP_NAME } from "./nightly.ts";
 
+const VERSION = "0.1.13-nightly.20261219.1";
+
+const plist = (version: string) =>
+  `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleShortVersionString</key><string>${version}</string>
+</dict></plist>
+`;
+
+const readThreads = (file: string) => {
+  const db = new NodeSqlite.DatabaseSync(file, { readOnly: true });
+  try {
+    const tables = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+      .all()
+      .map((row) => String(row["name"]));
+    const rows = Number(db.prepare("SELECT count(*) AS n FROM threads").get()?.["n"]);
+    return { tables, rows };
+  } finally {
+    db.close();
+  }
+};
+
 const installFixture = Effect.fn("installFixture")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -35,6 +59,7 @@ const installFixture = Effect.fn("installFixture")(function* () {
   yield* write(path.join(profileDir, "Local Storage/leveldb/000003.log"), "profile bytes\n");
   yield* write(path.join(target, "Contents/marker"), "old\n");
   yield* write(path.join(incoming, "Contents/marker"), "new\n");
+  yield* write(path.join(incoming, "Contents/Info.plist"), plist(VERSION));
 
   const marker = (app: string) => fs.readFileString(path.join(app, "Contents/marker"));
   return { root, dataDir, profileDir, target, incoming, backupsDir, marker, write };
@@ -42,8 +67,17 @@ const installFixture = Effect.fn("installFixture")(function* () {
 
 type Fixture = Effect.Success<ReturnType<typeof installFixture>>;
 
+type Behaviour = {
+  quitsAfterChecks: number;
+  starts: boolean;
+  /** The new app migrates the live database and writes to the profile, as a first launch can. */
+  migrates?: boolean;
+  /** Something sits where the failed data would be moved, so restoring the data fails. */
+  blocksDataRestore?: boolean;
+};
+
 /** Processes, launches and startup checks stand in for the real app. */
-const fakeHost = (t: Fixture, behaviour: { quitsAfterChecks: number; starts: boolean }) => {
+const fakeHost = (t: Fixture, behaviour: Behaviour) => {
   const events: string[] = [];
   let checks = 0;
   let launched = 0;
@@ -68,13 +102,41 @@ const fakeHost = (t: Fixture, behaviour: { quitsAfterChecks: number; starts: boo
         const backedUp =
           backups.length === 1 &&
           (yield* fs.exists(path.join(t.backupsDir, backups[0]!, "userdata/statev2.sqlite")));
-        events.push(`launch ${(yield* t.marker(app)).trim()} backup:${backedUp}`);
+        const which = (yield* t.marker(app)).trim();
+        const live = readThreads(path.join(t.dataDir, "statev2.sqlite"));
+        events.push(
+          `launch ${which} backup:${backedUp} rows:${live.rows} tables:${live.tables.join(",")}`,
+        );
+        if (which !== "new") return;
+        if (behaviour.migrates) {
+          const db = new NodeSqlite.DatabaseSync(path.join(t.dataDir, "statev2.sqlite"));
+          db.exec("CREATE TABLE migration_165 (id INTEGER); INSERT INTO threads VALUES ('new')");
+          db.close();
+          yield* fs.writeFileString(path.join(t.dataDir, "settings.json"), '{ "theme": "new" }\n');
+          yield* t.write(path.join(t.profileDir, "new-app-cache"), "new\n");
+        }
+        if (behaviour.blocksDataRestore)
+          yield* t.write(path.join(t.backupsDir, backups[0]!, "failed-userdata/in-the-way"), "x\n");
       }).pipe(Effect.orDie),
     started: () => Effect.succeed(behaviour.starts),
     wait: () => Effect.void,
   };
   return { host, events };
 };
+
+const ownerRun = (t: Fixture, host: InstallHost) => ({
+  owner: true,
+  interactive: false,
+  env: {},
+  confirm: () => Effect.succeed(VERSION),
+  target: t.target,
+  dataDir: t.dataDir,
+  profileDir: t.profileDir,
+  backupsDir: t.backupsDir,
+  launchTimeoutMs: 50,
+  pollMs: 10,
+  host,
+});
 
 it.layer(NodeServices.layer)("install nightly", (it) => {
   it.effect("install refuses to run while not started by the owner (no TTY or flag)", () =>
@@ -84,13 +146,8 @@ it.layer(NodeServices.layer)("install nightly", (it) => {
       const { host, events } = fakeHost(t, { quitsAfterChecks: 0, starts: true });
 
       const error = yield* installNightly(t.incoming, {
+        ...ownerRun(t, host),
         owner: false,
-        interactive: false,
-        target: t.target,
-        dataDir: t.dataDir,
-        profileDir: t.profileDir,
-        backupsDir: t.backupsDir,
-        host,
       }).pipe(Effect.flip);
 
       expect(error.message).toContain("owner");
@@ -101,6 +158,72 @@ it.layer(NodeServices.layer)("install nightly", (it) => {
     }),
   );
 
+  it.effect("install refuses under an agent's environment even with --owner", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const t = yield* installFixture();
+      const { host, events } = fakeHost(t, { quitsAfterChecks: 0, starts: true });
+      for (const env of [
+        { CLAUDECODE: "1" },
+        { CODEX_THREAD_ID: "thread" },
+        { ORBICIENT_THREAD_ID: "thread" },
+      ]) {
+        let asked = false;
+        const error = yield* installNightly(t.incoming, {
+          ...ownerRun(t, host),
+          interactive: true,
+          env,
+          confirm: () => Effect.sync(() => ((asked = true), VERSION)),
+        }).pipe(Effect.flip);
+        expect(error.message).toContain(Object.keys(env)[0]!);
+        expect(asked).toBe(false);
+      }
+      expect(events).toEqual([]);
+      expect(yield* fs.exists(t.backupsDir)).toBe(false);
+      expect(yield* t.marker(t.target)).toBe("old\n");
+    }),
+  );
+
+  it.effect("install refuses unless the owner types the version being installed", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const t = yield* installFixture();
+      const { host, events } = fakeHost(t, { quitsAfterChecks: 0, starts: true });
+      const asked: string[] = [];
+
+      const error = yield* installNightly(t.incoming, {
+        ...ownerRun(t, host),
+        confirm: (question) => Effect.sync(() => (asked.push(question), "yes")),
+      }).pipe(Effect.flip);
+
+      expect(asked).toHaveLength(1);
+      expect(asked[0]).toContain(VERSION);
+      expect(error.message).toContain("not confirmed");
+      expect(events).toEqual([]);
+      expect(yield* fs.exists(t.backupsDir)).toBe(false);
+    }),
+  );
+
+  it.effect("install verifies the database after a good launch", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const t = yield* installFixture();
+      const { host, events } = fakeHost(t, { quitsAfterChecks: 0, starts: true, migrates: true });
+
+      const result = yield* installNightly(t.incoming, ownerRun(t, host));
+
+      expect(result.version).toBe(VERSION);
+      expect(events.filter((event) => event.startsWith("launch"))).toEqual([
+        "launch new backup:true rows:50 tables:threads",
+      ]);
+      expect(yield* t.marker(t.target)).toBe("new\n");
+      const log = yield* fs.readFileString(path.join(result.backupDir, "install.log"));
+      expect(log).toContain("statev2.sqlite opened cleanly with every table");
+      expect(log).toContain("VERIFIED");
+    }),
+  );
+
   it.effect("install backs up before swapping and restores on a failed launch", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -108,29 +231,20 @@ it.layer(NodeServices.layer)("install nightly", (it) => {
       const t = yield* installFixture();
       const { host, events } = fakeHost(t, { quitsAfterChecks: 3, starts: false });
 
-      const error = yield* installNightly(t.incoming, {
-        owner: true,
-        interactive: false,
-        target: t.target,
-        dataDir: t.dataDir,
-        profileDir: t.profileDir,
-        backupsDir: t.backupsDir,
-        launchTimeoutMs: 50,
-        pollMs: 10,
-        host,
-      }).pipe(Effect.flip);
+      const error = yield* installNightly(t.incoming, ownerRun(t, host)).pipe(Effect.flip);
 
       expect(error.message).toContain("restored");
       // The new app launched only after a backup existed; the previous app came back after.
       expect(events.filter((event) => event.startsWith("launch"))).toEqual([
-        "launch new backup:true",
-        "launch old backup:true",
+        "launch new backup:true rows:50 tables:threads",
+        "launch old backup:true rows:50 tables:threads",
       ]);
       expect(yield* t.marker(t.target)).toBe("old\n");
       expect(yield* t.marker(t.incoming)).toBe("new\n");
 
       const [backup] = yield* fs.readDirectory(t.backupsDir);
       const saved = path.join(t.backupsDir, backup!);
+      expect(error.message).toContain(saved);
       const copy = new NodeSqlite.DatabaseSync(path.join(saved, "userdata/statev2.sqlite"), {
         readOnly: true,
       });
@@ -147,5 +261,78 @@ it.layer(NodeServices.layer)("install nightly", (it) => {
       ).toBe("profile bytes\n");
       expect(yield* fs.readFileString(path.join(saved, "install.log"))).toContain("restored");
     }),
+  );
+
+  it.effect("a failed launch restores the backed-up data before reopening the previous app", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const t = yield* installFixture();
+      const { host, events } = fakeHost(t, { quitsAfterChecks: 0, starts: false, migrates: true });
+
+      const error = yield* installNightly(t.incoming, ownerRun(t, host)).pipe(Effect.flip);
+
+      expect(error.message).toContain("restored");
+      // The previous app opened on the backed-up data, not on what the new app migrated.
+      expect(events.filter((event) => event.startsWith("launch"))).toEqual([
+        "launch new backup:true rows:50 tables:threads",
+        "launch old backup:true rows:50 tables:threads",
+      ]);
+      expect(yield* t.marker(t.target)).toBe("old\n");
+      expect(readThreads(path.join(t.dataDir, "statev2.sqlite"))).toEqual({
+        tables: ["threads"],
+        rows: 50,
+      });
+      expect(yield* fs.readFileString(path.join(t.dataDir, "settings.json"))).toBe(
+        '{ "theme": "dark" }\n',
+      );
+      expect((yield* fs.readDirectory(t.profileDir, { recursive: true })).sort()).toEqual([
+        "Local Storage",
+        "Local Storage/leveldb",
+        "Local Storage/leveldb/000003.log",
+      ]);
+
+      // What the failed launch left is kept beside the backup.
+      const [backup] = yield* fs.readDirectory(t.backupsDir);
+      const saved = path.join(t.backupsDir, backup!);
+      expect(readThreads(path.join(saved, "failed-userdata/statev2.sqlite"))).toEqual({
+        tables: ["migration_165", "threads"],
+        rows: 51,
+      });
+      expect(yield* fs.readFileString(path.join(saved, "failed-profile/new-app-cache"))).toBe(
+        "new\n",
+      );
+      expect(error.message).toContain(saved);
+    }),
+  );
+
+  it.effect(
+    "if the data restore fails, the previous app is not reopened and the paths are printed",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const t = yield* installFixture();
+        const { host, events } = fakeHost(t, {
+          quitsAfterChecks: 0,
+          starts: false,
+          migrates: true,
+          blocksDataRestore: true,
+        });
+
+        const error = yield* installNightly(t.incoming, ownerRun(t, host)).pipe(Effect.flip);
+
+        expect(events.filter((event) => event.startsWith("launch"))).toEqual([
+          "launch new backup:true rows:50 tables:threads",
+        ]);
+        const [backup] = yield* fs.readDirectory(t.backupsDir);
+        const saved = path.join(t.backupsDir, backup!);
+        expect(error.message).toContain("not reopened");
+        expect(error.message).toContain(path.join(saved, "userdata"));
+        expect(error.message).toContain(path.join(saved, "profile"));
+        expect(error.message).toContain(path.join(saved, "previous", NIGHTLY_APP_NAME));
+        expect(error.message).toContain(t.dataDir);
+        expect(yield* fs.readFileString(path.join(saved, "install.log"))).toContain("not reopened");
+      }),
   );
 });
