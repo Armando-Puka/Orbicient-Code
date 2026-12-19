@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import { syncTrailer } from "./candidate.ts";
 import { gitOk } from "./layer.ts";
 
 type Files = Record<string, string>;
@@ -29,6 +30,24 @@ const BRAND = {
   identity: [],
   exceptions: { paths: [".git/**"], patterns: [] },
 };
+
+export const CATALOG_DIR = "apps/web/src/i18n/translations/";
+
+/** Stands in for the real catalog generator: writes en.json from the t("…") calls in app.tsx. */
+export const generateCatalogsStandIn = Effect.fn("layerFixture.generateCatalogs")(function* (
+  treeDir: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const source = path.join(treeDir, "apps/web/src/app.tsx");
+  if (!(yield* fs.exists(source))) return [];
+  const keys = [...(yield* fs.readFileString(source)).matchAll(/t\("([^"]+)"\)/g)]
+    .map((match) => match[1]!)
+    .sort();
+  const entries = keys.map((key) => `  "${key}": "${key}"`).join(",\n");
+  yield* fs.writeFileString(path.join(treeDir, CATALOG_DIR, "en.json"), `{\n${entries}\n}\n`);
+  return [];
+});
 
 /** Builds repositories shaped like a sync: a T3 history, a previous Orbicient commit, and a commit with both as parents. */
 export const layerFixture = Effect.fn("layerFixture")(function* () {
@@ -98,10 +117,15 @@ export const layerFixture = Effect.fn("layerFixture")(function* () {
     upstream: Files[];
     layer: LayerInput;
     tree: Files;
+    /** The commit the sync trailer names; defaults to the T3 parent. */
+    trailer?: (commits: { t3: string; previous: string }) => string;
   }) {
     const dir = path.join(root, "repo");
     yield* fs.makeDirectory(dir);
     yield* git(dir, "init", "-q", "-b", "t3");
+    // Verify and refresh link the checkout's installed dependencies into their temporary worktree.
+    yield* write(dir, "node_modules/.keep", "");
+    yield* write(dir, ".git/info/exclude", "node_modules\n");
     for (const files of input.upstream) {
       yield* replaceFiles(dir, files);
       yield* git(dir, "commit", "-q", "--allow-empty", "-m", "t3");
@@ -113,7 +137,9 @@ export const layerFixture = Effect.fn("layerFixture")(function* () {
     const previous = yield* git(dir, "rev-parse", "HEAD");
     yield* replaceFiles(dir, { ...input.tree, ...layerFiles(input.layer) });
     const tree = yield* git(dir, "write-tree");
-    const layered = yield* git(dir, "commit-tree", tree, "-p", previous, "-p", t3, "-m", "sync");
+    const trailer = syncTrailer(input.trailer?.({ t3, previous }) ?? t3);
+    const parents = ["-p", previous, "-p", t3];
+    const layered = yield* git(dir, "commit-tree", tree, ...parents, "-m", "sync", "-m", trailer);
     yield* git(dir, "reset", "-q", "--hard", layered);
     return { dir, t3, layered };
   });
@@ -180,10 +206,60 @@ export const layerFixture = Effect.fn("layerFixture")(function* () {
     });
   });
 
+  /**
+   * A web app whose English catalog the generator stand-in derives from app.tsx. The patch adds a
+   * message and its French value, so the committed en.json holds only after regeneration.
+   */
+  const catalogs = Effect.fn("layerFixture.catalogs")(function* () {
+    const app = {
+      upstream: 't("Hello")\n',
+      patched: 't("Hello")\nt("Bye")\n',
+    };
+    const fr = {
+      upstream: '{\n  "Hello": "Bonjour"\n}\n',
+      patched: '{\n  "Bye": "Au revoir",\n  "Hello": "Bonjour"\n}\n',
+    };
+    return yield* repo({
+      upstream: [
+        {
+          "apps/web/src/app.tsx": app.upstream,
+          [CATALOG_DIR + "en.json"]: '{\n  "Hello": "Hello"\n}\n',
+          [CATALOG_DIR + "fr.json"]: fr.upstream,
+        },
+      ],
+      layer: {
+        series: ["0001-bye.patch"],
+        patches: {
+          "0001-bye.patch": yield* patch({
+            "apps/web/src/app.tsx": [app.upstream, app.patched],
+            [CATALOG_DIR + "fr.json"]: [fr.upstream, fr.patched],
+          }),
+        },
+      },
+      tree: {
+        "apps/web/src/app.tsx": app.patched,
+        [CATALOG_DIR + "en.json"]: '{\n  "Bye": "Bye",\n  "Hello": "Hello"\n}\n',
+        [CATALOG_DIR + "fr.json"]: fr.patched,
+      },
+    });
+  });
+
   const worktrees = (dir: string) =>
     git(dir, "worktree", "list", "--porcelain").pipe(
       Effect.map((out) => out.split("\n").filter((line) => line.startsWith("worktree ")).length),
     );
 
-  return { root, git, write, read, exists, patch, repo, sample, movedContext, worktrees };
+  return {
+    root,
+    git,
+    write,
+    read,
+    exists,
+    patch,
+    repo,
+    sample,
+    movedContext,
+    catalogs,
+    worktrees,
+  };
 });

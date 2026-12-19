@@ -1,7 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { layerFixture } from "./layerFixture.ts";
+import { CATALOG_DIR, generateCatalogsStandIn, layerFixture } from "./layerFixture.ts";
 import { refreshLayer } from "./refreshLayer.ts";
 import { verifyLayer } from "./verifyLayer.ts";
 
@@ -21,6 +21,7 @@ it.layer(NodeServices.layer)("refresh layer", (it) => {
         patches: [{ name: "0002-second.patch", files: ["src/app.ts"] }],
         unowned: [],
         newPatch: undefined,
+        dropped: [],
       });
       expect(yield* t.read(dir, "orbicient/patches/0001-first.patch")).toBe(firstBefore);
       expect(yield* t.read(dir, "orbicient/patches/0002-second.patch")).toContain("+four");
@@ -82,6 +83,46 @@ it.layer(NodeServices.layer)("refresh layer", (it) => {
       const report = yield* refreshLayer({ repo: dir });
 
       expect(report.patches).toEqual([{ name: "m.patch", files: [] }]);
+      yield* t.git(dir, "commit", "-qam", "refreshed");
+      expect(yield* verifyLayer("HEAD", { repo: dir })).toMatchObject({
+        equal: true,
+        differences: [],
+      });
+    }),
+  );
+
+  it.effect("refresh routes a hand edit to a locale catalog", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir } = yield* t.catalogs();
+      const options = { repo: dir, generateCatalogs: generateCatalogsStandIn };
+      const fr = (yield* t.read(dir, CATALOG_DIR + "fr.json")).replace("Bonjour", "Salut");
+      yield* t.write(dir, CATALOG_DIR + "fr.json", fr);
+
+      const report = yield* refreshLayer(options);
+
+      expect(report.patches).toEqual([
+        { name: "0001-bye.patch", files: [CATALOG_DIR + "fr.json"] },
+      ]);
+      expect(yield* t.read(dir, "orbicient/patches/0001-bye.patch")).toContain(
+        '+  "Hello": "Salut"',
+      );
+      yield* t.git(dir, "commit", "-qam", "refreshed");
+      expect(yield* verifyLayer("HEAD", options)).toMatchObject({ equal: true, differences: [] });
+    }),
+  );
+
+  it.effect("a hand edit that undoes a patch drops it from the series", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir } = yield* t.sample();
+      yield* t.write(dir, "src/app.ts", "// Orbicient Code\none\ntwo\ntwo and a half\nthree\n");
+
+      const report = yield* refreshLayer({ repo: dir });
+
+      expect(report).toMatchObject({ patches: [], dropped: ["0002-second.patch"] });
+      expect(yield* t.exists(dir, "orbicient/patches/0002-second.patch")).toBe(false);
+      expect(yield* t.read(dir, "orbicient/patches/series")).toBe("0001-first.patch\n");
       yield* t.git(dir, "commit", "-qam", "refreshed");
       expect(yield* verifyLayer("HEAD", { repo: dir })).toMatchObject({
         equal: true,

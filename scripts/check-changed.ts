@@ -283,6 +283,14 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   }
   yield* Console.log(`check:changed: ${files.length} files since ${base.slice(0, 12)} (${ref})`);
 
+  // orbicient:verify checks the HEAD commit, so uncommitted edits to layered paths wait for the
+  // next commit (or orbicient:refresh). Without a sync on HEAD's first-parent line there is no
+  // upstream parent to rebuild.
+  const layered = yield* layeredBase(root, "HEAD").pipe(Effect.mapError((error) => error.message));
+  const runLayerVerify =
+    layered !== undefined &&
+    (yield* touchesLayer(root, files).pipe(Effect.mapError((error) => error.message)));
+
   // Ignored generated sources, declarations, env files, and install state affect check results.
   // Include them in the key, but skip large ignored folders that no check reads.
   // Recompute after a passing run so edits made during it are never cached as passing.
@@ -291,6 +299,8 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     const hash = NodeCrypto.createHash("sha256");
     // CI changes test behavior (vite.config.ts rejects .only under CI).
     hash.update(`${process.version}\0${base}\0${ci}\0`);
+    // Verify checks HEAD, not the working tree, so a pass holds only for the commit it verified.
+    if (runLayerVerify) hash.update(yield* git(root, ["rev-parse", "HEAD"]));
     hash.update(
       yield* git(root, [
         "diff",
@@ -410,14 +420,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       file.startsWith("apps/web/deps/") ||
       path.basename(file) === "package.json",
   );
-
-  // orbicient:verify checks the HEAD commit, so uncommitted edits to layered paths wait for the
-  // next commit (or orbicient:refresh). Without a sync on HEAD's first-parent line there is no
-  // upstream parent to rebuild.
-  const layered = yield* layeredBase(root, "HEAD").pipe(Effect.mapError((error) => error.message));
-  const runLayerVerify =
-    layered !== undefined &&
-    (yield* touchesLayer(root, files).pipe(Effect.mapError((error) => error.message)));
 
   // Output is piped, so keep the colors a terminal would get.
   const env = process.stdout.isTTY ? { FORCE_COLOR: "1" } : {};

@@ -9,7 +9,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import { Argument, Command } from "effect/cli";
 import {
-  NOT_COMPARED,
+  type CatalogGenerator,
   buildCandidate,
   changedPaths,
   layeredBase,
@@ -32,7 +32,7 @@ const DESCRIBE = {
  */
 export const verifyLayer = Effect.fn("verifyLayer")(function* (
   commit: string,
-  options: { repo?: string } = {},
+  options: { repo?: string; generateCatalogs?: CatalogGenerator } = {},
 ) {
   const repo = options.repo ?? (yield* repoRoot());
   const base = yield* layeredBase(repo, commit);
@@ -42,9 +42,8 @@ export const verifyLayer = Effect.fn("verifyLayer")(function* (
       equal: false,
       differences: [
         commit +
-          " is not layered: no sync on its first-parent line (a two-parent commit holding orbicient/layer.json whose second parent has no orbicient/)",
+          " is not layered: no sync on its first-parent line (a commit whose Orbicient-T3-Base trailer names its second parent)",
       ],
-      notCompared: NOT_COMPARED,
     };
   const differences = yield* Effect.scoped(
     Effect.gen(function* () {
@@ -63,7 +62,10 @@ export const verifyLayer = Effect.fn("verifyLayer")(function* (
       yield* gitOk(repo, ["checkout-index", "-a", "--prefix=" + layerDir + "/"], undefined, env);
       return yield* withWorktree(repo, base.t3Parent, (tree) =>
         Effect.gen(function* () {
-          const build = yield* buildCandidate(tree, layerDir, { regenerateCatalogs: false });
+          const build = yield* buildCandidate(tree, layerDir, {
+            regenerateCatalogs: true,
+            ...(options.generateCatalogs ? { generateCatalogs: options.generateCatalogs } : {}),
+          });
           const found: string[] = [];
           for (const patch of build.patches)
             if (patch.result !== "applied")
@@ -83,7 +85,6 @@ export const verifyLayer = Effect.fn("verifyLayer")(function* (
     t3Parent: base.t3Parent,
     equal: differences.length === 0,
     differences,
-    notCompared: NOT_COMPARED,
   };
 });
 
@@ -153,7 +154,6 @@ const command = Command.make(
             );
             process.exitCode = 1;
           }
-          yield* Console.log(`  (${result.notCompared})`);
         }),
       ),
       Effect.catch((error) =>

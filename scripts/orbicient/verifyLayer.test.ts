@@ -1,7 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { layerFixture } from "./layerFixture.ts";
+import { CATALOG_DIR, generateCatalogsStandIn, layerFixture } from "./layerFixture.ts";
 import { touchesLayer, verifyLayer } from "./verifyLayer.ts";
 
 it.layer(NodeServices.layer)("verify layer", (it) => {
@@ -84,6 +84,105 @@ it.layer(NodeServices.layer)("verify layer", (it) => {
 
       expect(result).toMatchObject({ layered: true, t3Parent: t3, equal: false });
       expect(result.differences).toEqual(["src/other.ts: differs from T3 parent + layer"]);
+    }),
+  );
+
+  it.effect("a commit with the trailer is the sync point", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      // T3 shipping its own orbicient/ folder does not hide the sync.
+      const { dir, t3, layered } = yield* t.repo({
+        upstream: [{ "a.ts": "a\n", "orbicient/notes.md": "T3's own folder\n" }],
+        layer: {},
+        tree: { "a.ts": "a\n" },
+      });
+
+      const result = yield* verifyLayer("HEAD", { repo: dir });
+
+      expect(yield* t.git(dir, "rev-parse", "HEAD")).toBe(layered);
+      expect(result).toMatchObject({ layered: true, t3Parent: t3, equal: true, differences: [] });
+    }),
+  );
+
+  it.effect("a PR merge without the trailer is skipped", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir, t3 } = yield* t.sample();
+      // A stale branch from before the layer: its tip has no orbicient/ folder either.
+      yield* t.git(dir, "checkout", "-q", "--orphan", "stale");
+      yield* t.git(dir, "rm", "-rqf", ".");
+      yield* t.write(dir, "src/other.ts", "stale\n");
+      yield* t.git(dir, "add", "-A");
+      yield* t.git(dir, "commit", "-qm", "stale work");
+      yield* t.git(dir, "checkout", "-q", "main");
+      const merge = ["merge", "-q", "-s", "ours", "--allow-unrelated-histories", "--no-ff"];
+      yield* t.git(dir, ...merge, "-m", "Merge pull request #7", "stale");
+
+      const result = yield* verifyLayer("HEAD", { repo: dir });
+
+      expect(result).toMatchObject({ layered: true, t3Parent: t3, equal: true, differences: [] });
+    }),
+  );
+
+  it.effect("a trailer that does not match the second parent is rejected", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir } = yield* t.repo({
+        upstream: [{ "a.ts": "a\n" }],
+        layer: {},
+        tree: { "a.ts": "a\n" },
+        trailer: ({ previous }) => previous,
+      });
+
+      expect(yield* verifyLayer("HEAD", { repo: dir })).toMatchObject({ layered: false });
+    }),
+  );
+
+  it.effect("verify regenerates the catalogs before comparing", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir, layered } = yield* t.catalogs();
+      const options = { repo: dir, generateCatalogs: generateCatalogsStandIn };
+
+      expect(yield* verifyLayer(layered, options)).toMatchObject({ equal: true, differences: [] });
+
+      yield* t.write(dir, CATALOG_DIR + "en.json", '{\n  "Hello": "Hello"\n}\n');
+      yield* t.git(dir, "commit", "-qam", "stale English catalog");
+      expect((yield* verifyLayer("HEAD", options)).differences).toEqual([
+        CATALOG_DIR + "en.json: differs from T3 parent + layer",
+      ]);
+      expect(yield* t.worktrees(dir)).toBe(1);
+      expect(yield* t.exists(dir, "node_modules/.keep")).toBe(true);
+    }),
+  );
+
+  it.effect("verify catches a hand edit to a locale catalog value", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir } = yield* t.catalogs();
+      const fr = (yield* t.read(dir, CATALOG_DIR + "fr.json")).replace("Bonjour", "Salut");
+      yield* t.write(dir, CATALOG_DIR + "fr.json", fr);
+      yield* t.git(dir, "commit", "-qam", "hand edit");
+
+      const result = yield* verifyLayer("HEAD", {
+        repo: dir,
+        generateCatalogs: generateCatalogsStandIn,
+      });
+
+      expect(result.differences).toEqual([CATALOG_DIR + "fr.json: differs from T3 parent + layer"]);
+    }),
+  );
+
+  it.effect("verify asks to install dependencies first when the checkout has none", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir, layered } = yield* t.sample();
+      yield* t.git(dir, "clean", "-qfdX");
+
+      const failure = yield* verifyLayer(layered, { repo: dir }).pipe(Effect.flip);
+
+      expect(failure.message).toContain("install dependencies first");
+      expect(yield* t.worktrees(dir)).toBe(1);
     }),
   );
 

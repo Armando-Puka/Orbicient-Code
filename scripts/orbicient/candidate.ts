@@ -21,15 +21,22 @@ const layerError = (what: string) => (error: unknown) =>
     message: what + ": " + (error instanceof Error ? error.message : String(error)),
   });
 
+export type CatalogGenerator = typeof regenerateCatalogs;
+
 /**
  * Turns a T3 tree into the Orbicient tree: removals, branding, own files, patches, then catalog
  * regeneration. Patches and refresh diffs therefore live in branded text, and own files are never
- * branded. Regeneration needs the tree's dependencies installed, so callers without them skip it.
+ * branded. Regeneration needs the tree's dependencies installed (see `withWorktree`).
+ * With `recordTrees`, `patchedTree` is the tree after the patches and before regeneration.
  */
 export const buildCandidate = Effect.fn("candidate.build")(function* (
   treeDir: string,
   layerDir: string,
-  options: { regenerateCatalogs: boolean; recordTrees?: boolean },
+  options: {
+    regenerateCatalogs: boolean;
+    generateCatalogs?: CatalogGenerator;
+    recordTrees?: boolean;
+  },
 ) {
   const path = yield* Path.Path;
   const removed = yield* removeLayerPaths(treeDir, layerDir);
@@ -43,27 +50,17 @@ export const buildCandidate = Effect.fn("candidate.build")(function* (
   const patches = yield* applyPatchSeries(treeDir, layerDir, {
     recordTrees: options.recordTrees ?? false,
   });
+  const patchedTree = options.recordTrees ? yield* snapshotTree(treeDir) : undefined;
   const complete = patches.every((patch) => patch.result === "applied");
+  const generate = options.generateCatalogs ?? regenerateCatalogs;
   const catalogs =
     options.regenerateCatalogs && complete
-      ? yield* regenerateCatalogs(treeDir).pipe(
-          Effect.mapError(layerError("Catalog regeneration failed")),
-        )
+      ? yield* generate(treeDir).pipe(Effect.mapError(layerError("Catalog regeneration failed")))
       : [];
-  return { removed, branded, copied, patches, catalogs };
+  return { removed, branded, copied, patches, patchedTree, catalogs };
 });
 
-// Verify and refresh build in a worktree without installed dependencies, so catalogs are not
-// regenerated there and are left out of every comparison; `vp run i18n:check` covers them.
-export const NOT_COMPARED =
-  "orbicient/ and the translation catalogs (vp run i18n:check covers those) are not compared";
-const COMPARED = [
-  ".",
-  ":(exclude)orbicient",
-  ...["web", "mobile", "desktop"].map(
-    (app) => `:(exclude,glob)apps/${app}/src/i18n/translations/*.json`,
-  ),
-];
+const COMPARED = [".", ":(exclude)orbicient"];
 
 export type ChangedPath = { status: "added" | "deleted" | "modified"; file: string };
 
@@ -101,36 +98,69 @@ export const snapshotTree = (dir: string) =>
     Effect.map((out) => out.trim()),
   );
 
-const hasPath = (repo: string, commit: string, file: string) =>
-  git(repo, ["cat-file", "-e", commit + ":" + file]).pipe(Effect.map(({ exit }) => exit === 0));
+const SYNC_TRAILER = "Orbicient-T3-Base";
+
+/** The trailer a sync commit carries in its message; `t3Commit` is the full id of its second parent. */
+export const syncTrailer = (t3Commit: string) => `${SYNC_TRAILER}: ${t3Commit}`;
 
 /**
  * The sync behind `commit` and its T3 parent: the nearest first-parent ancestor of `commit` (or
- * `commit` itself) with two parents that holds the layer while its second parent does not. That
- * skips pull request merges (both sides hold the layer) and merges from before the layer existed.
- * Undefined when there is none.
+ * `commit` itself) whose sync trailer names its second parent. Pull request merges carry no
+ * trailer, so they are never taken for syncs. Undefined when there is none.
  */
 export const layeredBase = Effect.fn("candidate.layeredBase")(function* (
   repo: string,
   commit: string,
 ) {
-  const merges = yield* gitOk(repo, [
-    "rev-list",
+  const log = yield* gitOk(repo, [
+    "log",
+    "-z",
     "--first-parent",
     "--min-parents=2",
+    `--format=%H %P%x1f%(trailers:key=${SYNC_TRAILER},valueonly,separator=%x20)`,
     commit,
     "--",
   ]);
-  for (const sync of merges.split("\n").filter(Boolean)) {
-    if (!(yield* hasPath(repo, sync, "orbicient/layer.json"))) continue;
-    const t3Parent = (yield* gitOk(repo, ["rev-parse", "--verify", sync + "^2"])).trim();
-    if (yield* hasPath(repo, t3Parent, "orbicient")) continue;
-    return { sync, t3Parent };
+  for (const record of log.split("\0")) {
+    const [hashes = "", values = ""] = record.split("\x1f");
+    const [sync, , t3Parent] = hashes.trim().split(" ");
+    if (sync && t3Parent && values.trim().split(/\s+/).includes(t3Parent))
+      return { sync, t3Parent };
   }
   return undefined;
 });
 
-/** Runs `use` in a temporary detached worktree of `commit`; the worktree is removed afterwards, also on failure. */
+/**
+ * Links `checkout`'s installed node_modules folders into `tree` at the same package paths, so the
+ * catalog generator runs there. Workspace links inside them resolve to `checkout`'s sources.
+ */
+const linkDependencies = Effect.fn("candidate.linkDependencies")(function* (
+  checkout: string,
+  tree: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  if (!(yield* fs.exists(path.join(checkout, "node_modules"))))
+    return yield* new LayerError({
+      message: `${checkout} has no installed dependencies, which catalog regeneration needs; install dependencies first (vp i)`,
+    });
+  const manifests = yield* gitOk(tree, ["ls-files", "-z", "--", ":(glob)**/package.json"]);
+  const packageDirs = new Set([".", ...manifests.split("\0").filter(Boolean).map(path.dirname)]);
+  const links: string[] = [];
+  for (const dir of packageDirs) {
+    const source = path.join(checkout, dir, "node_modules");
+    const link = path.join(tree, dir, "node_modules");
+    if (!(yield* fs.exists(source)) || (yield* fs.exists(link))) continue;
+    yield* fs.symlink(source, link);
+    links.push(link);
+  }
+  return links;
+});
+
+/**
+ * Runs `use` in a temporary detached worktree of `commit` with `repo`'s dependencies linked in.
+ * The links and the worktree are removed afterwards, also on failure.
+ */
 export const withWorktree = <A, E, R>(
   repo: string,
   commit: string,
@@ -157,6 +187,9 @@ export const withWorktree = <A, E, R>(
             Effect.andThen(git(repo, ["worktree", "prune"])),
             Effect.ignore,
           ),
+      );
+      yield* Effect.acquireRelease(linkDependencies(repo, dir), (links) =>
+        Effect.forEach(links, (link) => fs.remove(link), { discard: true }).pipe(Effect.ignore),
       );
       return yield* use(dir);
     }),

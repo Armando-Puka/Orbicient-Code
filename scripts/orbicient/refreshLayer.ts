@@ -9,7 +9,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import { Command, Flag } from "effect/cli";
 import {
-  NOT_COMPARED,
+  type CatalogGenerator,
   buildCandidate,
   changedPaths,
   layeredBase,
@@ -28,6 +28,8 @@ export type RefreshReport = {
   unowned: string[];
   /** The patch appended for the unowned changes, when asked for and there were any. */
   newPatch: string | undefined;
+  /** Patches the hand edits fully undid, deleted and taken out of the series. */
+  dropped: string[];
 };
 
 const fail = (message: string) => Effect.fail(new LayerError({ message }));
@@ -75,11 +77,11 @@ const diffTrees = (worktree: string, from: string, to: string) =>
 /**
  * Turns hand edits in the working tree back into layer data. Each changed file goes to the last
  * layer step that writes it: a patch (rewritten against the tree just before it), else an own
- * file. Anything else is listed as unowned, or appended as patch `newPatch` when given.
- * Only orbicient/ in the working tree is written.
+ * file. Anything else is listed as unowned, or appended as patch `newPatch` when given. A patch
+ * left empty is dropped. Only orbicient/ in the working tree is written.
  */
 export const refreshLayer = Effect.fn("refreshLayer")(function* (
-  options: { repo?: string; newPatch?: string } = {},
+  options: { repo?: string; newPatch?: string; generateCatalogs?: CatalogGenerator } = {},
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -103,7 +105,8 @@ export const refreshLayer = Effect.fn("refreshLayer")(function* (
       return yield* withWorktree(repo, base.t3Parent, (tree) =>
         Effect.gen(function* () {
           const build = yield* buildCandidate(tree, repo, {
-            regenerateCatalogs: false,
+            regenerateCatalogs: true,
+            ...(options.generateCatalogs ? { generateCatalogs: options.generateCatalogs } : {}),
             recordTrees: true,
           });
           const broken = build.patches.find((patch) => patch.result !== "applied");
@@ -153,8 +156,10 @@ export const refreshLayer = Effect.fn("refreshLayer")(function* (
           }
           let appended: { name: string; text: string } | undefined;
           if (newPatch !== undefined && unowned.length > 0) {
-            const rewritten = yield* replaceFiles(tree, final, working, unowned);
-            appended = { name: newPatch, text: yield* diffTrees(tree, final, rewritten) };
+            // The new patch applies after the series and before catalog regeneration.
+            const patched = build.patchedTree!;
+            const rewritten = yield* replaceFiles(tree, patched, working, unowned);
+            appended = { name: newPatch, text: yield* diffTrees(tree, patched, rewritten) };
           }
           return { ownFiles, unowned, patchTexts, appended };
         }),
@@ -173,19 +178,26 @@ export const refreshLayer = Effect.fn("refreshLayer")(function* (
       yield* fs.remove(target);
     }
   }
-  for (const { name, text } of writes.patchTexts)
-    yield* fs.writeFileString(path.join(patchDir, name), text);
-  if (writes.appended) {
-    yield* fs.writeFileString(path.join(patchDir, writes.appended.name), writes.appended.text);
-    const series = yield* fs.readFileString(seriesFile);
-    const separator = series === "" || series.endsWith("\n") ? "" : "\n";
-    yield* fs.writeFileString(seriesFile, series + separator + writes.appended.name + "\n");
+  const kept = writes.patchTexts.filter(({ text }) => text !== "");
+  const dropped = writes.patchTexts.filter(({ text }) => text === "").map(({ name }) => name);
+  for (const { name, text } of kept) yield* fs.writeFileString(path.join(patchDir, name), text);
+  for (const name of dropped) yield* fs.remove(path.join(patchDir, name));
+  if (dropped.length > 0 || writes.appended) {
+    const series = (yield* fs.readFileString(seriesFile))
+      .split("\n")
+      .filter((line) => !dropped.includes(line.trim()));
+    if (series.at(-1) === "") series.pop();
+    if (writes.appended) series.push(writes.appended.name);
+    yield* fs.writeFileString(seriesFile, series.map((line) => line + "\n").join(""));
   }
+  if (writes.appended)
+    yield* fs.writeFileString(path.join(patchDir, writes.appended.name), writes.appended.text);
   const report: RefreshReport = {
     ownFiles: writes.ownFiles,
-    patches: writes.patchTexts.map(({ name, files }) => ({ name, files })),
+    patches: kept.map(({ name, files }) => ({ name, files })),
     unowned: writes.unowned,
     newPatch: writes.appended?.name,
+    dropped,
   };
   return report;
 });
@@ -211,6 +223,8 @@ const command = Command.make(
                 name +
                 (files.length > 0 ? ": " + files.join(", ") : ": context refreshed"),
             );
+          for (const name of report.dropped)
+            yield* Console.log("dropped    " + name + ": the hand edits undid it");
           if (report.newPatch) yield* Console.log("new patch  " + report.newPatch);
           for (const file of report.unowned)
             yield* Console.log((report.newPatch ? "  took in " : "unowned    ") + file);
@@ -218,7 +232,6 @@ const command = Command.make(
             yield* Console.log(
               "Unowned changes stay out of the layer; pass --new-patch <name> to keep them.",
             );
-          yield* Console.log(`(${NOT_COMPARED})`);
         }),
       ),
       Effect.catch((error) =>

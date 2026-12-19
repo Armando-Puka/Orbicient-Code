@@ -481,8 +481,9 @@ function launcherFixture() {
     root,
     source,
     write,
-    run(failStep = "") {
-      return NodeChildProcess.spawnSync(process.execPath, ["scripts/check-changed.ts", "HEAD"], {
+    git,
+    run(failStep = "", ref = "HEAD") {
+      return NodeChildProcess.spawnSync(process.execPath, ["scripts/check-changed.ts", ref], {
         cwd: root,
         encoding: "utf8",
         env: { ...env, TEMP: NodeOS.tmpdir(), RECORDS: records, FAIL_STEP: failStep },
@@ -561,4 +562,36 @@ it.each(["install", "lint"])("reports a failing %s step with its output", (step)
   expect(
     NodeFS.existsSync(NodePath.join(project.root, "node_modules/.cache/check-changed.json")),
   ).toBe(false);
+});
+
+it("verifies the layer again after a checked edit is committed", () => {
+  using project = launcherFixture();
+  const identity = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid"];
+  const commit = (...args: Array<string>) =>
+    project
+      .git(...identity, "-c", "commit.gpgsign=false", "-c", "core.hooksPath=", ...args)
+      .toString()
+      .trim();
+  const t3 = commit("commit-tree", "HEAD^{tree}", "-m", "t3");
+  project.write("orbicient/layer.json", JSON.stringify({ removePaths: [] }));
+  project.write("orbicient/patches/series", "");
+  project.write("orbicient/files/tool.sh", "tool\n");
+  project.git("add", ".");
+  const tree = project.git("write-tree").toString().trim();
+  const trailer = `Orbicient-T3-Base: ${t3}`;
+  const sync = commit("commit-tree", tree, "-p", "HEAD", "-p", t3, "-m", "sync", "-m", trailer);
+  project.git("reset", "-q", "--hard", sync);
+  const verifyRuns = () =>
+    project.calls().filter(({ args }) => args.join(" ") === "run orbicient:verify").length;
+
+  project.write("orbicient/files/tool.sh", "tool, edited\n");
+  const first = project.run("", sync);
+  expect(first.status, first.stdout + first.stderr).toBe(0);
+  expect(verifyRuns()).toBe(1);
+
+  commit("commit", "-qam", "edit");
+  const second = project.run("", sync);
+  expect(second.status, second.stdout + second.stderr).toBe(0);
+  expect(second.stdout).not.toContain("Nothing changed since the last passing run");
+  expect(verifyRuns()).toBe(2);
 });
