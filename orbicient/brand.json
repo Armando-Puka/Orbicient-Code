@@ -67,6 +67,10 @@
       "replacement": "{ app: \"Orbicient\" }"
     },
     {
+      "pattern": "\\bT3 (?=Connect\\b)",
+      "replacement": ""
+    },
+    {
       "pattern": "\\bT3(?= desktop\\b)",
       "replacement": "Orbicient"
     },

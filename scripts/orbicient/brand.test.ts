@@ -43,7 +43,7 @@ describe("applyBranding", () => {
           'const a = "Open a T3 thread.";\nconst b = "A T3 Code server is running.";\nconst c = "Forget a T3 Connect device.";\n',
       });
       expect(after["apps/server/src/mcp/describe.ts"]).toBe(
-        'const a = "Open an Orbicient thread.";\nconst b = "An Orbicient Code server is running.";\nconst c = "Forget a T3 Connect device.";\n',
+        'const a = "Open an Orbicient thread.";\nconst b = "An Orbicient Code server is running.";\nconst c = "Forget a Connect device.";\n',
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
@@ -73,7 +73,7 @@ describe("applyBranding", () => {
         "apps/web/src/i18n/translations/es.json": '{\n  "a1": "Abrir de T3 Code"\n}\n',
       });
       expect(after["apps/web/src/i18n/translations/fr.json"]).toBe(
-        '{\n  "a1": "Ouvrir d’Orbicient Code",\n  "a2": "Activer de T3 Connect",\n  "a3": "Plus récent qu’Orbicient Code"\n}\n',
+        '{\n  "a1": "Ouvrir d’Orbicient Code",\n  "a2": "Activer de Connect",\n  "a3": "Plus récent qu’Orbicient Code"\n}\n',
       );
       expect(after["apps/web/src/i18n/translations/es.json"]).toBe(
         '{\n  "a1": "Abrir de Orbicient Code"\n}\n',
