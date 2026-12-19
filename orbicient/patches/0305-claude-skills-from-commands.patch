@@ -244,10 +244,10 @@ index 8bfe115cc6..10fe6758f9 100644
      // probe's commands are the best known list.
      slashCommands: dedupeSlashCommands([
 diff --git a/apps/server/src/provider/Drivers/ClaudeSkills.ts b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-index 51f5cf4705..9ad302e520 100644
+index d5e291863a..9ad302e520 100644
 --- a/apps/server/src/provider/Drivers/ClaudeSkills.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-@@ -1,103 +1,14 @@
+@@ -1,102 +1,14 @@
 -import type { ClaudeSettings, ServerProviderSkill } from "@t3tools/contracts";
 -import { directoryCandidateNames } from "@t3tools/shared/directoryEntries";
 +import type { ClaudeSettings } from "@t3tools/contracts";
@@ -263,7 +263,6 @@ index 51f5cf4705..9ad302e520 100644
  
  import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
  
--import { claudeAccountConfigPath, readClaudeOauthAccount } from "../claudeResetCredits.ts";
 -import { parseGitfileTarget } from "../../project/worktreeContainer.ts";
 -import { quoteColonPlainScalars } from "./skillFrontmatter.ts";
 -
@@ -352,7 +351,7 @@ index 51f5cf4705..9ad302e520 100644
  // A caller-supplied environment is a plain object, without Windows' case-insensitive keys.
  function windowsEnvironmentValue(environment: NodeJS.ProcessEnv, name: string) {
    const key = name.toLowerCase();
-@@ -158,621 +69,6 @@ function claudeSettingsPaths(
+@@ -157,615 +69,6 @@ function claudeSettingsPaths(
    ];
  }
  
@@ -673,36 +672,30 @@ index 51f5cf4705..9ad302e520 100644
 -});
 -
 -/** The `<org>_<account>` folder Claude syncs the signed-in account's claude.ai plugins into. */
--const resolveSyncedPluginBucket = Effect.fn("resolveSyncedPluginBucket")(function* (
--  config: Pick<ClaudeSettings, "homePath">,
--  configDirPath: string,
+-const resolveSyncedPluginBucket = (
+-  _config: Pick<ClaudeSettings, "homePath">,
+-  _configDirPath: string,
 -  environment: NodeJS.ProcessEnv,
--) {
--  const accountConfigPath = yield* claudeAccountConfigPath(
--    config.homePath.trim() || environment.CLAUDE_CONFIG_DIR?.trim() ? configDirPath : undefined,
--  );
--  const account = yield* readClaudeOauthAccount(accountConfigPath);
--  const organizationId = environment.CLAUDE_CODE_ORGANIZATION_UUID ?? account?.organizationUuid;
--  // A stored claude.ai login names its own account; an injected token uses the env account.
--  const environmentAccountId = environment.CLAUDE_CODE_ACCOUNT_UUID;
--  const accountId =
--    account !== undefined && !environment.CLAUDE_CODE_OAUTH_TOKEN
--      ? typeof account.accountUuid === "string"
--        ? account.accountUuid
--        : undefined
--      : environmentAccountId && ACCOUNT_UUID_PATTERN.test(environmentAccountId)
+-): Effect.Effect<string | undefined> =>
+-  Effect.sync(() => {
+-    // T3 read the signed-in account from Claude's `.claude.json`; Orbicient never opens it, so
+-    // only an account named in the environment finds its synced folder.
+-    const organizationId = environment.CLAUDE_CODE_ORGANIZATION_UUID;
+-    const environmentAccountId = environment.CLAUDE_CODE_ACCOUNT_UUID;
+-    const accountId =
+-      environmentAccountId && ACCOUNT_UUID_PATTERN.test(environmentAccountId)
 -        ? environmentAccountId
 -        : "unbound";
--  if (
--    !organizationId ||
--    !accountId ||
--    !ACCOUNT_UUID_PATTERN.test(organizationId) ||
--    (accountId !== "unbound" && !ACCOUNT_UUID_PATTERN.test(accountId))
--  ) {
--    return undefined;
--  }
--  return `${organizationId.toLowerCase()}_${accountId.toLowerCase()}`;
--});
+-    if (
+-      !organizationId ||
+-      !accountId ||
+-      !ACCOUNT_UUID_PATTERN.test(organizationId) ||
+-      (accountId !== "unbound" && !ACCOUNT_UUID_PATTERN.test(accountId))
+-    ) {
+-      return undefined;
+-    }
+-    return `${organizationId.toLowerCase()}_${accountId.toLowerCase()}`;
+-  });
 -
 -/** A plugin folder itself, or else the manifest-bearing plugins directly inside it. */
 -const expandInlinePluginDirectory = Effect.fn("expandInlinePluginDirectory")(function* (
@@ -974,7 +967,7 @@ index 51f5cf4705..9ad302e520 100644
  const resolveClaudeConfigDirPath = Effect.fn("resolveClaudeConfigDirPath")(function* (
    config: Pick<ClaudeSettings, "homePath">,
    environment: NodeJS.ProcessEnv,
-@@ -905,157 +201,3 @@ export function claudeLaunchArgPluginDirectories(launchArgs?: string): ReadonlyA
+@@ -898,157 +201,3 @@ export function claudeLaunchArgPluginDirectories(launchArgs?: string): ReadonlyA
    }
    return directories;
  }
@@ -1183,16 +1176,3 @@ index c3557a5f3e..0a48392265 100644
  - **MCP OAuth**: When a Claude MCP server needs sign-in, open **Settings → Tools**, select **Sign in** next to the server, approve in your browser, and paste the final redirect URL into T3 Code (**Finish sign-in**). Connectors added on `claude.ai` authenticate there instead.
  
  ## Claude in Chrome
-diff --git a/apps/server/src/provider/claudeResetCredits.ts b/apps/server/src/provider/claudeResetCredits.ts
-index d2000804cf..108e2062ba 100644
---- a/apps/server/src/provider/claudeResetCredits.ts
-+++ b/apps/server/src/provider/claudeResetCredits.ts
-@@ -229,7 +229,7 @@ export const readClaudeResetCredits = Effect.fn("readClaudeResetCredits")(
-   Effect.orElseSucceed(() => undefined),
- );
- 
--export const readClaudeOauthAccount = (accountConfigPath: string) =>
-+const readClaudeOauthAccount = (accountConfigPath: string) =>
-   readJson(Config, accountConfigPath).pipe(
-     Effect.map((config) => config.oauthAccount),
-     Effect.orElseSucceed(() => undefined),
