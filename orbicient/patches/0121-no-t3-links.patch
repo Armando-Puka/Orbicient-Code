@@ -1,0 +1,502 @@
+diff --git a/apps/desktop/gnome-extension/metadata.json b/apps/desktop/gnome-extension/metadata.json
+index ce9d435c59..1975d2ba31 100644
+--- a/apps/desktop/gnome-extension/metadata.json
++++ b/apps/desktop/gnome-extension/metadata.json
+@@ -3,6 +3,5 @@
+   "name": "T3 Code SnapShots",
+   "description": "Allows T3 Code to capture the focused window, identify it for optional accessibility text, and animate it into T3 Code. Disable this extension to revoke access.",
+   "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+-  "version": 3,
+-  "url": "https://github.com/pingdotgg/t3code"
++  "version": 3
+ }
+diff --git a/apps/server/package.json b/apps/server/package.json
+index fc8e84e5cf..459c79c43a 100644
+--- a/apps/server/package.json
++++ b/apps/server/package.json
+@@ -2,11 +2,6 @@
+   "name": "t3",
+   "version": "0.1.17",
+   "license": "MIT",
+-  "repository": {
+-    "type": "git",
+-    "url": "https://github.com/pingdotgg/t3code",
+-    "directory": "apps/server"
+-  },
+   "bin": {
+     "t3": "./dist/bin.mjs"
+   },
+diff --git a/apps/server/scripts/acp-mock-agent.ts b/apps/server/scripts/acp-mock-agent.ts
+index d0a17faa5d..2e762e4215 100644
+--- a/apps/server/scripts/acp-mock-agent.ts
++++ b/apps/server/scripts/acp-mock-agent.ts
+@@ -1388,7 +1388,6 @@ const program = Effect.gen(function* () {
+                 sources: [
+                   { type: "url", url: "https://t3.codes" },
+                   { type: "url", url: "https://t3.codes" },
+-                  { type: "url", url: "https://github.com/pingdotgg/t3code" },
+                 ],
+               },
+               id: "grok-web-search",
+diff --git a/apps/server/stories/ThreadLifecycle.story.ts b/apps/server/stories/ThreadLifecycle.story.ts
+index 4926e6fcd4..dff5f6cb9d 100644
+--- a/apps/server/stories/ThreadLifecycle.story.ts
++++ b/apps/server/stories/ThreadLifecycle.story.ts
+@@ -281,7 +281,7 @@ describe("Spec: Thread Lifecycle (Settle and Archive)", () => {
+       Story.shell(t1, (shell) => {
+         assert.deepEqual(shell.pendingBackgroundTasks, [
+           {
+-            taskId: "pull-request-watch:github.com/pingdotgg/t3code#7",
++            taskId: "pull-request-watch:github.com/example/project#7",
+             description: "Watching pull request #7",
+             kind: "monitor",
+             awaited: true,
+diff --git a/apps/server/testkit/story/ThreadCommands.ts b/apps/server/testkit/story/ThreadCommands.ts
+index 261e7d683b..7b31649d06 100644
+--- a/apps/server/testkit/story/ThreadCommands.ts
++++ b/apps/server/testkit/story/ThreadCommands.ts
+@@ -630,10 +630,10 @@ export const Thread = {
+         commandId: ctx.nextCommandId("watch-pr"),
+         threadId: tid,
+         host: "github.com",
+-        repository: "pingdotgg/t3code",
++        repository: "example/project",
+         number,
+         watching: true,
+-        link: { url: `https://github.com/pingdotgg/t3code/pull/${number}`, source: "agent" },
++        link: { url: `https://github.com/example/project/pull/${number}`, source: "agent" },
+       }),
+   }),
+ 
+@@ -647,10 +647,10 @@ export const Thread = {
+         commandId: ctx.nextCommandId("unwatch-pr"),
+         threadId: tid,
+         host: "github.com",
+-        repository: "pingdotgg/t3code",
++        repository: "example/project",
+         number,
+         watching: false,
+-        link: { url: `https://github.com/pingdotgg/t3code/pull/${number}`, source: "agent" },
++        link: { url: `https://github.com/example/project/pull/${number}`, source: "agent" },
+       }),
+   }),
+ 
+diff --git a/apps/web/src/appInit.tsx b/apps/web/src/appInit.tsx
+index a0880e9a16..1bb1455826 100644
+--- a/apps/web/src/appInit.tsx
++++ b/apps/web/src/appInit.tsx
+@@ -22,7 +22,6 @@ import { resolveWindowTitleThreadStatus } from "./components/Sidebar.logic";
+ import { startSshPasswordPromptQueue } from "./components/desktop/SshPasswordPromptDialog";
+ import { startKeybindingsUpdateToasts } from "./components/KeybindingsUpdateToast";
+ import { startThreadNotifications } from "./components/ThreadNotificationCoordinator";
+-import { startGitHubStarPromptSync } from "./components/GitHubStarPrompt";
+ import { startAgentOpenedPreviews } from "./components/preview/agentOpenedPreviews";
+ import { startMainAppLocationTracking } from "./components/sidebar/mainAppLocation";
+ import { APP_BASE_NAME, APP_DISPLAY_NAME, APP_STAGE_LABEL } from "./branding";
+@@ -295,7 +294,6 @@ export function startAppServices(): AppRouter {
+   startBrowserChromeThemeSync(router);
+   startDefaultThemeAdoption();
+   startModelPreferencesMigration();
+-  startGitHubStarPromptSync();
+   startAgentOpenedPreviews();
+   if (isElectron) startElectronBrowserHost();
+   startPreviewTitleRecording();
+diff --git a/apps/web/src/branding.ts b/apps/web/src/branding.ts
+index 6aaa9e9a7c..7307971134 100644
+--- a/apps/web/src/branding.ts
++++ b/apps/web/src/branding.ts
+@@ -30,6 +30,3 @@ export const APP_DISPLAY_NAME =
+   injectedDesktopAppBranding?.displayName ??
+   formatAppDisplayName({ baseName: APP_BASE_NAME, stageLabel: APP_STAGE_LABEL });
+ export const APP_VERSION = import.meta.env.APP_VERSION || "0.0.0";
+-export const DESKTOP_DOWNLOAD_URL = "https://t3.codes/download";
+-// Redirects to the App Store or Google Play to match the phone that opens it.
+-export const MOBILE_APP_URL = "https://t3.codes/mobile";
+diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
+index 02450ff27f..9b84b2eb92 100644
+--- a/apps/web/src/components/chat/useComposerSend.ts
++++ b/apps/web/src/components/chat/useComposerSend.ts
+@@ -69,7 +69,6 @@ import {
+   collapseExpandedComposerCursor,
+ } from "../../composer-logic";
+ import { type ChatMessage, DEFAULT_INTERACTION_MODE } from "../../types";
+-import { recordPromptSent } from "../GitHubStarPrompt";
+ import { stackedThreadToast, toastManager } from "../ui/toast";
+ import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
+ import { rememberCopiedComposerAttachments } from "~/lib/copiedComposerAttachments";
+@@ -1825,7 +1824,6 @@ export function useComposerSend(input: ComposerSendInput) {
+           if (submissionIntent === "background") handleNewThreadInActiveProject();
+           else advanceToNextThread?.();
+         }
+-        void recordPromptSent(environmentId);
+       }
+     }
+ 
+diff --git a/apps/web/src/components/onboarding/FirstRunGate.tsx b/apps/web/src/components/onboarding/FirstRunGate.tsx
+index 783a7a47a8..cb557a078f 100644
+--- a/apps/web/src/components/onboarding/FirstRunGate.tsx
++++ b/apps/web/src/components/onboarding/FirstRunGate.tsx
+@@ -149,7 +149,7 @@ export function FirstRunGate({
+   }));
+   const { decision, stalled } = gateState;
+   const settingsReadFailed = hydrationStatus === "failed" || hydrationStatus === "retrying";
+-  // The server's sole cwd-bootstrap project/thread still counts as fresh so npx t3 users see onboarding.
++  // The server's sole cwd-bootstrap project/thread still counts as fresh so a fresh `orbicient` server shows onboarding.
+   const serverCwd = serverConfig?.cwd ?? null;
+   const primaryEnvironmentId = serverConfig?.environment.environmentId ?? null;
+   const workspaceFresh =
+diff --git a/apps/web/src/components/settings/MultipleAccountsNote.tsx b/apps/web/src/components/settings/MultipleAccountsNote.tsx
+index 89c73c6601..33d6437329 100644
+--- a/apps/web/src/components/settings/MultipleAccountsNote.tsx
++++ b/apps/web/src/components/settings/MultipleAccountsNote.tsx
+@@ -6,9 +6,6 @@ import { InfoIcon } from "lucide-react";
+ import { serverEnvironment } from "../../state/server";
+ import { Alert, AlertDescription } from "../ui/alert";
+ 
+-const MULTIPLE_ACCOUNTS_FAQ_URL =
+-  "https://github.com/pingdotgg/t3code/blob/main/docs/user/faq.md#can-i-add-a-bunch-of-accounts-for-one-provider";
+-
+ const PROVIDER_NAMES = new Map<string, string>([
+   ["codex", "Codex"],
+   ["claudeAgent", "Claude"],
+@@ -36,15 +33,7 @@ export function MultipleAccountsNote({
+       <AlertDescription>
+         <p>
+           <T>
+-            We do not recommend managing multiple <Var>{providerName}</Var> accounts in Orbicient Code.{" "}
+-            <a
+-              href={MULTIPLE_ACCOUNTS_FAQ_URL}
+-              target="_blank"
+-              rel="noreferrer"
+-              className="underline underline-offset-2 hover:text-foreground"
+-            >
+-              More info
+-            </a>
++            We do not recommend managing multiple <Var>{providerName}</Var> accounts in Orbicient Code.
+           </T>
+         </p>
+       </AlertDescription>
+diff --git a/apps/web/src/components/workflows/WorkflowInbox.tsx b/apps/web/src/components/workflows/WorkflowInbox.tsx
+index 827e00c1aa..92076ec4ca 100644
+--- a/apps/web/src/components/workflows/WorkflowInbox.tsx
++++ b/apps/web/src/components/workflows/WorkflowInbox.tsx
+@@ -97,7 +97,6 @@ const workflowReasonsAtom = Atom.family((_environmentId: EnvironmentId) =>
+ const EVERY_KIND = "*";
+ const EVERY_WORKFLOW = "";
+ const SKELETON_ROWS = Array.from({ length: 14 }, (_, index) => index);
+-const WORKFLOWS_GUIDE_URL = "https://github.com/pingdotgg/t3code/blob/main/docs/user/workflows.md";
+ 
+ const isEditable = (target: EventTarget | null) =>
+   target instanceof HTMLElement &&
+@@ -1071,15 +1070,7 @@ export function WorkflowInbox({
+               >
+                 Definitions
+               </button>
+-              , or ask an agent to.{" "}
+-              <a
+-                href={WORKFLOWS_GUIDE_URL}
+-                target="_blank"
+-                rel="noreferrer"
+-                className="underline underline-offset-2 hover:text-foreground"
+-              >
+-                Read the guide
+-              </a>
++              , or ask an agent to.
+             </T>
+           }
+         />
+diff --git a/apps/web/src/lib/bootError.test.ts b/apps/web/src/lib/bootError.test.ts
+index 9bd978074e..4776fbfec6 100644
+--- a/apps/web/src/lib/bootError.test.ts
++++ b/apps/web/src/lib/bootError.test.ts
+@@ -1,37 +1,6 @@
+-import type { DesktopBridge, DesktopCliCommandState } from "@t3tools/contracts";
+ import { describe, expect, it } from "vite-plus/test";
+ 
+-import { type BootErrorEnvironment, buildErrorReport, resolveTriageCommand } from "./bootError";
+-
+-const desktopWith = (getState: () => Promise<DesktopCliCommandState>) =>
+-  ({ cliCommand: { getState } }) as unknown as DesktopBridge;
+-
+-const notOnPath = (launcherPath: string | null): DesktopCliCommandState => ({
+-  supported: launcherPath !== null,
+-  installedPath: null,
+-  onPath: false,
+-  launcherPath,
+-});
+-
+-describe("resolveTriageCommand", () => {
+-  it("prefers t3 on PATH, then the desktop launcher", async () => {
+-    const onPath = { ...notOnPath("/home/me/.orbicient/bin/t3"), onPath: true };
+-    await expect(resolveTriageCommand(desktopWith(async () => onPath))).resolves.toBe("t3 triage");
+-    await expect(
+-      resolveTriageCommand(desktopWith(async () => notOnPath("/home/me/.orbicient/bin/t3"))),
+-    ).resolves.toBe("/home/me/.orbicient/bin/t3 triage");
+-  });
+-
+-  it("in WSL-only mode runs the Windows launcher whatever the distro's PATH says", async () => {
+-    const launcher = "C:\\Users\\me\\.t3\\bin\\t3.cmd";
+-    for (const onPath of [false, true]) {
+-      const state = { ...notOnPath(launcher), onPath, wslDistro: "Ubuntu" };
+-      await expect(resolveTriageCommand(desktopWith(async () => state))).resolves.toBe(
+-        `${launcher} triage`,
+-      );
+-    }
+-  });
+-});
++import { type BootErrorEnvironment, buildErrorReport } from "./bootError";
+ 
+ const environment: BootErrorEnvironment = {
+   version: "0.1.3-nightly.20261026.3707",
+diff --git a/apps/web/src/lib/bootError.ts b/apps/web/src/lib/bootError.ts
+index d3088a7d6c..9f7f64e938 100644
+--- a/apps/web/src/lib/bootError.ts
++++ b/apps/web/src/lib/bootError.ts
+@@ -1,8 +1,5 @@
+ import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
+ 
+-const FALLBACK_TRIAGE_COMMAND = "npx t3 triage";
+-const DOWNLOAD_URL = "https://t3.codes/download";
+-const ISSUE_URL = "https://github.com/pingdotgg/t3code/issues/new";
+ const LAST_FAILURE_KEY = "t3code:boot-failed-at";
+ const REPEAT_FAILURE_MS = 5 * 60_000;
+ const MAX_CAUSES = 3;
+@@ -11,35 +8,6 @@ const COPY_BLOCKED = "Copy was blocked. The text is selected so you can copy it
+ const UPDATE_DOWNLOAD_FAILED = "The update download failed. Try Download update again.";
+ const UPDATE_INSTALL_FAILED = "The update install failed. Try Restart to update again.";
+ 
+-/** The Windows launcher is a `.cmd` run from PowerShell, which needs `&` to run a quoted path. */
+-function launcherCommand(launcherPath: string) {
+-  if (launcherPath.endsWith(".cmd")) {
+-    return /^[\w:\\.-]+$/.test(launcherPath)
+-      ? launcherPath
+-      : `& '${launcherPath.replace(/['\u2018\u2019\u201A\u201B]/g, "$&$&")}'`;
+-  }
+-  return /^[\w@%+=:,./-]+$/.test(launcherPath)
+-    ? launcherPath
+-    : `'${launcherPath.replaceAll("'", `'"'"'`)}'`;
+-}
+-
+-/** Desktop can run its bundled launcher without Node; everything else falls back to npx. */
+-export async function resolveTriageCommand(bridge: DesktopBridge | undefined) {
+-  try {
+-    const state = await bridge?.cliCommand.getState();
+-    // Windows reports onPath from its PATH entry alone; only an existing launcher proves it runs.
+-    if (state?.launcherPath) {
+-      // In WSL-only mode onPath describes the distro, not the host shell this command is pasted into.
+-      return state.onPath && state.wslDistro === undefined
+-        ? "t3 triage"
+-        : `${launcherCommand(state.launcherPath)} triage`;
+-    }
+-  } catch (error) {
+-    console.warn("Could not read the desktop CLI state.", error);
+-  }
+-  return FALLBACK_TRIAGE_COMMAND;
+-}
+-
+ /** The update button only appears when the desktop updater has a newer build to offer. */
+ function updateActionFor(state: DesktopUpdateState | null | undefined) {
+   switch (state?.status) {
+@@ -157,13 +125,6 @@ function isRepeatFailure(now: number) {
+   }
+ }
+ 
+-const icon = (paths: string) =>
+-  `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+-const COPY_ICON = icon(
+-  '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+-);
+-const CHECK_ICON = icon('<path d="M20 6 9 17l-5-5"/>');
+-
+ function element<K extends keyof HTMLElementTagNameMap>(
+   tag: K,
+   props: Partial<HTMLElementTagNameMap[K]> = {},
+@@ -299,37 +260,6 @@ export function showBootError(error: unknown) {
+   const updateNote = element("p", { id: "boot-error-update-note", hidden: true });
+   if (bridge) mountUpdateButton(bridge, update, updateNote, announce);
+ 
+-  const command = element("code", { textContent: FALLBACK_TRIAGE_COMMAND });
+-  const copyCommand = element("button", {
+-    className: "boot-error-icon",
+-    type: "button",
+-    // oxlint-disable-next-line t3code/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
+-    title: "Copy command",
+-    innerHTML: COPY_ICON,
+-  });
+-  // oxlint-disable-next-line t3code/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
+-  copyCommand.setAttribute("aria-label", "Copy command");
+-  copyCommand.addEventListener("click", () =>
+-    copyText(
+-      command,
+-      () => {
+-        copyCommand.innerHTML = CHECK_ICON;
+-        copyCommand.title = "Copied";
+-        // oxlint-disable-next-line t3code/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
+-        copyCommand.setAttribute("aria-label", "Copied");
+-        // oxlint-disable-next-line t3code/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
+-        announce("Copied to clipboard.");
+-      },
+-      (hint) => {
+-        copyCommand.textContent = hint;
+-        copyCommand.title = hint;
+-        copyCommand.setAttribute("aria-label", hint);
+-        announce(COPY_BLOCKED);
+-      },
+-    ),
+-  );
+-  void resolveTriageCommand(bridge).then((value) => (command.textContent = value));
+-
+   let report = "(no error message)";
+   try {
+     report = buildErrorReport(error, environment);
+@@ -353,44 +283,14 @@ export function showBootError(error: unknown) {
+     ),
+   );
+ 
+-  const issue = new URL(ISSUE_URL);
+-  issue.searchParams.set("template", "bug_report.yml");
+-  issue.searchParams.set("title", "Orbicient Code failed to start");
+-  issue.searchParams.set("area", "apps/web");
+-  issue.searchParams.set("version", `${environment.version} (${environment.channel})`);
+-  issue.searchParams.set("environment", `${environment.surface}, ${environment.platform}`);
+-  const link = (href: string, textContent: string) =>
+-    element("a", { href, textContent, target: "_blank", rel: "noreferrer" });
+-  const nightly = environment.channel === "nightly";
+-
+   const more = element("details", { open: isRepeatFailure(Date.now()) }, [
+     element("summary", { textContent: "More options if it keeps failing" }),
+-    ...(bridge
+-      ? [
+-          link(
+-            nightly ? `${DOWNLOAD_URL}?channel=nightly` : DOWNLOAD_URL,
+-            nightly
+-              ? "Download and reinstall the latest nightly build"
+-              : "Download and reinstall Orbicient Code",
+-          ),
+-        ]
+-      : []),
+-    element("div", {}, [
+-      element("p", {
+-        textContent:
+-          "Run this on the computer that runs Orbicient Code. Your agent can check the local logs and help you file a bug report.",
+-      }),
+-      element("div", { id: "boot-error-command" }, [command, copyCommand]),
+-    ]),
+     element("div", {}, [
+       details,
+       element("p", {
+         textContent: "Details may include local file paths and names. Check before sharing.",
+       }),
+-      element("div", { id: "boot-error-report" }, [
+-        copyDetails,
+-        link(issue.href, "File a bug report on GitHub"),
+-      ]),
++      element("div", { id: "boot-error-report" }, [copyDetails]),
+     ]),
+   ]);
+ 
+diff --git a/packages/client-runtime/package.json b/packages/client-runtime/package.json
+index ee9fbca78d..f88d4c056d 100644
+--- a/packages/client-runtime/package.json
++++ b/packages/client-runtime/package.json
+@@ -213,10 +213,6 @@
+       "types": "./src/hostPressureDismissals.ts",
+       "default": "./src/hostPressureDismissals.ts"
+     },
+-    "./github-star-prompt": {
+-      "types": "./src/githubStarPrompt.ts",
+-      "default": "./src/githubStarPrompt.ts"
+-    },
+     "./environment": {
+       "types": "./src/environment/index.ts",
+       "default": "./src/environment/index.ts"
+diff --git a/packages/client-runtime/src/threadRowPreviewThreads.ts b/packages/client-runtime/src/threadRowPreviewThreads.ts
+index e183bf9b47..5cb65c352e 100644
+--- a/packages/client-runtime/src/threadRowPreviewThreads.ts
++++ b/packages/client-runtime/src/threadRowPreviewThreads.ts
+@@ -325,9 +325,9 @@ function previewThread(
+       ? [
+           {
+             host: "github.com",
+-            repository: "pingdotgg/t3code",
++            repository: "example/project",
+             number: spec.pullRequest.number,
+-            url: `https://github.com/pingdotgg/t3code/pull/${spec.pullRequest.number}`,
++            url: `https://github.com/example/project/pull/${spec.pullRequest.number}`,
+             source: "manual",
+             linkedAt: iso(now, spec.minutesAgo),
+             snapshot: {
+@@ -346,10 +346,10 @@ function previewThread(
+     issues: Array.from({ length: spec.issues }, (_, issue) => ({
+       tracker: IssueTrackerKind.make("github"),
+       host: "github.com",
+-      scope: "pingdotgg/t3code",
++      scope: "example/project",
+       key: String(41 + issue),
+       projectId: project.id,
+-      url: `https://github.com/pingdotgg/t3code/issues/${41 + issue}`,
++      url: `https://github.com/example/project/issues/${41 + issue}`,
+       source: "manual" as const,
+       linkedAt: iso(now, spec.minutesAgo),
+       displayKey: `#${41 + issue}`,
+diff --git a/packages/contracts/src/t3ProjectFile.ts b/packages/contracts/src/t3ProjectFile.ts
+index 3504d5f7a8..fe233f7cf8 100644
+--- a/packages/contracts/src/t3ProjectFile.ts
++++ b/packages/contracts/src/t3ProjectFile.ts
+@@ -7,7 +7,6 @@ import type { ProjectScopedServerSettingKey, ServerSettings } from "./settings.t
+ 
+ export const T3_PROJECT_FILE_NAME = "t3.json";
+ 
+-export const T3_PROJECT_FILE_SCHEMA_URL = "https://t3.codes/schema/t3.json";
+ 
+ const T3_PROJECT_FILE_PATH_MAX_LENGTH = 512;
+ const T3_PROJECT_FILE_COMMAND_MAX_LENGTH = 4096;
+@@ -79,7 +78,7 @@ export type T3ProjectFileScript = typeof T3ProjectFileScript.Type;
+ export const T3ProjectFile = Schema.Struct({
+   $schema: Schema.optionalKey(
+     Schema.String.annotate({
+-      description: `URL of the JSON Schema for this file, typically "${T3_PROJECT_FILE_SCHEMA_URL}".`,
++      description: "URL of the JSON Schema for this file.",
+     }),
+   ),
+   iconPath: Schema.optionalKey(
+@@ -151,7 +150,7 @@ export const T3ProjectFile = Schema.Struct({
+ }).annotate({
+   title: "Orbicient project file",
+   description:
+-    "Checked-in project configuration for Orbicient Code (t3.json at the repository root). See https://t3.codes for documentation.",
++    "Checked-in project configuration for Orbicient Code (t3.json at the repository root).",
+ });
+ export type T3ProjectFile = typeof T3ProjectFile.Type;
+ 
+diff --git a/packages/shared/src/t3ProjectFile.ts b/packages/shared/src/t3ProjectFile.ts
+index 910e78420f..97d68cf9f2 100644
+--- a/packages/shared/src/t3ProjectFile.ts
++++ b/packages/shared/src/t3ProjectFile.ts
+@@ -1,7 +1,7 @@
+ import * as Exit from "effect/Exit";
+ import * as Schema from "effect/Schema";
+ 
+-import { T3ProjectFile, T3_PROJECT_FILE_SCHEMA_URL } from "@t3tools/contracts";
++import { T3ProjectFile } from "@t3tools/contracts";
+ 
+ import { fromLenientJson } from "./schemaJson.ts";
+ 
+@@ -18,7 +18,6 @@ export function buildT3ProjectFileJsonSchema(): Record<string, unknown> {
+   const document = Schema.toJsonSchemaDocument(T3ProjectFile, { onExcessProperty: "error" });
+   const jsonSchema: Record<string, unknown> = {
+     $schema: "https://json-schema.org/draft/2020-12/schema",
+-    $id: T3_PROJECT_FILE_SCHEMA_URL,
+     ...document.schema,
+   };
+   if (document.definitions && Object.keys(document.definitions).length > 0) {
+diff --git a/t3.json b/t3.json
+index 959600ea27..8bad790026 100644
+--- a/t3.json
++++ b/t3.json
+@@ -1,5 +1,4 @@
+ {
+-  "$schema": "https://t3.codes/schema/t3.json",
+   "iconPath": "assets/dev/blueprint-web-apple-touch-180.png",
+   "scripts": [
+     {

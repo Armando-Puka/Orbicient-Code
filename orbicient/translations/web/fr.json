@@ -1,6 +1,7 @@
 {
   "00bf05f8d011afbc": "Effacer l’historique",
   "04a6b4894a7cb84d": "Fréquente",
+  "0a434c9aa5651eb9": "sources d’utilisation HTTP quota abonnement limites ajouter supprimer",
   "0f2a2fcff44ee366": "Lire la sélection",
   "10815af007a70dc7": "Phrase suivante",
   "14fd81855a61e821": "Demandée",
@@ -24,9 +25,27 @@
   "6d1e4c0ccf208196": "Suivre la lecture",
   "75c204a54a869f8d": "Historique local des skills",
   "8c8283a5cd8c1d79": "Aucune skill correspondante",
+  "8d0d31a11ee3bc1f": [
+    "Un workflow réunit agents, code, planifications et questions qui vous sont posées en une seule exécution qui survit aux redémarrages. Écrivez-en un dans",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Définitions"
+    },
+    ", ou demandez-le à un agent."
+  ],
   "9db8f94687d166c5": "Claude accepte une commande au début du brouillon.",
   "a64c092cb15f9d5a": "Le nettoyage peut supprimer du travail en cours. Utilisez deslop séparément une fois les modifications terminées.",
   "b3b87fb870e58948": "Désépingler",
+  "b72dc74a79dbc1f8": [
+    "Nous déconseillons de gérer plusieurs comptes ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " dans Orbicient Code."
+  ],
   "cb9621a01c02c3e1": "Ajoute les mentions à ce brouillon uniquement.",
   "d24fa281785d9b8f": "Ces analyses risquent de faire double emploi. Donnez à chacune un objectif distinct ou demandez un second avis dans un nouveau fil.",
   "d2614b71329e1781": "Les règles de conception peuvent se contredire. Choisissez une skill principale et indiquez aux autres les détails à affiner.",

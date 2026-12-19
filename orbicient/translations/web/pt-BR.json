@@ -1,6 +1,7 @@
 {
   "00bf05f8d011afbc": "Limpar histórico",
   "04a6b4894a7cb84d": "Frequente",
+  "0a434c9aa5651eb9": "fontes de uso HTTP cota assinatura limites adicionar remover",
   "0f2a2fcff44ee366": "Ler seleção",
   "10815af007a70dc7": "Próxima frase",
   "14fd81855a61e821": "Solicitada",
@@ -24,9 +25,27 @@
   "6d1e4c0ccf208196": "Acompanhar leitura",
   "75c204a54a869f8d": "Histórico local de skills",
   "8c8283a5cd8c1d79": "Nenhuma skill correspondente",
+  "8d0d31a11ee3bc1f": [
+    "Um workflow reúne agentes, código, agendamentos e perguntas para você em uma única execução que sobrevive a reinicializações. Escreva um em",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Definições"
+    },
+    ", ou peça a um agente."
+  ],
   "9db8f94687d166c5": "O Claude aceita um comando no início do rascunho.",
   "a64c092cb15f9d5a": "A limpeza pode remover trabalho em andamento. Use deslop separadamente quando as alterações estiverem prontas.",
   "b3b87fb870e58948": "Desafixar",
+  "b72dc74a79dbc1f8": [
+    "Não recomendamos gerenciar várias contas ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " no Orbicient Code."
+  ],
   "cb9621a01c02c3e1": "Adiciona menções apenas a este rascunho.",
   "d24fa281785d9b8f": "Essas revisões podem repetir trabalho. Dê um escopo diferente a cada uma ou peça uma segunda opinião em uma nova conversa.",
   "d2614b71329e1781": "As regras de design podem entrar em conflito. Escolha uma skill principal e indique às demais quais detalhes refinar.",

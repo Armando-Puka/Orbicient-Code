@@ -1,6 +1,7 @@
 {
   "00bf05f8d011afbc": "Wyczyść historię",
   "04a6b4894a7cb84d": "Często używana",
+  "0a434c9aa5651eb9": "użycie źródła HTTP limit subskrypcja limity dodaj usuń",
   "0f2a2fcff44ee366": "Przeczytaj zaznaczenie",
   "10815af007a70dc7": "Następne zdanie",
   "14fd81855a61e821": "Poproszono",
@@ -24,9 +25,27 @@
   "6d1e4c0ccf208196": "Śledź czytany tekst",
   "75c204a54a869f8d": "Lokalna historia umiejętności",
   "8c8283a5cd8c1d79": "Brak pasujących umiejętności",
+  "8d0d31a11ee3bc1f": [
+    "Workflow wiąże agentów, kod, harmonogramy i pytania do Ciebie w jedno uruchomienie, które przeżywa restarty. Napisz go w",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Definicjach"
+    },
+    ", albo poproś agenta."
+  ],
   "9db8f94687d166c5": "Claude przyjmuje jedno polecenie na początku wersji roboczej.",
   "a64c092cb15f9d5a": "Porządkowanie może usunąć niedokończone zmiany. Uruchom deslop osobno, gdy zmiany będą gotowe.",
   "b3b87fb870e58948": "Odepnij",
+  "b72dc74a79dbc1f8": [
+    "Nie zalecamy zarządzania wieloma kontami ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " w aplikacji Orbicient Code."
+  ],
   "cb9621a01c02c3e1": "Dodaje wzmianki tylko do tej wersji roboczej.",
   "d24fa281785d9b8f": "Te przeglądy mogą się powielać. Wyznacz osobny zakres dla każdego lub poproś o drugą opinię w nowym wątku.",
   "d2614b71329e1781": "Zasady projektowania mogą być sprzeczne. Wybierz główną umiejętność i określ, które szczegóły mają dopracować pozostałe.",

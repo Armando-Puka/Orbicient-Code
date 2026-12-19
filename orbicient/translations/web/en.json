@@ -1,6 +1,7 @@
 {
   "00bf05f8d011afbc": "Clear history",
   "04a6b4894a7cb84d": "Frequent",
+  "0a434c9aa5651eb9": "usage sources HTTP quota subscription limits add remove",
   "0f2a2fcff44ee366": "Read selection",
   "10815af007a70dc7": "Next sentence",
   "14fd81855a61e821": "Requested",
@@ -24,9 +25,27 @@
   "6d1e4c0ccf208196": "Follow along",
   "75c204a54a869f8d": "Local skill history",
   "8c8283a5cd8c1d79": "No matching skills",
+  "8d0d31a11ee3bc1f": [
+    "A workflow ties agents, code, schedules and questions to you into one run that survives restarts. Write one under",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Definitions"
+    },
+    ", or ask an agent to."
+  ],
   "9db8f94687d166c5": "Claude accepts one command at the start of a draft.",
   "a64c092cb15f9d5a": "Cleanup can remove work still in progress. Save deslop for a separate pass after the changes are ready.",
   "b3b87fb870e58948": "Unpin",
+  "b72dc74a79dbc1f8": [
+    "We do not recommend managing multiple ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " accounts in Orbicient Code."
+  ],
   "cb9621a01c02c3e1": "Adds mentions to this draft only.",
   "d24fa281785d9b8f": "These reviews may repeat work. Give each a different scope or run a second opinion in a fresh thread.",
   "d2614b71329e1781": "Design rules may conflict. Pick a lead skill and tell the others which details to refine.",
