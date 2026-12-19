@@ -1,0 +1,101 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { describe, expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+import { applyBranding, loadBrandRules } from "./brand.ts";
+
+const brandFile = new URL("../../orbicient/brand.json", import.meta.url).pathname;
+
+const brandTree = Effect.fn("brandTest.brandTree")(function* (files: Record<string, string>) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "orbicient-brand-test-" });
+  for (const [name, text] of Object.entries(files)) {
+    yield* fs.makeDirectory(path.dirname(path.join(root, name)), { recursive: true });
+    yield* fs.writeFileString(path.join(root, name), text);
+  }
+  const report = yield* applyBranding(root, yield* loadBrandRules(brandFile));
+  const after: Record<string, string> = {};
+  for (const name of Object.keys(files))
+    after[name] = yield* fs.readFileString(path.join(root, name));
+  return { after, report };
+});
+
+describe("applyBranding", () => {
+  it.effect("swaps the product name in interface text and keeps T3 identifiers", () =>
+    Effect.gen(function* () {
+      const { after, report } = yield* brandTree({
+        "apps/web/src/components/OpenButton.tsx":
+          "const T3ProjectFile = load();\nexport const label = gt`Open T3 Code`;\n",
+      });
+      expect(after["apps/web/src/components/OpenButton.tsx"]).toBe(
+        "const T3ProjectFile = load();\nexport const label = gt`Open Orbicient Code`;\n",
+      );
+      expect(report.changed).toEqual(["apps/web/src/components/OpenButton.tsx"]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("an in front of Orbicient", () =>
+    Effect.gen(function* () {
+      const { after } = yield* brandTree({
+        "apps/server/src/mcp/describe.ts":
+          'const a = "Open a T3 thread.";\nconst b = "A T3 Code server is running.";\nconst c = "Forget a T3 Connect device.";\n',
+      });
+      expect(after["apps/server/src/mcp/describe.ts"]).toBe(
+        'const a = "Open an Orbicient thread.";\nconst b = "An Orbicient Code server is running.";\nconst c = "Forget a T3 Connect device.";\n',
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("French elides before Orbicient", () =>
+    Effect.gen(function* () {
+      const { after } = yield* brandTree({
+        "apps/web/src/i18n/translations/fr.json":
+          '{\n  "a1": "Ouvrir de T3 Code",\n  "a2": "Activer de T3 Connect",\n  "a3": "Plus récent que T3 Code"\n}\n',
+        "apps/web/src/i18n/translations/es.json": '{\n  "a1": "Abrir de T3 Code"\n}\n',
+      });
+      expect(after["apps/web/src/i18n/translations/fr.json"]).toBe(
+        '{\n  "a1": "Ouvrir d’Orbicient Code",\n  "a2": "Activer de T3 Connect",\n  "a3": "Plus récent qu’Orbicient Code"\n}\n',
+      );
+      expect(after["apps/web/src/i18n/translations/es.json"]).toBe(
+        '{\n  "a1": "Abrir de Orbicient Code"\n}\n',
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("identity swaps only in listed files", () =>
+    Effect.gen(function* () {
+      const { after, report } = yield* brandTree({
+        "apps/desktop/scripts/electron-launcher.mjs":
+          'const APP_BUNDLE_ID = isDevelopment\n  ? `com.t3tools.t3code.dev.${suffix}`\n  : "com.t3tools.t3code";\nconst APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];\n',
+        "apps/desktop/src/app/fixtures/launcher.test.ts":
+          'expect(id).toBe("com.t3tools.t3code");\n',
+      });
+      expect(after["apps/desktop/scripts/electron-launcher.mjs"]).toBe(
+        'const APP_BUNDLE_ID = isDevelopment\n  ? `com.orbicient.code.dev.${suffix}`\n  : "com.orbicient.code";\nconst APP_PROTOCOL_SCHEMES = isDevelopment ? ["orbicient-dev"] : ["orbicient"];\n',
+      );
+      expect(after["apps/desktop/src/app/fixtures/launcher.test.ts"]).toBe(
+        'expect(id).toBe("com.t3tools.t3code");\n',
+      );
+      expect(report.changed).toEqual(["apps/desktop/scripts/electron-launcher.mjs"]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("exceptions are never touched", () =>
+    Effect.gen(function* () {
+      const migration = 'export const note = "Imported from T3 Code";\n';
+      const reader =
+        'const names = isDev\n  ? { current: "t3code-dev", legacy: "T3 Code (Dev)" }\n  : { current: "t3code-v2", legacy: "T3 Code (Alpha)" };\nconst title = "T3 Code";\n';
+      const { after, report } = yield* brandTree({
+        "apps/server/src/persistence/Migrations/042_Import.ts": migration,
+        "apps/desktop/src/app/DesktopUserData.ts": reader,
+      });
+      expect(after["apps/server/src/persistence/Migrations/042_Import.ts"]).toBe(migration);
+      expect(after["apps/desktop/src/app/DesktopUserData.ts"]).toBe(
+        'const names = isDev\n  ? { current: "orbicient-dev", legacy: "T3 Code (Dev)" }\n  : { current: "orbicient", legacy: "T3 Code (Alpha)" };\nconst title = "Orbicient Code";\n',
+      );
+      expect(report.changed).toEqual(["apps/desktop/src/app/DesktopUserData.ts"]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+});

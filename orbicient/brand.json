@@ -1,0 +1,154 @@
+{
+  "copyPaths": [
+    "apps/{web,mobile,desktop,server}/src/**/*.{ts,tsx,js,mjs,cjs,json,html}",
+    "packages/*/src/**/*.{ts,tsx,js,mjs,json}",
+    "apps/web/index.html",
+    "apps/web/vite.config.ts",
+    "apps/web/public/manifest.webmanifest",
+    "apps/desktop/scripts/electron-launcher.mjs",
+    "apps/mobile/app.config.ts",
+    "scripts/build-desktop-artifact.ts"
+  ],
+  "copyRules": [
+    {
+      "pattern": "\\b([dD])(?:e|u) T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|[Tt]ools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
+      "replacement": "$1’Orbicient",
+      "paths": ["apps/*/src/i18n/translations/fr.json"]
+    },
+    {
+      "pattern": "\\b([qQ])ue T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|[Tt]ools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
+      "replacement": "$1u’Orbicient",
+      "paths": ["apps/*/src/i18n/translations/fr.json"]
+    },
+    {
+      "pattern": "\\b([lL])[ea] T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|[Tt]ools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
+      "replacement": "$1’Orbicient",
+      "paths": ["apps/*/src/i18n/translations/fr.json"]
+    },
+    {
+      "pattern": "\\b([Aa]) T3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|[Tt]ools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
+      "replacement": "$1n Orbicient",
+      "exclude": ["apps/*/src/i18n/translations/{de,es,fr,ja,ko,pl,pt-BR,ru,sv,zh}.json"]
+    },
+    {
+      "pattern": "\\bT3(?=[ -](?:Code|[Tt]hreads?|[Ss]ervers?|[Hh]ome|[Ss]essions?|[Tt]ools?|[Pp]rojects?|tråd|hemkatalog|スレッド|ホーム|스레드|홈|会话|主目录))",
+      "replacement": "Orbicient"
+    },
+    {
+      "pattern": "(?<![\\w<\\/-])t3_(?=[a-z])",
+      "replacement": "orbicient_",
+      "paths": ["apps/server/src/mcp/**/*.ts", "apps/server/src/cli/{thread,workflow}.ts"]
+    }
+  ],
+  "identity": [
+    {
+      "paths": [
+        "apps/desktop/scripts/electron-launcher.mjs",
+        "apps/desktop/src/app/DesktopEnvironment.ts",
+        "apps/mobile/app.config.ts",
+        "scripts/build-desktop-artifact.ts"
+      ],
+      "swaps": [["com.t3tools.t3code", "com.orbicient.code"]]
+    },
+    {
+      "paths": ["apps/desktop/scripts/electron-launcher.mjs"],
+      "swaps": [
+        ["\"T3 Code (Beta)\"", "\"Orbicient Code\""],
+        ["[\"t3code-dev\"]", "[\"orbicient-dev\"]"],
+        ["[\"t3code\"]", "[\"orbicient\"]"]
+      ]
+    },
+    {
+      "paths": ["apps/desktop/src/app/DesktopUserData.ts"],
+      "swaps": [
+        ["current: \"t3code-dev\"", "current: \"orbicient-dev\""],
+        ["current: \"t3code-v2\"", "current: \"orbicient\""]
+      ]
+    },
+    {
+      "paths": ["apps/desktop/src/app/DesktopEarlyElectronStartup.ts"],
+      "swaps": [
+        ["com.t3tools.T3Code.Development.desktop", "com.orbicient.code.Development.desktop"],
+        ["com.t3tools.T3Code.desktop", "com.orbicient.code.desktop"]
+      ]
+    },
+    {
+      "paths": ["scripts/build-desktop-artifact.ts"],
+      "swaps": [
+        ["executableName: \"t3code\"", "executableName: \"orbicient-code\""],
+        ["StartupWMClass: \"com.t3tools.T3Code\"", "StartupWMClass: \"com.orbicient.code\""],
+        ["\"T3 Tools <hello@t3.codes>\"", "\"Orbicient Code <noreply@orbicient.invalid>\""]
+      ]
+    },
+    {
+      "paths": ["apps/mobile/app.config.ts"],
+      "swaps": [
+        ["scheme: \"t3code-dev\"", "scheme: \"orbicient-dev\""],
+        ["scheme: \"t3code-preview\"", "scheme: \"orbicient-preview\""],
+        ["scheme: \"t3code\"", "scheme: \"orbicient\""],
+        ["slug: \"t3-code\"", "slug: \"orbicient-code\""]
+      ]
+    },
+    {
+      "paths": ["packages/shared/src/managedPolicyFile.ts"],
+      "swaps": [
+        ["/Library/Application Support/T3Code/", "/Library/Application Support/Orbicient/"],
+        ["Program Files\\\\T3Code\\\\", "Program Files\\\\Orbicient\\\\"],
+        ["/etc/t3code/", "/etc/orbicient/"],
+        ["com.t3tools.t3code.plist", "com.orbicient.code.plist"],
+        [
+          "SOFTWARE\\\\Policies\\\\T3Tools\\\\T3Code",
+          "SOFTWARE\\\\Policies\\\\Orbicient\\\\OrbicientCode"
+        ]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/os-jank.ts"],
+      "swaps": [
+        [
+          "join(yield* HostProcess.HomeDirectory, \".t3\")",
+          "join(yield* HostProcess.HomeDirectory, \".orbicient\")"
+        ]
+      ]
+    },
+    {
+      "paths": [
+        "apps/*/src/**/*.{ts,tsx}",
+        "packages/*/src/**/*.{ts,tsx}",
+        "apps/desktop/scripts/*.mjs"
+      ],
+      "swaps": [["T3CODE_", "ORBICIENT_"]]
+    },
+    {
+      "paths": ["packages/shared/src/git.ts"],
+      "swaps": [["WORKTREE_BRANCH_PREFIX = \"t3\"", "WORKTREE_BRANCH_PREFIX = \"orbicient\""]]
+    },
+    {
+      "paths": [
+        "apps/server/src/vcs/GitVcsDriver.ts",
+        "apps/server/src/peer/handoff/HandoffGit.ts"
+      ],
+      "swaps": [["\"t3code@users.noreply.github.com\"", "\"noreply@orbicient.invalid\""]]
+    },
+    {
+      "paths": [
+        "apps/server/src/orchestration-v2/Adapters/{Claude,Codex,Antigravity}Adapter.ts",
+        "apps/server/src/provider/acp/AntigravityAcpSupport.ts",
+        "apps/server/src/mcp/{McpHttpServer,McpServerIcons}.ts",
+        "packages/client-runtime/src/mcpApps/host.ts"
+      ],
+      "swaps": [["\"t3-code\"", "\"orbicient\""]]
+    }
+  ],
+  "exceptions": {
+    "paths": [
+      ".git/**",
+      "**/node_modules/**",
+      ".repos/**",
+      "LICENSE",
+      "patches/**",
+      "apps/server/src/persistence/Migrations/**"
+    ],
+    "patterns": ["legacy: \"T3 Code \\(\\w+\\)\""]
+  }
+}
