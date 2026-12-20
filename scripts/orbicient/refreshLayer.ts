@@ -46,7 +46,13 @@ const workingTree = Effect.fn("refreshLayer.workingTree")(function* (repo: strin
     "--git-path",
     "index",
   ])).trim();
-  if (yield* fs.exists(index)) yield* fs.copyFile(index, env.GIT_INDEX_FILE);
+  if (yield* fs.exists(index)) {
+    yield* fs.copyFile(index, env.GIT_INDEX_FILE);
+    // Git rechecks files stamped no earlier than its index; a fresh mtime on the copy would
+    // hide an edit made in the same second as the checkout.
+    const stamped = (yield* fs.stat(index)).mtime;
+    if (Option.isSome(stamped)) yield* fs.utimes(env.GIT_INDEX_FILE, stamped.value, stamped.value);
+  }
   yield* gitOk(repo, ["add", "-A"], undefined, env);
   return (yield* gitOk(repo, ["write-tree"], undefined, env)).trim();
 });

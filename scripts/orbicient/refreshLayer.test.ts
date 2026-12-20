@@ -1,6 +1,8 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 import { CATALOG_DIR, generateCatalogsStandIn, layerFixture } from "./layerFixture.ts";
 import { refreshLayer } from "./refreshLayer.ts";
 import { verifyLayer } from "./verifyLayer.ts";
@@ -109,6 +111,32 @@ it.layer(NodeServices.layer)("refresh layer", (it) => {
       );
       yield* t.git(dir, "commit", "-qam", "refreshed");
       expect(yield* verifyLayer("HEAD", options)).toMatchObject({ equal: true, differences: [] });
+    }),
+  );
+
+  it.effect("refresh sees a same-size edit made in the same instant as the index", () =>
+    Effect.gen(function* () {
+      const t = yield* layerFixture();
+      const { dir } = yield* t.sample();
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const file = path.join(dir, "src/app.ts");
+      const index = path.join(dir, ".git/index");
+      // Seconds since the epoch: a fixed past instant for the file and the index alike.
+      const instant = 1_700_000_000;
+      // A repair agent can write within the second git last stamped the file; ctime cannot be
+      // set back, so it is ignored here to stand in for "the same second".
+      yield* t.git(dir, "config", "core.trustctime", "false");
+      yield* fs.utimes(file, instant, instant);
+      yield* t.git(dir, "update-index", "--refresh");
+      yield* fs.utimes(index, instant, instant);
+      const body = yield* fs.readFileString(file);
+      yield* fs.writeFileString(file, body.replace("THREE", "Three"));
+      yield* fs.utimes(file, instant, instant);
+
+      const report = yield* refreshLayer({ repo: dir });
+
+      expect(report.patches).toEqual([{ name: "0002-second.patch", files: ["src/app.ts"] }]);
     }),
   );
 
