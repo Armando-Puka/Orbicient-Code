@@ -90,3 +90,4 @@
 0177-no-opencode-service-or-vite-plus-config-reads.patch
 0220-orbicient-command-help-version-and-branch-tests.patch
 0178-no-t3-npm-package-commands.patch
+0410-bundled-dev-test-resolves-carry-back.patch

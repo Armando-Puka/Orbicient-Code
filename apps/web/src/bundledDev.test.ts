@@ -50,7 +50,14 @@ export const startup = Promise.resolve().then(() => globalThis.onStarted(Shared(
       publicDir: NodeURL.fileURLToPath(new URL("../public", import.meta.url)),
       logLevel: "silent",
       resolve: {
-        alias: { react: NodePath.dirname(NodeURL.fileURLToPath(import.meta.resolve("react"))) },
+        alias: {
+          react: NodePath.dirname(NodeURL.fileURLToPath(import.meta.resolve("react"))),
+          // bootstrap.ts imports Orbicient's storage carry-back, a workspace package the copied
+          // root cannot resolve on its own.
+          "@t3tools/client-runtime/orbicient-storage-carry-back": NodeURL.fileURLToPath(
+            import.meta.resolve("@t3tools/client-runtime/orbicient-storage-carry-back"),
+          ),
+        },
       },
       experimental: { bundledDev: true },
       plugins: [
