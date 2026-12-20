@@ -29,7 +29,13 @@ export type PatchResult = {
   /** The index tree before and after this patch, when asked for with `recordTrees`. */
   trees?: { before: string; after: string };
 };
-export type ApplyReport = { removed: string[]; copied: string[]; patches: PatchResult[] };
+export type ApplyReport = {
+  removed: string[];
+  /** `removePaths` entries that matched nothing in the tree. */
+  unmatched: string[];
+  copied: string[];
+  patches: PatchResult[];
+};
 
 export class LayerError extends Schema.TaggedError<LayerError>()("LayerError", {
   message: Schema.String,
@@ -92,27 +98,38 @@ export const readLayerManifest = Effect.fn("layer.readManifest")(function* (laye
   );
 });
 
-// Staged through the index so `git apply --3way` later sees an index that matches the tree.
+/**
+ * Removes the tree's files matching `removePaths`, staged through the index so `git apply --3way`
+ * later sees an index that matches the tree. `unmatched` lists each entry that matched nothing.
+ */
 export const removeLayerPaths = Effect.fn("layer.removePaths")(function* (
   treeDir: string,
   layerDir: string,
 ) {
   const { removePaths } = yield* readLayerManifest(layerDir);
-  if (removePaths.length === 0) return [];
-  const listed = yield* gitOk(treeDir, [
-    "ls-files",
-    "-z",
-    "--",
-    ...removePaths.map((glob) => ":(glob)" + glob),
-  ]);
-  const removed = [...new Set(listed.split("\0").filter(Boolean))].sort();
-  if (removed.length === 0) return [];
-  yield* gitOk(
+  if (removePaths.length === 0) return { removed: [], unmatched: [] };
+  const specs = removePaths.map((glob) => ":(glob)" + glob);
+  const listed = yield* git(
     treeDir,
-    ["rm", "-q", "--pathspec-from-file=-", "--pathspec-file-nul"],
-    nulList(removed.map((file) => ":(literal)" + file)),
+    ["ls-files", "-z", "--error-unmatch", "--", ...specs],
+    undefined,
+    {
+      LC_ALL: "C",
+    },
   );
-  return removed;
+  const unmatched = removePaths.filter((_, index) =>
+    listed.stderr.includes(`pathspec '${specs[index]}' did not match`),
+  );
+  if (listed.exit !== 0 && unmatched.length === 0)
+    return yield* fail("git ls-files failed: " + listed.stderr);
+  const removed = [...new Set(listed.stdout.split("\0").filter(Boolean))].sort();
+  if (removed.length > 0)
+    yield* gitOk(
+      treeDir,
+      ["rm", "-q", "--pathspec-from-file=-", "--pathspec-file-nul"],
+      nulList(removed.map((file) => ":(literal)" + file)),
+    );
+  return { removed, unmatched };
 });
 
 export const copyOwnFiles = Effect.fn("layer.copyOwnFiles")(function* (
@@ -202,9 +219,9 @@ export const applyPatchSeries = Effect.fn("layer.applyPatchSeries")(function* (
 });
 
 export const applyLayer = Effect.fn("layer.apply")(function* (treeDir: string, layerDir: string) {
-  const removed = yield* removeLayerPaths(treeDir, layerDir);
+  const { removed, unmatched } = yield* removeLayerPaths(treeDir, layerDir);
   const copied = yield* copyOwnFiles(treeDir, layerDir);
   const patches = yield* applyPatchSeries(treeDir, layerDir);
-  const report: ApplyReport = { removed, copied, patches };
+  const report: ApplyReport = { removed, unmatched, copied, patches };
   return report;
 });

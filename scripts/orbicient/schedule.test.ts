@@ -13,6 +13,7 @@ import {
   type Launchctl,
   type Notify,
   type RunOptions,
+  findCommand,
   installSchedule,
   modeAt,
   plainExec,
@@ -185,6 +186,29 @@ it.layer(NodeServices.layer)("schedule", (it) => {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("the job's PATH holds the folder of the claude command install found", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const f = yield* scheduleFixture();
+      const bin = path.join(f.t.root, "claude-bin");
+      yield* f.t.write(bin, "claude", "#!/bin/sh\n");
+      yield* fs.chmod(path.join(bin, "claude"), 0o755);
+      const found = yield* findCommand("claude", `${path.join(f.t.root, "empty")}:${bin}:/usr/bin`);
+      expect(found).toBe(path.join(bin, "claude"));
+      expect(yield* findCommand("claude", path.join(f.t.root, "empty"))).toBeUndefined();
+
+      yield* installSchedule({ ...f.options, ...(found ? { claudeBin: found } : {}) });
+
+      const job = Plist.parse(yield* fs.readFileString(schedulePaths(f.home).plist)) as {
+        EnvironmentVariables: { PATH: string };
+      };
+      expect(job.EnvironmentVariables.PATH).toBe(
+        `/opt/vite-plus/bin:/opt/node26/bin:${bin}:/usr/bin:/bin:/usr/sbin:/sbin`,
+      );
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("a run skipped during sleep runs once on wake, not several times", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -318,6 +342,29 @@ it.layer(NodeServices.layer)("schedule", (it) => {
         { commit: COMMIT_B, label: "quick-checked" },
         { commit: COMMIT_B, label: "fully tested" },
       ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("a run asked for in full is the full run at any hour and builds fully tested", () =>
+    Effect.gen(function* () {
+      const f = yield* scheduleFixture();
+      yield* installSchedule(f.options);
+      const { builds, run } = yield* f.harness();
+      yield* f.outcome(`shipped ${COMMIT_A}`);
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 3)));
+      yield* runScheduled(run);
+      yield* f.outcome(`shipped ${COMMIT_B}`);
+      yield* TestClock.setTime(DateTime.toEpochMillis(at(19, 12)));
+
+      const full = yield* runScheduled({ ...run, full: true });
+
+      expect(full).toMatchObject({
+        mode: "full",
+        status: "shipped",
+        label: "fully tested",
+        nightly: "built",
+      });
+      expect(builds.at(-1)).toEqual({ commit: COMMIT_B, label: "fully tested" });
     }).pipe(Effect.scoped),
   );
 

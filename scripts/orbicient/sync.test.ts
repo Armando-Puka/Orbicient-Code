@@ -18,7 +18,16 @@ import {
 } from "./sync.ts";
 import { verifyLayer } from "./verifyLayer.ts";
 
-type Call = { dir: string; command: ReadonlyArray<string>; env?: Record<string, string> };
+type Call = {
+  dir: string;
+  command: ReadonlyArray<string>;
+  env?: Record<string, string>;
+  /** Whether the tree's node_modules was a link to another checkout's when the command ran. */
+  linked: boolean;
+};
+
+/** How the sync looks for the repair agent's command on its PATH. */
+const AGENT_LOOKUP = "/bin/sh -c command -v claude";
 
 /**
  * What `vp run -r test` prints for one package whose vitest run fails `names`: `file > title` for
@@ -70,20 +79,28 @@ const editingAgent =
     }).pipe(Effect.orDie);
 
 /**
- * Stands in for the commands the sync runs in a tree, the repair agent (`claude`) included. The
- * guard reports an outside address when the tree holds src/tracker.ts; typecheck fails when it
- * holds src/broken.ts, or when a file src/api.ts lists does not say "uses api"; the full suite
- * prints what `suite` gives for the tree.
+ * Stands in for the commands the sync runs, the agent included. The guard flags src/tracker.ts
+ * (address) and posthog in src/b.ts (telemetry); typecheck fails on src/broken.ts or a file
+ * src/api.ts lists that lacks "uses api"; the suite prints `suite`'s output.
  */
 const fakeExec = (
   calls: Call[],
   suite: (layered: boolean) => CommandResult = () => suiteOutput([]),
   agent: FakeAgent = idleAgent,
+  { agentOnPath = true }: { agentOnPath?: boolean } = {},
 ): Exec =>
   Effect.fn("fakeExec")(function* (dir, command, options) {
     const fs = yield* FileSystem.FileSystem;
-    calls.push({ dir, command, ...(options?.env ? { env: options.env } : {}) });
+    const linked = yield* fs.readLink(dir + "/node_modules").pipe(
+      Effect.as(true),
+      Effect.orElseSucceed(() => false),
+    );
+    calls.push({ dir, command, ...(options?.env ? { env: options.env } : {}), linked });
     const line = command.join(" ");
+    if (line === AGENT_LOOKUP)
+      return agentOnPath
+        ? { ok: true, output: "/usr/local/bin/claude\n" }
+        : { ok: false, output: "" };
     if (command[0] === "claude") return yield* agent(dir).pipe(Effect.provide(Path.layer));
     if (line === "vp run typecheck") {
       const broken = yield* fs
@@ -106,6 +123,16 @@ const fakeExec = (
       const tracker = yield* fs
         .exists(dir + "/src/tracker.ts")
         .pipe(Effect.orElseSucceed(() => false));
+      const b = yield* fs.readFileString(dir + "/src/b.ts").pipe(Effect.orElseSucceed(() => ""));
+      if (b.includes("posthog"))
+        return {
+          ok: false,
+          output:
+            "\ntelemetry (1) — sends usage or crash data off the machine\n" +
+            "  src/b.ts:4  [PostHog product analytics]  posthog.capture('sync')\n" +
+            "\nnew-address (0) — reaches an outside address nobody approved\n" +
+            "\n1 forbidden hits in 1 files (4 files scanned).",
+        };
       return tracker
         ? {
             ok: false,
@@ -267,14 +294,17 @@ it.layer(NodeServices.layer)("sync", (it) => {
       expect(yield* f.t.git(f.dir, "show", `${shipped}:src/new.ts`)).toBe("new in T3");
 
       const commands = calls.map((call) => call.command.join(" "));
+      // The guard reads the candidate before any install; only it borrows the sync checkout's
+      // installed dependencies, and the install never writes through that link.
       expect(commands).toEqual([
-        "vp i --frozen-lockfile",
         `node scripts/forbidden-patterns-check.ts --packages-since ${f.layered}`,
+        "vp i --frozen-lockfile",
         "vp run typecheck",
         "vp run lint",
         "vp run i18n:check",
         "vp run icons:check",
       ]);
+      expect(calls.map((call) => call.linked)).toEqual([true, false, false, false, false, false]);
       expect(result.reportPath.startsWith(f.reportDir)).toBe(true);
       const report = yield* fs.readFileString(result.reportPath);
       expect(report).toContain("shipped (quick-checked)");
@@ -309,6 +339,121 @@ it.layer(NodeServices.layer)("sync", (it) => {
     }),
   );
 
+  it.effect("a hold the guard raises skips the install and every later check", () =>
+    Effect.gen(function* () {
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/tracker.ts": "fetch('https://tracker.example')\n" });
+      const calls: Call[] = [];
+
+      const result = yield* runSync({ ...f.options("quick"), exec: fakeExec(calls) });
+
+      expect(result).toMatchObject({ status: "held", holds: ["new-address"] });
+      expect(calls.map((call) => call.command.join(" "))).toEqual([
+        `node scripts/forbidden-patterns-check.ts --packages-since ${f.layered}`,
+      ]);
+    }),
+  );
+
+  it.effect("a privacy guard hit in a file a repairable patch writes holds without the agent", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* syncFixture();
+      // 0001-first.patch is repairable and writes src/b.ts; T3 adds telemetry below its hunk.
+      yield* f.t3Commit({ "src/b.ts": "b1\nb2\nb3\nposthog.capture('sync')\n" });
+      const calls: Call[] = [];
+
+      const result = yield* runSync({ ...f.options("quick"), exec: fakeExec(calls) });
+
+      expect(result).toMatchObject({ status: "held", holds: ["privacy-guard"] });
+      expect(yield* f.originMain()).toBe(f.layered);
+      const commands = calls.map((call) => call.command.join(" "));
+      expect(commands.filter((command) => command.startsWith("claude "))).toEqual([]);
+      expect(commands).not.toContain(AGENT_LOOKUP);
+      expect(commands).not.toContain("vp i --frozen-lockfile");
+      const report = yield* fs.readFileString(result.reportPath);
+      expect(report).toContain(
+        "- privacy-guard: telemetry: src/b.ts:4  [PostHog product analytics]",
+      );
+      expect(yield* f.heldRepairs()).toEqual([]);
+    }),
+  );
+
+  it.effect("a removal that matches nothing in T3's tree holds the sync", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* syncFixture();
+      const manifest = JSON.parse(yield* fs.readFileString(f.dir + "/orbicient/layer.json"));
+      const previous = yield* f.layerCommit({
+        "orbicient/layer.json": JSON.stringify({
+          ...manifest,
+          removePaths: [...manifest.removePaths, "src/moved-away/**"],
+        }),
+      });
+      yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
+      const calls: Call[] = [];
+
+      const result = yield* runSync({ ...f.options("quick"), exec: fakeExec(calls) });
+
+      expect(result).toMatchObject({ status: "held", holds: ["removal-unmatched"] });
+      expect(yield* f.originMain()).toBe(previous);
+      expect(calls.filter((call) => call.command[0] === "claude")).toEqual([]);
+      const report = yield* fs.readFileString(result.reportPath);
+      expect(report).toContain("- removal-unmatched: src/moved-away/**");
+    }),
+  );
+
+  it.effect("a repair with no agent on the PATH says the agent is unavailable", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/b.ts": "b1\nbee\nb3\n" });
+      const calls: Call[] = [];
+
+      const result = yield* runSync({
+        ...f.options("quick"),
+        exec: fakeExec(calls, undefined, idleAgent, { agentOnPath: false }),
+      });
+
+      expect(result).toMatchObject({ status: "held", holds: ["patch-unrepaired"] });
+      expect(calls.filter((call) => call.command[0] === "claude")).toEqual([]);
+      const report = yield* fs.readFileString(result.reportPath);
+      expect(report).toContain("agent unavailable");
+      expect(report).not.toContain("the agent did not finish");
+      expect(report).toContain("- Agent: not started");
+    }),
+  );
+
+  it.effect("the repair agent's checkouts link no dependencies", () =>
+    Effect.gen(function* () {
+      const linkedFor =
+        (seen: boolean[]): FakeAgent =>
+        (dir) =>
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem;
+            seen.push(yield* fs.exists(dir + "/node_modules").pipe(Effect.orDie));
+            return { ok: true, output: "" };
+          });
+      // A patch repair, then a check repair.
+      const patchSeen: boolean[] = [];
+      const patchFixture = yield* syncFixture();
+      yield* patchFixture.t3Commit({ "src/b.ts": "b1\nbee\nb3\n" });
+      yield* runSync({
+        ...patchFixture.options("quick"),
+        exec: fakeExec([], undefined, linkedFor(patchSeen)),
+      });
+      const checkSeen: boolean[] = [];
+      const checkFixture = yield* syncFixture();
+      yield* checkFixture.t3Commit({ "src/broken.ts": "broken(\n" });
+      yield* runSync({
+        ...checkFixture.options("quick"),
+        exec: fakeExec([], undefined, linkedFor(checkSeen)),
+      });
+
+      expect(patchSeen).toEqual([false]);
+      expect(checkSeen).toEqual([false]);
+    }),
+  );
+
   it.effect("a patch that no longer applies holds the sync", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -321,7 +466,10 @@ it.layer(NodeServices.layer)("sync", (it) => {
 
       expect(result).toMatchObject({ status: "held", holds: ["patch-unrepaired"] });
       expect(yield* f.originMain()).toBe(f.layered);
-      expect(calls.map((call) => call.command[0])).toEqual(["claude"]);
+      expect(calls.map((call) => call.command.join(" ").split(" -p ")[0])).toEqual([
+        AGENT_LOOKUP,
+        "claude",
+      ]);
       expect(yield* fs.readFileString(result.reportPath)).toContain("conflict markers");
       expect(yield* f.heldRepairs()).toEqual([]);
     }),
@@ -368,10 +516,11 @@ it.layer(NodeServices.layer)("sync", (it) => {
       });
       expect(verified).toMatchObject({ layered: true, equal: true, t3Parent: t3Next });
       const commands = calls.map((call) => call.command.join(" "));
-      expect(commands[0]?.startsWith("claude ")).toBe(true);
-      expect(commands.slice(1)).toEqual([
-        "vp i --frozen-lockfile",
+      expect(commands[0]).toBe(AGENT_LOOKUP);
+      expect(commands[1]?.startsWith("claude ")).toBe(true);
+      expect(commands.slice(2)).toEqual([
         `node scripts/forbidden-patterns-check.ts --packages-since ${f.layered}`,
+        "vp i --frozen-lockfile",
         "vp run typecheck",
         "vp run lint",
         "vp run i18n:check",

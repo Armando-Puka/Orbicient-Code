@@ -41,7 +41,7 @@ export const buildCandidate = Effect.fn("candidate.build")(function* (
   },
 ) {
   const path = yield* Path.Path;
-  const removed = yield* removeLayerPaths(treeDir, layerDir);
+  const { removed, unmatched } = yield* removeLayerPaths(treeDir, layerDir);
   const rules = yield* loadBrandRules(path.join(layerDir, "orbicient/brand.json")).pipe(
     Effect.mapError(layerError("Cannot read the brand rules")),
   );
@@ -68,7 +68,7 @@ export const buildCandidate = Effect.fn("candidate.build")(function* (
           Effect.mapError(layerError("Catalog regeneration failed")),
         )
       : [];
-  return { removed, branded, copied, patches, lockfile, patchedTree, catalogs };
+  return { removed, unmatched, branded, copied, patches, lockfile, patchedTree, catalogs };
 });
 
 const COMPARED = [".", ":(exclude)orbicient"];
@@ -188,6 +188,21 @@ const linkDependencies = Effect.fn("candidate.linkDependencies")(function* (
   return links;
 });
 
+const unlinkAll = Effect.fn("candidate.unlinkAll")(function* (links: ReadonlyArray<string>) {
+  const fs = yield* FileSystem.FileSystem;
+  yield* Effect.forEach(links, (link) => fs.remove(link).pipe(Effect.ignore), { discard: true });
+});
+
+/** Runs `use` with `checkout`'s installed dependencies linked into `tree`, and removes the links after. */
+export const withLinkedDependencies = <A, E, R>(
+  checkout: string,
+  tree: string,
+  use: Effect.Effect<A, E, R>,
+) =>
+  Effect.scoped(
+    Effect.acquireRelease(linkDependencies(checkout, tree), unlinkAll).pipe(Effect.andThen(use)),
+  );
+
 /**
  * Runs `use` in a temporary detached worktree of `commit`, by default with `repo`'s dependencies
  * linked in. The links and the worktree are removed afterwards, also on failure.
@@ -221,9 +236,7 @@ export const withWorktree = <A, E, R>(
           ),
       );
       if (options.linkDependencies ?? true)
-        yield* Effect.acquireRelease(linkDependencies(repo, dir), (links) =>
-          Effect.forEach(links, (link) => fs.remove(link), { discard: true }).pipe(Effect.ignore),
-        );
+        yield* Effect.acquireRelease(linkDependencies(repo, dir), unlinkAll);
       return yield* use(dir);
     }),
   );

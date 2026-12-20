@@ -100,6 +100,7 @@ it.layer(NodeServices.layer)("apply layer", (it) => {
           "apps/web/src/cloud/nested/Sign.ts",
           "infra/main.ts",
         ],
+        unmatched: [],
         copied: [],
         patches: [],
       });
@@ -109,6 +110,25 @@ it.layer(NodeServices.layer)("apply layer", (it) => {
       ]);
       expect(yield* t.exists(tree, "apps/marketing")).toBe(false);
       expect(yield* t.read(tree, "apps/web/src/view.ts")).toBe("v\n");
+    }),
+  );
+
+  it.effect("reports each remove glob that matched nothing in the tree", () =>
+    Effect.gen(function* () {
+      const t = yield* fixture();
+      const tree = yield* t.repo("tree", {
+        "apps/web/src/cloud/Relay.ts": "r\n",
+        "apps/web/src/view.ts": "v\n",
+      });
+      const layerDir = yield* t.layer({
+        removePaths: ["apps/web/src/cloud/**", "apps/server/src/relay/**", "docs/gone.md"],
+      });
+
+      const report = yield* applyLayer(tree, layerDir);
+
+      expect(report.removed).toEqual(["apps/web/src/cloud/Relay.ts"]);
+      expect(report.unmatched).toEqual(["apps/server/src/relay/**", "docs/gone.md"]);
+      expect((yield* t.git(tree, "ls-files")).trim()).toBe("apps/web/src/view.ts");
     }),
   );
 
@@ -130,6 +150,7 @@ it.layer(NodeServices.layer)("apply layer", (it) => {
 
       expect(report).toEqual({
         removed: [],
+        unmatched: [],
         copied: ["apps/server/src/privacy/Guard.ts", "apps/web/src/brand.ts"],
         patches: [],
       });

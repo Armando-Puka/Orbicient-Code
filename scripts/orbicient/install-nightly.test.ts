@@ -127,7 +127,8 @@ const ownerRun = (t: Fixture, host: InstallHost) => ({
   owner: true,
   interactive: false,
   env: {},
-  confirm: () => Effect.succeed(VERSION),
+  label: "fully tested" as const,
+  confirm: () => Effect.succeed(`${VERSION} fully tested`),
   target: t.target,
   dataDir: t.dataDir,
   profileDir: t.profileDir,
@@ -201,6 +202,50 @@ it.layer(NodeServices.layer)("install nightly", (it) => {
       expect(error.message).toContain("not confirmed");
       expect(events).toEqual([]);
       expect(yield* fs.exists(t.backupsDir)).toBe(false);
+    }),
+  );
+
+  it.effect("install refuses a build that is not fully tested unless the owner allows it", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const t = yield* installFixture();
+      const { host, events } = fakeHost(t, { quitsAfterChecks: 0, starts: true });
+      for (const label of ["quick-checked", undefined] as const) {
+        const asked: string[] = [];
+        const { label: _, ...unlabelled } = ownerRun(t, host);
+        const error = yield* installNightly(t.incoming, {
+          ...unlabelled,
+          ...(label ? { label } : {}),
+          confirm: (question) => Effect.sync(() => (asked.push(question), `${VERSION} ${label}`)),
+        }).pipe(Effect.flip);
+        expect(error.message).toContain("fully tested");
+        expect(error.message).toContain("--allow-quick-checked");
+        expect(error.message).toContain("vp run orbicient:schedule -- run --full");
+        expect(asked).toEqual([]);
+      }
+      expect(events).toEqual([]);
+      expect(yield* fs.exists(t.backupsDir)).toBe(false);
+
+      // Allowed, the owner still types the label with the version.
+      const asked: string[] = [];
+      const typedVersionOnly = yield* installNightly(t.incoming, {
+        ...ownerRun(t, host),
+        label: "quick-checked",
+        allowQuickChecked: true,
+        confirm: (question) => Effect.sync(() => (asked.push(question), VERSION)),
+      }).pipe(Effect.flip);
+      expect(asked[0]).toContain(`${VERSION} quick-checked`);
+      expect(typedVersionOnly.message).toContain("not confirmed");
+      expect(events).toEqual([]);
+
+      const result = yield* installNightly(t.incoming, {
+        ...ownerRun(t, host),
+        label: "quick-checked",
+        allowQuickChecked: true,
+        confirm: () => Effect.succeed(`${VERSION} quick-checked`),
+      });
+      expect(result.version).toBe(VERSION);
+      expect(yield* t.marker(t.target)).toBe("new\n");
     }),
   );
 

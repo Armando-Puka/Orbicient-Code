@@ -12,7 +12,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { Command } from "effect/cli";
+import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import Plist from "plist";
 import { repoRoot } from "./candidate.ts";
@@ -172,8 +172,25 @@ export type ScheduleOptions = {
   nodeBin: string;
   /** The folder holding Vite+'s `vp`. */
   vpDir: string;
+  /** The repair agent's `claude` command, when the installing shell has one; without it agent repairs are off. */
+  claudeBin?: string;
   launchctl?: Launchctl;
 };
+
+/** The first `name` on `searchPath` (a PATH value), as a shell would find it, or undefined. */
+export const findCommand = Effect.fn("schedule.findCommand")(function* (
+  name: string,
+  searchPath: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  for (const dir of searchPath.split(":").filter(Boolean)) {
+    const file = `${dir}/${name}`;
+    const stat = yield* fs.stat(file).pipe(Effect.option);
+    if (Option.isSome(stat) && stat.value.type === "File" && (stat.value.mode & 0o111) !== 0)
+      return file;
+  }
+  return undefined;
+});
 
 /**
  * One job with every slot in one calendar list: launchd starts one job at a time and runs slots
@@ -181,14 +198,15 @@ export type ScheduleOptions = {
  */
 export const syncJob = (options: ScheduleOptions) => {
   const paths = schedulePaths(options.home);
-  const nodeDir = options.nodeBin.slice(0, options.nodeBin.lastIndexOf("/"));
+  const dirOf = (file: string) => file.slice(0, file.lastIndexOf("/"));
+  const claudeDir = options.claudeBin ? [dirOf(options.claudeBin)] : [];
   return {
     Label: LABEL,
     ProgramArguments: [options.nodeBin, `${paths.checkout}/scripts/orbicient/schedule.ts`, "run"],
     WorkingDirectory: paths.checkout,
     EnvironmentVariables: {
       HOME: options.home,
-      PATH: [options.vpDir, nodeDir, ...SYSTEM_PATH].join(":"),
+      PATH: [options.vpDir, dirOf(options.nodeBin), ...claudeDir, ...SYSTEM_PATH].join(":"),
     },
     StartCalendarInterval: [FULL_HOUR, ...QUICK_HOURS].map((hour) => ({ Hour: hour, Minute: 0 })),
     // Unset, launchd throttles an agent's CPU and I/O, which would stretch the full suite.
@@ -319,6 +337,8 @@ export const scheduleStatus = Effect.fn("schedule.status")(function* (
 
 export type RunOptions = {
   home: string;
+  /** Run the full sync whatever the hour, as the owner does to get a fully tested Nightly. */
+  full?: boolean;
   exec?: Exec;
   notify?: Notify;
   /** Builds the Nightly of a shipped commit; defaults to `buildNightly` from the sync checkout. */
@@ -465,7 +485,7 @@ export const runScheduled = Effect.fn("schedule.run")(function* (options: RunOpt
       buildNightly(commit, label, { repo: paths.checkout }));
   const now = DateTime.setZone(yield* DateTime.now, DateTime.zoneMakeLocal());
   const time = DateTime.formatIso(now);
-  const mode = modeAt(now, yield* readLastFullRun(paths.lastFullRun));
+  const mode = options.full ? "full" : modeAt(now, yield* readLastFullRun(paths.lastFullRun));
   const env = { ...plainEnv(process.env), HOME: options.home };
   yield* Console.log(`${time} scheduled ${mode} run`);
 
@@ -565,12 +585,17 @@ const options = Effect.fn("schedule.options")(function* () {
   const vpDir = path.join(home, ".local/share/vite-plus/bin");
   if (!(yield* fs.exists(path.join(vpDir, "vp"))))
     return yield* fail(`Vite+ is not installed at ${vpDir}.`);
+  const claudeBin = yield* findCommand(
+    "claude",
+    yield* Config.String("PATH").pipe(Config.withDefault("")),
+  );
   const resolved: ScheduleOptions = {
     home,
     repo: yield* repoRoot(),
     uid: uid(),
     nodeBin: yield* nodeBinary(),
     vpDir,
+    ...(claudeBin ? { claudeBin } : {}),
   };
   return resolved;
 });
@@ -583,9 +608,13 @@ const report = (name: string) => (error: unknown) =>
 
 const installCommand = Command.make("install", {}, () =>
   Effect.gen(function* () {
-    const paths = yield* installSchedule(yield* options());
+    const resolved = yield* options();
+    const paths = yield* installSchedule(resolved);
     yield* Console.log(
-      `Installed ${paths.plist}.\nSyncs run from ${paths.checkout}: full at 03:00, quick at 04:00, 12:00 and 20:00.`,
+      `Installed ${paths.plist}.\nSyncs run from ${paths.checkout}: full at 03:00, quick at 04:00, 12:00 and 20:00.\n` +
+        (resolved.claudeBin
+          ? `Agent repairs use ${resolved.claudeBin}.`
+          : "Agent repairs are off: claude is not on this shell's PATH. Install again from a shell where it is to turn them on."),
     );
   }).pipe(Effect.catch(report("install"))),
 ).pipe(Command.withDescription("Write the launchd job, make the sync checkout, and load the job."));
@@ -607,23 +636,35 @@ const statusCommand = Command.make("status", {}, () =>
   ),
 ).pipe(Command.withDescription("Show whether the job is installed and loaded, and where it runs."));
 
-const runCommand = Command.make("run", {}, () =>
-  homeDir.pipe(
-    Effect.flatMap((home) => runScheduled({ home })),
-    Effect.flatMap((run) =>
-      Console.log(
-        `orbicient:schedule ${run.mode} run ${run.status}${run.reportPath ? `\nreport: ${run.reportPath}` : ""}`,
-      ),
+const runCommand = Command.make(
+  "run",
+  {
+    full: Flag.Boolean("full").pipe(
+      Flag.withDefault(false),
+      Flag.withDescription("Run the full sync now, whatever the hour, and build its Nightly."),
     ),
-    Effect.catch((error) =>
-      report("run")(error).pipe(
-        Effect.andThen(
-          osascriptNotify(NOTIFY_TITLE, "The scheduled sync could not run. See sync.log."),
+  },
+  ({ full }) =>
+    homeDir.pipe(
+      Effect.flatMap((home) => runScheduled({ home, full })),
+      Effect.flatMap((run) =>
+        Console.log(
+          `orbicient:schedule ${run.mode} run ${run.status}${run.reportPath ? `\nreport: ${run.reportPath}` : ""}`,
+        ),
+      ),
+      Effect.catch((error) =>
+        report("run")(error).pipe(
+          Effect.andThen(
+            osascriptNotify(NOTIFY_TITLE, "The scheduled sync could not run. See sync.log."),
+          ),
         ),
       ),
     ),
+).pipe(
+  Command.withDescription(
+    "What launchd runs: update the sync checkout, sync, build the shipped commit's Nightly, and notify.",
   ),
-).pipe(Command.withDescription("What launchd runs: update the sync checkout, sync, and notify."));
+);
 
 const scheduleCommand = Command.make("orbicient-schedule").pipe(
   Command.withDescription("Run the Orbicient sync three times a day and the full run daily."),

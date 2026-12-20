@@ -25,6 +25,7 @@ import { Argument, Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import {
   NIGHTLY_APP_NAME,
+  type NightlyLabel,
   appVersion,
   defaultInstallTarget,
   listNightlies,
@@ -318,6 +319,10 @@ export type InstallOptions = {
   interactive: boolean;
   /** The environment the install runs in; an agent's shell is refused. */
   env?: Readonly<Record<string, string | undefined>>;
+  /** The build's label from its record; undefined when the app is no recorded build. */
+  label?: NightlyLabel;
+  /** Passed explicitly by the owner to install a build that is not fully tested. */
+  allowQuickChecked?: boolean;
   /** Asks the owner a question in the terminal and returns what they typed. */
   confirm?: (question: string) => Effect.Effect<string, InstallError>;
   target?: string;
@@ -399,10 +404,16 @@ export const installNightly = Effect.fn("installNightly")(function* (
   yield* host.verifyApp(appPath);
   const version = yield* appVersion(appPath);
   if (version === undefined) return yield* fail(`${appPath} does not say which version it is`);
+  const label = options.label ?? "unlabelled";
+  if (label !== "fully tested" && !options.allowQuickChecked)
+    return yield* fail(
+      `${appPath} is ${label}, and only a fully tested build installs. Get one with: vp run orbicient:schedule -- run --full. To install this one anyway, pass --allow-quick-checked.`,
+    );
+  const expected = `${version} ${label}`;
   const typed = yield* confirm(
-    `This installs Orbicient Code ${version} over ${target}.\nType ${version} to go on: `,
+    `This installs Orbicient Code ${version} (${label}) over ${target}.\nType ${expected} to go on: `,
   );
-  if (typed.trim() !== version)
+  if (typed.trim() !== expected)
     return yield* fail("The install was not confirmed; nothing was changed.");
 
   const stamp = (yield* isoNow).replaceAll(":", "-");
@@ -617,12 +628,16 @@ const command = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Confirm the owner runs this, when there is no terminal."),
     ),
+    allowQuickChecked: Flag.Boolean("allow-quick-checked").pipe(
+      Flag.withDefault(false),
+      Flag.withDescription("Install a build that is not fully tested."),
+    ),
     target: Flag.String("target").pipe(
       Flag.withDescription("The installed app to replace; defaults to the owner's Nightly."),
       Flag.optional,
     ),
   },
-  ({ app, owner, target }) =>
+  ({ app, owner, allowQuickChecked, target }) =>
     Effect.gen(function* () {
       const builds = yield* listNightlies(yield* upgradesRoot());
       const chosen =
@@ -636,6 +651,8 @@ const command = Command.make(
         yield* Console.log(`${record.version} (${record.label}) built from ${record.commit}`);
       yield* installNightly(chosen, {
         owner,
+        allowQuickChecked,
+        ...(record ? { label: record.label } : {}),
         interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
         ...(target._tag === "Some" ? { target: target.value } : {}),
       });

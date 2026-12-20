@@ -14,6 +14,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import type { ForbiddenCategory } from "../forbidden-patterns-check.ts";
 import { brandText, loadBrandRules, matchesAny, regenerateCatalogs } from "./brand.ts";
 import {
   type CatalogGenerator,
@@ -24,6 +25,7 @@ import {
   repoRoot,
   snapshotTree,
   syncTrailer,
+  withLinkedDependencies,
   withWorktree,
 } from "./candidate.ts";
 import {
@@ -39,6 +41,8 @@ import { refreshLayer } from "./refreshLayer.ts";
 
 export type Hold =
   | "privacy-repair"
+  | "privacy-guard"
+  | "removal-unmatched"
   | "new-address"
   | "new-library"
   | "tests-beyond-baseline"
@@ -231,6 +235,8 @@ export const incomingCommits = Effect.fn("sync.incomingCommits")(function* (
 
 export type CandidateCommit = {
   removed: ReadonlyArray<string>;
+  /** `removePaths` entries that matched nothing in T3's tree: T3 moved or deleted what they strip. */
+  unmatched: ReadonlyArray<string>;
   patches: ReadonlyArray<PatchResult>;
   /** The first patch that did not apply; the candidate is incomplete and has no commit. */
   failedPatch?: PatchResult;
@@ -263,6 +269,7 @@ export const buildCandidateCommit = Effect.fn("sync.buildCandidateCommit")(funct
       if (failedPatch) {
         const incomplete: CandidateCommit = {
           removed: build.removed,
+          unmatched: build.unmatched,
           patches: build.patches,
           failedPatch,
         };
@@ -276,6 +283,7 @@ export const buildCandidateCommit = Effect.fn("sync.buildCandidateCommit")(funct
       if (previousTree.trim() === treeId) {
         const same: CandidateCommit = {
           removed: build.removed,
+          unmatched: build.unmatched,
           patches: build.patches,
           commit: sources.previous,
           unchanged: true,
@@ -297,6 +305,7 @@ export const buildCandidateCommit = Effect.fn("sync.buildCandidateCommit")(funct
       ]);
       const built: CandidateCommit = {
         removed: build.removed,
+        unmatched: build.unmatched,
         patches: build.patches,
         commit: commit.trim(),
       };
@@ -344,32 +353,51 @@ export const layerTestFiles = Effect.fn("sync.layerTestFiles")(function* (
   return [...tests].sort();
 });
 
-const GUARD_HOLDS: Record<string, Hold> = {
+/** Every guard category but T3's name waits for the owner; a repair never sees these hits. */
+const GUARD_HOLDS: Record<Exclude<ForbiddenCategory, "t3-name">, Hold> = {
+  "other-app-secrets": "privacy-guard",
+  "private-endpoints": "privacy-guard",
+  "other-app-folders": "privacy-guard",
+  telemetry: "privacy-guard",
+  "t3-fetch": "privacy-guard",
+  connect: "privacy-guard",
+  "t3-identity": "privacy-guard",
+  "native-loader": "privacy-guard",
   "new-address": "new-address",
   dependency: "new-library",
 };
+
+const guardHold = (category: string): Hold | undefined =>
+  category === "t3-name"
+    ? undefined
+    : // A category the guard gained after this script was written counts as privacy.
+      ((GUARD_HOLDS as Record<string, Hold>)[category] ?? "privacy-guard");
 
 /** Holds the guard's report raises: each category that stops the sync, with its hit lines. */
 export const guardHolds = (output: string): HoldReason[] => {
   const holds: HoldReason[] = [];
   for (const section of output.split(/\n(?=\S+ \(\d+\) — )/)) {
     const header = /^(\S+) \((\d+)\) — /.exec(section.trimStart());
-    const hold = header ? GUARD_HOLDS[header[1]!] : undefined;
+    const hold = header ? guardHold(header[1]!) : undefined;
     if (!header || !hold || header[2] === "0") continue;
     const hits = section
       .split("\n")
       .filter((line) => line.startsWith("  "))
-      .map((line) => line.trim());
-    holds.push({ hold, reason: hits.join("; ") });
+      .map((line) => line.trim())
+      .join("; ");
+    holds.push({ hold, reason: hold === "privacy-guard" ? `${header[1]}: ${hits}` : hits });
   }
   return holds;
 };
 
 /**
- * The quick checks on a checkout of the candidate: dependencies, the guard (packages compared with
- * the previous Orbicient commit), typecheck, the tests around the layer, lint, translations, icons.
+ * The quick checks on a checkout of the candidate: the guard (packages compared with the previous
+ * Orbicient commit), dependencies, typecheck, the tests around the layer, lint, translations, icons.
+ * The guard runs before the install, on `repo`'s installed dependencies, so a library the owner has
+ * not approved is never installed; any hold it raises ends the checks there.
  */
 export const runQuickChecks = Effect.fn("sync.runQuickChecks")(function* (
+  repo: string,
   tree: string,
   layerDir: string,
   previous: string,
@@ -392,14 +420,15 @@ export const runQuickChecks = Effect.fn("sync.runQuickChecks")(function* (
     checks.push(result);
     return result;
   });
+  const guard = yield* withLinkedDependencies(
+    repo,
+    tree,
+    run("guard", ["node", "scripts/forbidden-patterns-check.ts", "--packages-since", previous]),
+  );
+  const holds = guard.ok ? [] : guardHolds(guard.output);
+  if (holds.length > 0) return { checks, holds };
   const dependencies = yield* run("dependencies", ["vp", "i", "--frozen-lockfile"]);
-  if (!dependencies.ok) return { checks, holds: [] };
-  const guard = yield* run("guard", [
-    "node",
-    "scripts/forbidden-patterns-check.ts",
-    "--packages-since",
-    previous,
-  ]);
+  if (!dependencies.ok) return { checks, holds };
   yield* run("typecheck", ["vp", "run", "typecheck"]);
   const tests = yield* layerTestFiles(tree, layerDir);
   if (tests.length > 0)
@@ -412,7 +441,7 @@ export const runQuickChecks = Effect.fn("sync.runQuickChecks")(function* (
   yield* run("lint", ["vp", "run", "lint"]);
   yield* run("i18n", ["vp", "run", "i18n:check"]);
   yield* run("icons", ["vp", "run", "icons:check"]);
-  return { checks, holds: guard.ok ? [] : guardHolds(guard.output) };
+  return { checks, holds };
 });
 
 const UNNAMED = "(a failure no test name accounts for)";
@@ -603,6 +632,12 @@ const REPAIR_DENIED = [
   "Read(~/.codex/**)",
 ];
 
+/** Finds the agent's command on the PATH the sync runs with (launchd's, for the scheduled job). */
+const AGENT_LOOKUP = ["/bin/sh", "-c", "command -v claude"];
+
+const AGENT_UNAVAILABLE =
+  "agent unavailable: the claude command is not on this sync's PATH, so agent repairs are off. Run `vp run orbicient:schedule -- install` again from a shell where claude is found.";
+
 /** Keeps the Claude Code CLI from sending its own usage and error reports. */
 const AGENT_ENV = { CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" };
 
@@ -775,60 +810,74 @@ export const repairPatch = Effect.fn("sync.repairPatch")(function* (
       .join(""),
   );
   const { ownFilesDir } = yield* readLayerManifest(layerDir);
-  return yield* withWorktree(repo, sources.t3Commit, (tree) =>
-    Effect.gen(function* () {
-      const build = yield* buildCandidate(tree, upTo, { regenerateCatalogs: false });
-      const before = yield* snapshotTree(tree);
-      yield* git(tree, ["apply", "--3way", "--whitespace=nowarn", path.join(layerDir, patchPath)]);
-      const agent = yield* runAgent(context, tree, prompt);
-      if (!agent.ok) {
-        const unfinished: Repaired = { agent, failure: "the agent did not finish" };
-        return unfinished;
-      }
-      const after = yield* snapshotTree(tree);
-      const own = new Set(build.copied);
-      const repaired = path.join(scratch, "repaired");
-      yield* fs.copy(layerDir, repaired);
-      const patched: string[] = [];
-      for (const { status, file } of yield* changedPaths(tree, before, after)) {
-        if (!own.has(file)) {
-          patched.push(file);
-          continue;
+  // The agent's checkout links no dependencies: writes through a link would land in `repo`'s.
+  return yield* withWorktree(
+    repo,
+    sources.t3Commit,
+    (tree) =>
+      Effect.gen(function* () {
+        const build = yield* withLinkedDependencies(
+          repo,
+          tree,
+          buildCandidate(tree, upTo, { regenerateCatalogs: false }),
+        );
+        const before = yield* snapshotTree(tree);
+        yield* git(tree, [
+          "apply",
+          "--3way",
+          "--whitespace=nowarn",
+          path.join(layerDir, patchPath),
+        ]);
+        const agent = yield* runAgent(context, tree, prompt);
+        if (!agent.ok) {
+          const unfinished: Repaired = { agent, failure: "the agent did not finish" };
+          return unfinished;
         }
-        const target = path.join(repaired, ownFilesDir, file);
-        if (status === "deleted") yield* fs.remove(target);
-        else yield* fs.copyFile(path.join(tree, file), target);
-      }
-      const text =
-        patched.length === 0
-          ? ""
-          : yield* gitOk(tree, [
-              "diff-tree",
-              "-r",
-              "-p",
-              "--binary",
-              "--full-index",
-              "--no-renames",
-              before,
-              after,
-              "--",
-              ...patched.map((file) => ":(literal)" + file),
-            ]);
-      if (text === "") {
-        const empty: Repaired = { agent, failure: `the agent's edits left ${failed.name} empty` };
-        return empty;
-      }
-      if (CONFLICT_MARKER.test(text)) {
-        const unresolved: Repaired = {
-          agent,
-          failure: `the agent left conflict markers in ${failed.name}`,
-        };
-        return unresolved;
-      }
-      yield* fs.writeFileString(path.join(repaired, patchPath), text);
-      const done: Repaired = { agent, layerDir: repaired };
-      return done;
-    }),
+        const after = yield* snapshotTree(tree);
+        const own = new Set(build.copied);
+        const repaired = path.join(scratch, "repaired");
+        yield* fs.copy(layerDir, repaired);
+        const patched: string[] = [];
+        for (const { status, file } of yield* changedPaths(tree, before, after)) {
+          if (!own.has(file)) {
+            patched.push(file);
+            continue;
+          }
+          const target = path.join(repaired, ownFilesDir, file);
+          if (status === "deleted") yield* fs.remove(target);
+          else yield* fs.copyFile(path.join(tree, file), target);
+        }
+        const text =
+          patched.length === 0
+            ? ""
+            : yield* gitOk(tree, [
+                "diff-tree",
+                "-r",
+                "-p",
+                "--binary",
+                "--full-index",
+                "--no-renames",
+                before,
+                after,
+                "--",
+                ...patched.map((file) => ":(literal)" + file),
+              ]);
+        if (text === "") {
+          const empty: Repaired = { agent, failure: `the agent's edits left ${failed.name} empty` };
+          return empty;
+        }
+        if (CONFLICT_MARKER.test(text)) {
+          const unresolved: Repaired = {
+            agent,
+            failure: `the agent left conflict markers in ${failed.name}`,
+          };
+          return unresolved;
+        }
+        yield* fs.writeFileString(path.join(repaired, patchPath), text);
+        const done: Repaired = { agent, layerDir: repaired };
+        return done;
+      }),
+    { linkDependencies: false },
   );
 });
 
@@ -866,32 +915,41 @@ export const repairChecks = Effect.fn("sync.repairChecks")(function* (
     design: context.design.text,
     ...repairableText(context.repairable),
   });
-  return yield* withWorktree(context.repo, options.commit, (tree) =>
-    Effect.gen(function* () {
-      const agent = yield* runAgent(context, tree, prompt);
-      if (!agent.ok) {
-        const unfinished: Repaired = { agent, failure: "the agent did not finish" };
-        return unfinished;
-      }
-      return yield* refreshLayer({
-        repo: tree,
-        newPatch: options.newPatch,
-        ...(options.generateCatalogs ? { generateCatalogs: options.generateCatalogs } : {}),
-      }).pipe(
-        Effect.andThen(() => {
-          const repaired = path.join(context.scratch, "repaired");
-          return fs
-            .copy(path.join(tree, "orbicient"), path.join(repaired, "orbicient"))
-            .pipe(Effect.as<Repaired>({ agent, layerDir: repaired }));
-        }),
-        Effect.catch((error) =>
-          Effect.succeed<Repaired>({
-            agent,
-            failure: `the agent's edits could not be written back into the layer: ${error.message}`,
+  return yield* withWorktree(
+    context.repo,
+    options.commit,
+    (tree) =>
+      Effect.gen(function* () {
+        const agent = yield* runAgent(context, tree, prompt);
+        if (!agent.ok) {
+          const unfinished: Repaired = { agent, failure: "the agent did not finish" };
+          return unfinished;
+        }
+        // Linked only after the agent is done, for the rebuild that writes its edits into the layer.
+        return yield* withLinkedDependencies(
+          context.repo,
+          tree,
+          refreshLayer({
+            repo: tree,
+            newPatch: options.newPatch,
+            ...(options.generateCatalogs ? { generateCatalogs: options.generateCatalogs } : {}),
           }),
-        ),
-      );
-    }),
+        ).pipe(
+          Effect.andThen(() => {
+            const repaired = path.join(context.scratch, "repaired");
+            return fs
+              .copy(path.join(tree, "orbicient"), path.join(repaired, "orbicient"))
+              .pipe(Effect.as<Repaired>({ agent, layerDir: repaired }));
+          }),
+          Effect.catch((error) =>
+            Effect.succeed<Repaired>({
+              agent,
+              failure: `the agent's edits could not be written back into the layer: ${error.message}`,
+            }),
+          ),
+        );
+      }),
+    { linkDependencies: false },
   );
 });
 
@@ -1229,6 +1287,10 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
           layer,
           options.generateCatalogs,
         ).pipe(withTimeout("build", timeouts.build));
+        const removals: HoldReason[] =
+          candidate.unmatched.length > 0
+            ? [{ hold: "removal-unmatched", reason: candidate.unmatched.join(", ") }]
+            : [];
         if (candidate.failedPatch || !candidate.commit) {
           const patch = candidate.failedPatch;
           const unbuilt: Attempt = {
@@ -1239,6 +1301,7 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
                 hold: "patch-unrepaired",
                 reason: patch ? `${patch.name} ${patch.result}` : "the candidate was not built",
               },
+              ...removals,
             ],
           };
           return unbuilt;
@@ -1248,8 +1311,19 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
           candidate.commit,
           (tree) =>
             Effect.gen(function* () {
-              const quick = yield* runQuickChecks(tree, layer, sources.previous, exec, timeouts);
-              if (options.mode !== "full" || statusOf(quick.holds, quick.checks) !== "shipped")
+              const quick = yield* runQuickChecks(
+                repo,
+                tree,
+                layer,
+                sources.previous,
+                exec,
+                timeouts,
+              );
+              if (
+                options.mode !== "full" ||
+                removals.length > 0 ||
+                statusOf(quick.holds, quick.checks) !== "shipped"
+              )
                 return quick;
               const t3Failures = yield* t3Baseline(
                 repo,
@@ -1267,7 +1341,11 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
             }),
           { linkDependencies: false },
         );
-        const result: Attempt = { candidate, ...checked };
+        const result: Attempt = {
+          candidate,
+          checks: checked.checks,
+          holds: [...removals, ...checked.holds],
+        };
         return result;
       });
 
@@ -1279,8 +1357,24 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
       const failedChecks = first.checks.filter((check) => !check.ok);
       const failedPatch = first.candidate.failedPatch;
       // One repair per run, and only for what an agent may fix: holds always wait for the owner.
-      if (failedPatch || (first.holds.length === 0 && failedChecks.length > 0)) {
+      const ownerHolds = first.holds.filter((hold) => hold.hold !== "patch-unrepaired");
+      if (ownerHolds.length === 0 && (failedPatch || failedChecks.length > 0)) {
         const unrepaired: Hold = failedPatch ? "patch-unrepaired" : "checks-unrepaired";
+        const trigger = failedPatch
+          ? `patch ${failedPatch.name} ${failedPatch.result}`
+          : `checks failed: ${failedChecks.map((check) => check.name).join(", ")}`;
+        const lookup = yield* exec(repo, AGENT_LOOKUP, { timeout: "1 minute" });
+        if (!lookup.ok) {
+          report.repair = {
+            trigger,
+            before: first.checks,
+            failure: AGENT_UNAVAILABLE,
+            changed: [],
+            privacy: [],
+          };
+          report.holds = [{ hold: unrepaired, reason: `${trigger}: ${AGENT_UNAVAILABLE}` }];
+          return;
+        }
         const stamp = time.slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
         const context: RepairContext = {
           repo,
@@ -1302,9 +1396,7 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
               ...(options.generateCatalogs ? { generateCatalogs: options.generateCatalogs } : {}),
             });
         const repair: RepairReport = {
-          trigger: failedPatch
-            ? `patch ${failedPatch.name} ${failedPatch.result}`
-            : `checks failed: ${failedChecks.map((check) => check.name).join(", ")}`,
+          trigger,
           before: first.checks,
           ...(repaired.agent ? { agent: repaired.agent } : {}),
           changed: [],
