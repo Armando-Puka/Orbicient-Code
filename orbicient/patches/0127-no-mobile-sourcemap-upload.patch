@@ -256,3 +256,34 @@ index 1656035906e44b13ffbab219cae10e5355491a48..00000000000000000000000000000000
 -await main().catch((error: unknown) => {
 -  warn(`Source map upload skipped: ${errorMessage(error)}`);
 -});
+diff --git a/packages/shared/package.json b/packages/shared/package.json
+index 42409a5dbdfd6c466cbea28f567bd16df82d284b..51d421c2f29a2b131985acb398bff1f176640bbb 100644
+--- a/packages/shared/package.json
++++ b/packages/shared/package.json
+@@ -102,10 +102,6 @@
+       "types": "./src/projectMonogram.ts",
+       "import": "./src/projectMonogram.ts"
+     },
+-    "./mobileSourceMaps": {
+-      "types": "./src/mobileSourceMaps.ts",
+-      "import": "./src/mobileSourceMaps.ts"
+-    },
+     "./model": {
+       "types": "./src/model.ts",
+       "import": "./src/model.ts"
+diff --git a/packages/shared/src/mobileSourceMaps.ts b/packages/shared/src/mobileSourceMaps.ts
+deleted file mode 100644
+index b6dfe77869c112bf4a95c548f53796eecb1ad7eb..0000000000000000000000000000000000000000
+--- a/packages/shared/src/mobileSourceMaps.ts
++++ /dev/null
+@@ -1,10 +0,0 @@
+-export type MobilePlatform = "ios" | "android";
+-
+-export type MobileSourceMapKind = "ota" | "build";
+-
+-/** The relay's R2 key for a bundle's source map: an OTA update's, or an EAS build's embedded one. */
+-export const mobileSourceMapKey = (
+-  platform: MobilePlatform,
+-  kind: MobileSourceMapKind,
+-  id: string,
+-) => `${platform}/${kind}/${id}.map`;
