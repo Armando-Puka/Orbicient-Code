@@ -217,7 +217,7 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
 const reportInstalled = Effect.fn("cli.install.report")(function* (
   installed: Effect.Success<ReturnType<typeof installCli>>,
 ) {
-  yield* Console.log(`Installed t3 ${packageJson.version} at ${installed.link}.`);
+  yield* Console.log(`Installed orbicient ${packageJson.version} at ${installed.link}.`);
   if (installed.shadowedBy !== undefined) {
     const platform = yield* HostProcess.Platform;
     // Command Prompt and PowerShell share no quoted form, so Windows keeps the bare path.
@@ -380,7 +380,7 @@ export const offerCliInstall = Effect.fn("cli.install.offer")(function* <E, R, E
   const answer = yield* input.confirm.pipe(Effect.timeoutOption(PROMPT_TIMEOUT));
   if (Option.isNone(answer)) {
     yield* saveDecline;
-    yield* Console.log(`\nNo answer, so t3 was not installed. ${installHint}\n`);
+    yield* Console.log(`\nNo answer, so orbicient was not installed. ${installHint}\n`);
     return true;
   }
   if (answer.value === undefined) return false;

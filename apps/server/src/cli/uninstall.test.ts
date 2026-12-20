@@ -115,7 +115,7 @@ it.layer(layerTest)("orbicient uninstall command", (it) => {
           yield* fs.writeFileString(executable, "", { mode: 0o755 });
         }
         const binDir = path.join(home, ".local/bin");
-        const launcher = path.join(binDir, "t3");
+        const launcher = path.join(binDir, "orbicient");
         yield* fs.makeDirectory(binDir, { recursive: true });
         yield* fs.symlink(installed, launcher);
         const bootServiceLayer = BootService.layer({
@@ -183,7 +183,7 @@ it.layer(NodeServices.layer)("orbicient uninstall launcher", (it) => {
       assert.isUndefined(yield* findOwnedLauncher({ launchedAs: undefined, versionsDir }));
       // A script launcher execs by absolute path, so argv0 names the executable.
       const scriptDir = path.join(root, "script-bin");
-      const script = path.join(scriptDir, "t3");
+      const script = path.join(scriptDir, "orbicient");
       yield* fs.makeDirectory(scriptDir);
       yield* fs.writeFileString(script, posixLauncherScript(exe), { mode: 0o755 });
       assert.equal(
@@ -197,7 +197,7 @@ it.layer(NodeServices.layer)("orbicient uninstall launcher", (it) => {
 
       // On Windows, only the shim exactly as written is ours; a user's wrapper stays.
       const shimDir = path.join(root, "win-bin");
-      const shim = path.join(shimDir, "t3.cmd");
+      const shim = path.join(shimDir, "orbicient.cmd");
       yield* fs.makeDirectory(shimDir);
       const windowsOwner = (contents: string) =>
         fs
@@ -259,8 +259,8 @@ it.layer(NodeServices.layer)("orbicient uninstall launcher", (it) => {
         ]);
       }
 
-      // On Windows only an unedited t3.cmd is ours; a hand-edited wrapper belongs to the user.
-      const cmd = path.join(root, "bin/t3.cmd");
+      // On Windows only an unedited orbicient.cmd is ours; a hand-edited wrapper belongs to the user.
+      const cmd = path.join(root, "bin/orbicient.cmd");
       const edited = path.join(root, "bin/edited.cmd");
       // A shim written through a junctioned home names the junction, not the real path.
       const cmdThroughAlias = path.join(root, "bin/t3-alias.cmd");

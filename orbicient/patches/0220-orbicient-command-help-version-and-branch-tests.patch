@@ -1,0 +1,66 @@
+diff --git a/apps/server/src/binCli.test.ts b/apps/server/src/binCli.test.ts
+index 0d5e804f90832a9041f728a42b5f611454f4c685..cfbfe1d96b7de0d9623ffd6e664f0d59e4bd0a48 100644
+--- a/apps/server/src/binCli.test.ts
++++ b/apps/server/src/binCli.test.ts
+@@ -58,3 +58,14 @@ it.effect("runCliWith renders full subcommand help for `orbicient --help true se
+     assert.include(output, "status");
+   }).pipe(Effect.provide(Layer.merge(CliTestLayer, Layer.fresh(TestConsole.layer)))),
+ );
++
++it.effect("root help names the orbicient command, never t3", () =>
++  Effect.gen(function* () {
++    yield* runCliWith(["--help"], { version: "0.0.0" });
++    const output = (yield* TestConsole.logLines).map(String).join("\n");
++
++    assert.include(output, "Download a newer orbicient");
++    assert.include(output, "Remove orbicient from this machine");
++    assert.notMatch(output, /\bt3\b/);
++  }).pipe(Effect.provide(Layer.merge(CliTestLayer, Layer.fresh(TestConsole.layer)))),
++);
+diff --git a/apps/server/src/cliVersion.test.ts b/apps/server/src/cliVersion.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..04985c1ebe1bc849b730cda1429f2a20bc3db48d
+--- /dev/null
++++ b/apps/server/src/cliVersion.test.ts
+@@ -0,0 +1,23 @@
++import { afterEach, expect, it, vi } from "vite-plus/test";
++
++import { printCliVersion } from "./cliVersion.ts";
++
++afterEach(() => {
++  vi.unstubAllEnvs();
++  vi.restoreAllMocks();
++});
++
++it.each([
++  { name: "a colour terminal", forceColor: "1" },
++  { name: "plain output", forceColor: "0" },
++])("prints the orbicient command's version in $name", ({ forceColor }) => {
++  vi.stubEnv("FORCE_COLOR", forceColor);
++  vi.stubEnv("NO_COLOR", "");
++  vi.stubEnv("TERM", "xterm-256color");
++  const write = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
++
++  printCliVersion();
++
++  const printed = String(write.mock.calls[0]?.[0]).replace(/\x1b\[[\d;]*m/g, "");
++  expect(printed).toMatch(/^orbicient v\S+\n$/);
++});
+diff --git a/packages/contracts/src/settings.test.ts b/packages/contracts/src/settings.test.ts
+index 7e22cc90541a674b122762da50f02bd448e0b4e2..115879c9a2b7f5b495407f31bfdc2daccebc78cb 100644
+--- a/packages/contracts/src/settings.test.ts
++++ b/packages/contracts/src/settings.test.ts
+@@ -38,6 +38,13 @@ const encodeServerSettings = Schema.encodeSync(ServerSettings);
+ const encodeServerSettingsPatch = Schema.encodeSync(ServerSettingsPatch);
+ const decodeClaudeSettings = Schema.decodeUnknownSync(ClaudeSettings);
+ 
++describe("ServerSettings.branchNamePrefix", () => {
++  it("names generated branches after Orbicient by default", () => {
++    expect(decodeServerSettings({}).branchNamePrefix).toBe("orbicient");
++    expect(DEFAULT_SERVER_SETTINGS.branchNamePrefix).toBe("orbicient");
++  });
++});
++
+ describe("storage cleanup settings", () => {
+   it("keeps cleanup disabled for existing installations", () => {
+     expect(decodeServerSettings({}).worktreeCleanup).toBeNull();

@@ -58,3 +58,14 @@ it.effect("runCliWith renders full subcommand help for `orbicient --help true se
     assert.include(output, "status");
   }).pipe(Effect.provide(Layer.merge(CliTestLayer, Layer.fresh(TestConsole.layer)))),
 );
+
+it.effect("root help names the orbicient command, never t3", () =>
+  Effect.gen(function* () {
+    yield* runCliWith(["--help"], { version: "0.0.0" });
+    const output = (yield* TestConsole.logLines).map(String).join("\n");
+
+    assert.include(output, "Download a newer orbicient");
+    assert.include(output, "Remove orbicient from this machine");
+    assert.notMatch(output, /\bt3\b/);
+  }).pipe(Effect.provide(Layer.merge(CliTestLayer, Layer.fresh(TestConsole.layer)))),
+);

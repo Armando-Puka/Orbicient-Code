@@ -274,7 +274,7 @@ index 388ce964d3bbed12428e76e13d1d9481775213b2..939adf23b498dd7d1f2465b4205a2d84
 +  throw new Error((await getMessages())(msg("Could not check for updates.")));
  }
 diff --git a/apps/server/src/cli/install.ts b/apps/server/src/cli/install.ts
-index 854873dfe0d3cf24697d6f8541e4450fa04e1aea..c84e5ce78b6f2dc8081bb924af728c8bb807d4eb 100644
+index 1b8997ef089748b3d55747e7432d2540f3ad4684..70ca5e912ecc359cf3f6e4b5d04300a2b7e7e69f 100644
 --- a/apps/server/src/cli/install.ts
 +++ b/apps/server/src/cli/install.ts
 @@ -58,18 +58,15 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
@@ -334,7 +334,7 @@ index 92dd4d4347ce619c67b3383c22a4a3ca7d3fb0a7..27f6f4c684474000f92f83da3d13a6cc
        }
  
 diff --git a/apps/server/src/cli/update.test.ts b/apps/server/src/cli/update.test.ts
-index cf0bffe40d99e3460796d18cf2954a773e999baa..a9eb72898527d66f31ed1da54bda0944e3d579e7 100644
+index 1270b0c285274e88e258c76f3e53342e19669dbb..9a6c0fee24c36de2f4364505fe938777a55ffd0d 100644
 --- a/apps/server/src/cli/update.test.ts
 +++ b/apps/server/src/cli/update.test.ts
 @@ -96,26 +96,20 @@ const unusedProcessRunnerLayer = Layer.succeed(
@@ -373,7 +373,7 @@ index cf0bffe40d99e3460796d18cf2954a773e999baa..a9eb72898527d66f31ed1da54bda0944
  );
  
 diff --git a/apps/server/src/cli/update.ts b/apps/server/src/cli/update.ts
-index ff5b31bbb23d7a6cb83c06abcc07638d7a84ed4b..6547dadfad2a4d5051d6ed376275f4dbae1f0c28 100644
+index aa1a5358dfbac062ce1d639d7b487adc5be1d304..4eb09cc72432887e674e64416b7d316762324e75 100644
 --- a/apps/server/src/cli/update.ts
 +++ b/apps/server/src/cli/update.ts
 @@ -2,9 +2,8 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -631,7 +631,7 @@ index ff5b31bbb23d7a6cb83c06abcc07638d7a84ed4b..6547dadfad2a4d5051d6ed376275f4db
        );
      }),
 diff --git a/apps/server/src/cloud/pinnedRuntime.test.ts b/apps/server/src/cloud/pinnedRuntime.test.ts
-index 150a18fe1485ec64730563f0e1c7c815f1b8f3b0..d381a9a87ac8b214df5b075bc53c855ef4395bc9 100644
+index 66a7aa7cc4ecc21126e576e233815528ea293df0..2128aa7c6c63ff5cfe8d12eb10133c6c282072c7 100644
 --- a/apps/server/src/cloud/pinnedRuntime.test.ts
 +++ b/apps/server/src/cloud/pinnedRuntime.test.ts
 @@ -106,6 +106,29 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
@@ -729,7 +729,7 @@ index 150a18fe1485ec64730563f0e1c7c815f1b8f3b0..d381a9a87ac8b214df5b075bc53c855e
          validate: () => Effect.void,
        });
 diff --git a/apps/server/src/cloud/pinnedRuntime.ts b/apps/server/src/cloud/pinnedRuntime.ts
-index f3b60d7d69cbc72ef9631a4f321546507bf5eaf2..3a62d9d8ac2af7b78d777163c5d325d86f5dd63f 100644
+index d85a139706690923112148017eccf0410c0579ff..f55450eeaf2513837fa437df511f68205b7903b6 100644
 --- a/apps/server/src/cloud/pinnedRuntime.ts
 +++ b/apps/server/src/cloud/pinnedRuntime.ts
 @@ -20,8 +20,8 @@ import {
@@ -1027,7 +1027,7 @@ index 9d49c5bfc667be8816916ed294413495f0f624f7..ed0707a821c26669614d1702cbf72197
          !isExactServiceVersion(targetVersion) ||
          compareExactServiceVersions(targetVersion, staged ?? packageJson.version) <= 0
 diff --git a/apps/server/src/cloud/servicePreflight.test.ts b/apps/server/src/cloud/servicePreflight.test.ts
-index ac27baccfe0d0c26d7ed54933c0a81a04008d451..ab298de3617ab3f377b638bdccb1232856738e93 100644
+index 7d8dd411987a3923bf94800fdb816211721c816c..eadb96b61e2644167670e90516003d9cfe213b08 100644
 --- a/apps/server/src/cloud/servicePreflight.test.ts
 +++ b/apps/server/src/cloud/servicePreflight.test.ts
 @@ -24,7 +24,8 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
@@ -1037,11 +1037,11 @@ index ac27baccfe0d0c26d7ed54933c0a81a04008d451..ab298de3617ab3f377b638bdccb12328
 -  expect(reason).toContain("curl -fsSL https://t3.codes/install.sh | T3CODE_VERSION=9.8.7 sh");
 +  expect(reason).toContain("install this exact CLI version, 9.8.7");
 +  expect(reason).not.toContain("t3.codes");
-   expect(reason).toContain("~/.local/bin/t3 service install");
+   expect(reason).toContain("~/.local/bin/orbicient service install");
    expect(reason).toContain("orbicient --version");
-   expect(reason).toContain("which -a t3");
+   expect(reason).toContain("which -a orbicient");
 diff --git a/apps/server/src/cloud/servicePreflight.ts b/apps/server/src/cloud/servicePreflight.ts
-index 0f394180e3771d14a8789b1138d51d39eefb1a47..3a3210e478ffa8517cd0cff83229aae53a88450b 100644
+index 968ea7b8f2cf3c7b136e53553001f68a406e2d2d..48a32944ac90f11b7bfe9b640dcaa9919cd0886e 100644
 --- a/apps/server/src/cloud/servicePreflight.ts
 +++ b/apps/server/src/cloud/servicePreflight.ts
 @@ -51,7 +51,7 @@ export function runServicePreflight(input: {
@@ -1050,7 +1050,7 @@ index 0f394180e3771d14a8789b1138d51d39eefb1a47..3a3210e478ffa8517cd0cff83229aae5
          `The installed service launcher speaks protocol ${launcherProtocol}, but t3@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
 -        `On the server machine, install this exact CLI: \`curl -fsSL https://t3.codes/install.sh | T3CODE_VERSION=${version} sh\`.`,
 +        `On the server machine, install this exact CLI version, ${version}.`,
-         `Check that \`orbicient --version\` prints ${version} and that \`which -a t3\` lists no older t3 (such as an npm or nvm install) first, then run \`~/.local/bin/t3 service install\` (the installer's default path).`,
+         `Check that \`orbicient --version\` prints ${version} and that \`which -a orbicient\` lists no older orbicient (such as an npm or nvm install) first, then run \`~/.local/bin/orbicient service install\` (the installer's default path).`,
          "Updating the desktop app does not update this CLI, and `orbicient service update` only repairs the service with whichever CLI runs it.",
        ].join(" "),
 diff --git a/apps/server/src/preview/ServerBrowserStream.test.ts b/apps/server/src/preview/ServerBrowserStream.test.ts
@@ -1430,7 +1430,7 @@ index f918d4a60996bbd113bfb8e569a6bdb85e325509..45b888e0ed2a9009d08cb2dd9d202e6a
 -    .databaseMigration;
 -}
 diff --git a/packages/ssh/src/tunnel.test.ts b/packages/ssh/src/tunnel.test.ts
-index ef3fbea5b3178d6edef9257bc71ea6051e161fa3..326721b2b2f6ae030b3b866f8f9e967ad1d1da85 100644
+index 446bd3f9ef51bb9927dcd484dc3c18916266eea1..7997c0a712b98d4e3b4cbae8cbbc6482bb473fb6 100644
 --- a/packages/ssh/src/tunnel.test.ts
 +++ b/packages/ssh/src/tunnel.test.ts
 @@ -133,6 +133,36 @@ describe("ssh tunnel scripts", () => {
@@ -1471,7 +1471,7 @@ index ef3fbea5b3178d6edef9257bc71ea6051e161fa3..326721b2b2f6ae030b3b866f8f9e967a
      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
      try {
 diff --git a/packages/ssh/src/tunnel.ts b/packages/ssh/src/tunnel.ts
-index 29f30eb40b0079fee8ab806eb0f62fb278f552b0..33d5585d58592ed346667ce61aad0d93b24fb870 100644
+index 2d8a9d494d0d3d98cf46941a6d76a6c75639290b..47ebf9ee3aeb50c229bf7e1dc261b38a1cbef6d3 100644
 --- a/packages/ssh/src/tunnel.ts
 +++ b/packages/ssh/src/tunnel.ts
 @@ -8,7 +8,6 @@ import type {

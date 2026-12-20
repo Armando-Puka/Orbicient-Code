@@ -87,3 +87,5 @@
 0176-codex-shadow-terminal-own-databases.patch
 0219-branded-widget-lint-disables.patch
 0127-no-mobile-sourcemap-upload.patch
+0177-no-opencode-service-or-vite-plus-config-reads.patch
+0220-orbicient-command-help-version-and-branch-tests.patch

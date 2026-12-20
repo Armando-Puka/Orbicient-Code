@@ -1113,6 +1113,226 @@
         ["/etc/t3code/", "/etc/orbicient/"],
         ["`t3code-<domain>-<user>`", "`orbicient-<domain>-<user>`"]
       ]
+    },
+    {
+      "paths": ["packages/ssh/src/tunnel.ts"],
+      "swaps": [
+        ["command -v t3 2>/dev/null", "command -v orbicient 2>/dev/null"],
+        ["= \"t3 v$T3_ARCHIVE_VERSION\"", "= \"orbicient v$T3_ARCHIVE_VERSION\""]
+      ]
+    },
+    {
+      "paths": ["packages/ssh/src/tunnel.test.ts"],
+      "swaps": [
+        ["\"reuses a host t3 only", "\"reuses a host orbicient only"],
+        ["NodePath.join(bin, \"t3\"),", "NodePath.join(bin, \"orbicient\"),"],
+        ["echo \"t3 v${installed}\"", "echo \"orbicient v${installed}\""]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/cloud/serviceLauncherClient.ts", "apps/server/src/cli/update.ts"],
+      "swaps": [
+        ["path.join(installBinDir, \"t3.cmd\")", "path.join(installBinDir, \"orbicient.cmd\")"],
+        ["path.join(directory, \"t3.cmd\")", "path.join(directory, \"orbicient.cmd\")"],
+        [".toLowerCase() === \"t3.cmd\"", ".toLowerCase() === \"orbicient.cmd\""],
+        ["path.join(installBinDir, \"t3\")", "path.join(installBinDir, \"orbicient\")"],
+        ["path.join(directory || cwd, \"t3\")", "path.join(directory || cwd, \"orbicient\")"],
+        ["path.basename(launcher) === \"t3\"", "path.basename(launcher) === \"orbicient\""]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/cloud/pinnedRuntime.ts", "apps/server/src/cli/uninstall.ts"],
+      "swaps": [
+        ["\"win32\" ? \"t3.cmd\" : \"t3\"", "\"win32\" ? \"orbicient.cmd\" : \"orbicient\""],
+        [
+          "path.resolve(cwd, directory || \".\", \"t3\")",
+          "path.resolve(cwd, directory || \".\", \"orbicient\")"
+        ],
+        ["\".local\", \"bin\"),\n        \"t3\",", "\".local\", \"bin\"),\n        \"orbicient\","],
+        ["`t3.cmd` shim", "`orbicient.cmd` shim"],
+        ["which t3 the user runs", "which orbicient the user runs"],
+        ["unedited `t3.cmd` into", "unedited `orbicient.cmd` into"]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/cli/invocation.ts"],
+      "swaps": [["Windows `t3.cmd` shims", "Windows `orbicient.cmd` shims"]]
+    },
+    {
+      "paths": [
+        "apps/server/src/cloud/servicePreflight.ts",
+        "apps/server/src/cloud/servicePreflight.test.ts"
+      ],
+      "swaps": [
+        ["which -a t3", "which -a orbicient"],
+        ["lists no older t3 (", "lists no older orbicient ("],
+        ["~/.local/bin/t3 service install", "~/.local/bin/orbicient service install"]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/cloud/serviceLauncherClient.test.ts"],
+      "swaps": [
+        ["\".local/bin/t3\"", "\".local/bin/orbicient\""],
+        ["\"custom/bin/t3\"", "\"custom/bin/orbicient\""],
+        ["\"bin/t3\")", "\"bin/orbicient\")"],
+        ["path.join(root, \"t3.cmd\")", "path.join(root, \"orbicient.cmd\")"],
+        ["\".local/bin/t3.cmd\"", "\".local/bin/orbicient.cmd\""],
+        ["Windows t3.cmd shim", "Windows orbicient.cmd shim"]
+      ]
+    },
+    {
+      "paths": [
+        "apps/server/src/cloud/pinnedRuntime.test.ts",
+        "apps/server/src/cli/uninstall.test.ts"
+      ],
+      "swaps": [
+        ["path.join(binDir, \"t3\")", "path.join(binDir, \"orbicient\")"],
+        ["path.join(customBinDir, \"t3\")", "path.join(customBinDir, \"orbicient\")"],
+        ["path.join(root, \"t3.cmd\")", "path.join(root, \"orbicient.cmd\")"],
+        ["path.join(baseDir, \"t3.cmd\")", "path.join(baseDir, \"orbicient.cmd\")"],
+        ["path.join(scriptDir, \"t3\")", "path.join(scriptDir, \"orbicient\")"],
+        ["path.join(shimDir, \"t3.cmd\")", "path.join(shimDir, \"orbicient.cmd\")"],
+        ["only an unedited t3.cmd is ours", "only an unedited orbicient.cmd is ours"],
+        ["\"bin/t3.cmd\"", "\"bin/orbicient.cmd\""]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/cli/update.test.ts"],
+      "swaps": [
+        ["\"custom bin\", \"t3.cmd\"", "\"custom bin\", \"orbicient.cmd\""],
+        ["\"path bin\", \"t3.cmd\"", "\"path bin\", \"orbicient.cmd\""],
+        ["\"wrapper bin\", \"t3.cmd\"", "\"wrapper bin\", \"orbicient.cmd\""],
+        ["path.join(root, \"bin\", \"t3.cmd\")", "path.join(root, \"bin\", \"orbicient.cmd\")"],
+        ["\"C:\\\\t3.cmd\\r\\n\"", "\"C:\\\\orbicient.cmd\\r\\n\""]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/cli/invocation.test.ts"],
+      "swaps": [
+        [
+          "const launcher = path.join(root, \"bin/t3\");",
+          "const launcher = path.join(root, \"bin/orbicient\");"
+        ],
+        ["\"shadow-dir/t3\"", "\"shadow-dir/orbicient\""],
+        ["\"shadow-file/t3\"", "\"shadow-file/orbicient\""],
+        ["a non-executable file named t3.", "a non-executable file named orbicient."],
+        ["expect(yield* resolve(\"t3\")).toEqual", "expect(yield* resolve(\"orbicient\")).toEqual"]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/cli/update.test.ts"],
+      "swaps": [
+        [
+          "const launcher = path.join(root, \"bin/t3\");\n        const alias = path.join(root, \"alias/t3\");",
+          "const launcher = path.join(root, \"bin/orbicient\");\n        const alias = path.join(root, \"alias/orbicient\");"
+        ]
+      ]
+    },
+    {
+      "paths": ["packages/contracts/src/settings.ts"],
+      "swaps": [
+        [
+          "branchNamePrefix: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(\"t3\")))",
+          "branchNamePrefix: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(\"orbicient\")))"
+        ]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/git/GitManager.ts"],
+      "swaps": [
+        ["(`t3code` blocks `t3code/...`)", "(`orbicient` blocks `orbicient/...`)"],
+        [
+          "`t3code/pr-${pullRequest.number}/${suffix}`",
+          "`orbicient/pr-${pullRequest.number}/${suffix}`"
+        ],
+        ["`t3code-pr-${pullRequest.number}-", "`orbicient-pr-${pullRequest.number}-"],
+        ["/^t3code[/-]pr-\\d+[/-]/u", "/^(?:orbicient|t3code)[/-]pr-\\d+[/-]/u"]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/git/GitManager.test.ts"],
+      "swaps": [
+        [
+          "expect(result.branch).toBe(\"t3code/pr-94/main\")",
+          "expect(result.branch).toBe(\"orbicient/pr-94/main\")"
+        ],
+        ["\"t3code/pr-83/feature/pr-reused-fork\"", "\"orbicient/pr-83/feature/pr-reused-fork\""]
+      ]
+    },
+    {
+      "paths": ["packages/source-control-bitbucket/src/server/BitbucketApi.ts"],
+      "swaps": [["`t3code/pr-${input.pullRequestId}/", "`orbicient/pr-${input.pullRequestId}/"]]
+    },
+    {
+      "paths": ["packages/source-control-bitbucket/src/server/BitbucketApi.test.ts"],
+      "swaps": [["\"t3code/pr-42/main\"", "\"orbicient/pr-42/main\""]]
+    },
+    {
+      "paths": ["apps/server/src/peer/handoff/HandoffGit.ts"],
+      "swaps": [
+        ["MOVED_BRANCH_PREFIX = \"t3code/moved/\"", "MOVED_BRANCH_PREFIX = \"orbicient/moved/\""]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/peer/handoff/ThreadHandoff.ts"],
+      "swaps": [["git branch --list 't3code/moved/*'", "git branch --list 'orbicient/moved/*'"]]
+    },
+    {
+      "paths": ["apps/server/src/peer/handoff/HandoffGit.test.ts"],
+      "swaps": [["\"t3code/moved/", "\"orbicient/moved/"]]
+    },
+    {
+      "paths": ["apps/server/src/peer/handoff/ThreadHandoff.test.ts"],
+      "swaps": [["`t3code/moved/", "`orbicient/moved/"]]
+    },
+    {
+      "paths": ["apps/server/src/binCli.ts", "apps/server/src/cli/update.ts"],
+      "swaps": [["Download a newer t3 and", "Download a newer orbicient and"]]
+    },
+    {
+      "paths": ["apps/server/src/binCli.ts", "apps/server/src/cli/uninstall.ts"],
+      "swaps": [["Remove t3 from this machine", "Remove orbicient from this machine"]]
+    },
+    {
+      "paths": ["apps/server/src/cli/uninstall.ts"],
+      "swaps": [
+        ["Nothing to remove: t3 is not installed", "Nothing to remove: orbicient is not installed"],
+        ["This t3 runs from a Node script", "This orbicient runs from a Node script"],
+        ["it no longer runs this t3.", "it no longer runs this orbicient."],
+        ["removed once t3 exits.", "removed once orbicient exits."],
+        ["\"t3 is uninstalled.", "\"orbicient is uninstalled."]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/cli/update.ts"],
+      "swaps": [["Run t3 to get started.", "Run orbicient to get started."]]
+    },
+    {
+      "paths": ["apps/server/src/cli/install.ts"],
+      "swaps": [
+        ["Installed t3 ${", "Installed orbicient ${"],
+        ["so t3 was not installed", "so orbicient was not installed"]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/cliVersion.ts"],
+      "swaps": [["`\\x1b[1mt3\\x1b[0m", "`\\x1b[1morbicient\\x1b[0m"]]
+    },
+    {
+      "paths": ["packages/shared/src/themePalettes.ts"],
+      "swaps": [["label: \"T3 Chat\"", "label: \"Orbicient\""]]
+    },
+    {
+      "paths": ["apps/web/src/components/settings/SettingsFontPreviews.tsx"],
+      "swaps": [["\\x1b[1;36mt3code\\x1b[0m", "\\x1b[1;36morbicient\\x1b[0m"]]
+    },
+    {
+      "paths": ["scripts/build-desktop-artifact.ts"],
+      "swaps": [
+        ["  readonly homepage: string;\n", ""],
+        ["    homepage: \"https://t3.codes\",\n", ""],
+        ["author: \"T3 Tools\",", "author: \"Orbicient Code\","]
+      ]
     }
   ],
   "exceptions": {

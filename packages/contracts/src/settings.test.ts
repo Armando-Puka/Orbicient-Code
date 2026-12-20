@@ -38,6 +38,13 @@ const encodeServerSettings = Schema.encodeSync(ServerSettings);
 const encodeServerSettingsPatch = Schema.encodeSync(ServerSettingsPatch);
 const decodeClaudeSettings = Schema.decodeUnknownSync(ClaudeSettings);
 
+describe("ServerSettings.branchNamePrefix", () => {
+  it("names generated branches after Orbicient by default", () => {
+    expect(decodeServerSettings({}).branchNamePrefix).toBe("orbicient");
+    expect(DEFAULT_SERVER_SETTINGS.branchNamePrefix).toBe("orbicient");
+  });
+});
+
 describe("storage cleanup settings", () => {
   it("keeps cleanup disabled for existing installations", () => {
     expect(decodeServerSettings({}).worktreeCleanup).toBeNull();
