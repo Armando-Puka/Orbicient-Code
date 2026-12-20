@@ -50,7 +50,7 @@ export function runServicePreflight(input: {
       // A stale `orbicient` earlier on PATH (an old npm/nvm global) makes `orbicient service install`
       // reinstall itself and report success, so name the exact install and the path check.
       reason: [
-        `The installed service launcher speaks protocol ${launcherProtocol}, but t3@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
+        `The installed service launcher speaks protocol ${launcherProtocol}, but orbicient@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
         `On the server machine, install this exact CLI version, ${version}.`,
         `Check that \`orbicient --version\` prints ${version} and that \`which -a orbicient\` lists no older orbicient (such as an npm or nvm install) first, then run \`~/.local/bin/orbicient service install\` (the installer's default path).`,
         "Updating the desktop app does not update this CLI, and `orbicient service update` only repairs the service with whichever CLI runs it.",
@@ -63,7 +63,7 @@ export function runServicePreflight(input: {
     return {
       status: "blocked",
       version,
-      reason: `Could not read this database to confirm t3@${version} supports it.`,
+      reason: `Could not read this database to confirm orbicient@${version} supports it.`,
     };
   }
   if ("message" in recorded) return { status: "blocked", version, reason: recorded.message };

@@ -556,7 +556,7 @@ if ! t3_runtime_ready; then
     "Darwin arm64") T3_PLATFORM_KEY="darwin-arm64" ;;
     "Linux arm64" | "Linux aarch64") T3_PLATFORM_KEY="linux-arm64" ;;
     "Linux x86_64" | "Linux amd64") T3_PLATFORM_KEY="linux-x64" ;;
-    *) printf 'Remote host %s has no t3 release archive.\\n' "$(uname -s) $(uname -m)" >&2; exit 1 ;;
+    *) printf 'Remote host %s has no orbicient release archive.\\n' "$(uname -s) $(uname -m)" >&2; exit 1 ;;
   esac
   T3_ARCHIVE="t3-$T3_ARCHIVE_VERSION-$T3_PLATFORM_KEY.tar.gz"
   if ! command -v tar >/dev/null 2>&1; then
@@ -564,7 +564,7 @@ if ! t3_runtime_ready; then
     exit 1
   fi
   if [ -z "$T3_RELEASE_BASE_URL" ]; then
-    printf 'Remote host has no t3 %s, and no release source is set to download it from. Install t3 %s on it, or set T3CODE_RELEASE_BASE_URL where the connection starts.\\n' "$T3_ARCHIVE_VERSION" "$T3_ARCHIVE_VERSION" >&2
+    printf 'Remote host has no orbicient %s, and no release source is set to download it from. Install orbicient %s on it, or set T3CODE_RELEASE_BASE_URL where the connection starts.\\n' "$T3_ARCHIVE_VERSION" "$T3_ARCHIVE_VERSION" >&2
     exit 1
   fi
   T3_STAGING="$(mktemp -d "$HOME/.orbicient/runtime/versions/.staging-XXXXXX")"
@@ -574,7 +574,7 @@ if ! t3_runtime_ready; then
     elif command -v wget >/dev/null 2>&1; then wget -q --timeout=30 --tries=1 "$1" -O "$2"
     else printf 'Remote host needs curl or wget to download %s.\\n' "$T3_ARCHIVE" >&2; exit 1
     fi || {
-      printf 'Could not download t3 %s from %s. If this host cannot reach it, install t3 %s on it.\\n' "$T3_ARCHIVE_VERSION" "$T3_RELEASE_BASE_URL_SHOWN" "$T3_ARCHIVE_VERSION" >&2
+      printf 'Could not download orbicient %s from %s. If this host cannot reach it, install orbicient %s on it.\\n' "$T3_ARCHIVE_VERSION" "$T3_RELEASE_BASE_URL_SHOWN" "$T3_ARCHIVE_VERSION" >&2
       exit 1
     }
   }

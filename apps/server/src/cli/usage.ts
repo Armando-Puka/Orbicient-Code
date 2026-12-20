@@ -163,7 +163,7 @@ const runUsage = Effect.fn("cli.usage")(
     if (Option.isNone(state)) {
       return yield* new UsageCommandError({
         message:
-          "Usage requires a running Orbicient Code server. Start t3 or select its --base-dir.",
+          "Usage requires a running Orbicient Code server. Start orbicient or select its --base-dir.",
       });
     }
     const url = new URL("/ws", state.value.origin);

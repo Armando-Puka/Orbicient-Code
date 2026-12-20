@@ -7664,8 +7664,6 @@
   "527eaeb4e43c938d": ["Reconnecté sur orbicient@", ["version"], "."],
   "90d7f42565532a9d": "L’API Presse-papiers n’est pas disponible pour copier la commande de mise à jour.",
   "a44c52a5872e5f6a": "Impossible de copier la commande de mise à jour dans le presse-papiers.",
-  "d301890d58e8e79d": "L’API Presse-papiers n’est pas disponible pour copier la commande de relance.",
-  "2bf4d5fc40e2f0fa": "Impossible de copier la commande de relance dans le presse-papiers.",
   "71285bdd947506aa": [
     "Mettre à jour les apps desktop Orbicient Code sur ",
     ["servers"],
@@ -7673,20 +7671,12 @@
   ],
   "4b615738deb70c94": "Tout mettre à jour",
   "fcd997c4fbc229c5": "Commande de mise à jour copiée",
-  "8b21f11b7c0996f8": "Commande de relance copiée",
   "36e4098579ae2d61": [
     "Exécutez `",
     ["command"],
     "` sur ",
     ["serverLabel"],
     ", puis redémarrez orbicient avec vos options habituelles."
-  ],
-  "b39568a2c4716921": [
-    "Arrêtez orbicient sur ",
-    ["serverLabel"],
-    ", puis relancez-le avec `",
-    ["command"],
-    "` en utilisant la même sous-commande et les mêmes options. Cela ne met pas à jour une commande orbicient installée."
   ],
   "bb3c0629dd10fa7b": "Impossible de copier la commande de mise à jour",
   "5caf13da7c0ee9f5": [
@@ -7695,7 +7685,6 @@
     " ? Elle va se fermer et se relancer sur cette machine."
   ],
   "791034d8f578b489": "Copier la commande de mise à jour",
-  "e57d9acafee56822": "Copier la commande de relance",
   "bbcecf4812943489": "Mettre à jour",
   "0f653542ff9c0cae": [["action"], " pour ", ["serverLabel"]],
   "f8725d62bc72896d": "Changez de canal dans À propos → Canal de mise à jour",

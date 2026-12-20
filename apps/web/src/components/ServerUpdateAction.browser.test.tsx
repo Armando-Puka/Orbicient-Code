@@ -164,6 +164,25 @@ describe("ServerUpdateAction", () => {
       expect(testState.updateServer).toHaveBeenCalledTimes(allowed ? 1 : 0);
     },
   );
+
+  it.each([
+    { name: "npm-global", installation: { kind: "npm-global", prefix: "/opt/node" } },
+    { name: "npx", installation: { kind: "npx" } },
+    { name: "unknown", installation: undefined },
+  ] as const)(
+    "offers nothing for a server that cannot update itself outside Orbicient's launcher ($name)",
+    async ({ installation }) => {
+      using _state = setup();
+
+      await using screen = await renderAction({
+        selfUpdate: null,
+        ...(installation === undefined ? {} : { installation }),
+      });
+
+      expect(button(screen)).toBeUndefined();
+      expect(testState.updateServer).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("ServerUpdatesAction", () => {

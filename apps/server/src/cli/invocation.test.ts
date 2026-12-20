@@ -38,11 +38,11 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
     Effect.gen(function* () {
       const npx = "/home/theo/.npm/_npx/abc/node_modules/t3/dist/bin.mjs";
       expect(yield* rootCommand({ node: "/usr/bin/node", entry: npx })).toBe(
-        "sudo npx t3 browser setup",
+        "sudo orbicient browser setup",
       );
       expect(
         yield* rootCommand({ node: "/home/theo/.nvm/versions/node/v24/bin/node", entry: npx }),
-      ).toBe('sudo env "PATH=$PATH" npx t3 browser setup');
+      ).toBe('sudo env "PATH=$PATH" orbicient browser setup');
       expect(
         yield* rootCommand({
           node: "/home/theo/.local/node/bin/node",
@@ -50,6 +50,20 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
           path: yield* pathWithT3,
         }),
       ).toBe('sudo env "PATH=$PATH" orbicient browser setup');
+    }),
+  );
+
+  it.effect("never names T3's npm package, even when started through a package runner", () =>
+    Effect.gen(function* () {
+      for (const entry of [
+        "/home/theo/.npm/_npx/abc/node_modules/t3/dist/bin.mjs",
+        "/home/theo/.cache/pnpm/dlx/abc/node_modules/t3/dist/bin.mjs",
+        "/home/theo/.bun/install/cache/t3@1.2.3-nightly.4/dist/bin.mjs",
+      ]) {
+        expect(yield* rootCommand({ node: "/usr/bin/node", entry }), entry).toBe(
+          "sudo orbicient browser setup",
+        );
+      }
     }),
   );
 

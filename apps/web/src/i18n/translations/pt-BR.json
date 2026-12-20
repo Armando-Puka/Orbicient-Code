@@ -7640,8 +7640,6 @@
   "527eaeb4e43c938d": ["Reconectado em orbicient@", ["version"], "."],
   "90d7f42565532a9d": "A API da área de transferência não está disponível ao copiar o comando de atualização.",
   "a44c52a5872e5f6a": "Falha ao copiar o comando de atualização para a área de transferência.",
-  "d301890d58e8e79d": "A API da área de transferência não está disponível ao copiar o comando de reinicialização.",
-  "2bf4d5fc40e2f0fa": "Falha ao copiar o comando de reinicialização para a área de transferência.",
   "71285bdd947506aa": [
     "Atualizar os apps para desktop do Orbicient Code em ",
     ["servers"],
@@ -7649,20 +7647,12 @@
   ],
   "4b615738deb70c94": "Atualizar tudo",
   "fcd997c4fbc229c5": "Comando de atualização copiado",
-  "8b21f11b7c0996f8": "Comando de reinício copiado",
   "36e4098579ae2d61": [
     "Execute `",
     ["command"],
     "` em ",
     ["serverLabel"],
     " e reinicie o orbicient com as opções de sempre."
-  ],
-  "b39568a2c4716921": [
-    "Pare o orbicient em ",
-    ["serverLabel"],
-    " e reinicie com `",
-    ["command"],
-    "` usando o mesmo subcomando e as mesmas opções. Isso não atualiza um comando orbicient instalado."
   ],
   "bb3c0629dd10fa7b": "Não foi possível copiar o comando de atualização",
   "5caf13da7c0ee9f5": [
@@ -7671,7 +7661,6 @@
     "? Ele será fechado e reaberto nessa máquina."
   ],
   "791034d8f578b489": "Copiar comando de atualização",
-  "e57d9acafee56822": "Copiar comando de reinício",
   "bbcecf4812943489": "Atualizar",
   "0f653542ff9c0cae": [["action"], " para ", ["serverLabel"]],
   "f8725d62bc72896d": "Troque de canal em Sobre → Canal de atualização",

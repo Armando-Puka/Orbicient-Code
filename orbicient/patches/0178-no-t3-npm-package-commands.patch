@@ -1,0 +1,263 @@
+diff --git a/apps/server/src/cli/invocation.test.ts b/apps/server/src/cli/invocation.test.ts
+index 685abf37bc05579f7a09fe17ad71d89c20988470..2c67881637f34e1555d36f95fa189ab6041ed549 100644
+--- a/apps/server/src/cli/invocation.test.ts
++++ b/apps/server/src/cli/invocation.test.ts
+@@ -38,11 +38,11 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
+     Effect.gen(function* () {
+       const npx = "/home/theo/.npm/_npx/abc/node_modules/t3/dist/bin.mjs";
+       expect(yield* rootCommand({ node: "/usr/bin/node", entry: npx })).toBe(
+-        "sudo npx t3 browser setup",
++        "sudo orbicient browser setup",
+       );
+       expect(
+         yield* rootCommand({ node: "/home/theo/.nvm/versions/node/v24/bin/node", entry: npx }),
+-      ).toBe('sudo env "PATH=$PATH" npx t3 browser setup');
++      ).toBe('sudo env "PATH=$PATH" orbicient browser setup');
+       expect(
+         yield* rootCommand({
+           node: "/home/theo/.local/node/bin/node",
+@@ -53,6 +53,20 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
+     }),
+   );
+ 
++  it.effect("never names T3's npm package, even when started through a package runner", () =>
++    Effect.gen(function* () {
++      for (const entry of [
++        "/home/theo/.npm/_npx/abc/node_modules/t3/dist/bin.mjs",
++        "/home/theo/.cache/pnpm/dlx/abc/node_modules/t3/dist/bin.mjs",
++        "/home/theo/.bun/install/cache/t3@1.2.3-nightly.4/dist/bin.mjs",
++      ]) {
++        expect(yield* rootCommand({ node: "/usr/bin/node", entry }), entry).toBe(
++          "sudo orbicient browser setup",
++        );
++      }
++    }),
++  );
++
+   it.effect("names this install's launcher when t3 is not on PATH", () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem;
+diff --git a/apps/server/src/cli/invocation.ts b/apps/server/src/cli/invocation.ts
+index d29014669272758e79e7326b9fa381db25c7262d..79ee47633edf85ee28267bde0712020b7a686e0e 100644
+--- a/apps/server/src/cli/invocation.ts
++++ b/apps/server/src/cli/invocation.ts
+@@ -127,28 +127,7 @@ export const resolveServerInstallation = Effect.gen(function* () {
+   return { kind: "npm-global", prefix } satisfies ServerInstallation;
+ }).pipe(Effect.orElseSucceed(() => null));
+ 
+-/** The original package spec is unavailable at startup; infer its channel from the version. */
+-function suggestedPackageSpec(version: string): string {
+-  const channel = /^[^-+]+-(nightly|preview)\./.exec(version)?.[1];
+-  return channel === undefined ? "t3" : `t3@${channel}`;
+-}
+-
+-function formatCliCommand(input: {
+-  readonly subcommand: string;
+-  readonly entryPath: string;
+-  readonly version: string;
+-}): string {
+-  const runner = detectCliRunner(input.entryPath);
+-  if (runner === null) {
+-    return `orbicient ${input.subcommand}`;
+-  }
+-  return `${runner} ${suggestedPackageSpec(input.version)} ${input.subcommand}`;
+-}
+-
+-export const resolveCliCommand = (subcommand: string) =>
+-  Effect.map(resolveEntryPath, (entryPath) =>
+-    formatCliCommand({ subcommand, entryPath, version: packageJson.version }),
+-  );
++export const resolveCliCommand = (subcommand: string) => Effect.succeed(`orbicient ${subcommand}`);
+ 
+ const shellWord = (value: string) =>
+   /^[\w@%+=:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", `'"'"'`)}'`;
+@@ -176,7 +155,8 @@ const resolveInstallLauncher = Effect.gen(function* () {
+ });
+ 
+ /**
+- * Uses this install's `orbicient` on PATH, the originating runner, or its absolute launcher path.
++ * Uses this install's `orbicient` on PATH or its absolute launcher path, never a package runner:
++ * a runner would fetch T3's npm package `t3`.
+  * Arguments are quoted for POSIX shells or PowerShell on Windows.
+  */
+ export const resolveHostCliCommand = Effect.fn("invocation.resolveHostCliCommand")(function* (
+@@ -189,7 +169,6 @@ export const resolveHostCliCommand = Effect.fn("invocation.resolveHostCliCommand
+     // An empty subcommand names the root `orbicient` command.
+     [prefix.trimEnd(), ...args.map((arg) => hostShellWord(platform, arg))].join(" ");
+   const command = yield* resolveCliCommand(subcommand);
+-  if (command !== `orbicient ${subcommand}`) return { command: withArgs(command), launcher: false };
+   const onPath = yield* resolveCommandPath("orbicient");
+   if (onPath !== null) {
+     const shim = (yield* HostProcess.Environment).T3CODE_CLI_PATH?.trim();
+@@ -242,7 +221,7 @@ export const resolveHostCliHint = (
+ 
+ /**
+  * `sudo` resets PATH on most distributions, which drops a user-installed Node
+- * (nvm, fnm, a tarball) and with it `npx` or a global `orbicient`, so the command
++ * (nvm, fnm, a tarball) and with it a global `orbicient`, so the command
+  * carries PATH through unless Node is on root's PATH too. An absolute launcher
+  * needs neither.
+  */
+diff --git a/apps/web/src/components/ServerUpdateAction.browser.test.tsx b/apps/web/src/components/ServerUpdateAction.browser.test.tsx
+index 6b2efad3bc21ea25f6f21f4689125f6cb62de5b9..3fdbf6bd231f9bc896029d9dd20140ed0f4d37e2 100644
+--- a/apps/web/src/components/ServerUpdateAction.browser.test.tsx
++++ b/apps/web/src/components/ServerUpdateAction.browser.test.tsx
+@@ -164,6 +164,25 @@ describe("ServerUpdateAction", () => {
+       expect(testState.updateServer).toHaveBeenCalledTimes(allowed ? 1 : 0);
+     },
+   );
++
++  it.each([
++    { name: "npm-global", installation: { kind: "npm-global", prefix: "/opt/node" } },
++    { name: "npx", installation: { kind: "npx" } },
++    { name: "unknown", installation: undefined },
++  ] as const)(
++    "offers nothing for a server that cannot update itself outside Orbicient's launcher ($name)",
++    async ({ installation }) => {
++      using _state = setup();
++
++      await using screen = await renderAction({
++        selfUpdate: null,
++        ...(installation === undefined ? {} : { installation }),
++      });
++
++      expect(button(screen)).toBeUndefined();
++      expect(testState.updateServer).not.toHaveBeenCalled();
++    },
++  );
+ });
+ 
+ describe("ServerUpdatesAction", () => {
+diff --git a/apps/web/src/components/ServerUpdateAction.tsx b/apps/web/src/components/ServerUpdateAction.tsx
+index 5f5433362d767a724deb206cc98645f2a36b205e..c8103eba25e3cd2622e0e1f1de7348540c50f667 100644
+--- a/apps/web/src/components/ServerUpdateAction.tsx
++++ b/apps/web/src/components/ServerUpdateAction.tsx
+@@ -298,27 +298,17 @@ export function ServerUpdateAction({
+   const canUpdate = useAtomValue(sessionStateAtom, canUpdateServer);
+   const updatesDenial = managedUpdatesDenial(useManagedPolicy(environmentId), messages);
+   const update = useServerUpdate();
+-  const updatesInstall =
+-    installation?.kind === "npm-global" || installation?.kind === "t3-launcher";
+   const { copyToClipboard } = useCopyToClipboard<{ command: string }>({
+-    target: updatesInstall
+-      ? {
+-          target: "update command",
+-          unavailableMessage: msg("Clipboard API is unavailable while copying update command."),
+-          failureMessage: msg("Failed to copy update command to the clipboard."),
+-        }
+-      : {
+-          target: "relaunch command",
+-          unavailableMessage: msg("Clipboard API is unavailable while copying relaunch command."),
+-          failureMessage: msg("Failed to copy relaunch command to the clipboard."),
+-        },
++    target: {
++      target: "update command",
++      unavailableMessage: msg("Clipboard API is unavailable while copying update command."),
++      failureMessage: msg("Failed to copy update command to the clipboard."),
++    },
+     onCopy: ({ command }) => {
+       toastManager.add({
+         type: "success",
+-        title: updatesInstall ? gt`Update command copied` : gt`Relaunch command copied`,
+-        description: updatesInstall
+-          ? gt`Run \`${{ command }}\` on ${{ serverLabel }}, then restart orbicient with your usual options.`
+-          : gt`Stop orbicient on ${{ serverLabel }}, then relaunch with \`${{ command }}\` using the same subcommand and options. This does not update an installed orbicient command.`,
++        title: gt`Update command copied`,
++        description: gt`Run \`${{ command }}\` on ${{ serverLabel }}, then restart orbicient with your usual options.`,
+       });
+     },
+     onError: (error) => {
+@@ -383,11 +373,10 @@ export function ServerUpdateAction({
+ 
+   const manualCommand =
+     selfUpdate === null ? manualServerUpdateCommand(targetVersion, installation) : null;
++  if (selfUpdate === null && manualCommand === null) return null;
+   const actionLabel =
+     manualCommand !== null
+-      ? updatesInstall
+-        ? gt`Copy update command`
+-        : gt`Copy relaunch command`
++      ? gt`Copy update command`
+       : (label ?? gt({ context: "verb, updates the server" })`Update`);
+   const onClick =
+     manualCommand !== null
+diff --git a/apps/web/src/versionSkew.test.ts b/apps/web/src/versionSkew.test.ts
+index 894eb52ece482b534451f1a74e16cb3939945f82..114f7c873875242123c8bc99f3cc2c86fbb33360 100644
+--- a/apps/web/src/versionSkew.test.ts
++++ b/apps/web/src/versionSkew.test.ts
+@@ -8,27 +8,32 @@ const MISMATCH_HINT =
+   "Version mismatch. Try syncing the client and server to the same Orbicient Code version.";
+ 
+ describe("versionSkew", () => {
+-  it("updates only the proven install and safely quotes its paths", () => {
+-    expect(manualServerUpdateCommand("0.0.45", { kind: "npm-global", prefix: "/opt/node" })).toBe(
+-      "npm install --global --prefix '/opt/node' t3@0.0.45",
+-    );
+-    expect(
+-      manualServerUpdateCommand("0.0.45", { kind: "npm-global", prefix: "/opt/maria's node" }),
+-    ).toBe("npm install --global --prefix '/opt/maria'\\''s node' t3@0.0.45");
++  it("offers a command only for Orbicient's own launcher, and safely quotes its paths", () => {
+     expect(
+       manualServerUpdateCommand("0.0.45", {
+         kind: "t3-launcher",
+-        launcher: "t3",
++        launcher: "orbicient",
+         baseDir: "/home/u/.orbicient",
+       }),
+-    ).toBe("'t3' update --base-dir '/home/u/.orbicient' 0.0.45");
++    ).toBe("'orbicient' update --base-dir '/home/u/.orbicient' 0.0.45");
+     expect(
+       manualServerUpdateCommand("0.0.45", {
+         kind: "t3-launcher",
+-        launcher: "/opt/maria's bin/t3",
+-        baseDir: "/data/t3 home",
++        launcher: "/opt/maria's bin/orbicient",
++        baseDir: "/data/orbicient home",
+       }),
+-    ).toBe("'/opt/maria'\\''s bin/t3' update --base-dir '/data/t3 home' 0.0.45");
++    ).toBe("'/opt/maria'\\''s bin/orbicient' update --base-dir '/data/orbicient home' 0.0.45");
++  });
++  it("never offers a command that runs or installs T3's npm package", () => {
++    for (const installation of [
++      { kind: "npm-global", prefix: "/opt/node" },
++      { kind: "npx" },
++      { kind: "pnpm-dlx" },
++      { kind: "bunx" },
++      undefined,
++    ] as const) {
++      expect(manualServerUpdateCommand("0.0.45", installation), installation?.kind).toBeNull();
++    }
+   });
+   beforeEach(() => {
+     branding.APP_VERSION = "0.0.34";
+diff --git a/apps/web/src/versionSkew.ts b/apps/web/src/versionSkew.ts
+index e3afbe0bdc0bfb399f26a50487fe244c26486a59..581386ae7158a9ab9fd89894d00ce5957cd439c0 100644
+--- a/apps/web/src/versionSkew.ts
++++ b/apps/web/src/versionSkew.ts
+@@ -103,21 +103,15 @@ export function supportsDesktopAppUpdate(
+   return serverConfig?.environment.capabilities.desktopAppUpdate === true;
+ }
+ 
++/** Only Orbicient's own launcher gets a command; any other runs or installs T3's npm package `t3`. */
+ export function manualServerUpdateCommand(
+   targetVersion: string,
+   installation?: ServerInstallation,
+-): string {
++): string | null {
++  if (installation?.kind !== "t3-launcher") return null;
+   const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
+-  if (installation?.kind === "npm-global") {
+-    return `npm install --global --prefix ${quote(installation.prefix)} t3@${targetVersion}`;
+-  }
+-  if (installation?.kind === "t3-launcher") {
+-    // An inherited ORBICIENT_HOME would otherwise send the update to a home the launcher is not in.
+-    return `${quote(installation.launcher)} update --base-dir ${quote(installation.baseDir)} ${targetVersion}`;
+-  }
+-  const runner =
+-    installation?.kind === "pnpm-dlx" ? "pnpm dlx" : installation?.kind === "bunx" ? "bunx" : "npx";
+-  return `${runner} t3@${targetVersion}`;
++  // An inherited ORBICIENT_HOME would otherwise send the update to a home the launcher is not in.
++  return `${quote(installation.launcher)} update --base-dir ${quote(installation.baseDir)} ${targetVersion}`;
+ }
+ 
+ export function buildVersionMismatchDismissalKey(

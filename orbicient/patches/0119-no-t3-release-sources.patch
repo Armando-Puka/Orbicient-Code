@@ -274,7 +274,7 @@ index 388ce964d3bbed12428e76e13d1d9481775213b2..939adf23b498dd7d1f2465b4205a2d84
 +  throw new Error((await getMessages())(msg("Could not check for updates.")));
  }
 diff --git a/apps/server/src/cli/install.ts b/apps/server/src/cli/install.ts
-index 1b8997ef089748b3d55747e7432d2540f3ad4684..70ca5e912ecc359cf3f6e4b5d04300a2b7e7e69f 100644
+index 1b8997ef089748b3d55747e7432d2540f3ad4684..ab331e9e805ff25219882f26215092a5d37bbffb 100644
 --- a/apps/server/src/cli/install.ts
 +++ b/apps/server/src/cli/install.ts
 @@ -58,18 +58,15 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
@@ -286,7 +286,7 @@ index 1b8997ef089748b3d55747e7432d2540f3ad4684..70ca5e912ecc359cf3f6e4b5d04300a2
 -      : "curl -fsSL https://t3.codes/install.sh | sh";
      return yield* new CliInstallError({
 -      reason: `Only the standalone t3 can install itself. Use \`${script}\`, or Settings in the desktop app.`,
-+      reason: "Only the standalone t3 can install itself. Use Settings in the desktop app.",
++      reason: "Only the standalone orbicient can install itself. Use Settings in the desktop app.",
      });
    }
    const { executable, versionsDir, runtimeDir } = runtime.value;
@@ -334,7 +334,7 @@ index 92dd4d4347ce619c67b3383c22a4a3ca7d3fb0a7..27f6f4c684474000f92f83da3d13a6cc
        }
  
 diff --git a/apps/server/src/cli/update.test.ts b/apps/server/src/cli/update.test.ts
-index 1270b0c285274e88e258c76f3e53342e19669dbb..9a6c0fee24c36de2f4364505fe938777a55ffd0d 100644
+index d71b61b981052c729600d89775be83abe23ef1b0..df83634e284ee4f8142630ac7b96c1ee7dc043a6 100644
 --- a/apps/server/src/cli/update.test.ts
 +++ b/apps/server/src/cli/update.test.ts
 @@ -96,26 +96,20 @@ const unusedProcessRunnerLayer = Layer.succeed(
@@ -373,7 +373,7 @@ index 1270b0c285274e88e258c76f3e53342e19669dbb..9a6c0fee24c36de2f4364505fe938777
  );
  
 diff --git a/apps/server/src/cli/update.ts b/apps/server/src/cli/update.ts
-index aa1a5358dfbac062ce1d639d7b487adc5be1d304..4eb09cc72432887e674e64416b7d316762324e75 100644
+index d49c6c1d5135998906eea0e1d9c98b4b7b9ffade..c5d2ea43de4da2d151b146be9be40ac1f03d6313 100644
 --- a/apps/server/src/cli/update.ts
 +++ b/apps/server/src/cli/update.ts
 @@ -2,9 +2,8 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -619,14 +619,14 @@ index aa1a5358dfbac062ce1d639d7b487adc5be1d304..4eb09cc72432887e674e64416b7d3167
 -      if (githubToken === undefined) {
 -        return Effect.fail(
 -          new CliUpdateError({
--            reason: `No release archive was found for t3@${targetVersion}. If it's behind auth, run \`${retryCommand}\`.`,
+-            reason: `No release archive was found for orbicient@${targetVersion}. If it's behind auth, run \`${retryCommand}\`.`,
 -          }),
 -        );
 -      }
        return Effect.fail(
          new CliUpdateError({
--          reason: `No release archive was found for t3@${targetVersion}. Make sure the release exists and your GitHub token has access to pingdotgg/t3code.`,
-+          reason: `No release archive was found for t3@${targetVersion}.`,
+-          reason: `No release archive was found for orbicient@${targetVersion}. Make sure the release exists and your GitHub token has access to pingdotgg/t3code.`,
++          reason: `No release archive was found for orbicient@${targetVersion}.`,
          }),
        );
      }),
@@ -965,7 +965,7 @@ index d85a139706690923112148017eccf0410c0579ff..f55450eeaf2513837fa437df511f6820
  
  const isPinnedRuntimeInstallError = Schema.is(PinnedRuntimeInstallError);
 diff --git a/apps/server/src/cloud/selfUpdate.test.ts b/apps/server/src/cloud/selfUpdate.test.ts
-index bf1c963d9c7b1e79c21fd40fac73d7e728d66ba6..a736f62f6348fdcb1af35bcaa8b81270f0f5b238 100644
+index ed54410a4dca7e1b9453aae3158e273df13d6d36..d0631c20c6e47976b3d86ad8cb246b412fa10e7c 100644
 --- a/apps/server/src/cloud/selfUpdate.test.ts
 +++ b/apps/server/src/cloud/selfUpdate.test.ts
 @@ -2,6 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -993,7 +993,7 @@ index bf1c963d9c7b1e79c21fd40fac73d7e728d66ba6..a736f62f6348fdcb1af35bcaa8b81270
      ),
    );
 diff --git a/apps/server/src/cloud/selfUpdate.ts b/apps/server/src/cloud/selfUpdate.ts
-index 9d49c5bfc667be8816916ed294413495f0f624f7..ed0707a821c26669614d1702cbf721975d80856a 100644
+index ab7687bd3656ca0c0d64a33bf6c8e7f326e1ba9c..c8f3a3f2091343565771ba4fdc4014323c24b7cf 100644
 --- a/apps/server/src/cloud/selfUpdate.ts
 +++ b/apps/server/src/cloud/selfUpdate.ts
 @@ -28,7 +28,7 @@ import {
@@ -1041,13 +1041,13 @@ index 7d8dd411987a3923bf94800fdb816211721c816c..eadb96b61e2644167670e90516003d9c
    expect(reason).toContain("orbicient --version");
    expect(reason).toContain("which -a orbicient");
 diff --git a/apps/server/src/cloud/servicePreflight.ts b/apps/server/src/cloud/servicePreflight.ts
-index 968ea7b8f2cf3c7b136e53553001f68a406e2d2d..48a32944ac90f11b7bfe9b640dcaa9919cd0886e 100644
+index f40490546b16da619d475e83390aabd62656d02b..0a4794c95d8b256c57283bca0460b776422c34cf 100644
 --- a/apps/server/src/cloud/servicePreflight.ts
 +++ b/apps/server/src/cloud/servicePreflight.ts
 @@ -51,7 +51,7 @@ export function runServicePreflight(input: {
        // reinstall itself and report success, so name the exact install and the path check.
        reason: [
-         `The installed service launcher speaks protocol ${launcherProtocol}, but t3@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
+         `The installed service launcher speaks protocol ${launcherProtocol}, but orbicient@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
 -        `On the server machine, install this exact CLI: \`curl -fsSL https://t3.codes/install.sh | T3CODE_VERSION=${version} sh\`.`,
 +        `On the server machine, install this exact CLI version, ${version}.`,
          `Check that \`orbicient --version\` prints ${version} and that \`which -a orbicient\` lists no older orbicient (such as an npm or nvm install) first, then run \`~/.local/bin/orbicient service install\` (the installer's default path).`,
@@ -1430,7 +1430,7 @@ index f918d4a60996bbd113bfb8e569a6bdb85e325509..45b888e0ed2a9009d08cb2dd9d202e6a
 -    .databaseMigration;
 -}
 diff --git a/packages/ssh/src/tunnel.test.ts b/packages/ssh/src/tunnel.test.ts
-index 446bd3f9ef51bb9927dcd484dc3c18916266eea1..7997c0a712b98d4e3b4cbae8cbbc6482bb473fb6 100644
+index 78d553cd9cd0c793bab8b70eecb285b1b3f50259..43fb52324b2fb468c5a7e1ac7879ff8abf15e7c4 100644
 --- a/packages/ssh/src/tunnel.test.ts
 +++ b/packages/ssh/src/tunnel.test.ts
 @@ -133,6 +133,36 @@ describe("ssh tunnel scripts", () => {
@@ -1471,7 +1471,7 @@ index 446bd3f9ef51bb9927dcd484dc3c18916266eea1..7997c0a712b98d4e3b4cbae8cbbc6482
      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
      try {
 diff --git a/packages/ssh/src/tunnel.ts b/packages/ssh/src/tunnel.ts
-index 2d8a9d494d0d3d98cf46941a6d76a6c75639290b..47ebf9ee3aeb50c229bf7e1dc261b38a1cbef6d3 100644
+index f97c30d2f4550c7300d64c00d13c0b671b1e13ef..6926c8ec95c431b4661fec7191788de9d11d3f35 100644
 --- a/packages/ssh/src/tunnel.ts
 +++ b/packages/ssh/src/tunnel.ts
 @@ -8,7 +8,6 @@ import type {
@@ -1487,7 +1487,7 @@ index 2d8a9d494d0d3d98cf46941a6d76a6c75639290b..47ebf9ee3aeb50c229bf7e1dc261b38a
      exit 1
    fi
 +  if [ -z "$T3_RELEASE_BASE_URL" ]; then
-+    printf 'Remote host has no t3 %s, and no release source is set to download it from. Install t3 %s on it, or set T3CODE_RELEASE_BASE_URL where the connection starts.\\n' "$T3_ARCHIVE_VERSION" "$T3_ARCHIVE_VERSION" >&2
++    printf 'Remote host has no orbicient %s, and no release source is set to download it from. Install orbicient %s on it, or set T3CODE_RELEASE_BASE_URL where the connection starts.\\n' "$T3_ARCHIVE_VERSION" "$T3_ARCHIVE_VERSION" >&2
 +    exit 1
 +  fi
    T3_STAGING="$(mktemp -d "$HOME/.orbicient/runtime/versions/.staging-XXXXXX")"
@@ -1498,7 +1498,7 @@ index 2d8a9d494d0d3d98cf46941a6d76a6c75639290b..47ebf9ee3aeb50c229bf7e1dc261b38a
      else printf 'Remote host needs curl or wget to download %s.\\n' "$T3_ARCHIVE" >&2; exit 1
      fi || {
 -      printf 'Could not download t3 %s from %s. If this host cannot reach it, install t3 %s on it with https://t3.codes/install.sh (T3CODE_VERSION=%s; T3CODE_RELEASE_BASE_URL selects a mirror).\\n' "$T3_ARCHIVE_VERSION" "$T3_RELEASE_BASE_URL_SHOWN" "$T3_ARCHIVE_VERSION" "$T3_ARCHIVE_VERSION" >&2
-+      printf 'Could not download t3 %s from %s. If this host cannot reach it, install t3 %s on it.\\n' "$T3_ARCHIVE_VERSION" "$T3_RELEASE_BASE_URL_SHOWN" "$T3_ARCHIVE_VERSION" >&2
++      printf 'Could not download orbicient %s from %s. If this host cannot reach it, install orbicient %s on it.\\n' "$T3_ARCHIVE_VERSION" "$T3_RELEASE_BASE_URL_SHOWN" "$T3_ARCHIVE_VERSION" >&2
        exit 1
      }
    }

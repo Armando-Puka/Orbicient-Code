@@ -633,7 +633,7 @@ it.layer(NodeServices.layer)("orbicient update checks the database before switch
       launcherProtocol: 3,
       preflight: preflightOutput("", 1),
       failure:
-        "t3@0.1.8 could not confirm it supports this database (its check exited with code 1), so t3 did not switch to it.",
+        "orbicient@0.1.8 could not confirm it supports this database (its check exited with code 1), so orbicient did not switch to it.",
     },
     {
       // Newer builds keep accepting the current launcher protocol, which may drop 3.

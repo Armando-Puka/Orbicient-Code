@@ -135,6 +135,13 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   {
     category: "t3-identity",
     pattern:
+      /(?<![\w@./-])t3@(?=[\d$<{]|(?:latest|nightly|preview)\b)|\b(?:npx|bunx|dlx|npm (?:install|i|add|exec)|pnpm add|bun add|yarn (?:global )?add)(?: +-{1,2}[\w-]+)* +t3(?![\w./@-])/,
+    reason:
+      "T3's npm package t3, run, installed or named as t3@<version>, which installs T3 Code itself",
+  },
+  {
+    category: "t3-identity",
+    pattern:
       /branchNamePrefix\b[^\n]*["'`]t3["'`]|BRANCH_PREFIX\s*=\s*["'`]t3(?:code)?\b|`t3code[/-]pr-\$\{/,
     reason: "a branch name Orbicient makes that starts with T3's t3 or t3code prefix",
   },

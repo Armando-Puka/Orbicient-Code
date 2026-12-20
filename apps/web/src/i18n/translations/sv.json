@@ -7584,8 +7584,6 @@
   "527eaeb4e43c938d": ["Återansluten med orbicient@", ["version"], "."],
   "90d7f42565532a9d": "Urklipps-API:t är inte tillgängligt vid kopiering av uppdateringskommandot.",
   "a44c52a5872e5f6a": "Kunde inte kopiera uppdateringskommandot till urklipp.",
-  "d301890d58e8e79d": "Urklipps-API:t är inte tillgängligt vid kopiering av omstartskommandot.",
-  "2bf4d5fc40e2f0fa": "Kunde inte kopiera omstartskommandot till urklipp.",
   "71285bdd947506aa": [
     "Uppdatera Orbicient Code-skrivbordsapparna på ",
     ["servers"],
@@ -7593,20 +7591,12 @@
   ],
   "4b615738deb70c94": "Uppdatera alla",
   "fcd997c4fbc229c5": "Uppdateringskommandot kopierades",
-  "8b21f11b7c0996f8": "Omstartskommandot kopierades",
   "36e4098579ae2d61": [
     "Kör `",
     ["command"],
     "` på ",
     ["serverLabel"],
     " och starta sedan om orbicient med dina vanliga alternativ."
-  ],
-  "b39568a2c4716921": [
-    "Stoppa orbicient på ",
-    ["serverLabel"],
-    " och starta sedan om med `",
-    ["command"],
-    "` med samma underkommando och alternativ. Det här uppdaterar inte ett installerat orbicient-kommando."
   ],
   "bb3c0629dd10fa7b": "Kunde inte kopiera uppdateringskommandot",
   "5caf13da7c0ee9f5": [
@@ -7615,7 +7605,6 @@
     "? Den stängs och startas om på den datorn."
   ],
   "791034d8f578b489": "Kopiera uppdateringskommando",
-  "e57d9acafee56822": "Kopiera omstartskommando",
   "bbcecf4812943489": "Uppdatera",
   "0f653542ff9c0cae": [["action"], " för ", ["serverLabel"]],
   "f8725d62bc72896d": "Byt spår under Om → Uppdateringsspår",

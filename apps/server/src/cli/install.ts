@@ -59,7 +59,7 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
   const windows = platform === "win32";
   if (Option.isNone(runtime)) {
     return yield* new CliInstallError({
-      reason: "Only the standalone t3 can install itself. Use Settings in the desktop app.",
+      reason: "Only the standalone orbicient can install itself. Use Settings in the desktop app.",
     });
   }
   const { executable, versionsDir, runtimeDir } = runtime.value;

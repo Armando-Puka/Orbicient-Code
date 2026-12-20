@@ -1035,7 +1035,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
  });
  type Hints = Effect.Success<ReturnType<typeof resolveHints>>;
 @@ -181,18 +108,6 @@ const formatSetup = (setup: Setup, hints: Hints) => {
-           ? `installed · t3@${service.installedVersion ?? packageJson.version}`
+           ? `installed · orbicient@${service.installedVersion ?? packageJson.version}`
            : "not installed",
      ],
 -    ...(setup.connect === null

@@ -192,6 +192,15 @@
       ]
     },
     {
+      "pattern": "(?<![\\w./-])t3@(?=\\$\\{)",
+      "replacement": "orbicient@",
+      "paths": [
+        "apps/server/src/serviceLauncher.ts",
+        "apps/server/src/cli/{service,up,update}.ts",
+        "apps/server/src/cloud/{bootService,selfUpdate,servicePreflight}.ts"
+      ]
+    },
+    {
       "pattern": "(?<![\\w./-])t3@(?=\\$\\{\\{)",
       "replacement": "orbicient@",
       "paths": [
@@ -1333,6 +1342,36 @@
         ["    homepage: \"https://t3.codes\",\n", ""],
         ["author: \"T3 Tools\",", "author: \"Orbicient Code\","]
       ]
+    },
+    {
+      "paths": ["apps/server/src/cli/update.ts"],
+      "swaps": [["so t3 did not switch to it.", "so orbicient did not switch to it."]]
+    },
+    {
+      "paths": ["apps/server/src/cli/update.test.ts"],
+      "swaps": [
+        ["\"t3@0.1.8 could not confirm", "\"orbicient@0.1.8 could not confirm"],
+        ["so t3 did not switch to it.", "so orbicient did not switch to it."]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/cloud/selfUpdate.test.ts"],
+      "swaps": [
+        ["Could not prepare t3@1.1.0", "Could not prepare orbicient@1.1.0"],
+        ["has no t3@1.2.0", "has no orbicient@1.2.0"]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/cli/serverCommand.ts"],
+      "swaps": [["\"t3 ./my-project\"", "\"orbicient ./my-project\""]]
+    },
+    {
+      "paths": ["apps/server/src/cli/usage.ts"],
+      "swaps": [["Start t3 or select", "Start orbicient or select"]]
+    },
+    {
+      "paths": ["packages/ssh/src/tunnel.ts", "packages/ssh/src/tunnel.test.ts"],
+      "swaps": [["has no t3 release archive.", "has no orbicient release archive."]]
     }
   ],
   "exceptions": {

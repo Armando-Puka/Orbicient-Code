@@ -526,7 +526,6 @@ describe("the T3-name category", () => {
           text: [
             '    GIT_CONFIG_VALUE_2: "noreply@orbicient.invalid",',
             'const docs = "https://t3.codes/docs";',
-            'const pkg = "t3@1.2.3";',
             'const scoped = "@t3tools/contracts";',
           ].join("\n"),
         },
@@ -1135,6 +1134,41 @@ describe("T3 Code's command name, branch prefix and build metadata", () => {
       'binding: { owner: "t3" as const, key },',
       'const root = mkdtempSync(join(tmpdir(), "t3-ssh-runner-"));',
       "`\\x1b[1morbicient\\x1b[0m`",
+    ]).filter((hit) => hit.category === "t3-identity");
+
+    expect(hits).toEqual([]);
+  });
+
+  it("a command that runs or installs T3's npm package, or a t3@ label, fails in shipped code", () => {
+    const lines = [
+      "return `npm install --global --prefix ${quote(installation.prefix)} t3@${targetVersion}`;",
+      "return `${runner} t3@${targetVersion}`;",
+      'return channel === undefined ? "t3" : `t3@${channel}`;',
+      'const hint = "Run npx t3 serve to start it.";',
+      'const hint = "pnpm dlx t3 serve";',
+      'const hint = "bunx t3@nightly serve";',
+      'const command = "npm i -g t3";',
+      "return `Service updated · t3@${packageJson.version}`;",
+      "throw new Error(`Selected t3@${version} runtime is missing or incomplete.`);",
+      'const pinned = "t3@1.2.3";',
+      'const track = "t3@latest";',
+    ];
+    const hits = hitsIn("apps/server/src/cli/hints.ts", lines).filter(
+      (hit) => hit.category === "t3-identity",
+    );
+
+    expect(hits.map((hit) => hit.line)).toEqual(lines.map((_, index) => index + 1));
+  });
+
+  it("Orbicient's own commands and labels and T3's scoped packages pass the package check", () => {
+    const hits = hitsIn("apps/server/src/cli/hints.ts", [
+      "return `orbicient ${input.subcommand}`;",
+      "return `Service updated · orbicient@${packageJson.version}`;",
+      'import * as Git from "@t3tools/shared/git";',
+      'const scoped = "@t3tools/contracts@1.2.3";',
+      'const remote = "git@github.com:example/t3.git";',
+      '"--filter=t3",',
+      "const dir = `${home}/runtime/versions/${version}/t3`;",
     ]).filter((hit) => hit.category === "t3-identity");
 
     expect(hits).toEqual([]);

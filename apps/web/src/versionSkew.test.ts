@@ -8,27 +8,32 @@ const MISMATCH_HINT =
   "Version mismatch. Try syncing the client and server to the same Orbicient Code version.";
 
 describe("versionSkew", () => {
-  it("updates only the proven install and safely quotes its paths", () => {
-    expect(manualServerUpdateCommand("0.0.45", { kind: "npm-global", prefix: "/opt/node" })).toBe(
-      "npm install --global --prefix '/opt/node' t3@0.0.45",
-    );
-    expect(
-      manualServerUpdateCommand("0.0.45", { kind: "npm-global", prefix: "/opt/maria's node" }),
-    ).toBe("npm install --global --prefix '/opt/maria'\\''s node' t3@0.0.45");
+  it("offers a command only for Orbicient's own launcher, and safely quotes its paths", () => {
     expect(
       manualServerUpdateCommand("0.0.45", {
         kind: "t3-launcher",
-        launcher: "t3",
+        launcher: "orbicient",
         baseDir: "/home/u/.orbicient",
       }),
-    ).toBe("'t3' update --base-dir '/home/u/.orbicient' 0.0.45");
+    ).toBe("'orbicient' update --base-dir '/home/u/.orbicient' 0.0.45");
     expect(
       manualServerUpdateCommand("0.0.45", {
         kind: "t3-launcher",
-        launcher: "/opt/maria's bin/t3",
-        baseDir: "/data/t3 home",
+        launcher: "/opt/maria's bin/orbicient",
+        baseDir: "/data/orbicient home",
       }),
-    ).toBe("'/opt/maria'\\''s bin/t3' update --base-dir '/data/t3 home' 0.0.45");
+    ).toBe("'/opt/maria'\\''s bin/orbicient' update --base-dir '/data/orbicient home' 0.0.45");
+  });
+  it("never offers a command that runs or installs T3's npm package", () => {
+    for (const installation of [
+      { kind: "npm-global", prefix: "/opt/node" },
+      { kind: "npx" },
+      { kind: "pnpm-dlx" },
+      { kind: "bunx" },
+      undefined,
+    ] as const) {
+      expect(manualServerUpdateCommand("0.0.45", installation), installation?.kind).toBeNull();
+    }
   });
   beforeEach(() => {
     branding.APP_VERSION = "0.0.34";
