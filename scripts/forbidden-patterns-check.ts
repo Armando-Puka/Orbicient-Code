@@ -126,6 +126,19 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
     reason: "an email address on a T3 domain, so the app would speak or commit as T3",
   },
   {
+    category: "t3-identity",
+    pattern:
+      /\bcommand -v t3\b|\bwhich(?: -a)? t3\b|["'`]t3 v|\\x1b\[[\d;]*mt3\\x1b|Command\.make\(["'`]t3["'`]|(?<![\w.-])t3\.cmd\b|(?:join|resolve)\([^\n]*["'`]t3["'`]\)|basename\([^\n]*===\s*["'`]t3(?:\.cmd)?["'`]|["'`]t3(?:\.cmd)?["'`] : ["'`]t3["'`]|^\s*["'`]t3["'`],?\s*$/,
+    reason:
+      "T3 Code's command name t3, looked up, written, removed or printed as a version, so it finds or claims an installed T3 Code",
+  },
+  {
+    category: "t3-identity",
+    pattern:
+      /branchNamePrefix\b[^\n]*["'`]t3["'`]|BRANCH_PREFIX\s*=\s*["'`]t3(?:code)?\b|`t3code[/-]pr-\$\{/,
+    reason: "a branch name Orbicient makes that starts with T3's t3 or t3code prefix",
+  },
+  {
     category: "other-app-secrets",
     pattern: /\.credentials\.json|\.claude\.json/,
     reason: "Claude Code's saved login or account file",
@@ -236,6 +249,13 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
     reason: "a file inside another app's folder",
   },
   { category: "other-app-folders", pattern: /\.kimi-code/, reason: "Kimi Code's home folder" },
+  {
+    category: "other-app-folders",
+    pattern:
+      /["'`]\.(?:config|cache)["'`]\)?\s*,\s*["'`](?!orbicient\b)[\w.-]+["'`]|["'`]\.local["'`]\s*,\s*["'`](?:share|state)["'`]\s*,\s*["'`](?!orbicient\b)[\w.-]+["'`]|\.local\/(?:state|share)["'`]\)?\s*,\s*["'`](?!orbicient\b)[\w.-]+["'`]|["'`]Application Support["'`]\s*,\s*["'`](?!Orbicient\b)[\w .-]+["'`]|(?:[hH]ome\w*|homedir\(\)|HomeDirectory)\)?\s*,\s*["'`]\.(?!orbicient\b|local\b|config\b|cache\b)[\w-]+["'`]/,
+    reason:
+      "another app's config, state, data or Application Support folder, or a dot-folder in the home folder, built from path pieces",
+  },
   {
     category: "other-app-folders",
     pattern: /forgejo-cli/,
@@ -391,7 +411,7 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   {
     category: "t3-name",
     pattern:
-      /^(?!\s*(?:\/\/|\/\*|\*|#))(?:.*?["'`>][^"'`<>]*?|.*?\b(?!(?:interface|class|type|namespace|enum|const|let|var|function|new|extends|implements) )[a-z]+[,.;:]? )\bT3\b(?![ -]Code\b)(?!-[A-Za-z])(?! (?:Chat|Connect|Tools)\b)/,
+      /^(?!\s*(?:\/\/|\/\*|\*|#))(?:.*?["'`>][^"'`<>]*?|.*?\b(?!(?:interface|class|type|namespace|enum|const|let|var|function|new|extends|implements) )[a-z]+[,.;:]? )\bT3\b(?![ -]Code\b)(?!-[A-Za-z])(?! (?:Connect|Tools)\b)/,
     reason: "T3 as the app's name in a string or interface text, which users and agents read",
     everywhere: true,
   },
@@ -441,6 +461,20 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
   { category: "t3-name", pattern: /\bt3\.json\b/, reason: "the t3.json project file" },
   {
     category: "t3-name",
+    pattern:
+      /\b(?:author|homepage|copyright|vendor|maintainer)\b["'`]?\s*:[^\n]*(?:T3 Tools|t3\.codes|t3tools\.com)/i,
+    reason:
+      "T3's company or site in the app's build metadata, which the About panel and installers show",
+    everywhere: true,
+  },
+  {
+    category: "t3-name",
+    pattern: /\\x1b\[[\d;]*m\s*t3(?:code)?\b(?![:/_-])|[→❯] t3code\b(?![:/_-])/,
+    reason: "T3's name printed to a terminal, next to escape codes or a prompt",
+    everywhere: true,
+  },
+  {
+    category: "t3-name",
     pattern: /(?<![\w.-])t3\.[cm]?[jt]sx?\b/,
     reason: "a source file named t3",
   },
@@ -474,6 +508,82 @@ export const FORBIDDEN_RULES: ReadonlyArray<ForbiddenRule> = [
 ];
 
 export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
+  {
+    path: "apps/server/src/cloud/pinnedRuntime.ts",
+    category: "t3-identity",
+    pattern: /^\s*entryPath: path\.join\(versionDir, platform === "win32" \? "t3\.exe" : "t3"\),$/,
+    reason:
+      "the runtime's own executable inside its version folder, named by the build; the command on PATH is orbicient",
+  },
+  {
+    path: "packages/ssh/src/launcherTestHarness.ts",
+    category: "t3-identity",
+    pattern: /^\s*NodePath\.join\(version, "t3"\),$/,
+    reason: "test harness: the runtime's own executable inside a version folder, not the command",
+  },
+  {
+    path: "oxlint-plugin-t3code/rules/no-untranslated-copy.ts",
+    category: "t3-name",
+    pattern: /^\s*"T3 Chat",$/,
+    reason: "a lint rule's list of product names that need no translation; nobody sees it",
+  },
+  {
+    path: "apps/desktop/src/ipc/methods/window.ts",
+    category: "other-app-folders",
+    pattern:
+      /^\s*const extensionsDir = path\.join\(yield\* HostProcess\.HomeDirectory, "\.vscode", "extensions"\);$/,
+    reason:
+      "only where the theme file picker opens; nothing there is read unless the owner picks a file",
+  },
+  {
+    path: "apps/server/src/provider/Drivers/CodexHomeLayout.ts",
+    category: "other-app-folders",
+    pattern:
+      /^\s*const source = path\.join\(homePath, "\.tmp", "bundled-marketplaces", BUNDLED_MARKETPLACE\);$/,
+    reason:
+      "a path inside the Codex home Orbicient made for the thread, handed to Codex as a setting; Orbicient reads nothing there",
+  },
+  {
+    path: "apps/server/src/serverOwnership.ts",
+    category: "other-app-folders",
+    pattern: /NodePath\.join\(homeDir, "\.config", "systemd", "user", BOOT_SERVICE_UNIT_FILE\)/,
+    reason: "Orbicient's own background service unit, in systemd's user unit folder",
+  },
+  {
+    path: "apps/server/src/vcs/checkpointCaptureIndex.ts",
+    category: "other-app-folders",
+    pattern: /path\.join\(home, "\.config", "git", "attributes"\)/,
+    reason:
+      "git's global attributes file, read so checkpoints treat files as the owner's git does; git is the tool Orbicient drives",
+  },
+  {
+    path: "packages/provider-cursor/src/server/skills.ts",
+    category: "other-app-folders",
+    pattern:
+      /\{ directory: path\.join\(userHome, "\.agents", "skills"\), scope: "user" as const \}/,
+    reason:
+      "the shared ~/.agents/skills folder agents read by convention, not one app's home (patch 0306)",
+  },
+  {
+    path: "packages/ssh/src/config.ts",
+    category: "other-app-folders",
+    pattern: /path\.join\(homeDir, "\.ssh"\)/,
+    reason: "the SSH client's config, read to list the owner's SSH hosts for remote connections",
+  },
+  {
+    path: "apps/desktop/src/snapShot/CaptureShortcutConfig.ts",
+    category: "other-app-folders",
+    pattern:
+      /NodePath\.join\(env\.XDG_CONFIG_HOME \|\| NodePath\.join\(home, "\.config"\), "niri", "config\.kdl"\)/,
+    reason:
+      "Linux only: the niri window manager's keyboard shortcut file, where the capture shortcut is set up",
+  },
+  {
+    path: "scripts/metrics/web/client-metrics.ts",
+    category: "other-app-folders",
+    pattern: /path\.join\(home, "\.cache", "t3-client-metrics"\)/,
+    reason: "a maintainer benchmark script's own cache folder; it never ships",
+  },
   {
     path: "scripts/orbicient/sync.ts",
     category: "other-app-folders",

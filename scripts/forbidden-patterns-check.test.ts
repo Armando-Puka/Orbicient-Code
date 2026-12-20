@@ -576,6 +576,7 @@ describe("the T3-name category", () => {
       "  }, never settings.json, and T3's source only when asked to edit it.",
       '        "T3.workflow was called after its file finished loading.",',
       '      projectIcon: { kind: "monogram", text: "T3", color: "blue" },',
+      '  label: "T3 Chat",',
     ];
     const internal = [
       "    T3: { ...t3, workflow },",
@@ -586,7 +587,6 @@ describe("the T3-name category", () => {
       " * T3 reads the file before the server starts.",
       'const file = T3ProjectFile.load("a");',
       "export interface T3 extends T3State {",
-      '  label: "T3 Chat",',
       '  owner: "T3 Tools",',
     ];
     const { hits } = findForbiddenHits({
@@ -1092,6 +1092,152 @@ describe("T3 Code's home folder", () => {
     });
 
     expect(hits.filter((hit) => hit.category === "other-app-folders")).toEqual([]);
+  });
+});
+
+describe("T3 Code's command name, branch prefix and build metadata", () => {
+  const hitsIn = (path: string, lines: ReadonlyArray<string>) =>
+    findForbiddenHits({
+      files: [{ path, text: lines.join("\n") }],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+    }).hits;
+
+  it("looking up, naming or printing the t3 command fails in shipped code", () => {
+    const lines = [
+      'T3_SYSTEM_EXECUTABLE="$(command -v t3 2>/dev/null || true)"',
+      'if [ "$T3_SYSTEM_VERSION" = "t3 v$T3_ARCHIVE_VERSION" ]; then',
+      'if (installBinDir !== undefined) candidates.add(path.join(installBinDir, "t3"));',
+      'const candidate = path.join(directory || cwd, "t3");',
+      'if (path.isAbsolute(launcher) && path.basename(launcher) === "t3") {',
+      'const launcherName = platform === "win32" ? "t3.cmd" : "t3";',
+      'shimPath: path.join(directory, "t3.cmd"),',
+      '        "t3",',
+      "`Check that \\`which -a t3\\` lists no older t3`,",
+      "? `\\x1b[1mt3\\x1b[0m \\x1b[2mv\\x1b[0m\\x1b[1m${version}\\x1b[0m\\n`",
+      'const cli = Command.make("t3", flags);',
+    ];
+    const hits = hitsIn("apps/server/src/cloud/launchers.ts", lines).filter(
+      (hit) => hit.category === "t3-identity",
+    );
+
+    expect(hits.map((hit) => hit.line)).toEqual(lines.map((_, index) => index + 1));
+  });
+
+  it("Orbicient's command, the runtime's own executable and other t3 names pass the command check", () => {
+    const hits = hitsIn("apps/server/src/cloud/launchers.ts", [
+      'ORBICIENT_SYSTEM_EXECUTABLE="$(command -v orbicient 2>/dev/null || true)"',
+      'if [ "$VERSION" = "orbicient v$T3_ARCHIVE_VERSION" ]; then',
+      'const candidate = path.join(directory || cwd, "orbicient");',
+      'const launcherName = platform === "win32" ? "orbicient.cmd" : "orbicient";',
+      '[ -x "$T3_RUNTIME_DIR/t3" ] && echo ready',
+      'RUNNER_FILE="$STATE_DIR/run-t3.sh"',
+      'binding: { owner: "t3" as const, key },',
+      'const root = mkdtempSync(join(tmpdir(), "t3-ssh-runner-"));',
+      "`\\x1b[1morbicient\\x1b[0m`",
+    ]).filter((hit) => hit.category === "t3-identity");
+
+    expect(hits).toEqual([]);
+  });
+
+  it("a t3 branch-name default fails in shipped code", () => {
+    const lines = [
+      'branchNamePrefix: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed("t3"))),',
+      'export const WORKTREE_BRANCH_PREFIX = "t3";',
+      "const preferred = `t3code/pr-${pullRequest.number}/${suffix}`;",
+      "const flat = `t3code-pr-${pullRequest.number}-${suffix}`;",
+      'export const MOVED_BRANCH_PREFIX = "t3code/moved/";',
+      "return `t3code/pr-${input.pullRequestId}/${sanitizeBranchFragment(input.headBranch)}`;",
+    ];
+    const hits = hitsIn("apps/server/src/git/branches.ts", lines).filter(
+      (hit) => hit.category === "t3-identity",
+    );
+
+    expect(hits.map((hit) => hit.line)).toEqual(lines.map((_, index) => index + 1));
+  });
+
+  it("Orbicient's branch prefix and T3's branch names in tests and docs pass the branch check", () => {
+    const shipped = hitsIn("apps/server/src/git/branches.ts", [
+      'branchNamePrefix: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed("orbicient"))),',
+      'export const WORKTREE_BRANCH_PREFIX = "orbicient";',
+      "const preferred = `orbicient/pr-${pullRequest.number}/${suffix}`;",
+      'export const MOVED_BRANCH_PREFIX = "orbicient/moved/";',
+      "const legacy = /^(?:orbicient|t3code)[/-]pr-\\d+[/-]/u;",
+    ]).filter((hit) => hit.category === "t3-identity");
+    const test = hitsIn("apps/server/src/git/GitManager.test.ts", [
+      'expect(result.branch).toBe("t3code/pr-94/main");',
+    ]).filter((hit) => hit.category === "t3-identity");
+
+    expect([...shipped, ...test]).toEqual([]);
+  });
+
+  it("T3's company or site in the app's build metadata fails", () => {
+    const lines = ['    author: "T3 Tools",', '    homepage: "https://t3.codes",'];
+    const hits = hitsIn("scripts/build-desktop-artifact.ts", lines).filter(
+      (hit) => hit.category === "t3-name",
+    );
+
+    expect(hits.map((hit) => hit.line)).toEqual([1, 2]);
+  });
+
+  it("T3's name printed to a terminal fails, even in code", () => {
+    const lines = [
+      '  "\\x1b[1;32m→\\x1b[0m \\x1b[1;36mt3code\\x1b[0m \\x1b[1;34mgit:(\\x1b[1;31mmain\\x1b[1;34m)\\x1b[0m ";',
+      '  "→ t3code git:(main) ✗ ";',
+    ];
+    const hits = hitsIn("apps/web/src/components/settings/SettingsFontPreviews.tsx", lines).filter(
+      (hit) => hit.category === "t3-name",
+    );
+
+    expect(hits.map((hit) => hit.line)).toEqual([1, 2]);
+  });
+
+  it("Orbicient in a terminal sample and T3's internal t3code names pass", () => {
+    const hits = hitsIn("apps/web/src/components/settings/SettingsFontPreviews.tsx", [
+      '  "\\x1b[1;32m→\\x1b[0m \\x1b[1;36morbicient\\x1b[0m \\x1b[1;34mgit:(\\x1b[1;31mmain\\x1b[1;34m)\\x1b[0m ";',
+      "// oxlint-disable-next-line t3code/no-unreasoned-state-sync -- applies the font",
+      'const KEY = "t3code:theme";',
+    ]).filter((hit) => hit.category === "t3-name");
+
+    expect(hits).toEqual([]);
+  });
+});
+
+describe("another app's folder built from pieces", () => {
+  const folderHits = (lines: ReadonlyArray<string>) =>
+    findForbiddenHits({
+      files: [{ path: "packages/provider-opencode/src/server/paths.ts", text: lines.join("\n") }],
+      rules: FORBIDDEN_RULES,
+      allowed: [],
+    }).hits.filter((hit) => hit.category === "other-app-folders");
+
+  it("fails on a config, state or data folder joined from pieces", () => {
+    const lines = [
+      'const configFile = join(home, ".config", "opencode", "service.json");',
+      'const STATE_SEGMENTS = [".local", "state", "opencode"];',
+      'const data = path.join(homeDir, ".local", "share", "opencode");',
+      'const codex = path.join(os.homedir(), ".codex");',
+      'const support = path.join(home, "Library", "Application Support", "Cursor");',
+      'const state = join(xdgStateHome ?? join(home, ".local/state"), "opencode", "service.json");',
+      'const cache = join(home, ".cache", "some-tool");',
+      'const other = path.join(yield* HostProcess.HomeDirectory, ".someapp");',
+    ];
+
+    expect([...new Set(folderHits(lines).map((hit) => hit.line))]).toEqual(
+      lines.map((_, index) => index + 1),
+    );
+  });
+
+  it("Orbicient's own folders and the command folder pass", () => {
+    expect(
+      folderHits([
+        'const bin = path.join(home, ".local", "bin");',
+        'const own = join(home, ".config", "orbicient");',
+        'const state = [".local", "state", "orbicient"];',
+        'const support = path.join(home, "Library", "Application Support", "Orbicient");',
+        'const data = path.join(yield* HostProcess.HomeDirectory, ".orbicient");',
+      ]),
+    ).toEqual([]);
   });
 });
 
