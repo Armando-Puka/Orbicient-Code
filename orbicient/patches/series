@@ -92,3 +92,4 @@
 0178-no-t3-npm-package-commands.patch
 0410-bundled-dev-test-resolves-carry-back.patch
 0179-registry-tests-without-claude-account-reads.patch
+0307-ignore-sync-state.patch

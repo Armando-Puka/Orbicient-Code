@@ -323,7 +323,8 @@
       "0302-along-reader.patch",
       "0303-along-read-from-summary.patch",
       "0304-skills-picker.patch",
-      "0305-claude-skills-from-commands.patch"
+      "0305-claude-skills-from-commands.patch",
+      "0307-ignore-sync-state.patch"
     ],
     "files": [
       "apps/desktop/src/ipc/methods/along.test.ts",

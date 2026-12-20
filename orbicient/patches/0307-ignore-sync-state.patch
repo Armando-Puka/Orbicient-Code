@@ -1,0 +1,12 @@
+diff --git a/.gitignore b/.gitignore
+index ee58ba6eecd3fee23ba7e75d8d911df07846f5ac..f21112080f1876fdf1154673e585f8eb49f08555 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -16,6 +16,7 @@ build/
+ release/
+ release-mock/
+ .orbicient
++.orbicient-dev
+ .idea/
+ apps/web/.playwright
+ apps/web/playwright-report
