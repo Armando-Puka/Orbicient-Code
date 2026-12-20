@@ -73,6 +73,26 @@
       "name": "unicode-segmenter",
       "purpose": "splits text into characters correctly",
       "approvedOn": "2026-12-19"
+    },
+    {
+      "name": "expo-web-browser",
+      "purpose": "The phone opens web pages and sign-in pages in its own browser.",
+      "approvedOn": "2026-12-20"
+    },
+    {
+      "name": "stream-chain",
+      "purpose": "Pipes streams for reading large JSON files, such as agent transcripts, piece by piece (used with stream-json).",
+      "approvedOn": "2026-12-20"
+    },
+    {
+      "name": "stream-json",
+      "purpose": "Parses large JSON files, such as agent transcripts, piece by piece.",
+      "approvedOn": "2026-12-20"
+    },
+    {
+      "name": "@coderabbitai/config",
+      "purpose": "Settings file format for a code-review bot; developer tooling only, never shipped in the app.",
+      "approvedOn": "2026-12-20"
     }
   ]
 }
