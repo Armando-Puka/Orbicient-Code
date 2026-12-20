@@ -71,6 +71,20 @@ export const buildCandidate = Effect.fn("candidate.build")(function* (
   return { removed, unmatched, branded, copied, patches, lockfile, patchedTree, catalogs };
 });
 
+/**
+ * T3's tree with only the layer's removals and its lockfile step: the candidate build without
+ * branding, own files or patches, so nothing the layer strips is installed or run.
+ */
+export const stripCandidate = Effect.fn("candidate.strip")(function* (
+  treeDir: string,
+  layerDir: string,
+  lockfileInstall: LockfileInstall = installLockfileOnly,
+) {
+  const { removed, unmatched } = yield* removeLayerPaths(treeDir, layerDir);
+  const lockfile = yield* pruneLockfile(treeDir, lockfileInstall);
+  return { removed, unmatched, lockfile };
+});
+
 const COMPARED = [".", ":(exclude)orbicient"];
 
 export type ChangedPath = { status: "added" | "deleted" | "modified"; file: string };

@@ -24,6 +24,7 @@ import {
   layeredBase,
   repoRoot,
   snapshotTree,
+  stripCandidate,
   syncTrailer,
   withLinkedDependencies,
   withWorktree,
@@ -373,8 +374,26 @@ const guardHold = (category: string): Hold | undefined =>
     : // A category the guard gained after this script was written counts as privacy.
       ((GUARD_HOLDS as Record<string, Hold>)[category] ?? "privacy-guard");
 
-/** Holds the guard's report raises: each category that stops the sync, with its hit lines. */
+const GUARD_SUMMARY = /^\d+ forbidden hits in \d+ files /m;
+
+/**
+ * Holds the guard's report raises: each category that stops the sync, with its hit lines. A failed
+ * guard with no report (it crashed, or could not start) holds too, since nothing was checked.
+ */
 export const guardHolds = (output: string): HoldReason[] => {
+  if (!GUARD_SUMMARY.test(output))
+    return [
+      {
+        hold: "privacy-guard",
+        reason: `the guard gave no report, so nothing was checked; its last lines:\n${tail(
+          output,
+          15,
+        )
+          .split("\n")
+          .map((line) => "    " + line)
+          .join("\n")}`,
+      },
+    ];
   const holds: HoldReason[] = [];
   for (const section of output.split(/\n(?=\S+ \(\d+\) — )/)) {
     const header = /^(\S+) \((\d+)\) — /.exec(section.trimStart());
@@ -518,19 +537,27 @@ const decodeMachineBaseline = Schema.decodeEffect(
 );
 
 /**
- * T3's own failing tests at `t3Commit`, from its unlayered tree under a scratch HOME. Cached per
- * T3 commit in `stateDir`, so the unlayered suite runs only when T3 moved.
+ * T3's own failing tests at `t3Commit`, from its tree with only the layer's removals and lockfile
+ * step applied, under a scratch HOME, so nothing the layer strips is installed or run. Failures
+ * caused only by an import of a removed path land here too. Cached per T3 commit and removal list
+ * in `stateDir`, so this suite runs only when either moved.
  */
 export const t3Baseline = Effect.fn("sync.t3Baseline")(function* (
   repo: string,
   t3Commit: string,
+  layerDir: string,
   stateDir: string,
   exec: Exec,
   timeouts: Timeouts = DEFAULT_TIMEOUTS,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const file = path.join(stateDir, "t3-baseline", t3Commit + ".json");
+  const { removePaths } = yield* readLayerManifest(layerDir);
+  const removals = (yield* gitOk(repo, ["hash-object", "--stdin"], removePaths.join("\n"))).slice(
+    0,
+    16,
+  );
+  const file = path.join(stateDir, "t3-baseline-stripped", `${t3Commit}-${removals}.json`);
   if (yield* fs.exists(file)) {
     const cached = yield* decodeT3Baseline(yield* fs.readFileString(file));
     return cached.failures;
@@ -540,12 +567,13 @@ export const t3Baseline = Effect.fn("sync.t3Baseline")(function* (
     t3Commit,
     (tree) =>
       Effect.gen(function* () {
+        yield* stripCandidate(tree, layerDir);
         const install = yield* exec(tree, ["vp", "i", "--frozen-lockfile"], {
           timeout: timeouts.dependencies,
         });
         if (!install.ok)
           return yield* new LayerError({
-            message: `T3 ${t3Commit} did not install, so its baseline is unknown:\n${tail(install.output)}`,
+            message: `T3 ${t3Commit} without the layer's removals did not install, so its baseline is unknown:\n${tail(install.output)}`,
           });
         return failingTests(yield* fullSuite(tree, exec, timeouts["full suite"]));
       }),
@@ -1328,6 +1356,7 @@ export const runSync = Effect.fn("sync.run")(function* (options: SyncOptions) {
               const t3Failures = yield* t3Baseline(
                 repo,
                 sources.t3Commit,
+                layer,
                 stateDir,
                 exec,
                 timeouts,

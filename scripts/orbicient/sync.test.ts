@@ -378,6 +378,39 @@ it.layer(NodeServices.layer)("sync", (it) => {
     }),
   );
 
+  it.effect("a guard that fails without a report holds without the agent", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* syncFixture();
+      yield* f.t3Commit({ "src/new.ts": "new in T3\n" });
+      const calls: Call[] = [];
+      const inner = fakeExec(calls);
+      const exec: Exec = (dir, command, options) =>
+        command.join(" ").includes("forbidden-patterns-check")
+          ? Effect.succeed({
+              ok: false,
+              output:
+                "file:///x/node_modules/effect/dist/Schema.js:12\n" +
+                "TypeError: Schema.fromJsonString is not a function\n" +
+                "    at file:///x/scripts/forbidden-patterns-check.ts:2044:52\n",
+            })
+          : inner(dir, command, options);
+
+      const result = yield* runSync({ ...f.options("quick"), exec });
+
+      expect(result).toMatchObject({ status: "held", holds: ["privacy-guard"] });
+      expect(yield* f.originMain()).toBe(f.layered);
+      const commands = calls.map((call) => call.command.join(" "));
+      expect(commands).not.toContain(AGENT_LOOKUP);
+      expect(commands.filter((command) => command.startsWith("claude "))).toEqual([]);
+      expect(commands).not.toContain("vp i --frozen-lockfile");
+      const report = yield* fs.readFileString(result.reportPath);
+      expect(report).toContain("- privacy-guard: the guard gave no report");
+      expect(report).toContain("TypeError: Schema.fromJsonString is not a function");
+      expect(yield* f.heldRepairs()).toEqual([]);
+    }),
+  );
+
   it.effect("a removal that matches nothing in T3's tree holds the sync", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -1152,6 +1185,54 @@ it.layer(NodeServices.layer)("sync", (it) => {
       // The unlayered T3 suite ran once; the second run took its failures from the cache.
       const fullRuns = calls.filter((call) => call.command.join(" ") === "vp run -r test");
       expect(fullRuns).toHaveLength(3);
+    }),
+  );
+
+  it.effect("T3's baseline never installs or tests what the layer removes", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const f = yield* syncFixture();
+      const manifest = JSON.parse(yield* fs.readFileString(f.dir + "/orbicient/layer.json"));
+      yield* f.layerCommit({
+        "orbicient/layer.json": JSON.stringify({
+          ...manifest,
+          removePaths: [...manifest.removePaths, "packages/removed/**"],
+        }),
+      });
+      const t3Next = yield* f.t3Commit({
+        "packages/removed/package.json": '{ "dependencies": { "only-here": "1.0.0" } }\n',
+        "packages/removed/src/removed.test.ts": "a test of a removed feature\n",
+      });
+      // A baseline cached from T3's raw tree by an earlier version of the sync.
+      yield* f.t.write(
+        f.stateDir,
+        `t3-baseline/${t3Next}.json`,
+        JSON.stringify({ t3Commit: t3Next, failures: [] }),
+      );
+      const seen: Array<{ command: string; layered: boolean; removed: boolean }> = [];
+      const inner = fakeExec([]);
+      const exec: Exec = (dir, command, options) =>
+        Effect.gen(function* () {
+          const layered = yield* fs
+            .exists(dir + "/orbicient/layer.json")
+            .pipe(Effect.orElseSucceed(() => false));
+          const removed = yield* Effect.forEach(
+            ["packages/removed/package.json", "packages/removed/src/removed.test.ts"],
+            (file) => fs.exists(dir + "/" + file).pipe(Effect.orElseSucceed(() => false)),
+          );
+          seen.push({ command: command.join(" "), layered, removed: removed.some(Boolean) });
+          return yield* inner(dir, command, options);
+        });
+
+      const result = yield* runSync({ ...f.options("full"), exec });
+
+      expect(result).toMatchObject({ status: "shipped", label: "fully tested" });
+      const baseline = seen.filter((call) => !call.layered);
+      expect(baseline.map((call) => call.command)).toEqual([
+        "vp i --frozen-lockfile",
+        "vp run -r test",
+      ]);
+      expect(baseline.every((call) => !call.removed)).toBe(true);
     }),
   );
 
