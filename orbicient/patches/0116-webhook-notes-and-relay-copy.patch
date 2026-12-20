@@ -1,8 +1,8 @@
 diff --git a/apps/mobile/src/i18n/translations/de.json b/apps/mobile/src/i18n/translations/de.json
-index e954d1ed3e..4f8e383cd9 100644
+index 11c947dd8927acfae65f38aa31fbb68b1bc9a499..88d1c7e3d3225005cd98646de8cd0a4e2cf97045 100644
 --- a/apps/mobile/src/i18n/translations/de.json
 +++ b/apps/mobile/src/i18n/translations/de.json
-@@ -7182,7 +7182,9 @@
+@@ -7186,7 +7186,9 @@
    "29996e99c60908c9": "Kontext vor dem Senden komprimiert",
    "b4dc01021faf4127": "Verknüpfe diese Umgebung mit Connect, um eine öffentliche URL zu erhalten.",
    "c197c95f5ed66584": "Nur dieser Computer kann diese Adresse aufrufen. Verknüpfe Connect für eine öffentliche URL.",
@@ -13,7 +13,7 @@ index e954d1ed3e..4f8e383cd9 100644
    "ff740b9a85183f7a": "Läuft als Teil anderer Workflows",
    "3a22d6e521b377c5": "Wird von Hand gestartet",
 diff --git a/apps/mobile/src/i18n/translations/en.json b/apps/mobile/src/i18n/translations/en.json
-index 05a7c39487..8a8982e9af 100644
+index b66d49b9be411e01959d8d0603fa53321d7e6f24..bb27c02c1eee16f87b479d5a208d8a5bebdfd467 100644
 --- a/apps/mobile/src/i18n/translations/en.json
 +++ b/apps/mobile/src/i18n/translations/en.json
 @@ -7084,7 +7084,9 @@
@@ -27,10 +27,10 @@ index 05a7c39487..8a8982e9af 100644
    "ff740b9a85183f7a": "Runs as part of other workflows",
    "3a22d6e521b377c5": "Started by hand",
 diff --git a/apps/mobile/src/i18n/translations/es.json b/apps/mobile/src/i18n/translations/es.json
-index a7574f855d..d186b7a70b 100644
+index fc62a0b75f0bb8afb786be95d88597bbfc15e787..d3256cfbf367399371c867628ca578e9239ef2f0 100644
 --- a/apps/mobile/src/i18n/translations/es.json
 +++ b/apps/mobile/src/i18n/translations/es.json
-@@ -7190,7 +7190,9 @@
+@@ -7194,7 +7194,9 @@
    "29996e99c60908c9": "Contexto compactado antes de enviar",
    "b4dc01021faf4127": "Vincula este entorno a Connect para tener una URL pública.",
    "c197c95f5ed66584": "Solo este equipo puede llamar a esta dirección. Vincula Connect para tener una URL pública.",
@@ -41,10 +41,10 @@ index a7574f855d..d186b7a70b 100644
    "ff740b9a85183f7a": "Se ejecuta como parte de otros flujos de trabajo",
    "3a22d6e521b377c5": "Se inicia a mano",
 diff --git a/apps/mobile/src/i18n/translations/fr.json b/apps/mobile/src/i18n/translations/fr.json
-index 007e5ec819..34790a3160 100644
+index 887b031afdc1564adae0fdf8a686d039a02e83a0..333691556fb96f57fe801415085b8e0055b506c6 100644
 --- a/apps/mobile/src/i18n/translations/fr.json
 +++ b/apps/mobile/src/i18n/translations/fr.json
-@@ -7217,7 +7217,9 @@
+@@ -7221,7 +7221,9 @@
    "29996e99c60908c9": "Contexte compacté avant l’envoi",
    "b4dc01021faf4127": "Associez cet environnement à Connect pour obtenir une URL publique.",
    "c197c95f5ed66584": "Seul cet ordinateur peut appeler cette adresse. Associez Connect pour obtenir une URL publique.",
@@ -55,7 +55,7 @@ index 007e5ec819..34790a3160 100644
    "ff740b9a85183f7a": "S’exécute dans le cadre d’autres workflows",
    "3a22d6e521b377c5": "Démarré à la main",
 diff --git a/apps/mobile/src/i18n/translations/ja.json b/apps/mobile/src/i18n/translations/ja.json
-index e3b2eec168..e63cd7de7c 100644
+index 991433b010c78412dbdfec399658a007a09e0e43..e815e736dc84798d6cdfec1a6150aa91187b8524 100644
 --- a/apps/mobile/src/i18n/translations/ja.json
 +++ b/apps/mobile/src/i18n/translations/ja.json
 @@ -6764,7 +6764,9 @@
@@ -69,7 +69,7 @@ index e3b2eec168..e63cd7de7c 100644
    "ff740b9a85183f7a": "他のワークフローの一部として実行",
    "3a22d6e521b377c5": "手動で開始",
 diff --git a/apps/mobile/src/i18n/translations/ko.json b/apps/mobile/src/i18n/translations/ko.json
-index b693240870..5643179c53 100644
+index 98735210e8cc5152f258d2400cf6b4d750a13902..c552a4265a02b8388eb7736d0e3f3d2ba81410eb 100644
 --- a/apps/mobile/src/i18n/translations/ko.json
 +++ b/apps/mobile/src/i18n/translations/ko.json
 @@ -6728,7 +6728,9 @@
@@ -83,10 +83,10 @@ index b693240870..5643179c53 100644
    "ff740b9a85183f7a": "다른 워크플로의 일부로 실행",
    "3a22d6e521b377c5": "수동으로 시작",
 diff --git a/apps/mobile/src/i18n/translations/pl.json b/apps/mobile/src/i18n/translations/pl.json
-index e5292af428..361d409977 100644
+index 12c616a4bcbacb4520eef0a5b6e072395965f5cd..10f00d05b66e637cf58f1b825a20847fa62a7df3 100644
 --- a/apps/mobile/src/i18n/translations/pl.json
 +++ b/apps/mobile/src/i18n/translations/pl.json
-@@ -7915,7 +7915,9 @@
+@@ -7919,7 +7919,9 @@
    "29996e99c60908c9": "Skompaktowano kontekst przed wysłaniem",
    "b4dc01021faf4127": "Połącz to środowisko z Connect, aby uzyskać publiczny URL.",
    "c197c95f5ed66584": "Tylko ten komputer może wywołać ten adres. Połącz Connect, aby uzyskać publiczny URL.",
@@ -97,7 +97,7 @@ index e5292af428..361d409977 100644
    "ff740b9a85183f7a": "Uruchamia się jako część innych workflowów",
    "3a22d6e521b377c5": "Uruchomione ręcznie",
 diff --git a/apps/mobile/src/i18n/translations/pt-BR.json b/apps/mobile/src/i18n/translations/pt-BR.json
-index 8e1f6ad411..878e3f7e40 100644
+index eebe6839e7012720d8bb5c9c20e0857a37a2e877..fe0f735bd5c76d1797c8a9ff50152aabb435b30d 100644
 --- a/apps/mobile/src/i18n/translations/pt-BR.json
 +++ b/apps/mobile/src/i18n/translations/pt-BR.json
 @@ -7178,7 +7178,9 @@
@@ -111,7 +111,7 @@ index 8e1f6ad411..878e3f7e40 100644
    "ff740b9a85183f7a": "Executa como parte de outros workflows",
    "3a22d6e521b377c5": "Iniciado manualmente",
 diff --git a/apps/mobile/src/i18n/translations/ru.json b/apps/mobile/src/i18n/translations/ru.json
-index d0fb6c072d..1c6d82a9f4 100644
+index 3eea305e82bd04d87c1ba84760027d5cd4ad6aa5..541261b891a4111c3e2120f01cad00b5a941de45 100644
 --- a/apps/mobile/src/i18n/translations/ru.json
 +++ b/apps/mobile/src/i18n/translations/ru.json
 @@ -7895,7 +7895,9 @@
@@ -125,7 +125,7 @@ index d0fb6c072d..1c6d82a9f4 100644
    "ff740b9a85183f7a": "Запускается в составе других воркфлоу",
    "3a22d6e521b377c5": "Запускается вручную",
 diff --git a/apps/mobile/src/i18n/translations/sv.json b/apps/mobile/src/i18n/translations/sv.json
-index b75f195618..50f81fff95 100644
+index 696bc86f51563fac909e676d0a124f18f5ca0c7e..5a70277fd1a6a3fa0cc41d2e2d2de89b8009c9cb 100644
 --- a/apps/mobile/src/i18n/translations/sv.json
 +++ b/apps/mobile/src/i18n/translations/sv.json
 @@ -7149,7 +7149,9 @@
@@ -139,7 +139,7 @@ index b75f195618..50f81fff95 100644
    "ff740b9a85183f7a": "Körs som en del av andra arbetsflöden",
    "3a22d6e521b377c5": "Startas manuellt",
 diff --git a/apps/mobile/src/i18n/translations/zh.json b/apps/mobile/src/i18n/translations/zh.json
-index edc486b9a6..abd5aa375e 100644
+index 7958f4b0148560a346b4c744fd0c99503abc5575..53da738af7c1643514688ca3ec27f2796759185d 100644
 --- a/apps/mobile/src/i18n/translations/zh.json
 +++ b/apps/mobile/src/i18n/translations/zh.json
 @@ -6568,7 +6568,9 @@
@@ -153,7 +153,7 @@ index edc486b9a6..abd5aa375e 100644
    "ff740b9a85183f7a": "作为其他工作流的一部分运行",
    "3a22d6e521b377c5": "手动启动",
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 3fb522392b..cad7c45c03 100644
+index 630c71f592907fdaee4cf695b07c9bf3e36bae0b..2f8475a10cac39bfbd992e469ccbc5e8b6c9d107 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
 @@ -2696,7 +2696,9 @@
@@ -167,7 +167,7 @@ index 3fb522392b..cad7c45c03 100644
    "ff740b9a85183f7a": "Läuft als Teil anderer Workflows",
    "3a22d6e521b377c5": "Wird von Hand gestartet",
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 26ccafc3b0..71b121127f 100644
+index f3d2f103110be74f60079d0d7829099001b5ac66..1579298a17f534572cfcff0821ff80fbd5a096f9 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
 @@ -2645,7 +2645,9 @@
@@ -181,7 +181,7 @@ index 26ccafc3b0..71b121127f 100644
    "ff740b9a85183f7a": "Runs as part of other workflows",
    "3a22d6e521b377c5": "Started by hand",
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 8babee6119..a7bd256b5d 100644
+index 92a9cf87012631d1a3151b4da892551b2772181f..d55b329b504be4a921c95698c27d7a813bbc1abb 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
 @@ -2681,7 +2681,9 @@
@@ -195,7 +195,7 @@ index 8babee6119..a7bd256b5d 100644
    "ff740b9a85183f7a": "Se ejecuta como parte de otros flujos de trabajo",
    "3a22d6e521b377c5": "Se inicia a mano",
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 162bb0cbb0..b4e580fa3d 100644
+index 7b2760223385a3b765e7b43180c014d485e58dc6..08a468a0aaf33ed2718316be0f47c1916c9d3b44 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
 @@ -2690,7 +2690,9 @@
@@ -209,7 +209,7 @@ index 162bb0cbb0..b4e580fa3d 100644
    "ff740b9a85183f7a": "S’exécute dans le cadre d’autres workflows",
    "3a22d6e521b377c5": "Démarré à la main",
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 473451cc03..17c4a869eb 100644
+index 904e14fed69f7561a2e5270ca8dae0cf4d095423..91cd738b6f745ca1b677307ca94d880f94de4bf0 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
 @@ -2403,7 +2403,9 @@
@@ -223,7 +223,7 @@ index 473451cc03..17c4a869eb 100644
    "ff740b9a85183f7a": "他のワークフローの一部として実行",
    "3a22d6e521b377c5": "手動で開始",
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 507ebe86de..05bc35f780 100644
+index 0db19623f4b46085ad99e8067a78414b2e24fc16..463de310b39e89eb56582a823c2c83313f99200d 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
 @@ -2358,7 +2358,9 @@
@@ -237,7 +237,7 @@ index 507ebe86de..05bc35f780 100644
    "ff740b9a85183f7a": "다른 워크플로의 일부로 실행",
    "3a22d6e521b377c5": "수동으로 시작",
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 4b91364118..7aabae4c23 100644
+index ef7870602a5d7b43d5072c97e6f524d607eb4081..9b4336688a819c848d99cb76cd5b92cc68358840 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
 @@ -3329,7 +3329,9 @@
@@ -251,7 +251,7 @@ index 4b91364118..7aabae4c23 100644
    "ff740b9a85183f7a": "Uruchamia się w ramach innych przepływów pracy",
    "3a22d6e521b377c5": "Uruchomione ręcznie",
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 4a173fcced..0823aaf577 100644
+index 8a99e92f22412e43bc08a3e4f249505ad8d336cd..88e965ff2828f4d750a8c6fb7b8ab3dd46f8e6a8 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
 @@ -2675,7 +2675,9 @@
@@ -265,7 +265,7 @@ index 4a173fcced..0823aaf577 100644
    "ff740b9a85183f7a": "Executa como parte de outros workflows",
    "3a22d6e521b377c5": "Iniciado manualmente",
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index dd8cb1c35d..2a87428c92 100644
+index d1cdd6e41d33ae863dd7c55d798926647ec8c907..0324787f1188b23046efa6a46d8bc4fe50e6da22 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
 @@ -3264,7 +3264,9 @@
@@ -279,7 +279,7 @@ index dd8cb1c35d..2a87428c92 100644
    "ff740b9a85183f7a": "Запускается в составе других воркфлоу",
    "3a22d6e521b377c5": "Запускается вручную",
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 770321b327..0e80ab70e1 100644
+index e3e6b4bc78047d108906cd39690afa3ca59dcf3c..2999c2500721bb9e14072510554543b2e71e8f39 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
 @@ -2682,7 +2682,9 @@
@@ -293,7 +293,7 @@ index 770321b327..0e80ab70e1 100644
    "ff740b9a85183f7a": "Körs som en del av andra arbetsflöden",
    "3a22d6e521b377c5": "Startas manuellt",
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 87ccf41faf..dde9c488ed 100644
+index 9eaf4a04618590c1f079ca4874e72ff2d0a2394e..12429477b97372bda785482828219087e32fe10b 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
 @@ -2320,7 +2320,9 @@
@@ -307,20 +307,22 @@ index 87ccf41faf..dde9c488ed 100644
    "ff740b9a85183f7a": "作为其他工作流的一部分运行",
    "3a22d6e521b377c5": "手动启动",
 diff --git a/packages/client-runtime/src/authorization/service.ts b/packages/client-runtime/src/authorization/service.ts
-index 07c97a1572..96b03af214 100644
+index 07c97a1572529a48a735ab06f1a2f5bff8878c7e..8d00847554413631fd1a4fa647be0b40be30625c 100644
 --- a/packages/client-runtime/src/authorization/service.ts
 +++ b/packages/client-runtime/src/authorization/service.ts
-@@ -145,7 +145,7 @@ const fetchDescriptor = Effect.fn("clientRuntime.connection.remote.fetchDescript
+@@ -145,7 +145,9 @@ const fetchDescriptor = Effect.fn("clientRuntime.connection.remote.fetchDescript
  const relayUnavailable = () =>
    new ConnectionBlockedError({
      reason: "configuration",
 -    ...translatableDetail(msg("This environment is only reachable through a hosted relay.")),
-+    ...translatableDetail(msg("No relay authorization service is available for the environment request.")),
++    ...translatableDetail(
++      msg("No relay authorization service is available for the environment request."),
++    ),
    });
  
  const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(function* (
 diff --git a/packages/client-runtime/src/webhookAddress.ts b/packages/client-runtime/src/webhookAddress.ts
-index 479a68e61b..7b95ba0baa 100644
+index 479a68e61b96626ec0481980da16c0d5bbf63747..7b95ba0baa3816967611a828c014751824dba54e 100644
 --- a/packages/client-runtime/src/webhookAddress.ts
 +++ b/packages/client-runtime/src/webhookAddress.ts
 @@ -21,7 +21,7 @@ export function webhookAddress(

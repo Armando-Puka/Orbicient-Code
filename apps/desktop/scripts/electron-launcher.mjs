@@ -265,7 +265,8 @@ function resolveMacBundleInfoPlistStrings(executableName) {
     CFBundleIconFile: "icon.icns",
     NSScreenCaptureUsageDescription:
       "Orbicient Code captures the active window when you use the snapshot shortcut.",
-    NSDocumentsFolderUsageDescription: "Orbicient Code reads project files you open in the desktop app.",
+    NSDocumentsFolderUsageDescription:
+      "Orbicient Code reads project files you open in the desktop app.",
   };
 }
 

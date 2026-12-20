@@ -76,7 +76,6 @@ it.effect("publishes to the signed-in user's account whatever case its owner is 
   );
 });
 
-
 const requiredChecksPullRequest = {
   number: 7,
   title: "Required checks",

@@ -65,14 +65,5 @@
   "d2614b71329e1781": "Las reglas de diseño pueden entrar en conflicto. Elige una skill principal e indica a las demás qué detalles ajustar.",
   "e2c5949538865ff4": "Leyendo",
   "e3cb4e63f234d8c7": "Llamada a la skill completada",
-  "e7b176799e86a16f": "Skills y comandos",
-  "cf4e74d5b2a8f834": [
-    "Obtén uno en Usar Orbicient Code en otra app (MCP), Ajustes → Compartir y acceso, o con ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "orbicient auth pairing create"
-    },
-    " en esta máquina."
-  ]
+  "e7b176799e86a16f": "Skills y comandos"
 }

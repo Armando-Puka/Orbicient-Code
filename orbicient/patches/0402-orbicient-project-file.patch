@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/mcp/toolkits/project/handlers.ts b/apps/server/src/mcp/toolkits/project/handlers.ts
-index 96f0893208..d39e64cf06 100644
+index 9d29d49e0be1f56bd97cd7c23f8b954a052fb3a9..d39e64cf066d527a79020c60dc8c1c3ebad4c538 100644
 --- a/apps/server/src/mcp/toolkits/project/handlers.ts
 +++ b/apps/server/src/mcp/toolkits/project/handlers.ts
 @@ -67,6 +67,7 @@ import {
@@ -20,7 +20,7 @@ index 96f0893208..d39e64cf06 100644
    return resolveProjectFileBackedSetting(
      "defaultThreadEnvMode",
 diff --git a/apps/server/src/peer/handoff/HandoffGit.ts b/apps/server/src/peer/handoff/HandoffGit.ts
-index 1e5046fef0..4c0a60e331 100644
+index 1e5046fef00f3ae98671114ecfe0651a3c30d7c1..4c0a60e331ea7adb875c7d2f38bdd695b5b1a0bb 100644
 --- a/apps/server/src/peer/handoff/HandoffGit.ts
 +++ b/apps/server/src/peer/handoff/HandoffGit.ts
 @@ -1,6 +1,5 @@
@@ -52,7 +52,7 @@ index 1e5046fef0..4c0a60e331 100644
                  result.exitCode === 0 && !result.stdoutTruncated
                    ? parseT3ProjectFile(result.stdout)
 diff --git a/apps/server/src/project/T3ProjectFileLoader.ts b/apps/server/src/project/T3ProjectFileLoader.ts
-index 1cc008d07c..1148215a85 100644
+index 1cc008d07cc836d03a607e3f5551b03eabe7876f..1148215a85a502d07cc4a67afe0450826b2327b4 100644
 --- a/apps/server/src/project/T3ProjectFileLoader.ts
 +++ b/apps/server/src/project/T3ProjectFileLoader.ts
 @@ -7,6 +7,7 @@ import * as Path from "effect/Path";
@@ -74,77 +74,8 @@ index 1cc008d07c..1148215a85 100644
        const raw = yield* fileSystem.readFileString(filePath).pipe(
          Effect.asSome,
          Effect.catchTags({
-diff --git a/apps/server/src/workspace/TaskFolders.ts b/apps/server/src/workspace/TaskFolders.ts
-index 382322d813..dd08ee69a4 100644
---- a/apps/server/src/workspace/TaskFolders.ts
-+++ b/apps/server/src/workspace/TaskFolders.ts
-@@ -58,6 +58,7 @@ import * as LayoutCommandApprovals from "./LayoutCommandApprovals.ts";
- import * as TaskFolderStore from "./TaskFolderStore.ts";
- import { projectFolders, parseGitmodulesPaths } from "./WorkspaceFolders.ts";
- import { withWorkspaceLease } from "./workspaceLease.ts";
-+import { projectFilePath } from "../project/orbicientProjectFile.ts";
- 
- // Each worktree is a checkout: enough at once to finish four repositories together, few enough
- // to leave Git's server-wide process slots to running threads.
-@@ -506,7 +507,9 @@ const make = Effect.gen(function* () {
- 
-   // A project that lays its own thread folder out says so in its `t3.json`.
-   const projectFile = (projectRoot: string) =>
--    fileSystem.readFileString(path.join(projectRoot, T3_PROJECT_FILE_NAME)).pipe(
-+    projectFilePath(path.join(projectRoot, T3_PROJECT_FILE_NAME)).pipe(
-+      Effect.provideService(FileSystem.FileSystem, fileSystem),
-+      Effect.flatMap((filePath) => fileSystem.readFileString(filePath)),
-       Effect.map(parseT3ProjectFile),
-       Effect.orElseSucceed(() => null),
-     );
-diff --git a/apps/server/src/workspace/WorkspaceFileSystem.ts b/apps/server/src/workspace/WorkspaceFileSystem.ts
-index 62ebe0a66d..9fea9c768d 100644
---- a/apps/server/src/workspace/WorkspaceFileSystem.ts
-+++ b/apps/server/src/workspace/WorkspaceFileSystem.ts
-@@ -30,6 +30,7 @@ import * as WorkspaceEntries from "./WorkspaceEntries.ts";
- import * as WorkspacePaths from "./WorkspacePaths.ts";
- import { fileHeaderMimeType } from "./fileHeaderMimeType.ts";
- import { toHostDrivePath } from "./hostDrivePath.ts";
-+import { withProjectFileFallback } from "../project/orbicientProjectFile.ts";
- 
- const PROJECT_READ_FILE_MAX_BYTES = 1024 * 1024;
- // Reading a file whose bytes never arrive (macOS evicted it to iCloud and the sync is stalled) holds a
-@@ -704,7 +705,11 @@ export const make = Effect.gen(function* () {
-     return { relativePath: target.relativePath };
-   });
- 
--  return WorkspaceFileSystem.of({ getMetadata, readFile, writeFile });
-+  return WorkspaceFileSystem.of({
-+    getMetadata,
-+    readFile: withProjectFileFallback(readFile),
-+    writeFile,
-+  });
- });
- 
- export const layer = Layer.effect(WorkspaceFileSystem, make);
-diff --git a/apps/server/src/workspace/WorkspaceFolders.ts b/apps/server/src/workspace/WorkspaceFolders.ts
-index 744327f903..32fdd1a194 100644
---- a/apps/server/src/workspace/WorkspaceFolders.ts
-+++ b/apps/server/src/workspace/WorkspaceFolders.ts
-@@ -32,6 +32,7 @@ import { parseGitfileTarget } from "../project/worktreeContainer.ts";
- import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
- import { isWithinRoot } from "./KnownWorkspaces.ts";
- import * as TaskFolderStore from "./TaskFolderStore.ts";
-+import { projectFilePath } from "../project/orbicientProjectFile.ts";
- 
- /** A tracked folder a thread works in, besides its own cwd. */
- export interface ThreadFolder {
-@@ -428,7 +429,7 @@ export const discoverFolders = Effect.fn("WorkspaceFolders.discover")(function*
-   const root = path.resolve(expandHomePath(workspaceRoot.trim(), yield* HostProcess.HomeDirectory));
-   const ignored = (
-     parseT3ProjectFile(
--      yield* readRegularFile(path.join(root, T3_PROJECT_FILE_NAME)).pipe(
-+      yield* readRegularFile(yield* projectFilePath(path.join(root, T3_PROJECT_FILE_NAME))).pipe(
-         Effect.orElseSucceed(() => ""),
-       ),
-     )?.ignoreRepositories ?? []
 diff --git a/apps/server/src/vcs/GitVcsDriverCore.ts b/apps/server/src/vcs/GitVcsDriverCore.ts
-index cd334b3..2e0875f 100644
+index cd334b3e0bda9195bd30236a3fe7c895b4cfae09..2e0875fab5d8806c53be6b59a0ff7032ee0d1539 100644
 --- a/apps/server/src/vcs/GitVcsDriverCore.ts
 +++ b/apps/server/src/vcs/GitVcsDriverCore.ts
 @@ -34,7 +34,6 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
@@ -198,3 +129,72 @@ index cd334b3..2e0875f 100644
                ).pipe(
                  Effect.flatMap((result) => {
                    if (result.exitCode !== 0) return Effect.succeed(null);
+diff --git a/apps/server/src/workspace/TaskFolders.ts b/apps/server/src/workspace/TaskFolders.ts
+index 382322d81383144f8630b22a2ca55f69fdab3bd8..dd08ee69a43586e9ab3a915edfc1ec3c5f973e02 100644
+--- a/apps/server/src/workspace/TaskFolders.ts
++++ b/apps/server/src/workspace/TaskFolders.ts
+@@ -58,6 +58,7 @@ import * as LayoutCommandApprovals from "./LayoutCommandApprovals.ts";
+ import * as TaskFolderStore from "./TaskFolderStore.ts";
+ import { projectFolders, parseGitmodulesPaths } from "./WorkspaceFolders.ts";
+ import { withWorkspaceLease } from "./workspaceLease.ts";
++import { projectFilePath } from "../project/orbicientProjectFile.ts";
+ 
+ // Each worktree is a checkout: enough at once to finish four repositories together, few enough
+ // to leave Git's server-wide process slots to running threads.
+@@ -506,7 +507,9 @@ const make = Effect.gen(function* () {
+ 
+   // A project that lays its own thread folder out says so in its `t3.json`.
+   const projectFile = (projectRoot: string) =>
+-    fileSystem.readFileString(path.join(projectRoot, T3_PROJECT_FILE_NAME)).pipe(
++    projectFilePath(path.join(projectRoot, T3_PROJECT_FILE_NAME)).pipe(
++      Effect.provideService(FileSystem.FileSystem, fileSystem),
++      Effect.flatMap((filePath) => fileSystem.readFileString(filePath)),
+       Effect.map(parseT3ProjectFile),
+       Effect.orElseSucceed(() => null),
+     );
+diff --git a/apps/server/src/workspace/WorkspaceFileSystem.ts b/apps/server/src/workspace/WorkspaceFileSystem.ts
+index 62ebe0a66d4fda7c278d1cd29c237d6d4d1b9c7e..9fea9c768d49443ef6d561337bbdf8e7f417a793 100644
+--- a/apps/server/src/workspace/WorkspaceFileSystem.ts
++++ b/apps/server/src/workspace/WorkspaceFileSystem.ts
+@@ -30,6 +30,7 @@ import * as WorkspaceEntries from "./WorkspaceEntries.ts";
+ import * as WorkspacePaths from "./WorkspacePaths.ts";
+ import { fileHeaderMimeType } from "./fileHeaderMimeType.ts";
+ import { toHostDrivePath } from "./hostDrivePath.ts";
++import { withProjectFileFallback } from "../project/orbicientProjectFile.ts";
+ 
+ const PROJECT_READ_FILE_MAX_BYTES = 1024 * 1024;
+ // Reading a file whose bytes never arrive (macOS evicted it to iCloud and the sync is stalled) holds a
+@@ -704,7 +705,11 @@ export const make = Effect.gen(function* () {
+     return { relativePath: target.relativePath };
+   });
+ 
+-  return WorkspaceFileSystem.of({ getMetadata, readFile, writeFile });
++  return WorkspaceFileSystem.of({
++    getMetadata,
++    readFile: withProjectFileFallback(readFile),
++    writeFile,
++  });
+ });
+ 
+ export const layer = Layer.effect(WorkspaceFileSystem, make);
+diff --git a/apps/server/src/workspace/WorkspaceFolders.ts b/apps/server/src/workspace/WorkspaceFolders.ts
+index 744327f90371abb878c06bb134752877c77d9322..32fdd1a19485a4f6d12714862612dcc4f7749f30 100644
+--- a/apps/server/src/workspace/WorkspaceFolders.ts
++++ b/apps/server/src/workspace/WorkspaceFolders.ts
+@@ -32,6 +32,7 @@ import { parseGitfileTarget } from "../project/worktreeContainer.ts";
+ import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+ import { isWithinRoot } from "./KnownWorkspaces.ts";
+ import * as TaskFolderStore from "./TaskFolderStore.ts";
++import { projectFilePath } from "../project/orbicientProjectFile.ts";
+ 
+ /** A tracked folder a thread works in, besides its own cwd. */
+ export interface ThreadFolder {
+@@ -428,7 +429,7 @@ export const discoverFolders = Effect.fn("WorkspaceFolders.discover")(function*
+   const root = path.resolve(expandHomePath(workspaceRoot.trim(), yield* HostProcess.HomeDirectory));
+   const ignored = (
+     parseT3ProjectFile(
+-      yield* readRegularFile(path.join(root, T3_PROJECT_FILE_NAME)).pipe(
++      yield* readRegularFile(yield* projectFilePath(path.join(root, T3_PROJECT_FILE_NAME))).pipe(
+         Effect.orElseSucceed(() => ""),
+       ),
+     )?.ignoreRepositories ?? []

@@ -63,10 +63,22 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
     moreInApp: {} as Record<string, string>,
   };
   const providers = props.providers ?? [
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
-    { name: "Codex", detail: "Open Orbicient to connect", windows: [], expiresAt: 0, totalWindows: 0 },
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
-    { name: "Claude", detail: "Open Orbicient to connect", windows: [], expiresAt: 0, totalWindows: 0 },
+    {
+      name: "Codex",
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
+      detail: "Open Orbicient to connect",
+      windows: [],
+      expiresAt: 0,
+      totalWindows: 0,
+    },
+    {
+      name: "Claude",
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
+      detail: "Open Orbicient to connect",
+      windows: [],
+      expiresAt: 0,
+      totalWindows: 0,
+    },
   ];
 
   const pad = 14;

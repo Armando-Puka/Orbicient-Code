@@ -1,4 +1,5 @@
 diff --git a/packages/shared/src/FeatureFlags.test.ts b/packages/shared/src/FeatureFlags.test.ts
+index bc76522a362faf070ad21b1778bac6272a4b53c3..eadba7366229be785febf21b5075934362bf51fa 100644
 --- a/packages/shared/src/FeatureFlags.test.ts
 +++ b/packages/shared/src/FeatureFlags.test.ts
 @@ -12,10 +12,8 @@ it.effect("resolves T3CODE_FEATURE_FLAGS lists", () =>
@@ -15,6 +16,7 @@ diff --git a/packages/shared/src/FeatureFlags.test.ts b/packages/shared/src/Feat
        ["github_app_client_id=Iv23,secret_providers=maybe", {}],
      ];
 diff --git a/packages/shared/src/FeatureFlags.ts b/packages/shared/src/FeatureFlags.ts
+index e8447ceffe7c4a15b2cbaadf9e25f439ad916b7f..57b3dee28259e912eb524b12b38d7b14944e4615 100644
 --- a/packages/shared/src/FeatureFlags.ts
 +++ b/packages/shared/src/FeatureFlags.ts
 @@ -3,11 +3,12 @@ import * as ConfigProvider from "effect/ConfigProvider";

@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-index eef3062e0f..fae6c968bc 100644
+index 7a4eb70a80f636cf0ce7dfe930353ec946b01569..d1600f6b6ed152b5e422e46332bac3601903aa87 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
 @@ -1871,13 +1871,12 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
@@ -175,7 +175,7 @@ index eef3062e0f..fae6c968bc 100644
        assert.isNull(yield* prepare);
        yield* fileSystem.writeFileString(settings, '{"precomputeCompactionEnabled":true}');
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-index 3955a53e88..5db2a90c2c 100644
+index cd696ee97df6cf13f13ad130e138c9dbf9d0a859..4594fe041690872f05580d743e2258af2cfc4b58 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
 @@ -200,10 +200,6 @@ import {
@@ -366,7 +366,7 @@ index 3955a53e88..5db2a90c2c 100644
            if (shouldResume) {
              yield* adoptClaudeSessionTaskList({
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
-index 350d76b548..6e677a17a4 100644
+index 350d76b54805d7f41abdf3e5c45cfbc236031528..6e677a17a4457f47e0ab43399b6ba6a2eeba327b 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
 @@ -1,5 +1,4 @@
@@ -440,7 +440,7 @@ index 350d76b548..6e677a17a4 100644
        if (!claudeBypassAvailability(settings).autoDisabled) continue;
        autoDisabledBy.add(
 diff --git a/apps/server/src/provider/Drivers/ClaudeDriver.ts b/apps/server/src/provider/Drivers/ClaudeDriver.ts
-index 3777e8259a..875d4df3dd 100644
+index 3777e8259a2c66b08454c5722da59c0a26a0b70a..875d4df3dd681eed4b61d1ff673d38fd424ce28e 100644
 --- a/apps/server/src/provider/Drivers/ClaudeDriver.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeDriver.ts
 @@ -453,7 +453,6 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv> = {
@@ -452,7 +452,7 @@ index 3777e8259a..875d4df3dd 100644
                cwd,
                fileSystem,
 diff --git a/apps/server/src/provider/Drivers/ClaudeHome.test.ts b/apps/server/src/provider/Drivers/ClaudeHome.test.ts
-index bd40ab97d9..96fabd37ed 100644
+index bd40ab97d983ce3f48e99c3dcab3b648925c7a58..96fabd37edfabe5f453fb545fa44e473c8a501e2 100644
 --- a/apps/server/src/provider/Drivers/ClaudeHome.test.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeHome.test.ts
 @@ -89,10 +89,11 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
@@ -469,7 +469,7 @@ index bd40ab97d9..96fabd37ed 100644
            (yield* mergeClaudeProcessEnvironment({ homePath, enabled: false }, instance, host))
              .CLAUDE_CODE_ENTRYPOINT,
 diff --git a/apps/server/src/provider/Drivers/ClaudeMaintenance.test.ts b/apps/server/src/provider/Drivers/ClaudeMaintenance.test.ts
-index b47c13f542..e6b5b8c162 100644
+index b47c13f542fed2e6b1aa97313f71bc5e5a03d03b..e6b5b8c16218f2a1ddb77b5d23465b60467e8a50 100644
 --- a/apps/server/src/provider/Drivers/ClaudeMaintenance.test.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeMaintenance.test.ts
 @@ -149,9 +149,10 @@ const fixture = Effect.fn("ClaudeMaintenance.test.fixture")(function* (
@@ -486,7 +486,7 @@ index b47c13f542..e6b5b8c162 100644
        status: 200,
        expected: "2.1.308",
 diff --git a/apps/server/src/provider/Drivers/ClaudeMaintenance.ts b/apps/server/src/provider/Drivers/ClaudeMaintenance.ts
-index cb225d1fde..948f1400a2 100644
+index cb225d1fde59123ac9c40478ad8111fe8d400b9b..948f1400a25d4af0dca46a79d20624ac4d549dee 100644
 --- a/apps/server/src/provider/Drivers/ClaudeMaintenance.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeMaintenance.ts
 @@ -7,21 +7,15 @@ import {
@@ -563,7 +563,7 @@ index cb225d1fde..948f1400a2 100644
      ...capabilities,
      latestVersion: null,
 diff --git a/apps/server/src/provider/Drivers/ClaudeSkills.ts b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-index d5e291863a..1aeb0ec3fe 100644
+index d5e291863a99565b7228a332413563cbf66dc84b..1aeb0ec3fef2be4e2754251050c7a81ebd0f0155 100644
 --- a/apps/server/src/provider/Drivers/ClaudeSkills.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeSkills.ts
 @@ -793,55 +793,26 @@ const SettingsEnv = Schema.Struct({
@@ -636,7 +636,7 @@ index d5e291863a..1aeb0ec3fe 100644
  
  /** The host of an `ANTHROPIC_BASE_URL` that is not Anthropic's own API. */
 diff --git a/apps/server/src/provider/ProviderRegistry.test.ts b/apps/server/src/provider/ProviderRegistry.test.ts
-index 25d8cdd4fd..781fc5884e 100644
+index 8807bc1804395e2bf6db948fe3d1d9b8e5a2a51b..bf6b5e2b0b75e98aeb9b457f31f0d06cd2c6c46d 100644
 --- a/apps/server/src/provider/ProviderRegistry.test.ts
 +++ b/apps/server/src/provider/ProviderRegistry.test.ts
 @@ -3605,7 +3605,7 @@ it.layer(
@@ -661,7 +661,7 @@ index 25d8cdd4fd..781fc5884e 100644
          Effect.provide(
            layerMockSpawner((args) => {
 diff --git a/apps/server/src/textGeneration/ClaudeTextGeneration.test.ts b/apps/server/src/textGeneration/ClaudeTextGeneration.test.ts
-index 95c536e608..e0c644a7db 100644
+index 95c536e6087f32c4e2fa99bd19ee13c4a9cb3c1e..e0c644a7db1d935058f5e6968dc90f11adcfaddf 100644
 --- a/apps/server/src/textGeneration/ClaudeTextGeneration.test.ts
 +++ b/apps/server/src/textGeneration/ClaudeTextGeneration.test.ts
 @@ -128,7 +128,7 @@ const reviewGuideInput = {

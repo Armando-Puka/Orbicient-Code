@@ -806,7 +806,11 @@ async function persistScopedSettingsPlan(
                     "This setting no longer exists in the Orbicient Code version this environment runs.",
                   ),
                 )
-              : m(msg("This environment does not support this setting. Update Orbicient Code on it.")),
+              : m(
+                  msg(
+                    "This environment does not support this setting. Update Orbicient Code on it.",
+                  ),
+                ),
         },
       ];
     }

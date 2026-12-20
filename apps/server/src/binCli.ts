@@ -163,7 +163,8 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
     },
     {
       name: "pair",
-      description: "Mint a pairing token for a running Orbicient Code server and print it as a QR code.",
+      description:
+        "Mint a pairing token for a running Orbicient Code server and print it as a QR code.",
       load: () => import("./cli/pair.ts").then((m) => m.pairCommand),
     },
     {
@@ -345,10 +346,7 @@ async function buildCli({
 export const makeCli = (options?: { readonly args?: ReadonlyArray<string> }) =>
   Effect.promise(() => buildCli(options));
 
-export const runCliWith = (
-  args: ReadonlyArray<string>,
-  options?: { readonly version?: string },
-) =>
+export const runCliWith = (args: ReadonlyArray<string>, options?: { readonly version?: string }) =>
   makeCli({ args }).pipe(
     Effect.flatMap((command) =>
       Command.runWith(command, { version: options?.version ?? packageJson.version })(args),

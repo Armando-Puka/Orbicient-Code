@@ -10,7 +10,7 @@ vp run orbicient:sync -- --full # quick run plus the full test suite
 ```
 
 1. Fetch Orbicient's shipping branch (`origin/main`) and T3's (`upstream/main`).
-2. Take the layer from the latest Orbicient commit and build a candidate on T3's tip: removals, branding, own files, patches, the lockfile step and the translation catalogs.
+2. Take the layer from the latest Orbicient commit and build a candidate on T3's tip: removals, branding, formatting the files branding changed, own files, patches, the lockfile step and the translation catalogs.
 3. Commit the candidate with two parents, the previous Orbicient commit first and the T3 commit second. The message carries the `Orbicient-T3-Base` trailer. The commit is on no branch yet.
 4. Check it in a clean checkout of that commit: the forbidden-patterns guard (dependencies compared with the previous Orbicient commit), typecheck, the tests beside Orbicient's own and patched files, lint, `i18n:check` and `icons:check`.
 5. In a full run, when the quick checks pass, run the whole suite under a scratch `HOME` and compare its failures with the baseline: T3's own failures at that T3 commit (cached per commit) plus `orbicient/test-baseline.json`.
@@ -120,6 +120,7 @@ To see a candidate on a newer T3 commit, for example to rewrite a patch that hol
 
 ```sh
 git worktree add --detach ../t3-tip <T3 commit>
+(cd ../t3-tip && vp i)   # the build formats and regenerates with the tree's own tools
 vp run orbicient:candidate -- ../t3-tip --regenerate
 ```
 

@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/provider/Drivers/CodexDriver.test.ts b/apps/server/src/provider/Drivers/CodexDriver.test.ts
-index c602f13e15..84fead8140 100644
+index c602f13e156cb8a6b68490f49055b36689c437c0..84fead81405c98d4a0bd50dd21d84adf2b3c5dca 100644
 --- a/apps/server/src/provider/Drivers/CodexDriver.test.ts
 +++ b/apps/server/src/provider/Drivers/CodexDriver.test.ts
 @@ -21,7 +21,6 @@ import * as Queue from "effect/Queue";
@@ -255,7 +255,7 @@ index c602f13e15..84fead8140 100644
              ...fs,
              watch: () => Stream.never,
 diff --git a/apps/server/src/provider/Drivers/CodexDriver.ts b/apps/server/src/provider/Drivers/CodexDriver.ts
-index e67b7e7382..f26ac8da1e 100644
+index e67b7e738289afdd0120c3ebd3a7b5279df823f2..f26ac8da1e4ec06191f68da6a6e588194ec84399 100644
 --- a/apps/server/src/provider/Drivers/CodexDriver.ts
 +++ b/apps/server/src/provider/Drivers/CodexDriver.ts
 @@ -1,21 +1,15 @@

@@ -370,10 +370,8 @@ it.effect("hands out a link code only within what the session itself holds", () 
       ...[...WsRpcGroup.requests.keys()].filter(
         (
           tag,
-        ): tag is Exclude<
-          keyof typeof RPC_REQUIRED_SCOPES,
-          typeof WS_METHODS.peerLinksPairLink
-        > => tag !== WS_METHODS.peerLinksPairLink,
+        ): tag is Exclude<keyof typeof RPC_REQUIRED_SCOPES, typeof WS_METHODS.peerLinksPairLink> =>
+          tag !== WS_METHODS.peerLinksPairLink,
       ),
     );
     let handled = 0;

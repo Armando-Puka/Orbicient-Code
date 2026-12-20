@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.test.ts b/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.test.ts
-index c2d00c6e58..78c6d60931 100644
+index c2d00c6e58045e555eb6b7e8d8197c813ce4ef21..78c6d60931e4a66b57cbbcf1deda733343dc7446 100644
 --- a/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.test.ts
 +++ b/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.test.ts
 @@ -16,15 +16,16 @@ describe("adding usage limit sources", () => {
@@ -22,7 +22,7 @@ index c2d00c6e58..78c6d60931 100644
            label,
            managementKey,
 diff --git a/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.ts b/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.ts
-index 028e9f56b6..d07ba57bb9 100644
+index 028e9f56b6dae68be377fbcd135d535520ed0144..d07ba57bb9b00f14840610278b8cbda18ba712ea 100644
 --- a/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.ts
 +++ b/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.ts
 @@ -3,10 +3,9 @@ import { type UnifiedSettings, UsageLimitSourceId } from "@t3tools/contracts";
@@ -47,7 +47,7 @@ index 028e9f56b6..d07ba57bb9 100644
    for (let suffix = 2; id in sources; suffix += 1) {
      id = `${base}-${suffix}`;
 diff --git a/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx b/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx
-index 41d9d24faa..2ecc003638 100644
+index 41d9d24faa1b0fa2a7f63a81ce1abc09a41960d6..2ecc0036380305fc107c52df60853dec8dbc7764 100644
 --- a/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx
 +++ b/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx
 @@ -19,20 +19,18 @@ import { sourceIdFromUrl } from "./AddUsageLimitSourceDialog.logic";
@@ -164,7 +164,7 @@ index 41d9d24faa..2ecc003638 100644
          </DialogFooter>
        </DialogPopup>
 diff --git a/apps/web/src/components/settings/UsageProviderSettings.tsx b/apps/web/src/components/settings/UsageProviderSettings.tsx
-index fde0d39158..d8b838e19d 100644
+index fde0d3915898dde4312b397dd2a13f307b5c8b82..d8b838e19d9c7a927c7098b42eafd21ad1d3b9c2 100644
 --- a/apps/web/src/components/settings/UsageProviderSettings.tsx
 +++ b/apps/web/src/components/settings/UsageProviderSettings.tsx
 @@ -35,7 +35,7 @@ export function UsageProviderSettings({
@@ -185,17 +185,19 @@ index fde0d39158..d8b838e19d 100644
              if (!open) setAdding(null);
            }}
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index 7b7d94dca2..39fa9da5c5 100644
+index c3fa92f3633a324e81317a7760c3a9c561a72d14..96fb0db2900d6f2d9c98f9fc95203f80a10b5d8e 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
-@@ -1254,9 +1254,7 @@ const SETTINGS_SEARCH_ITEMS = [
+@@ -1253,11 +1253,7 @@ const SETTINGS_SEARCH_ITEMS = [
+     id: "usage-providers",
      title: msg("Usage providers"),
      to: "/settings/providers",
-     searchTerms: [
+-    searchTerms: [
 -      msg(
 -        "usage sources CLIProxyAPI CLI proxy hub quota subscription limits management key add remove",
 -      ),
-+      msg("usage sources HTTP quota subscription limits add remove"),
-     ],
+-    ],
++    searchTerms: [msg("usage sources HTTP quota subscription limits add remove")],
      providerSettingsOnly: true,
    },
+   {

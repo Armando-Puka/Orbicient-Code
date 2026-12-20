@@ -406,10 +406,12 @@ describe("headlessServeOutput", () => {
     ),
   );
 
-  it.effect("names the service's Orbicient home in the pair command when it is not the default", () =>
-    Effect.gen(function* () {
-      const { text } = yield* output(true, { baseDir: "/srv/t3 home" });
-      expect(text).toContain("Run `orbicient pair --base-dir '/srv/t3 home'` on this machine");
-    }).pipe(Effect.provideService(HostProcess.HomeDirectory, "/home/tester")),
+  it.effect(
+    "names the service's Orbicient home in the pair command when it is not the default",
+    () =>
+      Effect.gen(function* () {
+        const { text } = yield* output(true, { baseDir: "/srv/t3 home" });
+        expect(text).toContain("Run `orbicient pair --base-dir '/srv/t3 home'` on this machine");
+      }).pipe(Effect.provideService(HostProcess.HomeDirectory, "/home/tester")),
   );
 });

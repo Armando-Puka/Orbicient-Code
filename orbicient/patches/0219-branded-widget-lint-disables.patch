@@ -1,0 +1,24 @@
+diff --git a/apps/mobile/src/widgets/SubscriptionUsage.android.tsx b/apps/mobile/src/widgets/SubscriptionUsage.android.tsx
+index 10f6fe4e009cdaf965c106753c5cd30eeba11e1a..a065aa66be4cbc3a218029ea500382911d578697 100644
+--- a/apps/mobile/src/widgets/SubscriptionUsage.android.tsx
++++ b/apps/mobile/src/widgets/SubscriptionUsage.android.tsx
+@@ -63,17 +63,17 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
+     moreInApp: {} as Record<string, string>,
+   };
+   const providers = props.providers ?? [
+-    // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
+     {
+       name: "Codex",
++      // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
+       detail: "Open Orbicient to connect",
+       windows: [],
+       expiresAt: 0,
+       totalWindows: 0,
+     },
+-    // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
+     {
+       name: "Claude",
++      // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
+       detail: "Open Orbicient to connect",
+       windows: [],
+       expiresAt: 0,

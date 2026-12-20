@@ -261,7 +261,11 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
 
       registry.failReads = false;
       const launcherDir = DesktopCliShim.launcherPath(
-        environmentFor(yield* Path.Path, { home, baseDir: `${home}/.orbicient`, platform: "win32" }),
+        environmentFor(yield* Path.Path, {
+          home,
+          baseDir: `${home}/.orbicient`,
+          platform: "win32",
+        }),
       ).replace(/[\\/]orbicient\.cmd$/, "");
       yield* command.install;
       expect(registry.path).toBe(`${userPath};${launcherDir}`);

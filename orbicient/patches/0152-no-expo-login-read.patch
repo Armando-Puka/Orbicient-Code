@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/device/ExpoApi.test.ts b/apps/server/src/device/ExpoApi.test.ts
-index 31b019f58b..7cafd80c9f 100644
+index 31b019f58b82d0508a9741b64c048533c9143565..7cafd80c9fe60876e3cd54613d70653f26ce89f7 100644
 --- a/apps/server/src/device/ExpoApi.test.ts
 +++ b/apps/server/src/device/ExpoApi.test.ts
 @@ -17,15 +17,15 @@ const header = (credential: ExpoCredential) => ({
@@ -98,7 +98,7 @@ index 31b019f58b..7cafd80c9f 100644
        const userError = yield* makeExpoApi(
          respond(
 diff --git a/apps/server/src/device/ExpoApi.ts b/apps/server/src/device/ExpoApi.ts
-index 9e28a0331b..a264301580 100644
+index 9e28a0331b8ac485023f7b393a31fe92c564a917..a26430158066723ffff9a10a35ddc4621f4a95dd 100644
 --- a/apps/server/src/device/ExpoApi.ts
 +++ b/apps/server/src/device/ExpoApi.ts
 @@ -4,10 +4,7 @@
@@ -221,7 +221,7 @@ index 9e28a0331b..a264301580 100644
    switch (reason._tag) {
      case "ResponseError":
 diff --git a/apps/web/src/components/settings/EasDeviceHostEditor.tsx b/apps/web/src/components/settings/EasDeviceHostEditor.tsx
-index d7c3fe1b32..b047a1a696 100644
+index d7c3fe1b32946085560d9429b5ce470810c33f86..b047a1a6968aa9c6153b138354b6ee6891262268 100644
 --- a/apps/web/src/components/settings/EasDeviceHostEditor.tsx
 +++ b/apps/web/src/components/settings/EasDeviceHostEditor.tsx
 @@ -41,8 +41,6 @@ const SIGNED_IN_MESSAGES: Record<
@@ -243,7 +243,7 @@ index d7c3fe1b32..b047a1a696 100644
              </DialogDescription>
            </DialogHeader>
 diff --git a/packages/contracts/src/device.ts b/packages/contracts/src/device.ts
-index 59767896b0..ad3f32d4c0 100644
+index 59767896b02189788cb7a93738377e432573d003..ad3f32d4c0cb2a5866c40a0037e5b42dfc9c6e56 100644
 --- a/packages/contracts/src/device.ts
 +++ b/packages/contracts/src/device.ts
 @@ -42,7 +42,7 @@ export const EasDeviceHostConfig = Schema.Struct({

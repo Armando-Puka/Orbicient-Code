@@ -35,11 +35,11 @@ A managed policy lets an administrator set defaults, lock settings, and restrict
 
 Use **one** source per machine (having both a native policy and a policy file prevents Orbicient Code from starting):
 
-| OS          | Native policy                                                                     | Policy file (admin-writable only)                 |
-| ----------- | --------------------------------------------------------------------------------- | ------------------------------------------------- |
-| **macOS**   | Device configuration profile for `com.orbicient.code`                             | `/Library/Application Support/Orbicient/policy.json` |
+| OS          | Native policy                                                                              | Policy file (admin-writable only)                    |
+| ----------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| **macOS**   | Device configuration profile for `com.orbicient.code`                                      | `/Library/Application Support/Orbicient/policy.json` |
 | **Windows** | GPO template or `Policy` (`REG_SZ`) under `HKLM\SOFTWARE\Policies\Orbicient\OrbicientCode` | `C:\Program Files\Orbicient\policy.json`             |
-| **Linux**   | —                                                                                 | `/etc/orbicient/policy.json`                         |
+| **Linux**   | —                                                                                          | `/etc/orbicient/policy.json`                         |
 
 - **macOS profile**: Generate `macos/orbicient.mobileconfig` with `orbicient policy templates <dir> --policy policy.json` (or `plutil -convert xml1 -o com.orbicient.code.plist policy.json`). Deploy as a single device profile (profiles cannot represent `null`; use a policy file if needed).
 - **Windows GPO**: Generate `windows/orbicient.admx` and `windows/en-US/orbicient.adml` with `orbicient policy templates <dir>`, import into `PolicyDefinitions`/Intune under **Computer Configuration → Administrative Templates → Orbicient Code**, set **Organization**, run `gpupdate /target:computer /force`, and restart Orbicient Code.

@@ -1,34 +1,50 @@
 diff --git a/docs/user/README.md b/docs/user/README.md
-index 5740699d7a..3a4a7252ec 100644
+index 5740699d7a501b2bebb1e6a0d696615704cfbf77..3a4a7252ec046345007f48b473d9e8cf53f5986a 100644
 --- a/docs/user/README.md
 +++ b/docs/user/README.md
-@@ -113,3 +113,3 @@ Orbicient Code is an open-source control plane for coding agents. It gives the c
+@@ -111,7 +111,7 @@ Orbicient Code is an open-source control plane for coding agents. It gives the c
+ 
+ - [Running Orbicient Code in the background](./background-service.md) — Background user service, `service.env`, Linux OOM protection, and `orbicient doctor`.
  - [Updating Orbicient Code](./updating.md) — Updating desktop, servers, providers, Stable/Nightly tracks, and restart continuation.
 -- [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, CLIProxyAPI hubs, and HTTP quota sources.
 +- [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, and HTTP quota sources.
  - [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `orbicient trace`.
+ - [CLI reference (`orbicient`)](./cli.md) — Complete overview of `orbicient` subcommands.
+ - [Managed policy](./managed-policy.md) — Machine-wide enterprise configuration via JSON, macOS profiles, and Windows GPO/registry.
 diff --git a/docs/user/faq.md b/docs/user/faq.md
-index 1776591347..8d446753f4 100644
+index 1776591347ac0fec68424af1b5e57d6d9ffd5fdb..8d446753f48959bfe280329494d4e54542c30e3a 100644
 --- a/docs/user/faq.md
 +++ b/docs/user/faq.md
-@@ -45,3 +45,3 @@ No. Orbicient Code stays within the TOS of Claude Code, Codex, Google Antigravit
+@@ -43,7 +43,7 @@ No. Orbicient Code stays within the TOS of Claude Code, Codex, Google Antigravit
+ 
+ ## Can I add a bunch of accounts for one provider?
  
 -Orbicient Code intentionally does not include an automatic multi-account switcher to avoid risking provider TOS bans. Adding a separate work/personal account is supported ([Codex](./providers-codex.md#use-multiple-accounts), [Claude](./providers-claude.md#multiple-accounts-and-presets)). For larger pools managed externally (e.g. via [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)), Orbicient Code can display pooled limits under Usage ([Connect a hub](./usage.md#connect-a-cliproxyapi-hub)).
 +Orbicient Code intentionally does not include an automatic multi-account switcher to avoid risking provider TOS bans. Adding a separate work/personal account is supported ([Codex](./providers-codex.md#use-multiple-accounts), [Claude](./providers-claude.md#multiple-accounts-and-presets)).
  
+ ## Can I use an API key or OpenRouter instead of a subscription?
+ 
 diff --git a/docs/user/usage.md b/docs/user/usage.md
-index 85b4f50474..33cdcdfb33 100644
+index 85b4f50474b9ab1e6bfb50ba0f3d178cb1584197..33cdcdfb33d0a0b74ccbc5ac3c9474fc8e0e6eb5 100644
 --- a/docs/user/usage.md
 +++ b/docs/user/usage.md
-@@ -47,3 +47,3 @@ orbicient usage cost --since 2026-09-01 --until 2026-09-26
+@@ -45,7 +45,7 @@ orbicient usage cost --since 2026-09-01 --until 2026-09-26
+ 
+ ## Subscription limits
  
 -**Usage → Limits** pools subscription quotas per provider across connected environments and hubs (deduplicating the same account signed in on multiple machines).
 +**Usage → Limits** pools subscription quotas per provider across connected environments and quota sources (deduplicating the same account signed in on multiple machines).
  
-@@ -59,6 +59,2 @@ orbicient usage cost --since 2026-09-01 --until 2026-09-26
+ - **In chat**: Run `/usage-limits` in the composer to view the current model's snapshot without running the agent, or enable **Settings → Appearance → Thread details → Usage limits** (web/desktop). Drag the grip at an item's left edge to move it on the thread details card.
+ - **Reset credits**: Click an account segment/row to inspect plan details and redeem banked Codex/Claude reset credits via **Use reset** (Claude resets unavailable on macOS Keychain logins).
+@@ -57,10 +57,6 @@ orbicient usage cost --since 2026-09-01 --until 2026-09-26
+   - Pure API-key accounts generally do not report subscription limits.
+ - **Mobile widget**: Add the **Subscription usage** widget on iOS or Android to monitor Codex and Claude quotas from your home screen.
  
 -## Connect a CLIProxyAPI hub
 -
 -Open **Settings → Providers → Usage providers → Add hub**, choose the environment, and enter the hub URL and management key. Pools Codex, Claude, and Grok accounts under **Usage → Limits** (including Codex **Use reset**). Configure the provider's endpoint to the same URL if you want threads to display that hub's limits.
 -
  ## Connect an HTTP quota source
+ 
+ Open **Settings → Providers → Usage providers → Add HTTP source** with a GET endpoint (and optional bearer token) returning:

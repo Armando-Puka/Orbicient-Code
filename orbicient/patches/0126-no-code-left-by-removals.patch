@@ -181,7 +181,7 @@ index 7b60c3fae7eb2996b0821e4932b5553de71d190f..ac8d7abe51a17e34f952970515f36d58
  function FilledGlyphIcon({
    shape,
 diff --git a/apps/web/src/components/auth/ConnectAgentSurface.tsx b/apps/web/src/components/auth/ConnectAgentSurface.tsx
-index 75b2ed437cbfcc369bca887a7020e5bc1c2508bb..8db3c859af8f67ad1af1760ac6fe8040fd084082 100644
+index c67729b030f4172de179b30d78c3288f363f7d87..8db3c859af8f67ad1af1760ac6fe8040fd084082 100644
 --- a/apps/web/src/components/auth/ConnectAgentSurface.tsx
 +++ b/apps/web/src/components/auth/ConnectAgentSurface.tsx
 @@ -121,7 +121,7 @@ const primaryTransport: McpApprovalTransport = {
@@ -202,17 +202,6 @@ index 75b2ed437cbfcc369bca887a7020e5bc1c2508bb..8db3c859af8f67ad1af1760ac6fe8040
    authorization,
    transport,
    acceptsCode = false,
-@@ -354,8 +354,8 @@ export function McpConsent({
-             />
-             <p className="text-xs text-muted-foreground">
-               <T>
--                Get one from Use Orbicient Code in another app (MCP), Settings → Sharing & access, or{" "}
--                <code>orbicient auth pairing create</code> on this machine.
-+                Get one from Use Orbicient Code in another app (MCP), Settings → Sharing & access,
-+                or <code>orbicient auth pairing create</code> on this machine.
-               </T>
-             </p>
-           </div>
 @@ -453,7 +453,7 @@ function ceilingReason(
  }
  

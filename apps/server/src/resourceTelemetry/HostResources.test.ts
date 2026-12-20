@@ -250,46 +250,48 @@ describe("HostResources.layer", () => {
     }).pipe(Effect.provide(linuxHost(unlimitedCgroup, makeHostProbes({ busy: 0.25 })))),
   );
 
-  it.effect("reports deduplicated local storage disks sorted with symlinked Orbicient storage first", () =>
-    Effect.gen(function* () {
-      const config = yield* Config.ServerConfig;
-      const workDisk = { bavail: 750 * 1024 * 1024, blocks: 1500 * 1024 * 1024, bsize: 1024 };
-      const probes = makeHostProbes({
-        disksByPath: {
-          "/": { bavail: 20 * 1024 * 1024, blocks: 100 * 1024 * 1024, bsize: 1024 },
-          "/work": workDisk,
-          [config.baseDir]: workDisk,
-          "/run/media/theo/Backup": {
-            bavail: 1000 * 1024 * 1024,
-            blocks: 2000 * 1024 * 1024,
-            bsize: 1024,
+  it.effect(
+    "reports deduplicated local storage disks sorted with symlinked Orbicient storage first",
+    () =>
+      Effect.gen(function* () {
+        const config = yield* Config.ServerConfig;
+        const workDisk = { bavail: 750 * 1024 * 1024, blocks: 1500 * 1024 * 1024, bsize: 1024 };
+        const probes = makeHostProbes({
+          disksByPath: {
+            "/": { bavail: 20 * 1024 * 1024, blocks: 100 * 1024 * 1024, bsize: 1024 },
+            "/work": workDisk,
+            [config.baseDir]: workDisk,
+            "/run/media/theo/Backup": {
+              bavail: 1000 * 1024 * 1024,
+              blocks: 2000 * 1024 * 1024,
+              bsize: 1024,
+            },
           },
-        },
-        realPaths: {
-          [config.baseDir]: "/work/.orbicient",
-          [config.worktreesDir]: "/work/.orbicient/worktrees",
-        },
-      });
-      const mountInfo = [
-        "34 48 0:30 / /run rw,nosuid,nodev - tmpfs tmpfs rw",
-        "48 1 252:0 / / rw,relatime - ext4 /dev/mapper/vg-root rw",
-        "54 48 259:2 / /boot rw,relatime - ext4 /dev/nvme0n1p2 rw",
-        "67 48 252:4 / /work rw,noatime - xfs /dev/mapper/vg-work rw",
-        "410 48 259:3 / /run/media/theo/Backup rw,noatime - exfat /dev/nvme1n1p1 rw",
-      ].join("\n");
+          realPaths: {
+            [config.baseDir]: "/work/.orbicient",
+            [config.worktreesDir]: "/work/.orbicient/worktrees",
+          },
+        });
+        const mountInfo = [
+          "34 48 0:30 / /run rw,nosuid,nodev - tmpfs tmpfs rw",
+          "48 1 252:0 / / rw,relatime - ext4 /dev/mapper/vg-root rw",
+          "54 48 259:2 / /boot rw,relatime - ext4 /dev/nvme0n1p2 rw",
+          "67 48 252:4 / /work rw,noatime - xfs /dev/mapper/vg-work rw",
+          "410 48 259:3 / /run/media/theo/Backup rw,noatime - exfat /dev/nvme1n1p1 rw",
+        ].join("\n");
 
-      const snapshot = yield* read.pipe(
-        Effect.provide(
-          linuxHost({ ...unlimitedCgroup, "/proc/self/mountinfo": [mountInfo] }, probes),
-        ),
-      );
+        const snapshot = yield* read.pipe(
+          Effect.provide(
+            linuxHost({ ...unlimitedCgroup, "/proc/self/mountinfo": [mountInfo] }, probes),
+          ),
+        );
 
-      expect(snapshot.disks).toEqual([
-        { mount: "/work", freeBytes: 750 * GiB, totalBytes: 1500 * GiB, isT3Storage: true },
-        { mount: "/run/media/theo/Backup", freeBytes: 1000 * GiB, totalBytes: 2000 * GiB },
-        { mount: "/", freeBytes: 20 * GiB, totalBytes: 100 * GiB },
-      ]);
-    }).pipe(Effect.provide(layerConfig)),
+        expect(snapshot.disks).toEqual([
+          { mount: "/work", freeBytes: 750 * GiB, totalBytes: 1500 * GiB, isT3Storage: true },
+          { mount: "/run/media/theo/Backup", freeBytes: 1000 * GiB, totalBytes: 2000 * GiB },
+          { mount: "/", freeBytes: 20 * GiB, totalBytes: 100 * GiB },
+        ]);
+      }).pipe(Effect.provide(layerConfig)),
   );
 
   it.effect("bounds total in-flight native FS probes when realpath and statfs stall", () => {
@@ -574,7 +576,10 @@ describe("host mount parsers", () => {
     ].join("\n");
 
     expect(
-      HostResources.parseLinuxMounts(mountInfo, ["/home/theo/.orbicient", "/home/theo/.orbicient/worktrees"]),
+      HostResources.parseLinuxMounts(mountInfo, [
+        "/home/theo/.orbicient",
+        "/home/theo/.orbicient/worktrees",
+      ]),
     ).toEqual([
       { mount: "/", isT3Storage: false },
       { mount: "/work", isT3Storage: true },

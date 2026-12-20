@@ -33,7 +33,8 @@ export function MultipleAccountsNote({
       <AlertDescription>
         <p>
           <T>
-            We do not recommend managing multiple <Var>{providerName}</Var> accounts in Orbicient Code.
+            We do not recommend managing multiple <Var>{providerName}</Var> accounts in Orbicient
+            Code.
           </T>
         </p>
       </AlertDescription>

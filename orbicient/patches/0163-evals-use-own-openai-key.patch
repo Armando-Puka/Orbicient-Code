@@ -1,5 +1,5 @@
 diff --git a/evals/mcp-tool-use/README.md b/evals/mcp-tool-use/README.md
-index 2a4bf52cc7..1aebb43a69 100644
+index cb1e74ab743d58a9756c04f5c3c06e7aef9aa25f..9723b17b5fe6bdd9051b55df887fe95a119b0162 100644
 --- a/evals/mcp-tool-use/README.md
 +++ b/evals/mcp-tool-use/README.md
 @@ -14,11 +14,11 @@ pnpm mcp-tool-use --model claude-opus-5-5 --out runs/opus
@@ -36,7 +36,7 @@ index 2a4bf52cc7..1aebb43a69 100644
  3. Read the output for user data before you commit it: `zcat <file> | less`.
  4. Run the full eval on the old and new templates, and compare.
 diff --git a/evals/mcp-tool-use/run.ts b/evals/mcp-tool-use/run.ts
-index 92f9b9e808..ee860d7cd8 100644
+index aa76ae4e85dec0d97b397e4b1042b1e612a1998a..da27d4b02e53483e9eb5cefabc8227ffe0b25a9e 100644
 --- a/evals/mcp-tool-use/run.ts
 +++ b/evals/mcp-tool-use/run.ts
 @@ -98,7 +98,7 @@ import {
@@ -79,7 +79,7 @@ index 92f9b9e808..ee860d7cd8 100644
  const Capture = Schema.Struct({ request: Schema.Struct({ provider_native: MessagesRequest }) });
  const ResponsesRequest = Schema.StructWithRest(
    Schema.Struct({
-@@ -2219,7 +2219,7 @@ export const shellRequest = (sample: Sample, call: Omit<ShellEntry, "output">, m
+@@ -2222,7 +2222,7 @@ export const shellRequest = (sample: Sample, call: Omit<ShellEntry, "output">, m
    };
  };
  
@@ -88,7 +88,7 @@ index 92f9b9e808..ee860d7cd8 100644
  export const shellResponsesRequest = (body: ReturnType<typeof shellRequest>) => ({
    model: body.model,
    stream: true,
-@@ -2265,7 +2265,7 @@ export const mockOutput = (sample: Sample, command: string) =>
+@@ -2268,7 +2268,7 @@ export const mockOutput = (sample: Sample, command: string) =>
  type Config = {
    readonly apiKey: string;
    readonly model: Model;
@@ -97,7 +97,7 @@ index 92f9b9e808..ee860d7cd8 100644
    readonly effort: string;
    readonly maxSteps: number;
    readonly shellModel: ShellModel;
-@@ -2291,7 +2291,7 @@ const simulate = Effect.fn("evaluateMcpToolUse.simulate")(function* (
+@@ -2294,7 +2294,7 @@ const simulate = Effect.fn("evaluateMcpToolUse.simulate")(function* (
    if (output === undefined) {
      const body = shellRequest(sample, call, config.shellModel);
      const response = isPricedModel(config.shellModel)
@@ -106,7 +106,7 @@ index 92f9b9e808..ee860d7cd8 100644
        : yield* callCodex(config, shellResponsesRequest(body));
      addUsage(sample.shellUsage, response.usage);
      output = shellOutput(response.content);
-@@ -3068,7 +3068,7 @@ const callCodex = Effect.fn("evaluateMcpToolUse.callCodex")(function* (
+@@ -3082,7 +3082,7 @@ const callCodex = Effect.fn("evaluateMcpToolUse.callCodex")(function* (
    config: Config,
    body: unknown,
  ) {
@@ -115,7 +115,7 @@ index 92f9b9e808..ee860d7cd8 100644
    const completed = raw
      .split("\n")
      .filter((line) => line.startsWith("data: "))
-@@ -3116,7 +3116,7 @@ const RETRY = Schedule.min([Schedule.exponential("2 seconds"), Schedule.spaced("
+@@ -3130,7 +3130,7 @@ const RETRY = Schedule.min([Schedule.exponential("2 seconds"), Schedule.spaced("
  const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
    apiKey: string,
    body: unknown,
@@ -124,7 +124,7 @@ index 92f9b9e808..ee860d7cd8 100644
    responses = false,
  ) {
    const client = (yield* HttpClient.HttpClient).pipe(
-@@ -3134,14 +3134,14 @@ const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
+@@ -3148,14 +3148,14 @@ const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
      Config.withDefault("https://api.anthropic.com/v1"),
    );
    const response = yield* HttpClientRequest.post(
@@ -141,7 +141,7 @@ index 92f9b9e808..ee860d7cd8 100644
      }),
      HttpClientRequest.bodyJson(body),
      Effect.flatMap(client.execute),
-@@ -3152,8 +3152,8 @@ const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
+@@ -3166,8 +3166,8 @@ const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
    }
    return yield* response.text;
  });
@@ -152,7 +152,7 @@ index 92f9b9e808..ee860d7cd8 100644
      Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(ApiResponse))),
    );
  
-@@ -3374,7 +3374,7 @@ const groups = <A>(rows: ReadonlyArray<A>, key: (row: A) => string) =>
+@@ -3388,7 +3388,7 @@ const groups = <A>(rows: ReadonlyArray<A>, key: (row: A) => string) =>
    [...Map.groupBy(rows, key)].toSorted(([left], [right]) => left.localeCompare(right));
  
  const USAGE_KEYS = ["input", "output", "cacheWrite", "cacheRead"] as const;
@@ -161,7 +161,7 @@ index 92f9b9e808..ee860d7cd8 100644
  const spend = (usages: ReadonlyArray<Usage>, model: ShellModel | undefined) => {
    const total = (key: keyof Usage) => usages.reduce((sum, usage) => sum + usage[key], 0);
    const price = (key: keyof Usage) => (model && isPricedModel(model) ? PRICES[model][key] : 0);
-@@ -3465,7 +3465,7 @@ const Flags = Schema.Struct({
+@@ -3479,7 +3479,7 @@ const Flags = Schema.Struct({
    effort: Schema.optional(Schema.Literals(EFFORTS)),
    "shell-model": Schema.Literals([
      ...(Object.keys(PRICES) as Array<PricedModel>),
@@ -170,7 +170,7 @@ index 92f9b9e808..ee860d7cd8 100644
    ]),
    "user-instructions": Schema.Literals(["keep", "drop"]),
    arm: Schema.Literals(ARMS),
-@@ -3600,7 +3600,7 @@ const main = Effect.gen(function* () {
+@@ -3614,7 +3614,7 @@ const main = Effect.gen(function* () {
      }),
    );
    // Trimmed captures without user data ship beside the cases. `--template` also takes a raw
@@ -179,7 +179,7 @@ index 92f9b9e808..ee860d7cd8 100644
    const templatePath =
      flags.template ||
      path.join(import.meta.dirname, "templates", codex ? "codex.json.gz" : "claude.json.gz");
-@@ -3705,7 +3705,7 @@ const main = Effect.gen(function* () {
+@@ -3719,7 +3719,7 @@ const main = Effect.gen(function* () {
    const config: Config = {
      apiKey,
      model: flags.model,
@@ -188,7 +188,7 @@ index 92f9b9e808..ee860d7cd8 100644
      effort,
      maxSteps: flags["max-steps"] ?? (codex ? 10 : 6),
      shellModel: flags["shell-model"],
-@@ -3742,7 +3742,7 @@ const main = Effect.gen(function* () {
+@@ -3756,7 +3756,7 @@ const main = Effect.gen(function* () {
        shellModel: config.shellModel,
      };
      const usage = { usage: emptyUsage(), shellUsage: emptyUsage() };
@@ -198,7 +198,7 @@ index 92f9b9e808..ee860d7cd8 100644
        .filter(Boolean);
      return runSample(testCase, config, baseFor(testCase), usage).pipe(
 diff --git a/evals/mcp-tool-use/trim-capture.ts b/evals/mcp-tool-use/trim-capture.ts
-index dae5d0c497..3b0f82760c 100644
+index dae5d0c4976c3e4f9598cc73c328374c98a21c86..3b0f82760ce57570cebaeb0c4af46954f9b125f8 100644
 --- a/evals/mcp-tool-use/trim-capture.ts
 +++ b/evals/mcp-tool-use/trim-capture.ts
 @@ -1,9 +1,10 @@
@@ -217,7 +217,7 @@ index dae5d0c497..3b0f82760c 100644
  import * as NodeZlib from "node:zlib";
 diff --git a/evals/shared/openai.test.ts b/evals/shared/openai.test.ts
 new file mode 100644
-index 0000000000..dafdbf9091
+index 0000000000000000000000000000000000000000..dafdbf909116b07f75bd314b6568697cd739120a
 --- /dev/null
 +++ b/evals/shared/openai.test.ts
 @@ -0,0 +1,10 @@
@@ -233,7 +233,7 @@ index 0000000000..dafdbf9091
 +});
 diff --git a/evals/shared/openai.ts b/evals/shared/openai.ts
 new file mode 100644
-index 0000000000..2d0b286112
+index 0000000000000000000000000000000000000000..2d0b2861124c74c101a93aa6d6a9c1140e841f8d
 --- /dev/null
 +++ b/evals/shared/openai.ts
 @@ -0,0 +1,16 @@
@@ -255,7 +255,7 @@ index 0000000000..2d0b286112
 +};
 diff --git a/evals/shared/proxy.ts b/evals/shared/proxy.ts
 deleted file mode 100644
-index a0add7fc58..0000000000
+index a0add7fc582b2d4222450470f02a7e799876cf9e..0000000000000000000000000000000000000000
 --- a/evals/shared/proxy.ts
 +++ /dev/null
 @@ -1,56 +0,0 @@
@@ -316,7 +316,7 @@ index a0add7fc58..0000000000
 -  return config;
 -};
 diff --git a/evals/test-signal/README.md b/evals/test-signal/README.md
-index 8e07154f5b..ca8ad789b5 100644
+index 8e07154f5b380c6c860730ce2b63c94ac4c7fb84..ca8ad789b5cd7ee4b6a46c67599d4f0bfacc6a07 100644
 --- a/evals/test-signal/README.md
 +++ b/evals/test-signal/README.md
 @@ -12,11 +12,11 @@ pnpm test-signal --out runs/baseline
@@ -334,7 +334,7 @@ index 8e07154f5b..ca8ad789b5 100644
  ## Add a case
  
 diff --git a/evals/test-signal/run.ts b/evals/test-signal/run.ts
-index b9ba425f8c..abab936fbd 100644
+index b9ba425f8c73790ebdc265c8a6a77c584d31c5fc..abab936fbdec638f6d0680b5172a5ff412c8c507 100644
 --- a/evals/test-signal/run.ts
 +++ b/evals/test-signal/run.ts
 @@ -11,7 +11,7 @@ import * as Effect from "effect/Effect";
@@ -367,7 +367,7 @@ index b9ba425f8c..abab936fbd 100644
      Effect.flatMap(client.execute),
    );
 diff --git a/evals/workflow-authoring/README.md b/evals/workflow-authoring/README.md
-index 38c7cc2128..9cbbbf6fdb 100644
+index 38c7cc2128e1afefb9c4e9cd1da16db25667411e..9cbbbf6fdbbcc7eab193e98450dd02cfccde5483 100644
 --- a/evals/workflow-authoring/README.md
 +++ b/evals/workflow-authoring/README.md
 @@ -17,13 +17,13 @@ pnpm workflow-authoring --out runs/baseline
@@ -387,7 +387,7 @@ index 38c7cc2128..9cbbbf6fdb 100644
  The answers are code the grader runs. They come from a model that saw only the skill and the task,
  but run this on a machine where that is acceptable.
 diff --git a/evals/workflow-authoring/run.ts b/evals/workflow-authoring/run.ts
-index 46908e450a..e3df299c82 100644
+index 73b7e84b1f012177607a87874f2f8317a31c30e0..5b87cf17cc70a393ccb54bc05f19db750f8a6b0e 100644
 --- a/evals/workflow-authoring/run.ts
 +++ b/evals/workflow-authoring/run.ts
 @@ -9,7 +9,7 @@ import * as Schedule from "effect/Schedule";
@@ -399,7 +399,7 @@ index 46908e450a..e3df299c82 100644
  import { cases } from "./cases.ts";
  import { type Case, grade } from "./grade.ts";
  
-@@ -34,7 +34,7 @@ const skill = NodeFS.readFileSync(skillFile, "utf8")
+@@ -35,7 +35,7 @@ const skill = NodeFS.readFileSync(skillFile, "utf8")
    .replace(/^---\n[\s\S]*?\n---\n/, "")
    .trim();
  const selected = values.case ? cases.filter((entry) => values.case!.includes(entry.id)) : cases;
@@ -408,7 +408,7 @@ index 46908e450a..e3df299c82 100644
  
  const Row = Schema.Struct({
    model: Schema.String,
-@@ -76,8 +76,8 @@ const sample = Effect.fn("evaluateWorkflowAuthoring.sample")(function* (
+@@ -77,8 +77,8 @@ const sample = Effect.fn("evaluateWorkflowAuthoring.sample")(function* (
        times: 4,
      }),
    );

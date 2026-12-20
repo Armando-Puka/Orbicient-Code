@@ -145,7 +145,9 @@ const fetchDescriptor = Effect.fn("clientRuntime.connection.remote.fetchDescript
 const relayUnavailable = () =>
   new ConnectionBlockedError({
     reason: "configuration",
-    ...translatableDetail(msg("No relay authorization service is available for the environment request.")),
+    ...translatableDetail(
+      msg("No relay authorization service is available for the environment request."),
+    ),
   });
 
 const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(function* (

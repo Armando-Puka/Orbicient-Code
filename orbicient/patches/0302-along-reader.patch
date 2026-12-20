@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/src/ipc/DesktopIpcHandlers.ts b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-index 657fb8c362..c38b5273bb 100644
+index 657fb8c3629a56a16a20204ac1bc623a1cf07c31..c38b5273bb889b496f1db3f3bddb01d443570330 100644
 --- a/apps/desktop/src/ipc/DesktopIpcHandlers.ts
 +++ b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
 @@ -9,6 +9,7 @@ import {
@@ -19,7 +19,7 @@ index 657fb8c362..c38b5273bb 100644
  
    yield* ipc.handle(AppActivationIpc.setReady);
 diff --git a/apps/desktop/src/ipc/channels.ts b/apps/desktop/src/ipc/channels.ts
-index 3c4b11fa89..12eb39b3c6 100644
+index 3c4b11fa897e4422be24865acc2b6a4515f04304..12eb39b3c6fc5e702c30c05042f17d16d4a9430c 100644
 --- a/apps/desktop/src/ipc/channels.ts
 +++ b/apps/desktop/src/ipc/channels.ts
 @@ -139,6 +139,7 @@ export const PORT_FORWARD_CHANGE_CHANNEL = "desktop:port-forward-change";
@@ -31,7 +31,7 @@ index 3c4b11fa89..12eb39b3c6 100644
  export const CHECK_SYSTEM_PERMISSION_CHANNEL = "desktop:check-system-permission";
  export const APPLE_SPEECH_AVAILABLE_CHANNEL = "desktop:apple-speech-available";
 diff --git a/apps/desktop/src/preload.ts b/apps/desktop/src/preload.ts
-index afe2762997..f631b9df42 100644
+index afe276299759bd3dd0ad3e08fa7b05730671a3b0..f631b9df42d814fd059828b7a5536a338575d1de 100644
 --- a/apps/desktop/src/preload.ts
 +++ b/apps/desktop/src/preload.ts
 @@ -278,6 +278,9 @@ contextBridge.exposeInMainWorld("desktopBridge", {
@@ -45,7 +45,7 @@ index afe2762997..f631b9df42 100644
      ipcRenderer.invoke(IpcChannels.WRITE_CLIPBOARD_PNG_CHANNEL, png),
    checkSystemPermission: (pane: string) =>
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 20c000fef5..c663b9340b 100644
+index b5a97939dbd32d5818928a0740163ebbf401235d..ca80004ac1d8ac3df5e86619f4ef27bb523e7606 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -387,6 +387,7 @@ import { useSideChat } from "./chat/useSideChat";
@@ -56,7 +56,7 @@ index 20c000fef5..c663b9340b 100644
  import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
  import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
  import {
-@@ -4082,10 +4083,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4079,10 +4080,13 @@ export default function ChatView(props: ChatViewProps) {
      "rightPanel.toggleMaximized",
    );
    const panelToggleControls = (
@@ -75,7 +75,7 @@ index 20c000fef5..c663b9340b 100644
    const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
    const panelLayoutControls = (
 diff --git a/apps/web/src/components/chat/AssistantSelectionToolbar.tsx b/apps/web/src/components/chat/AssistantSelectionToolbar.tsx
-index c3f197e0e0..2aa04aba32 100644
+index c3f197e0e07b8fdb334ef7ca0fe7bfca14c60731..2aa04aba32eab265c5163c1c06663a38fca5b559 100644
 --- a/apps/web/src/components/chat/AssistantSelectionToolbar.tsx
 +++ b/apps/web/src/components/chat/AssistantSelectionToolbar.tsx
 @@ -22,6 +22,7 @@ import {
@@ -116,7 +116,7 @@ index c3f197e0e0..2aa04aba32 100644
          <Button type="button" size="sm" variant="ghost" disabled={tooLong} onClick={askInSideChat}>
            <MessagesSquareIcon aria-hidden="true" />
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 834b54424b..2748d4df41 100644
+index 834b54424b92b42b422f9f19e339f9e52581e534..2748d4df4107dc715ddef1b96ea63aa020967953 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -163,8 +163,8 @@ import {
@@ -141,19 +141,18 @@ index 834b54424b..2748d4df41 100644
              <ComposerBanner.Attachment>
                <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 7381bcd369..442d2cdd09 100644
+index b416cea58323ade7f5e63a5a793e449f9d1609fc..d673a57f3181479f019c44b78aa636496b5090e6 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-@@ -1428,6 +1428,20 @@ const CITATION_REQUEST = {
+@@ -1428,6 +1428,19 @@ const CITATION_REQUEST = {
  } satisfies NonNullable<TimelineProps["citationRequest"]>;
  
  describe("MessagesTimeline citations", () => {
 +  it("offers Along's Read right after Cite for selected reply text", async () => {
 +    const text = "The reply the next question refers to";
-+    await using screen = await renderTimeline(
-+      [message(text, { role: "assistant" }, "reply")],
-+      { onCiteAssistantText: () => true },
-+    );
++    await using screen = await renderTimeline([message(text, { role: "assistant" }, "reply")], {
++      onCiteAssistantText: () => true,
++    });
 +    await userEvent.tripleClick(screen.getByText(text));
 +    const cite = page.getByRole("button", { name: "Cite selection in composer" });
 +    await expect.element(cite).toBeVisible();
@@ -166,7 +165,7 @@ index 7381bcd369..442d2cdd09 100644
      await using _screen = await renderTimeline(
        [
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index e3d635b04a..47ded814f3 100644
+index e3d635b04a43f07319c2c506d7235ff1e84e6a3a..47ded814f31366c4ec11948df1899131d609e7b7 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -1,8 +1,6 @@
@@ -250,7 +249,7 @@ index e3d635b04a..47ded814f3 100644
              ) : null}
              <LegendList<MessagesTimelineRow>
 diff --git a/apps/web/src/components/chat/ReadAloudButton.tsx b/apps/web/src/components/chat/ReadAloudButton.tsx
-index 103afca8a0..5b247de3d3 100644
+index 103afca8a00931d621a1aef5d3157bde1975737c..5b247de3d3abfc6735b5c6d97a8d1e995c0aa454 100644
 --- a/apps/web/src/components/chat/ReadAloudButton.tsx
 +++ b/apps/web/src/components/chat/ReadAloudButton.tsx
 @@ -1,11 +1,4 @@
@@ -320,7 +319,7 @@ index 103afca8a0..5b247de3d3 100644
 -  );
 -}
 diff --git a/apps/web/src/components/chat/TimelineAssistantRows.tsx b/apps/web/src/components/chat/TimelineAssistantRows.tsx
-index f45af79c4d..3bd932b9c5 100644
+index f818cf9fb4eedaa190c2118147696b61745407bc..d30ca7f7ce2ff52b3d0d988adc19ccbbe779e59d 100644
 --- a/apps/web/src/components/chat/TimelineAssistantRows.tsx
 +++ b/apps/web/src/components/chat/TimelineAssistantRows.tsx
 @@ -1,4 +1,4 @@
@@ -340,7 +339,7 @@ index f45af79c4d..3bd932b9c5 100644
          <SharedTooltipTrigger
            render={<p className="text-muted-foreground text-xs tabular-nums" />}
 diff --git a/apps/web/src/components/settings/CloudVoiceConfiguration.browser.test.tsx b/apps/web/src/components/settings/CloudVoiceConfiguration.browser.test.tsx
-index 61b3c32508..87672240dd 100644
+index 61b3c32508ffb386d437712c9b4652e875b7bcd1..87672240ddc1fd4dc350dfeab6c9184b2246833d 100644
 --- a/apps/web/src/components/settings/CloudVoiceConfiguration.browser.test.tsx
 +++ b/apps/web/src/components/settings/CloudVoiceConfiguration.browser.test.tsx
 @@ -1,9 +1,5 @@
@@ -505,7 +504,7 @@ index 61b3c32508..87672240dd 100644
 -  }
 -});
 diff --git a/apps/web/src/components/settings/CloudVoiceConfiguration.tsx b/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
-index 50b9feed40..0a7a66e935 100644
+index 50b9feed4056db5d6ce5942920abcd87139b5452..0a7a66e935f8cf959c1eeb8872f69d4ae62264ed 100644
 --- a/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
 +++ b/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
 @@ -62,7 +62,7 @@ import { SecretInput } from "./SecretInput";
@@ -518,7 +517,7 @@ index 50b9feed40..0a7a66e935 100644
    read: (prepared: PreparedConnection) => Effect.Effect<A, E, HttpClient.HttpClient>,
  ) {
 diff --git a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
-index 0e732f17ce..c2099a7a84 100644
+index 0e732f17ce5f3ea964ffeb25297b89dc879b454e..c2099a7a84b83d4350d7bd5d829fc17128da673e 100644
 --- a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
 +++ b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
 @@ -566,7 +566,6 @@ it("keeps device-only voice preferences read-only while a project is selected",
@@ -530,7 +529,7 @@ index 0e732f17ce..c2099a7a84 100644
      expect(locator.element().closest("[inert]")).not.toBeNull();
  });
 diff --git a/apps/web/src/components/settings/VoiceSettingsPanel.tsx b/apps/web/src/components/settings/VoiceSettingsPanel.tsx
-index c7fd917359..71e8c8a921 100644
+index c7fd917359241f012b429e5c237ab28432fedd6a..71e8c8a921d2984bd38752159b6a14572ecb762b 100644
 --- a/apps/web/src/components/settings/VoiceSettingsPanel.tsx
 +++ b/apps/web/src/components/settings/VoiceSettingsPanel.tsx
 @@ -1,4 +1,3 @@
@@ -547,7 +546,7 @@ index c7fd917359..71e8c8a921 100644
    );
  }
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index 39fa9da5c5..35e47dbcf4 100644
+index 525f6b5825ea012bbeb1d7b6d068aa48084b74b5..35eea8ad90728870c701c26b4902fa2187311e4a 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
 @@ -700,14 +700,6 @@ const SETTINGS_SEARCH_ITEMS = [
@@ -566,7 +565,7 @@ index 39fa9da5c5..35e47dbcf4 100644
      id: "voice-microphone",
      title: msg("Microphone"),
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 380e6e335a..c4f21bf917 100644
+index 380e6e335a0fa5d5c4b55475bf13e66b114c7e38..c4f21bf9173a946212979b86e62fd2ddd55c25a4 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
 @@ -491,6 +491,19 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
@@ -590,7 +589,7 @@ index 380e6e335a..c4f21bf917 100644
     The tokens carry the theme because a highlight selector cannot take the dark variant. */
  :root[data-read-aloud-highlights] ::highlight(t3-read-aloud-block) {
 diff --git a/apps/web/src/lib/assistantTextSelection.ts b/apps/web/src/lib/assistantTextSelection.ts
-index 90d9fdc581..c34f71c019 100644
+index 90d9fdc581fbe4adeb9fcaa307e6a9acad87a551..c34f71c0195322f42c5d4ff108af5f5565b0c02e 100644
 --- a/apps/web/src/lib/assistantTextSelection.ts
 +++ b/apps/web/src/lib/assistantTextSelection.ts
 @@ -50,7 +50,7 @@ type TextChunk = { node: Text | Element; start: number; end: number };
@@ -661,7 +660,7 @@ index 90d9fdc581..c34f71c019 100644
 +  };
 +}
 diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
-index 367dcecfe2..1aeb367163 100644
+index 367dcecfe25fd2e8370774e8b19bc848c7059a7b..1aeb3671636dfe4f25dcbbd127a9385a9af1717d 100644
 --- a/apps/web/src/routes/__root.tsx
 +++ b/apps/web/src/routes/__root.tsx
 @@ -17,6 +17,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
@@ -685,7 +684,7 @@ index 367dcecfe2..1aeb367163 100644
        {isWelcome ? (
          <>
 diff --git a/apps/web/src/speech/readAloudHighlight.ts b/apps/web/src/speech/readAloudHighlight.ts
-index c23de6dd5c..86a71da857 100644
+index c23de6dd5ca4bc6f780407c1f8a03bd9d7d880a6..86a71da85752413535d744bc9b671773f9eedaeb 100644
 --- a/apps/web/src/speech/readAloudHighlight.ts
 +++ b/apps/web/src/speech/readAloudHighlight.ts
 @@ -75,15 +75,6 @@ function measureAway() {
@@ -722,7 +721,7 @@ index c23de6dd5c..86a71da857 100644
  const isText = (node: Node): node is Text => node.nodeType === Node.TEXT_NODE;
  
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index 9d3ae5a68a..be0165ddff 100644
+index 9d3ae5a68a3fe41d064a33f854f45915b85a0449..be0165ddff2c22a1839c8557fa98afa17d7fdade 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
 @@ -107,9 +107,17 @@ On web and desktop, press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux) to stash t
@@ -746,7 +745,7 @@ index 9d3ae5a68a..be0165ddff 100644
  thread stops it; on mobile, screens opened over the thread, such as a file preview, keep it
  reading. Code blocks are skipped by default.
 diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
-index 0a59eccef5..325354dac4 100644
+index 0a59eccef52089967be7a3914584be36182d9fb7..325354dac4c96e5031feae3ecf65de2f9bce028d 100644
 --- a/packages/contracts/src/index.ts
 +++ b/packages/contracts/src/index.ts
 @@ -13,6 +13,7 @@ export * from "./desktopBrowser.ts";
@@ -758,7 +757,7 @@ index 0a59eccef5..325354dac4 100644
  export * from "./provider.ts";
  export * from "./providerInstance.ts";
 diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
-index 204f851ca6..72cf8566a2 100644
+index 204f851ca620eefe3a48c1a858bfe35e7b8e6e8e..72cf8566a242005faf5cfc830fe7787b70c1a49b 100644
 --- a/packages/contracts/src/ipc.ts
 +++ b/packages/contracts/src/ipc.ts
 @@ -1,5 +1,6 @@

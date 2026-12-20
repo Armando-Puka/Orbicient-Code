@@ -1,9 +1,9 @@
 diff --git a/apps/server/src/usage/UsageService.test.ts b/apps/server/src/usage/UsageService.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..4577ab259603e053e69791e3e926c80ebc4f5557
+index 0000000000000000000000000000000000000000..aea21f86d2d60c85103b2e1a8b5ba8d8279cfc69
 --- /dev/null
 +++ b/apps/server/src/usage/UsageService.test.ts
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,40 @@
 +import * as NodeServices from "@effect/platform-node/NodeServices";
 +import { assert, it } from "@effect/vitest";
 +import * as Effect from "effect/Effect";
@@ -14,33 +14,36 @@ index 0000000000000000000000000000000000000000..4577ab259603e053e69791e3e926c80e
 +import * as ServerSettings from "../serverSettings.ts";
 +import * as UsageService from "./UsageService.ts";
 +
-+it.effect("fetches no price table from the network, so prices stay off until the owner turns them on", () => {
-+  const requested: Array<string> = [];
-+  const layer = UsageService.layer.pipe(
-+    Layer.provide(
-+      Layer.mergeAll(
-+        Layer.succeed(
-+          HttpClient.HttpClient,
-+          HttpClient.make((request) =>
-+            Effect.sync(() => requested.push(request.url)).pipe(
-+              Effect.andThen(Effect.die("no request expected")),
++it.effect(
++  "fetches no price table from the network, so prices stay off until the owner turns them on",
++  () => {
++    const requested: Array<string> = [];
++    const layer = UsageService.layer.pipe(
++      Layer.provide(
++        Layer.mergeAll(
++          Layer.succeed(
++            HttpClient.HttpClient,
++            HttpClient.make((request) =>
++              Effect.sync(() => requested.push(request.url)).pipe(
++                Effect.andThen(Effect.die("no request expected")),
++              ),
 +            ),
 +          ),
++          ServerConfig.layerTest(process.cwd(), { prefix: "usage-rates-" }),
++          ServerSettings.layerTest(),
 +        ),
-+        ServerConfig.layerTest(process.cwd(), { prefix: "usage-rates-" }),
-+        ServerSettings.layerTest(),
 +      ),
-+    ),
-+    Layer.provideMerge(NodeServices.layer),
-+  );
-+  return Effect.gen(function* () {
-+    const usage = yield* UsageService.UsageService;
-+    const pricing = yield* usage.refreshRates;
++      Layer.provideMerge(NodeServices.layer),
++    );
++    return Effect.gen(function* () {
++      const usage = yield* UsageService.UsageService;
++      const pricing = yield* usage.refreshRates;
 +
-+    assert.deepEqual(requested, []);
-+    assert.strictEqual(pricing.knownModels, 0);
-+  }).pipe(Effect.provide(layer));
-+});
++      assert.deepEqual(requested, []);
++      assert.strictEqual(pricing.knownModels, 0);
++    }).pipe(Effect.provide(layer));
++  },
++);
 diff --git a/apps/server/src/usage/UsageService.ts b/apps/server/src/usage/UsageService.ts
 index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f5658c956 100644
 --- a/apps/server/src/usage/UsageService.ts

@@ -1,5 +1,5 @@
 diff --git a/AGENTS.md b/AGENTS.md
-index 21860ed2b6..55e695bbd2 100644
+index 21860ed2b6a1b9bdf479e9036d00b502f08ad3ee..55e695bbd2cff4c3970bb3728ba98ca4e591f8e0 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -4,13 +4,11 @@ Orbicient Code is a minimal GUI for coding agents. A Node WebSocket server wraps

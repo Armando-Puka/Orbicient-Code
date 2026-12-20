@@ -65,14 +65,5 @@
   "d2614b71329e1781": "Design rules may conflict. Pick a lead skill and tell the others which details to refine.",
   "e2c5949538865ff4": "Reading",
   "e3cb4e63f234d8c7": "Skill call completed",
-  "e7b176799e86a16f": "Skills and commands",
-  "cf4e74d5b2a8f834": [
-    "Get one from Use Orbicient Code in another app (MCP), Settings → Sharing & access, or ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "orbicient auth pairing create"
-    },
-    " on this machine."
-  ]
+  "e7b176799e86a16f": "Skills and commands"
 }

@@ -565,7 +565,8 @@ export const make = Effect.gen(function* () {
   );
 
   const install: DesktopCliCommand["Service"]["install"] = Effect.gen(function* () {
-    if (!environment.isPackaged) return yield* fail("The orbicient command needs an installed app.");
+    if (!environment.isPackaged)
+      return yield* fail("The orbicient command needs an installed app.");
     const distro = yield* wslDistro;
     if (Option.isSome(distro)) return yield* runInWsl(distro.value, "install");
     yield* ensureLauncher;
@@ -701,7 +702,8 @@ export const make = Effect.gen(function* () {
       return yield* fail("Install the orbicient command first.");
     }
     const setup = startupLine(installed.value);
-    if (setup === undefined) return yield* fail("Orbicient Code cannot add t3 to this shell's PATH.");
+    if (setup === undefined)
+      return yield* fail("Orbicient Code cannot add t3 to this shell's PATH.");
     const shadowedBy = yield* foreignFirstOnPath;
     if (Option.isSome(shadowedBy)) {
       return yield* fail(
@@ -711,7 +713,9 @@ export const make = Effect.gen(function* () {
     if (!(yield* folderOnPath(installed.value)) && !(yield* hasLine(setup))) {
       yield* fs.makeDirectory(path.dirname(setup.path), { recursive: true }).pipe(
         Effect.andThen(
-          fs.writeFileString(setup.path, `\n# Added by Orbicient Code\n${setup.line}\n`, { flag: "a" }),
+          fs.writeFileString(setup.path, `\n# Added by Orbicient Code\n${setup.line}\n`, {
+            flag: "a",
+          }),
         ),
         Effect.mapError(() => fail(`Could not add orbicient to ${setup.file}.`)),
       );
@@ -745,7 +749,9 @@ export const make = Effect.gen(function* () {
           const present =
             (yield* exists(other)) || Option.isSome(yield* fs.readLink(other).pipe(Effect.option));
           if (present && (windows || !(yield* isOurLink(other)))) {
-            return yield* logInfo("left the orbicient command to Settings beside another t3", { other });
+            return yield* logInfo("left the orbicient command to Settings beside another t3", {
+              other,
+            });
           }
         }
       }

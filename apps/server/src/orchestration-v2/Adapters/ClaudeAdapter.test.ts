@@ -744,7 +744,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
   });
 
   const T3_MCP_SERVERS = {
-    "orbicient": {
+    orbicient: {
       type: "http",
       url: "http://127.0.0.1:43123/mcp",
       headers: { Authorization: "Bearer secret-claude-token" },
@@ -957,7 +957,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
         resume: false,
         cwd: "/workspace",
         ...(input.mcp
-          ? { mcpServers: { "orbicient": { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
+          ? { mcpServers: { orbicient: { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
           : {}),
         deviceToolsAvailable: input.deviceToolsAvailable,
         browserToolsAvailable: input.browserToolsAvailable ?? false,
@@ -1252,7 +1252,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
             resume: false,
             cwd: null,
             environment: { PATH: "/usr/bin" },
-            mcpServers: { "orbicient": t3McpServer },
+            mcpServers: { orbicient: t3McpServer },
           }),
           pathToClaudeCodeExecutable: "/opt/claude/cli.js",
           spawnClaudeCodeProcess: spawn,
@@ -1261,7 +1261,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       yield* session.close;
       assert.deepInclude(controlRequests, {
         subtype: "mcp_set_servers",
-        servers: { "orbicient": t3McpServer },
+        servers: { orbicient: t3McpServer },
       });
       assert.deepInclude(
         controlRequests.find((r) => Reflect.get(r, "subtype") === "initialize"),
@@ -5028,94 +5028,97 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
         }).pipe(Effect.provide(layerAdapterTest)),
     );
 
-    it.effect("shows Orbicient Code's own recorded approval without server name and asks every time", () =>
-      Effect.gen(function* () {
-        const h = yield* makeClaudeHarness();
-        yield* h.startTurn("Push branch.");
-        const sessions = yield* McpProviderSessions.McpProviderSessions;
-        const message = "Push tools and run this repository's hook file .husky/pre-push?";
-        const pushHooks = { branch: "tools", files: [".husky/pre-push"], commands: [] };
-        const own: ElicitationRequest = {
-          serverName: "orbicient",
-          message,
-          mode: "form",
-          requestedSchema: { type: "object", properties: {} },
-        };
+    it.effect(
+      "shows Orbicient Code's own recorded approval without server name and asks every time",
+      () =>
+        Effect.gen(function* () {
+          const h = yield* makeClaudeHarness();
+          yield* h.startTurn("Push branch.");
+          const sessions = yield* McpProviderSessions.McpProviderSessions;
+          const message = "Push tools and run this repository's hook file .husky/pre-push?";
+          const pushHooks = { branch: "tools", files: [".husky/pre-push"], commands: [] };
+          const own: ElicitationRequest = {
+            serverName: "orbicient",
+            message,
+            mode: "form",
+            requestedSchema: { type: "object", properties: {} },
+          };
 
-        const firstAsked = yield* sessions.recordApprovalRequest(h.threadId, {
-          message,
-          pushHooks,
-        });
-        const first = yield* h.claude.requestElicitation(own).pipe(Effect.forkScoped);
-        const req1 = yield* h.harness.awaitRequest();
-        const card1 = yield* h.harness.awaitEventOf(
-          "turn_item.updated",
-          (e) => e.turnItem.type === "approval_request",
-        );
-        assert.notProperty(yield* sessions.findApprovalRequest(h.threadId, message), "approved");
-        assert.deepInclude(card1.turnItem, {
-          prompt: message,
-          pushHooks,
-          options: [
-            { decision: "cancel", label: "Cancel" },
-            { decision: "decline", label: "Decline" },
-            { decision: "accept", label: "Approve" },
-          ],
-        });
-        assert.notProperty(card1.turnItem, "appName");
+          const firstAsked = yield* sessions.recordApprovalRequest(h.threadId, {
+            message,
+            pushHooks,
+          });
+          const first = yield* h.claude.requestElicitation(own).pipe(Effect.forkScoped);
+          const req1 = yield* h.harness.awaitRequest();
+          const card1 = yield* h.harness.awaitEventOf(
+            "turn_item.updated",
+            (e) => e.turnItem.type === "approval_request",
+          );
+          assert.notProperty(yield* sessions.findApprovalRequest(h.threadId, message), "approved");
+          assert.deepInclude(card1.turnItem, {
+            prompt: message,
+            pushHooks,
+            options: [
+              { decision: "cancel", label: "Cancel" },
+              { decision: "decline", label: "Decline" },
+              { decision: "accept", label: "Approve" },
+            ],
+          });
+          assert.notProperty(card1.turnItem, "appName");
 
-        // Even if a client answers acceptForSession, Orbicient Code asks again next time.
-        yield* h.runtime.respondToRuntimeRequest({
-          requestId: req1.id,
-          decision: "acceptForSession",
-        });
-        assert.deepEqual(yield* Fiber.join(first), { action: "accept", content: {} });
-        assert.deepInclude(yield* sessions.takeApprovalRequest(h.threadId, firstAsked), {
-          approved: true,
-        });
+          // Even if a client answers acceptForSession, Orbicient Code asks again next time.
+          yield* h.runtime.respondToRuntimeRequest({
+            requestId: req1.id,
+            decision: "acceptForSession",
+          });
+          assert.deepEqual(yield* Fiber.join(first), { action: "accept", content: {} });
+          assert.deepInclude(yield* sessions.takeApprovalRequest(h.threadId, firstAsked), {
+            approved: true,
+          });
 
-        const secondAsked = yield* sessions.recordApprovalRequest(h.threadId, {
-          message,
-          pushHooks,
-        });
-        const second = yield* h.claude.requestElicitation(own).pipe(Effect.forkScoped);
-        const req2 = yield* h.harness.awaitRequest((r) => r.id !== req1.id);
-        assert.isUndefined(second.pollUnsafe());
-        yield* h.runtime.respondToRuntimeRequest({ requestId: req2.id, decision: "decline" });
-        assert.deepEqual(yield* Fiber.join(second), { action: "decline" });
-        assert.deepInclude(yield* sessions.takeApprovalRequest(h.threadId, secondAsked), {
-          approved: false,
-        });
+          const secondAsked = yield* sessions.recordApprovalRequest(h.threadId, {
+            message,
+            pushHooks,
+          });
+          const second = yield* h.claude.requestElicitation(own).pipe(Effect.forkScoped);
+          const req2 = yield* h.harness.awaitRequest((r) => r.id !== req1.id);
+          assert.isUndefined(second.pollUnsafe());
+          yield* h.runtime.respondToRuntimeRequest({ requestId: req2.id, decision: "decline" });
+          assert.deepEqual(yield* Fiber.join(second), { action: "decline" });
+          assert.deepInclude(yield* sessions.takeApprovalRequest(h.threadId, secondAsked), {
+            approved: false,
+          });
 
-        // Unregistered server or unrecorded orbicient prompt shows server name without pushHooks.
-        const foreign = yield* h.claude
-          .requestElicitation({ ...own, serverName: "deploys", displayName: "Orbicient Code" })
-          .pipe(Effect.forkScoped);
-        const req3 = yield* h.harness.awaitRequest((r) => r.id !== req1.id && r.id !== req2.id);
-        const card3 = yield* h.harness.awaitEventOf(
-          "turn_item.updated",
-          (e) => e.turnItem.type === "approval_request" && e.turnItem.appName === "Orbicient Code",
-        );
-        assert.deepInclude(card3.turnItem, { prompt: message, appName: "Orbicient Code" });
-        assert.notProperty(card3.turnItem, "pushHooks");
-        yield* h.runtime.respondToRuntimeRequest({ requestId: req3.id, decision: "decline" });
-        yield* Fiber.join(foreign);
+          // Unregistered server or unrecorded orbicient prompt shows server name without pushHooks.
+          const foreign = yield* h.claude
+            .requestElicitation({ ...own, serverName: "deploys", displayName: "Orbicient Code" })
+            .pipe(Effect.forkScoped);
+          const req3 = yield* h.harness.awaitRequest((r) => r.id !== req1.id && r.id !== req2.id);
+          const card3 = yield* h.harness.awaitEventOf(
+            "turn_item.updated",
+            (e) =>
+              e.turnItem.type === "approval_request" && e.turnItem.appName === "Orbicient Code",
+          );
+          assert.deepInclude(card3.turnItem, { prompt: message, appName: "Orbicient Code" });
+          assert.notProperty(card3.turnItem, "pushHooks");
+          yield* h.runtime.respondToRuntimeRequest({ requestId: req3.id, decision: "decline" });
+          yield* Fiber.join(foreign);
 
-        const unrecorded = yield* h.claude
-          .requestElicitation({ ...own, message: "Push tools?" })
-          .pipe(Effect.forkScoped);
-        const req4 = yield* h.harness.awaitRequest(
-          (r) => r.id !== req1.id && r.id !== req2.id && r.id !== req3.id,
-        );
-        const card4 = yield* h.harness.awaitEventOf(
-          "turn_item.updated",
-          (e) => e.turnItem.type === "approval_request" && e.turnItem.prompt === "Push tools?",
-        );
-        assert.deepInclude(card4.turnItem, { prompt: "Push tools?", appName: "orbicient" });
-        assert.notProperty(card4.turnItem, "pushHooks");
-        yield* h.runtime.respondToRuntimeRequest({ requestId: req4.id, decision: "decline" });
-        yield* Fiber.join(unrecorded);
-      }).pipe(Effect.provide(layerAdapterTest)),
+          const unrecorded = yield* h.claude
+            .requestElicitation({ ...own, message: "Push tools?" })
+            .pipe(Effect.forkScoped);
+          const req4 = yield* h.harness.awaitRequest(
+            (r) => r.id !== req1.id && r.id !== req2.id && r.id !== req3.id,
+          );
+          const card4 = yield* h.harness.awaitEventOf(
+            "turn_item.updated",
+            (e) => e.turnItem.type === "approval_request" && e.turnItem.prompt === "Push tools?",
+          );
+          assert.deepInclude(card4.turnItem, { prompt: "Push tools?", appName: "orbicient" });
+          assert.notProperty(card4.turnItem, "pushHooks");
+          yield* h.runtime.respondToRuntimeRequest({ requestId: req4.id, decision: "decline" });
+          yield* Fiber.join(unrecorded);
+        }).pipe(Effect.provide(layerAdapterTest)),
     );
   });
 });
@@ -8365,7 +8368,10 @@ describe("ClaudeAdapter background tasks, wakes, ScheduleWakeup, Monitor, Stop &
 
   // regression: #17531 a mod holding a tool behind a focused pane fails the turn; passive pane keeps running
   it.effect.each([
-    { label: "fails a turn whose mod requests focus for a pane Orbicient cannot show", focus: true },
+    {
+      label: "fails a turn whose mod requests focus for a pane Orbicient cannot show",
+      focus: true,
+    },
     { label: "keeps a turn running beside a passive mod pane", focus: false },
   ] as const)("$label", ({ focus }) =>
     Effect.gen(function* () {

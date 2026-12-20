@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/onboarding/WelcomePage.tsx b/apps/web/src/components/onboarding/WelcomePage.tsx
-index 9fee133945..80812bd1ef 100644
+index 9fee133945e4419393021db0ad95905034475487..80812bd1ef707d89db4125ab81aded844c008635 100644
 --- a/apps/web/src/components/onboarding/WelcomePage.tsx
 +++ b/apps/web/src/components/onboarding/WelcomePage.tsx
 @@ -44,7 +44,6 @@ import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "../../appearanceFonts";
@@ -80,7 +80,7 @@ index 9fee133945..80812bd1ef 100644
    title,
 diff --git a/apps/web/src/components/settings/MobileAppSettingsRow.tsx b/apps/web/src/components/settings/MobileAppSettingsRow.tsx
 deleted file mode 100644
-index ade960650e..0000000000
+index ade960650e22921582f3fb84fbe22d086c6a2218..0000000000000000000000000000000000000000
 --- a/apps/web/src/components/settings/MobileAppSettingsRow.tsx
 +++ /dev/null
 @@ -1,73 +0,0 @@
@@ -158,7 +158,7 @@ index ade960650e..0000000000
 -  );
 -}
 diff --git a/apps/web/src/components/settings/SettingsPanels.tsx b/apps/web/src/components/settings/SettingsPanels.tsx
-index d17cdebd43..e34e1dceb7 100644
+index d17cdebd4312879e2cc72788bc7dea98bee26e7c..e34e1dceb74114bf0fb28b1912c54d7d8ee05526 100644
 --- a/apps/web/src/components/settings/SettingsPanels.tsx
 +++ b/apps/web/src/components/settings/SettingsPanels.tsx
 @@ -8,7 +8,6 @@ import {
@@ -231,7 +231,7 @@ index d17cdebd43..e34e1dceb7 100644
            {...setting("open-source-licenses")}
            description={gt`Notices for dependencies, assets, and optional tools used by Orbicient Code.`}
 diff --git a/apps/web/src/components/settings/settingsSearch.test.ts b/apps/web/src/components/settings/settingsSearch.test.ts
-index 6c976b2817..1d0ad01ade 100644
+index 6c976b281730b6563a1453b03c88f0a582da0a81..1d0ad01ade3559079beee08b510934fa6d2d7e01 100644
 --- a/apps/web/src/components/settings/settingsSearch.test.ts
 +++ b/apps/web/src/components/settings/settingsSearch.test.ts
 @@ -205,3 +205,10 @@ describe("searchSettings", () => {
@@ -246,10 +246,10 @@ index 6c976b2817..1d0ad01ade 100644
 +  });
 +});
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index 35e47dbcf4..21d0c0f07a 100644
+index 96fb0db2900d6f2d9c98f9fc95203f80a10b5d8e..525f6b5825ea012bbeb1d7b6d068aa48084b74b5 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
-@@ -1131,12 +1131,6 @@ const SETTINGS_SEARCH_ITEMS = [
+@@ -1139,12 +1139,6 @@ const SETTINGS_SEARCH_ITEMS = [
      searchTerms: [msg("cli terminal shell path install command line")],
      desktopOnly: true,
    },
@@ -262,7 +262,7 @@ index 35e47dbcf4..21d0c0f07a 100644
    {
      id: "welcome-page",
      title: msg("Welcome page"),
-@@ -1144,12 +1138,6 @@ const SETTINGS_SEARCH_ITEMS = [
+@@ -1152,12 +1146,6 @@ const SETTINGS_SEARCH_ITEMS = [
      primaryEnvironmentOnly: true,
      searchTerms: [msg("onboarding setup first run getting started agents import projects")],
    },
@@ -277,13 +277,13 @@ index 35e47dbcf4..21d0c0f07a 100644
      title: msg("Diagnostics"),
 diff --git a/apps/web/src/legalLinks.ts b/apps/web/src/legalLinks.ts
 deleted file mode 100644
-index 2c42b81435..0000000000
+index 2c42b814355f00b0b65ff3c1286e2620a6887fb6..0000000000000000000000000000000000000000
 --- a/apps/web/src/legalLinks.ts
 +++ /dev/null
 @@ -1 +0,0 @@
 -export const PRIVACY_POLICY_URL = "https://t3.codes/privacy-policy";
 diff --git a/apps/web/src/state/managedPolicy.ts b/apps/web/src/state/managedPolicy.ts
-index 2ff889373a..e0f194851c 100644
+index 2ff889373ab82229ebdb3c6f4ff9ed36436c5955..e0f194851c8494d667fd966a0b40e20b6d087055 100644
 --- a/apps/web/src/state/managedPolicy.ts
 +++ b/apps/web/src/state/managedPolicy.ts
 @@ -47,16 +47,6 @@ export function firstManagedDenial(

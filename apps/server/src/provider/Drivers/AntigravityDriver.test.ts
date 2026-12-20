@@ -597,9 +597,9 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
             runtimePolicy: cliPolicy,
           });
           // Nothing of the user's own ~/.gemini is referenced from the private profile.
-          expect(
-            yield* fs.exists(path.join(h.profileDirectory, "config", "skills.json")),
-          ).toBe(false);
+          expect(yield* fs.exists(path.join(h.profileDirectory, "config", "skills.json"))).toBe(
+            false,
+          );
           expect(
             yield* decodeJson(
               yield* fs.readFileString(

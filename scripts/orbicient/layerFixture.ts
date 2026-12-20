@@ -127,6 +127,9 @@ export const layerFixture = Effect.fn("layerFixture")(function* () {
     yield* git(dir, "init", "-q", "-b", "t3");
     // Verify and refresh link the checkout's installed dependencies into their temporary worktree.
     yield* write(dir, "node_modules/.keep", "");
+    // Stands in for the installed formatter: fixture files are left as written.
+    yield* write(dir, "node_modules/.bin/vp", "#!/bin/sh\nexit 0\n");
+    yield* fs.chmod(path.join(dir, "node_modules/.bin/vp"), 0o755);
     yield* write(dir, ".git/info/exclude", "node_modules\n");
     for (const files of input.upstream) {
       yield* replaceFiles(dir, files);

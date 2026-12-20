@@ -201,6 +201,40 @@ const run = Effect.fn("brand.run")(function* (
   );
 });
 
+const encodeSpecifier = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
+
+/**
+ * Formats tree-relative `files` with the formatter installed in the tree, which verify and refresh
+ * link from the calling checkout, and the settings of that checkout's vite config (`config`), so
+ * branded lines that grew past the line width are rewrapped alike in every build.
+ */
+export const formatFiles = Effect.fn("brand.formatFiles")(function* (
+  treeDir: string,
+  files: ReadonlyArray<string>,
+  config: string,
+) {
+  if (files.length === 0) return;
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const treeConfig = path.join(treeDir, "vite.config.ts");
+  // Before the patches run, the tree's own config can import files the removals deleted.
+  const own = (yield* fs.exists(treeConfig)) ? yield* fs.readFile(treeConfig) : undefined;
+  const specifier = yield* encodeSpecifier(config);
+  yield* Effect.acquireUseRelease(
+    fs.writeFileString(treeConfig, `export { default } from ${specifier};\n`),
+    () =>
+      run(treeDir, path.join(treeDir, "node_modules/.bin/vp"), [
+        "fmt",
+        "--no-error-on-unmatched-pattern",
+        ...files,
+      ]),
+    () =>
+      (own === undefined ? fs.remove(treeConfig) : fs.writeFile(treeConfig, own)).pipe(
+        Effect.orDie,
+      ),
+  );
+});
+
 const CATALOG_APPS = ["web", "mobile", "desktop"];
 const decodeCatalog = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),

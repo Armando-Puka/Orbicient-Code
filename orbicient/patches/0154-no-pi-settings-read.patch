@@ -1,5 +1,5 @@
 diff --git a/packages/provider-pi/src/server/maintenance.test.ts b/packages/provider-pi/src/server/maintenance.test.ts
-index b04fefd784..202ea02ac5 100644
+index b04fefd784709dbc5691c1460a55dd34f7e46b79..61c9e48ac22ca31145b0286e209e4923daae8100 100644
 --- a/packages/provider-pi/src/server/maintenance.test.ts
 +++ b/packages/provider-pi/src/server/maintenance.test.ts
 @@ -15,7 +15,7 @@ const noSpawn = ChildProcessSpawner.make(() =>
@@ -11,18 +11,21 @@ index b04fefd784..202ea02ac5 100644
  ) {
    const fileSystem = yield* FileSystem.FileSystem;
    const path = yield* Path.Path;
-@@ -32,6 +32,10 @@ const resolveStandalone = Effect.fn(function* (
+@@ -32,6 +32,13 @@ const resolveStandalone = Effect.fn(function* (
      yield* fileSystem.writeFileString(binaryPath, `#!/bin/sh\nexec "${releaseBinary}" "$@"\n`);
      yield* fileSystem.chmod(binaryPath, 0o755);
    }
 +  if (options?.agentSettings) {
 +    yield* fileSystem.makeDirectory(path.join(root, "agent"));
-+    yield* fileSystem.writeFileString(path.join(root, "agent", "settings.json"), options.agentSettings);
++    yield* fileSystem.writeFileString(
++      path.join(root, "agent", "settings.json"),
++      options.agentSettings,
++    );
 +  }
    return yield* resolveProviderMaintenanceCapabilitiesEffect(PiMaintenanceResolver, {
      binaryPath,
      env: { PATH: "", PI_CODING_AGENT_DIR: path.join(root, "agent"), ...env },
-@@ -45,6 +49,9 @@ it.layer(NodeServices.layer)("PiMaintenanceResolver", (it) => {
+@@ -45,6 +52,9 @@ it.layer(NodeServices.layer)("PiMaintenanceResolver", (it) => {
        Effect.gen(function* () {
          assert.isNull((yield* resolveStandalone({})).update);
          assert.isNull((yield* resolveStandalone({}, { quotedWrapper: true })).update);
@@ -33,7 +36,7 @@ index b04fefd784..202ea02ac5 100644
          assert.deepEqual(configured.update?.args, ["update", "--self"]);
        }).pipe(Effect.scoped),
 diff --git a/packages/provider-pi/src/server/maintenance.ts b/packages/provider-pi/src/server/maintenance.ts
-index 2ac125cd9e..7f95e64367 100644
+index 2ac125cd9ef1011487dc639b7398dd39f55b135c..7f95e64367e2fbe54041c30c2d715cb9e8feca3c 100644
 --- a/packages/provider-pi/src/server/maintenance.ts
 +++ b/packages/provider-pi/src/server/maintenance.ts
 @@ -1,9 +1,7 @@

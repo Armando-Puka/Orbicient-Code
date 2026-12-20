@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/resources/installer.nsh b/apps/desktop/resources/installer.nsh
-index acba95722c..2ec784a1ff 100644
+index acba95722cc89eb633c305d6a244b36147230a1f..2ec784a1ffed5056016427305420fb3008524ab3 100644
 --- a/apps/desktop/resources/installer.nsh
 +++ b/apps/desktop/resources/installer.nsh
 @@ -16,13 +16,12 @@

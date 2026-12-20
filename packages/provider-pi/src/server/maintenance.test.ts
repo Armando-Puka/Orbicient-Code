@@ -34,7 +34,10 @@ const resolveStandalone = Effect.fn(function* (
   }
   if (options?.agentSettings) {
     yield* fileSystem.makeDirectory(path.join(root, "agent"));
-    yield* fileSystem.writeFileString(path.join(root, "agent", "settings.json"), options.agentSettings);
+    yield* fileSystem.writeFileString(
+      path.join(root, "agent", "settings.json"),
+      options.agentSettings,
+    );
   }
   return yield* resolveProviderMaintenanceCapabilitiesEffect(PiMaintenanceResolver, {
     binaryPath,

@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-index 63d1606c56..788c3b4af0 100644
+index d1600f6b6ed152b5e422e46332bac3601903aa87..de5c73481589f5fd69a9671dfae182c36e0f9ed1 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-@@ -2046,6 +2046,22 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
+@@ -2047,6 +2047,22 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
      }).pipe(Effect.provide(layerAdapterTest)),
    );
  
@@ -26,10 +26,10 @@ index 63d1606c56..788c3b4af0 100644
    it.effect(
      "combines a normalized custom home with project policy and isolates transient resolver errors",
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-index da322ca4b9..5a2b7ecd75 100644
+index 4594fe041690872f05580d743e2258af2cfc4b58..3255d8966792eb1b8cc14e9568f6d7a4e7c4af37 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-@@ -6514,11 +6514,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -6515,11 +6515,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
    const continuationRequests = adapterOptions.continuationRequests ?? {
      offer: () => Effect.void,
    };
@@ -41,7 +41,7 @@ index da322ca4b9..5a2b7ecd75 100644
    const announcedBypassDowngrades = new Set<ThreadId>();
    // Native session ids, so a resumed session does not repeat its notice.
    const announcedAutoFallbacks = new Set<string>();
-@@ -6529,7 +6525,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -6530,7 +6526,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
    const resolveBypassAvailability = (cwd: string | null) =>
      resolveClaudeModeAvailability({
        settings: adapterOptions.settings,
@@ -49,7 +49,7 @@ index da322ca4b9..5a2b7ecd75 100644
        cwd,
        fileSystem,
        path,
-@@ -6549,7 +6544,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -6550,7 +6545,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
          try: () =>
            resolveSettings({
              ...(cwd === null ? {} : { cwd }),
@@ -59,7 +59,7 @@ index da322ca4b9..5a2b7ecd75 100644
          catch: (cause) => queryRunnerError(cause, "resolveSettings"),
        }).pipe(Effect.orElseSucceed(() => undefined));
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
-index 6e677a17a4..6c78ac09ea 100644
+index 6e677a17a4457f47e0ab43399b6ba6a2eeba327b..6c78ac09ea4f6a166cadbf1839aaf40905760993 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
 @@ -80,21 +80,20 @@ const CLAUDE_AUTO_DISABLED_BY_ORDER = [
@@ -89,7 +89,7 @@ index 6e677a17a4..6c78ac09ea 100644
        catch: (cause) => new ClaudeAgentSdkQueryRunnerError({ cause, method: "resolveSettings" }),
      });
 diff --git a/apps/server/src/provider/ClaudeCodeModelRoutes.test.ts b/apps/server/src/provider/ClaudeCodeModelRoutes.test.ts
-index 2c06148cac..218cbb9b37 100644
+index 2c06148cac680d31ed2f095a6e6905dc1786c57a..218cbb9b378e24309d99c981fe03130fe1fe2ec7 100644
 --- a/apps/server/src/provider/ClaudeCodeModelRoutes.test.ts
 +++ b/apps/server/src/provider/ClaudeCodeModelRoutes.test.ts
 @@ -1,11 +1,17 @@
@@ -143,7 +143,7 @@ index 2c06148cac..218cbb9b37 100644
 +  );
 +});
 diff --git a/apps/server/src/provider/ClaudeCodeModelRoutes.ts b/apps/server/src/provider/ClaudeCodeModelRoutes.ts
-index c1d23b6737..fb80c2dd8c 100644
+index c1d23b6737d650dfcfd84247727937bea4552f2a..fb80c2dd8ca719eba39fc7525d363e0873db48a2 100644
 --- a/apps/server/src/provider/ClaudeCodeModelRoutes.ts
 +++ b/apps/server/src/provider/ClaudeCodeModelRoutes.ts
 @@ -1,7 +1,6 @@
@@ -173,7 +173,7 @@ index c1d23b6737..fb80c2dd8c 100644
      catch: (cause) => new ClaudeModelSettingsReadError({ cause }),
    }).pipe(
 diff --git a/apps/server/src/provider/Drivers/ClaudeDriver.ts b/apps/server/src/provider/Drivers/ClaudeDriver.ts
-index 875d4df3dd..e0f06d643a 100644
+index 875d4df3dd681eed4b61d1ff673d38fd424ce28e..e0f06d643a27481b3bdfc60193867e0bdf2d48a9 100644
 --- a/apps/server/src/provider/Drivers/ClaudeDriver.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeDriver.ts
 @@ -168,18 +168,11 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv> = {

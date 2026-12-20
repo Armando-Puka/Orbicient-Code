@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/vcs/GitVcsDriverCore.ts b/apps/server/src/vcs/GitVcsDriverCore.ts
-index 2e0875f..c675fd2 100644
+index 2e0875fab5d8806c53be6b59a0ff7032ee0d1539..c675fd28043a94955358f30fb5475915de8c78b5 100644
 --- a/apps/server/src/vcs/GitVcsDriverCore.ts
 +++ b/apps/server/src/vcs/GitVcsDriverCore.ts
 @@ -79,6 +79,7 @@ import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";

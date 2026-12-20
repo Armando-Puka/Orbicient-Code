@@ -3926,10 +3926,7 @@ export default function ChatView(props: ChatViewProps) {
   // The end of the timeline holds the thread's present and next turns: what it is doing now,
   // its lifecycle status, then your queued messages.
   const timelineFooter =
-    !hasThreadNow &&
-    threadStatusLine === null &&
-    !hasQueuedTurns &&
-    missingWorkspace === null ? (
+    !hasThreadNow && threadStatusLine === null && !hasQueuedTurns && missingWorkspace === null ? (
       pendingHandoff
     ) : (
       <>

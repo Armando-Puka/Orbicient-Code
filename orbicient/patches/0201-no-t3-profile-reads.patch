@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/src/app/DesktopLegacyLocalStorage.ts b/apps/desktop/src/app/DesktopLegacyLocalStorage.ts
-index 5eced4d6aa..e1a79e67d8 100644
+index 5eced4d6aaa70deb8c60024cc140f979fe89097b..07eeab0002aa436821cfd7e9fb02d7d1fcfccaa4 100644
 --- a/apps/desktop/src/app/DesktopLegacyLocalStorage.ts
 +++ b/apps/desktop/src/app/DesktopLegacyLocalStorage.ts
 @@ -21,7 +21,8 @@ export class DesktopLegacyLocalStorage extends Context.Service<
@@ -13,7 +13,7 @@ index 5eced4d6aa..e1a79e67d8 100644
  const make = Effect.gen(function* () {
    const environment = yield* DesktopEnvironment.DesktopEnvironment;
 diff --git a/apps/desktop/src/app/DesktopUserData.test.ts b/apps/desktop/src/app/DesktopUserData.test.ts
-index 44e9df76ce..cff645cb2d 100644
+index 44e9df76ce11159ef5bb51812fe36dd55552ab77..cff645cb2d62b9a3895ae7a3924cf20599819328 100644
 --- a/apps/desktop/src/app/DesktopUserData.test.ts
 +++ b/apps/desktop/src/app/DesktopUserData.test.ts
 @@ -6,38 +6,25 @@ import * as Path from "effect/Path";
@@ -70,7 +70,7 @@ index 44e9df76ce..cff645cb2d 100644
  );
  
 diff --git a/apps/desktop/src/app/DesktopUserData.ts b/apps/desktop/src/app/DesktopUserData.ts
-index 9a538b96f4..543b0eaace 100644
+index 9a538b96f46219fe5f61ac3781ef9a1dca046c1a..3e15ee4724a4752b80810af0c466758f14f5f8b7 100644
 --- a/apps/desktop/src/app/DesktopUserData.ts
 +++ b/apps/desktop/src/app/DesktopUserData.ts
 @@ -31,6 +31,7 @@ export class DesktopUserDataInitializationError extends Schema.TaggedError<Deskt

@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/speech/SpeechModelStore.test.ts b/apps/server/src/speech/SpeechModelStore.test.ts
-index 11103b437b..9eb3cc32e1 100644
+index 11103b437b18ddd826b96ad354e3df0ae2617fb9..9eb3cc32e17a092f4d1498ff8d78b83639b32426 100644
 --- a/apps/server/src/speech/SpeechModelStore.test.ts
 +++ b/apps/server/src/speech/SpeechModelStore.test.ts
 @@ -13,6 +13,8 @@ import * as PlatformError from "effect/PlatformError";
@@ -50,7 +50,7 @@ index 11103b437b..9eb3cc32e1 100644
    Effect.gen(function* () {
      const h = yield* harness;
 diff --git a/apps/server/src/speech/SpeechModelStore.ts b/apps/server/src/speech/SpeechModelStore.ts
-index fa39f28c98..818c5aa535 100644
+index fa39f28c9831199b16312198c1e0ee88b74ac1ef..818c5aa5355b14d3f14e486d0be7861fdb1c123d 100644
 --- a/apps/server/src/speech/SpeechModelStore.ts
 +++ b/apps/server/src/speech/SpeechModelStore.ts
 @@ -128,7 +128,7 @@ export class SpeechModelStore extends Context.Service<

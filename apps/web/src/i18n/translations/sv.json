@@ -9069,7 +9069,8 @@
   "c54cc9c75db9dc58": "Godkänn bara en inloggning som du själv precis har startat.",
   "e9f4b93c4ec30453": "Inloggningskod",
   "cf4e74d5b2a8f834": [
-    "Hämta en från Använd Orbicient Code i en annan app (MCP), Inställningar → Delning och åtkomst eller ",
+    "Hämta en från Använd Orbicient Code i en annan app (MCP), Inställningar → Delning och åtkomst eller",
+    " ",
     {
       "t": "code",
       "i": 1,
@@ -15390,7 +15391,7 @@
   "e1fcc4b74faaae02": "Ta bort kortkommando…",
   "efa55bbb1d3aa45e": "Granska ändringar",
   "3e02b74615e20d82": "Manuell konfiguration",
-  "12ac8ca6e0dfdb8c": [
+  "24fbec7a23238884": [
     "Stäng av inspelning i Orbicient Code för att stoppa den. Ta bort kortkommandot från ",
     {
       "i": 1,

@@ -1,5 +1,5 @@
 diff --git a/packages/provider-acp-registry/src/server/adapter.ts b/packages/provider-acp-registry/src/server/adapter.ts
-index 58a1b514cc..7ad3ea0aeb 100644
+index 58a1b514ccce9576b6c38105610e7b7b645a80a0..7ad3ea0aebb665e523044abb3bf61c62e1303564 100644
 --- a/packages/provider-acp-registry/src/server/adapter.ts
 +++ b/packages/provider-acp-registry/src/server/adapter.ts
 @@ -7,7 +7,6 @@ import {

@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/usage/UsageLimitSources.test.ts b/apps/server/src/usage/UsageLimitSources.test.ts
-index 9174bcff14..5690136213 100644
+index 9174bcff145abc3789ef783dd5bc5036663565e1..5690136213bcfe839fb643734a891b2431105f82 100644
 --- a/apps/server/src/usage/UsageLimitSources.test.ts
 +++ b/apps/server/src/usage/UsageLimitSources.test.ts
 @@ -3,23 +3,14 @@ import { expect, it } from "@effect/vitest";
@@ -487,7 +487,7 @@ index 9174bcff14..5690136213 100644
 -  },
 -);
 diff --git a/apps/server/src/usage/UsageLimitSources.ts b/apps/server/src/usage/UsageLimitSources.ts
-index 9ea579fc7c..0354433ee1 100644
+index 9ea579fc7c6f6175045d399b932412d2233a7373..0354433ee1970befa955dff73146bdc19776539e 100644
 --- a/apps/server/src/usage/UsageLimitSources.ts
 +++ b/apps/server/src/usage/UsageLimitSources.ts
 @@ -32,7 +32,6 @@ import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretReso
@@ -620,7 +620,7 @@ index 9ea579fc7c..0354433ee1 100644
  
    const emptyWatchedSettings = {
 diff --git a/apps/web/src/components/settings/UsageProviderSettings.tsx b/apps/web/src/components/settings/UsageProviderSettings.tsx
-index bf6f5acc8d..fde0d39158 100644
+index bf6f5acc8de844cb1fec05f376ba147a768cc291..fde0d3915898dde4312b397dd2a13f307b5c8b82 100644
 --- a/apps/web/src/components/settings/UsageProviderSettings.tsx
 +++ b/apps/web/src/components/settings/UsageProviderSettings.tsx
 @@ -45,10 +45,6 @@ export function UsageProviderSettings({

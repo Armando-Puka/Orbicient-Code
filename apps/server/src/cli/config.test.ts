@@ -570,10 +570,12 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         privateNetworkOnly: true,
       });
       // `service.env` reaches the server as its environment.
-      expect(yield* resolveHost({ connected: true, env: { ORBICIENT_HOST: "127.0.0.1" } })).toEqual({
-        host: "127.0.0.1",
-        privateNetworkOnly: undefined,
-      });
+      expect(yield* resolveHost({ connected: true, env: { ORBICIENT_HOST: "127.0.0.1" } })).toEqual(
+        {
+          host: "127.0.0.1",
+          privateNetworkOnly: undefined,
+        },
+      );
       expect(yield* resolveHost({ connected: true, env: { T3CODE_LAN: "false" } })).toEqual({
         host: undefined,
         privateNetworkOnly: undefined,

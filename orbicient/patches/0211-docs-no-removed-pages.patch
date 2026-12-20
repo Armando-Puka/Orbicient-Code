@@ -1,8 +1,8 @@
 diff --git a/.agents/skills/test-mobile/SKILL.md b/.agents/skills/test-mobile/SKILL.md
-index 0697cccb03..25c464da17 100644
+index 0697cccb031227584bb4b3cc662b8ba06b9977f4..9ca3db638fc61b39324b1ed2a0fa671bcfee3707 100644
 --- a/.agents/skills/test-mobile/SKILL.md
 +++ b/.agents/skills/test-mobile/SKILL.md
-@@ -53,12 +53,6 @@ against Metro). Without a cached build for this checkout it builds first, which
+@@ -53,13 +53,6 @@ against Metro). Without a cached build for this checkout it builds first, which
  outlast the lease, so run `vp run mobile:install <ios|android> --prepare` (with
  the same `--abi`) before you open the device.
  
@@ -12,11 +12,12 @@ index 0697cccb03..25c464da17 100644
 -`vp run start` in `apps/mobile-nitro` and pass the dev server as launch
 -arguments: `-NitroUIDevServerURL <url>` on iOS, `--es NitroUIDevServerURL <url>`
 -on Android (`--metro <url>` does this for a session).
- 
+-
  Start `vp run dev:client` from `apps/mobile`, or reuse a healthy Metro belonging
  to this checkout. Open its printed development-client URL with AgentDevice
+ `open com.orbicient.code.dev <url>` and all returned target arguments.
 diff --git a/.github/pull_request_template.md b/.github/pull_request_template.md
-index d2c1ab0a91..5777a07bd0 100644
+index d2c1ab0a912aa1a52d780d590c61263f425ccfda..5777a07bd05be76ec5a01852b6939955a37ffce5 100644
 --- a/.github/pull_request_template.md
 +++ b/.github/pull_request_template.md
 @@ -1,7 +1,5 @@
@@ -29,7 +30,7 @@ index d2c1ab0a91..5777a07bd0 100644
  -->
  
 diff --git a/AGENTS.md b/AGENTS.md
-index d59773d23a..21860ed2b6 100644
+index d59773d23ae2492e75d30ee2c959255648caa254..21860ed2b6a1b9bdf479e9036d00b502f08ad3ee 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -93,7 +93,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
@@ -42,7 +43,7 @@ index d59773d23a..21860ed2b6 100644
  
  ## Documentation
 diff --git a/docs/README.md b/docs/README.md
-index 7b9b740220..ed706b8410 100644
+index 7b9b74022035965d4e4da0cde7eabdd117ceb358..ed706b84109237e7c0ff943d6b74c2c3137ee29e 100644
 --- a/docs/README.md
 +++ b/docs/README.md
 @@ -13,7 +13,7 @@ New to Orbicient Code? Start with the **[User Guide & Index](./user/README.md)**
@@ -65,7 +66,7 @@ index 7b9b740220..ed706b8410 100644
  Internal docs preserve architectural decisions, trust boundaries, conventions, and cross-cutting
  traps that the source alone does not explain. Most code changes do not need an internal
 diff --git a/docs/user/README.md b/docs/user/README.md
-index 0d47d6a590..0dd8691d2b 100644
+index bb0bb0dce7b92f2188f316826b9aa168b2618de5..5e0cd220fc6c7e939b081bada1f5de82f350379f 100644
 --- a/docs/user/README.md
 +++ b/docs/user/README.md
 @@ -63,7 +63,6 @@ Orbicient Code is an open-source control plane for coding agents. It gives the c
@@ -77,7 +78,7 @@ index 0d47d6a590..0dd8691d2b 100644
  - [Devices](./devices.md) — Live iOS Simulators, Android Emulators, physical Android devices, SSH device hosts, and Simlock pools.
  - [Visual replies and MCP apps](./html-renders.md) — Inline HTML charts/diagrams/mockups and interactive MCP Apps.
 diff --git a/docs/user/browser.md b/docs/user/browser.md
-index 0b613b28fb..9ae6b71c35 100644
+index 0b613b28fb9495835eea436c1a9d5ce451ac2f1e..9ae6b71c35ea5f526b590d676a7def900aea5480 100644
 --- a/docs/user/browser.md
 +++ b/docs/user/browser.md
 @@ -14,7 +14,7 @@ Orbicient Code includes a built-in preview browser beside your conversation so y
@@ -90,12 +91,12 @@ index 0b613b28fb..9ae6b71c35 100644
  - **Links & search**: Configure **Open links in** and **Search engine**.
  
 diff --git a/docs/user/cli.md b/docs/user/cli.md
-index c3bf669f82..a3d05e1411 100644
+index 72f3bf63add5b85b8254e35fe1c8cabc2a296211..13bd7b17c45d706998419f02836f8740889fab04 100644
 --- a/docs/user/cli.md
 +++ b/docs/user/cli.md
 @@ -49,5 +49,4 @@ See [Install Orbicient Code](./install.md#command-line) for installation.
  | `orbicient browser setup` | One-time Linux host setup (AppArmor sandbox profile, libraries, fonts) for the headless preview browser.   |
  | `orbicient browser open`  | Open a URL in the thread's built-in browser or the default browser; Linux terminals use it as `BROWSER`.   |
  | `orbicient trace summary` | Summarize local server trace latency and errors (`--since 30m`, `--limit 50`).                             |
--| `orbicient triage`        | Launch Claude Code, Codex, or Antigravity in your terminal with the Orbicient triage playbook.                    |
+-| `orbicient triage`        | Launch Claude Code, Codex, or Antigravity in your terminal with the Orbicient triage playbook.             |
  | `orbicient feedback`      | Send or inspect agent feedback reports (`list [--json]`, `--kind`, `--subject`, `--expected`, `--actual`). |

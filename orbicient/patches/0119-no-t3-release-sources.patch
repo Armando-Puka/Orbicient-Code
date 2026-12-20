@@ -56,10 +56,10 @@ index b72df0c83f7149fd33e82157f76eb588f12a758e..547cd036698d06975b571d59685f8a73
          const failure = yield* Ref.get(failureRef);
          if (Option.isNone(failure)) return;
 diff --git a/apps/desktop/src/backend/DesktopHomeOwner.ts b/apps/desktop/src/backend/DesktopHomeOwner.ts
-index a6a2afcd5e8d3a0446f03de05c76018bb2d442ef..6eac49ffa0ea16184e086ce95a4b7fded3393046 100644
+index b080ecea633097662f591baf1344d8549680e079..f30c79ecf87e543215e2631945c2ebedf1208349 100644
 --- a/apps/desktop/src/backend/DesktopHomeOwner.ts
 +++ b/apps/desktop/src/backend/DesktopHomeOwner.ts
-@@ -228,11 +228,11 @@ export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
+@@ -231,11 +231,11 @@ export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
    baseDir === null
      ? m(
          msg(
@@ -94,7 +94,7 @@ index 3aeddb8b8e60bd4e2815e4240fd1a9b7b412b247..c39f5ba945b7adb6fc585b914ce53809
      environment.isPackaged &&
      !isDebPackage &&
 diff --git a/apps/desktop/src/window/DesktopApplicationMenu.ts b/apps/desktop/src/window/DesktopApplicationMenu.ts
-index 5cb2c644152c92801b478a38ab1a52b349f84fd7..51d171169f4a9cac9c164274549530d0f09fcfbc 100644
+index dda089f39a873d20f160600151d7ec541ae897e9..e2db49f2cfcb8c25aa9c50c454c2d16d29eda930 100644
 --- a/apps/desktop/src/window/DesktopApplicationMenu.ts
 +++ b/apps/desktop/src/window/DesktopApplicationMenu.ts
 @@ -4,7 +4,6 @@ import * as Layer from "effect/Layer";
@@ -105,7 +105,7 @@ index 5cb2c644152c92801b478a38ab1a52b349f84fd7..51d171169f4a9cac9c164274549530d0
  import type { DesktopUpdateChannel } from "@t3tools/contracts";
  import * as Electron from "electron";
  import { msg } from "gt-i18n";
-@@ -118,7 +117,7 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
+@@ -120,7 +119,7 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
        buttons: [m(msg("OK"))],
      });
    } else if (updateState.status === "manual" && updateState.availableVersion) {
@@ -114,7 +114,7 @@ index 5cb2c644152c92801b478a38ab1a52b349f84fd7..51d171169f4a9cac9c164274549530d0
        type: "info",
        title: m(msg("Manual update required")),
        message: m(msg`Orbicient Code ${{ version: updateState.availableVersion }} is available.`),
-@@ -127,14 +126,8 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
+@@ -129,14 +128,8 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
            "This copy can’t install updates. Run the AppImage directly or install the .deb on Ubuntu or Debian.",
          ),
        ),
@@ -144,10 +144,10 @@ index 7aec8eb099bae5f9a521c81d7c16e2200218608d..5128ab47877e073506012ef35df33ebc
            onReady: () =>
              Ref.set(refusedInstanceRef, Option.none()).pipe(
 diff --git a/apps/mobile/src/features/settings/environment-maintenance.test.ts b/apps/mobile/src/features/settings/environment-maintenance.test.ts
-index a67006eab751bd7400ee14850c87aad63cb05cbc..244099e60b697b77b88b77bb5749b92fa2b4573c 100644
+index a67006eab751bd7400ee14850c87aad63cb05cbc..94c0ad336102a7d7ea1cf400e54e1ac9b2f46cb6 100644
 --- a/apps/mobile/src/features/settings/environment-maintenance.test.ts
 +++ b/apps/mobile/src/features/settings/environment-maintenance.test.ts
-@@ -54,36 +54,12 @@ describe("environment maintenance access", () => {
+@@ -54,36 +54,10 @@ describe("environment maintenance access", () => {
  });
  
  describe("environment release checks", () => {
@@ -185,9 +185,7 @@ index a67006eab751bd7400ee14850c87aad63cb05cbc..244099e60b697b77b88b77bb5749b92f
 +  it("fetches no release page, since no release source is set", async () => {
 +    const fetch = vi.fn(async () => new Response(null, { status: 500 }));
 +    vi.stubGlobal("fetch", fetch);
-+    await expect(
-+      findEnvironmentUpdate("1.0.0", new AbortController().signal),
-+    ).rejects.toThrow();
++    await expect(findEnvironmentUpdate("1.0.0", new AbortController().signal)).rejects.toThrow();
 +    expect(fetch).not.toHaveBeenCalled();
    });
  });
@@ -276,7 +274,7 @@ index 388ce964d3bbed12428e76e13d1d9481775213b2..939adf23b498dd7d1f2465b4205a2d84
 +  throw new Error((await getMessages())(msg("Could not check for updates.")));
  }
 diff --git a/apps/server/src/cli/install.ts b/apps/server/src/cli/install.ts
-index 02be22fd597fda6976f3e159faec0cb555aa806e..83319891c4e8532100ef29ebb54850011ae93afd 100644
+index 854873dfe0d3cf24697d6f8541e4450fa04e1aea..c84e5ce78b6f2dc8081bb924af728c8bb807d4eb 100644
 --- a/apps/server/src/cli/install.ts
 +++ b/apps/server/src/cli/install.ts
 @@ -58,18 +58,15 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
@@ -300,7 +298,7 @@ index 02be22fd597fda6976f3e159faec0cb555aa806e..83319891c4e8532100ef29ebb5485001
      });
    }
    // Absolute, so the PATH hint never adds a folder that changes with the working directory.
-@@ -294,7 +291,7 @@ const isForegroundPs = (output: string) => {
+@@ -296,7 +293,7 @@ const isForegroundPs = (output: string) => {
  };
  
  /**
@@ -310,10 +308,10 @@ index 02be22fd597fda6976f3e159faec0cb555aa806e..83319891c4e8532100ef29ebb5485001
   */
  export const inTerminalForeground = Effect.gen(function* () {
 diff --git a/apps/server/src/cli/pair.test.ts b/apps/server/src/cli/pair.test.ts
-index f5e275096e5d2d3daadfe381d69f99ff6ab2aabd..97357253acb60d08d7665873524da009b64f9b61 100644
+index 975c77a5dc13aee06853afe46848f04108833ffd..e7a181a211c4609e91e0ee6f02cd0b9539dd7e96 100644
 --- a/apps/server/src/cli/pair.test.ts
 +++ b/apps/server/src/cli/pair.test.ts
-@@ -471,7 +471,7 @@ describe("orbicient pair", () => {
+@@ -473,7 +473,7 @@ describe("orbicient pair", () => {
            if (Exit.isFailure(exit)) {
              assert.include(
                String(Cause.squash(exit.cause)),
@@ -375,7 +373,7 @@ index cf0bffe40d99e3460796d18cf2954a773e999baa..a9eb72898527d66f31ed1da54bda0944
  );
  
 diff --git a/apps/server/src/cli/update.ts b/apps/server/src/cli/update.ts
-index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4dbae1f0c28 100644
+index ff5b31bbb23d7a6cb83c06abcc07638d7a84ed4b..6547dadfad2a4d5051d6ed376275f4dbae1f0c28 100644
 --- a/apps/server/src/cli/update.ts
 +++ b/apps/server/src/cli/update.ts
 @@ -2,9 +2,8 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -406,7 +404,7 @@ index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4db
    PinnedRuntimePreflightBlockedError,
    pinnedRuntimeVersionsDir,
    prunePinnedRuntimes,
-@@ -62,110 +60,15 @@ export class CliUpdateError extends Schema.TaggedError<CliUpdateError>()("CliUpd
+@@ -62,113 +60,15 @@ export class CliUpdateError extends Schema.TaggedError<CliUpdateError>()("CliUpd
    }
  }
  
@@ -497,7 +495,10 @@ index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4db
 -    const releases = yield* decodeReleaseIndex(body).pipe(
 -      Effect.mapError(
 -        (cause) =>
--          new CliUpdateError({ reason: "The orbicient release index had an unexpected shape.", cause }),
+-          new CliUpdateError({
+-            reason: "The orbicient release index had an unexpected shape.",
+-            cause,
+-          }),
 -      ),
 -    );
 -    const version = newestCliReleaseVersion(releases, channel, {
@@ -522,19 +523,7 @@ index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4db
  });
  
  /** The version an update mirror's feed file for this platform offers on `channel`. */
-@@ -227,7 +130,10 @@ export const repointLauncher = Effect.fn("cli.update.repoint_launcher")(function
-     recordPinnedRuntimeLauncher({ baseDir: input.baseDir, launcher }).pipe(
-       Effect.mapError(
-         (cause) =>
--          new CliUpdateError({ reason: `Could not record the orbicient launcher at ${launcher}.`, cause }),
-+          new CliUpdateError({
-+            reason: `Could not record the orbicient launcher at ${launcher}.`,
-+            cause,
-+          }),
-       ),
-     );
- 
-@@ -356,12 +262,6 @@ const updateFlags = {
+@@ -362,12 +262,6 @@ const updateFlags = {
      ),
      Flag.withDefault(false),
    ),
@@ -547,7 +536,7 @@ index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4db
  };
  
  const versionArgument = Argument.String("version").pipe(
-@@ -391,7 +291,6 @@ export const updateCommand = Command.make("update", {
+@@ -397,7 +291,6 @@ export const updateCommand = Command.make("update", {
          requestedVersion: Option.getOrUndefined(flags.version),
          allowDowngrade: flags.allowDowngrade,
          assumeYes: flags.yes,
@@ -555,7 +544,7 @@ index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4db
        }).pipe(
          Effect.provide(
            Layer.mergeAll(CliService.layer(config), ProcessRunner.layer, ManagedPolicy.layer),
-@@ -453,7 +352,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -459,7 +352,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
    readonly requestedVersion: string | undefined;
    readonly allowDowngrade: boolean;
    readonly assumeYes: boolean;
@@ -563,7 +552,7 @@ index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4db
  }) {
    const fs = yield* FileSystem.FileSystem;
    const path = yield* Path.Path;
-@@ -465,7 +363,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -471,7 +363,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
    const service = yield* BootService.BootService;
    const policy = yield* ManagedPolicy.ManagedPolicy;
    const mirror = managedUpdateMirror(policy.document);
@@ -571,7 +560,7 @@ index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4db
  
    const currentVersion = packageJson.version;
    const channel = input.channel ?? cliReleaseChannelOf(currentVersion);
-@@ -481,19 +378,13 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -487,19 +378,13 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
        reason: `'${input.requestedVersion}' is not an exact t3 version.`,
      });
    }
@@ -592,7 +581,7 @@ index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4db
          : resolveMirrorVersion(mirror, channel)
    ).pipe(Effect.ensuring(Effect.sync(progress.finish)));
    const targetChannel = cliReleaseChannelOf(targetVersion);
-@@ -610,7 +501,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -616,7 +501,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
      platform,
      arch,
      releaseBaseUrl,
@@ -600,7 +589,7 @@ index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4db
      requirePublishedRelease: mirror !== undefined,
      validate: (runtime) =>
        runStagedServicePreflight({
-@@ -637,22 +527,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -643,22 +527,6 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
        PinnedRuntimePreflightBlockedError: (error) =>
          Effect.fail(new CliUpdateError({ reason: error.reason })),
      }),
@@ -623,7 +612,7 @@ index 0c2d9248baaf48465d09fea828c02106894e6e5a..6547dadfad2a4d5051d6ed376275f4db
      Effect.catchIf(isUnpublishedRelease, () => {
        if (mirror !== undefined) {
          return Effect.fail(
-@@ -661,16 +535,9 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+@@ -667,16 +535,9 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
            }),
          );
        }
@@ -740,7 +729,7 @@ index 150a18fe1485ec64730563f0e1c7c815f1b8f3b0..d381a9a87ac8b214df5b075bc53c855e
          validate: () => Effect.void,
        });
 diff --git a/apps/server/src/cloud/pinnedRuntime.ts b/apps/server/src/cloud/pinnedRuntime.ts
-index 9fd212bcfc87dda866f534be29e700c653ebbb65..28041852ee9d84e4bea08b8fec022877703a6eda 100644
+index f3b60d7d69cbc72ef9631a4f321546507bf5eaf2..3a62d9d8ac2af7b78d777163c5d325d86f5dd63f 100644
 --- a/apps/server/src/cloud/pinnedRuntime.ts
 +++ b/apps/server/src/cloud/pinnedRuntime.ts
 @@ -20,8 +20,8 @@ import {
@@ -916,7 +905,7 @@ index 9fd212bcfc87dda866f534be29e700c653ebbb65..28041852ee9d84e4bea08b8fec022877
      input.onProgress,
    );
    input.onProgress?.({ stage: "verify" });
-@@ -513,38 +416,17 @@ const publishedArchive = Effect.fn("cloud.pinned_runtime.published_archive")(fun
+@@ -514,38 +417,17 @@ const publishedArchive = Effect.fn("cloud.pinned_runtime.published_archive")(fun
    platformKey: CliArchivePlatformKey,
  ) {
    const fileName = cliArchiveFileName(input.version, platformKey);
@@ -966,7 +955,7 @@ index 9fd212bcfc87dda866f534be29e700c653ebbb65..28041852ee9d84e4bea08b8fec022877
    const checksums = parseChecksums(new TextDecoder().decode(checksumsBytes));
    const expected = checksums.get(fileName);
    if (expected === undefined) {
-@@ -552,7 +434,7 @@ const publishedArchive = Effect.fn("cloud.pinned_runtime.published_archive")(fun
+@@ -553,7 +435,7 @@ const publishedArchive = Effect.fn("cloud.pinned_runtime.published_archive")(fun
        step: `finding ${fileName} in the orbicient release checksums`,
      });
    }
@@ -1212,7 +1201,7 @@ index ac399aabfe0a45c8e3a162c4df1e781a1db12baf..d17cdebd4312879e2cc72788bc7dea98
      ) : updateState?.enabled === false && disabledReason === null ? (
        messages(manualUpdateGuidance)
 diff --git a/apps/web/src/components/sidebar/SidebarUpdatePill.tsx b/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
-index bdfd446a411c246f8a5c7220d32a724d7bb36082..fc1daa3fb564f72023dbe43126689f7b8a6da20e 100644
+index bdfd446a411c246f8a5c7220d32a724d7bb36082..126d89aa1dfa390837367eb0f1572444530cdbba 100644
 --- a/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
 +++ b/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
 @@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
@@ -1251,15 +1240,17 @@ index bdfd446a411c246f8a5c7220d32a724d7bb36082..fc1daa3fb564f72023dbe43126689f7b
            </div>
          </PopoverPopup>
        </Popover>
-@@ -704,7 +691,7 @@ function SidebarUpdateControl() {
+@@ -703,9 +690,7 @@ function SidebarUpdateControl() {
+ 
    return (
      <>
-       {manualVersion && state && !run ? (
+-      {manualVersion && state && !run ? (
 -        <ManualUpdateNotice version={manualVersion} channel={state.channel} />
-+        <ManualUpdateNotice version={manualVersion} />
-       ) : null}
+-      ) : null}
++      {manualVersion && state && !run ? <ManualUpdateNotice version={manualVersion} /> : null}
        {control}
        {confirmDialog}
+     </>
 diff --git a/apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx b/apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx
 index 489115e1c85c45a6f378909ec1c90a52f45476cf..4cb2d6a0131b5627adac91cb8a07c9cbe62c7727 100644
 --- a/apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx

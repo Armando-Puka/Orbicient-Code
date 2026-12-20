@@ -95,7 +95,9 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
         version === null
           ? m(msg("A new version of Orbicient Code is ready to install."))
           : m(msg`Orbicient Code ${{ version }} is ready to install.`),
-      detail: m(msg("Orbicient Code will restart to install it. Any running tasks will be interrupted.")),
+      detail: m(
+        msg("Orbicient Code will restart to install it. Any running tasks will be interrupted."),
+      ),
       buttons: [m(msg({ context: "button, restarts the app" })`Restart`), m(msg("Later"))],
       defaultId: 0,
       cancelId: 1,
@@ -149,7 +151,9 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
       message:
         updateState.availableVersion === null
           ? m(msg("A new version of Orbicient Code is already downloading."))
-          : m(msg`Orbicient Code ${{ version: updateState.availableVersion }} is already downloading.`),
+          : m(
+              msg`Orbicient Code ${{ version: updateState.availableVersion }} is already downloading.`,
+            ),
       buttons: [m(msg("OK"))],
     });
   } else if (updateState.status === "error") {

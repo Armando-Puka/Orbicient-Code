@@ -26,6 +26,20 @@ describe("rekeyCatalogs", () => {
     expect(result).toMatchObject({ rekeyed: 2, contextOnly: 1, unmatched: [] });
   });
 
+  it("matches a key whose English differs only in JSX whitespace", () => {
+    const code = { t: "code", i: 1, c: "orbicient auth pairing create" };
+    const result = rekeyCatalogs({
+      oldEn: { old: ["Get one from Settings, or", " ", code, " on this\n  machine."] },
+      newEn: { new: ["Get one from Settings, or ", code, " on this machine."] },
+      oldLocales: { de: { old: ["Hol ihn dir in den Einstellungen oder mit ", code, "."] } },
+      newLocales: { de: { new: ["Get one from Settings, or ", code, " on this machine."] } },
+    });
+    expect(result.locales.de).toEqual({
+      new: ["Hol ihn dir in den Einstellungen oder mit ", code, "."],
+    });
+    expect(result).toMatchObject({ rekeyed: 1, unmatched: [] });
+  });
+
   it("lists a new key without a unique old match instead of guessing", () => {
     const result = rekeyCatalogs({
       oldEn: { a: "Open T3", b: "Open T3" },

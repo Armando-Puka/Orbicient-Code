@@ -760,11 +760,16 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
           threads,
           caller.id,
           (group) =>
-            forwarding.value.call(scope, ThreadToolkit.tools.orbicient_thread_group, environmentId, {
-              threadId: launched.threadId,
-              action: "group",
-              group,
-            }),
+            forwarding.value.call(
+              scope,
+              ThreadToolkit.tools.orbicient_thread_group,
+              environmentId,
+              {
+                threadId: launched.threadId,
+                action: "group",
+                group,
+              },
+            ),
           `${environmentId}:${launched.threadId}`,
         );
         return launched;

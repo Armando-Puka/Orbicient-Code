@@ -595,7 +595,11 @@ it.effect(
             Effect.provideService(McpSchema.McpServerClient, client),
           );
 
-      const untargeted = yield* call("orbicient_thread_organize", { action: "pin" }, clientScope("auto"));
+      const untargeted = yield* call(
+        "orbicient_thread_organize",
+        { action: "pin" },
+        clientScope("auto"),
+      );
       expect(declaredFailure(untargeted)).toMatchObject({ code: "target_required" });
 
       const pinned = yield* call(

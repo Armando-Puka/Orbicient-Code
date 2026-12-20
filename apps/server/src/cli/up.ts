@@ -359,9 +359,11 @@ export const upCommand = Command.make("up", {
       });
       return yield* setUp(flags).pipe(
         Effect.provide(
-          Layer.mergeAll(CliService.layer(config), ServerSecretStore.layer, ManagedPolicy.layer).pipe(
-            Layer.provideMerge(ServerConfig.layer(config)),
-          ),
+          Layer.mergeAll(
+            CliService.layer(config),
+            ServerSecretStore.layer,
+            ManagedPolicy.layer,
+          ).pipe(Layer.provideMerge(ServerConfig.layer(config))),
         ),
       );
     }),

@@ -1,13 +1,18 @@
 diff --git a/docs/user/providers-codex.md b/docs/user/providers-codex.md
-index f12bfdabc8..efff180ebc 100644
+index 9bf9bfd1bafcadea40c0cb28b7a3a6ef0cf001ca..76e66f091eff348a2ea086ef7ec1db5a759e9727 100644
 --- a/docs/user/providers-codex.md
 +++ b/docs/user/providers-codex.md
-@@ -17,3 +17,3 @@ If provider status checks time out on a slower machine, set `T3CODE_CODEX_PROBE_
+@@ -15,25 +15,19 @@ If provider status checks time out on a slower machine, set `T3CODE_CODEX_PROBE_
+ 
+ ## Use multiple accounts
  
 -Configure multiple CLI logins with a **shadow home** so work and personal accounts can continue the same threads:
 +Give each Codex login its own home, then add a Codex instance per login:
  
-@@ -24,14 +24,8 @@ CODEX_HOME=~/.codex_personal codex login
+ ```bash
+ mkdir -p ~/.codex_personal
+ CODEX_HOME=~/.codex_personal codex login
+ ```
  
 -| Instance       | CODEX_HOME path | Shadow home path    |
 -| -------------- | --------------- | ------------------- |
@@ -26,4 +31,6 @@ index f12bfdabc8..efff180ebc 100644
 -
 -To switch accounts mid-thread, pick another compatible Codex instance sharing the same **CODEX_HOME path** from the model picker.
 +Instances with different homes keep separate sessions, so a thread continues only on an instance with the same **CODEX_HOME path**. A **Shadow home path** works the same way: the instance runs in that home with its own login, and nothing from the main home is shared with it.
+ 
+ ## Connect a ChatGPT account
  

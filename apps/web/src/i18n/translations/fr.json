@@ -9146,7 +9146,8 @@
   "c54cc9c75db9dc58": "N’approuvez qu’une connexion que vous venez de lancer.",
   "e9f4b93c4ec30453": "Code de connexion",
   "cf4e74d5b2a8f834": [
-    "Obtenez-en un via Utiliser Orbicient Code dans une autre app (MCP), Paramètres → Partage et accès, ou ",
+    "Obtenez-en un via Utiliser Orbicient Code dans une autre app (MCP), Paramètres → Partage et accès, ou",
+    " ",
     {
       "t": "code",
       "i": 1,
@@ -15510,7 +15511,7 @@
   "e1fcc4b74faaae02": "Supprimer le raccourci…",
   "efa55bbb1d3aa45e": "Vérifier les modifications",
   "3e02b74615e20d82": "Configuration manuelle",
-  "12ac8ca6e0dfdb8c": [
+  "24fbec7a23238884": [
     "Désactivez la capture dans Orbicient Code pour l’arrêter. Supprimez le raccourci de ",
     {
       "i": 1,

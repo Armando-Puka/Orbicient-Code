@@ -250,7 +250,7 @@ index 0000000000000000000000000000000000000000..788fc6e4526d730a7e8b41269f525d8a
 +  ).toEqual([]);
 +});
 diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
-index 80cd3d850947519d2deb6cc7adf8bc725ab7d510..069950038f4cc15139df36097e0603bf94519321 100644
+index 7d5a77a71968db30bff3f8207fe95906de892ad7..069950038f4cc15139df36097e0603bf94519321 100644
 --- a/apps/server/src/server.ts
 +++ b/apps/server/src/server.ts
 @@ -20,13 +20,10 @@ import { EnvironmentHttpApi, type RepositoryIdentity } from "@t3tools/contracts"
@@ -299,17 +299,6 @@ index 80cd3d850947519d2deb6cc7adf8bc725ab7d510..069950038f4cc15139df36097e0603bf
  
  const layerResourceDiagnostics = Layer.mergeAll(
    HostResources.layer.pipe(Layer.provide(layerNativeTelemetry)),
-@@ -843,9 +825,7 @@ const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
-   Layer.provideMerge(CodexManagedTokenBroker.layer),
-   Layer.provideMerge(layerServerEnvironment),
-   Layer.provideMerge(layerAuth),
--  Layer.provideMerge(
--    Layer.mergeAll(AssetSigner.layer, WorkspacePreviewRevisions.layer),
--  ),
-+  Layer.provideMerge(Layer.mergeAll(AssetSigner.layer, WorkspacePreviewRevisions.layer)),
-   Layer.provideMerge(ServerSecretStore.layer),
- );
- 
 diff --git a/apps/server/src/usage/UsageService.ts b/apps/server/src/usage/UsageService.ts
 index dea4648451a7f182d946ed3e65b79f1dc40a5fdd..1b9339a8664a3d69640e5204e70759758cbb7e10 100644
 --- a/apps/server/src/usage/UsageService.ts

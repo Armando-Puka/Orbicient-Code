@@ -4502,10 +4502,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const gapSeamsByRow = historyGapSeamsByRow(
     props.historyControls?.gaps,
     groupedFeed,
-    (row) =>
-      row.type === "pending-fold"
-        ? undefined
-        : feedEntryHistoryEndOrdinal(row),
+    (row) => (row.type === "pending-fold" ? undefined : feedEntryHistoryEndOrdinal(row)),
     (row) => (row.type === "run-fold" && !row.expanded ? row.runId : undefined),
   );
   const gapRowsKey = gapSeamsByRow.size === 0 ? "" : JSON.stringify([...gapSeamsByRow]);

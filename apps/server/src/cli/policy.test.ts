@@ -41,7 +41,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
           return yield* describeRunningServer(statePath, current);
         });
 
-      assert.include(yield* describeRunningServer(statePath, installed), "No Orbicient Code server");
+      assert.include(
+        yield* describeRunningServer(statePath, installed),
+        "No Orbicient Code server",
+      );
       assert.include(yield* running(installed), "loaded this policy.");
       assert.include(
         yield* running(yield* loaded("Other Corp")),

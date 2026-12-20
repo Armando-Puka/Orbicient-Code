@@ -563,7 +563,9 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
         });
 
       // On: a launch puts the parent and the new thread in one group named after the parent.
-      assert.isTrue((yield* offered(agent(true))).some((tool) => tool.name === "orbicient_thread_group"));
+      assert.isTrue(
+        (yield* offered(agent(true))).some((tool) => tool.name === "orbicient_thread_group"),
+      );
       const retry = { clientRequestId: "first-worker" };
       const first = yield* launch(agent(true), "First worker", retry);
       const group = yield* groupOf(parent);
@@ -584,7 +586,10 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       assert.equal(yield* groupOf(first), null);
       // An agent sets the icon, and a rename that leaves it out keeps it.
       const icon = { kind: "lucide", name: "rocket", color: "violet" } as const;
-      yield* call(agent(true), "orbicient_thread_group", { action: "group", group: { ...moved, icon } });
+      yield* call(agent(true), "orbicient_thread_group", {
+        action: "group",
+        group: { ...moved, icon },
+      });
       yield* call(agent(true), "orbicient_thread_group", {
         action: "group",
         group: { id: moved.id, name: "Shipped" },

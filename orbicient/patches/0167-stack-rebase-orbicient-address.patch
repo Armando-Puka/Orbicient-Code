@@ -1,5 +1,5 @@
 diff --git a/packages/source-control-github/src/server/githubStackRebase.test.ts b/packages/source-control-github/src/server/githubStackRebase.test.ts
-index 9a8bac764d..0a70093a9a 100644
+index 9a8bac764dfafedd27d5b9cfca94fdc4ad4a664e..0a70093a9a792ad040e1f44d8d58e1eed9ccac55 100644
 --- a/packages/source-control-github/src/server/githubStackRebase.test.ts
 +++ b/packages/source-control-github/src/server/githubStackRebase.test.ts
 @@ -92,6 +92,24 @@ it.layer(layer)("cascadeRebaseStack", (it) => {
@@ -28,7 +28,7 @@ index 9a8bac764d..0a70093a9a 100644
      Effect.gen(function* () {
        const repo = yield* setup;
 diff --git a/packages/source-control-github/src/server/githubStackRebase.ts b/packages/source-control-github/src/server/githubStackRebase.ts
-index 058f1c7145..14c7a1225c 100644
+index 058f1c71453d553d7767c541475b3a7801b94699..14c7a1225cee09443d6ee3f4bc2398a3c707b2aa 100644
 --- a/packages/source-control-github/src/server/githubStackRebase.ts
 +++ b/packages/source-control-github/src/server/githubStackRebase.ts
 @@ -73,7 +73,7 @@ export const cascadeRebaseStack = Effect.fn("cascadeRebaseStack")(function* (inp

@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/provider/Drivers/ClaudeSkills.ts b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-index 1aeb0ec3fe..9ed62e3e85 100644
+index 1aeb0ec3fef2be4e2754251050c7a81ebd0f0155..9ed62e3e8533f43eeca371f020f6660d8f4b618a 100644
 --- a/apps/server/src/provider/Drivers/ClaudeSkills.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeSkills.ts
 @@ -97,55 +97,14 @@ function parseSkillFrontmatter(

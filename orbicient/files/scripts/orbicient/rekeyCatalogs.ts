@@ -20,6 +20,27 @@ export function transformCatalogValue(value: unknown, table: ReplacementTable): 
   return value;
 }
 
+// JSX collapses whitespace, so where a formatter wraps a sentence (a line break, a `{" "}` child)
+// changes the extracted English but not the message.
+const jsxText = (value: unknown): unknown => {
+  if (typeof value === "string") return value.replace(/\s+/g, " ");
+  if (isPlaceholder(value)) return value;
+  if (Array.isArray(value)) {
+    const merged: Array<unknown> = [];
+    for (const item of value.map(jsxText)) {
+      const last = merged.at(-1);
+      if (typeof item === "string" && typeof last === "string")
+        merged[merged.length - 1] = (last + item).replace(/\s+/g, " ");
+      else merged.push(item);
+    }
+    return merged;
+  }
+  if (value !== null && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, jsxText(item)]));
+  return value;
+};
+const messageKey = (value: unknown) => JSON.stringify(jsxText(value));
+
 const groupBy = (entries: Iterable<readonly [string, string]>) => {
   const groups = new Map<string, Array<string>>();
   for (const [value, key] of entries) groups.set(value, [...(groups.get(value) ?? []), key]);
@@ -29,6 +50,7 @@ const groupBy = (entries: Iterable<readonly [string, string]>) => {
 /**
  * Maps each new English key to the old key whose English, through `enTable`, equals it, else to the
  * removed keys with identical English (a changed context) when every locale translates them alike.
+ * English is compared as JSX renders it, ignoring how whitespace is split and wrapped.
  * That old key's locale value, through `localeTable`, is written under the new key.
  */
 export function rekeyCatalogs(input: {
@@ -46,14 +68,16 @@ export function rekeyCatalogs(input: {
   const localeTable = input.localeTable ?? enTable;
   const moved = groupBy(
     Object.entries(input.oldEn).flatMap(([key, value]) => {
-      const after = JSON.stringify(transformCatalogValue(value, enTable));
-      return after === JSON.stringify(value) ? [] : [[after, key] as const];
+      const after = transformCatalogValue(value, enTable);
+      return JSON.stringify(after) === JSON.stringify(value)
+        ? []
+        : [[messageKey(after), key] as const];
     }),
   );
   const removed = groupBy(
     Object.entries(input.oldEn)
       .filter(([key]) => !(key in input.newEn))
-      .map(([key, value]) => [JSON.stringify(value), key] as const),
+      .map(([key, value]) => [messageKey(value), key] as const),
   );
   // Each locale has at most one distinct translation among the keys, where it has one at all.
   const interchangeable = (keys: ReadonlyArray<string>) =>
@@ -67,7 +91,7 @@ export function rekeyCatalogs(input: {
   let contextOnly = 0;
   for (const [key, value] of Object.entries(input.newEn)) {
     if (key in input.oldEn || key in overlayEn) continue;
-    const json = JSON.stringify(value);
+    const json = messageKey(value);
     const candidates = moved.get(json) ?? [];
     const sameValue = removed.get(json) ?? [];
     if (candidates.length === 1) mapping.set(key, candidates);

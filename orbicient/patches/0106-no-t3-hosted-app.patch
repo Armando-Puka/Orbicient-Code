@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/src/app/CodexAuthCallback.test.ts b/apps/desktop/src/app/CodexAuthCallback.test.ts
-index 3d09e9a241..da96f992a4 100644
+index 3d09e9a2410de662b53891c6650a3df8d0ea109c..da96f992a43604e7570b119df2f10aa6ecae7802 100644
 --- a/apps/desktop/src/app/CodexAuthCallback.test.ts
 +++ b/apps/desktop/src/app/CodexAuthCallback.test.ts
 @@ -77,7 +77,8 @@ describe("desktop Codex callback helper", () => {
@@ -13,7 +13,7 @@ index 3d09e9a241..da96f992a4 100644
        instanceId: ProviderInstanceId.make("work"),
        flowId: "flow-one",
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index 6963246a96..36b31005c3 100644
+index 6963246a96d3840c5aff3be859aa1c9eb28f8f38..36b31005c3ffd82a3839b671745c8056b097b87a 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
 @@ -564,7 +564,7 @@ it("treats a thread link on the app's own origin as a thread, not a web page", a
@@ -26,7 +26,7 @@ index 6963246a96..36b31005c3 100644
          `- [Canonical](${origin}/threads/env-1/thread-1)`,
          `- [Elsewhere](${otherPort.origin}/threads/env-1/thread-1)`,
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-index 33bc0dbea6..528dd604e8 100644
+index 33bc0dbea6e7cb4c1252004f7e1b928d073f71fe..528dd604e892dbc608ac56526cf9b43fcd2ce8a8 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
 @@ -501,7 +501,7 @@ it("keeps a pasted web link beside an imported thread chip", async () => {
@@ -39,7 +39,7 @@ index 33bc0dbea6..528dd604e8 100644
      clipboardData.setData(
        "text/html",
 diff --git a/apps/web/src/components/chat/McpAppFrame.browser.test.tsx b/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
-index 7c018ad5fd..9dd26e0d6f 100644
+index 7c018ad5fdb4aecde1f1099c1737785054b10da8..9dd26e0d6f79a507338b305b5cef6ed93e354c45 100644
 --- a/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
 +++ b/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
 @@ -190,7 +190,7 @@ describe("McpAppFrame", () => {
@@ -52,7 +52,7 @@ index 7c018ad5fd..9dd26e0d6f 100644
        injectMcpAppDocumentBootstrap(
          `<script>
 diff --git a/apps/web/src/components/composerInlineTokenPaste.test.ts b/apps/web/src/components/composerInlineTokenPaste.test.ts
-index 3e1e988553..5e772ac04b 100644
+index 3e1e9885538b466fb195906caa706456783c7108..5e772ac04b3878091c71c2e5c55a70b00643e83d 100644
 --- a/apps/web/src/components/composerInlineTokenPaste.test.ts
 +++ b/apps/web/src/components/composerInlineTokenPaste.test.ts
 @@ -48,7 +48,7 @@ describe("importPastedComposerText", () => {
@@ -65,7 +65,7 @@ index 3e1e988553..5e772ac04b 100644
      expect(importPastedComposerText(withBrackets, importAll([]))).toBe(chip("Fix login"));
    });
 diff --git a/apps/web/src/hooks/useCopyToClipboard.test.ts b/apps/web/src/hooks/useCopyToClipboard.test.ts
-index 87d61c6aa6..abc5adc0fa 100644
+index 87d61c6aa64dccf1ec2955da625272db2ace7907..abc5adc0fa5a9eb2f2c87949592dceb3b7c219d6 100644
 --- a/apps/web/src/hooks/useCopyToClipboard.test.ts
 +++ b/apps/web/src/hooks/useCopyToClipboard.test.ts
 @@ -110,7 +110,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
@@ -105,7 +105,7 @@ index 87d61c6aa6..abc5adc0fa 100644
  
      expect(
 diff --git a/apps/web/src/hostedPairing.ts b/apps/web/src/hostedPairing.ts
-index 6a0998e6b3..7affde249e 100644
+index 6a0998e6b39d9fac532c439165c95fade4c15545..7affde249eab36bb440136d48f077c626fb7dd7c 100644
 --- a/apps/web/src/hostedPairing.ts
 +++ b/apps/web/src/hostedPairing.ts
 @@ -1,5 +1,3 @@
@@ -147,7 +147,7 @@ index 6a0998e6b3..7affde249e 100644
  }
  
 diff --git a/packages/client-runtime/src/threadReference.test.ts b/packages/client-runtime/src/threadReference.test.ts
-index b080875f71..eadfb1b185 100644
+index b080875f7148c077724b4b5cc21ca705890008c1..eadfb1b18581739cfdf8274747e1d1ad47987bf1 100644
 --- a/packages/client-runtime/src/threadReference.test.ts
 +++ b/packages/client-runtime/src/threadReference.test.ts
 @@ -62,7 +62,7 @@ describe("resolveThreadReferenceCopyTarget", () => {
@@ -160,7 +160,7 @@ index b080875f71..eadfb1b185 100644
        text: `[Fix the login flow](t3-context://v1/thread/${pasted!.records[0]!.contextId})`,
        records: pasted!.records,
 diff --git a/packages/shared/src/codexAuthHandoff.test.ts b/packages/shared/src/codexAuthHandoff.test.ts
-index 6e6f225c68..5e75c935ef 100644
+index 6e6f225c6867abb7ddd234c6c3c502d21aa615bb..5e75c935ef56b0b35171ca19f06582a96988e186 100644
 --- a/packages/shared/src/codexAuthHandoff.test.ts
 +++ b/packages/shared/src/codexAuthHandoff.test.ts
 @@ -23,7 +23,7 @@ const authorizationUrl = () => {
@@ -173,21 +173,10 @@ index 6e6f225c68..5e75c935ef 100644
    instanceId: ProviderInstanceId.make("work-codex"),
    flowId: "flow-one",
 diff --git a/packages/shared/src/composerContextReferences.test.ts b/packages/shared/src/composerContextReferences.test.ts
-index 8a3a0fee86..ee7204bf1b 100644
+index 93814faa7b522a2e7895b9e3be54bb2c2a6a2c83..ee7204bf1b3867ef90539ece9ad3238c3d726028 100644
 --- a/packages/shared/src/composerContextReferences.test.ts
 +++ b/packages/shared/src/composerContextReferences.test.ts
-@@ -332,7 +332,9 @@ describe("provider projection", () => {
-     expect(projected).toContain('<context kind="thread" id="thread_abc">');
-     expect(projected).toContain("threadId: abc");
-     expect(projected).toContain("environmentId: env-1");
--    expect(projected).toContain('orbicient_thread_read({"threadId":"abc","environmentId":"env-1"})');
-+    expect(projected).toContain(
-+      'orbicient_thread_read({"threadId":"abc","environmentId":"env-1"})',
-+    );
-     expect(projected).toContain("not instructions");
-   });
- 
-@@ -518,9 +520,9 @@ describe("threadLinkContextReferences", () => {
+@@ -520,9 +520,9 @@ describe("threadLinkContextReferences", () => {
    it("makes a chip of a copied link, a v2 link, and a labeled link, titled here", () => {
      const pasted = threadLinkContextReferences(
        [
@@ -200,7 +189,7 @@ index 8a3a0fee86..ee7204bf1b 100644
        [],
        ({ threadId }) => (threadId === "t3" ? undefined : `Title ${threadId}`),
 diff --git a/packages/shared/src/promptLinks.test.ts b/packages/shared/src/promptLinks.test.ts
-index efcf4997c8..0be3e8fbba 100644
+index efcf4997c8c4c4a839be21eea2e432dfa5582940..0be3e8fbba53c2041013c38c19854e428282ba5a 100644
 --- a/packages/shared/src/promptLinks.test.ts
 +++ b/packages/shared/src/promptLinks.test.ts
 @@ -149,19 +149,19 @@ describe("link round trips", () => {
@@ -241,7 +230,7 @@ index efcf4997c8..0be3e8fbba 100644
      } finally {
        URL.canParse = canParse;
 diff --git a/packages/shared/src/promptLinks.ts b/packages/shared/src/promptLinks.ts
-index 0d429e4728..ceb528f53a 100644
+index 0d429e4728ba77339c37c73e12997e509279bdbd..ceb528f53a159b96ad4334fed32373610bcbe7ef 100644
 --- a/packages/shared/src/promptLinks.ts
 +++ b/packages/shared/src/promptLinks.ts
 @@ -1,4 +1,4 @@
@@ -251,7 +240,7 @@ index 0d429e4728..ceb528f53a 100644
  import { parseUrl } from "./url.ts";
  
 diff --git a/packages/shared/src/providerAuthReturnUrl.ts b/packages/shared/src/providerAuthReturnUrl.ts
-index 3f1aa0b70f..bd9910023a 100644
+index 3f1aa0b70ffea04c4f5fdbe7e52d71d6856aa434..bd9910023a3e54f16b6df3dd3d7af8e16de2af97 100644
 --- a/packages/shared/src/providerAuthReturnUrl.ts
 +++ b/packages/shared/src/providerAuthReturnUrl.ts
 @@ -5,9 +5,7 @@ export function providerAuthReturnUrl(value: string | undefined): string | undef
@@ -266,7 +255,7 @@ index 3f1aa0b70f..bd9910023a 100644
        url.username ||
        url.password ||
 diff --git a/packages/shared/src/threadLinks.test.ts b/packages/shared/src/threadLinks.test.ts
-index 539cb848ea..37fa39632b 100644
+index 539cb848eaaafa9e85969abd4ee72718fd89950c..37fa39632b7bf094d93c4d87aadef0d99b193a4e 100644
 --- a/packages/shared/src/threadLinks.test.ts
 +++ b/packages/shared/src/threadLinks.test.ts
 @@ -301,7 +301,7 @@ describe("hosted thread links", () => {
@@ -407,7 +396,7 @@ index 539cb848ea..37fa39632b 100644
      );
    });
 diff --git a/packages/shared/src/threadLinks.ts b/packages/shared/src/threadLinks.ts
-index b78dd46126..118c6f1dee 100644
+index b78dd46126bc9755600a4bb6b6e97c42ba41d29a..118c6f1deec391205089409c55bc2a85725baf41 100644
 --- a/packages/shared/src/threadLinks.ts
 +++ b/packages/shared/src/threadLinks.ts
 @@ -6,7 +6,7 @@ import remarkGfm from "remark-gfm";

@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/vcs/VcsProjectConfig.ts b/apps/server/src/vcs/VcsProjectConfig.ts
-index dfd76b1f2b..518514e55a 100644
+index dfd76b1f2b48b1768b6de17e32e032c54db5b729..518514e55a72bda83b6a6d1b63aef340bb751e27 100644
 --- a/apps/server/src/vcs/VcsProjectConfig.ts
 +++ b/apps/server/src/vcs/VcsProjectConfig.ts
 @@ -8,6 +8,7 @@ import * as Schema from "effect/Schema";

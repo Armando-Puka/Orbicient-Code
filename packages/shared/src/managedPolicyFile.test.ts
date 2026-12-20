@@ -299,7 +299,10 @@ describe("readManagedPolicy", () => {
       for (const [registry, reason] of [
         [policyKey([organization, dword("Telemetry", 2)]), "DWORD of 0 or 1"],
         [policyKey([organization, text("MaxMode", "auto")]), "not an Orbicient Code policy value"],
-        [policyKey([organization], { Other: { x: 1 } }), "Other is not an Orbicient Code policy key"],
+        [
+          policyKey([organization], { Other: { x: 1 } }),
+          "Other is not an Orbicient Code policy key",
+        ],
         [
           {
             ...policyKey([organization, dword("Clients", 1)], { Clients: { desktop: 1 } }),

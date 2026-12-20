@@ -961,7 +961,9 @@ it.effect("a defaulted worktree launch stays shared only when Git says HEAD has 
           `[include]\n\tpath = ${repo}/not a git repository\n`,
         );
       }
-      const result = (yield* call("orbicient_thread_launch", { title: "Fix", projectId })).at(-1)?.result;
+      const result = (yield* call("orbicient_thread_launch", { title: "Fix", projectId })).at(
+        -1,
+      )?.result;
 
       if (expected === "refused") {
         expect(result, checkout).toMatchObject({ code: "orchestration_error" });

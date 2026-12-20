@@ -65,14 +65,5 @@
   "d2614b71329e1781": "Designregeln können sich widersprechen. Wähle einen führenden Skill und lege fest, welche Details die anderen verfeinern sollen.",
   "e2c5949538865ff4": "Wird gelesen",
   "e3cb4e63f234d8c7": "Skill-Aufruf abgeschlossen",
-  "e7b176799e86a16f": "Skills und Befehle",
-  "cf4e74d5b2a8f834": [
-    "Hol dir einen über „Orbicient Code in einer anderen App verwenden (MCP)“, Einstellungen → Freigabe & Zugriff oder ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "orbicient auth pairing create"
-    },
-    " auf diesem Rechner."
-  ]
+  "e7b176799e86a16f": "Skills und Befehle"
 }

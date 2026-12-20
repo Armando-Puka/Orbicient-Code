@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
-index 791a5f14a8..bfe46c46a5 100644
+index 791a5f14a813221b419507d458d5ea08c3b15483..bfe46c46a5f6fb75fcc17719c9ba17a099ceb78e 100644
 --- a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
 +++ b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
 @@ -4,7 +4,7 @@ import { type ToolActivityIcon } from "@t3tools/contracts";
@@ -21,7 +21,7 @@ index 791a5f14a8..bfe46c46a5 100644
        return <CheckIcon className={className} aria-hidden />;
      case "list-todo":
 diff --git a/apps/web/src/components/chat/V2LifecycleRow.tsx b/apps/web/src/components/chat/V2LifecycleRow.tsx
-index f028df5782..c73f999342 100644
+index f028df5782fb97c814fcd967bd53e3231c35fed7..c73f99934204266af2202a8041a5c5a9fe7040f9 100644
 --- a/apps/web/src/components/chat/V2LifecycleRow.tsx
 +++ b/apps/web/src/components/chat/V2LifecycleRow.tsx
 @@ -83,7 +83,7 @@ import { cn } from "~/lib/utils";
@@ -43,7 +43,7 @@ index f028df5782..c73f999342 100644
            item.title ? (
              <T>
 diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
-index dbb762809e..4ad6f0bd79 100644
+index dbb762809ea0d994b7c4e8bbc111e8273d0e9e24..4ad6f0bd7921c24190ea74bb78f4bdb5e65003f1 100644
 --- a/apps/web/src/components/sidebar/SidebarChrome.tsx
 +++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
 @@ -17,7 +17,7 @@ import { hasMcpFailuresAtom } from "../../state/presentation";
@@ -65,7 +65,7 @@ index dbb762809e..4ad6f0bd79 100644
          className={cn(
            "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
 diff --git a/apps/web/src/components/ui/standalone-page.tsx b/apps/web/src/components/ui/standalone-page.tsx
-index 919e3d294c..cffa43106a 100644
+index 919e3d294cdeaad6397a17f5e00b524fddc3b81f..95a47950ab324208d644f04e0050655b6c2d8689 100644
 --- a/apps/web/src/components/ui/standalone-page.tsx
 +++ b/apps/web/src/components/ui/standalone-page.tsx
 @@ -1,6 +1,6 @@

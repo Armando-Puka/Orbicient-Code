@@ -65,14 +65,5 @@
   "d2614b71329e1781": "Designregler kan krocka. Välj en ledande färdighet och ange vilka detaljer de andra ska finslipa.",
   "e2c5949538865ff4": "Läser",
   "e3cb4e63f234d8c7": "Anrop av färdighet slutfört",
-  "e7b176799e86a16f": "Färdigheter och kommandon",
-  "cf4e74d5b2a8f834": [
-    "Hämta en från Använd Orbicient Code i en annan app (MCP), Inställningar → Delning och åtkomst eller ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "orbicient auth pairing create"
-    },
-    " på den här datorn."
-  ]
+  "e7b176799e86a16f": "Färdigheter och kommandon"
 }

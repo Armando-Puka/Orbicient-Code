@@ -66,7 +66,6 @@
 0215-agents-guide-current-surfaces.patch
 0216-docs-no-store-release.patch
 0217-feedback-stays-on-this-machine.patch
-0218-docs-table-alignment.patch
 0300-layer-tooling-scripts.patch
 0301-layer-tooling-check-changed.patch
 0302-along-reader.patch
@@ -86,3 +85,4 @@
 0125-no-connect-route-label.patch
 0126-no-code-left-by-removals.patch
 0176-codex-shadow-terminal-own-databases.patch
+0219-branded-widget-lint-disables.patch

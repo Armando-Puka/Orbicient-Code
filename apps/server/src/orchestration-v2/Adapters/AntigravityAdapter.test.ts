@@ -3091,7 +3091,10 @@ describe("AntigravityAdapter executed model", () => {
       const profile = yield* makeAgyProfile("t3-agy-model-");
       yield* profile.writeTranscript(SESSION_ID, [
         tStep(0, "USER_INPUT", undefined, { source: "USER_EXPLICIT" }),
-        tStep(1, "PLANNER_RESPONSE", "Orbicient READY", { source: "MODEL", model: "gemini-test-high" }),
+        tStep(1, "PLANNER_RESPONSE", "Orbicient READY", {
+          source: "MODEL",
+          model: "gemini-test-high",
+        }),
       ]);
       const agy = yield* openRunningCommand(
         {},

@@ -1039,9 +1039,15 @@ it.layer(NodeServices.layer)("sync", (it) => {
 
       expect(result.status).toBe("shipped");
       expect(kill).not.toHaveBeenCalled();
-      // Everything the sync spawns itself is git; the rest goes through the checks' runner.
+      // Everything the sync spawns itself is git or the installed formatter; the rest goes through
+      // the checks' runner.
       expect(spawned.length).toBeGreaterThan(0);
-      expect(spawned.every(([command]) => command === "git")).toBe(true);
+      expect(
+        spawned.every(
+          ([command, first]) =>
+            command === "git" || (command!.endsWith("/node_modules/.bin/vp") && first === "fmt"),
+        ),
+      ).toBe(true);
       const commands = [...spawned, ...calls.map((call) => [...call.command])].map((command) =>
         command.join(" "),
       );

@@ -10090,7 +10090,8 @@
   "c54cc9c75db9dc58": "Zatwierdzaj tylko logowanie, które właśnie rozpocząłeś.",
   "e9f4b93c4ec30453": "Kod logowania",
   "cf4e74d5b2a8f834": [
-    "Uzyskaj go w opcji Użyj Orbicient Code w innej aplikacji (MCP), w Ustawienia → Udostępnianie i dostęp albo po wykonaniu ",
+    "Uzyskaj go w opcji Użyj Orbicient Code w innej aplikacji (MCP), w Ustawienia → Udostępnianie i dostęp albo po wykonaniu",
+    " ",
     {
       "t": "code",
       "i": 1,
@@ -16838,7 +16839,7 @@
   "e1fcc4b74faaae02": "Usuń skrót…",
   "efa55bbb1d3aa45e": "Przejrzyj zmiany",
   "3e02b74615e20d82": "Konfiguracja ręczna",
-  "12ac8ca6e0dfdb8c": [
+  "24fbec7a23238884": [
     "Wyłącz przechwytywanie w Orbicient Code, aby to zatrzymać. Usuń skrót z ",
     {
       "i": 1,

@@ -1,5 +1,5 @@
 diff --git a/packages/shared/src/t3McpToolPresentation.ts b/packages/shared/src/t3McpToolPresentation.ts
-index ae00f9c0d6..359cbc92ae 100644
+index fa7ff8d7e26d9ab2701a50c08cda5e7b2a352ea1..826c0675a63d0a90074d97a850b9c22469bdff72 100644
 --- a/packages/shared/src/t3McpToolPresentation.ts
 +++ b/packages/shared/src/t3McpToolPresentation.ts
 @@ -115,8 +115,10 @@ function tool(
@@ -14,7 +14,7 @@ index ae00f9c0d6..359cbc92ae 100644
    "t3-code",
    "t3_code",
    "t3code",
-@@ -520,6 +522,8 @@ function resolveT3McpToolName(value: string): string | null {
+@@ -572,6 +574,8 @@ function resolveT3McpToolName(value: string): string | null {
  // ACP tool prefixes vary; match loosely but require a known display-name entry.
  function parseT3McpToolName(value: string): string | null {
    const label = normalizeT3McpToolLabel(value);
@@ -23,7 +23,7 @@ index ae00f9c0d6..359cbc92ae 100644
    const mcpMatch = /^mcp__(?<server>.+?)__(?<tool>.+)$/i.exec(label);
    if (mcpMatch?.groups) {
      const { server, tool } = mcpMatch.groups;
-@@ -531,18 +535,18 @@ function parseT3McpToolName(value: string): string | null {
+@@ -583,18 +587,21 @@ function parseT3McpToolName(value: string): string | null {
    }
  
    const namespaceMatch =
@@ -36,7 +36,10 @@ index ae00f9c0d6..359cbc92ae 100644
    }
  
 -  const prefixed = /^(?:mcp[-_]{1,2})?t3[-_ ]?code(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
-+  const prefixed = /^(?:mcp[-_]{1,2})?(?:orbicient(?:[-_ ]?code)?|t3[-_ ]?code)(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
++  const prefixed =
++    /^(?:mcp[-_]{1,2})?(?:orbicient(?:[-_ ]?code)?|t3[-_ ]?code)(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(
++      label,
++    );
    const candidate = prefixed?.groups?.tool ?? label;
    if (Object.hasOwn(T3_MCP_TOOLS, candidate)) return candidate;
    // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.

@@ -1082,7 +1082,13 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       const task = decodeServiceUnit(yield* fs.readFile(plan.unitPath));
 
       expect(plan.unitPath).toBe(
-        path.join(path.dirname(plan.baseDir), "AppData", "Local", "orbicient", "orbicient-task.xml"),
+        path.join(
+          path.dirname(plan.baseDir),
+          "AppData",
+          "Local",
+          "orbicient",
+          "orbicient-task.xml",
+        ),
       );
       expect(BootService.bootServiceProgramOf(task)).toBe(runtime.entryPath);
       expect(BootService.bootServiceBaseDirOf(task)).toBe(plan.baseDir);

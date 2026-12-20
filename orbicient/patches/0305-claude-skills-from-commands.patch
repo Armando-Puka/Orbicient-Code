@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-index ff897610839fc80e6e163487d2170d53600d1376..d80798123c33d8de7ae63f522b3e48979920c7e9 100644
+index de5c73481589f5fd69a9671dfae182c36e0f9ed1..64922ad1b72afc51f43f16e7151d44f2d436db2f 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
 @@ -100,7 +100,6 @@ import {

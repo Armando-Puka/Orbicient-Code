@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/provider/agentContextBudget.json b/apps/server/src/provider/agentContextBudget.json
-index b14d61b862..d8d94d697b 100644
+index b14d61b86219a0ea9f1cb3996eb82d2445a65678..d8d94d697b5cef8577e8c1648be7e24579cb64dc 100644
 --- a/apps/server/src/provider/agentContextBudget.json
 +++ b/apps/server/src/provider/agentContextBudget.json
 @@ -1,5 +1,5 @@

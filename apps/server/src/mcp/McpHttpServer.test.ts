@@ -635,7 +635,12 @@ it.effect(
         runLimit: 50,
         maxCharsPerItem: 20_000,
       });
-      yield* callTool("orbicient_thread_read", { ...thread, limit: 7, runLimit: 1, maxCharsPerItem: 1 });
+      yield* callTool("orbicient_thread_read", {
+        ...thread,
+        limit: 7,
+        runLimit: 1,
+        maxCharsPerItem: 1,
+      });
 
       expect(calls).toEqual([
         { ...thread, limit: 100, runLimit: 50, maxCharsPerItem: 20_000 },

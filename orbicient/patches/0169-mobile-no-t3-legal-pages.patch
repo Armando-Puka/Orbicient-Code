@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/Stack.tsx b/apps/mobile/src/Stack.tsx
-index ab46a57594..d2073887d3 100644
+index ab46a5759430ceb207f9d3d31d11b9ce2b4be6e4..d2073887d3a50453f0c7c905ea4792ec4856baa0 100644
 --- a/apps/mobile/src/Stack.tsx
 +++ b/apps/mobile/src/Stack.tsx
 @@ -134,7 +134,6 @@ import {
@@ -31,7 +31,7 @@ index ab46a57594..d2073887d3 100644
        screen: ConnectionsRouteScreen,
        linking: "connections",
 diff --git a/apps/mobile/src/features/layout/workspace-overlay-routes.ts b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
-index d0407ddbba..33cfc826d7 100644
+index d0407ddbba7e8b37f81ccf902aeb6bf4727dffb8..33cfc826d76aad96c1a63c81b1397c0f91cef603 100644
 --- a/apps/mobile/src/features/layout/workspace-overlay-routes.ts
 +++ b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
 @@ -24,7 +24,6 @@ const LISTED_OVERLAY_ROUTES: ReadonlySet<string> = new Set([
@@ -43,7 +43,7 @@ index d0407ddbba..33cfc826d7 100644
    "SettingsWaitlist",
    "ThreadAgents",
 diff --git a/apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx
-index 6cb99a7931..333acc492e 100644
+index 6cb99a79319a0d3a6a01b48eaabf9242a35b7974..333acc492e03f774076a21d5194cfafa41f91b8b 100644
 --- a/apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx
 +++ b/apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx
 @@ -136,7 +136,6 @@ function AppSettingsSection() {
@@ -56,7 +56,7 @@ index 6cb99a7931..333acc492e 100644
            accessibilityLabel={gt`Version ${{ version: versionLabel }}`}
 diff --git a/apps/mobile/src/features/settings/SettingsLegalRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsLegalRouteScreen.tsx
 deleted file mode 100644
-index 4cf208ed2f..0000000000
+index 4cf208ed2f4714a7b373bfe903da2190d94473c4..0000000000000000000000000000000000000000
 --- a/apps/mobile/src/features/settings/SettingsLegalRouteScreen.tsx
 +++ /dev/null
 @@ -1,13 +0,0 @@
@@ -75,7 +75,7 @@ index 4cf208ed2f..0000000000
 -}
 diff --git a/apps/mobile/src/features/settings/components/SettingsLegalDocumentRouteScreen.tsx b/apps/mobile/src/features/settings/components/SettingsLegalDocumentRouteScreen.tsx
 deleted file mode 100644
-index b53242a7aa..0000000000
+index b53242a7aac6ef5dff350f9858abeded5ab0d319..0000000000000000000000000000000000000000
 --- a/apps/mobile/src/features/settings/components/SettingsLegalDocumentRouteScreen.tsx
 +++ /dev/null
 @@ -1,153 +0,0 @@
@@ -233,7 +233,7 @@ index b53242a7aa..0000000000
 -  );
 -}
 diff --git a/apps/mobile/src/features/settings/components/SettingsRow.tsx b/apps/mobile/src/features/settings/components/SettingsRow.tsx
-index ce61dec7cf..4c488125aa 100644
+index ce61dec7cfe69d5100b15fb3ac4766fec44e2e82..4c488125aa97facabc2533d0799305a57ee01f5f 100644
 --- a/apps/mobile/src/features/settings/components/SettingsRow.tsx
 +++ b/apps/mobile/src/features/settings/components/SettingsRow.tsx
 @@ -6,7 +6,7 @@ import { ListRow } from "../../../components/ui/ListRow";
@@ -263,7 +263,7 @@ index ce61dec7cf..4c488125aa 100644
        props.onPress?.();
      }
 diff --git a/apps/mobile/src/features/settings/components/settings-page-targets.ts b/apps/mobile/src/features/settings/components/settings-page-targets.ts
-index 26cc46be6c..2e9e50d332 100644
+index 26cc46be6c94b9c31c7c3e5aa758ea00f77c6bae..2e9e50d3321ae16a2300dd72b75edf818325c7fa 100644
 --- a/apps/mobile/src/features/settings/components/settings-page-targets.ts
 +++ b/apps/mobile/src/features/settings/components/settings-page-targets.ts
 @@ -27,5 +27,3 @@ export const SETTINGS_PAGE_TARGETS = [
@@ -274,7 +274,7 @@ index 26cc46be6c..2e9e50d332 100644
 -export type SettingsLegalDocumentTarget = "SettingsLegal";
 diff --git a/apps/mobile/src/features/settings/lib/legal-document-url.test.ts b/apps/mobile/src/features/settings/lib/legal-document-url.test.ts
 deleted file mode 100644
-index 75c9ccd754..0000000000
+index 75c9ccd754947fa0f1abcf9625d289e95f3b6bbc..0000000000000000000000000000000000000000
 --- a/apps/mobile/src/features/settings/lib/legal-document-url.test.ts
 +++ /dev/null
 @@ -1,12 +0,0 @@
@@ -292,7 +292,7 @@ index 75c9ccd754..0000000000
 -});
 diff --git a/apps/mobile/src/features/settings/lib/legal-document-url.ts b/apps/mobile/src/features/settings/lib/legal-document-url.ts
 deleted file mode 100644
-index e0c90c5ec6..0000000000
+index e0c90c5ec64ba68852680c05952a23611ff0cc46..0000000000000000000000000000000000000000
 --- a/apps/mobile/src/features/settings/lib/legal-document-url.ts
 +++ /dev/null
 @@ -1,58 +0,0 @@
@@ -355,7 +355,7 @@ index e0c90c5ec6..0000000000
 -  return identity !== null && ALLOWED_LEGAL_DOCUMENT_IDENTITIES.has(identity);
 -}
 diff --git a/apps/mobile/src/features/settings/settings-navigation.ts b/apps/mobile/src/features/settings/settings-navigation.ts
-index a414d1014a..6158b865b8 100644
+index a414d1014a695ea98d3b6df35246e2005abb5cac..6158b865b80b5da7fd55fad9cbbd3a9fd19ed911 100644
 --- a/apps/mobile/src/features/settings/settings-navigation.ts
 +++ b/apps/mobile/src/features/settings/settings-navigation.ts
 @@ -10,12 +10,12 @@ import {
@@ -374,7 +374,7 @@ index a414d1014a..6158b865b8 100644
  
  /** A page in the Settings tab's detail column. */
 diff --git a/apps/mobile/src/features/settings/settings-search.test.ts b/apps/mobile/src/features/settings/settings-search.test.ts
-index 6be868b864..78d27715a1 100644
+index ee86c8b9f1c143eb4baedd6d6c8b70fac6510523..8c7b68a6bb833cb1f333cd2a1a930e0fd2edb4c2 100644
 --- a/apps/mobile/src/features/settings/settings-search.test.ts
 +++ b/apps/mobile/src/features/settings/settings-search.test.ts
 @@ -59,3 +59,14 @@ describe("filterSettingsSections", () => {
@@ -393,7 +393,7 @@ index 6be868b864..78d27715a1 100644
 +  );
 +});
 diff --git a/apps/mobile/src/features/settings/settings-search.ts b/apps/mobile/src/features/settings/settings-search.ts
-index dbe8a68b84..2930bb0b02 100644
+index dbe8a68b84ca06583698734746d7965102d16211..2930bb0b025aa80669adee90516841b35c3eddae 100644
 --- a/apps/mobile/src/features/settings/settings-search.ts
 +++ b/apps/mobile/src/features/settings/settings-search.ts
 @@ -210,9 +210,6 @@ const SETTINGS_SEARCH_TERMS = {

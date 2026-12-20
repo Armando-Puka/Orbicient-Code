@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/workflows/WorkflowRuntime.ts b/apps/server/src/workflows/WorkflowRuntime.ts
-index c51e2aa79f..d973f904bd 100644
+index 989aee0a7820b76ae9ed46785d9303fda7b424c6..1ae9607a860a53cae323d44a5dc5cf47bdd0d8e6 100644
 --- a/apps/server/src/workflows/WorkflowRuntime.ts
 +++ b/apps/server/src/workflows/WorkflowRuntime.ts
 @@ -180,6 +180,8 @@ const evaluate = async (url: string, evaluation: Evaluation): Promise<ReadonlyAr

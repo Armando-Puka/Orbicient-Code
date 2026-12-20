@@ -13,7 +13,7 @@ index 9627a02283ac5a1b890b5939e89ad959371b1e4b..b6badb1ed9d3c9352fa739a559901c4d
  Test with meaningful project and thread data. Read
  [references/sqlite-fixtures.md](references/sqlite-fixtures.md) only when
 diff --git a/.agents/skills/test-mobile/SKILL.md b/.agents/skills/test-mobile/SKILL.md
-index 25c464da177e888d823477b94b44d6be9ee03b25..ce6430319d4c844f67abfd23fdc1cee90045fe2b 100644
+index 9ca3db638fc61b39324b1ed2a0fa671bcfee3707..ce6430319d4c844f67abfd23fdc1cee90045fe2b 100644
 --- a/.agents/skills/test-mobile/SKILL.md
 +++ b/.agents/skills/test-mobile/SKILL.md
 @@ -20,7 +20,8 @@ and stop verification. Do not install or switch to another automation system.
@@ -26,14 +26,6 @@ index 25c464da177e888d823477b94b44d6be9ee03b25..ce6430319d4c844f67abfd23fdc1cee9
  
  Test with meaningful project and thread data. Read the shared
  [SQLite fixture reference](../test-app/references/sqlite-fixtures.md) only
-@@ -53,7 +54,6 @@ against Metro). Without a cached build for this checkout it builds first, which
- outlast the lease, so run `vp run mobile:install <ios|android> --prepare` (with
- the same `--abi`) before you open the device.
- 
--
- Start `vp run dev:client` from `apps/mobile`, or reuse a healthy Metro belonging
- to this checkout. Open its printed development-client URL with AgentDevice
- `open com.orbicient.code.dev <url>` and all returned target arguments.
 diff --git a/AGENTS.md b/AGENTS.md
 index 55e695bbd2cff4c3970bb3728ba98ca4e591f8e0..e436dc32ea17b2afcca8c09c1a928529db06da90 100644
 --- a/AGENTS.md

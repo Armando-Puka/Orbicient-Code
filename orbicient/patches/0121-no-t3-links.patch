@@ -146,7 +146,7 @@ index 783a7a47a80f494ed39dc190d6a6f9345270d4f9..cb557a078f2f76c007f147fd21faf515
    const primaryEnvironmentId = serverConfig?.environment.environmentId ?? null;
    const workspaceFresh =
 diff --git a/apps/web/src/components/settings/MultipleAccountsNote.tsx b/apps/web/src/components/settings/MultipleAccountsNote.tsx
-index 89c73c660172625bd38477da4eb46dc9fccd6c93..33d6437329ef69168580f67fd37bf48cd3f47db5 100644
+index 48c27bc66860da82d8d97afc0d3f6486df650fa4..675e420b386bb2d41680f3ae6fa774714d8e1952 100644
 --- a/apps/web/src/components/settings/MultipleAccountsNote.tsx
 +++ b/apps/web/src/components/settings/MultipleAccountsNote.tsx
 @@ -6,9 +6,6 @@ import { InfoIcon } from "lucide-react";
@@ -159,11 +159,11 @@ index 89c73c660172625bd38477da4eb46dc9fccd6c93..33d6437329ef69168580f67fd37bf48c
  const PROVIDER_NAMES = new Map<string, string>([
    ["codex", "Codex"],
    ["claudeAgent", "Claude"],
-@@ -36,15 +33,7 @@ export function MultipleAccountsNote({
-       <AlertDescription>
+@@ -37,15 +34,7 @@ export function MultipleAccountsNote({
          <p>
            <T>
--            We do not recommend managing multiple <Var>{providerName}</Var> accounts in Orbicient Code.{" "}
+             We do not recommend managing multiple <Var>{providerName}</Var> accounts in Orbicient
+-            Code.{" "}
 -            <a
 -              href={MULTIPLE_ACCOUNTS_FAQ_URL}
 -              target="_blank"
@@ -172,7 +172,7 @@ index 89c73c660172625bd38477da4eb46dc9fccd6c93..33d6437329ef69168580f67fd37bf48c
 -            >
 -              More info
 -            </a>
-+            We do not recommend managing multiple <Var>{providerName}</Var> accounts in Orbicient Code.
++            Code.
            </T>
          </p>
        </AlertDescription>
@@ -440,18 +440,19 @@ index 7c1759ece8e83477668beca49b6106f56433721a..6406d28caf3d2412d01b11aa301ca33d
        linkedAt: iso(now, spec.minutesAgo),
        displayKey: `#${41 + issue}`,
 diff --git a/packages/contracts/src/t3ProjectFile.ts b/packages/contracts/src/t3ProjectFile.ts
-index 5040f1c264b0b93f9a337ca3087e4eb105f0b679..375095425c6be5a929f3ac07613e1302cfaded09 100644
+index ea35dd68519df414175b33b707c0b514b0468655..954c67fd03f862b7ca95e87e4ad51ef3dbb09b5e 100644
 --- a/packages/contracts/src/t3ProjectFile.ts
 +++ b/packages/contracts/src/t3ProjectFile.ts
-@@ -7,7 +7,6 @@ import type { ProjectScopedServerSettingKey, ServerSettings } from "./settings.t
+@@ -7,8 +7,6 @@ import type { ProjectScopedServerSettingKey, ServerSettings } from "./settings.t
  
  export const T3_PROJECT_FILE_NAME = "t3.json";
  
 -export const T3_PROJECT_FILE_SCHEMA_URL = "https://t3.codes/schema/t3.json";
- 
+-
  const T3_PROJECT_FILE_PATH_MAX_LENGTH = 512;
  const T3_PROJECT_FILE_COMMAND_MAX_LENGTH = 4096;
-@@ -79,7 +78,7 @@ export type T3ProjectFileScript = typeof T3ProjectFileScript.Type;
+ const T3_PROJECT_FILE_MAX_SCRIPTS = 50;
+@@ -79,7 +77,7 @@ export type T3ProjectFileScript = typeof T3ProjectFileScript.Type;
  export const T3ProjectFile = Schema.Struct({
    $schema: Schema.optionalKey(
      Schema.String.annotate({
@@ -460,7 +461,7 @@ index 5040f1c264b0b93f9a337ca3087e4eb105f0b679..375095425c6be5a929f3ac07613e1302
      }),
    ),
    iconPath: Schema.optionalKey(
-@@ -151,7 +150,7 @@ export const T3ProjectFile = Schema.Struct({
+@@ -152,7 +150,7 @@ export const T3ProjectFile = Schema.Struct({
  }).annotate({
    title: "Orbicient project file",
    description:

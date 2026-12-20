@@ -690,9 +690,7 @@ function SidebarUpdateControl() {
 
   return (
     <>
-      {manualVersion && state && !run ? (
-        <ManualUpdateNotice version={manualVersion} />
-      ) : null}
+      {manualVersion && state && !run ? <ManualUpdateNotice version={manualVersion} /> : null}
       {control}
       {confirmDialog}
     </>

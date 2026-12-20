@@ -151,7 +151,9 @@ describe("DesktopPreReadyPlatform", () => {
       vi.stubEnv("VITE_DEV_SERVER_URL", "");
       getSwitchValueMock.mockReturnValue("");
       const entryPath = "/xdg/applications/com.orbicient.code.desktop";
-      const files = new Map([[entryPath, "Exec=/Applications/Orbicient-Code-0.1.8-x86_64.AppImage %U\n"]]);
+      const files = new Map([
+        [entryPath, "Exec=/Applications/Orbicient-Code-0.1.8-x86_64.AppImage %U\n"],
+      ]);
       readFileSyncMock.mockImplementation((path: string) => files.get(path) ?? "{}");
       writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
         files.set(path, String(contents));
@@ -174,7 +176,12 @@ describe("DesktopPreReadyPlatform", () => {
           assert.deepEqual(
             symlinkSyncMock.mock.calls,
             restored
-              ? [["Orbicient-Code-x86_64.AppImage", "/Applications/Orbicient-Code-0.1.8-x86_64.AppImage"]]
+              ? [
+                  [
+                    "Orbicient-Code-x86_64.AppImage",
+                    "/Applications/Orbicient-Code-0.1.8-x86_64.AppImage",
+                  ],
+                ]
               : [],
           );
           assert.include(

@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import { applyBranding, loadBrandRules, regenerateCatalogs } from "./brand.ts";
+import { applyBranding, formatFiles, loadBrandRules, regenerateCatalogs } from "./brand.ts";
 import { installLockfileOnly, type LockfileInstall, pruneLockfile } from "./lockfile.ts";
 import {
   LayerError,
@@ -25,10 +25,10 @@ const layerError = (what: string) => (error: unknown) =>
 export type CatalogGenerator = typeof regenerateCatalogs;
 
 /**
- * Turns a T3 tree into the Orbicient tree: removals, branding, own files, patches, a lockfile that
- * drops what the patches removed, then catalog regeneration. Patches and refresh diffs therefore live in branded text, and own files are never
- * branded. Regeneration needs the tree's dependencies installed (see `withWorktree`).
- * With `recordTrees`, `patchedTree` is the tree after the patches and before regeneration.
+ * Removals, branding, formatting the branded files, own files, patches, lockfile pruning, then
+ * catalogs: patches live in formatted branded text and own files are never branded. Formatting and
+ * regeneration need the tree's dependencies installed (see `withWorktree`). With `recordTrees`,
+ * `patchedTree` is the tree after the patches and before regeneration.
  */
 export const buildCandidate = Effect.fn("candidate.build")(function* (
   treeDir: string,
@@ -47,6 +47,10 @@ export const buildCandidate = Effect.fn("candidate.build")(function* (
   );
   const branded = yield* applyBranding(treeDir, rules).pipe(
     Effect.mapError(layerError("Branding failed")),
+  );
+  const formatConfig = path.join(yield* repoRoot(), "vite.config.ts");
+  yield* formatFiles(treeDir, branded.changed, formatConfig).pipe(
+    Effect.mapError(layerError("Formatting the branded files failed")),
   );
   const copied = yield* copyOwnFiles(treeDir, layerDir);
   const patches = yield* applyPatchSeries(treeDir, layerDir, {

@@ -2690,7 +2690,9 @@ describe("AcpAdapter", () => {
                   type: "WebFetch",
                   Content: { url: "https://t3.codes", content: "Orbicient Code page" },
                 },
-                content: [{ type: "content", content: { type: "text", text: "Orbicient Code page" } }],
+                content: [
+                  { type: "content", content: { type: "text", text: "Orbicient Code page" } },
+                ],
               }),
               u.done("antigravity-shell", {
                 title: "run_command",
@@ -2977,40 +2979,42 @@ describe("AcpAdapter", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
-  it.effect("strips Orbicient instructions from a replayed long prompt before the display limit", () =>
-    Effect.gen(function* () {
-      const prompt = `Summarize this log.\n${"x".repeat(70_000)}`;
-      const acp = yield* openAcpHarness({
-        initialNativeThreadId: "persisted-session",
-        runtime: {
-          sessionId: "persisted-session",
-          // agy 1.6 replays T3's whole prompt envelope as one user_message_chunk on session/load.
-          onStart: Effect.fn("longReplay.onStart")(function* (ctrl) {
-            const target = ctrl.attachedInput().resumeSessionId ?? "fresh";
-            const envelope = t3AcpPromptWithInstructions({
-              prompt,
-              state: {
-                interactionMode: "default",
-                hasT3Mcp: false,
-                hasDeviceTools: false,
-                hasBrowserTools: false,
-              },
-            });
-            yield* ctrl.emitSessionUpdate(u.user(envelope), target, { isReplay: true });
-            yield* ctrl.emitSessionUpdate(u.msg("three", "step-1"), target, { isReplay: true });
-            return acpStartResult(target);
-          }),
-          onResumeSession: (id) => Effect.succeed(acpStartResult(id)),
-        },
-      });
-      const loaded = yield* acp.harness.session.readThreadSnapshot({
-        providerThread: acp.thread.currentProviderThread(),
-      });
-      assert.deepEqual(
-        loaded.messages.map((m) => `${m.role}:${m.text}`),
-        [`user:${prompt.slice(0, 65_536)}`, "assistant:three"],
-      );
-    }).pipe(Effect.provide(layerTest)),
+  it.effect(
+    "strips Orbicient instructions from a replayed long prompt before the display limit",
+    () =>
+      Effect.gen(function* () {
+        const prompt = `Summarize this log.\n${"x".repeat(70_000)}`;
+        const acp = yield* openAcpHarness({
+          initialNativeThreadId: "persisted-session",
+          runtime: {
+            sessionId: "persisted-session",
+            // agy 1.6 replays T3's whole prompt envelope as one user_message_chunk on session/load.
+            onStart: Effect.fn("longReplay.onStart")(function* (ctrl) {
+              const target = ctrl.attachedInput().resumeSessionId ?? "fresh";
+              const envelope = t3AcpPromptWithInstructions({
+                prompt,
+                state: {
+                  interactionMode: "default",
+                  hasT3Mcp: false,
+                  hasDeviceTools: false,
+                  hasBrowserTools: false,
+                },
+              });
+              yield* ctrl.emitSessionUpdate(u.user(envelope), target, { isReplay: true });
+              yield* ctrl.emitSessionUpdate(u.msg("three", "step-1"), target, { isReplay: true });
+              return acpStartResult(target);
+            }),
+            onResumeSession: (id) => Effect.succeed(acpStartResult(id)),
+          },
+        });
+        const loaded = yield* acp.harness.session.readThreadSnapshot({
+          providerThread: acp.thread.currentProviderThread(),
+        });
+        assert.deepEqual(
+          loaded.messages.map((m) => `${m.role}:${m.text}`),
+          [`user:${prompt.slice(0, 65_536)}`, "assistant:three"],
+        );
+      }).pipe(Effect.provide(layerTest)),
   );
 
   it.effect("unwraps long Orbicient prompts replayed in chunks and echoed live", () =>

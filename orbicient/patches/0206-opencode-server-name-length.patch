@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts b/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts
-index 250e38c283..9cdcde5d33 100644
+index f511b97500216c9e706837b82a2f468ad59d65a4..c969576b37910fb8164b872f04346a8b38786c25 100644
 --- a/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts
 @@ -113,7 +113,7 @@ const ev = (
@@ -53,7 +53,7 @@ index 250e38c283..9cdcde5d33 100644
              ],
            }),
 diff --git a/packages/provider-opencode/src/server/v2/adapter.ts b/packages/provider-opencode/src/server/v2/adapter.ts
-index e341c9bfc4..b283ac448a 100644
+index 23e96339e4c4637a2b6108424fcb55bc8b6731f8..614bf5260d1950f7800da8c4882bc89efd661a92 100644
 --- a/packages/provider-opencode/src/server/v2/adapter.ts
 +++ b/packages/provider-opencode/src/server/v2/adapter.ts
 @@ -365,7 +365,7 @@ export const t3McpServerName = Effect.fn("t3McpServerName")(function* (threadId:

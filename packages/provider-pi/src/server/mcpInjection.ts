@@ -151,7 +151,10 @@ export function resolvePiLaunchArgs(launchArgs: string): PiLaunchArgsResolution 
       continue;
     }
     if (arg.startsWith("-")) {
-      return { ok: false, message: `Pi launch argument '${arg}' is not supported by Orbicient Code.` };
+      return {
+        ok: false,
+        message: `Pi launch argument '${arg}' is not supported by Orbicient Code.`,
+      };
     }
     return {
       ok: false,

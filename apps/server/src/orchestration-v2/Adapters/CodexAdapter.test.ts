@@ -288,7 +288,9 @@ describe("CodexAdapter runtime policy", () => {
       assert.deepEqual((yield* build("approval-required")).sandboxPolicy, { type: "readOnly" });
       assert.deepEqual((yield* build("full-access")).sandboxPolicy, { type: "dangerFullAccess" });
       // The folder list reaches the model without Orbicient Code's MCP tools.
-      assert.deepEqual(Object.keys(autoAcceptEdits.additionalContext ?? {}), ["orbicient_workspace"]);
+      assert.deepEqual(Object.keys(autoAcceptEdits.additionalContext ?? {}), [
+        "orbicient_workspace",
+      ]);
       assert.include(
         autoAcceptEdits.additionalContext?.["orbicient_workspace"]?.value,
         "- api (Git repository): /work/api",
@@ -825,7 +827,8 @@ describe("CodexAdapter session lifecycle & initialize", () => {
         scenario: "broken-version",
         ensureThread: false,
         client: {
-          userAgent: "Orbicient Code/0.144.3 (Mac OS 15.5.0; x86_64) unknown (Orbicient Code; 0.1.5)",
+          userAgent:
+            "Orbicient Code/0.144.3 (Mac OS 15.5.0; x86_64) unknown (Orbicient Code; 0.1.5)",
         },
         compatibility: (version) =>
           Effect.succeed(

@@ -28,7 +28,10 @@ export function threadReadTarget(
   item: OrchestrationV2TurnItem | undefined,
   sourceEnvironmentId: EnvironmentId,
 ) {
-  if (item?.type !== "dynamic_tool" || resolveT3McpToolId(item.toolName) !== "orbicient_thread_read") {
+  if (
+    item?.type !== "dynamic_tool" ||
+    resolveT3McpToolId(item.toolName) !== "orbicient_thread_read"
+  ) {
     return null;
   }
   const input = isRecord(item.input) ? item.input : undefined;

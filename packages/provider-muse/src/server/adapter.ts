@@ -1891,7 +1891,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             ? {
                 mcpServers: {
                   // Muse's required default fails runs if Orbicient tools are unreachable; make them optional.
-                  "orbicient": {
+                  orbicient: {
                     transport: "streamableHttp",
                     mode: "optional",
                     url: mcpSession.endpoint,

@@ -536,7 +536,8 @@ export const checkPiProviderStatus = Effect.fn("checkPiProviderStatus")(function
         version: null,
         status: "error",
         auth: { status: "unknown" },
-        message: "Orbicient Code could not determine the Pi version. Update Pi, then refresh its status.",
+        message:
+          "Orbicient Code could not determine the Pi version. Update Pi, then refresh its status.",
       },
     });
   }

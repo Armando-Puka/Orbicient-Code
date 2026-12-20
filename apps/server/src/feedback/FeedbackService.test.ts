@@ -361,9 +361,10 @@ const withHarness = <A, E>(
       ToolFailures.layer,
     );
     const layerStore = Layer.fresh(Store.layer).pipe(Layer.provideMerge(layerBase));
-    const layerFeedback = Feedback.layer(() => ["orbicient_thread_read", "orbicient_feedback"]).pipe(
-      Layer.provideMerge(layerStore),
-    );
+    const layerFeedback = Feedback.layer(() => [
+      "orbicient_thread_read",
+      "orbicient_feedback",
+    ]).pipe(Layer.provideMerge(layerStore));
 
     return yield* Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
@@ -635,7 +636,10 @@ it.effect("scrubs the caller's private values and sends only the event contract"
       expect(closed.conversationTrace).toBeUndefined();
 
       yield* Ref.set(telemetry, true);
-      const sent = yield* feedback.submit({ ...input, subject: "orbicient thread show" }, fromThread);
+      const sent = yield* feedback.submit(
+        { ...input, subject: "orbicient thread show" },
+        fromThread,
+      );
       expect("sent" in sent && sent.sent).toBe(true);
       expect(yield* Ref.get(events)).toEqual([
         [
@@ -663,7 +667,10 @@ it.effect("scrubs the caller's private values and sends only the event contract"
           source: "cli",
         },
       ]);
-      yield* feedback.submit({ ...input, subject: "mcp__orbicient__orbicient_thread_read" }, fromThread);
+      yield* feedback.submit(
+        { ...input, subject: "mcp__orbicient__orbicient_thread_read" },
+        fromThread,
+      );
       // Codex's second server, for Orbicient tools kept out of Code Mode, in both of its forms.
       for (const subject of [
         "orbicient-direct.orbicient_thread_read",
@@ -809,7 +816,13 @@ it.effect("a card holds the outline and the conversation, and sends the one the 
         1, 2, 3, 4, 5,
       ]);
       expect(outline.entries.filter((entry) => entry.turn === 5 && entry.type === "tool")).toEqual([
-        { turn: 5, type: "tool", tool: "orbicient_thread_read", outcome: "error", durationMs: 1_500 },
+        {
+          turn: 5,
+          type: "tool",
+          tool: "orbicient_thread_read",
+          outcome: "error",
+          durationMs: 1_500,
+        },
         { turn: 5, type: "tool", tool: "mcp", outcome: "ok" },
         { turn: 5, type: "tool", tool: "Read", outcome: "ok" },
         { turn: 5, type: "tool", tool: "shell", outcome: "error" },

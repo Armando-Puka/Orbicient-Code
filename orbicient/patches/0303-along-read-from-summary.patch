@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 442d2cdd09..4542ab0a81 100644
+index d673a57f3181479f019c44b78aa636496b5090e6..56bdd1655f116b630836e2ea2f1e6acc6b89ce9d 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -40,6 +40,7 @@ import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
@@ -52,7 +52,7 @@ index 442d2cdd09..4542ab0a81 100644
      setup();
      const props = baseProps();
 diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-index 05b66ca151..d4e2b18e7e 100644
+index 05b66ca151c50ed322b99fe6a58c7df35cbf7bb5..d4e2b18e7e73ef480599a04fbd9840a1b05c9638 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
 +++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
 @@ -664,6 +664,7 @@ type MessagesTimelineRowContent =
@@ -108,10 +108,10 @@ index 05b66ca151..d4e2b18e7e 100644
        const nextAnchors = bf.deferredWorkItemIds ?? [];
        return (
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index e3d635b04a..e2b465f6aa 100644
+index 47ded814f31366c4ec11948df1899131d609e7b7..a0119aa3a0d0fc0066fcef6f7aed6c17f201ccc7 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
-@@ -89,6 +89,7 @@ import {
+@@ -87,6 +87,7 @@ import {
  } from "lucide-react";
  import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
  import { Skeleton } from "../ui/skeleton";
@@ -119,7 +119,7 @@ index e3d635b04a..e2b465f6aa 100644
  import { ExpandedImagePreview } from "./ExpandedImagePreview";
  import {
    CHAT_TIMELINE_ANCHOR_OFFSET,
-@@ -2406,7 +2407,7 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
+@@ -2372,7 +2373,7 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
  
    return (
      <div className="group/timeline-row border-b border-border/60 pb-2 pe-0.5 pt-1">
@@ -128,7 +128,7 @@ index e3d635b04a..e2b465f6aa 100644
          <WorkDisclosure
            expanded={row.expanded}
            loading={loading}
-@@ -2414,11 +2415,10 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
+@@ -2380,11 +2381,10 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
            agents={row.agents}
            label={error ? `${row.label} · ${error}` : row.label}
          />

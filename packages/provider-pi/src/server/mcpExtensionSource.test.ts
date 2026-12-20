@@ -644,7 +644,10 @@ describe("Pi tool discovery permissions", () => {
       );
     }
     assert.equal(confirmations.length, 0);
-    const result = await toolCall!({ toolName: "mcp__orbicient__preview_snapshot", input: {} }, ctx);
+    const result = await toolCall!(
+      { toolName: "mcp__orbicient__preview_snapshot", input: {} },
+      ctx,
+    );
     assert.equal(result?.block, true);
     assert.deepEqual(confirmations, ["Allow mcp__orbicient__preview_snapshot?"]);
 

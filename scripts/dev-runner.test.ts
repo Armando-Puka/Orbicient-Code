@@ -122,26 +122,28 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
       }),
     );
 
-    it.effect("drops an inherited ORBICIENT_HOST and T3CODE_LAN from a parent Orbicient server", () =>
-      Effect.gen(function* () {
-        const env = yield* createDevRunnerEnv({
-          mode: "dev",
-          baseEnv: { ORBICIENT_PORT: "3773", ORBICIENT_HOST: "0.0.0.0", T3CODE_LAN: "true" },
-          serverOffset: 0,
-          webOffset: 0,
-          t3Home: undefined,
-          browser: undefined,
-          autoBootstrapProjectFromCwd: undefined,
-          logWebSocketEvents: undefined,
-          host: undefined,
-          port: undefined,
-          devUrl: undefined,
-        });
+    it.effect(
+      "drops an inherited ORBICIENT_HOST and T3CODE_LAN from a parent Orbicient server",
+      () =>
+        Effect.gen(function* () {
+          const env = yield* createDevRunnerEnv({
+            mode: "dev",
+            baseEnv: { ORBICIENT_PORT: "3773", ORBICIENT_HOST: "0.0.0.0", T3CODE_LAN: "true" },
+            serverOffset: 0,
+            webOffset: 0,
+            t3Home: undefined,
+            browser: undefined,
+            autoBootstrapProjectFromCwd: undefined,
+            logWebSocketEvents: undefined,
+            host: undefined,
+            port: undefined,
+            devUrl: undefined,
+          });
 
-        assert.equal(env.ORBICIENT_PORT, "13773");
-        assert.equal(env.ORBICIENT_HOST, undefined);
-        assert.equal(env.T3CODE_LAN, undefined);
-      }),
+          assert.equal(env.ORBICIENT_PORT, "13773");
+          assert.equal(env.ORBICIENT_HOST, undefined);
+          assert.equal(env.T3CODE_LAN, undefined);
+        }),
     );
   });
 
@@ -388,7 +390,10 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
 
           assert.deepStrictEqual(yield* spawnedArgs(false), []);
           const [seedArgs] = yield* spawnedArgs(undefined);
-          assert.includeMembers([...(seedArgs ?? [])], ["--base-dir", path.join(root, ".orbicient")]);
+          assert.includeMembers(
+            [...(seedArgs ?? [])],
+            ["--base-dir", path.join(root, ".orbicient")],
+          );
 
           // Either database means the worktree already has data.
           for (const name of ["state.sqlite", "statev2.sqlite"]) {

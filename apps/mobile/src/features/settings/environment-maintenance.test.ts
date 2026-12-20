@@ -57,9 +57,7 @@ describe("environment release checks", () => {
   it("fetches no release page, since no release source is set", async () => {
     const fetch = vi.fn(async () => new Response(null, { status: 500 }));
     vi.stubGlobal("fetch", fetch);
-    await expect(
-      findEnvironmentUpdate("1.0.0", new AbortController().signal),
-    ).rejects.toThrow();
+    await expect(findEnvironmentUpdate("1.0.0", new AbortController().signal)).rejects.toThrow();
     expect(fetch).not.toHaveBeenCalled();
   });
 });

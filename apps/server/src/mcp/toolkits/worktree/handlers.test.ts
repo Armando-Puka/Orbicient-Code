@@ -347,20 +347,22 @@ it.live.each(belowFullAccess)(
     ),
 );
 
-it.live("orbicient_worktree_handoff from a Full access thread runs an approved layout command", () =>
-  handoffFrom(
-    { runtimeMode: "full-access", interactionMode: "default" },
-    ({ handoff, writeLayout, approveLayout, layoutRan, setupScriptRuns }) =>
-      Effect.gen(function* () {
-        yield* writeLayout;
-        yield* approveLayout;
+it.live(
+  "orbicient_worktree_handoff from a Full access thread runs an approved layout command",
+  () =>
+    handoffFrom(
+      { runtimeMode: "full-access", interactionMode: "default" },
+      ({ handoff, writeLayout, approveLayout, layoutRan, setupScriptRuns }) =>
+        Effect.gen(function* () {
+          yield* writeLayout;
+          yield* approveLayout;
 
-        const result = yield* handoff;
+          const result = yield* handoff;
 
-        assert.isTrue(yield* layoutRan, JSON.stringify(result));
-        assert.deepEqual(setupScriptRuns, [result.worktreePath]);
-      }),
-  ),
+          assert.isTrue(yield* layoutRan, JSON.stringify(result));
+          assert.deepEqual(setupScriptRuns, [result.worktreePath]);
+        }),
+    ),
 );
 
 const fullAccess: Modes = { runtimeMode: "full-access", interactionMode: "default" };
@@ -392,27 +394,29 @@ it.live(
     ),
 );
 
-it.live("orbicient_worktree_handoff neither runs nor approves a layout command nobody approved", () =>
-  handoffFrom(
-    { runtimeMode: "full-access", interactionMode: "default" },
-    ({ handoff, writeLayout, layoutRan }) =>
-      Effect.gen(function* () {
-        yield* writeLayout;
+it.live(
+  "orbicient_worktree_handoff neither runs nor approves a layout command nobody approved",
+  () =>
+    handoffFrom(
+      { runtimeMode: "full-access", interactionMode: "default" },
+      ({ handoff, writeLayout, layoutRan }) =>
+        Effect.gen(function* () {
+          yield* writeLayout;
 
-        const result = yield* handoff;
+          const result = yield* handoff;
 
-        assert.include(result.message, "nobody has approved as it is written now");
-        assert.isFalse(yield* layoutRan);
-        const { commands } = yield* (yield* TaskFolders.TaskFolders).layoutCommands(projectId);
-        assert.deepEqual(
-          commands.map((command) => command.approved),
-          [false],
-        );
-        // Asking again changes nothing: the request itself is never what approves.
-        assert.include((yield* handoff).message, "nobody has approved as it is written now");
-        assert.isFalse(yield* layoutRan);
-      }),
-  ),
+          assert.include(result.message, "nobody has approved as it is written now");
+          assert.isFalse(yield* layoutRan);
+          const { commands } = yield* (yield* TaskFolders.TaskFolders).layoutCommands(projectId);
+          assert.deepEqual(
+            commands.map((command) => command.approved),
+            [false],
+          );
+          // Asking again changes nothing: the request itself is never what approves.
+          assert.include((yield* handoff).message, "nobody has approved as it is written now");
+          assert.isFalse(yield* layoutRan);
+        }),
+    ),
 );
 
 it.live(

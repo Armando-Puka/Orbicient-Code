@@ -133,7 +133,7 @@ index 463947a3a11d42c85162c0bebc7d209a22c71d35..23279a475c1256bca605cdb208b90b7d
      });
    }),
 diff --git a/packages/provider-cursor/src/server/adapter.test.ts b/packages/provider-cursor/src/server/adapter.test.ts
-index 4817bcbaa70aa646e3f06748b57334b3cc2ffaad..f10b4e36ade5ace7f47f25f2f05ddba5022a6a1f 100644
+index e9e5b75b22a3f04aa92425b9a36ab94830f763ff..d8bc1b774840a18421d6a243165e3f3ffb6a8d24 100644
 --- a/packages/provider-cursor/src/server/adapter.test.ts
 +++ b/packages/provider-cursor/src/server/adapter.test.ts
 @@ -20,8 +20,7 @@ import {

@@ -1465,10 +1465,9 @@ const CITATION_REQUEST = {
 describe("MessagesTimeline citations", () => {
   it("offers Along's Read right after Cite for selected reply text", async () => {
     const text = "The reply the next question refers to";
-    await using screen = await renderTimeline(
-      [message(text, { role: "assistant" }, "reply")],
-      { onCiteAssistantText: () => true },
-    );
+    await using screen = await renderTimeline([message(text, { role: "assistant" }, "reply")], {
+      onCiteAssistantText: () => true,
+    });
     await userEvent.tripleClick(screen.getByText(text));
     const cite = page.getByRole("button", { name: "Cite selection in composer" });
     await expect.element(cite).toBeVisible();

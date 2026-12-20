@@ -9106,7 +9106,8 @@
   "c54cc9c75db9dc58": "Aprueba solo un inicio de sesión que acabes de iniciar.",
   "e9f4b93c4ec30453": "Código de inicio de sesión",
   "cf4e74d5b2a8f834": [
-    "Obtén uno en Usar Orbicient Code en otra app (MCP), Ajustes → Compartir y acceso, o con ",
+    "Obtén uno en Usar Orbicient Code en otra app (MCP), Ajustes → Compartir y acceso, o con",
+    " ",
     {
       "t": "code",
       "i": 1,
@@ -15451,7 +15452,7 @@
   "e1fcc4b74faaae02": "Quitar atajo…",
   "efa55bbb1d3aa45e": "Revisar cambios",
   "3e02b74615e20d82": "Configuración manual",
-  "12ac8ca6e0dfdb8c": [
+  "24fbec7a23238884": [
     "Desactiva la captura en Orbicient Code para detenerla. Quita el atajo de ",
     {
       "i": 1,

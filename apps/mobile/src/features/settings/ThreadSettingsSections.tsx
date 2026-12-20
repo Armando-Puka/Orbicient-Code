@@ -438,9 +438,9 @@ function AgentFeedbackSection() {
       })}
       <Text className="px-2 text-sm text-foreground-muted">
         <T>
-          Reports are saved on this machine. A report you ask for is shown to you first in a card, with an
-          outline of recent turns. Turn on Include the conversation there to add the messages of the
-          turns the report is about.
+          Reports are saved on this machine. A report you ask for is shown to you first in a card,
+          with an outline of recent turns. Turn on Include the conversation there to add the
+          messages of the turns the report is about.
         </T>
       </Text>
     </View>

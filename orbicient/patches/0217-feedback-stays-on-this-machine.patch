@@ -1,27 +1,31 @@
 diff --git a/apps/mobile/src/features/settings/ThreadSettingsSections.tsx b/apps/mobile/src/features/settings/ThreadSettingsSections.tsx
-index 76b733d41f..494bf83895 100644
+index ea12d0f2ad992c14dc50d8954318d047d89fc9eb..592e45846df9de066d04f4f1ae479315c733695d 100644
 --- a/apps/mobile/src/features/settings/ThreadSettingsSections.tsx
 +++ b/apps/mobile/src/features/settings/ThreadSettingsSections.tsx
-@@ -370,7 +370,7 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
+@@ -370,11 +370,7 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
    readonly label: string;
    readonly description: string;
  }> = [
--  { mode: "off", label: msg("Off"), description: msg("Agents send no feedback to the Orbicient team.") },
+-  {
+-    mode: "off",
+-    label: msg("Off"),
+-    description: msg("Agents send no feedback to the Orbicient team."),
+-  },
 +  { mode: "off", label: msg("Off"), description: msg("Agents write no feedback reports.") },
    {
      mode: "on-request",
      label: msg("When I ask"),
-@@ -438,7 +438,7 @@ function AgentFeedbackSection() {
+@@ -442,7 +438,7 @@ function AgentFeedbackSection() {
        })}
        <Text className="px-2 text-sm text-foreground-muted">
          <T>
--          Reports go to the Orbicient team. A report you ask for is shown to you first in a card, with an
-+          Reports are saved on this machine. A report you ask for is shown to you first in a card, with an
-           outline of recent turns. Turn on Include the conversation there to add the messages of the
-           turns the report is about.
+-          Reports go to the Orbicient team. A report you ask for is shown to you first in a card,
++          Reports are saved on this machine. A report you ask for is shown to you first in a card,
+           with an outline of recent turns. Turn on Include the conversation there to add the
+           messages of the turns the report is about.
          </T>
 diff --git a/apps/mobile/src/features/threads/FeedbackRequestCard.tsx b/apps/mobile/src/features/threads/FeedbackRequestCard.tsx
-index f99086b8af..f8bfbf5493 100644
+index f99086b8af4c92606277234df6f3bf8318ddb641..f8bfbf5493c2b2316fa67116ee80cd96ee81204a 100644
 --- a/apps/mobile/src/features/threads/FeedbackRequestCard.tsx
 +++ b/apps/mobile/src/features/threads/FeedbackRequestCard.tsx
 @@ -30,7 +30,7 @@ import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
@@ -43,10 +47,10 @@ index f99086b8af..f8bfbf5493 100644
          <Text className="font-sans text-xs text-foreground-muted">
            <T>This is everything that leaves your machine. Nothing is sent unless you tap Send.</T>
 diff --git a/apps/server/src/binCli.ts b/apps/server/src/binCli.ts
-index e79aa6f885..249df4e503 100644
+index 36243c02bc2e4c5adb930b430d68fe1207fa87f5..5a2d64e8371650f8b5d938b6bc4d6ff76a83d69c 100644
 --- a/apps/server/src/binCli.ts
 +++ b/apps/server/src/binCli.ts
-@@ -205,7 +205,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
+@@ -206,7 +206,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
      {
        name: "feedback",
        description:
@@ -56,10 +60,10 @@ index e79aa6f885..249df4e503 100644
      },
      {
 diff --git a/apps/server/src/cli/feedback.ts b/apps/server/src/cli/feedback.ts
-index e6a02ec6f5..b5e569d29c 100644
+index dea975d4bbf8af108fdff0cde9f222e8d21090be..5ef57ad0aa2b23262ecc27ddb470c3ca5d159060 100644
 --- a/apps/server/src/cli/feedback.ts
 +++ b/apps/server/src/cli/feedback.ts
-@@ -150,7 +150,7 @@ export const feedbackCommand = Command.make("feedback", {
+@@ -152,7 +152,7 @@ export const feedbackCommand = Command.make("feedback", {
    ),
  }).pipe(
    Command.withDescription(
@@ -69,7 +73,7 @@ index e6a02ec6f5..b5e569d29c 100644
    Command.withHandler(({ baseDir, kind, subject, expected, actual, workaround }) =>
      withThreadTools(
 diff --git a/apps/server/src/mcp/OrchestratorMcpService.ts b/apps/server/src/mcp/OrchestratorMcpService.ts
-index a2656b9de3..71f10d0aab 100644
+index a2656b9de354ceee68da3ffd9898a309f41bd6b4..71f10d0aabf911acb75a995c397d28ff7697376e 100644
 --- a/apps/server/src/mcp/OrchestratorMcpService.ts
 +++ b/apps/server/src/mcp/OrchestratorMcpService.ts
 @@ -1383,7 +1383,7 @@ function turnItemText(item: OrchestrationV2TurnItem): string | null {
@@ -82,7 +86,7 @@ index a2656b9de3..71f10d0aab 100644
        return `Asked the user to move this thread${item.label === undefined ? "" : ` to ${item.label}`}: ${
          item.failure === undefined
 diff --git a/apps/server/src/mcp/toolkits/feedback/tools.ts b/apps/server/src/mcp/toolkits/feedback/tools.ts
-index e0e6ee4c96..3413418e0e 100644
+index e0e6ee4c96305934abc6393d22855b6955fe5005..3413418e0eba5da32baa4c2396cef80e88996d7d 100644
 --- a/apps/server/src/mcp/toolkits/feedback/tools.ts
 +++ b/apps/server/src/mcp/toolkits/feedback/tools.ts
 @@ -25,7 +25,7 @@ export const FeedbackToolkit = Toolkit.make(
@@ -95,7 +99,7 @@ index e0e6ee4c96..3413418e0e 100644
      success: Schema.Union([FeedbackSubmitResult, FeedbackAwaitingApproval]),
    })
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index a49056bb21..ec811fc596 100644
+index a49056bb214ee5db165e31134b2dd8ac6516a143..ec811fc596db60186616f9bdcf1791e1b4b3f3b8 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
 @@ -12823,7 +12823,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
@@ -108,7 +112,7 @@ index a49056bb21..ec811fc596 100644
            completedAt: pending ? null : now,
            updatedAt: now,
 diff --git a/apps/web/src/components/chat/FeedbackRequestCard.tsx b/apps/web/src/components/chat/FeedbackRequestCard.tsx
-index 4e67827a61..ca6cb1d845 100644
+index 4e67827a61437e9ee4e8b7d4810da091a94c7036..ca6cb1d845b3b53a85ae4cece810bc71ee7909d1 100644
 --- a/apps/web/src/components/chat/FeedbackRequestCard.tsx
 +++ b/apps/web/src/components/chat/FeedbackRequestCard.tsx
 @@ -30,7 +30,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
@@ -130,7 +134,7 @@ index 4e67827a61..ca6cb1d845 100644
        </div>
        <div className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-background px-2.5 pt-2 pb-2.5">
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 7381bcd369..b416cea583 100644
+index 7381bcd369f918261b008fe1a532bea694582cd7..b416cea58323ade7f5e63a5a793e449f9d1609fc 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -954,7 +954,7 @@ describe("MessagesTimeline work rows", () => {
@@ -143,7 +147,7 @@ index 7381bcd369..b416cea583 100644
      await userEvent.keyboard("{Enter}");
      await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
 diff --git a/apps/web/src/components/settings/LabsSettingsPanel.tsx b/apps/web/src/components/settings/LabsSettingsPanel.tsx
-index 2a5c04d371..14fe10fb3c 100644
+index 2a5c04d37138f1da34f719727d2f58d0a4a94367..14fe10fb3c00d2f2546677b1e11c96d945468ca4 100644
 --- a/apps/web/src/components/settings/LabsSettingsPanel.tsx
 +++ b/apps/web/src/components/settings/LabsSettingsPanel.tsx
 @@ -480,9 +480,9 @@ const AGENT_FEEDBACK_MODE_LABELS: Record<AgentFeedbackMode, string> = {
@@ -159,7 +163,7 @@ index 2a5c04d371..14fe10fb3c 100644
    auto: msg(
      "Agents also report Orbicient Code problems they hit on their own, such as an Orbicient tool that failed.",
 diff --git a/packages/client-runtime/src/work-log/threadFeed.ts b/packages/client-runtime/src/work-log/threadFeed.ts
-index 530f084d5e..0eeb97911d 100644
+index 530f084d5eb56b6e45154b6fd60050cc420b3d5d..0eeb97911d6458b9dc450c2836a81afcff8829d0 100644
 --- a/packages/client-runtime/src/work-log/threadFeed.ts
 +++ b/packages/client-runtime/src/work-log/threadFeed.ts
 @@ -782,7 +782,7 @@ function itemSummary(

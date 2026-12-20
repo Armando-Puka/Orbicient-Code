@@ -214,13 +214,7 @@ describe("renderWebhookPrompt", () => {
       },
     };
     const whole = renderWebhookPrompt("{{request}}|{{headers}}|{{query}}", request, "id").prompt;
-    for (const secret of [
-      "q-secret",
-      "h-secret",
-      "sha256=abc",
-      "shop-hmac",
-      "cf-jwt",
-    ]) {
+    for (const secret of ["q-secret", "h-secret", "sha256=abc", "shop-hmac", "cf-jwt"]) {
       assert.notInclude(whole, secret);
     }
     assert.include(whole, "?source=github&access_token=[redacted]\n");

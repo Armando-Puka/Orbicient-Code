@@ -293,10 +293,16 @@ it.layer(
 });
 
 it("rewrites only the named service.env keys and keeps the user's lines", () => {
-  const before = ["# my settings", "ORBICIENT_PORT=4000", "export T3CODE_LAN=0", "T3CODE_LAN=1", ""];
-  expect(upsertServiceEnv(before.join("\n"), { T3CODE_LAN: "true", ORBICIENT_HOST: undefined })).toBe(
-    ["# my settings", "ORBICIENT_PORT=4000", "T3CODE_LAN=true", ""].join("\n"),
-  );
+  const before = [
+    "# my settings",
+    "ORBICIENT_PORT=4000",
+    "export T3CODE_LAN=0",
+    "T3CODE_LAN=1",
+    "",
+  ];
+  expect(
+    upsertServiceEnv(before.join("\n"), { T3CODE_LAN: "true", ORBICIENT_HOST: undefined }),
+  ).toBe(["# my settings", "ORBICIENT_PORT=4000", "T3CODE_LAN=true", ""].join("\n"));
   expect(upsertServiceEnv("", { T3CODE_LAN: "false" })).toBe("T3CODE_LAN=false\n");
   expect(
     upsertServiceEnv('T3CODE_LAN="a\nb"\nCUSTOM="x\nT3CODE_LAN=y"\nT3CODE_LAN=true\n', {

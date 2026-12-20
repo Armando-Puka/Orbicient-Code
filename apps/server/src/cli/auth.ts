@@ -193,9 +193,7 @@ const connectDeviceListCommand = Command.make("list", {
   ...authLocationFlags,
   json: jsonFlag,
 }).pipe(
-  Command.withDescription(
-    "List Connect devices waiting for approval and those already trusted.",
-  ),
+  Command.withDescription("List Connect devices waiting for approval and those already trusted."),
   Command.withHandler((flags) =>
     runWithEnvironmentAuth(
       flags,

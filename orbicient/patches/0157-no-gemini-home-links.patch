@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
-index 0f3acc6a5e..8b86ef2648 100644
+index 0f3acc6a5ec680cb3acbfc104b4355a57158cfb7..51fb1d5796829afd6e95e5f55dc43157c46bb615 100644
 --- a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
 +++ b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
 @@ -554,7 +554,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
@@ -16,21 +16,22 @@ index 0f3acc6a5e..8b86ef2648 100644
              runtimePolicy: cliPolicy,
            });
 -          // agy denies skill reads through profile config links that point outside --gemini-dir.
-+          // Nothing of the user's own ~/.gemini is referenced from the private profile.
-           expect(
+-          expect(
 -            yield* decodeJson(
 -              yield* fs.readFileString(path.join(h.profileDirectory, "config", "skills.json")),
 -            ),
 -          ).toEqual({
 -            entries: [{ path: configSkills }],
 -          });
-+            yield* fs.exists(path.join(h.profileDirectory, "config", "skills.json")),
-+          ).toBe(false);
++          // Nothing of the user's own ~/.gemini is referenced from the private profile.
++          expect(yield* fs.exists(path.join(h.profileDirectory, "config", "skills.json"))).toBe(
++            false,
++          );
            expect(
              yield* decodeJson(
                yield* fs.readFileString(
 diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.ts b/apps/server/src/provider/Drivers/AntigravityDriver.ts
-index 4d46b94f2d..03c5fb78fc 100644
+index 4d46b94f2da8677d94477a92eae6fa8d73557bff..03c5fb78fceea1c771f863f3a466b509934fd522 100644
 --- a/apps/server/src/provider/Drivers/AntigravityDriver.ts
 +++ b/apps/server/src/provider/Drivers/AntigravityDriver.ts
 @@ -652,7 +652,6 @@ export const AntigravityDriver: ProviderDriver<AntigravitySettings, AntigravityD
@@ -42,7 +43,7 @@ index 4d46b94f2d..03c5fb78fc 100644
          Effect.provideService(FileSystem.FileSystem, fileSystem),
          Effect.provideService(Path.Path, path),
 diff --git a/apps/server/src/provider/antigravityAuthSupport.test.ts b/apps/server/src/provider/antigravityAuthSupport.test.ts
-index dc3a63cb3d..07124d567f 100644
+index dc3a63cb3d42ce7d93e2ba53dc45e3cce51fad44..07124d567febd64fb71f7f95ea884332842a3c04 100644
 --- a/apps/server/src/provider/antigravityAuthSupport.test.ts
 +++ b/apps/server/src/provider/antigravityAuthSupport.test.ts
 @@ -4,12 +4,11 @@ import { describe, expect, it } from "@effect/vitest";
@@ -408,7 +409,7 @@ index dc3a63cb3d..07124d567f 100644
      Effect.gen(function* () {
        const fs = yield* FileSystem.FileSystem;
 diff --git a/apps/server/src/provider/antigravityAuthSupport.ts b/apps/server/src/provider/antigravityAuthSupport.ts
-index d9cd626aee..21e58a99ee 100644
+index 91514f2f1c95ce4b31e0d5e1460c8baf8e492847..124e1a2f2d8cd975785b59a1d2050f5d4973fb09 100644
 --- a/apps/server/src/provider/antigravityAuthSupport.ts
 +++ b/apps/server/src/provider/antigravityAuthSupport.ts
 @@ -1,15 +1,12 @@

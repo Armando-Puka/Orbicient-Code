@@ -1,6 +1,6 @@
 diff --git a/apps/desktop/src/window/DesktopFrontendPages.test.ts b/apps/desktop/src/window/DesktopFrontendPages.test.ts
 new file mode 100644
-index 0000000000..99d4551838
+index 0000000000000000000000000000000000000000..99d4551838f89a360f5c98d7219109ec3958c4ca
 --- /dev/null
 +++ b/apps/desktop/src/window/DesktopFrontendPages.test.ts
 @@ -0,0 +1,9 @@
@@ -14,7 +14,7 @@ index 0000000000..99d4551838
 +  });
 +});
 diff --git a/apps/desktop/src/window/DesktopFrontendPages.ts b/apps/desktop/src/window/DesktopFrontendPages.ts
-index a52dcdea39..3a9910f26c 100644
+index a52dcdea39360df8ce5cef6321b6f0be52581768..3a9910f26c46e8d9cc0c25eb7490573cedcd772c 100644
 --- a/apps/desktop/src/window/DesktopFrontendPages.ts
 +++ b/apps/desktop/src/window/DesktopFrontendPages.ts
 @@ -4,8 +4,6 @@ import type { CustomFrontendSource } from "../app/DesktopCustomFrontend.ts";
@@ -71,7 +71,7 @@ index a52dcdea39..3a9910f26c 100644
  <button type="submit" form="cancel">${escapeHtml(m(msg("Cancel")))}</button>
  <button class="primary" type="submit">${escapeHtml(m(msg("Trust and Use")))}</button>
 diff --git a/apps/desktop/src/window/DesktopFrontendPicker.ts b/apps/desktop/src/window/DesktopFrontendPicker.ts
-index 68fdd51e52..2eeb414945 100644
+index 68fdd51e52aa68050a612f3089beed0ed2aa5d23..2eeb414945fa34cc62ada9151987d0f34654ce03 100644
 --- a/apps/desktop/src/window/DesktopFrontendPicker.ts
 +++ b/apps/desktop/src/window/DesktopFrontendPicker.ts
 @@ -8,7 +8,6 @@ import type { DesktopCustomFrontend } from "../app/DesktopCustomFrontend.ts";

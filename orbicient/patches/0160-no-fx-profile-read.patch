@@ -1,5 +1,5 @@
 diff --git a/packages/provider-fx/src/server/status.test.ts b/packages/provider-fx/src/server/status.test.ts
-index 54bcf4154d..a86cee5f12 100644
+index 54bcf4154d8204f492900284617e373402031314..a86cee5f12fd66edd34a16c248656d1d6dca621f 100644
 --- a/packages/provider-fx/src/server/status.test.ts
 +++ b/packages/provider-fx/src/server/status.test.ts
 @@ -194,7 +194,8 @@ describe("checkFxProviderStatus", () => {
@@ -29,7 +29,7 @@ index 54bcf4154d..a86cee5f12 100644
        assert.isDefined(draft.versionAdvisory);
      }),
 diff --git a/packages/provider-fx/src/server/status.ts b/packages/provider-fx/src/server/status.ts
-index c698caa325..f2883e118c 100644
+index c698caa32519966673729a278d7aa345d07a3d22..f2883e118cbde587cbf1d5e3fa2655a5394e7622 100644
 --- a/packages/provider-fx/src/server/status.ts
 +++ b/packages/provider-fx/src/server/status.ts
 @@ -260,13 +260,6 @@ const parseFxListedModels = (decoded: typeof FxModels.Type): ReadonlyArray<FxLis

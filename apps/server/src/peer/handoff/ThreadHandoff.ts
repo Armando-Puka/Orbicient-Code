@@ -352,7 +352,10 @@ const make = Effect.gen(function* () {
         >;
         readonly nextCursor: number | null;
       } = yield* forwarding
-        .call(scope, ProjectToolkit.tools.orbicient_project_list, environmentId, { limit: 100, cursor })
+        .call(scope, ProjectToolkit.tools.orbicient_project_list, environmentId, {
+          limit: 100,
+          cursor,
+        })
         .pipe(Effect.mapError(fromRemote));
       for (const { id, title, workspaceRoot, repositoryIdentity } of page.projects) {
         if (repositoryIdentity?.canonicalKey === key) {
@@ -785,7 +788,12 @@ const make = Effect.gen(function* () {
         ...(bundle === undefined ? {} : { bundle }),
       };
       const importWith = (args: typeof importArgs & { readonly group?: ThreadGroup }) =>
-        forwarding.call(scope, ProjectToolkit.tools.orbicient_thread_import, handoff.environmentId, args);
+        forwarding.call(
+          scope,
+          ProjectToolkit.tools.orbicient_thread_import,
+          handoff.environmentId,
+          args,
+        );
       const group = thread.group;
       const importThere = group
         ? importWith({ ...importArgs, group }).pipe(

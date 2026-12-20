@@ -199,7 +199,8 @@ export function useMediaActions(
       }
       // The menu or viewer stays as it was, so Android says where the file went.
       if (Platform.OS === "android") {
-        const folder = libraryKind === "video" ? "Movies/Orbicient Code" : "Pictures/Orbicient Code";
+        const folder =
+          libraryKind === "video" ? "Movies/Orbicient Code" : "Pictures/Orbicient Code";
         ToastAndroid.show(gt`Saved to ${{ folder }}`, ToastAndroid.SHORT);
       } else if (Platform.OS === "ios") {
         AccessibilityInfo.announceForAccessibility(m(msg("Saved to Photos")));

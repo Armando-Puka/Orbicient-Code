@@ -102,7 +102,7 @@ index 5cf740462f54e25697fc4c494497cbb1798fdd9b..68be39836e8e36f638e21a751bfa74cc
    ),
  );
 diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
-index 9e237516ca921147d293976c32b1744bdd6e7635..80cd3d850947519d2deb6cc7adf8bc725ab7d510 100644
+index 73bb6331f7b2f497a3b01497c843801d2b60700f..7d5a77a71968db30bff3f8207fe95906de892ad7 100644
 --- a/apps/server/src/server.ts
 +++ b/apps/server/src/server.ts
 @@ -61,9 +61,7 @@ import * as PreviewHttp from "./preview/http.ts";
@@ -115,7 +115,7 @@ index 9e237516ca921147d293976c32b1744bdd6e7635..80cd3d850947519d2deb6cc7adf8bc72
  import * as SpeechService from "./speech/SpeechService.ts";
  import * as CloudSpeech from "./speech/CloudSpeech.ts";
  import { speechHttpApiLayer } from "./speech/http.ts";
-@@ -977,7 +975,6 @@ const layerMakeRoutes = Layer.mergeAll(
+@@ -975,7 +973,6 @@ const layerMakeRoutes = Layer.mergeAll(
              Layer.provide(layerServerSettings),
              Layer.provide(SpeechCleanupTagger.layer),
            ),

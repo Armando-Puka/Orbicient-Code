@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/features/keyboard/CommandPalette.tsx b/apps/mobile/src/features/keyboard/CommandPalette.tsx
-index 28ffad3d61..11f432e6e1 100644
+index 28ffad3d613041af4c07fb16c5248272a65aeb41..11f432e6e1ca56760825023a6869ce67cf72f38d 100644
 --- a/apps/mobile/src/features/keyboard/CommandPalette.tsx
 +++ b/apps/mobile/src/features/keyboard/CommandPalette.tsx
 @@ -52,7 +52,6 @@ import {
@@ -88,7 +88,7 @@ index 28ffad3d61..11f432e6e1 100644
    ]);
    const rankedMessageKeys = useMemo(() => {
 diff --git a/apps/server/src/binCli.ts b/apps/server/src/binCli.ts
-index 0c44e5a6a5..b4b71abb82 100644
+index 9e6c833d97c7e67621a07669e305d6580b159ae8..34bbd6da741445ffcd690e09d0603c69c034ac8c 100644
 --- a/apps/server/src/binCli.ts
 +++ b/apps/server/src/binCli.ts
 @@ -35,7 +35,6 @@ import type { sshHelperCommand } from "./cli/sshHelper.ts";
@@ -107,7 +107,7 @@ index 0c44e5a6a5..b4b71abb82 100644
    | typeof connectCommand
    | typeof connectUnavailableCommand;
  
-@@ -320,12 +318,6 @@ function makeSubcommandEntries(
+@@ -321,12 +319,6 @@ function makeSubcommandEntries(
        description: "Inspect the administrator's managed policy.",
        load: () => import("./cli/policy.ts").then((m) => m.policyCommand),
      },
@@ -121,7 +121,7 @@ index 0c44e5a6a5..b4b71abb82 100644
        ? {
            name: "connect",
 diff --git a/apps/server/src/environment/ServerEnvironment.ts b/apps/server/src/environment/ServerEnvironment.ts
-index ff10b49820..6e29146542 100644
+index ff10b49820004a3f609421ff1a80cbbe493c4460..6e29146542e32322daa424d7a17dc813c44937d1 100644
 --- a/apps/server/src/environment/ServerEnvironment.ts
 +++ b/apps/server/src/environment/ServerEnvironment.ts
 @@ -293,7 +293,6 @@ export const make = Effect.gen(function* () {
@@ -141,7 +141,7 @@ index ff10b49820..6e29146542 100644
      },
    };
 diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
-index 4f7af1a86e..1e2df078c6 100644
+index 4f7af1a86ee8a512e2a991884ed1f4d002fe05ee..1e2df078c647565688ead39a1c31936255e60d45 100644
 --- a/apps/server/src/server.ts
 +++ b/apps/server/src/server.ts
 @@ -247,7 +247,6 @@ import * as HistoryReads from "./diagnostics/HistoryReads.ts";
@@ -161,7 +161,7 @@ index 4f7af1a86e..1e2df078c6 100644
    Layer.provideMerge(AnalyticsService.layer.pipe(Layer.provide(ManagedPolicy.layer))),
    Layer.provideMerge(layerExternalLauncher),
 diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
-index 1d16e6982f..3bf0da9afd 100644
+index 1d16e6982feba36e446ef21b52a0f38305f64172..3bf0da9afdf7046091b252f7933e33563dda5bbe 100644
 --- a/apps/server/src/ws.ts
 +++ b/apps/server/src/ws.ts
 @@ -68,6 +68,7 @@ import {
@@ -199,7 +199,7 @@ index 1d16e6982f..3bf0da9afd 100644
            [WS_METHODS.cloudGetRelayClientStatus]: (_input) => relayClient.resolve,
            [WS_METHODS.cloudInstallRelayClient]: (_input) =>
 diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
-index a5d796f353..3515668f16 100644
+index a5d796f35325e2ac9b4c4b289ce44b1abd0d6dc8..3515668f1637e59d186db5e9b09db08059da3d8d 100644
 --- a/apps/web/src/components/CommandPalette.tsx
 +++ b/apps/web/src/components/CommandPalette.tsx
 @@ -65,7 +65,6 @@ import {
@@ -268,7 +268,7 @@ index a5d796f353..3515668f16 100644
    if (desktopBridge?.chooseCustomFrontend && desktopBridge.restoreBundledFrontend) {
      const { chooseCustomFrontend, restoreBundledFrontend } = desktopBridge;
 diff --git a/apps/web/src/components/chat/DraftHeroHeadline.tsx b/apps/web/src/components/chat/DraftHeroHeadline.tsx
-index 8d2853475d..55702d0ab7 100644
+index 8d2853475d608eb6a8f6b12af6cb653f162012aa..55702d0ab7e8a24686cb8b6938f876d508f21827 100644
 --- a/apps/web/src/components/chat/DraftHeroHeadline.tsx
 +++ b/apps/web/src/components/chat/DraftHeroHeadline.tsx
 @@ -25,7 +25,6 @@ import { useProjectPin } from "~/hooks/useProjectGroupUpdate";

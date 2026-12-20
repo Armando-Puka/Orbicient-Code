@@ -1247,7 +1247,8 @@ async function terminateChild(
 }
 
 /** Task Scheduler names are machine-wide, so each Windows account runs its own task. */
-export const serviceTaskName = (domain: string, userName: string) => `orbicient-${domain}-${userName}`;
+export const serviceTaskName = (domain: string, userName: string) =>
+  `orbicient-${domain}-${userName}`;
 
 export const serviceLauncherLockPath = (baseDir: string) =>
   NodePath.join(baseDir, "runtime", SERVICE_LAUNCHER_LOCK_FILE);
@@ -1481,7 +1482,9 @@ export class Launcher {
       const lock = await tryAcquireSqliteLock(lockPath);
       if (lock !== undefined) return lock;
       if (attempt >= LOCK_ATTEMPTS) {
-        throw new Error("Another Orbicient Code service launcher still runs for this Orbicient home.");
+        throw new Error(
+          "Another Orbicient Code service launcher still runs for this Orbicient home.",
+        );
       }
       await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));
     }

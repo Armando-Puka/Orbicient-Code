@@ -357,7 +357,9 @@ const serviceUninstallCommand = Command.make("uninstall", projectLocationFlags).
         }
         const removed = yield* service.uninstall;
         yield* Console.log(
-          removed ? "Removed the Orbicient Code service." : "Orbicient Code service is not installed.",
+          removed
+            ? "Removed the Orbicient Code service."
+            : "Orbicient Code service is not installed.",
         );
       }),
     ),

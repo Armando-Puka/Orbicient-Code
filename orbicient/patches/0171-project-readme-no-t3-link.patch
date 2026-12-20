@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/project/ManagedProjectFolders.test.ts b/apps/server/src/project/ManagedProjectFolders.test.ts
-index 522634f5b3..13a42dd209 100644
+index 522634f5b38f3bbbb8e52c2d56bb9c695978704c..13a42dd20973e787af802782ed4069150f1beae0 100644
 --- a/apps/server/src/project/ManagedProjectFolders.test.ts
 +++ b/apps/server/src/project/ManagedProjectFolders.test.ts
 @@ -407,6 +407,8 @@ it.effect("starts a named project as a committed repository, and suffixes a take
@@ -12,7 +12,7 @@ index 522634f5b3..13a42dd209 100644
            path.join(first.workspaceRoot, "assets", "icon.svg"),
          );
 diff --git a/apps/server/src/project/ManagedProjectFolders.ts b/apps/server/src/project/ManagedProjectFolders.ts
-index 8f0822ea36..482416b13a 100644
+index 8f0822ea36f1bef786bf36ef9303dc7b2ac546f0..482416b13ad20a814e5bc1837ddfbf70827cd5dc 100644
 --- a/apps/server/src/project/ManagedProjectFolders.ts
 +++ b/apps/server/src/project/ManagedProjectFolders.ts
 @@ -206,7 +206,7 @@ function namedProjectReadme(name: string): string {

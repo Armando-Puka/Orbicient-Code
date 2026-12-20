@@ -65,14 +65,5 @@
   "d2614b71329e1781": "Zasady projektowania mogą być sprzeczne. Wybierz główną umiejętność i określ, które szczegóły mają dopracować pozostałe.",
   "e2c5949538865ff4": "Odczytywanie",
   "e3cb4e63f234d8c7": "Zakończono wywołanie umiejętności",
-  "e7b176799e86a16f": "Umiejętności i polecenia",
-  "cf4e74d5b2a8f834": [
-    "Uzyskaj go w opcji Użyj Orbicient Code w innej aplikacji (MCP), w Ustawienia → Udostępnianie i dostęp albo po wykonaniu ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "orbicient auth pairing create"
-    },
-    " na tym komputerze."
-  ]
+  "e7b176799e86a16f": "Umiejętności i polecenia"
 }

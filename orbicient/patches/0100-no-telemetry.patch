@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/scripts/electron-launcher.mjs b/apps/desktop/scripts/electron-launcher.mjs
-index 6628cbbf222b3ed257fd7d729a3cc0d80b839868..b0f4e475a1118b0321b6f41e3f3857839ad455e4 100644
+index e8e14f9300dd04adb30d6e15e47c330acb70e512..8034d164a5efcb049c002dbde69a76300e672d15 100644
 --- a/apps/desktop/scripts/electron-launcher.mjs
 +++ b/apps/desktop/scripts/electron-launcher.mjs
 @@ -112,10 +112,6 @@ function makeDevelopmentEnvironmentScript(environment) {
@@ -78,7 +78,7 @@ index 7eb01a9e9da16461d52a920765cc4dabaa13f874..2b6d7c06273d6b87007f9e3b327fddad
      displayName,
      appUserModelId: Option.getOrElse(config.appUserModelIdOverride, () =>
 diff --git a/apps/desktop/src/app/DesktopObservability.test.ts b/apps/desktop/src/app/DesktopObservability.test.ts
-index ef75b7cc41118fd5c4965cad335a1f0e8ab87b05..6488419c81c0f5aabcf31170dc70097aa085fdc3 100644
+index ef75b7cc41118fd5c4965cad335a1f0e8ab87b05..9abaabc6f675fed10230a4f9312db4c124f3b481 100644
 --- a/apps/desktop/src/app/DesktopObservability.test.ts
 +++ b/apps/desktop/src/app/DesktopObservability.test.ts
 @@ -6,8 +6,6 @@ import * as Effect from "effect/Effect";
@@ -144,10 +144,11 @@ index ef75b7cc41118fd5c4965cad335a1f0e8ab87b05..6488419c81c0f5aabcf31170dc70097a
  describe("DesktopObservability", () => {
    it.effect("buffers backend child output and persists it only when a failure is reported", () =>
      Effect.gen(function* () {
-@@ -263,36 +217,4 @@ describe("DesktopObservability", () => {
+@@ -262,37 +216,4 @@ describe("DesktopObservability", () => {
+       Effect.provide(Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici, layerEmptyEnv)),
      ),
    );
- 
+-
 -  it.effect("stops every export when the OpenTelemetry SDK is disabled", () => {
 -    const requests: Array<ExportedRequest> = [];
 -    return Effect.gen(function* () {
@@ -640,7 +641,7 @@ index aee6e6ca83d6b8355971511db7a28ed34dddee01..feb5247f8d82b795b53ae2114d6912a3
      } satisfies SharedBootstrapInput;
    });
 diff --git a/apps/desktop/src/shell/DesktopShellEnvironment.test.ts b/apps/desktop/src/shell/DesktopShellEnvironment.test.ts
-index 80602670819bffad97812955f50454491a167d67..2d6a02b63ec79f1cd236fe053170547e6fbc24ef 100644
+index 80602670819bffad97812955f50454491a167d67..726405fdfbfeff2ec359175f00992d58896ba445 100644
 --- a/apps/desktop/src/shell/DesktopShellEnvironment.test.ts
 +++ b/apps/desktop/src/shell/DesktopShellEnvironment.test.ts
 @@ -448,7 +448,6 @@ describe("DesktopShellEnvironment", () => {
@@ -668,12 +669,13 @@ index 80602670819bffad97812955f50454491a167d67..2d6a02b63ec79f1cd236fe053170547e
      Effect.gen(function* () {
        const env: NodeJS.ProcessEnv = { PATH: "C:\\Windows\\System32" };
  
-@@ -960,16 +958,14 @@ describe("DesktopShellEnvironment", () => {
+@@ -959,17 +957,14 @@ describe("DesktopShellEnvironment", () => {
+         env,
          platform: "win32",
          handler: (command) =>
-           command._tag === "StandardCommand" &&
+-          command._tag === "StandardCommand" &&
 -          String(command.args.at(-1)).includes("T3CODE_TELEMETRY_ENABLED")
-+          String(command.args.at(-1)).includes("DO_NOT_TRACK")
++          command._tag === "StandardCommand" && String(command.args.at(-1)).includes("DO_NOT_TRACK")
              ? envOutput({
                  PATH: "C:\\Windows\\System32",
 -                T3CODE_TELEMETRY_ENABLED: "false",
@@ -817,7 +819,7 @@ index 115915f167b92b77147870b1930a59707fb8fbd1..fd78710a5af6409f52c8c4354ad2d643
        Context.add(
          ClientCapabilities.RelayDeviceIdentity,
 diff --git a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
-index 3646a174e47193820e176f996d5fc85bb5d42654..84127bb54daea90fed25ea0c1ff7c2674b34a6fa 100644
+index 8c5ffa85f891dc62d837ee52a9a8bcb2afdb5a7f..84127bb54daea90fed25ea0c1ff7c2674b34a6fa 100644
 --- a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
 +++ b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
 @@ -15,17 +15,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -893,8 +895,8 @@ index 3646a174e47193820e176f996d5fc85bb5d42654..84127bb54daea90fed25ea0c1ff7c267
 -      <Text className="px-2 text-sm leading-normal text-foreground-muted">
 -        <T>
 -          When the app crashes or hits an error, it sends the error message, the stack trace, the
--          app version, and the device model and OS version to the Orbicient Code team. Each launch also
--          sends startup timings. Reports carry a random ID for this install.
+-          app version, and the device model and OS version to the Orbicient Code team. Each launch
+-          also sends startup timings. Reports carry a random ID for this install.
 -        </T>
 -      </Text>
 -    </View>
@@ -937,7 +939,7 @@ index 2abbcd4d1008dff692aa3eb03cb2265112908edb..39af8c7a59d23594ed0992b9012fc0d8
      loadAgentAwarenessRegistrationRecord,
      saveAgentAwarenessRegistrationRecord: Effect.fn(
 diff --git a/apps/server/src/cli/config.test.ts b/apps/server/src/cli/config.test.ts
-index cab9021f73046c83e7c6067c784f7ef6a128da7f..6d30ddbef4696449e5cf8bce60073dff68931c50 100644
+index 4fa3f8fd4521abf17308b86287e99a26b4001ff3..9f70041852ff8033259d8b1aa89f16bedb688f28 100644
 --- a/apps/server/src/cli/config.test.ts
 +++ b/apps/server/src/cli/config.test.ts
 @@ -20,8 +20,6 @@ import {
@@ -1961,7 +1963,7 @@ index 7e5d786c0ed3d3212014d7aa9c955bfada732352..f738145b3505c0da7614292f58c5a1dd
    );
  }
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index 3ebc85b5e4e0ccf15c310cad1c7ce5e7411987cd..be93ad24069c23af549c602a4e26259d9bd63f1f 100644
+index 9e2d59eca20cf89bff037c38c2412b6f1ac39a2f..d2b1f7b488382b91075b44b3ddedd04ac6df0435 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
 @@ -1165,14 +1165,6 @@ const SETTINGS_SEARCH_ITEMS = [
@@ -2126,7 +2128,7 @@ index c278dbbc57641b9d388c46e2fa78e973813218d0..8f7ee4bee214c4adbbbcc74b5d09061b
  export const ServerPrepareTriageInput = Schema.Struct({
    client: AuthClientPresentationMetadata,
 diff --git a/scripts/dev-runner.test.ts b/scripts/dev-runner.test.ts
-index 08d74e305d72d8b4fbcbd6cfeba8cabd29832004..dadeba7d34e4979e45f7eee1d20fefb4dfad20f3 100644
+index 48e09389fc528b259826ff309e33fd5d35b57923..90a9969cbc1f2ef3b2030e7263ffa35fe99745cf 100644
 --- a/scripts/dev-runner.test.ts
 +++ b/scripts/dev-runner.test.ts
 @@ -92,31 +92,6 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
@@ -2162,7 +2164,7 @@ index 08d74e305d72d8b4fbcbd6cfeba8cabd29832004..dadeba7d34e4979e45f7eee1d20fefb4
        Effect.gen(function* () {
          const env = yield* createDevRunnerEnv({
 diff --git a/scripts/dev-runner.ts b/scripts/dev-runner.ts
-index e683a15b2e8f6ee744648b578d0b1bdc9d592dc2..5e3cfd447839ada2f4a84b8d063be429acb67d45 100644
+index efd6120ea1488cd817d3ec6f86cb9e683062a1ae..4373baa708e3ea812a0b4fd4edfdbc16d91b46b2 100644
 --- a/scripts/dev-runner.ts
 +++ b/scripts/dev-runner.ts
 @@ -352,10 +352,6 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun

@@ -1,5 +1,5 @@
 diff --git a/.coderabbit.config.ts b/.coderabbit.config.ts
-index 6ac54e047f..fa990030b3 100644
+index 6ac54e047f4d6947b41867668ab0d91bf944caa1..fa990030b3ef7afbe8658d53a8cb3f2a26217fe7 100644
 --- a/.coderabbit.config.ts
 +++ b/.coderabbit.config.ts
 @@ -51,12 +51,6 @@ const DOC_RULES = [
@@ -16,7 +16,7 @@ index 6ac54e047f..fa990030b3 100644
      files: "docs/internals/09_connection-runtime.md",
      applyTo: "packages/client-runtime/src/**/*.ts",
 diff --git a/AGENTS.md b/AGENTS.md
-index 1adde0d508..d59773d23a 100644
+index b660b32bf55e9907479e65bc92ef76b3b769622d..d59773d23ae2492e75d30ee2c959255648caa254 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -10,7 +10,7 @@ We have over 500,000 users who love Orbicient Code. It's important we maintain t
@@ -54,14 +54,14 @@ index 1adde0d508..d59773d23a 100644
 -| Auth, MCP, guest links, assets, security   | [04_environment-auth.md](docs/internals/04_environment-auth.md), [SECURITY.md](SECURITY.md)                                                                                                       |
 +| Auth, MCP, assets, security                | [04_environment-auth.md](docs/internals/04_environment-auth.md), [SECURITY.md](SECURITY.md)                                                                                                       |
  | Remote routes, peer links, previews        | [05_remote.md](docs/internals/05_remote.md)                                                                                                                                                       |
--| Connect & relay                         | [06_t3-connect.md](docs/internals/06_t3-connect.md)                                                                                                                                               |
+-| Connect & relay                            | [06_t3-connect.md](docs/internals/06_t3-connect.md)                                                                                                                                               |
  | Server updates & crash recovery            | [07_server-updates.md](docs/internals/07_server-updates.md)                                                                                                                                       |
 -| Telemetry & analytics                      | [08_product-analytics.md](docs/internals/08_product-analytics.md)                                                                                                                                 |
  | Client connection & sync runtime           | [09_connection-runtime.md](docs/internals/09_connection-runtime.md)                                                                                                                               |
  | Web UI primitives, styles & React Compiler | [10_web-ui.md](docs/internals/10_web-ui.md)                                                                                                                                                       |
  | Mobile layout, navigation & dev lifecycle  | [11_mobile-layout.md](docs/internals/11_mobile-layout.md), [12_mobile-navigation.md](docs/internals/12_mobile-navigation.md), [13_mobile-development.md](docs/internals/13_mobile-development.md) |
 diff --git a/SECURITY.md b/SECURITY.md
-index 2c37931418..f735c9235b 100644
+index 0552c7060b28358fc4a2c3016fbbcc757f5ba3a8..95cc497ddfa5f740a3b706213d127b4c3dfc0f40 100644
 --- a/SECURITY.md
 +++ b/SECURITY.md
 @@ -6,8 +6,7 @@ Report vulnerabilities to [security@t3.codes](mailto:security@t3.codes). The
@@ -74,23 +74,39 @@ index 2c37931418..f735c9235b 100644
  [remote environments](docs/internals/05_remote.md); read those before reporting
  in their area.
  
-@@ -26,16 +25,13 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
- | Principal                                                                                        | How it gets in                                                           | What it may do                                                                                                                                                                                                           |
- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
- | Anyone who reaches the port                                                                      | Network                                                                  | Read the environment descriptor, pair with a valid one-time credential, run OAuth flows. Nothing else.                                                                                                                   |
+@@ -23,21 +22,18 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
+ 
+ ## Principals
+ 
+-| Principal                                                                                            | How it gets in                                                           | What it may do                                                                                                                                                                                                           |
+-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+-| Anyone who reaches the port                                                                          | Network                                                                  | Read the environment descriptor, pair with a valid one-time credential, run OAuth flows. Nothing else.                                                                                                                   |
 -| Full-scope client (desktop, paired browser or phone, `orbicient auth session issue`, Connect device) | Pairing, token exchange, Connect mint                                    | Everything the server's OS user can do. This is the default grant.                                                                                                                                                       |
-+| Full-scope client (desktop, paired browser or phone, `orbicient auth session issue`)                    | Pairing, token exchange                                                  | Everything the server's OS user can do. This is the default grant.                                                                                                                                                       |
- | Narrow client                                                                                    | Pairing link with explicit scopes                                        | Only the RPCs and routes its scopes allow. Can never widen its own grant.                                                                                                                                                |
- | MCP client (outside agent, subject `mcp-client`)                                                 | OAuth on `/mcp`                                                          | Only `/mcp`, within a read-only grant or a runtime-mode ceiling. Every other route rejects it.                                                                                                                           |
- | Linked environment (peer link)                                                                   | OAuth client `t3code-peer-link`                                          | Work it starts carries its `linkOrigin` and never exceeds the access it was paired with. A thread moved here arrives the same way; only a user of this environment can adopt it, which lifts that limit for that thread. |
- | Agent run by Orbicient                                                                                  | Thread's runtime mode and thread credential                              | Within its runtime mode, managed policy, and the MCP access declared per tool.                                                                                                                                           |
--| Guest link                                                                                       | HMAC token for one share                                                 | Read one thread and propose messages. Never a session; no RPC, WebSocket, or MCP path accepts it.                                                                                                                        |
- | Signed asset URL                                                                                 | Minted with `filesystem:read`                                            | One file, by device and inode identity, until it expires.                                                                                                                                                                |
- | Webhook sender                                                                                   | A task's webhook URL, plus its signing secret when the task requires one | Start that one task's run with content of its choosing. Nothing in the request is trusted beyond the signature check.                                                                                                    |
--| Connect relay                                                                                 | Environment link                                                         | Trusted broker for mint requests. It never sees environment session tokens. With `requireConnectDeviceApproval` on, a new device key also needs approval from someone with `access:write`.                               |
--| Machine asking to join (host request)                                                            | `orbicient connect --for`, proofs signed by its environment key                 | File, poll and cancel its own request. It becomes a linked environment only after someone signed in with the addressed, verified email approves its exact key. It never receives an account credential.                  |
- | Managed policy                                                                                   | Admin-deployed file, read at startup                                     | Ceilings and locks the server enforces for every client.                                                                                                                                                                 |
- | Preview pages, HTML renders, file previews, agent output                                         | Rendered by clients                                                      | Untrusted content. It must never run script in the app's origin or reach Electron IPC or Node.                                                                                                                           |
+-| Narrow client                                                                                        | Pairing link with explicit scopes                                        | Only the RPCs and routes its scopes allow. Can never widen its own grant.                                                                                                                                                |
+-| MCP client (outside agent, subject `mcp-client`)                                                     | OAuth on `/mcp`                                                          | Only `/mcp`, within a read-only grant or a runtime-mode ceiling. Every other route rejects it.                                                                                                                           |
+-| Linked environment (peer link)                                                                       | OAuth client `t3code-peer-link`                                          | Work it starts carries its `linkOrigin` and never exceeds the access it was paired with. A thread moved here arrives the same way; only a user of this environment can adopt it, which lifts that limit for that thread. |
+-| Agent run by Orbicient                                                                               | Thread's runtime mode and thread credential                              | Within its runtime mode, managed policy, and the MCP access declared per tool.                                                                                                                                           |
+-| Guest link                                                                                           | HMAC token for one share                                                 | Read one thread and propose messages. Never a session; no RPC, WebSocket, or MCP path accepts it.                                                                                                                        |
+-| Signed asset URL                                                                                     | Minted with `filesystem:read`                                            | One file, by device and inode identity, until it expires.                                                                                                                                                                |
+-| Webhook sender                                                                                       | A task's webhook URL, plus its signing secret when the task requires one | Start that one task's run with content of its choosing. Nothing in the request is trusted beyond the signature check.                                                                                                    |
+-| Connect relay                                                                                        | Environment link                                                         | Trusted broker for mint requests. It never sees environment session tokens. With `requireConnectDeviceApproval` on, a new device key also needs approval from someone with `access:write`.                               |
+-| Machine asking to join (host request)                                                                | `orbicient connect --for`, proofs signed by its environment key          | File, poll and cancel its own request. It becomes a linked environment only after someone signed in with the addressed, verified email approves its exact key. It never receives an account credential.                  |
+-| Managed policy                                                                                       | Admin-deployed file, read at startup                                     | Ceilings and locks the server enforces for every client.                                                                                                                                                                 |
+-| Preview pages, HTML renders, file previews, agent output                                             | Rendered by clients                                                      | Untrusted content. It must never run script in the app's origin or reach Electron IPC or Node.                                                                                                                           |
++| Principal                                                                            | How it gets in                                                           | What it may do                                                                                                                                                                                                           |
++| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
++| Anyone who reaches the port                                                          | Network                                                                  | Read the environment descriptor, pair with a valid one-time credential, run OAuth flows. Nothing else.                                                                                                                   |
++| Full-scope client (desktop, paired browser or phone, `orbicient auth session issue`) | Pairing, token exchange                                                  | Everything the server's OS user can do. This is the default grant.                                                                                                                                                       |
++| Narrow client                                                                        | Pairing link with explicit scopes                                        | Only the RPCs and routes its scopes allow. Can never widen its own grant.                                                                                                                                                |
++| MCP client (outside agent, subject `mcp-client`)                                     | OAuth on `/mcp`                                                          | Only `/mcp`, within a read-only grant or a runtime-mode ceiling. Every other route rejects it.                                                                                                                           |
++| Linked environment (peer link)                                                       | OAuth client `t3code-peer-link`                                          | Work it starts carries its `linkOrigin` and never exceeds the access it was paired with. A thread moved here arrives the same way; only a user of this environment can adopt it, which lifts that limit for that thread. |
++| Agent run by Orbicient                                                               | Thread's runtime mode and thread credential                              | Within its runtime mode, managed policy, and the MCP access declared per tool.                                                                                                                                           |
++| Signed asset URL                                                                     | Minted with `filesystem:read`                                            | One file, by device and inode identity, until it expires.                                                                                                                                                                |
++| Webhook sender                                                                       | A task's webhook URL, plus its signing secret when the task requires one | Start that one task's run with content of its choosing. Nothing in the request is trusted beyond the signature check.                                                                                                    |
++| Managed policy                                                                       | Admin-deployed file, read at startup                                     | Ceilings and locks the server enforces for every client.                                                                                                                                                                 |
++| Preview pages, HTML renders, file previews, agent output                             | Rendered by clients                                                      | Untrusted content. It must never run script in the app's origin or reach Electron IPC or Node.                                                                                                                           |
+ 
+ ## A real finding crosses one of these
  
 @@ -136,10 +132,8 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
  - Session issuance, pairing, token exchange: [`auth/http.ts`](apps/server/src/auth/http.ts), [`auth/EnvironmentAuth.ts`](apps/server/src/auth/EnvironmentAuth.ts), [`auth/dpop.ts`](apps/server/src/auth/dpop.ts)
@@ -104,7 +120,7 @@ index 2c37931418..f735c9235b 100644
  
  ## How to audit and triage
 diff --git a/apps/mobile/README.md b/apps/mobile/README.md
-index 90cbf885b5..f4d4841afd 100644
+index 90cbf885b508e9f050ae3b281bfb124cfdf881fd..ae4b46e5b4d179b2ae2aadb0a6635101001dd388 100644
 --- a/apps/mobile/README.md
 +++ b/apps/mobile/README.md
 @@ -16,9 +16,8 @@ This app has three variants:
@@ -139,18 +155,19 @@ index 90cbf885b5..f4d4841afd 100644
  
  A machine that must never build native clients (one short on memory, or shared with other work)
  can make this helper remote-only: create an empty `~/.config/t3-task-cache/remote-only` file, or set
-@@ -146,9 +138,6 @@ Preview and production variants use Expo fingerprinting so OTA updates only reac
+@@ -146,10 +138,6 @@ Preview and production variants use Expo fingerprinting so OTA updates only reac
  
  The development variant uses `appVersion` to avoid recalculating the native fingerprint for each Metro launch manifest. `MOBILE_VERSION_POLICY` can override either default. If you distribute a custom Release build with the development identity and publish OTA updates to it, set `MOBILE_VERSION_POLICY=fingerprint` for both its build and updates. Changing the runtime policy requires a native rebuild for OTA matching; an existing dev client can still load local Metro bundles.
  
 -For preview or production EAS environments, set `T3CODE_CLERK_PUBLISHABLE_KEY`,
 -`T3CODE_CLERK_JWT_TEMPLATE`, and `T3CODE_RELAY_URL`
 -as EAS environment variables. Expo config maps the canonical values into the mobile build.
- 
+-
  Create a PR preview dev-client build manually:
  
+ ```bash
 diff --git a/docs/README.md b/docs/README.md
-index 9ebc031a38..7b9b740220 100644
+index 9ebc031a3838d46be9901b0504f70a1c550dbed4..7b9b74022035965d4e4da0cde7eabdd117ceb358 100644
 --- a/docs/README.md
 +++ b/docs/README.md
 @@ -20,10 +20,10 @@ New to Orbicient Code? Start with the **[User Guide & Index](./user/README.md)**
@@ -196,7 +213,7 @@ index 9ebc031a38..7b9b740220 100644
  - [04 · Observability](./operations/04_observability.md)
 -- [05 · Relay observability](./operations/05_relay-observability.md)
 diff --git a/docs/internals/02_effect-services.md b/docs/internals/02_effect-services.md
-index 13e05dc926..a97829ede8 100644
+index 13e05dc926f67b369be52c00572314c8a64ede63..a97829ede8ea124e568c6c0ec32d31af63afa0db 100644
 --- a/docs/internals/02_effect-services.md
 +++ b/docs/internals/02_effect-services.md
 @@ -84,7 +84,7 @@ export const layer = Layer.effect(Foo, make);
@@ -209,7 +226,7 @@ index 13e05dc926..a97829ede8 100644
    orchestration, MCP, tests, and integration harnesses. No re-export shims.
  - **Tests** exercise behavior through the service, with test layers only for external dependencies.
 diff --git a/docs/internals/04_environment-auth.md b/docs/internals/04_environment-auth.md
-index dda5fc2ebc..15fc861246 100644
+index dda5fc2ebcbf128d48a749ba85d2904c5891edf1..15fc861246586e3d2306e0b509d9c8ed4784ccdd 100644
 --- a/docs/internals/04_environment-auth.md
 +++ b/docs/internals/04_environment-auth.md
 @@ -1,8 +1,6 @@
@@ -256,7 +273,7 @@ index dda5fc2ebc..15fc861246 100644
    PKCE OAuth ([McpOAuth](../../apps/server/src/auth/McpOAuth.ts)), with stateless client
    registration so unauthenticated callers cannot grow server state. Users grant read-only access or
 diff --git a/docs/internals/05_remote.md b/docs/internals/05_remote.md
-index 7022ccd435..7328e78108 100644
+index 7022ccd4359fb0a599295a05267dd15c22d07c09..7328e78108ac926611a7d6e59475338f671adef6 100644
 --- a/docs/internals/05_remote.md
 +++ b/docs/internals/05_remote.md
 @@ -1,7 +1,7 @@
@@ -269,7 +286,7 @@ index 7022ccd435..7328e78108 100644
  
  ## Identity is independent of the route
 diff --git a/docs/internals/09_connection-runtime.md b/docs/internals/09_connection-runtime.md
-index 8adb1e3995..f1fc1d3c3f 100644
+index 8adb1e3995cf32840970970cb52da4f77ea7bd98..f1fc1d3c3ffae6ace2c6ff900eb8c5dc527e6551 100644
 --- a/docs/internals/09_connection-runtime.md
 +++ b/docs/internals/09_connection-runtime.md
 @@ -25,11 +25,6 @@ consume the runtime. Keeping retry and session ownership here prevents competing
@@ -285,7 +302,7 @@ index 8adb1e3995..f1fc1d3c3f 100644
  ## HTTP authorization vs. socket lifetime
  
 diff --git a/docs/internals/17_scripts.md b/docs/internals/17_scripts.md
-index 14f24b0554..947b59beb1 100644
+index 14f24b0554c87de05bcd59897c1ce09566649b7d..947b59beb1cd27345e130dd99d08a99b901f82a8 100644
 --- a/docs/internals/17_scripts.md
 +++ b/docs/internals/17_scripts.md
 @@ -22,4 +22,4 @@ Repository and package scripts are written in TypeScript with Effect and `effect
@@ -295,7 +312,7 @@ index 14f24b0554..947b59beb1 100644
 -Thin bootstrap shims that run before dependencies exist (such as `scripts/install.sh` / `scripts/install.ps1` and the zero-dependency `scripts/npm-launcher/t3.mjs`) and e2e test files under `scripts/scenarios/` (which run under the `e2e` runner) do not use `effect/cli`.
 +E2E test files under `scripts/scenarios/` (which run under the `e2e` runner) do not use `effect/cli`.
 diff --git a/docs/operations/00_development.md b/docs/operations/00_development.md
-index 01462b4105..02e8e527d8 100644
+index 01462b4105e254c9b5b0386b3ba9203e64f45e24..02e8e527d822dec77aab486e2b00c212c0b38cdb 100644
 --- a/docs/operations/00_development.md
 +++ b/docs/operations/00_development.md
 @@ -12,7 +12,7 @@ curl -fsSL https://vite.plus | bash
@@ -338,7 +355,7 @@ index 01462b4105..02e8e527d8 100644
 -WSL support also requires passing the Linux CLI archive via `--wsl-runtime`; see [release runbook](./03_release.md#windows-payload-topology-and-update-validation). For signing and macOS passkeys, see [release](./03_release.md) and [Connect setup](./02_connect-setup.md#desktop-passkeys).
 +WSL support also requires passing the Linux CLI archive via `--wsl-runtime`.
 diff --git a/docs/operations/04_observability.md b/docs/operations/04_observability.md
-index be94132dcd..b6c4b6ff20 100644
+index be94132dcd22e6e1f0fc4bc9fe2203089069bf62..b6c4b6ff2045d9ea588a5b7baae7e67e5d2048a9 100644
 --- a/docs/operations/04_observability.md
 +++ b/docs/operations/04_observability.md
 @@ -17,33 +17,14 @@ orbicient trace summary --since 30m --limit 40
@@ -380,7 +397,7 @@ index be94132dcd..b6c4b6ff20 100644
  - **Instrumentation rules:** Trace operation boundaries via `Effect.fn("Service.operation")` (see [Effect services](../internals/02_effect-services.md)). Put high-cardinality IDs/paths on span attributes, never on metric labels.
  
 diff --git a/docs/user/README.md b/docs/user/README.md
-index d1fb167340..5740699d7a 100644
+index d1fb1673403715d98a2e3f5fde81ea02c9ce0270..5740699d7a501b2bebb1e6a0d696615704cfbf77 100644
 --- a/docs/user/README.md
 +++ b/docs/user/README.md
 @@ -9,7 +9,7 @@ Welcome to Orbicient Code. This guide explains how Orbicient Code works, what yo
@@ -432,7 +449,7 @@ index d1fb167340..5740699d7a 100644
  - [Managed policy](./managed-policy.md) — Machine-wide enterprise configuration via JSON, macOS profiles, and Windows GPO/registry.
  - [Open source licenses](./open-source-licenses.md) — Viewing third-party license notices in the app.
 diff --git a/docs/user/appearance.md b/docs/user/appearance.md
-index df791f5f71..e8f2d5393b 100644
+index df791f5f717dbf8297e13feb22088567b5794bfa..e8f2d5393b21652e5f8cd1a686ca8c19900760aa 100644
 --- a/docs/user/appearance.md
 +++ b/docs/user/appearance.md
 @@ -47,7 +47,7 @@ An agent running on the same machine as the server in **Full access** mode can r
@@ -445,7 +462,7 @@ index df791f5f71..e8f2d5393b 100644
  Select a published theme in **Settings → Appearance** to track server updates, or **Duplicate** it for an independent editable copy.
  
 diff --git a/docs/user/background-service.md b/docs/user/background-service.md
-index 6a09a9deca..dfbc0d64c1 100644
+index f414a84008f0934de0a8ec696d3367acfce0ed27..b696f39a0b7d8e16b97f5c9b6031287c75d606a7 100644
 --- a/docs/user/background-service.md
 +++ b/docs/user/background-service.md
 @@ -22,7 +22,7 @@ Install the `orbicient` CLI first ([Command line](./install.md#command-line)), t
@@ -457,27 +474,29 @@ index 6a09a9deca..dfbc0d64c1 100644
  
  ## Configure the service environment
  
-@@ -42,7 +42,6 @@ ORBICIENT_HOST=127.0.0.1
+@@ -42,8 +42,6 @@ ORBICIENT_HOST=127.0.0.1
  - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `orbicient` path in `~/Library/LaunchAgents/com.orbicient.code.service.plist`. That path stays the same across updates, so the grant carries over; a service installed by an older version moves to it on its next update and needs the grant once more.
  - **Windows**: Runs windowless via Task Scheduler (`orbicient-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
  
 -> Note: Signing out of Connect does not stop or uninstall the background service.
- 
+-
  ## Keep the server responsive under memory pressure (Linux)
  
-@@ -85,7 +84,6 @@ Run `orbicient service status` on the host to see the log path and health checks
- | `service-disabled` / `service-stopped` | Check the log and `systemctl --user status orbicient.service`, then run `orbicient service install`.                                                      |
+ On Linux, agents run at lower priority than the server, but heavy memory use can still trigger the OOM killer. Run as your normal user:
+@@ -85,8 +83,6 @@ Run `orbicient service status` on the host to see the log path and health checks
+ | `service-disabled` / `service-stopped` | Check the log and `systemctl --user status orbicient.service`, then run `orbicient service install`.                                                   |
  | `restart-pending`                      | Run `orbicient service restart` to switch to the newly installed version.                                                                              |
  
 -For Connect issues, see [Connect troubleshooting](./t3-connect-troubleshooting.md).
- 
+-
  ## Reclaim database space
  
+ Orbicient Code automatically prunes old internal history while keeping conversations. Older databases that still hold freed space show a **Reclaim** button in **Settings → Maintenance** when at least 1 GiB is reclaimable (pauses the server/agents during repair).
 diff --git a/docs/user/cli.md b/docs/user/cli.md
-index c33c01c8ed..c3bf669f82 100644
+index 0e272d27bbbcfc31e89247a316224754a42ac300..72f3bf63add5b85b8254e35fe1c8cabc2a296211 100644
 --- a/docs/user/cli.md
 +++ b/docs/user/cli.md
-@@ -2,7 +2,7 @@
+@@ -2,19 +2,18 @@
  
  The `orbicient` command runs and manages Orbicient Code servers, background services, remote access, threads, workflows, and diagnostics. Run `orbicient --help` or `orbicient <command> --help` for full flags.
  
@@ -486,27 +505,37 @@ index c33c01c8ed..c3bf669f82 100644
  
  ## Running and connecting
  
-@@ -11,8 +11,7 @@ See [Install Orbicient Code](./install.md#command-line) for installation (`curl
- | `orbicient [path]` / `orbicient start` | Start a foreground server and open the web app (optionally in a project directory).                                              |
- | `orbicient serve`               | Start the server without opening a browser (`--lan`, `--tailscale-serve`, `--host`, `--port`, `--base-dir`).                     |
- | `orbicient app [path]`          | Open a directory as a project/thread in the running desktop app.                                                                 |
--| `orbicient up`                  | Interactive setup for remote access (Connect and/or LAN) plus background service (`--connect`, `--lan`, `--no-lan`, `--yes`). |
--| `orbicient connect`             | Manage Connect (`orbicient connect`, `--for <email>`, `request`, `status`, `login`, `logout`, `link`, `unlink`).                     |
-+| `orbicient up`                  | Interactive setup for LAN remote access plus background service (`--lan`, `--no-lan`, `--yes`).                                  |
- | `orbicient status`              | Show how other devices can reach this host (`--json`).                                                                           |
- | `orbicient pair`                | Generate a one-time pairing URL / QR code (`--tailscale`, `--scope <scope>`).                                                    |
+-| Command                                | Description                                                                                                                   |
+-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+-| `orbicient [path]` / `orbicient start` | Start a foreground server and open the web app (optionally in a project directory).                                           |
+-| `orbicient serve`                      | Start the server without opening a browser (`--lan`, `--tailscale-serve`, `--host`, `--port`, `--base-dir`).                  |
+-| `orbicient app [path]`                 | Open a directory as a project/thread in the running desktop app.                                                              |
+-| `orbicient up`                         | Interactive setup for remote access (Connect and/or LAN) plus background service (`--connect`, `--lan`, `--no-lan`, `--yes`). |
+-| `orbicient connect`                    | Manage Connect (`orbicient connect`, `--for <email>`, `request`, `status`, `login`, `logout`, `link`, `unlink`).              |
+-| `orbicient status`                     | Show how other devices can reach this host (`--json`).                                                                        |
+-| `orbicient pair`                       | Generate a one-time pairing URL / QR code (`--tailscale`, `--scope <scope>`).                                                 |
++| Command                                | Description                                                                                                  |
++| -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
++| `orbicient [path]` / `orbicient start` | Start a foreground server and open the web app (optionally in a project directory).                          |
++| `orbicient serve`                      | Start the server without opening a browser (`--lan`, `--tailscale-serve`, `--host`, `--port`, `--base-dir`). |
++| `orbicient app [path]`                 | Open a directory as a project/thread in the running desktop app.                                             |
++| `orbicient up`                         | Interactive setup for LAN remote access plus background service (`--lan`, `--no-lan`, `--yes`).              |
++| `orbicient status`                     | Show how other devices can reach this host (`--json`).                                                       |
++| `orbicient pair`                       | Generate a one-time pairing URL / QR code (`--tailscale`, `--scope <scope>`).                                |
+ 
+ ## Background service and updates
  
 @@ -38,7 +37,7 @@ See [Install Orbicient Code](./install.md#command-line) for installation (`curl
- | Command          | Description                                                                                                                                                                           |
- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+ | Command                 | Description                                                                                                                                                                                  |
+ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
  | `orbicient environment` | Name this environment on every device (`orbicient environment name "Big Box"`, `--reset`), or link peer environments (`link <addr> --pairing-code <code> --access <mode>`, `--from <file>`). |
--| `orbicient auth`        | Manage pairing codes, sessions, and Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`).                                |
-+| `orbicient auth`        | Manage pairing codes and sessions (`pairing create`, `session list/revoke/issue`).                                                                                                    |
- | `orbicient theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                   |
- | `orbicient policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).                                             |
+-| `orbicient auth`        | Manage pairing codes, sessions, and Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`).                                          |
++| `orbicient auth`        | Manage pairing codes and sessions (`pairing create`, `session list/revoke/issue`).                                                                                                           |
+ | `orbicient theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                          |
+ | `orbicient policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).                                                    |
  
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index 4b4b339cad..9d3ae5a68a 100644
+index 4b4b339cad3cd73faa58734e3d81eee5f9cf7718..9d3ae5a68a3fe41d064a33f854f45915b85a0449 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
 @@ -53,7 +53,7 @@ Slash commands (such as `/compact` or `/context`) wait for the current turn to f
@@ -519,7 +548,7 @@ index 4b4b339cad..9d3ae5a68a 100644
  ## Custom models and defaults
  
 diff --git a/docs/user/custom-frontends.md b/docs/user/custom-frontends.md
-index 3639ba03f0..391bc694a0 100644
+index 3639ba03f07d7a6cd78c74adc91dfbac1363be29..391bc694a028717a90e094c9a2593f25e8c1f894 100644
 --- a/docs/user/custom-frontends.md
 +++ b/docs/user/custom-frontends.md
 @@ -60,19 +60,13 @@ conflicts you resolved before I reload.
@@ -544,7 +573,7 @@ index 3639ba03f0..391bc694a0 100644
  
  On the other machine, run `vp run dev:web --share` for Tailscale and use the HTTPS address of the shared web server. For a trusted LAN, run `vp dev --host <LAN-IP>` from `apps/web` and use the **Network** address. Only expose a development server to people you trust. Prefer HTTPS or Tailscale. Plain HTTP leaves source code and hot reload traffic visible to the network.
 diff --git a/docs/user/default-browser.md b/docs/user/default-browser.md
-index 8f20a8eef8..3e0599740c 100644
+index 8f20a8eef8ec8f79dfb7ddce44bdf1217a494faa..3e0599740c38755f52d56cdc0f887980e189ba56 100644
 --- a/docs/user/default-browser.md
 +++ b/docs/user/default-browser.md
 @@ -10,4 +10,4 @@ Choose **Orbicient Code** in **System Settings → Desktop & Dock → Default we
@@ -554,7 +583,7 @@ index 8f20a8eef8..3e0599740c 100644
 -- [Prompt links](./prompt-links.md) to `app.t3.codes` open as a draft.
 +- [Prompt links](./prompt-links.md) to your app's address open as a draft.
 diff --git a/docs/user/devices.md b/docs/user/devices.md
-index f2acae748a..264fdbd203 100644
+index f2acae748a260ff77c7222ca28a5a4e1b3cc18ed..264fdbd203812e949dc11c8fda8b527c1fce1c23 100644
 --- a/docs/user/devices.md
 +++ b/docs/user/devices.md
 @@ -29,7 +29,7 @@ When an agent opens a device, it floats over chat by default (disable **Settings
@@ -567,7 +596,7 @@ index f2acae748a..264fdbd203 100644
  ## SSH device hosts
  
 diff --git a/docs/user/diagnostics.md b/docs/user/diagnostics.md
-index 07b9e6b66b..49f8684c30 100644
+index 07b9e6b66be403455fbb692e424d21c18a6cbb14..49f8684c30153ba836ba0d7bb1230dd558a202d7 100644
 --- a/docs/user/diagnostics.md
 +++ b/docs/user/diagnostics.md
 @@ -19,7 +19,6 @@ Open **Settings → Maintenance → Diagnostics** (select an environment) to ins
@@ -579,7 +608,7 @@ index 07b9e6b66b..49f8684c30 100644
  On mobile, startup crashes from the last 7 days are recorded under **Settings → Diagnostics** for bug reports.
  
 diff --git a/docs/user/faq.md b/docs/user/faq.md
-index 6666ceb2cf..1776591347 100644
+index 6666ceb2cfd65c313056ec97f64ed5ec8d59ee8b..1776591347ac0fec68424af1b5e57d6d9ffd5fdb 100644
 --- a/docs/user/faq.md
 +++ b/docs/user/faq.md
 @@ -19,15 +19,11 @@ Yes.
@@ -631,7 +660,7 @@ index 6666ceb2cf..1776591347 100644
  ## Worktrees are eating my disk. How do I clean them up?
  
 diff --git a/docs/user/images/how-it-works.svg b/docs/user/images/how-it-works.svg
-index ebfacdcc66..f9c3557d77 100644
+index ebfacdcc66b1e2c3c3a58b5700e6b053db60891c..f9c3557d77a2dd047bdf2319b0786528cd6ba14e 100644
 --- a/docs/user/images/how-it-works.svg
 +++ b/docs/user/images/how-it-works.svg
 @@ -1,6 +1,6 @@
@@ -658,7 +687,7 @@ index ebfacdcc66..f9c3557d77 100644
    <!-- Host -->
    <rect x="240.5" y="16.5" width="260" height="288" rx="14" class="host"/>
 diff --git a/docs/user/install.md b/docs/user/install.md
-index 08bb36e8bc..d135365d4a 100644
+index 6868fe087818ca2a4459f46a2639ced42c69dbd7..8284a8dd959438973f5b31534871f9525c70163e 100644
 --- a/docs/user/install.md
 +++ b/docs/user/install.md
 @@ -8,19 +8,7 @@ You need at least one installed, authenticated coding agent (provider) before st
@@ -680,8 +709,8 @@ index 08bb36e8bc..d135365d4a 100644
 -Set `T3CODE_CHANNEL=nightly` for nightly builds or `T3CODE_VERSION=<ver>` to pin a version. To try once without installing, run `npx t3@latest` (requires Node.js; always runs the latest stable release).
 +There are no published install scripts or packages. Build the app from a checkout of its source with `vp i && vp run build:desktop`; the server runs with `node apps/server/dist/bin.mjs`, and the desktop app bundles the `orbicient` command.
  
- | Task                          | Command                                                                 |
- | ----------------------------- | ----------------------------------------------------------------------- |
+ | Task                          | Command                                                                        |
+ | ----------------------------- | ------------------------------------------------------------------------------ |
 @@ -34,33 +22,10 @@ Set `T3CODE_CHANNEL=nightly` for nightly builds or `T3CODE_VERSION=<ver>` to pin
  
  If `orbicient` reports a server is already running, connect with `orbicient pair` or pass a separate `--base-dir`. Run `orbicient --help` for all commands.
@@ -704,7 +733,7 @@ index 08bb36e8bc..d135365d4a 100644
 -| ----------------------- | ---------------------------------------------------------------- |
 -| macOS                   | `brew install --cask t3-code`                                    |
 -| Windows                 | `winget install T3Tools.T3Code` or `scoop install extras/t3code` |
--| Debian / Ubuntu         | `sudo apt install ./Orbicient-Code-*.deb`                               |
+-| Debian / Ubuntu         | `sudo apt install ./Orbicient-Code-*.deb`                        |
 -| Arch Linux              | `yay -S t3code-bin` (or `yay -S t3code-nightly-bin`)             |
 -| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`     |
 -
@@ -728,7 +757,7 @@ index 08bb36e8bc..d135365d4a 100644
  
  ## Providers
 diff --git a/docs/user/managed-policy.md b/docs/user/managed-policy.md
-index d46375f016..1ec0f8d92a 100644
+index cddd63d8ee2e3f3ac42b5f2128bc492d1e7f8ba6..56328072fe6db7f7122b36043b0bca377f979f19 100644
 --- a/docs/user/managed-policy.md
 +++ b/docs/user/managed-policy.md
 @@ -101,12 +101,11 @@ Key constraints:
@@ -756,7 +785,7 @@ index d46375f016..1ec0f8d92a 100644
  ### Providers
  
 diff --git a/docs/user/outside-agents.md b/docs/user/outside-agents.md
-index 81e3cb614d..8ed954ba82 100644
+index 81e3cb614dc3edb95e7b26648a421ed713c85539..8ed954ba8297fcfae8cf1388a6491a1d8d52f9a6 100644
 --- a/docs/user/outside-agents.md
 +++ b/docs/user/outside-agents.md
 @@ -6,10 +6,9 @@ Connect external agents (Claude Code or Codex in your terminal, ChatGPT, or any
@@ -782,7 +811,7 @@ index 81e3cb614d..8ed954ba82 100644
  - **Read only**: Inspect projects, threads, providers, and models.
  - **Supervised → Full access**: Also launch, message, and stop threads up to the granted permission mode. Managing [workflow runs](./workflows.md) or using approval-skipping agent modes requires **Full access** (or your policy's maximum mode).
 diff --git a/docs/user/project-settings.md b/docs/user/project-settings.md
-index 286ded4ac2..2b8965114f 100644
+index 286ded4ac20174272178f422be24969aef755f1e..2b8965114faf3c6b7f47c5ca0865905034724e00 100644
 --- a/docs/user/project-settings.md
 +++ b/docs/user/project-settings.md
 @@ -62,12 +62,11 @@ Create and manage scheduled tasks in **Settings → Scheduled tasks** (web, desk
@@ -800,7 +829,7 @@ index 286ded4ac2..2b8965114f 100644
 -- **Offline delivery**: By default, offline environments return an error. Enable **Settings → Sharing & access → Hold webhooks while offline** to buffer Connect webhooks for up to 24 hours, and optionally set **Skip requests older than** on the task.
  - **Debugging**: Open **Deliveries** from a task's menu (web/desktop) to inspect recent payloads and rendered prompts.
 diff --git a/docs/user/prompt-links.md b/docs/user/prompt-links.md
-index 82871f6636..bc32a15c37 100644
+index 82871f6636c2c5e02fc0b273436af1589bcbfb34..bc32a15c3774017fa30cda5713c5a19e6096cdbd 100644
 --- a/docs/user/prompt-links.md
 +++ b/docs/user/prompt-links.md
 @@ -11,9 +11,9 @@ Links **never** auto-send or change your permission mode, branch, or worktree. T
@@ -838,7 +867,7 @@ index 82871f6636..bc32a15c37 100644
 -**Copy thread** copies a link (`https://app.t3.codes/threads/<environment>/<thread>`) that opens in Orbicient Code on desktop, web, or mobile and pastes into any composer as a thread chip. Only someone connected to the machine running that thread can view it.
 +**Copy thread** copies a link (`https://<your-app>/threads/<environment>/<thread>`) that opens in Orbicient Code on desktop, web, or mobile and pastes into any composer as a thread chip. Only someone connected to the machine running that thread can view it.
 diff --git a/docs/user/remote-access.md b/docs/user/remote-access.md
-index 94f58db03d..6794824ef7 100644
+index 94f58db03dd9e5f22427772c1d8f49205d0a4611..6794824ef772bf94979deab5f799e568c96b5dc1 100644
 --- a/docs/user/remote-access.md
 +++ b/docs/user/remote-access.md
 @@ -1,51 +1,20 @@
@@ -911,7 +940,7 @@ index 94f58db03d..6794824ef7 100644
 -See [Connect troubleshooting](./t3-connect-troubleshooting.md) for step-by-step connection diagnostics, and [Outside agents](./outside-agents.md) for MCP connections.
 +See [Outside agents](./outside-agents.md) for MCP connections.
 diff --git a/docs/user/t3-json.md b/docs/user/t3-json.md
-index 1228a33328..a1ad15a423 100644
+index 61c7d9483063a900455176ba87eeae3e5ac744aa..c2c9f9d22ee9bd8de7589d8afd0823c60092d25b 100644
 --- a/docs/user/t3-json.md
 +++ b/docs/user/t3-json.md
 @@ -13,11 +13,10 @@ Settings that `t3.json` can declare resolve in this order (first non-inherited v
@@ -928,19 +957,19 @@ index 1228a33328..a1ad15a423 100644
    "defaultThreadEnvMode": "worktree",
    "worktreeSubmodules": "top-level",
 diff --git a/docs/user/updating.md b/docs/user/updating.md
-index b8f945b6f8..149737742e 100644
+index 696d7db606dd35315b16592c25159b86db62451e..f588a8d83a8fad1babbd7e5626205e0d6dc372db 100644
 --- a/docs/user/updating.md
 +++ b/docs/user/updating.md
 @@ -33,7 +33,6 @@ In the desktop app, change **Settings → About → Update track** to switch con
- | ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
- | Background service / desktop server | Click **Update server** in **Settings → Environments** (desktop hosts relaunch automatically).        |
- | Installed `orbicient` CLI                  | Run `orbicient update <version>` on the host (then `orbicient service restart` if you declined the restart prompt). |
--| `npx` server                        | Stop the server and relaunch with `npx orbicient@<version>` and your usual flags.                            |
- | Package manager (Nix, AUR)          | Update via your package manager.                                                                      |
+ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+ | Background service / desktop server | Click **Update server** in **Settings → Environments** (desktop hosts relaunch automatically).                      |
+ | Installed `orbicient` CLI           | Run `orbicient update <version>` on the host (then `orbicient service restart` if you declined the restart prompt). |
+-| `npx` server                        | Stop the server and relaunch with `npx orbicient@<version>` and your usual flags.                                   |
+ | Package manager (Nix, AUR)          | Update via your package manager.                                                                                    |
  
  Each server checks npm/Homebrew/pnpm using its own local registry and proxy settings.
 diff --git a/docs/user/welcome-page.md b/docs/user/welcome-page.md
-index 607549b7dd..19299d34c0 100644
+index 607549b7dd7de281b2b0d28649250caec0295777..19299d34c0c55fd8a7b6f3ef1d2cb7d00b82b6db 100644
 --- a/docs/user/welcome-page.md
 +++ b/docs/user/welcome-page.md
 @@ -2,10 +2,8 @@
@@ -964,7 +993,7 @@ index 607549b7dd..19299d34c0 100644
  ## Projects and conversation import
  
 diff --git a/docs/user/workflows.md b/docs/user/workflows.md
-index 5156ef5662..3452e8b164 100644
+index 5156ef56620b082b868bb110506f933871038917..3452e8b1647fcbaa1b35bda2c7483bce81cc3b41 100644
 --- a/docs/user/workflows.md
 +++ b/docs/user/workflows.md
 @@ -12,7 +12,7 @@ Turn on **Settings → Labs → Workflows** on the server that will run them (or
@@ -977,7 +1006,7 @@ index 5156ef5662..3452e8b164 100644
  
  Example (`~/.orbicient/workflows/release.ts`):
 diff --git a/scripts/mobile-behavior/README.md b/scripts/mobile-behavior/README.md
-index 5a6d0f7ec9..3e88a3f5e8 100644
+index 5a6d0f7ec9541f653409b37ce3d79fd90f64d41f..3e88a3f5e82d378a499989ac8e5cc9993bde3a7d 100644
 --- a/scripts/mobile-behavior/README.md
 +++ b/scripts/mobile-behavior/README.md
 @@ -29,4 +29,4 @@ A case fails when half or more of its graded samples fail, and is `incomplete` w
@@ -987,7 +1016,7 @@ index 5a6d0f7ec9..3e88a3f5e8 100644
 -Not covered: Live Activities and notification taps (they need a Connect relay and delivered pushes), native editor scroll, the background-work pill and async questions (Fx has no background tasks), and 120 Hz pacing.
 +Not covered: Live Activities and notification taps (the app has no push delivery), native editor scroll, the background-work pill and async questions (Fx has no background tasks), and 120 Hz pacing.
 diff --git a/scripts/mobile-showcase-environment.ts b/scripts/mobile-showcase-environment.ts
-index 47ee22b264..08d80ae6ac 100644
+index 47ee22b2648f36521eb34f24a7fc076baf340479..08d80ae6ac5fa53d5985ab40cf44c26151db267e 100644
 --- a/scripts/mobile-showcase-environment.ts
 +++ b/scripts/mobile-showcase-environment.ts
 @@ -109,7 +109,7 @@ export const SHOWCASE_PROJECTS = [

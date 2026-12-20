@@ -4959,9 +4959,10 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
             Effect.timeout(INVENTORY_TIMEOUT),
             Effect.as(true),
             Effect.catchCause((cause) =>
-              Effect.logWarning("Could not add Orbicient Code's MCP server to OpenCode.", cause).pipe(
-                Effect.as(false),
-              ),
+              Effect.logWarning(
+                "Could not add Orbicient Code's MCP server to OpenCode.",
+                cause,
+              ).pipe(Effect.as(false)),
             ),
           );
         if (mcpAvailable) state.mcp = wanted;
@@ -5343,7 +5344,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
                         : {
                             status: "failed",
                             failure: makeProviderFailure({
-                              message: "Orbicient Code couldn't confirm how the OpenCode command ended.",
+                              message:
+                                "Orbicient Code couldn't confirm how the OpenCode command ended.",
                               class: "provider_error",
                             }),
                           },

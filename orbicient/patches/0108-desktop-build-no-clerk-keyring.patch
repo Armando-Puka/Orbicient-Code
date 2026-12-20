@@ -1,5 +1,5 @@
 diff --git a/scripts/build-desktop-artifact.test.ts b/scripts/build-desktop-artifact.test.ts
-index a8a8571870..ca3639bf6f 100644
+index a8a8571870ede1f35b62d60b61625474bb190ad9..ca3639bf6f13c05919bdc3b27c2a16139d0e7334 100644
 --- a/scripts/build-desktop-artifact.test.ts
 +++ b/scripts/build-desktop-artifact.test.ts
 @@ -447,7 +447,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
@@ -74,7 +74,7 @@ index a8a8571870..ca3639bf6f 100644
          profile(
            `${teamWildcardGroups}<key>com.apple.developer.web-browser.public-key-credential</key><true/>`,
 diff --git a/scripts/build-desktop-artifact.ts b/scripts/build-desktop-artifact.ts
-index 8144294214..1d968ebda3 100644
+index cbcf82f043296700935fbe4966bf4a35ddb5c4be..1d968ebda32230399a89d7e931fc0a1a152b24df 100644
 --- a/scripts/build-desktop-artifact.ts
 +++ b/scripts/build-desktop-artifact.ts
 @@ -3,7 +3,6 @@
@@ -335,18 +335,7 @@ index 8144294214..1d968ebda3 100644
  // ONNX ships every native binding in one package. Smart unpack would put foreign ELF files
  // next to the Linux app, and signing would pick up other architectures on macOS and Windows.
  export const pruneOnnxBindings = Effect.fn("pruneOnnxBindings")(function* (
-@@ -3096,7 +2914,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
-     if (buildConfig.publish) {
-       buildConfig.appImage = {
-         artifactName:
--          updateChannel === "nightly" ? "Orbicient-Code-Nightly-${arch}.${ext}" : "Orbicient-Code-${arch}.${ext}",
-+          updateChannel === "nightly"
-+            ? "Orbicient-Code-Nightly-${arch}.${ext}"
-+            : "Orbicient-Code-${arch}.${ext}",
-       };
-     }
-     buildConfig.deb = {
-@@ -4260,8 +4080,6 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
+@@ -4262,8 +4080,6 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
      }),
      { label: "vp install --prod", verbose: options.verbose },
    );
@@ -356,7 +345,7 @@ index 8144294214..1d968ebda3 100644
      yield* pruneOnnxBindings(stageAppDir, options.platform, options.arch);
  
 diff --git a/scripts/lib/cli-external-packages.test.ts b/scripts/lib/cli-external-packages.test.ts
-index f8b10fed3b..c3d157d90a 100644
+index f8b10fed3b986535c740a23e8d55828cc1b690c6..c3d157d90a86418676d71d18df6c4f29682f5f77 100644
 --- a/scripts/lib/cli-external-packages.test.ts
 +++ b/scripts/lib/cli-external-packages.test.ts
 @@ -36,12 +36,10 @@ describe("shouldBundleCliDependency", () => {
@@ -373,7 +362,7 @@ index f8b10fed3b..c3d157d90a 100644
      ]) {
        assert.strictEqual(shouldBundleCliDependency(id), false, id);
 diff --git a/scripts/lib/cli-external-packages.ts b/scripts/lib/cli-external-packages.ts
-index 8731492e9a..3eba347e4c 100644
+index 8731492e9a4249a55c2652efe4b6217bbd4c3820..3eba347e4c52149ac234116fbfb0a6c1391a053b 100644
 --- a/scripts/lib/cli-external-packages.ts
 +++ b/scripts/lib/cli-external-packages.ts
 @@ -23,8 +23,6 @@ const CLI_RUNTIME_EXTERNAL_PREFIXES = [
@@ -386,7 +375,7 @@ index 8731492e9a..3eba347e4c 100644
    "node-addon-api",
    "bufferutil",
 diff --git a/scripts/lib/desktop-external-packages.ts b/scripts/lib/desktop-external-packages.ts
-index bdfdc7e665..ee7682e0d7 100644
+index bdfdc7e665fe4d2ab0200003ac39e7af208a7b21..ee7682e0d770c38428d4072f03c83dd11fdf3b0d 100644
 --- a/scripts/lib/desktop-external-packages.ts
 +++ b/scripts/lib/desktop-external-packages.ts
 @@ -1,8 +1,6 @@

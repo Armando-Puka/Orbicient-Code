@@ -201,8 +201,16 @@ const emptyRecording = (): RecordedRegistration => ({
 
 describe("DesktopLinuxUrlHandler", () => {
   it.each([
-    { from: "Orbicient-Code-0.1.8-x86_64.AppImage", to: "Orbicient-Code-x86_64.AppImage", restored: true },
-    { from: "Orbicient-Code-x86_64.AppImage", to: "Orbicient-Code-x86_64.AppImage", restored: false },
+    {
+      from: "Orbicient-Code-0.1.8-x86_64.AppImage",
+      to: "Orbicient-Code-x86_64.AppImage",
+      restored: true,
+    },
+    {
+      from: "Orbicient-Code-x86_64.AppImage",
+      to: "Orbicient-Code-x86_64.AppImage",
+      restored: false,
+    },
   ])("finds the launch path an update from $from to $to removed", ({ from, to, restored }) => {
     for (const dir of ["/home/alice/Applications", '/home/al ice/My "100%" $Apps\\x']) {
       const previous = dir + "/" + from;

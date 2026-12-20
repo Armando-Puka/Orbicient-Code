@@ -1,5 +1,5 @@
 diff --git a/packages/shared/src/assistantCitations.ts b/packages/shared/src/assistantCitations.ts
-index 4e84b9510b..fe31643cf3 100644
+index 4e84b9510b0fd195e1569a790fd97f3dacbd4c67..fe31643cf3403e45db1d83ea365232dcc0bd0294 100644
 --- a/packages/shared/src/assistantCitations.ts
 +++ b/packages/shared/src/assistantCitations.ts
 @@ -7,6 +7,7 @@ import {
@@ -29,7 +29,7 @@ index 4e84b9510b..fe31643cf3 100644
      return null;
    }
 diff --git a/packages/shared/src/composerContextReferences.ts b/packages/shared/src/composerContextReferences.ts
-index bb2ca09a34..b9c86cf91a 100644
+index bb2ca09a3484981e55227c0286a2432782b5ae14..b9c86cf91a1cbb641575beb752c0c47da8863e43 100644
 --- a/packages/shared/src/composerContextReferences.ts
 +++ b/packages/shared/src/composerContextReferences.ts
 @@ -18,6 +18,11 @@ import { unified } from "unified";
@@ -81,7 +81,7 @@ index bb2ca09a34..b9c86cf91a 100644
    let cursor = 0;
    for (const match of text.matchAll(PROVIDER_MARKER)) {
 diff --git a/packages/shared/src/markdownHast.ts b/packages/shared/src/markdownHast.ts
-index 09b2c4ad5c..474a9f7c29 100644
+index 09b2c4ad5c4c1d76e3f7ec4db97844f7675be5d8..474a9f7c297e1430ecdb81c3fcab0765c6acfab3 100644
 --- a/packages/shared/src/markdownHast.ts
 +++ b/packages/shared/src/markdownHast.ts
 @@ -10,6 +10,7 @@ import {

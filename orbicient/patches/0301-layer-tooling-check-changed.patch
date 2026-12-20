@@ -1,5 +1,5 @@
 diff --git a/scripts/check-changed.test.ts b/scripts/check-changed.test.ts
-index 75a59398d9..53e3654df7 100644
+index 75a59398d9fe9ed25509273540d5f4a3754ddacf..53e3654df785f37887d95b8b55bdd014b67ae337 100644
 --- a/scripts/check-changed.test.ts
 +++ b/scripts/check-changed.test.ts
 @@ -149,6 +149,12 @@ function launcherFixture() {
@@ -81,7 +81,7 @@ index 75a59398d9..53e3654df7 100644
    using project = launcherFixture();
    const run = () => {
 diff --git a/scripts/check-changed.ts b/scripts/check-changed.ts
-index 03ba1c0d5c..dce4b936da 100644
+index 03ba1c0d5c6f59166f6d31eb2e0415ff37090f59..dce4b936da1b29171075b6ce2240120175f3e06f 100644
 --- a/scripts/check-changed.ts
 +++ b/scripts/check-changed.ts
 @@ -43,6 +43,8 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";

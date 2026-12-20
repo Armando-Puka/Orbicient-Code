@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/persistence/imperative.ts b/apps/mobile/src/persistence/imperative.ts
-index 7e7b264ddc..bd542954da 100644
+index 7e7b264ddc5f3c0e97a123cad9d59c7614f9a8d1..bd542954da9f65d2cde68e22f7790af27044ef0f 100644
 --- a/apps/mobile/src/persistence/imperative.ts
 +++ b/apps/mobile/src/persistence/imperative.ts
 @@ -5,7 +5,7 @@ import * as MobilePreferences from "./mobile-preferences";
@@ -26,7 +26,7 @@ index 7e7b264ddc..bd542954da 100644
  export const loadRecentThreadShortcuts = () =>
    runStorage((storage) => storage.loadRecentThreadShortcuts);
 diff --git a/apps/mobile/src/persistence/mobile-storage.ts b/apps/mobile/src/persistence/mobile-storage.ts
-index 39af8c7a59..ee76854140 100644
+index 39af8c7a59d23594ed0992b9012fc0d8b0165c3f..ee76854140f9ea0092236e45c72437f0933d56f4 100644
 --- a/apps/mobile/src/persistence/mobile-storage.ts
 +++ b/apps/mobile/src/persistence/mobile-storage.ts
 @@ -9,7 +9,6 @@ import * as Semaphore from "effect/Semaphore";
@@ -116,7 +116,7 @@ index 39af8c7a59..ee76854140 100644
      saveRecentThreadShortcuts: Effect.fn("MobileStorage.saveRecentThreadShortcuts")((threads) =>
        writeJson(RECENT_THREAD_SHORTCUTS_KEY, { threads }),
 diff --git a/apps/web/src/components/AppRouteModal.tsx b/apps/web/src/components/AppRouteModal.tsx
-index 821d7ed3c7..993be04965 100644
+index 821d7ed3c78af744429cb04d3209b9a40a4ecae3..993be049656eaf1fb5cc1468b5a4a76753dd0958 100644
 --- a/apps/web/src/components/AppRouteModal.tsx
 +++ b/apps/web/src/components/AppRouteModal.tsx
 @@ -76,7 +76,7 @@ export function AppRouteModal({
@@ -138,7 +138,7 @@ index 821d7ed3c7..993be04965 100644
          if (
            eventDetails.reason === "escape-key" &&
 diff --git a/apps/web/src/components/settings/settingsSearch.test.ts b/apps/web/src/components/settings/settingsSearch.test.ts
-index b45f2927a0..6c976b2817 100644
+index b45f2927a0c1791011b5913963f03c305ee4019f..6c976b281730b6563a1453b03c88f0a582da0a81 100644
 --- a/apps/web/src/components/settings/settingsSearch.test.ts
 +++ b/apps/web/src/components/settings/settingsSearch.test.ts
 @@ -147,7 +147,6 @@ describe("searchSettings", () => {
@@ -150,7 +150,7 @@ index b45f2927a0..6c976b2817 100644
        "tailscale-https",
        "wsl-backend",
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index 556831e912..7b7d94dca2 100644
+index 9d8317d7b4cb26fc14235d843d7011c72b615855..c3fa92f3633a324e81317a7760c3a9c561a72d14 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
 @@ -1602,16 +1602,6 @@ const SETTINGS_SEARCH_ITEMS = [
@@ -171,7 +171,7 @@ index 556831e912..7b7d94dca2 100644
      id: "mcp-url",
      localEnvironmentOnly: true,
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 26f69b30a2..380e6e335a 100644
+index 26f69b30a29d6b3adf8dc033526ce77699629657..380e6e335a0fa5d5c4b55475bf13e66b114c7e38 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
 @@ -1,5 +1,4 @@
@@ -182,7 +182,7 @@ index 26f69b30a2..380e6e335a 100644
  /* The terminal surface builds its DOM with utility classes from the shared package. */
  @source "../../../packages/terminal-ghostty/src";
 diff --git a/apps/web/vite/warmBundledDev.ts b/apps/web/vite/warmBundledDev.ts
-index bf0137fa4c..424e062623 100644
+index bf0137fa4ca0a8906ae1f111a03b115a49aea75b..424e062623dbb2cfe580911b44ca89153eb5b25f 100644
 --- a/apps/web/vite/warmBundledDev.ts
 +++ b/apps/web/vite/warmBundledDev.ts
 @@ -1,10 +1,9 @@
@@ -198,7 +198,7 @@ index bf0137fa4c..424e062623 100644
    "src/routes/_chat.index.tsx",
    "src/routes/_chat.$environmentId.$threadId.tsx",
 diff --git a/oxlint-plugin-t3code/rules/no-untranslated-copy.ts b/oxlint-plugin-t3code/rules/no-untranslated-copy.ts
-index be4650fd1f..17d5865db0 100644
+index be4650fd1f5f14c440e8c98db053568c124c4eeb..17d5865db0e705eed4779f2144ed18e321e9e6c4 100644
 --- a/oxlint-plugin-t3code/rules/no-untranslated-copy.ts
 +++ b/oxlint-plugin-t3code/rules/no-untranslated-copy.ts
 @@ -111,7 +111,6 @@ const WHOLE_TEXT_NAMES = new Set([

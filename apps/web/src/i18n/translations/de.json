@@ -9169,7 +9169,8 @@
   "c54cc9c75db9dc58": "Genehmige nur eine Anmeldung, die du gerade selbst gestartet hast.",
   "e9f4b93c4ec30453": "Anmeldecode",
   "cf4e74d5b2a8f834": [
-    "Hol dir einen über „Orbicient Code in einer anderen App verwenden (MCP)“, Einstellungen → Freigabe & Zugriff oder ",
+    "Hol dir einen über „Orbicient Code in einer anderen App verwenden (MCP)“, Einstellungen → Freigabe & Zugriff oder",
+    " ",
     {
       "t": "code",
       "i": 1,
@@ -15491,7 +15492,7 @@
   "e1fcc4b74faaae02": "Tastenkürzel entfernen…",
   "efa55bbb1d3aa45e": "Änderungen prüfen",
   "3e02b74615e20d82": "Manuelle Einrichtung",
-  "12ac8ca6e0dfdb8c": [
+  "24fbec7a23238884": [
     "Deaktiviere die Aufnahme in Orbicient Code, um sie zu beenden. Entferne das Tastenkürzel aus ",
     {
       "i": 1,

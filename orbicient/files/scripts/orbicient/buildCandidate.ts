@@ -23,9 +23,9 @@ export const buildCandidateInto = Effect.fn("buildCandidate.into")(function* (
     return yield* new LayerError({
       message: `${tree} is not a worktree; make one with git worktree add --detach <dir> <t3-commit>`,
     });
-  if (regenerate && !(yield* fs.exists(path.join(tree, "node_modules"))))
+  if (!(yield* fs.exists(path.join(tree, "node_modules"))))
     return yield* new LayerError({
-      message: `${tree} has no installed dependencies, which catalog regeneration needs; run vp i there first`,
+      message: `${tree} has no installed dependencies, which formatting and catalog regeneration need; run vp i there first`,
     });
   return yield* buildCandidate(tree, yield* repoRoot(), { regenerateCatalogs: regenerate });
 });
@@ -95,7 +95,7 @@ const command = Command.make(
     ),
 ).pipe(
   Command.withDescription(
-    "Build the Orbicient layer of this checkout into a worktree of a T3 commit: removals, branding, own files, patches and, with --regenerate, catalogs.",
+    "Build the Orbicient layer of this checkout into a worktree of a T3 commit: removals, branding, formatting, own files, patches and, with --regenerate, catalogs.",
   ),
 );
 

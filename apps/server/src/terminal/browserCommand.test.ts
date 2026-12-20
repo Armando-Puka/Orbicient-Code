@@ -25,7 +25,10 @@ it.effect("writes a BROWSER script that reaches this server's own state", () =>
         Effect.provideService(HostProcess.Platform, input.platform ?? "linux"),
         Effect.provideService(HostProcess.ExecutablePath, "/opt/Orbicient Code/node"),
         Effect.provideService(HostProcess.IsExecutable, false),
-        Effect.provideService(HostProcess.Arguments, ["/opt/Orbicient Code/node", "/opt/t3/bin.mjs"]),
+        Effect.provideService(HostProcess.Arguments, [
+          "/opt/Orbicient Code/node",
+          "/opt/t3/bin.mjs",
+        ]),
       );
     const script = (scriptPath: string | undefined) =>
       scriptPath === undefined ? Effect.undefined : fs.readFileString(scriptPath);

@@ -574,7 +574,10 @@ describe("Regressions: Steering & Stop Safety", () => {
       return story(
         Story.runningTurn(t, "first"),
         ...steer("update one", /update one$/),
-        ...steer("long update ".repeat(200), /orbicient_thread_read .*"itemId":"turn-item:message:/),
+        ...steer(
+          "long update ".repeat(200),
+          /orbicient_thread_read .*"itemId":"turn-item:message:/,
+        ),
         Story.when(Thread.restart(t, "replacement")),
         Story.turnInterrupts(t),
         Story.turnStarts(
