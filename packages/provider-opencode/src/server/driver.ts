@@ -25,7 +25,6 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import {
-  loadProviderModule,
   makeLazyProviderAdapter,
   makeLazyProviderTextGeneration,
 } from "@t3tools/provider-core/server/lazyAdapter";
@@ -33,7 +32,6 @@ import { turnScopedSelectionTransition } from "@t3tools/provider-core/server/sel
 import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
-import { AgentScope } from "@t3tools/shared/AgentScope";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import type * as OpenCodeAdapter from "./adapter.ts";
@@ -282,7 +280,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
     const fileSystem = yield* FileSystem.FileSystem;
     const pathService = yield* Path.Path;
     const openCodeRuntime = yield* OpenCodeRuntime.OpenCodeRuntime;
-    const agentScope = yield* AgentScope;
     const httpClient = yield* HttpClient.HttpClient;
     const latestVersions = yield* ProviderLatestVersions.ProviderLatestVersions;
     const host = yield* ProviderHost.ProviderHost;
@@ -736,34 +733,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
               .pipe(Effect.flatMap(loadWorkspaceInventory)),
           );
 
-    const serverUrl = effectiveConfig.serverUrl.trim();
-    const afterUpdate =
-      serverUrl.length > 0
-        ? loadProviderModule(() => import("./v2/OpenCode2Service.ts")).pipe(
-            Effect.flatMap(({ replaceOutdatedService }) =>
-              replaceOutdatedService({
-                binaryPath: effectiveConfig.binaryPath,
-                serverUrl,
-                environment: processEnv,
-              }),
-            ),
-            Effect.ensuring(openCode2Server.forget),
-            Effect.mapError(
-              (cause) =>
-                new ProviderDriverError({
-                  driver: DRIVER_KIND,
-                  instanceId,
-                  detail: "Failed to replace the OpenCode service after an update.",
-                  cause,
-                }),
-            ),
-            Effect.provideService(AgentScope, agentScope),
-            Effect.provideService(OpenCodeRuntime.OpenCodeRuntime, openCodeRuntime),
-            Effect.provideService(FileSystem.FileSystem, fileSystem),
-            Effect.provideService(Path.Path, pathService),
-          )
-        : Effect.void;
-
     const snapshotSettings = yield* makeProviderSnapshotSettingsSource(effectiveConfig);
     const snapshot = yield* makeManagedServerProvider<ProviderSnapshotSettings<OpenCodeSettings>>({
       resolveMaintenance,
@@ -980,7 +949,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
         concurrency: "unbounded",
         discard: true,
       }),
-      afterUpdate,
       orchestrationAdapter,
       textGeneration,
     } satisfies ProviderInstance;

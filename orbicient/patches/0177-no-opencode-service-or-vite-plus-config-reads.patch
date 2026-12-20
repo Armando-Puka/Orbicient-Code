@@ -1,0 +1,381 @@
+diff --git a/packages/provider-core/src/server/maintenanceResolver.ts b/packages/provider-core/src/server/maintenanceResolver.ts
+index 7be611af1b821482cdf684346605a54062ebfc49..7d9fadd95c613f14992a8c6af850751f75cbf6fa 100644
+--- a/packages/provider-core/src/server/maintenanceResolver.ts
++++ b/packages/provider-core/src/server/maintenanceResolver.ts
+@@ -843,38 +843,6 @@ export const resolveMiseProviderMaintenance = Effect.fn("resolveMiseProviderMain
+   },
+ );
+ 
+-const decodeVitePlusConfig = Schema.decodeUnknownOption(
+-  Schema.fromJsonString(Schema.Struct({ shimMode: Schema.optional(Schema.Unknown) })),
+-);
+-
+-/** With `shimMode: "system_first"` (`vp env off`), a Vite+ shim runs the next same-named command on PATH. */
+-const followVitePlusSystemFirstShim = Effect.fn("followVitePlusSystemFirstShim")(function* (
+-  context: ProviderMaintenanceResolutionContext,
+-) {
+-  if (!isVitePlusGlobalCommandPath(context.resolvedCommandPath)) return context;
+-  const fileSystem = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const shimDir = path.dirname(context.resolvedCommandPath);
+-  const dataDir = path.dirname(shimDir);
+-  // Without VP_HOME, the XDG layout keeps shims in `~/.local/share/vite-plus` and config in `$XDG_CONFIG_HOME/vite-plus`.
+-  const home = context.env.VP_HOME
+-    ? undefined
+-    : /^(.*)\/\.local\/share\/vite-plus$/.exec(dataDir.replaceAll("\\", "/"))?.[1];
+-  const configPaths = [
+-    ...(home !== undefined
+-      ? [path.join(context.env.XDG_CONFIG_HOME || path.join(home, ".config"), "vite-plus")]
+-      : []),
+-    dataDir,
+-  ].map((dir) => path.join(dir, "config.json"));
+-  const config = yield* Effect.firstSuccessOf(
+-    configPaths.map((configPath) => fileSystem.readFileString(configPath)),
+-  ).pipe(Effect.orElseSucceed(() => ""));
+-  if (Option.getOrUndefined(decodeVitePlusConfig(config))?.shimMode !== "system_first") {
+-    return context;
+-  }
+-  return yield* resolveNextOnPath(context);
+-});
+-
+ /** Omarchy's per-account dispatcher is a plain script that drops its folder from PATH and execs the next same-named command. */
+ const followOmarchyAccountDispatcher = Effect.fn("followOmarchyAccountDispatcher")(function* (
+   context: ProviderMaintenanceResolutionContext,
+@@ -928,9 +896,7 @@ export const resolvePackageManagedProviderMaintenance = Effect.fn(
+       packageName: definition.npmPackageName,
+     });
+   }
+-  const context = yield* followVitePlusSystemFirstShim(
+-    yield* followOmarchyAccountDispatcher(configuredContext),
+-  );
++  const context = yield* followOmarchyAccountDispatcher(configuredContext);
+   const manual = makeManualOnlyProviderMaintenanceCapabilities({
+     provider: definition.provider,
+     packageName: definition.npmPackageName,
+@@ -1476,9 +1442,7 @@ const installationName = Effect.fn("installationName")(function* (
+   packageName: string | null,
+   configuredContext: ProviderMaintenanceResolutionContext,
+ ) {
+-  const context = yield* followVitePlusSystemFirstShim(
+-    yield* followOmarchyAccountDispatcher(configuredContext),
+-  );
++  const context = yield* followOmarchyAccountDispatcher(configuredContext);
+   const commandPath = normalizeCommandPath(context.realCommandPath);
+   return packageName && npmGlobalPrefixFromCommandPath(context.realCommandPath, packageName)
+     ? commandPath
+diff --git a/packages/provider-opencode/src/server/driver.test.ts b/packages/provider-opencode/src/server/driver.test.ts
+index 0165958c9bff5e027b184b7bda13a6197703ba0b..8f0d60302c5d20e5e15a127d752490f26ecae556 100644
+--- a/packages/provider-opencode/src/server/driver.test.ts
++++ b/packages/provider-opencode/src/server/driver.test.ts
+@@ -195,6 +195,14 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
+     }),
+   );
+ 
++  // Replacing it meant reading OpenCode's own service files, which hold that service's password.
++  it.effect("leaves the user's own OpenCode service alone after an update", () =>
++    Effect.gen(function* () {
++      const instance = yield* create({ serverUrl: "http://127.0.0.1:4096" }, noHttp);
++      assert.isUndefined(instance.afterUpdate);
++    }),
++  );
++
+   it.effect.each([
+     { version: "2.3.0", enabled: false, config: '{"compaction":{"auto":true}}' },
+     { version: "2.3.1", enabled: true, config: '{"compaction":{"background":false}}' },
+diff --git a/packages/provider-opencode/src/server/driver.ts b/packages/provider-opencode/src/server/driver.ts
+index 2f3831b3724a07291af7d596985b4c5498b8d816..107de98bc4e27bac730f9a637288ef99e4c0c210 100644
+--- a/packages/provider-opencode/src/server/driver.ts
++++ b/packages/provider-opencode/src/server/driver.ts
+@@ -25,7 +25,6 @@ import * as HttpClient from "effect/http/HttpClient";
+ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+ 
+ import {
+-  loadProviderModule,
+   makeLazyProviderAdapter,
+   makeLazyProviderTextGeneration,
+ } from "@t3tools/provider-core/server/lazyAdapter";
+@@ -33,7 +32,6 @@ import { turnScopedSelectionTransition } from "@t3tools/provider-core/server/sel
+ import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
+ import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+ import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+-import { AgentScope } from "@t3tools/shared/AgentScope";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import { compareSemverVersions } from "@t3tools/shared/semver";
+ import type * as OpenCodeAdapter from "./adapter.ts";
+@@ -282,7 +280,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
+     const fileSystem = yield* FileSystem.FileSystem;
+     const pathService = yield* Path.Path;
+     const openCodeRuntime = yield* OpenCodeRuntime.OpenCodeRuntime;
+-    const agentScope = yield* AgentScope;
+     const httpClient = yield* HttpClient.HttpClient;
+     const latestVersions = yield* ProviderLatestVersions.ProviderLatestVersions;
+     const host = yield* ProviderHost.ProviderHost;
+@@ -736,34 +733,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
+               .pipe(Effect.flatMap(loadWorkspaceInventory)),
+           );
+ 
+-    const serverUrl = effectiveConfig.serverUrl.trim();
+-    const afterUpdate =
+-      serverUrl.length > 0
+-        ? loadProviderModule(() => import("./v2/OpenCode2Service.ts")).pipe(
+-            Effect.flatMap(({ replaceOutdatedService }) =>
+-              replaceOutdatedService({
+-                binaryPath: effectiveConfig.binaryPath,
+-                serverUrl,
+-                environment: processEnv,
+-              }),
+-            ),
+-            Effect.ensuring(openCode2Server.forget),
+-            Effect.mapError(
+-              (cause) =>
+-                new ProviderDriverError({
+-                  driver: DRIVER_KIND,
+-                  instanceId,
+-                  detail: "Failed to replace the OpenCode service after an update.",
+-                  cause,
+-                }),
+-            ),
+-            Effect.provideService(AgentScope, agentScope),
+-            Effect.provideService(OpenCodeRuntime.OpenCodeRuntime, openCodeRuntime),
+-            Effect.provideService(FileSystem.FileSystem, fileSystem),
+-            Effect.provideService(Path.Path, pathService),
+-          )
+-        : Effect.void;
+-
+     const snapshotSettings = yield* makeProviderSnapshotSettingsSource(effectiveConfig);
+     const snapshot = yield* makeManagedServerProvider<ProviderSnapshotSettings<OpenCodeSettings>>({
+       resolveMaintenance,
+@@ -980,7 +949,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
+         concurrency: "unbounded",
+         discard: true,
+       }),
+-      afterUpdate,
+       orchestrationAdapter,
+       textGeneration,
+     } satisfies ProviderInstance;
+diff --git a/packages/provider-opencode/src/server/v2/OpenCode2Service.test.ts b/packages/provider-opencode/src/server/v2/OpenCode2Service.test.ts
+deleted file mode 100644
+index a6744e9e89f77d8b24c505cb0a0b25083c1fdd85..0000000000000000000000000000000000000000
+--- a/packages/provider-opencode/src/server/v2/OpenCode2Service.test.ts
++++ /dev/null
+@@ -1,96 +0,0 @@
+-import * as NodeServices from "@effect/platform-node/NodeServices";
+-import { it } from "@effect/vitest";
+-import * as HostProcess from "@t3tools/shared/HostProcess";
+-import * as Effect from "effect/Effect";
+-import * as FileSystem from "effect/FileSystem";
+-import * as Path from "effect/Path";
+-import { expect, vi } from "vite-plus/test";
+-
+-import * as OpenCodeRuntime from "../OpenCodeRuntime.ts";
+-import { replaceOutdatedService } from "./OpenCode2Service.ts";
+-
+-const service = vi.hoisted(() => ({ discover: vi.fn(), stop: vi.fn(), ensure: vi.fn() }));
+-vi.mock("@opencode/client/effect/service", () => ({ Service: service }));
+-
+-const runtimeWithBinaryVersion = (stdout: string) =>
+-  ({
+-    runOpenCodeCommand: () => Effect.succeed({ stdout, stderr: "", code: 0 }),
+-  }) as unknown as OpenCodeRuntime.OpenCodeRuntime["Service"];
+-
+-it.layer(NodeServices.layer)("replaceOutdatedService", (it) => {
+-  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+-    "replaces only this install's 2.x service, keeping its configured env",
+-    () =>
+-      Effect.gen(function* () {
+-        const fileSystem = yield* FileSystem.FileSystem;
+-        const path = yield* Path.Path;
+-        const home = yield* fileSystem.makeTempDirectoryScoped();
+-        const binDirectory = path.join(home, "bin");
+-        yield* fileSystem.makeDirectory(binDirectory);
+-        yield* fileSystem.writeFileString(path.join(binDirectory, "opencode"), "");
+-        yield* fileSystem.chmod(path.join(binDirectory, "opencode"), 0o755);
+-        const environment = {
+-          HOME: home,
+-          PATH: binDirectory,
+-          OPENCODE_CONFIG_DIR: home,
+-          ELECTRON_RUN_AS_NODE: "1",
+-        };
+-        yield* fileSystem.writeFileString(
+-          path.join(home, "service.json"),
+-          JSON.stringify({ env: { PATH: "/nowhere", XDG_STATE_HOME: "/elsewhere" } }),
+-        );
+-        const file = path.join(home, ".local", "state", "opencode", "service.json");
+-        const run = (binary: string, serverUrl = "http://127.0.0.1:49374") =>
+-          replaceOutdatedService({
+-            binaryPath: "opencode",
+-            serverUrl,
+-            environment,
+-          }).pipe(
+-            Effect.provideService(
+-              OpenCodeRuntime.OpenCodeRuntime,
+-              runtimeWithBinaryVersion(binary),
+-            ),
+-          );
+-        service.stop.mockReturnValue(Effect.void);
+-        service.ensure.mockReturnValue(Effect.void);
+-        const outdated = (options: { readonly version?: string }) =>
+-          Effect.succeed(
+-            options.version === undefined ? { url: "http://0.0.0.0:49374" } : undefined,
+-          );
+-
+-        service.discover.mockImplementation(outdated);
+-        yield* run("opencode v1.18.32");
+-        expect(service.discover).not.toHaveBeenCalled();
+-
+-        for (const elsewhere of [
+-          "http://192.168.1.5:49374",
+-          "http://127.0.0.1:49999",
+-          "http://[::1]:49374",
+-          "http://localhost:49374",
+-        ]) {
+-          yield* run("opencode v2.2.5", elsewhere);
+-        }
+-        expect(service.discover).toHaveBeenCalledWith({ file });
+-        service.discover.mockReturnValue(Effect.succeed({ url: "http://0.0.0.0" }));
+-        yield* run("opencode v2.2.5", "https://127.0.0.1");
+-        expect(service.ensure).not.toHaveBeenCalled();
+-
+-        service.discover.mockReturnValue(Effect.undefined);
+-        yield* run("opencode v2.2.5");
+-        expect(service.ensure).not.toHaveBeenCalled();
+-
+-        service.discover.mockReturnValue(Effect.succeed({ url: "http://0.0.0.0:49374" }));
+-        yield* run("opencode v2.2.5");
+-        expect(service.stop).not.toHaveBeenCalled();
+-
+-        service.discover.mockImplementation(outdated);
+-        yield* run("opencode v2.2.5");
+-        expect(service.stop).toHaveBeenCalledWith({ file, pty: "handoff" });
+-        expect(service.ensure).toHaveBeenCalledWith({
+-          file,
+-          command: [path.join(binDirectory, "opencode"), "serve", "--service"],
+-          env: { ...environment, PATH: "/nowhere", ELECTRON_RUN_AS_NODE: undefined },
+-        });
+-      }),
+-  );
+-});
+diff --git a/packages/provider-opencode/src/server/v2/OpenCode2Service.ts b/packages/provider-opencode/src/server/v2/OpenCode2Service.ts
+deleted file mode 100644
+index 7b90459bb2c311e6d66977061d48227f63ad0c7e..0000000000000000000000000000000000000000
+--- a/packages/provider-opencode/src/server/v2/OpenCode2Service.ts
++++ /dev/null
+@@ -1,118 +0,0 @@
+-import { Service } from "@opencode/client/effect/service";
+-import { AgentScope } from "@t3tools/shared/AgentScope";
+-import * as HostProcess from "@t3tools/shared/HostProcess";
+-import { resolveCommandPath, resolveSpawnCommand } from "@t3tools/shared/shell";
+-import * as Effect from "effect/Effect";
+-import * as FileSystem from "effect/FileSystem";
+-import * as Option from "effect/Option";
+-import * as Path from "effect/Path";
+-import * as Schema from "effect/Schema";
+-
+-import { probeOpenCodeBinary } from "../versionProbe.ts";
+-
+-const decodeServiceConfig = Schema.decodeUnknownOption(
+-  Schema.fromJsonString(
+-    Schema.Struct({ env: Schema.optional(Schema.Record(Schema.String, Schema.String)) }),
+-  ),
+-);
+-
+-function isRegisteredService(registeredUrl: string, serverUrl: string): boolean {
+-  const registered = URL.parse(registeredUrl);
+-  const configured = URL.parse(serverUrl);
+-  if (
+-    registered === null ||
+-    configured === null ||
+-    registered.protocol !== configured.protocol ||
+-    registered.port !== configured.port
+-  ) {
+-    return false;
+-  }
+-  // A wildcard listener covers only its own address family's loopback; `localhost` could be either.
+-  return (
+-    registered.hostname === configured.hostname ||
+-    (registered.hostname === "0.0.0.0" && configured.hostname === "127.0.0.1") ||
+-    (registered.hostname === "[::]" && configured.hostname === "[::1]")
+-  );
+-}
+-
+-/**
+- * Replaces the way the TUI's restart does, which hands persistent terminals to the new process.
+- * `opencode service restart` shuts them down instead.
+- */
+-export const replaceOutdatedService = Effect.fn("OpenCode2Service.replaceOutdatedService")(
+-  function* (input: {
+-    readonly binaryPath: string;
+-    readonly serverUrl: string;
+-    readonly environment: NodeJS.ProcessEnv;
+-  }) {
+-    const { generation, version } = yield* probeOpenCodeBinary(input.binaryPath, input.environment);
+-    if (generation !== "v2") return;
+-
+-    const path = yield* Path.Path;
+-    const fileSystem = yield* FileSystem.FileSystem;
+-    const home = input.environment.HOME ?? (yield* HostProcess.HomeDirectory);
+-    const file = path.join(
+-      input.environment.XDG_STATE_HOME ?? path.join(home, ".local", "state"),
+-      "opencode",
+-      "service.json",
+-    );
+-    // `Service.incumbent` would send the local service's password to the configured URL, which may
+-    // be another machine. `discover` only contacts the address in the local registration.
+-    const service = yield* Service.discover({ file });
+-    if (service === undefined || !isRegisteredService(service.url, input.serverUrl)) return;
+-
+-    // Configured variables below can change PATH, which a bare name would then resolve against.
+-    const executable = yield* resolveCommandPath(input.binaryPath, { env: input.environment });
+-    if (executable === null) return;
+-    // A scope of its own keeps the service alive when Orbicient Code's systemd unit stops.
+-    const launch = yield* (yield* AgentScope).wrap({
+-      command: executable,
+-      args: ["serve", "--service"],
+-      name: "opencode-service",
+-      env: input.environment,
+-      shared: true,
+-      survivesRestart: true,
+-    });
+-    const command = yield* resolveSpawnCommand(launch.command, launch.args, {
+-      env: input.environment,
+-      extendEnv: true,
+-      bypassNpmShim: true,
+-    });
+-    // The service spawns without a shell; stopping it first would leave nothing running.
+-    if (command.shell) {
+-      return yield* Effect.logWarning("OpenCode service cannot be replaced through a shell shim");
+-    }
+-
+-    const config = yield* fileSystem
+-      .readFileString(
+-        path.join(
+-          input.environment.OPENCODE_CONFIG_DIR ??
+-            path.join(input.environment.XDG_CONFIG_HOME ?? path.join(home, ".config"), "opencode"),
+-          "service.json",
+-        ),
+-      )
+-      .pipe(Effect.option, Effect.map(Option.flatMap(decodeServiceConfig)));
+-    // The CLI passes configured variables but never lets them move the registration file.
+-    const { XDG_STATE_HOME: _state, ...configured } = Option.getOrUndefined(config)?.env ?? {};
+-    const env: Record<string, string> = {};
+-    for (const [name, value] of Object.entries({ ...input.environment, ...configured })) {
+-      if (value !== undefined) env[name] = value;
+-    }
+-
+-    if ((yield* Service.discover({ file, version })) !== undefined) return;
+-
+-    // `ensure` with a version would kill every new service whose version never matches the probe,
+-    // and being interrupted between the stop and the start would leave no service running.
+-    yield* Service.stop({ file, pty: "handoff" }).pipe(
+-      Effect.andThen(
+-        Service.ensure({
+-          file,
+-          command: [command.command, ...command.args],
+-          // T3 Desktop's backend sets this; undefined overrides the inherited value at spawn.
+-          env: { ...env, ELECTRON_RUN_AS_NODE: undefined } as unknown as Record<string, string>,
+-        }),
+-      ),
+-      Effect.uninterruptible,
+-    );
+-  },
+-);

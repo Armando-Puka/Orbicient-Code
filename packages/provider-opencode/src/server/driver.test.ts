@@ -195,6 +195,14 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
     }),
   );
 
+  // Replacing it meant reading OpenCode's own service files, which hold that service's password.
+  it.effect("leaves the user's own OpenCode service alone after an update", () =>
+    Effect.gen(function* () {
+      const instance = yield* create({ serverUrl: "http://127.0.0.1:4096" }, noHttp);
+      assert.isUndefined(instance.afterUpdate);
+    }),
+  );
+
   it.effect.each([
     { version: "2.3.0", enabled: false, config: '{"compaction":{"auto":true}}' },
     { version: "2.3.1", enabled: true, config: '{"compaction":{"background":false}}' },
