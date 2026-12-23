@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/src/app/DesktopApp.ts b/apps/desktop/src/app/DesktopApp.ts
-index 71bb36f32d04d260b87cd2883dfb08e6749e8ce5..20a6033a6bc5a76edf3ba98a7bfebaeee4e3a7d8 100644
+index 37a053f6f5dcdb42390e490bc5cbab68635f5523..a0a0e9b0715b65f7d77583c9ce299d59a83382e8 100644
 --- a/apps/desktop/src/app/DesktopApp.ts
 +++ b/apps/desktop/src/app/DesktopApp.ts
 @@ -48,6 +48,7 @@ import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts"
@@ -10,7 +10,7 @@ index 71bb36f32d04d260b87cd2883dfb08e6749e8ce5..20a6033a6bc5a76edf3ba98a7bfebaee
  
  const DEFAULT_DESKTOP_BACKEND_PORT = 3773;
  const MAX_TCP_PORT = 65_535;
-@@ -407,6 +408,8 @@ const startup = Effect.gen(function* () {
+@@ -400,6 +401,8 @@ const startup = Effect.gen(function* () {
    }
    const userDataPath = yield* appIdentity.resolveUserDataPath;
    yield* electronApp.setPath("userData", userDataPath);

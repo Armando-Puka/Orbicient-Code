@@ -15,7 +15,11 @@ const noSpawn = ChildProcessSpawner.make(() =>
 
 const resolveStandalone = Effect.fn(function* (
   env: NodeJS.ProcessEnv,
-  options?: { readonly quotedWrapper?: boolean; readonly agentSettings?: string },
+  options?: {
+    readonly quotedWrapper?: boolean;
+    readonly agentSettings?: string;
+    readonly brandName?: string;
+  },
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -24,6 +28,10 @@ const resolveStandalone = Effect.fn(function* (
   yield* fileSystem.makeDirectory(path.join(root, "pi release", "export-html"), {
     recursive: true,
   });
+  yield* fileSystem.writeFileString(
+    path.join(root, "pi release", "package.json"),
+    JSON.stringify({ piConfig: { name: options?.brandName, configDir: ".pi" } }),
+  );
   yield* fileSystem.writeFileString(releaseBinary, "#!/bin/sh\n");
   yield* fileSystem.chmod(releaseBinary, 0o755);
   const binaryPath = options?.quotedWrapper ? path.join(root, "bin", "pi") : releaseBinary;
@@ -56,6 +64,26 @@ it.layer(NodeServices.layer)("PiMaintenanceResolver", (it) => {
         const piSettings = JSON.stringify({ selfUpdateCommand: ["my-updater"] });
         assert.isNull((yield* resolveStandalone({}, { agentSettings: piSettings })).update);
         const configured = yield* resolveStandalone({ PI_SELF_UPDATE_COMMAND: "my-updater" });
+        assert.deepEqual(configured.update?.args, ["update", "--self"]);
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+    "does not check a rebranded release against Pi's npm package",
+    () =>
+      Effect.gen(function* () {
+        for (const quotedWrapper of [false, true]) {
+          const pi = yield* resolveStandalone({}, { quotedWrapper });
+          assert.equal(pi.packageName, "@earendil-works/pi-coding-agent");
+          const fork = yield* resolveStandalone({}, { quotedWrapper, brandName: "fork" });
+          assert.isNull(fork.packageName);
+          assert.isNull(fork.update);
+        }
+        const configured = yield* resolveStandalone(
+          { PI_SELF_UPDATE_COMMAND: "my-updater" },
+          { brandName: "fork" },
+        );
+        assert.isNull(configured.packageName);
         assert.deepEqual(configured.update?.args, ["update", "--self"]);
       }).pipe(Effect.scoped),
   );

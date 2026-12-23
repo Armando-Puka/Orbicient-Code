@@ -2,8 +2,8 @@ import type { AgentFeedbackMode } from "@t3tools/contracts";
 
 import type { ProviderAdapterRuntimePolicy } from "./ProviderAdapter.ts";
 
-/** None while agent feedback is off, so users who never opt in pay no context for it. */
-const AGENT_FEEDBACK_INSTRUCTIONS = {
+/** Omit feedback instructions when the tool is disabled. */
+export const AGENT_FEEDBACK_INSTRUCTIONS = {
   off: "",
   "on-request": "Use `orbicient_feedback` only when the user asks you to send Orbicient feedback.",
   auto: "`orbicient_feedback` reports are wanted and cheap. Send one, then continue, when an Orbicient tool or `orbicient` command fails or gives a wrong result, the user corrects how you use Orbicient Code, or an Orbicient capability you looked for is missing. Once per problem; also when the user asks. Only about Orbicient Code, never the user's code or other tools.",

@@ -177,8 +177,10 @@ const CODEX_CLIENT_NAME = "Orbicient Code";
 const CODEX_AUTH_PROBE_TIMEOUT_MS = 20_000;
 const CODEX_DISCOVERY_MARGIN_MS = 250;
 // `codex-cli 0.159.0`, `codex-cli 0.160.0-alpha.1` or the npm CLI's bare `0.1.4161006`.
+// Match the whole output so another binary's `name v1.2.3` or multi-line banner cannot supply a version.
 // Keep a prerelease suffix so compatibility stays unknown for it, as it does for `initialize`.
-const CODEX_CLI_VERSION_PATTERN = /(?:^|\s)v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?=\s|$)/u;
+const CODEX_CLI_VERSION_PATTERN =
+  /^(?:codex-cli[ \t]+)?v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)[ \t]*(?:\r?\n)?$/u;
 
 const CODEX_PRESENTATION = {
   displayName: "Codex",
@@ -206,7 +208,7 @@ const CODEX_RUNTIME_MODE_SANDBOX_MODES = {
   "auto-accept-edits": "workspace-write",
   auto: "workspace-write",
   "full-access": "danger-full-access",
-} as const satisfies Record<RuntimeMode, CodexSchema.V2ConfigRequirementsReadResponse__SandboxMode>;
+} as const satisfies Record<RuntimeMode, CodexSchema.V2SandboxMode>;
 
 /** The modes whose sandbox Codex's managed requirements (requirements.toml or MDM) allow. */
 export function codexSupportedRuntimeModes(
@@ -307,9 +309,7 @@ export function codexDefaultReasoningEffortOverride(model: string): "medium" | u
   return codexModelFamily(model) === "gpt-6-astra" ? "medium" : undefined;
 }
 
-export function mapCodexModelCapabilities(
-  model: CodexSchema.V2ModelListResponse__Model,
-): ModelCapabilities {
+export function mapCodexModelCapabilities(model: CodexSchema.V2Model): ModelCapabilities {
   const reasoningOptions = model.supportedReasoningEfforts.map(({ reasoningEffort }) =>
     reasoningEffort ===
     (codexDefaultReasoningEffortOverride(model.model) ?? model.defaultReasoningEffort)
@@ -609,7 +609,7 @@ export const codexAppServerEnvironment = (
   ...environment,
 });
 
-export function buildCodexInitializeParams(): CodexSchema.V1InitializeParams {
+export function buildCodexInitializeParams(): CodexSchema.InitializeParams {
   return {
     clientInfo: {
       name: CODEX_CLIENT_NAME,

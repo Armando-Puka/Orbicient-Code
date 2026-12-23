@@ -39,7 +39,7 @@ See [Install Orbicient Code](./install.md#command-line) for installation.
 | `orbicient environment` | Name this environment on every device (`orbicient environment name "Big Box"`, `--reset`), or link peer environments (`link <addr> --pairing-code <code> --access <mode>`, `--from <file>`). |
 | `orbicient auth`        | Manage pairing codes and sessions (`pairing create`, `session list/revoke/issue`).                                                                                                           |
 | `orbicient theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                          |
-| `orbicient policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).                                                    |
+| `orbicient policy`      | Validate, inspect, sign, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`, `sign`).                                      |
 
 ## Diagnostics and maintenance
 

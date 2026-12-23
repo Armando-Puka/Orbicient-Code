@@ -1,63 +1,3 @@
-diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-index d1600f6b6ed152b5e422e46332bac3601903aa87..de5c73481589f5fd69a9671dfae182c36e0f9ed1 100644
---- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-+++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-@@ -2047,6 +2047,22 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
-     }).pipe(Effect.provide(layerAdapterTest)),
-   );
- 
-+  it.effect("reads only the project's Claude settings, never the user's in Claude's home", () =>
-+    Effect.gen(function* () {
-+      const calls: Array<Parameters<typeof ClaudeSdk.resolveSettings>[0]> = [];
-+      const h = yield* makeClaudeHarness({
-+        resolveSettings: async (opts) => {
-+          calls.push(opts);
-+          return { effective: {}, provenance: {}, sources: [] };
-+        },
-+      });
-+      yield* h.startTurn("Run git status.");
-+
-+      assert.isAbove(calls.length, 0);
-+      for (const call of calls) assert.deepEqual(call?.settingSources, ["project", "local"]);
-+    }).pipe(Effect.provide(layerAdapterTest)),
-+  );
-+
-   // regression: #21806 bypass policy reads normalized custom home + project without ambient ~/.claude
-   it.effect(
-     "combines a normalized custom home with project policy and isolates transient resolver errors",
-diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-index 4594fe041690872f05580d743e2258af2cfc4b58..3255d8966792eb1b8cc14e9568f6d7a4e7c4af37 100644
---- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-+++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-@@ -6515,11 +6515,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
-   const continuationRequests = adapterOptions.continuationRequests ?? {
-     offer: () => Effect.void,
-   };
--  const hostEnvironment = yield* HostProcess.Environment;
-   const hostPlatform = yield* HostProcess.Platform;
--  const customHome =
--    adapterOptions.settings.homePath.trim().length > 0 ||
--    adapterOptions.environment.CLAUDE_CONFIG_DIR !== hostEnvironment.CLAUDE_CONFIG_DIR;
-   const announcedBypassDowngrades = new Set<ThreadId>();
-   // Native session ids, so a resumed session does not repeat its notice.
-   const announcedAutoFallbacks = new Set<string>();
-@@ -6530,7 +6526,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
-   const resolveBypassAvailability = (cwd: string | null) =>
-     resolveClaudeModeAvailability({
-       settings: adapterOptions.settings,
--      customHome,
-       cwd,
-       fileSystem,
-       path,
-@@ -6550,7 +6545,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
-         try: () =>
-           resolveSettings({
-             ...(cwd === null ? {} : { cwd }),
--            settingSources: customHome ? ["project", "local"] : ["user", "project", "local"],
-+            settingSources: ["project", "local"],
-           }),
-         catch: (cause) => queryRunnerError(cause, "resolveSettings"),
-       }).pipe(Effect.orElseSucceed(() => undefined));
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
 index 6e677a17a4457f47e0ab43399b6ba6a2eeba327b..6c78ac09ea4f6a166cadbf1839aaf40905760993 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
@@ -173,7 +113,7 @@ index c1d23b6737d650dfcfd84247727937bea4552f2a..fb80c2dd8ca719eba39fc7525d363e08
      catch: (cause) => new ClaudeModelSettingsReadError({ cause }),
    }).pipe(
 diff --git a/apps/server/src/provider/Drivers/ClaudeDriver.ts b/apps/server/src/provider/Drivers/ClaudeDriver.ts
-index 875d4df3dd681eed4b61d1ff673d38fd424ce28e..e0f06d643a27481b3bdfc60193867e0bdf2d48a9 100644
+index 498d2d11566b0e0d46216faa0f245249ac17a0d9..c79ac9f8b358b1baebf6ae670597f7ba8c4860ef 100644
 --- a/apps/server/src/provider/Drivers/ClaudeDriver.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeDriver.ts
 @@ -168,18 +168,11 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv> = {

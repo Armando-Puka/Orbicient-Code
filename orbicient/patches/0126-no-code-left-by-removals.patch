@@ -129,19 +129,6 @@ index 25222a62cadd2a07560696aaab8931d07d416a18..078e081f7732e9d5c0754f253c3ec85d
  export class TranscriptJsonLimitError extends Schema.TaggedError<TranscriptJsonLimitError>()(
    "TranscriptJsonLimitError",
    { message: Schema.String },
-diff --git a/apps/server/src/resourceTelemetry/Model.ts b/apps/server/src/resourceTelemetry/Model.ts
-index 6c086cad24418fdfa2543ce856d747e5b57a15e8..eda2d975c1b205334a019c5108eace4b433ea101 100644
---- a/apps/server/src/resourceTelemetry/Model.ts
-+++ b/apps/server/src/resourceTelemetry/Model.ts
-@@ -26,7 +26,7 @@ const PROVIDER_GROUPS = [
-   [/antigravity|gemini/, "antigravity"],
- ] as const;
- 
--export function providerProcessGroup(name: string, command: string) {
-+function providerProcessGroup(name: string, command: string) {
-   const lowerName = name.toLowerCase();
-   // A script provider has a runtime name. For other processes the name alone determines the group.
-   const label = SCRIPT_RUNTIME.test(lowerName) ? command.toLowerCase() : lowerName;
 diff --git a/apps/web/src/components/Icons.tsx b/apps/web/src/components/Icons.tsx
 index 7b60c3fae7eb2996b0821e4932b5553de71d190f..ac8d7abe51a17e34f952970515f36d5868b67e41 100644
 --- a/apps/web/src/components/Icons.tsx
@@ -318,10 +305,10 @@ index 02a30adb57faec4810158f6e430f3d933a46a95a..96e17b0f721fd5fe72b0d3a2ee35051b
  // Flat so consumers' inferred command types can name it.
  export { OutdatedHostUpdateError } from "./outdatedHostUpdate.ts";
 diff --git a/packages/client-runtime/src/connection/routes.ts b/packages/client-runtime/src/connection/routes.ts
-index 4f067e668176b4d5df240ac345b2a03e1a17b8d0..24a634f887667bead4b4f7fa20c39776d9ca7f0c 100644
+index b0c40aa0aec3e6ef14dd1b618a3dd52d0fbc6603..f499bac1f5b90e7f639baa3f987e4874849b770b 100644
 --- a/packages/client-runtime/src/connection/routes.ts
 +++ b/packages/client-runtime/src/connection/routes.ts
-@@ -591,11 +591,6 @@ export function pendingRouteOrder(
+@@ -601,11 +601,6 @@ export function pendingRouteOrder(
    return pending.some((id, index) => id !== savedIds[index]) ? pending : null;
  }
  
@@ -363,70 +350,13 @@ index 220485de96d8ddf24d73ac464bf718fd57a1053b..e155bbc53ab4b010f2d92ea5fbc7286a
  export * from "./orchestration.ts";
  export * from "./safeLog.ts";
 diff --git a/packages/client-runtime/src/state/threadListLayout.ts b/packages/client-runtime/src/state/threadListLayout.ts
-index f5494871fbeb7af14e7a9b493bc7fbc65dba8f93..fe5eae2365369a59e96c9ef8e79d4daeaea33470 100644
+index 279df6ed977aabe3c94b24ca9795d93a121879f0..740025fdc03c5ebd7a540b8d0d4b8eba226611ea 100644
 --- a/packages/client-runtime/src/state/threadListLayout.ts
 +++ b/packages/client-runtime/src/state/threadListLayout.ts
-@@ -1,7 +1,6 @@
- // oxlint-disable effecttsgo/global-date -- list rows read the wall clock for labels and snooze menus.
- import {
-   threadGroupRows,
--  groupRowsEqual,
-   type ThreadGroupRow,
-   adjacentGroupMembers,
-   threadGroupIcons,
-@@ -20,8 +19,7 @@ import { foldSearchQuery } from "@t3tools/shared/paletteSearch";
- import * as Schema from "effect/Schema";
- import { mSource, msg, type M } from "gt-i18n";
- 
--import { resolveThreadProviderStack, type EnvironmentThreadShell } from "./models.ts";
--import { createInboxReturnTracker } from "./threadInbox.ts";
-+import type { EnvironmentThreadShell } from "./models.ts";
- import { canMarkThreadUnread } from "./threadSelection.ts";
- import { threadLimitRecoveryOwnsSnooze } from "./threadExecution.ts";
- import { threadHandoffClosesComposer } from "./peerLinks.ts";
-@@ -40,7 +38,6 @@ import {
-   type PendingThreadOrder,
-   type ThreadMoveAvailability,
- } from "./threadOrder.ts";
--import type { ThreadListProvider } from "./threadListEnvironments.ts";
- import { filterSearchableThreads, threadSearchMatchKey } from "./threadSearch.ts";
- import {
-   canSnooze,
-@@ -51,7 +48,6 @@ import {
-   resolveSnoozePresets,
-   snoozeWakeLabel,
-   threadWokeAt,
--  type SnoozePreset,
- } from "./threadSettled.ts";
- import {
-   resolveSettledThreadTimestamp,
-@@ -62,7 +58,6 @@ import {
- import {
-   hasUnseenCompletion,
-   resolveThreadListRowStatus,
--  resolveThreadListStatus,
-   type ThreadListRowStatusInput,
-   type ThreadListStatus,
- } from "./threadStatus.ts";
-@@ -121,28 +116,6 @@ export function relativeTime(
-   return resolve(msg({ context: "compact elapsed days" })`${{ count: String(deltaDays) }}d`);
+@@ -104,13 +104,6 @@ export function resolveThreadListProviderStack(
+   return stack.at(-1)?.instanceId === currentInstanceId ? stack : [];
  }
  
--export const threadListInboxReturns = createInboxReturnTracker();
--
--function resolveThreadListProviderStack(
--  thread: Pick<EnvironmentThreadShell, "providerInstanceHistory" | "modelSelection" | "runtime">,
--  providers: ReadonlyArray<ThreadListProvider> | undefined,
--): ReadonlyArray<ThreadListProvider> {
--  if (providers === undefined) return [];
--  const stack = resolveThreadProviderStack(thread).flatMap((instanceId) => {
--    const provider = providers.find((candidate) => candidate.instanceId === instanceId);
--    return provider === undefined ? [] : [provider];
--  });
--  const currentInstanceId = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
--  return stack.at(-1)?.instanceId === currentInstanceId ? stack : [];
--}
--
 -export function resolveThreadListProviderDrivers(
 -  thread: Pick<EnvironmentThreadShell, "providerInstanceHistory" | "modelSelection" | "runtime">,
 -  providers: ReadonlyArray<ThreadListProvider> | undefined,
@@ -437,183 +367,11 @@ index f5494871fbeb7af14e7a9b493bc7fbc65dba8f93..fe5eae2365369a59e96c9ef8e79d4dae
  export type { ThreadListStatus };
  export type ThreadListSwipeAction = "archive" | "settle" | "unsettle" | "snooze" | "unsnooze";
  
-@@ -186,49 +159,6 @@ export function threadTitleSnoozes(now: Date, presets: readonly SnoozePresetSett
-   }));
- }
- 
--/**
-- * Presets for a row's snooze menu, read at the list's minute instead of the
-- * clock: the compiler keys a row's memo on its inputs, so a clock read inside
-- * it would keep the times from the row's first render.
-- */
--export function resolveThreadListSnoozePresets(
--  input: {
--    readonly secondary: "snooze" | null;
--    readonly now: string;
--    readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
--  },
--  resolve: M = mSource,
--): ReadonlyArray<SnoozePreset> {
--  return input.secondary === "snooze"
--    ? resolveSnoozePresets(new Date(input.now), presetOptions(input.presets), resolve)
--    : [];
--}
--
--function presetOptions(presets: ReadonlyArray<SnoozePresetSetting> | undefined) {
--  return presets ? { presets } : {};
--}
--
--export function resolveThreadListSnoozeMenuSelection(input: {
--  readonly event: string;
--  readonly displayedPresets: ReadonlyArray<SnoozePreset>;
--  readonly now: Date;
--  readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
--  readonly resolve?: M;
--}):
--  | { readonly _tag: "selected"; readonly preset: SnoozePreset }
--  | { readonly _tag: "expired" }
--  | { readonly _tag: "not-snooze" } {
--  if (!input.event.startsWith("snooze:")) return { _tag: "not-snooze" };
--  const preset = pickSnoozePreset({
--    shown: input.displayedPresets,
--    id: input.event.slice("snooze:".length),
--    now: input.now,
--    ...presetOptions(input.presets),
--    resolve: input.resolve ?? mSource,
--  });
--  return preset ? { _tag: "selected", preset } : { _tag: "expired" };
--}
--
- export function resolveThreadListSwipeActions(input: {
-   readonly variant: ThreadListVariant;
-   readonly settlementSupported: boolean;
-@@ -376,7 +306,7 @@ export function layoutThreadListRowMenuActions<A extends ThreadListMenuAction>(
-   ];
- }
- 
--export function resolveThreadListSnoozeGateExpiryMs(
-+function resolveThreadListSnoozeGateExpiryMs(
-   thread: Pick<
-     EnvironmentThreadShell,
-     | "hasPendingApprovals"
-@@ -410,29 +340,6 @@ export function nextSnoozeWakeAfter(
-   return next;
- }
- 
--// Outside search, the clock only changes list membership/order at snooze deadlines.
--export function threadListLayoutTime(input: {
--  readonly threads: ReadonlyArray<{ readonly snoozedUntil?: string | null }>;
--  readonly now: string;
--  readonly searchQuery: string;
--}) {
--  if (input.searchQuery !== "") return input.now;
--  const nowMs = Date.parse(input.now);
--  if (!Number.isFinite(nowMs)) return input.now;
--  let previousWakeAt: number | undefined;
--  let nextWakeAt: number | undefined;
--  for (const thread of input.threads) {
--    if (thread.snoozedUntil == null) continue;
--    const wakeAt = Date.parse(thread.snoozedUntil);
--    if (!Number.isFinite(wakeAt)) continue;
--    if (wakeAt <= nowMs) previousWakeAt = Math.max(previousWakeAt ?? wakeAt, wakeAt);
--    else nextWakeAt = Math.min(nextWakeAt ?? wakeAt, wakeAt);
--  }
--  return new Date(previousWakeAt ?? (nextWakeAt === undefined ? 0 : nextWakeAt - 1)).toISOString();
--}
--
--export { hasUnseenCompletion as threadHasUnseenCompletion };
--
- function resolveThreadListWokeAt(
-   thread: EnvironmentThreadShell,
-   options: { readonly now: string },
-@@ -448,8 +355,6 @@ function resolveThreadListWokeAt(
-     : null;
- }
- 
--export { resolveThreadListStatus, resolveThreadListRowStatus };
--
- export function getThreadListOrderedSection(input: {
-   readonly threads: readonly EnvironmentThreadShell[];
-   readonly section: "pinned" | "active";
-@@ -901,73 +806,6 @@ export function withThreadGroupHeadings<Row>(
-   return out;
- }
- 
--/** Compare rebuilt items by content so minute ticks and partition runs do not re-render every mounted row. */
--export function threadListRowsAreEqual<P extends ThreadListPendingTask>(
--  previous: ThreadListRowItem<P>,
--  item: ThreadListRowItem<P>,
--): boolean {
--  switch (item.type) {
--    case "list-thread":
--      return (
--        previous.type === "list-thread" &&
--        previous.key === item.key &&
--        previous.item.thread === item.item.thread &&
--        groupRowsEqual(previous.item.outline, item.item.outline) &&
--        previous.item.groupEnd === item.item.groupEnd &&
--        previous.item.groupActive === item.item.groupActive &&
--        previous.item.variant === item.item.variant &&
--        previous.item.snoozed === item.item.snoozed &&
--        previous.item.pinned === item.item.pinned &&
--        previous.item.wokeAt === item.item.wokeAt &&
--        previous.snoozeWakeLabelText === item.snoozeWakeLabelText &&
--        previous.timeLabel === item.timeLabel &&
--        previous.snoozePresetMinute === item.snoozePresetMinute &&
--        previous.showTrailingDivider === item.showTrailingDivider &&
--        previous.hasQueuedMessages === item.hasQueuedMessages &&
--        previous.canMoveUp === item.canMoveUp &&
--        previous.canMoveDown === item.canMoveDown
--      );
--    case "list-group":
--      return (
--        previous.type === "list-group" &&
--        previous.sharedWakeLabelText === item.sharedWakeLabelText &&
--        threadGroupHeadingsEqual(previous.heading, item.heading)
--      );
--    case "list-pending":
--      return (
--        previous.type === "list-pending" &&
--        previous.key === item.key &&
--        previous.pendingTask === item.pendingTask &&
--        previous.showPendingDivider === item.showPendingDivider &&
--        previous.showTrailingDivider === item.showTrailingDivider
--      );
--    case "list-project-folder":
--    case "list-project-folder-more":
--      return projectFolderListItemsAreEqual(previous, item);
--    case "list-working-shelf":
--      return (
--        previous.type === "list-working-shelf" &&
--        previous.count === item.count &&
--        previous.expanded === item.expanded &&
--        previous.disabled === item.disabled
--      );
--    case "list-snoozed-shelf":
--      return (
--        previous.type === "list-snoozed-shelf" &&
--        previous.count === item.count &&
--        previous.expanded === item.expanded &&
--        previous.disabled === item.disabled
--      );
--    case "list-settled-shelf":
--      return (
--        previous.type === "list-settled-shelf" &&
--        previous.count === item.count &&
--        previous.expanded === item.expanded &&
--        previous.disabled === item.disabled
--      );
--  }
--}
--
- function resolveThreadListItemTimeLabel(
-   item: ThreadListItem,
-   showSnoozeWakeLabel: boolean,
 diff --git a/packages/client-runtime/src/state/threadSearch.ts b/packages/client-runtime/src/state/threadSearch.ts
-index ac45fdd8d9bde3f33b6a2845f09ae887f74f8228..0c381ff3c5b2c95fdaf7d3442de5f432158299f9 100644
+index 4de15a4317f6625f8c773e8d8f99c96213e11fa0..81655abeda74d8c35fe3216fa605706b8e96e681 100644
 --- a/packages/client-runtime/src/state/threadSearch.ts
 +++ b/packages/client-runtime/src/state/threadSearch.ts
-@@ -125,7 +125,6 @@ export function makeThreadOpenLedger(): ThreadOpenLedger {
+@@ -122,7 +122,6 @@ export function makeThreadOpenLedger(): ThreadOpenLedger {
  export const appThreadOpens = makeThreadOpenLedger();
  export const threadSearchSubject = appThreadOpens.subject;
  export const threadSearchRecency = appThreadOpens.recency;
@@ -656,10 +414,10 @@ index 3470774dface55583f3562c0c52e75acfc9296de..dad663f6871401d01e1a42bc7d444b12
 -    : undefined;
 -});
 diff --git a/packages/shared/src/HostProcess.ts b/packages/shared/src/HostProcess.ts
-index 0747e56961cd729415091df4e3d255eb8b41920e..14f0343d0110850cc916824c57d60a1bcd59678a 100644
+index e844d4f46cd66aaab5d3e8dbbe7bb49f7c34d9b6..b3b1dd1f5fcfb31e304eb8913ad3e5a37dac5e2e 100644
 --- a/packages/shared/src/HostProcess.ts
 +++ b/packages/shared/src/HostProcess.ts
-@@ -52,14 +52,6 @@ export const LinuxLibc = Context.Reference<"gnu" | "musl">(
+@@ -53,14 +53,6 @@ export const LinuxLibc = Context.Reference<"gnu" | "musl">(
    },
  );
  
@@ -675,7 +433,7 @@ index 0747e56961cd729415091df4e3d255eb8b41920e..14f0343d0110850cc916824c57d60a1b
    defaultValue: () => NodeOS.hostname(),
  });
 diff --git a/packages/shared/src/atomicWrite.ts b/packages/shared/src/atomicWrite.ts
-index db3660b7abb422f6c6dcb385c36ac674ba539603..672d44a66959bb02254654b37fa9881422267207 100644
+index 67b0e8ef6723a4e63a6445b775312b03e4284909..cbfb81f27cac9518674e8b297915f1ef0766d099 100644
 --- a/packages/shared/src/atomicWrite.ts
 +++ b/packages/shared/src/atomicWrite.ts
 @@ -8,7 +8,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -701,7 +459,7 @@ index 2018438896329b8e5db8fe17209bfc24254493c5..911faf9a8fe7afd9a39bf4a31340488c
  export const DpopPublicJwk = DpopPublicJwkSchema;
  export type DpopPublicJwk = DpopPublicJwkType;
 diff --git a/packages/shared/src/markdownLinks.ts b/packages/shared/src/markdownLinks.ts
-index 509b02073bb71e1f6258218dd25feabfc752514a..61f5fc7c298f39cf7f2f51445e058e0309666ee1 100644
+index 3e611fffc13f6cdf05d80fa4d18c7e03f9f9d596..736c07285601318ed4a8d05a6174e99f3ac4f681 100644
 --- a/packages/shared/src/markdownLinks.ts
 +++ b/packages/shared/src/markdownLinks.ts
 @@ -23,8 +23,6 @@ import {
@@ -713,7 +471,20 @@ index 509b02073bb71e1f6258218dd25feabfc752514a..61f5fc7c298f39cf7f2f51445e058e03
  const RELATIVE_PATH_PREFIX_PATTERN = /^(~\/|\.{1,2}\/)/;
  // Escaped currency (`\$0.50`, `~\$235/mo`), not a rooted or home path.
  const ESCAPED_CURRENCY_PATTERN = /^~?\\\$\d/;
-@@ -1175,20 +1173,6 @@ function visitLinkTails(
+@@ -541,7 +539,11 @@ export function isMarkdownFileLinkLabel(label: string, href: string): boolean {
+ export function literalFileLinkLabel(
+   source: string,
+   href: string,
+-  children: ReadonlyArray<PhrasingContent | ElementContent>,
++  children: ReadonlyArray<
++    | PhrasingContent
++    | ElementContent
++    | { type: "inlineMath"; position?: PhrasingContent["position"] }
++  >,
+ ): string | null {
+   if (!href.includes("$") && !href.includes("%24")) return null;
+   let label = "";
+@@ -1199,20 +1201,6 @@ function visitLinkTails(
    }
  }
  
@@ -812,7 +583,7 @@ index b888c0cae382a74b3637ace650f976cd97d8eb70..6756a4901e2bff15b4d4df889dcf914e
  
  export class RemoteBackendUrlMissingError extends Schema.TaggedError<RemoteBackendUrlMissingError>()(
 diff --git a/packages/shared/src/serverSettings.ts b/packages/shared/src/serverSettings.ts
-index 433a5d302f73186874b1effa0d6920c455322f61..f6c56809ca02c4f025d50aaeea7e29430c99bf53 100644
+index 9930915164fc7b206bf0a969c880b3412c83c3f8..a3f24b6397cd615719ebf5bc9a91aa4f4d11d453 100644
 --- a/packages/shared/src/serverSettings.ts
 +++ b/packages/shared/src/serverSettings.ts
 @@ -26,11 +26,8 @@ import {
@@ -881,10 +652,10 @@ index 433a5d302f73186874b1effa0d6920c455322f61..f6c56809ca02c4f025d50aaeea7e2943
    patch: ServerSettingsPatch["textGenerationModelSelection"] | undefined,
  ): boolean {
 diff --git a/packages/shared/src/usageLimits.ts b/packages/shared/src/usageLimits.ts
-index 4736764e091a5c35a06b5df98cf33d075b47dd98..b4782561a27a07ef9a83e51788a6ad187a630b1c 100644
+index 968492394c8bdeaefbcffa1359ce0652a88cfb81..a3eda87721e20b159d87709f2e7be63f09399196 100644
 --- a/packages/shared/src/usageLimits.ts
 +++ b/packages/shared/src/usageLimits.ts
-@@ -191,7 +191,7 @@ export function usesChatGptSharing(provider: ServerProvider | null | undefined):
+@@ -201,7 +201,7 @@ export function usesChatGptSharing(provider: ServerProvider | null | undefined):
    return provider?.auth.status === "authenticated" && provider.auth.subscriptionSharing === true;
  }
  
@@ -894,10 +665,10 @@ index 4736764e091a5c35a06b5df98cf33d075b47dd98..b4782561a27a07ef9a83e51788a6ad18
      id: "totalPercentUsed",
      label: "Overall",
 diff --git a/packages/source-control-forgejo/package.json b/packages/source-control-forgejo/package.json
-index 8a50bf1490c508a246b7370650889945f58add21..d7b9098acc66fe78ccdad302fdedbc1912432c3c 100644
+index a41a7f01cf9879c30834b80202b86b9ae068a158..d52b0c95d3e154210a8d6d91ff11e357dbb5dd94 100644
 --- a/packages/source-control-forgejo/package.json
 +++ b/packages/source-control-forgejo/package.json
-@@ -17,7 +17,6 @@
+@@ -11,7 +11,6 @@
    },
    "dependencies": {
      "@t3tools/contracts": "workspace:*",

@@ -103,3 +103,5 @@
 0315-adaptive-effort.patch
 0316-single-turn-effort.patch
 0317-balanced-effort.patch
+0128-upstream-compatibility.patch
+0129-omit-native-mac-probes.patch

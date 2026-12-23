@@ -25,96 +25,6 @@ index 7e7b264ddc5f3c0e97a123cad9d59c7614f9a8d1..bd542954da9f65d2cde68e22f7790af2
  
  export const loadRecentThreadShortcuts = () =>
    runStorage((storage) => storage.loadRecentThreadShortcuts);
-diff --git a/apps/mobile/src/persistence/mobile-storage.ts b/apps/mobile/src/persistence/mobile-storage.ts
-index 39af8c7a59d23594ed0992b9012fc0d8b0165c3f..ee76854140f9ea0092236e45c72437f0933d56f4 100644
---- a/apps/mobile/src/persistence/mobile-storage.ts
-+++ b/apps/mobile/src/persistence/mobile-storage.ts
-@@ -9,7 +9,6 @@ import * as Semaphore from "effect/Semaphore";
- import * as MobileSecureStorage from "./mobile-secure-storage";
- 
- const AGENT_AWARENESS_DEVICE_ID_KEY = "t3code.agent-awareness.device-id";
--const AGENT_AWARENESS_REGISTRATION_KEY = "t3code.agent-awareness.registration";
- const RECENT_THREAD_SHORTCUTS_KEY = "t3code.recent-thread-shortcuts";
- const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
- 
-@@ -46,12 +45,6 @@ export class MobileDeviceIdGenerationError extends Schema.TaggedError<MobileDevi
-   }
- }
- 
--export interface AgentAwarenessRegistrationRecord {
--  readonly identity: string;
--  readonly signature: string;
--  readonly pushToStartToken?: string;
--}
--
- export interface RecentThreadShortcut {
-   readonly environmentId: string;
-   readonly threadId: string;
-@@ -69,20 +62,6 @@ export class MobileStorage extends Context.Service<
-       string | null,
-       MobileSecureStorage.MobileSecureStorageError
-     >;
--    readonly loadAgentAwarenessRegistrationRecord: Effect.Effect<
--      AgentAwarenessRegistrationRecord | null,
--      MobileSecureStorage.MobileSecureStorageError
--    >;
--    readonly saveAgentAwarenessRegistrationRecord: (
--      record: AgentAwarenessRegistrationRecord,
--    ) => Effect.Effect<
--      void,
--      MobileSecureStorage.MobileSecureStorageError | MobileStorageEncodeError
--    >;
--    readonly clearAgentAwarenessRegistrationRecord: Effect.Effect<
--      void,
--      MobileSecureStorage.MobileSecureStorageError
--    >;
-     readonly loadRecentThreadShortcuts: Effect.Effect<
-       ReadonlyArray<RecentThreadShortcut>,
-       MobileSecureStorage.MobileSecureStorageError
-@@ -143,28 +122,6 @@ export const make = Effect.fn("MobileStorage.make")(function* () {
-     .getItem(AGENT_AWARENESS_DEVICE_ID_KEY)
-     .pipe(Effect.map((existing) => (existing?.trim() ? existing : null)));
- 
--  const loadAgentAwarenessRegistrationRecord = readJson<AgentAwarenessRegistrationRecord>(
--    AGENT_AWARENESS_REGISTRATION_KEY,
--  ).pipe(
--    Effect.map((parsed) => {
--      if (
--        !parsed ||
--        typeof parsed !== "object" ||
--        typeof parsed.identity !== "string" ||
--        typeof parsed.signature !== "string"
--      ) {
--        return null;
--      }
--      return {
--        identity: parsed.identity,
--        signature: parsed.signature,
--        ...(typeof parsed.pushToStartToken === "string" && parsed.pushToStartToken
--          ? { pushToStartToken: parsed.pushToStartToken }
--          : {}),
--      };
--    }),
--  );
--
-   const loadRecentThreadShortcuts = readJson<{
-     readonly threads?: ReadonlyArray<RecentThreadShortcut>;
-   }>(RECENT_THREAD_SHORTCUTS_KEY).pipe(
-@@ -186,14 +143,6 @@ export const make = Effect.fn("MobileStorage.make")(function* () {
-   return MobileStorage.of({
-     loadOrCreateAgentAwarenessDeviceId,
-     loadAgentAwarenessDeviceId,
--    loadAgentAwarenessRegistrationRecord,
--    saveAgentAwarenessRegistrationRecord: Effect.fn(
--      "MobileStorage.saveAgentAwarenessRegistrationRecord",
--    )((record) => writeJson(AGENT_AWARENESS_REGISTRATION_KEY, record)),
--    clearAgentAwarenessRegistrationRecord: secureStorage.setItem(
--      AGENT_AWARENESS_REGISTRATION_KEY,
--      "",
--    ),
-     loadRecentThreadShortcuts,
-     saveRecentThreadShortcuts: Effect.fn("MobileStorage.saveRecentThreadShortcuts")((threads) =>
-       writeJson(RECENT_THREAD_SHORTCUTS_KEY, { threads }),
 diff --git a/apps/web/src/components/AppRouteModal.tsx b/apps/web/src/components/AppRouteModal.tsx
 index 821d7ed3c78af744429cb04d3209b9a40a4ecae3..993be049656eaf1fb5cc1468b5a4a76753dd0958 100644
 --- a/apps/web/src/components/AppRouteModal.tsx
@@ -138,10 +48,10 @@ index 821d7ed3c78af744429cb04d3209b9a40a4ecae3..993be049656eaf1fb5cc1468b5a4a767
          if (
            eventDetails.reason === "escape-key" &&
 diff --git a/apps/web/src/components/settings/settingsSearch.test.ts b/apps/web/src/components/settings/settingsSearch.test.ts
-index b45f2927a0c1791011b5913963f03c305ee4019f..6c976b281730b6563a1453b03c88f0a582da0a81 100644
+index f019d578a5d401b79dd5a30fa38fe762cb5c6610..beda6d9eb1404363d1adbfb9aaf4de6af18af262 100644
 --- a/apps/web/src/components/settings/settingsSearch.test.ts
 +++ b/apps/web/src/components/settings/settingsSearch.test.ts
-@@ -147,7 +147,6 @@ describe("searchSettings", () => {
+@@ -148,7 +148,6 @@ describe("searchSettings", () => {
        "review-guide-model",
        "review-guide-instructions",
        "source-control-writing-style",
@@ -149,29 +59,8 @@ index b45f2927a0c1791011b5913963f03c305ee4019f..6c976b281730b6563a1453b03c88f0a5
        "hold-webhooks-while-offline",
        "tailscale-https",
        "wsl-backend",
-diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index 9d8317d7b4cb26fc14235d843d7011c72b615855..c3fa92f3633a324e81317a7760c3a9c561a72d14 100644
---- a/apps/web/src/components/settings/settingsSearch.ts
-+++ b/apps/web/src/components/settings/settingsSearch.ts
-@@ -1602,16 +1602,6 @@ const SETTINGS_SEARCH_ITEMS = [
-     localBackendManagementOnly: true,
-     wslAvailableOnly: true,
-   },
--  {
--    id: "t3-connect",
--    localEnvironmentOnly: true,
--    title: msg("Connect"),
--    to: "/settings/access",
--    targetId: "connections-environment",
--    searchTerms: [msg("managed tunnel cloud other devices remote tunnels limit t3 chat")],
--    desktopOnly: true,
--    cloudOnly: true,
--  },
-   {
-     id: "mcp-url",
-     localEnvironmentOnly: true,
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 26f69b30a29d6b3adf8dc033526ce77699629657..380e6e335a0fa5d5c4b55475bf13e66b114c7e38 100644
+index f5a21b839a3fe5b65615987344fdee6519484b11..8ae75008f434db5191c0648ec9d45c8ba711fedd 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
 @@ -1,5 +1,4 @@

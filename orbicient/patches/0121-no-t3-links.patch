@@ -11,7 +11,7 @@ index a7dc9363b62b7e4f942d18c8ac49e995a3c58c8d..5b6c64e67b6169c9417b6d71707ebd21
 +  "version": 3
  }
 diff --git a/apps/server/package.json b/apps/server/package.json
-index fc8e84e5cfa82186a40664f92a3052ab6845d48a..459c79c43a261a79f1f8236dc775d29387a03fdb 100644
+index 16eb108cd5e019d5f0aab3a2cfafdbac16e8cba5..5350281adda8e217ff78af5111be56fe3d696f7d 100644
 --- a/apps/server/package.json
 +++ b/apps/server/package.json
 @@ -2,11 +2,6 @@
@@ -26,18 +26,6 @@ index fc8e84e5cfa82186a40664f92a3052ab6845d48a..459c79c43a261a79f1f8236dc775d293
    "bin": {
      "t3": "./dist/bin.mjs"
    },
-diff --git a/apps/server/scripts/acp-mock-agent.ts b/apps/server/scripts/acp-mock-agent.ts
-index c900ab62084fbee5d941d490baa75f6949decf9f..ac7b2f52cdea2f552eb1ba64c79ea7fddb66529f 100644
---- a/apps/server/scripts/acp-mock-agent.ts
-+++ b/apps/server/scripts/acp-mock-agent.ts
-@@ -1388,7 +1388,6 @@ const program = Effect.gen(function* () {
-                 sources: [
-                   { type: "url", url: "https://t3.codes" },
-                   { type: "url", url: "https://t3.codes" },
--                  { type: "url", url: "https://github.com/pingdotgg/t3code" },
-                 ],
-               },
-               id: "grok-web-search",
 diff --git a/apps/server/stories/ThreadLifecycle.story.ts b/apps/server/stories/ThreadLifecycle.story.ts
 index 4926e6fcd4c65842df604eeda7ee4ea4dfc8341e..dff5f6cb9d679b010f8b710c9e628a952774b8e0 100644
 --- a/apps/server/stories/ThreadLifecycle.story.ts
@@ -52,10 +40,10 @@ index 4926e6fcd4c65842df604eeda7ee4ea4dfc8341e..dff5f6cb9d679b010f8b710c9e628a95
              kind: "monitor",
              awaited: true,
 diff --git a/apps/server/testkit/story/ThreadCommands.ts b/apps/server/testkit/story/ThreadCommands.ts
-index 261e7d683ba205a673793e7fdaa02e206f910980..7b31649d0664159b03a48518404afbbf1f066d0e 100644
+index c117a3f8d1243c39169d6a9829d3be5cd74fb84a..f285bae76fc9efbbe98c0f8b5eb327f4740d5ab7 100644
 --- a/apps/server/testkit/story/ThreadCommands.ts
 +++ b/apps/server/testkit/story/ThreadCommands.ts
-@@ -630,10 +630,10 @@ export const Thread = {
+@@ -645,10 +645,10 @@ export const Thread = {
          commandId: ctx.nextCommandId("watch-pr"),
          threadId: tid,
          host: "github.com",
@@ -68,7 +56,7 @@ index 261e7d683ba205a673793e7fdaa02e206f910980..7b31649d0664159b03a48518404afbbf
        }),
    }),
  
-@@ -647,10 +647,10 @@ export const Thread = {
+@@ -662,10 +662,10 @@ export const Thread = {
          commandId: ctx.nextCommandId("unwatch-pr"),
          threadId: tid,
          host: "github.com",
@@ -81,26 +69,6 @@ index 261e7d683ba205a673793e7fdaa02e206f910980..7b31649d0664159b03a48518404afbbf
        }),
    }),
  
-diff --git a/apps/web/src/appInit.tsx b/apps/web/src/appInit.tsx
-index a0880e9a16059d4fa8e0a1e29847cb917c999cd1..1bb1455826fa5ea6b634c02b1a0f9f1fef3ecd47 100644
---- a/apps/web/src/appInit.tsx
-+++ b/apps/web/src/appInit.tsx
-@@ -22,7 +22,6 @@ import { resolveWindowTitleThreadStatus } from "./components/Sidebar.logic";
- import { startSshPasswordPromptQueue } from "./components/desktop/SshPasswordPromptDialog";
- import { startKeybindingsUpdateToasts } from "./components/KeybindingsUpdateToast";
- import { startThreadNotifications } from "./components/ThreadNotificationCoordinator";
--import { startGitHubStarPromptSync } from "./components/GitHubStarPrompt";
- import { startAgentOpenedPreviews } from "./components/preview/agentOpenedPreviews";
- import { startMainAppLocationTracking } from "./components/sidebar/mainAppLocation";
- import { APP_BASE_NAME, APP_DISPLAY_NAME, APP_STAGE_LABEL } from "./branding";
-@@ -295,7 +294,6 @@ export function startAppServices(): AppRouter {
-   startBrowserChromeThemeSync(router);
-   startDefaultThemeAdoption();
-   startModelPreferencesMigration();
--  startGitHubStarPromptSync();
-   startAgentOpenedPreviews();
-   if (isElectron) startElectronBrowserHost();
-   startPreviewTitleRecording();
 diff --git a/apps/web/src/branding.ts b/apps/web/src/branding.ts
 index 6aaa9e9a7c65c9ce939fbced0c4cf4c421d71239..730797113420cf985da7d6799cfe319211fdd266 100644
 --- a/apps/web/src/branding.ts
@@ -113,7 +81,7 @@ index 6aaa9e9a7c65c9ce939fbced0c4cf4c421d71239..730797113420cf985da7d6799cfe3192
 -// Redirects to the App Store or Google Play to match the phone that opens it.
 -export const MOBILE_APP_URL = "https://t3.codes/mobile";
 diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
-index 02450ff27fa333b72c9b65fca9f63f683d97b93f..9b84b2eb92214089f8ec24ae7fc303da9a7e4214 100644
+index bd910012f5737e161a277a601398a7629a8a90de..f502d40e1c2ca5e8496608885785a8c7a98b89ca 100644
 --- a/apps/web/src/components/chat/useComposerSend.ts
 +++ b/apps/web/src/components/chat/useComposerSend.ts
 @@ -69,7 +69,6 @@ import {
@@ -124,7 +92,7 @@ index 02450ff27fa333b72c9b65fca9f63f683d97b93f..9b84b2eb92214089f8ec24ae7fc303da
  import { stackedThreadToast, toastManager } from "../ui/toast";
  import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
  import { rememberCopiedComposerAttachments } from "~/lib/copiedComposerAttachments";
-@@ -1825,7 +1824,6 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1830,7 +1829,6 @@ export function useComposerSend(input: ComposerSendInput) {
            if (submissionIntent === "background") handleNewThreadInActiveProject();
            else advanceToNextThread?.();
          }
@@ -146,11 +114,11 @@ index 783a7a47a80f494ed39dc190d6a6f9345270d4f9..cb557a078f2f76c007f147fd21faf515
    const primaryEnvironmentId = serverConfig?.environment.environmentId ?? null;
    const workspaceFresh =
 diff --git a/apps/web/src/components/settings/MultipleAccountsNote.tsx b/apps/web/src/components/settings/MultipleAccountsNote.tsx
-index 48c27bc66860da82d8d97afc0d3f6486df650fa4..675e420b386bb2d41680f3ae6fa774714d8e1952 100644
+index 2d5bfe432f5ca42f93484162b0f78da9e8b2ea09..5664651a42a5326963566acb7c45406925add155 100644
 --- a/apps/web/src/components/settings/MultipleAccountsNote.tsx
 +++ b/apps/web/src/components/settings/MultipleAccountsNote.tsx
 @@ -6,9 +6,6 @@ import { InfoIcon } from "lucide-react";
- import { serverEnvironment } from "../../state/server";
+ import { providersIgnoringCheckedAtAtom } from "../../state/server";
  import { Alert, AlertDescription } from "../ui/alert";
  
 -const MULTIPLE_ACCOUNTS_FAQ_URL =
@@ -159,7 +127,7 @@ index 48c27bc66860da82d8d97afc0d3f6486df650fa4..675e420b386bb2d41680f3ae6fa77471
  const PROVIDER_NAMES = new Map<string, string>([
    ["codex", "Codex"],
    ["claudeAgent", "Claude"],
-@@ -37,15 +34,7 @@ export function MultipleAccountsNote({
+@@ -39,15 +36,7 @@ export function MultipleAccountsNote({
          <p>
            <T>
              We do not recommend managing multiple <Var>{providerName}</Var> accounts in Orbicient
@@ -177,10 +145,10 @@ index 48c27bc66860da82d8d97afc0d3f6486df650fa4..675e420b386bb2d41680f3ae6fa77471
          </p>
        </AlertDescription>
 diff --git a/apps/web/src/components/workflows/WorkflowInbox.tsx b/apps/web/src/components/workflows/WorkflowInbox.tsx
-index 827e00c1aa405b68f26ebc97345a5a66826aa9ed..92076ec4cac190e13e361899c7bb0c056ed3982f 100644
+index 4ab5e1a3c8d0160d2f6524e5dc6ea4e9d151e015..3b27c7f7a27717e672b01ac15cbbd8d56cc6973c 100644
 --- a/apps/web/src/components/workflows/WorkflowInbox.tsx
 +++ b/apps/web/src/components/workflows/WorkflowInbox.tsx
-@@ -97,7 +97,6 @@ const workflowReasonsAtom = Atom.family((_environmentId: EnvironmentId) =>
+@@ -101,7 +101,6 @@ const workflowReasonsAtom = Atom.family((_environmentId: EnvironmentId) =>
  const EVERY_KIND = "*";
  const EVERY_WORKFLOW = "";
  const SKELETON_ROWS = Array.from({ length: 14 }, (_, index) => index);
@@ -188,7 +156,7 @@ index 827e00c1aa405b68f26ebc97345a5a66826aa9ed..92076ec4cac190e13e361899c7bb0c05
  
  const isEditable = (target: EventTarget | null) =>
    target instanceof HTMLElement &&
-@@ -1071,15 +1070,7 @@ export function WorkflowInbox({
+@@ -1081,15 +1080,7 @@ export function WorkflowInbox({
                >
                  Definitions
                </button>
@@ -395,21 +363,6 @@ index d3088a7d6c05021d3cf8c7e73beab030b7f66f39..9f7f64e93872b768cca65a6555c490da
      ]),
    ]);
  
-diff --git a/packages/client-runtime/package.json b/packages/client-runtime/package.json
-index e2488d1291cf15b932abc0da85a03d11ca33d650..2959970548ab07275696395f25996094236cd2f8 100644
---- a/packages/client-runtime/package.json
-+++ b/packages/client-runtime/package.json
-@@ -212,10 +212,6 @@
-       "types": "./src/hostPressureDismissals.ts",
-       "default": "./src/hostPressureDismissals.ts"
-     },
--    "./github-star-prompt": {
--      "types": "./src/githubStarPrompt.ts",
--      "default": "./src/githubStarPrompt.ts"
--    },
-     "./environment": {
-       "types": "./src/environment/index.ts",
-       "default": "./src/environment/index.ts"
 diff --git a/packages/client-runtime/src/threadRowPreviewThreads.ts b/packages/client-runtime/src/threadRowPreviewThreads.ts
 index 7c1759ece8e83477668beca49b6106f56433721a..6406d28caf3d2412d01b11aa301ca33d8effe421 100644
 --- a/packages/client-runtime/src/threadRowPreviewThreads.ts

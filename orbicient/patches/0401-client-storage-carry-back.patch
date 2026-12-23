@@ -18,16 +18,3 @@ index bb68a57a871cb9b34d386be83ef4d411b9ed5352..37d1e10584218773b08fa815d6ac9d01
    .then(({ startup }) => startup)
    .catch((error: unknown) => {
      if (!chunkLoadState.reloadScheduled) showBootError(error);
-diff --git a/packages/client-runtime/package.json b/packages/client-runtime/package.json
-index 2959970548ab07275696395f25996094236cd2f8..c27faa186b40518f4742a288c415b08606016dba 100644
---- a/packages/client-runtime/package.json
-+++ b/packages/client-runtime/package.json
-@@ -7,7 +7,7 @@
-     "./mobile-thread-title": "./src/mobileThreadTitle.ts",
-     "./list-format": "./src/listFormat.ts",
-     "./read-aloud": "./src/readAloud.ts",
--    "./welcome-motion": "./src/welcomeMotion.ts",
-+    "./orbicient-storage-carry-back": "./src/orbicientStorageCarryBack.ts",
-     "./navigation-entries": {
-       "types": "./src/navigationEntries.ts",
-       "default": "./src/navigationEntries.ts"

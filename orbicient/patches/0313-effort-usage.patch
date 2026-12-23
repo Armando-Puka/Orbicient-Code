@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 89c72ed8e3e6f29f0dfa828a6e68b5c7c63def22..438a73a74722ad10ff5344a307342f8fcd1690a7 100644
+index 3098f0eb57e44a00f55898b18c3f16ab0b966a39..4a505cf3890b04ae7b983aef7c8d27892c2e87f2 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -390,7 +390,7 @@ import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
+@@ -391,7 +391,7 @@ import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
  import { useRemoteOpenState } from "~/remoteOpen";
  import { AlongControl } from "./chat/Along";
  import { JournalLensControl } from "./chat/JournalLensWindow";
@@ -11,7 +11,7 @@ index 89c72ed8e3e6f29f0dfa828a6e68b5c7c63def22..438a73a74722ad10ff5344a307342f8f
  import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
  import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
  import {
-@@ -4086,21 +4086,24 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4059,21 +4059,24 @@ export default function ChatView(props: ChatViewProps) {
      keybindings,
      "rightPanel.toggleMaximized",
    );
@@ -55,18 +55,18 @@ index 89c72ed8e3e6f29f0dfa828a6e68b5c7c63def22..438a73a74722ad10ff5344a307342f8f
    );
  }
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-index 1e74b2deece7b6aa0d42abbadc2dbc6d78bf495f..16c2c23dffab0bc6e5e5f78a81161acc7da051c6 100644
+index 536f7db65eb8d6d8d253315601c4ea4dbf324b02..0e6c7a9fe75f46a87b7e462e5d4df86bddec30d1 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 +++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-@@ -105,6 +105,7 @@ import {
+@@ -106,6 +106,7 @@ import {
  } from "./TimelineRowParts";
- import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
+ import { linkPastedSecretReferences } from "@t3tools/client-runtime/secret-request";
  import { SavedSecretChip } from "./SavedSecretChip";
 +import { PromptEffortButton } from "./ShadowMode";
  import { UserMessageContextReferenceChip } from "./UserMessageContextChips";
  import {
    LONE_IMAGE_MIN_SIDE_PX,
-@@ -1125,7 +1126,7 @@ function UserTimelineRow({
+@@ -1136,7 +1137,7 @@ function UserTimelineRow({
        <div
          className={cn(
            "flex justify-end",
@@ -75,10 +75,10 @@ index 1e74b2deece7b6aa0d42abbadc2dbc6d78bf495f..16c2c23dffab0bc6e5e5f78a81161acc
            floatActions && "@min-[37rem]:hidden",
            ACTIONS_REVEAL_CLASS_NAME,
          )}
-@@ -1374,14 +1375,16 @@ function UserTimelineRow({
+@@ -1382,14 +1383,16 @@ function UserTimelineRow({
+           </div>
          ) : null}
        </div>
-       <UserMessageProjectedStatus row={row} />
 -      {note ? (
 -        <div className="flex w-full max-w-[80%] min-w-0 flex-wrap-reverse items-center justify-end gap-x-2 pe-1">
 -          {footerActions}
@@ -100,28 +100,11 @@ index 1e74b2deece7b6aa0d42abbadc2dbc6d78bf495f..16c2c23dffab0bc6e5e5f78a81161acc
      </div>
    );
  }
-diff --git a/docs/user/usage.md b/docs/user/usage.md
-index 2bf364d7ab08e7b10682b6f489d03594f25e91c7..59170d1fc73f3acf45f8f653a7bc870b856a0752 100644
---- a/docs/user/usage.md
-+++ b/docs/user/usage.md
-@@ -19,7 +19,11 @@ Orbicient Code downloads no price table, so costs show only for models you give
- 
- ## Choose reasoning effort in chat
- 
--Open **Shadow Mode** with the gauge in the web or desktop chat toolbar. It starts on and shows what it would suggest for new prompts in the open chat. Select an entry to see the reason, outcome and main agent token counts when available. **Default** means you didn’t pick a level.
-+On web and desktop, select **Auto** or **Manual** below a prompt to inspect its reasoning effort. **Selected** is your picker setting. **Suggestion** is Shadow Mode’s recommendation when it observed the prompt. **Auto request** or **Manual request** is the level Orbicient requested for that run. **Default** means you didn’t pick a level. A follow-up sent during a run shares the original prompt’s report.
-+
-+The provider can report which model ran and how many tokens the main agent used. Those counts don’t confirm the effort level. Cached tokens are part of input, and reasoning tokens are part of output. A dash means the provider didn’t supply that count.
-+
-+Open **Shadow Mode** with the gauge in the chat toolbar to see project history. **Estimated savings** shows how often Auto changed the request and how many changes have a comparison. For each match, it compares actual output with the median output of at least three completed manual prompts in your local history. They must have the same provider account, model, original effort and task type, with input counts within a factor of two. Quick model switches and incomplete counts are excluded. More output counts against savings. Different prompts can take different amounts of work, so this is a rough estimate of output tokens only. Orbicient never runs a second prompt to measure savings.
- 
- Turn on **Auto reasoning** to apply suggestions to new text prompts for this project on this device. Your manual selection stays in the picker. The gauge shows which level Auto requested for each turn. Turn Auto off to return to suggestions only. Unclear requests, attachments, commands, queued messages and models without compatible controls keep your settings. A follow-up during a running turn won’t switch its reasoning automatically.
- 
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
-index 77f527f5ad3eb8d6c1a0b3211d9e7186173cf7da..1c7cb4b330ca56f2e5552853a028c8404278562f 100644
+index 46a2b2f441f148cc195cc1f37817e96bbd331566..8cc0203bb5e64a126174e53d3532b24eaef11e8f 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts
 +++ b/packages/client-runtime/src/state/threadExecution.test.ts
-@@ -20,7 +20,13 @@ import {
+@@ -21,7 +21,13 @@ import {
  } from "@t3tools/shared/orchestrationV2ThreadError";
  import { describe, expect, it } from "vite-plus/test";
  
@@ -136,7 +119,7 @@ index 77f527f5ad3eb8d6c1a0b3211d9e7186173cf7da..1c7cb4b330ca56f2e5552853a028c840
  import { v2Projection } from "./orchestrationV2TestFixtures.ts";
  import {
    canResumeThread,
-@@ -174,6 +180,40 @@ describe("local effort observations", () => {
+@@ -175,6 +181,40 @@ describe("local effort observations", () => {
      expect(task.modelSelection.options).toEqual([{ id: "reasoningEffort", value: "xhigh" }]);
    });
  
@@ -177,7 +160,7 @@ index 77f527f5ad3eb8d6c1a0b3211d9e7186173cf7da..1c7cb4b330ca56f2e5552853a028c840
    it("keeps the original prediction on a retry and counts only the root agent, once", () => {
      const original = observeShadow([], data, 0);
      const attempt = {
-@@ -231,6 +271,43 @@ describe("local effort observations", () => {
+@@ -232,6 +272,43 @@ describe("local effort observations", () => {
        },
      ]);
      expect(observeShadow(finished, result, 1)).toBe(finished);

@@ -45,7 +45,7 @@ index 0000000000000000000000000000000000000000..aea21f86d2d60c85103b2e1a8b5ba8d8
 +  },
 +);
 diff --git a/apps/server/src/usage/UsageService.ts b/apps/server/src/usage/UsageService.ts
-index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f5658c956 100644
+index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878de1c7747 100644
 --- a/apps/server/src/usage/UsageService.ts
 +++ b/apps/server/src/usage/UsageService.ts
 @@ -32,7 +32,6 @@ import * as Option from "effect/Option";
@@ -85,7 +85,7 @@ index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f
  
  const PersistedSummaryCacheFile = Schema.Struct({
    version: Schema.Literal(1),
-@@ -334,13 +325,12 @@ export class UsageService extends Context.Service<
+@@ -339,13 +330,12 @@ export class UsageService extends Context.Service<
    }
  >()("t3/usage/UsageService") {}
  
@@ -100,7 +100,7 @@ index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f
    const hostEnvironment = yield* HostProcess.Environment;
    const hostPlatform = yield* HostProcess.Platform;
    const hostScope = hostEnvironment[DESKTOP_HOST_SCOPE_ENV]?.trim();
-@@ -560,12 +550,8 @@ export const make = Effect.gen(function* () {
+@@ -565,12 +555,8 @@ export const make = Effect.gen(function* () {
    // Keys daily file rollups; unlike ratesVersion it skips refreshes that leave every price unchanged.
    let rollupRatesVersion = 0;
    let persistedRatesVersion = 0;
@@ -113,7 +113,7 @@ index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f
  
    const pricing = (): UsagePricing => ({
      status: ratesStatus,
-@@ -575,19 +561,8 @@ export const make = Effect.gen(function* () {
+@@ -580,19 +566,8 @@ export const make = Effect.gen(function* () {
      knownModels: rates.size,
    });
  
@@ -135,7 +135,7 @@ index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f
    const loadSavedRates = yield* Effect.cached(
      fileSystem.readFileString(ratesCachePath).pipe(
        Effect.flatMap((raw) => decodeRatesCache(raw)),
-@@ -605,117 +580,7 @@ export const make = Effect.gen(function* () {
+@@ -610,117 +585,7 @@ export const make = Effect.gen(function* () {
      ),
    );
  
@@ -254,7 +254,7 @@ index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f
      Effect.map(pricing),
      Effect.withSpan("UsageService.refreshRates"),
    );
-@@ -1264,7 +1129,7 @@ export const make = Effect.gen(function* () {
+@@ -1269,7 +1134,7 @@ export const make = Effect.gen(function* () {
          const matchingEntries: Array<{ readonly key: string; readonly summary: UsageSummary }> = [];
          for (const [key, entry] of persistedSummaries) {
            const matches = entry.fromDisk
@@ -263,7 +263,7 @@ index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f
              : entry.ratesVersion === ratesVersion && entry.fileCacheVersion === fileCacheVersion;
            if (matches) {
              matchingEntries.push({ key, summary: entry.summary });
-@@ -1944,13 +1809,6 @@ export const make = Effect.gen(function* () {
+@@ -1949,13 +1814,6 @@ export const make = Effect.gen(function* () {
      const windowEndMs =
        hourlyWindow?.untilTimeMs ??
        Date.parse(`${input.untilDay}T00:00:00Z`) + 86400000 + MTIME_SLACK_MS;
@@ -277,7 +277,7 @@ index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f
  
      const awaitRefresh = input.awaitRefresh === true;
      const collect = Effect.gen(function* () {
-@@ -1968,24 +1826,14 @@ export const make = Effect.gen(function* () {
+@@ -1973,24 +1831,14 @@ export const make = Effect.gen(function* () {
            (source) => (coveredSince.get(coverageKey(source)) ?? Infinity) <= windowStartMs,
          );
        // With no enabled usage grant, no reader can return history, so a cold provisional answer
@@ -304,7 +304,7 @@ index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f
            collectDirs(
              resolved,
              windowStartMs,
-@@ -2008,7 +1856,7 @@ export const make = Effect.gen(function* () {
+@@ -2013,7 +1861,7 @@ export const make = Effect.gen(function* () {
        };
      });
      const [{ scannedDirs, effectiveScannedAtMs, fromMemory, skipsPricing }] = yield* Effect.all(
@@ -313,7 +313,7 @@ index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f
        { concurrency: 2 },
      );
  
-@@ -2133,52 +1981,17 @@ export const make = Effect.gen(function* () {
+@@ -2138,52 +1986,17 @@ export const make = Effect.gen(function* () {
        cacheDirty = true;
      }
  
@@ -370,10 +370,10 @@ index 1b9339a8664a3d69640e5204e70759758cbb7e10..caac7569926f21c2ff8138997039769f
      // Snapshot rates and pricing metadata together before resolveServiceTiers can yield to a concurrent refresh.
      const scanRates = rates;
 diff --git a/apps/server/src/usage/usagePricing.ts b/apps/server/src/usage/usagePricing.ts
-index 978c058691716ffd26c105d3d0a92043d7c5542d..f63aedbc47d332ff18285c5d1715216ee7fa3dab 100644
+index 61941f58fcefc8173453a0b78ac2ca765fbf3c4d..7f48d1772d10582b28d22210dd2903c235240310 100644
 --- a/apps/server/src/usage/usagePricing.ts
 +++ b/apps/server/src/usage/usagePricing.ts
-@@ -376,14 +376,6 @@ export function lookupRate(table: RateTable, model: string): ModelRate | null {
+@@ -482,14 +482,6 @@ export function lookupRate(table: RateTable, model: string): ModelRate | null {
    return rate;
  }
  
@@ -388,16 +388,3 @@ index 978c058691716ffd26c105d3d0a92043d7c5542d..f63aedbc47d332ff18285c5d1715216e
  function resolveRate(table: RateTable, model: string): ModelRate | null {
    const key = stripVariantSuffix(normalizeRateKey(model));
    const bareName = bareModelName(key);
-diff --git a/docs/user/usage.md b/docs/user/usage.md
-index 33cdcdfb33d0a0b74ccbc5ac3c9474fc8e0e6eb5..04614c0c1403fd5a1d5067a7bbc65ceaac3a143a 100644
---- a/docs/user/usage.md
-+++ b/docs/user/usage.md
-@@ -9,6 +9,8 @@ Track token usage, cache hit rates, estimated API-equivalent costs, and pooled s
- 
- Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigravity, Pi, and Muse Code from your selected environments. Estimates reflect API-equivalent rates (not your subscription bill); **Premium** shows Fast/Ultrafast surcharge, and **Other** shows unsplit provider-reported costs.
- 
-+Orbicient Code downloads no price table, so costs show only for models you give a price under **Usage → Model prices**; other models are listed as unpriced.
-+
- - **Usage access**: Orbicient Code reads an agent's local history only for agents you have turned on and allowed. The first time you open Usage, it asks which agents to include; change your answer per agent in **Settings → Providers → Usage access** (web/desktop). Grok Build, OpenCode Go, and Antigravity limits, Claude reset credits, and matching Claude limits to your account read the agent's sign-in, so they also wait for this permission.
- - **Retention**: Servers keep scanned usage history for **92 days** by default (preserving Claude history after Claude's 30-day cleanup). Change `usageHistoryRetentionDays` in `<orbicient-home>/userdata/settings.json` (e.g. `365` or `"unlimited"`; views show up to 90 days).
- - **Legacy Grok Build ACP**: Usage history stays visible for instances previously granted usage access.

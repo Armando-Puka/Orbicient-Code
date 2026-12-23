@@ -11,18 +11,18 @@ index 019d3a51454c971f6a5a7f31b8c5397d7c336c5c..7cdda92b5882429c751d0486b2623c34
        yield* Deferred.await(closed);
      }),
 diff --git a/apps/desktop/src/app/DesktopStartupRecovery.ts b/apps/desktop/src/app/DesktopStartupRecovery.ts
-index b72df0c83f7149fd33e82157f76eb588f12a758e..547cd036698d06975b571d59685f8a73d6016906 100644
+index a5f0103b134c87548d5c844e3a5963bd63b4bab4..96bcc44a4bac49f1781de75a2719285c29536ef5 100644
 --- a/apps/desktop/src/app/DesktopStartupRecovery.ts
 +++ b/apps/desktop/src/app/DesktopStartupRecovery.ts
-@@ -20,7 +20,6 @@ import * as DesktopEnvironment from "./DesktopEnvironment.ts";
- import * as DesktopObservability from "./DesktopObservability.ts";
- import * as DesktopState from "./DesktopState.ts";
+@@ -22,7 +22,6 @@ import * as DesktopState from "./DesktopState.ts";
+ import { escapeHtml, renderHtml } from "../DesktopHtml.ts";
+ import recoveryTemplate from "./startupRecovery.html?raw";
  
 -const RELEASES_URL = "https://github.com/pingdotgg/t3code/releases";
  // Buttons are plain links to this host; will-navigate cancels them and runs the action.
  const ACTION_ORIGIN = "https://startup-recovery.invalid";
  
-@@ -35,7 +34,7 @@ export type StartupRecoveryOffer =
+@@ -37,7 +36,7 @@ export type StartupRecoveryOffer =
    | { readonly _tag: "Releases" }
    | { readonly _tag: "ManagedPolicy" };
  
@@ -31,7 +31,7 @@ index b72df0c83f7149fd33e82157f76eb588f12a758e..547cd036698d06975b571d59685f8a73
  type StartupRecoveryAction = (typeof STARTUP_RECOVERY_ACTIONS)[number];
  
  // Even a build that failed before readiness may have migrated the database past the last good version.
-@@ -103,11 +102,9 @@ function describeOffer(offer: StartupRecoveryOffer): { text: string; action: str
+@@ -98,11 +97,9 @@ function describeOffer(offer: StartupRecoveryOffer): { text: string; action: str
                ),
          action: "",
        };
@@ -45,7 +45,7 @@ index b72df0c83f7149fd33e82157f76eb588f12a758e..547cd036698d06975b571d59685f8a73
      case "ManagedPolicy":
        return {
          text: m(
-@@ -225,9 +222,6 @@ export const listen: Effect.Effect<
+@@ -212,9 +209,6 @@ export const listen: Effect.Effect<
          }
          return;
        }
@@ -74,10 +74,10 @@ index b080ecea633097662f591baf1344d8549680e079..f30c79ecf87e543215e2631945c2ebed
  
  /** `baseDir` is the Orbicient home itself, not its `userdata` state directory. */
 diff --git a/apps/desktop/src/updates/DesktopUpdates.ts b/apps/desktop/src/updates/DesktopUpdates.ts
-index 3aeddb8b8e60bd4e2815e4240fd1a9b7b412b247..c39f5ba945b7adb6fc585b914ce53809054626c9 100644
+index 79eccb16ccdba1e3a28bf656fabb84f4608efd53..7a70476507c95e5ad40b42086d3ffeecc1cd83b5 100644
 --- a/apps/desktop/src/updates/DesktopUpdates.ts
 +++ b/apps/desktop/src/updates/DesktopUpdates.ts
-@@ -500,14 +500,10 @@ export const make = Effect.gen(function* () {
+@@ -507,14 +507,10 @@ export const make = Effect.gen(function* () {
            )
        : false;
  
@@ -274,7 +274,7 @@ index 388ce964d3bbed12428e76e13d1d9481775213b2..939adf23b498dd7d1f2465b4205a2d84
 +  throw new Error((await getMessages())(msg("Could not check for updates.")));
  }
 diff --git a/apps/server/src/cli/install.ts b/apps/server/src/cli/install.ts
-index 1b8997ef089748b3d55747e7432d2540f3ad4684..ab331e9e805ff25219882f26215092a5d37bbffb 100644
+index be8c601b7653fa5b1e238c66b5fe91c09d84fec8..96c29064bdb884932c3a67d2f9c2365fc38102a6 100644
 --- a/apps/server/src/cli/install.ts
 +++ b/apps/server/src/cli/install.ts
 @@ -58,18 +58,15 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
@@ -298,7 +298,36 @@ index 1b8997ef089748b3d55747e7432d2540f3ad4684..ab331e9e805ff25219882f26215092a5
      });
    }
    // Absolute, so the PATH hint never adds a folder that changes with the working directory.
-@@ -296,7 +293,7 @@ const isForegroundPs = (output: string) => {
+@@ -191,7 +188,7 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
+   const rawPath = environment.PATH ?? environment.Path ?? "";
+   const entries = rawPath === "" ? [] : rawPath.split(windows ? ";" : ":");
+   let cwd = yield* Effect.catchDefect(HostProcess.WorkingDirectory, () => Effect.undefined);
+-  // A t3 earlier on PATH runs instead, and an added folder goes last. Runner caches (npx's own
++  // An orbicient earlier on PATH runs instead, and an added folder goes last. Runner caches (npx's own
+   // .bin) are not installs.
+   const firstOther = Effect.gen(function* () {
+     for (const entry of entries) {
+@@ -204,7 +201,9 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
+             ? undefined
+             : path.resolve(cwd, entry);
+       if (dir !== undefined && (isBinDir || detectCliRunner(`${dir}/`) === null)) {
+-        const candidate = yield* resolveCommandPath(path.join(dir, "t3"), { env: environment });
++        const candidate = yield* resolveCommandPath(path.join(dir, "orbicient"), {
++          env: environment,
++        });
+         if (candidate !== null) {
+           const resolved = yield* fs
+             .realPath(candidate)
+@@ -224,7 +223,7 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
+     }
+     return undefined;
+   });
+-  // null: this launcher runs first; a path: another t3 does; undefined: no t3 on PATH.
++  // A path identifies a shadowing command. Null means this launcher comes first, undefined means none was found.
+   const found = yield* firstOther;
+   return {
+     link,
+@@ -330,7 +329,7 @@ const isForegroundPs = (output: string) => {
  };
  
  /**
@@ -320,19 +349,6 @@ index 975c77a5dc13aee06853afe46848f04108833ffd..e7a181a211c4609e91e0ee6f02cd0b95
              );
            }
          }),
-diff --git a/apps/server/src/cli/pair.ts b/apps/server/src/cli/pair.ts
-index 92dd4d4347ce619c67b3383c22a4a3ca7d3fb0a7..27f6f4c684474000f92f83da3d13a6cc1650e657 100644
---- a/apps/server/src/cli/pair.ts
-+++ b/apps/server/src/cli/pair.ts
-@@ -550,7 +550,7 @@ export const pairCommand = Command.make("pair", {
-         return yield* new IncompatibleServerProtocolError({
-           serverVersion: target.descriptor.serverVersion,
-           serverProtocolVersion,
--          pairCommand: `npx t3@${target.descriptor.serverVersion} pair${baseDirArgs}`,
-+          pairCommand: `orbicient pair${baseDirArgs}`,
-         });
-       }
- 
 diff --git a/apps/server/src/cli/update.test.ts b/apps/server/src/cli/update.test.ts
 index d71b61b981052c729600d89775be83abe23ef1b0..df83634e284ee4f8142630ac7b96c1ee7dc043a6 100644
 --- a/apps/server/src/cli/update.test.ts
@@ -729,7 +745,7 @@ index 66a7aa7cc4ecc21126e576e233815528ea293df0..2128aa7c6c63ff5cfe8d12eb10133c6c
          validate: () => Effect.void,
        });
 diff --git a/apps/server/src/cloud/pinnedRuntime.ts b/apps/server/src/cloud/pinnedRuntime.ts
-index d85a139706690923112148017eccf0410c0579ff..f55450eeaf2513837fa437df511f68205b7903b6 100644
+index be19bade3d972b83c97ae587f7fd608d0e5d1a5c..e5c8eae1b53d5d47409c632540111722eebcb0b2 100644
 --- a/apps/server/src/cloud/pinnedRuntime.ts
 +++ b/apps/server/src/cloud/pinnedRuntime.ts
 @@ -20,8 +20,8 @@ import {
@@ -965,18 +981,18 @@ index d85a139706690923112148017eccf0410c0579ff..f55450eeaf2513837fa437df511f6820
  
  const isPinnedRuntimeInstallError = Schema.is(PinnedRuntimeInstallError);
 diff --git a/apps/server/src/cloud/selfUpdate.test.ts b/apps/server/src/cloud/selfUpdate.test.ts
-index ed54410a4dca7e1b9453aae3158e273df13d6d36..d0631c20c6e47976b3d86ad8cb246b412fa10e7c 100644
+index d2d101f4ebc8601efce859eaa7d147220da126bc..bd828bb703d19d677546d872556f529f9989c2aa 100644
 --- a/apps/server/src/cloud/selfUpdate.test.ts
 +++ b/apps/server/src/cloud/selfUpdate.test.ts
-@@ -2,6 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
- import { expect, it } from "@effect/vitest";
- import type { ManagedPolicyDocument } from "@t3tools/contracts";
+@@ -6,6 +6,7 @@ import {
+   type ManagedPolicyDocument,
+ } from "@t3tools/contracts";
  import * as HostProcess from "@t3tools/shared/HostProcess";
 +import * as ConfigProvider from "effect/ConfigProvider";
  import * as Deferred from "effect/Deferred";
  import * as Duration from "effect/Duration";
  import * as Effect from "effect/Effect";
-@@ -167,9 +168,14 @@ const makeHarness = Effect.fn("test.make_self_update_harness")(function* (
+@@ -188,9 +189,14 @@ const makeHarness = Effect.fn("test.make_self_update_harness")(function* (
      Effect.provideService(HostProcess.Platform, "linux"),
      Effect.provideService(HostProcess.Architecture, "x64"),
      Effect.provide(
@@ -993,19 +1009,19 @@ index ed54410a4dca7e1b9453aae3158e273df13d6d36..d0631c20c6e47976b3d86ad8cb246b41
      ),
    );
 diff --git a/apps/server/src/cloud/selfUpdate.ts b/apps/server/src/cloud/selfUpdate.ts
-index ab7687bd3656ca0c0d64a33bf6c8e7f326e1ba9c..c8f3a3f2091343565771ba4fdc4014323c24b7cf 100644
+index d6213a0d2fb76e32a0e6433fd02a0a9e5e32af8d..ae6c6ea5fb3749430b9ded8d8abefab86fd39c80 100644
 --- a/apps/server/src/cloud/selfUpdate.ts
 +++ b/apps/server/src/cloud/selfUpdate.ts
-@@ -28,7 +28,7 @@ import {
- } from "@t3tools/shared/cliRelease";
+@@ -30,7 +30,7 @@ import {
  
  import packageJson from "../../package.json" with { type: "json" };
+ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 -import { resolveMirrorVersion, resolveNewestVersion } from "../cli/update.ts";
 +import { resolveMirrorVersion } from "../cli/update.ts";
  import * as ServerConfig from "../config.ts";
  import * as DesktopAppUpdate from "../desktopUpdate/DesktopAppUpdate.ts";
  import * as DesktopUpdateMarker from "../desktopUpdate/DesktopUpdateMarker.ts";
-@@ -305,7 +305,9 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
+@@ -312,7 +312,9 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
    });
  
    const channel = cliReleaseChannelOf(packageJson.version);
@@ -1015,9 +1031,9 @@ index ab7687bd3656ca0c0d64a33bf6c8e7f326e1ba9c..c8f3a3f2091343565771ba4fdc401432
      capability === "boot-service" &&
      launcher.protocol !== undefined &&
      serverConfig.devUrl === undefined &&
-@@ -315,9 +317,7 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
-     let staged: string | undefined;
+@@ -325,9 +327,7 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
      const stageLatest = Effect.fn("cloud.server_self_update.stage_latest")(function* () {
+       if ((yield* readAlwaysOn(secrets)) !== true) return;
        if (yield* Ref.get(installing)) return;
 -      const targetVersion = yield* mirror === undefined
 -        ? resolveNewestVersion(channel)
@@ -1025,12 +1041,12 @@ index ab7687bd3656ca0c0d64a33bf6c8e7f326e1ba9c..c8f3a3f2091343565771ba4fdc401432
 +      const targetVersion = yield* resolveMirrorVersion(mirror, channel);
        if (
          !isExactServiceVersion(targetVersion) ||
-         compareExactServiceVersions(targetVersion, staged ?? packageJson.version) <= 0
+         targetVersion === refused ||
 diff --git a/apps/server/src/cloud/servicePreflight.test.ts b/apps/server/src/cloud/servicePreflight.test.ts
-index 7d8dd411987a3923bf94800fdb816211721c816c..eadb96b61e2644167670e90516003d9cfe213b08 100644
+index ec6c5a1fbc6f26def710211d8cd24057785cb272..c8f633277feb2e4524e166606d35eca5068615f5 100644
 --- a/apps/server/src/cloud/servicePreflight.test.ts
 +++ b/apps/server/src/cloud/servicePreflight.test.ts
-@@ -24,7 +24,8 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
+@@ -36,7 +36,8 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
    const reason = result.status === "blocked" ? result.reason : "";
    expect(reason).toMatch(new RegExp(`\\b${launcherProtocol}\\b`));
    expect(reason).toMatch(new RegExp(`\\b${SERVICE_LAUNCHER_PROTOCOL}\\b`));
@@ -1041,10 +1057,10 @@ index 7d8dd411987a3923bf94800fdb816211721c816c..eadb96b61e2644167670e90516003d9c
    expect(reason).toContain("orbicient --version");
    expect(reason).toContain("which -a orbicient");
 diff --git a/apps/server/src/cloud/servicePreflight.ts b/apps/server/src/cloud/servicePreflight.ts
-index f40490546b16da619d475e83390aabd62656d02b..0a4794c95d8b256c57283bca0460b776422c34cf 100644
+index 5f39265b1007044ef3d25e9d53377319cde104f1..aacf400c8e2e495b6422b0fe79ed0fb82def7d29 100644
 --- a/apps/server/src/cloud/servicePreflight.ts
 +++ b/apps/server/src/cloud/servicePreflight.ts
-@@ -51,7 +51,7 @@ export function runServicePreflight(input: {
+@@ -88,7 +88,7 @@ export function runServicePreflight(input: {
        // reinstall itself and report success, so name the exact install and the path check.
        reason: [
          `The installed service launcher speaks protocol ${launcherProtocol}, but orbicient@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
@@ -1054,10 +1070,10 @@ index f40490546b16da619d475e83390aabd62656d02b..0a4794c95d8b256c57283bca0460b776
          "Updating the desktop app does not update this CLI, and `orbicient service update` only repairs the service with whichever CLI runs it.",
        ].join(" "),
 diff --git a/apps/server/src/preview/ServerBrowserStream.test.ts b/apps/server/src/preview/ServerBrowserStream.test.ts
-index eb3835be3360c60e074457295d8a78b11dec1b43..db3ef5a99e680782204d4b20b9392e82fdfc37d5 100644
+index 1b15fa58ac596f4a828f30cfe11d140ff6fc50a2..de3d544cc72867794522ba8c9db6b8fa0451f315 100644
 --- a/apps/server/src/preview/ServerBrowserStream.test.ts
 +++ b/apps/server/src/preview/ServerBrowserStream.test.ts
-@@ -498,7 +498,7 @@ it.effect.each([
+@@ -501,7 +501,7 @@ it.effect.each([
        libraries: ["libnss3.so"],
      }),
      need: "libraries",
@@ -1067,7 +1083,7 @@ index eb3835be3360c60e074457295d8a78b11dec1b43..db3ef5a99e680782204d4b20b9392e82
  ])("tells viewers the command that sets up the host ($need)", ({ error, need, command }) =>
    Effect.gen(function* () {
 diff --git a/apps/server/src/preview/ServerBrowserStream.ts b/apps/server/src/preview/ServerBrowserStream.ts
-index 393192fcef0b1918ae0579cd1a1d0334582090f5..39fa57a183d253c16dd7e9894ed6225e1cad7c6c 100644
+index 515e4dcb513670d482891ab1acc84686909aa871..d4275e6caee3781593887ec635dee9532fd66c5a 100644
 --- a/apps/server/src/preview/ServerBrowserStream.ts
 +++ b/apps/server/src/preview/ServerBrowserStream.ts
 @@ -340,7 +340,7 @@ const closeReason = (setup: PreviewStreamHostSetup) => {
@@ -1080,10 +1096,10 @@ index 393192fcef0b1918ae0579cd1a1d0334582090f5..39fa57a183d253c16dd7e9894ed6225e
  
  // The request span already covers this download route.
 diff --git a/apps/server/src/serverOwnership.ts b/apps/server/src/serverOwnership.ts
-index e06a07c96e13404161b54c1fd8f6bce816e22dfd..1de3007954d9bae2d147defbbce2a94723e48efd 100644
+index a582547d04c533f148c52ae7a8f970775b041b09..73b90f5102dbeea04f28015ed89602138530a6fd 100644
 --- a/apps/server/src/serverOwnership.ts
 +++ b/apps/server/src/serverOwnership.ts
-@@ -60,7 +60,7 @@ export class OlderBootServiceError extends Schema.TaggedError<OlderBootServiceEr
+@@ -62,7 +62,7 @@ export class OlderBootServiceError extends Schema.TaggedError<OlderBootServiceEr
    override readonly [Runtime.errorExitCode] = SERVER_EXIT_CODE_STATE_DIR_OWNED;
  
    override get message(): string {
@@ -1169,37 +1185,6 @@ index 50cf4fbd914115eeab1b8e2ec4c37178153dc18a..8ca16219a63646331316f336257e2756
    return desktopReleaseRepositoryUrl(repository);
  }
  
-diff --git a/apps/web/src/components/settings/SettingsPanels.tsx b/apps/web/src/components/settings/SettingsPanels.tsx
-index ac399aabfe0a45c8e3a162c4df1e781a1db12baf..d17cdebd4312879e2cc72788bc7dea98bee26e7c 100644
---- a/apps/web/src/components/settings/SettingsPanels.tsx
-+++ b/apps/web/src/components/settings/SettingsPanels.tsx
-@@ -37,7 +37,7 @@ import {
-   managedUpdatesDenial,
-   managedUpdatesMessage,
- } from "@t3tools/client-runtime/contract-labels";
--import { desktopDownloadPage, desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
-+import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
- import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
- import { resolvePastedPath } from "@t3tools/shared/path";
- import * as Equal from "effect/Equal";
-@@ -309,16 +309,7 @@ function AboutVersionSection() {
-     updateState?.status === "manual" && updateState.availableVersion && !updatesDenial ? (
-       <>
-         {gt`Update ${{ version: updateState.availableVersion }} available`}.{" "}
--        {messages(manualUpdateGuidance)}{" "}
--        <Button
--          size="xs"
--          variant="link"
--          onClick={() =>
--            void ensureLocalApi().shell.openExternal(desktopDownloadPage(updateState.channel))
--          }
--        >
--          <T>Open downloads</T>
--        </Button>
-+        {messages(manualUpdateGuidance)}
-       </>
-     ) : updateState?.enabled === false && disabledReason === null ? (
-       messages(manualUpdateGuidance)
 diff --git a/apps/web/src/components/sidebar/SidebarUpdatePill.tsx b/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
 index bdfd446a411c246f8a5c7220d32a724d7bb36082..126d89aa1dfa390837367eb0f1572444530cdbba 100644
 --- a/apps/web/src/components/sidebar/SidebarUpdatePill.tsx
@@ -1252,7 +1237,7 @@ index bdfd446a411c246f8a5c7220d32a724d7bb36082..126d89aa1dfa390837367eb0f1572444
        {confirmDialog}
      </>
 diff --git a/apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx b/apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx
-index 489115e1c85c45a6f378909ec1c90a52f45476cf..4cb2d6a0131b5627adac91cb8a07c9cbe62c7727 100644
+index 89c297356ce669c1e4ffbf7156aae738a8e08a17..a84cad6124b2bd5ab84ed846a7223da82abaaa92 100644
 --- a/apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx
 +++ b/apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx
 @@ -72,6 +72,7 @@ export function SidebarUpdateReleaseNotes({
@@ -1430,7 +1415,7 @@ index f918d4a60996bbd113bfb8e569a6bdb85e325509..45b888e0ed2a9009d08cb2dd9d202e6a
 -    .databaseMigration;
 -}
 diff --git a/packages/ssh/src/tunnel.test.ts b/packages/ssh/src/tunnel.test.ts
-index 78d553cd9cd0c793bab8b70eecb285b1b3f50259..43fb52324b2fb468c5a7e1ac7879ff8abf15e7c4 100644
+index 66402e0768962839afa6271810c1361737e8abfe..823ac8637e6eba998793609209ec044fa82a44d5 100644
 --- a/packages/ssh/src/tunnel.test.ts
 +++ b/packages/ssh/src/tunnel.test.ts
 @@ -133,6 +133,36 @@ describe("ssh tunnel scripts", () => {
@@ -1471,7 +1456,7 @@ index 78d553cd9cd0c793bab8b70eecb285b1b3f50259..43fb52324b2fb468c5a7e1ac7879ff8a
      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
      try {
 diff --git a/packages/ssh/src/tunnel.ts b/packages/ssh/src/tunnel.ts
-index f97c30d2f4550c7300d64c00d13c0b671b1e13ef..6926c8ec95c431b4661fec7191788de9d11d3f35 100644
+index e44a24ae58f906e881db592678c8f7539d873719..10582bfbfb7f891c0d2a19cba5562f37c7d352ef 100644
 --- a/packages/ssh/src/tunnel.ts
 +++ b/packages/ssh/src/tunnel.ts
 @@ -8,7 +8,6 @@ import type {
@@ -1482,7 +1467,7 @@ index f97c30d2f4550c7300d64c00d13c0b671b1e13ef..6926c8ec95c431b4661fec7191788de9
  import {
    DATABASE_MIGRATION_PROGRESS_MESSAGE,
    DATABASE_MIGRATIONS_FINISHED_MESSAGE,
-@@ -564,6 +563,10 @@ if ! t3_runtime_ready; then
+@@ -722,13 +721,17 @@ if ! t3_runtime_ready; then
      printf 'Remote host needs tar to unpack %s. Install tar on it and try again.\\n' "$T3_ARCHIVE" >&2
      exit 1
    fi
@@ -1491,9 +1476,8 @@ index f97c30d2f4550c7300d64c00d13c0b671b1e13ef..6926c8ec95c431b4661fec7191788de9
 +    exit 1
 +  fi
    T3_STAGING="$(mktemp -d "$HOME/.orbicient/runtime/versions/.staging-XXXXXX")"
-   trap 'rm -rf "$T3_STAGING" "$T3_LOCK"' EXIT
    t3_fetch() {
-@@ -571,7 +574,7 @@ if ! t3_runtime_ready; then
+     if command -v curl >/dev/null 2>&1; then curl -fsSL --connect-timeout 30 --max-time "$3" "$1" -o "$2"
      elif command -v wget >/dev/null 2>&1; then wget -q --timeout=30 --tries=1 "$1" -O "$2"
      else printf 'Remote host needs curl or wget to download %s.\\n' "$T3_ARCHIVE" >&2; exit 1
      fi || {
@@ -1502,7 +1486,7 @@ index f97c30d2f4550c7300d64c00d13c0b671b1e13ef..6926c8ec95c431b4661fec7191788de9
        exit 1
      }
    }
-@@ -1292,10 +1295,7 @@ export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string
+@@ -1417,10 +1420,7 @@ export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string
    if (archiveVersion !== "" && !EXACT_ARCHIVE_VERSION.test(archiveVersion)) {
      throw new SshInvalidArchiveVersionError({ archiveVersion });
    }

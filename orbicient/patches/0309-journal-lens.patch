@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/auth/RpcAuthorization.test.ts b/apps/server/src/auth/RpcAuthorization.test.ts
-index 9b67a40772a014a300ab52e717fc6069869d644a..5a129124906fe500ff7c8eb026d5b6308b0b8164 100644
+index 20a5b9ab1e716444f9effe3b92a1d88b88c06a7d..8c20ca46a3a7ade836eb7cb25138ac6f9efadf16 100644
 --- a/apps/server/src/auth/RpcAuthorization.test.ts
 +++ b/apps/server/src/auth/RpcAuthorization.test.ts
 @@ -46,6 +46,12 @@ describe("RPC authorization scopes", () => {
@@ -15,63 +15,11 @@ index 9b67a40772a014a300ab52e717fc6069869d644a..5a129124906fe500ff7c8eb026d5b630
    it("keeps webhook delivery logs, which hold request bodies, behind operate scope", () => {
      for (const method of [
        WS_METHODS.scheduledTasksListWebhookDeliveries,
-diff --git a/apps/server/src/auth/RpcAuthorization.ts b/apps/server/src/auth/RpcAuthorization.ts
-index df7d2f7c782c09dfce3fef56b8e87767fb18aec7..008a788738ea853402e02542f1368a2b34c7c31a 100644
---- a/apps/server/src/auth/RpcAuthorization.ts
-+++ b/apps/server/src/auth/RpcAuthorization.ts
-@@ -196,6 +196,7 @@ export const RPC_REQUIRED_SCOPES = {
-   [WS_METHODS.projectsListEntries]: AuthFilesystemReadScope,
-   [WS_METHODS.projectsListIgnoredFiles]: AuthFilesystemReadScope,
-   [WS_METHODS.projectsReadFile]: AuthFilesystemReadScope,
-+  [WS_METHODS.subscribeJournalLens]: AuthFilesystemReadScope,
-   [WS_METHODS.projectsSearchContents]: AuthFilesystemReadScope,
-   [WS_METHODS.projectsSearchEntries]: AuthFilesystemReadScope,
-   [WS_METHODS.projectsWriteFile]: AuthFilesystemWriteScope,
-diff --git a/apps/server/src/observability/RpcInstrumentation.ts b/apps/server/src/observability/RpcInstrumentation.ts
-index d2a0ac955e82bc88c0ceb42afc126f79acbf7f1e..8c9bfefced541d478728542f3b8876e616e7048c 100644
---- a/apps/server/src/observability/RpcInstrumentation.ts
-+++ b/apps/server/src/observability/RpcInstrumentation.ts
-@@ -208,6 +208,7 @@ const RPC_AGGREGATES = {
-   [WS_METHODS.projectsListEntries]: "workspace",
-   [WS_METHODS.projectsListIgnoredFiles]: "workspace",
-   [WS_METHODS.projectsReadFile]: "workspace",
-+  [WS_METHODS.subscribeJournalLens]: "workspace",
-   [WS_METHODS.projectsSearchContents]: "workspace",
-   [WS_METHODS.projectsSearchEntries]: "workspace",
-   [WS_METHODS.projectsWriteFile]: "workspace",
-diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
-index 0bdf4e858345e472ced1efbb2352f8a470dfcf8e..e60d82dc1d93c4c9cdea1b27c2b4a11ecafed9b7 100644
---- a/apps/server/src/ws.ts
-+++ b/apps/server/src/ws.ts
-@@ -273,6 +273,7 @@ import * as LayoutCommandApprovalWrites from "./workspace/LayoutCommandApprovalW
- import * as TaskFolders from "./workspace/TaskFolders.ts";
- import * as KnownWorkspaces from "./workspace/KnownWorkspaces.ts";
- import * as WorkspaceFileSystem from "./workspace/WorkspaceFileSystem.ts";
-+import * as JournalLens from "./project/JournalLens.ts";
- import { readWorkflowScript } from "./orchestration-v2/workflowScriptQuery.ts";
- import * as WorkspacePaths from "./workspace/WorkspacePaths.ts";
- import * as VcsStatusBroadcaster from "./vcs/VcsStatusBroadcaster.ts";
-@@ -3423,6 +3424,7 @@ const layerWsRpc = (
-         const layoutCommandApprovalWrites =
-           yield* LayoutCommandApprovalWrites.LayoutCommandApprovalWrites;
-         const workspaceFileSystem = yield* WorkspaceFileSystem.WorkspaceFileSystem;
-+        const journalLens = yield* JournalLens.JournalLens.pipe(Effect.provide(JournalLens.layer));
-         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
-         const usageLimitSources = yield* UsageLimitSources.UsageLimitSources;
-         const sourceControlDiscovery = yield* SourceControlDiscovery.SourceControlDiscovery;
-@@ -4538,6 +4540,7 @@ const layerWsRpc = (
-           [WS_METHODS.projectCloneRetry]: (input) =>
-             projectCloneTracker.retry(input.projectId).pipe(Effect.map((applied) => ({ applied }))),
-           [WS_METHODS.subscribeProjectClones]: () => projectCloneTracker.stream,
-+          [WS_METHODS.subscribeJournalLens]: ({ projectId }) => journalLens.watch(projectId),
-           [WS_METHODS.sourceControlPublishRepository]: (input) =>
-             sourceControlRepositories.publishRepository(input).pipe(
-               // A failed push still leaves the new remote added.
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index ed3905fd4be681e1ec81a58f0d4763bc3456dadc..f69c942e57196de21168e6acd569679f3e3326cf 100644
+index 7095aeef7244be19d6275c83654423e8992ccd85..f8014961cc95a63ce1fca1a0533a3e6984770d21 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -389,6 +389,7 @@ import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/si
+@@ -390,6 +390,7 @@ import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/si
  import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
  import { useRemoteOpenState } from "~/remoteOpen";
  import { AlongControl } from "./chat/Along";
@@ -79,7 +27,7 @@ index ed3905fd4be681e1ec81a58f0d4763bc3456dadc..f69c942e57196de21168e6acd569679f
  import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
  import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
  import {
-@@ -4086,6 +4087,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4059,6 +4060,7 @@ export default function ChatView(props: ChatViewProps) {
    );
    const panelToggleControls = (
      <div className="flex h-full shrink-0 items-center gap-1">
@@ -105,10 +53,10 @@ index 7d58cda4d1c45fb74352814b9c2ecd0789267ae7..af3528deb6805147b616ea870b54e61d
  
  - Expand a summary group on web and desktop to inspect commands, tool inputs, status, and exit codes.
 diff --git a/packages/client-runtime/src/rpc/client.ts b/packages/client-runtime/src/rpc/client.ts
-index e4a1d04d696212f8cadb3c6d8682802d8857c184..0c5645ae56afd81b26a22c2765ddfee0925d5a4a 100644
+index 1cf09e0e5fae996b71d346e8aedbb27df9f96508..78e37fefcc04783ce51c16ebba6fa8d453138f07 100644
 --- a/packages/client-runtime/src/rpc/client.ts
 +++ b/packages/client-runtime/src/rpc/client.ts
-@@ -89,6 +89,7 @@ export type EnvironmentSubscriptionRpcTag =
+@@ -90,6 +90,7 @@ export type EnvironmentSubscriptionRpcTag =
    | typeof WS_METHODS.subscribeVcsBranch
    | typeof WS_METHODS.subscribeWorktreeSetup
    | typeof WS_METHODS.subscribeProjectClones
@@ -117,7 +65,7 @@ index e4a1d04d696212f8cadb3c6d8682802d8857c184..0c5645ae56afd81b26a22c2765ddfee0
    | typeof WS_METHODS.terminalObserve;
  
 diff --git a/packages/client-runtime/src/state/projectCommands.ts b/packages/client-runtime/src/state/projectCommands.ts
-index b0fe17472ede6c025d9e29e9490765ec5b27128b..4932d67e49cda4345af29a9786888c5b6032aee8 100644
+index fafe4734ceb1987f73b32381aab1ddc1e148fece..16bb896418b23073091f5610898e8ea7ee981158 100644
 --- a/packages/client-runtime/src/state/projectCommands.ts
 +++ b/packages/client-runtime/src/state/projectCommands.ts
 @@ -27,6 +27,7 @@ import {
@@ -128,7 +76,7 @@ index b0fe17472ede6c025d9e29e9490765ec5b27128b..4932d67e49cda4345af29a9786888c5b
  } from "./runtime.ts";
  import { createProject, deleteProject, updateProject } from "../operations/commands.ts";
  import type { EnvironmentRegistry } from "../connection/registry.ts";
-@@ -181,6 +182,11 @@ export function createProjectEnvironmentAtoms<R, E>(
+@@ -190,6 +191,11 @@ export function createProjectEnvironmentAtoms<R, E>(
        staleTimeMs: 15_000,
      }),
      readFile,
@@ -152,45 +100,3 @@ index 325354dac4c96e5031feae3ecf65de2f9bce028d..574d2bf16aa78eb847b8e16d93b920df
  export * from "./workspaceFolders.ts";
  export * from "./filesystem.ts";
  export * from "./agentSessions.ts";
-diff --git a/packages/contracts/src/rpc.ts b/packages/contracts/src/rpc.ts
-index 70f649e4438aa06c6402404a9bfa1c202bc0abcf..a1764c27856577a1e725654c580182fbd762f61f 100644
---- a/packages/contracts/src/rpc.ts
-+++ b/packages/contracts/src/rpc.ts
-@@ -525,6 +525,7 @@ import {
- } from "./sourceControl.ts";
- import { VcsError } from "./vcs.ts";
- import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
-+import { JournalLensSnapshot } from "./journalLens.ts";
- 
- export const WS_METHODS = {
-   projectsListEntries: "projects.listEntries",
-@@ -784,6 +785,7 @@ export const WS_METHODS = {
-   projectCloneCancel: "projectClone.cancel",
-   projectCloneRetry: "projectClone.retry",
-   subscribeProjectClones: "subscribeProjectClones",
-+  subscribeJournalLens: "subscribeJournalLens",
- 
-   subscribeVcsStatus: "subscribeVcsStatus",
-   subscribeVcsBranch: "subscribeVcsBranch",
-@@ -1765,6 +1767,13 @@ const WsSubscribeProjectClonesRpc = Rpc.make(WS_METHODS.subscribeProjectClones,
-   stream: true,
- });
- 
-+const WsSubscribeJournalLensRpc = Rpc.make(WS_METHODS.subscribeJournalLens, {
-+  payload: Schema.Struct({ projectId: ProjectId }),
-+  success: JournalLensSnapshot,
-+  error: EnvironmentAuthorizationError,
-+  stream: true,
-+});
-+
- const WsSourceControlPublishRepositoryRpc = Rpc.make(WS_METHODS.sourceControlPublishRepository, {
-   payload: SourceControlPublishRepositoryInput,
-   success: SourceControlPublishRepositoryResult,
-@@ -2897,6 +2906,7 @@ export const WsRpcGroup = RpcGroup.make(
-   WsProjectCloneCancelRpc,
-   WsProjectCloneRetryRpc,
-   WsSubscribeProjectClonesRpc,
-+  WsSubscribeJournalLensRpc,
-   WsProjectsListEntriesRpc,
-   WsProjectsListIgnoredFilesRpc,
-   WsProjectsReadFileRpc,

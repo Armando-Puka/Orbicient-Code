@@ -1,8 +1,8 @@
 diff --git a/apps/desktop/src/app/DesktopAppIdentity.test.ts b/apps/desktop/src/app/DesktopAppIdentity.test.ts
-index abbd0dd0421920031fdadf91e68baad1da72a819..7091f65873864bc8bceb370da6d2ef4dc2cd959b 100644
+index 6fb40ddd9381db5e5aea4893e22940c508493f79..4cef00cf2b89e7ab2519a7b339db0ea86abaacc7 100644
 --- a/apps/desktop/src/app/DesktopAppIdentity.test.ts
 +++ b/apps/desktop/src/app/DesktopAppIdentity.test.ts
-@@ -162,7 +162,7 @@ describe("DesktopAppIdentity", () => {
+@@ -159,7 +159,7 @@ describe("DesktopAppIdentity", () => {
  
    it.effect.each([{ stage: "Beta", environment: {} }])(
      "uses a valid native User-Agent product name for $stage",
@@ -11,7 +11,7 @@ index abbd0dd0421920031fdadf91e68baad1da72a819..7091f65873864bc8bceb370da6d2ef4d
        const calls: ElectronAppCalls = {
          setAboutPanelOptions: [],
          setDockIcon: [],
-@@ -176,9 +176,9 @@ describe("DesktopAppIdentity", () => {
+@@ -173,9 +173,9 @@ describe("DesktopAppIdentity", () => {
  
            const runtimeName = calls.setName[0];
            assert.isDefined(runtimeName);
@@ -38,24 +38,11 @@ index 5fd6983c666822ed5effd50ab8c9e75a3bfde165..4dd54af7b67ff674a71aec25cc8ce63c
      );
      yield* electronApp.setAboutPanelOptions({
        applicationName: environment.displayName,
-diff --git a/apps/desktop/src/app/DesktopEnvironment.ts b/apps/desktop/src/app/DesktopEnvironment.ts
-index 2b6d7c06273d6b87007f9e3b327fddadfda30c7b..923ea349130fd895ef4af15a8b517ee2e84ee409 100644
---- a/apps/desktop/src/app/DesktopEnvironment.ts
-+++ b/apps/desktop/src/app/DesktopEnvironment.ts
-@@ -103,7 +103,7 @@ export function resolveDesktopAppBranding(input: {
-   return {
-     baseName: APP_BASE_NAME,
-     stageLabel,
--    displayName: `${APP_BASE_NAME} (${stageLabel})`,
-+    displayName: stageLabel === "Beta" ? APP_BASE_NAME : `${APP_BASE_NAME} (${stageLabel})`,
-   };
- }
- 
 diff --git a/apps/desktop/src/app/DesktopPreReadyPlatform.test.ts b/apps/desktop/src/app/DesktopPreReadyPlatform.test.ts
-index 1955ddda0cb391132caaa004c0a8f167dfef4dc6..f77cd89f465332e0d6942cfc495da18caa878387 100644
+index 68612cc6fe35e1dfcd3194a5858a0b633b4663e0..907e9f7284e9726f156cda97e9e20cd04e44bd6c 100644
 --- a/apps/desktop/src/app/DesktopPreReadyPlatform.test.ts
 +++ b/apps/desktop/src/app/DesktopPreReadyPlatform.test.ts
-@@ -129,7 +129,7 @@ describe("DesktopPreReadyPlatform", () => {
+@@ -134,7 +134,7 @@ describe("DesktopPreReadyPlatform", () => {
          assert.include(identity.desktopEntry ?? "", "Exec=/xdg/com.orbicient.code/open-url %U");
          assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
          assert.include(identity.handler ?? "", "ORBICIENT_HOME='/home/alice/.orbicient-desktop'");
@@ -64,3 +51,21 @@ index 1955ddda0cb391132caaa004c0a8f167dfef4dc6..f77cd89f465332e0d6942cfc495da18c
          assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/orbicient;");
          assert.include(
            identity.desktopEntry ?? "",
+@@ -202,7 +202,7 @@ describe("DesktopPreReadyPlatform", () => {
+     vi.stubEnv("VITE_DEV_SERVER_URL", "");
+     getSwitchValueMock.mockReturnValue("");
+     const execPath = process.execPath;
+-    process.execPath = "/opt/Orbicient Code (Beta)/t3code";
++    process.execPath = "/opt/Orbicient Code (Beta)/orbicient";
+     readlinkSyncMock.mockReturnValue(process.execPath);
+ 
+     return Effect.scoped(
+@@ -214,7 +214,7 @@ describe("DesktopPreReadyPlatform", () => {
+           ),
+         );
+         const entry = writeFileSyncMock.mock.calls.find(([path]) => path.endsWith(".desktop"))?.[1];
+-        assert.include(String(entry), "Exec=/xdg/com.orbicient.code/t3code %U");
++        assert.include(String(entry), "Exec=/xdg/com.orbicient.code/orbicient %U");
+       }),
+     ).pipe(
+       Effect.ensuring(

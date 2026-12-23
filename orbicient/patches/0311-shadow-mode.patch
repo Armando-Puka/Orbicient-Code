@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index e2500c5604eedeb0488b7497cb92118729663edd..f9ef84b9f9b9837d591b83f0547318ea920853be 100644
+index ba3ba8747e977b254cc9ccb64564ddff48ad3a18..59186fa33402dc478aa363675281dcda3942dd1b 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -390,6 +390,7 @@ import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
+@@ -391,6 +391,7 @@ import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
  import { useRemoteOpenState } from "~/remoteOpen";
  import { AlongControl } from "./chat/Along";
  import { JournalLensControl } from "./chat/JournalLensWindow";
@@ -10,7 +10,7 @@ index e2500c5604eedeb0488b7497cb92118729663edd..f9ef84b9f9b9837d591b83f0547318ea
  import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
  import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
  import {
-@@ -4087,6 +4088,19 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4060,6 +4061,19 @@ export default function ChatView(props: ChatViewProps) {
    );
    const panelToggleControls = (
      <div className="flex h-full shrink-0 items-center gap-1">
@@ -30,45 +30,11 @@ index e2500c5604eedeb0488b7497cb92118729663edd..f9ef84b9f9b9837d591b83f0547318ea
        {activeProject && (
          <JournalLensControl
            project={activeProject}
-diff --git a/docs/user/usage.md b/docs/user/usage.md
-index 04614c0c1403fd5a1d5067a7bbc65ceaac3a143a..2db03f7e21b39be45680597b135b0ca3177857ec 100644
---- a/docs/user/usage.md
-+++ b/docs/user/usage.md
-@@ -17,6 +17,14 @@ Orbicient Code downloads no price table, so costs show only for models you give
- - **Custom data directories**: Honors `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `PI_CODING_AGENT_DIR` / `PI_CODING_AGENT_SESSION_DIR`, `OPENCODE_DATA_DIR`, `ANTIGRAVITY_DATA_DIR`, and `XDG_DATA_HOME` (Muse). Use absolute or `~/` paths. Set `T3CODE_HOST_ID` to pin a container's host identity.
- - **Exclusions**: Codex and Claude Code 2.0.63+ text-generation runs (titles, commits, PR text, review guides) are not included.
- 
-+## Compare reasoning effort in chat
-+
-+Open **Shadow Mode** with the gauge in the web or desktop chat toolbar. It starts on and compares the reasoning effort you selected with a local suggestion for each new prompt observed in the open chat. **Default** means you didn’t select an explicit level. Select a past turn to see the reason, outcome and main agent token counts when the provider reports them.
-+
-+Shadow Mode uses simple English language rules. It considers up to the first 2,048 characters of your message and a few signals from the previous turn. A short “go ahead” can continue a complex plan. It makes no model calls and leaves your prompt, model and reasoning effort unchanged.
-+
-+Rate a suggestion **Too high**, **Just right** or **Too low**. Select the same rating again to remove it. Ratings are for review and don’t change future suggestions yet. Shadow Mode keeps the last 50 observations per project on this device. It shows excerpts from the open chat without saving prompt text in its history. Turning it off clears that project’s observations and ratings.
-+
- ## Read usage from the CLI
- 
- Run these commands on the machine hosting your Orbicient Code server. Each prints one JSON object for the running local environment. Use `--base-dir /path/to/orbicient-home` or `ORBICIENT_HOME` to select another local server.
-diff --git a/packages/client-runtime/package.json b/packages/client-runtime/package.json
-index c27faa186b40518f4742a288c415b08606016dba..a6d9491982f93accdc88f81ef4862928a2b9c679 100644
---- a/packages/client-runtime/package.json
-+++ b/packages/client-runtime/package.json
-@@ -804,6 +804,10 @@
-       "types": "./src/modelTraits.ts",
-       "default": "./src/modelTraits.ts"
-     },
-+    "./shadow-effort": {
-+      "types": "./src/shadowEffort.ts",
-+      "default": "./src/shadowEffort.ts"
-+    },
-     "./pull-request-reviewers": {
-       "types": "./src/pullRequestReviewers.ts",
-       "default": "./src/pullRequestReviewers.ts"
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
-index 72002531c80ec294d5e722c815e2f15afd39aa65..950f7c813fe9f128d42aa31606a38cef275d47b1 100644
+index 471f4d702ffcd64f73d1ff3601fb8df627de884d..512d8657c8a2d1d9fc3595d2defcf0fd149859fc 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts
 +++ b/packages/client-runtime/src/state/threadExecution.test.ts
-@@ -20,6 +20,7 @@ import {
+@@ -21,6 +21,7 @@ import {
  } from "@t3tools/shared/orchestrationV2ThreadError";
  import { describe, expect, it } from "vite-plus/test";
  
@@ -76,7 +42,7 @@ index 72002531c80ec294d5e722c815e2f15afd39aa65..950f7c813fe9f128d42aa31606a38cef
  import { v2Projection } from "./orchestrationV2TestFixtures.ts";
  import {
    canResumeThread,
-@@ -73,6 +74,103 @@ function run(id: string, ordinal: number, status: OrchestrationV2RunStatus) {
+@@ -74,6 +75,103 @@ function run(id: string, ordinal: number, status: OrchestrationV2RunStatus) {
    };
  }
  

@@ -8,6 +8,8 @@
     ["gtLogin"],
     " para cada servidor Forgejo ou Gitea."
   ],
+  "0679c5c182b11ff5": ["Beta: Feedback dos agentes · ", ["label"]],
+  "115808deb6cce3ae": "Beta: Feedback dos agentes",
   "56b8ca3e316060d8": "Os agentes não escrevem relatórios de feedback.",
   "768864e5eb1a9a02": "Feedback sobre o Orbicient Code",
   "7d6787d196e8b08e": "Os relatórios são salvos nesta máquina. Um relatório que você pede é mostrado primeiro para você em um cartão, com um resumo dos turnos recentes. Ative \"Incluir a conversa\" nele para adicionar as mensagens dos turnos de que o relatório trata.",

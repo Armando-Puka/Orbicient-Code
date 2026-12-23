@@ -1,5 +1,5 @@
 diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
-index 000501e73724fb7cb9e3d297beab0595ad0e952f..d2151f06fc15ae010143051e16dccdd190d73674 100644
+index 6ada6940e15af83042b91ff1a80ef70e0d08df01..95bbe8cfc07efc1121e75b0fb4cb7e9d0e2a360c 100644
 --- a/pnpm-workspace.yaml
 +++ b/pnpm-workspace.yaml
 @@ -1,8 +1,6 @@
@@ -11,15 +11,15 @@ index 000501e73724fb7cb9e3d297beab0595ad0e952f..d2151f06fc15ae010143051e16dccdd1
    - oxlint-plugin-t3code
    - packages/*
    - scripts
-@@ -273,7 +271,6 @@ patchedDependencies:
-   expo-camera@58.0.14: patches/expo-camera@58.0.14.patch
+@@ -276,7 +274,6 @@ patchedDependencies:
+   expo-image-manipulator@58.0.16: patches/expo-image-manipulator@58.0.16.patch
    expo-video@58.0.14: patches/expo-video@58.0.14.patch
    expo-network@58.0.5: patches/expo-network@58.0.5.patch
 -  "@alchemy.run/test@2.0.0-beta.88": patches/@alchemy.run__test@2.0.0-beta.88.patch
    "@effect/vitest@4.2.0": patches/@effect__vitest@4.2.0.patch
    expo-sharing@58.0.23: patches/expo-sharing@58.0.23.patch
    expo-widgets@58.0.29: patches/expo-widgets@58.0.29.patch
-@@ -337,16 +334,6 @@ patchedDependencies:
+@@ -341,16 +338,6 @@ patchedDependencies:
    # knip --cache reuses a config file's result while the config is unchanged, even after a file it
    # imports changes, so warm runs report stale setup files. Config files are loaded on every run.
    knip@6.53.0: patches/knip@6.53.0.patch

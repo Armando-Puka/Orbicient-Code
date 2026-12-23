@@ -27,168 +27,6 @@ index 22344c7a2d78f875d7b37ae422d4051f045feb69..9aaf3a4d25588584d798c9413504b07d
 -  ]);
 -  expect(assetLinks.map((link) => link.target.package_name)).toContain(identifier);
  });
-diff --git a/apps/mobile/app.config.ts b/apps/mobile/app.config.ts
-index 4c42404daf90af6d5f95f4fa982ef918c6eb1ade..eefa15ce33b88cad4fd054930b3d1ee816dd36a4 100644
---- a/apps/mobile/app.config.ts
-+++ b/apps/mobile/app.config.ts
-@@ -71,7 +71,6 @@ const VARIANT_CONFIG = {
-     scheme: "orbicient-dev",
-     iosBundleIdentifier: "com.orbicient.code.dev",
-     androidPackage: "com.orbicient.code.dev",
--    relyingParty: "clerk.t3.codes",
-     assets: DEVELOPMENT_ASSETS,
-   },
-   preview: {
-@@ -79,7 +78,6 @@ const VARIANT_CONFIG = {
-     scheme: "orbicient-preview",
-     iosBundleIdentifier: "com.orbicient.code.preview",
-     androidPackage: "com.orbicient.code.preview",
--    relyingParty: "clerk.t3.codes",
-     assets: PREVIEW_ASSETS,
-   },
-   production: {
-@@ -87,7 +85,6 @@ const VARIANT_CONFIG = {
-     scheme: "orbicient",
-     iosBundleIdentifier: "com.orbicient.code",
-     androidPackage: "com.orbicient.code",
--    relyingParty: "clerk.t3.codes",
-     assets: RELEASE_ASSETS,
-   },
- } as const;
-@@ -106,8 +103,6 @@ function resolveAppVariant(value: string | undefined): AppVariant {
- }
- 
- const variant = VARIANT_CONFIG[APP_VARIANT];
--// Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
--const HOSTED_APP_HOST = "app.t3.codes";
- const iosBundleIdentifier = isIosPersonalTeamBuild
-   ? personalTeamBundleIdentifier!
-   : variant.iosBundleIdentifier;
-@@ -128,7 +123,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
-   {
-     bundleIdentifier: `${iosBundleIdentifier}.widgets`,
-     groupIdentifier: `group.${iosBundleIdentifier}`,
--    enablePushNotifications: true,
-+    enablePushNotifications: false,
-     // Frequent updates need the iOS entitlement to avoid early throttling.
-     frequentUpdates: true,
-     enableAndroid: true,
-@@ -185,18 +180,6 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
-           initialLayout: "./src/widgets/SubscriptionUsage.android.tsx",
-         },
-       },
--      {
--        name: "AgentActivity",
--        displayName: "Agent Activity",
--        description: "Shows the current state of active Orbicient Code agents.",
--        android: null,
--        ios: {
--          supportedFamilies: ["systemSmall", "systemMedium", "accessoryRectangular"],
--          // Embeds the layout so the gallery preview and a new widget render
--          // before the app has run once; the app replaces it on publish.
--          initialLayout: "./src/widgets/AgentActivityWidget.tsx",
--        },
--      },
-     ],
-   },
- ];
-@@ -243,11 +226,9 @@ const config: ExpoConfig = {
-   orientation: "portrait",
-   icon: variant.assets.appIcon,
-   userInterfaceStyle: "automatic",
-+  // T3 shipped over-the-air updates from its own Expo project; Orbicient ships none.
-   updates: {
--    enabled: repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
--    url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
--    checkAutomatically: "ON_LOAD",
--    fallbackToCacheTimeout: 0,
-+    enabled: false,
-   },
-   ios: {
-     icon: variant.assets.iosIcon,
-@@ -256,11 +237,6 @@ const config: ExpoConfig = {
-     bundleIdentifier: iosBundleIdentifier,
-     // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
-     appleTeamId: "ARK85ZXQ4Z",
--    associatedDomains: [
--      `applinks:${variant.relyingParty}`,
--      `webcredentials:${variant.relyingParty}`,
--      `applinks:${HOSTED_APP_HOST}`,
--    ],
-     entitlements: {
-       "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
-     },
-@@ -298,9 +274,6 @@ const config: ExpoConfig = {
-   android: {
-     icon: variant.assets.appIcon,
-     package: variant.androidPackage,
--    ...(repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE
--      ? { googleServicesFile: repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE }
--      : {}),
-     adaptiveIcon: {
-       backgroundColor: variant.assets.androidAdaptiveBackgroundColor,
-       ...(variant.assets.androidAdaptiveBackgroundImage
-@@ -313,14 +286,6 @@ const config: ExpoConfig = {
-     predictiveBackGestureEnabled: true,
-     // expo-sensors declares this for its pedometer, which the app does not use.
-     blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],
--    intentFilters: [
--      {
--        action: "VIEW",
--        autoVerify: true,
--        data: [{ scheme: "https", host: HOSTED_APP_HOST, pathPrefix: "/threads/" }],
--        category: ["BROWSABLE", "DEFAULT"],
--      },
--    ],
-   },
-   web: {
-     favicon: variant.assets.appIcon,
-@@ -375,16 +340,6 @@ const config: ExpoConfig = {
-     ...(isIosPersonalTeamBuild
-       ? [sharingPlugin]
-       : ["./plugins/withShareExtensionDisplayName.cjs", sharingPlugin]),
--    [
--      "expo-notifications",
--      {
--        icon: variant.assets.androidNotificationIcon,
--        color: variant.assets.androidNotificationColor,
--        mode: APP_VARIANT === "development" ? "development" : "production",
--      },
--    ],
--    // Gate Clerk here: withoutIosPersonalTeamCapabilities runs too early to strip its entitlement.
--    ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: !isIosPersonalTeamBuild }],
-     "expo-web-browser",
-     [
-       "expo-quick-actions",
-@@ -488,28 +443,7 @@ const config: ExpoConfig = {
-   extra: {
-     appVariant: APP_VARIANT,
-     iosPersonalTeamBuild: isIosPersonalTeamBuild,
--    relay: {
--      url: repoEnv.T3CODE_RELAY_URL ?? null,
--    },
--    clerk: {
--      publishableKey: repoEnv.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? null,
--      jwtTemplate: repoEnv.EXPO_PUBLIC_CLERK_JWT_TEMPLATE ?? null,
--    },
--    // Clerk reads these exact names at prebuild. Omit unset values: manifest null becomes truthy {}.
--    EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID,
--    EXPO_PUBLIC_CLERK_GOOGLE_IOS_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_IOS_CLIENT_ID,
--    EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID,
--    EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME,
--    observability: {
--      tracesUrl: repoEnv.EXPO_PUBLIC_OTLP_TRACES_URL ?? "https://api.axiom.co/v1/traces",
--      tracesDataset: repoEnv.EXPO_PUBLIC_OTLP_TRACES_DATASET ?? null,
--      tracesToken: repoEnv.EXPO_PUBLIC_OTLP_TRACES_TOKEN ?? null,
--    },
--    eas: {
--      projectId: "d763fcb8-d37c-41ea-a773-b54a0ab4a454",
--    },
-   },
--  owner: "pingdotgg",
-   experiments: {
-     // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.
-     reactCompiler: true,
 diff --git a/apps/mobile/generated-uniwind-themes.css b/apps/mobile/generated-uniwind-themes.css
 index 039c7d694ed5b083d28ef4f0abf44d1f0605f4c0..f52d949e16294fac5321a40c17c63da1869d83f7 100644
 --- a/apps/mobile/generated-uniwind-themes.css
@@ -363,43 +201,6 @@ index f97dccb575fb32c3d6792a6726f449e57464b15d..2ea6582f97f2ca5606c9593b4bdfbb80
    }
  
    private static func filteredFragment(for text: String, fragment: String) -> (encoded: Data, attribute: String)? {
-diff --git a/apps/mobile/package.json b/apps/mobile/package.json
-index c67e4a454243957108c614f65b677d06ba4fe945..b5ffec01af09e26f47301afd30ec6eda952ec3c7 100644
---- a/apps/mobile/package.json
-+++ b/apps/mobile/package.json
-@@ -52,8 +52,6 @@
-     "test": "vp test run --project unit --project react"
-   },
-   "dependencies": {
--    "@clerk/expo": "catalog:",
--    "@clerk/expo-native-components": "1.1.3",
-     "@effect/atom-react": "catalog:",
-     "@exodus/bytes": "1.15.1",
-     "@expo-google-fonts/dm-sans": "^0.4.2",
-@@ -86,7 +84,6 @@
-     "expo-application": "~58.1.2",
-     "expo-asset": "~58.0.21",
-     "expo-audio": "58.0.12",
--    "expo-auth-session": "~58.0.19",
-     "expo-blur": "58.0.6",
-     "expo-build-properties": "~58.0.12",
-     "expo-camera": "~58.0.14",
-@@ -106,7 +103,6 @@
-     "expo-keep-awake": "~58.0.4",
-     "expo-linking": "~58.0.17",
-     "expo-network": "~58.0.5",
--    "expo-notifications": "~58.1.9",
-     "expo-paste-input": "^0.2.2",
-     "expo-quick-actions": "^6.0.2",
-     "expo-secure-store": "~58.0.3",
-@@ -177,7 +173,6 @@
-       "buildFromSource": [
-         "@expo/ui",
-         "expo-ui",
--        "expo-notifications",
-         "react-native-screens",
-         "react-native-reanimated",
-         "@react-native-menu/menu",
 diff --git a/apps/mobile/scripts/generate-uniwind-themes.mts b/apps/mobile/scripts/generate-uniwind-themes.mts
 index 7f087395ad3c6158cd659112efd5509066b4cd81..a17445292826dac0673dc7aeff1c984f439eaf0a 100644
 --- a/apps/mobile/scripts/generate-uniwind-themes.mts
@@ -712,7 +513,7 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
          </KeyboardProvider>
        </GestureHandlerRootView>
 diff --git a/apps/mobile/src/Stack.tsx b/apps/mobile/src/Stack.tsx
-index 945fbb1f07c57b229e41232cf0b343cfaeba595f..ab46a5759430ceb207f9d3d31d11b9ce2b4be6e4 100644
+index e7c9e052dc47e60acb822465ac9c376c40b5f1ed..e66eb81c43af8246e9d68ea3eeb33393c72e5725 100644
 --- a/apps/mobile/src/Stack.tsx
 +++ b/apps/mobile/src/Stack.tsx
 @@ -51,7 +51,6 @@ import {
@@ -739,7 +540,7 @@ index 945fbb1f07c57b229e41232cf0b343cfaeba595f..ab46a5759430ceb207f9d3d31d11b9ce
  import { SettingsEnvironmentDetailRouteScreen } from "./features/settings/SettingsEnvironmentDetailRouteScreen";
  import {
    SettingsIssueTrackerRouteScreen,
-@@ -154,7 +151,6 @@ import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
+@@ -155,7 +152,6 @@ import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
  import { WorkflowRunRouteScreen } from "./features/workflows/WorkflowRunRouteScreen";
  import { WorkflowStepSheet } from "./features/workflows/WorkflowStepSheet";
  import { SettingsAboutRouteScreen } from "./features/settings/SettingsAboutRouteScreen";
@@ -747,7 +548,7 @@ index 945fbb1f07c57b229e41232cf0b343cfaeba595f..ab46a5759430ceb207f9d3d31d11b9ce
  import { SettingsRouteScreen } from "./features/settings/SettingsRouteScreen";
  import { SettingsLabsRouteScreen } from "./features/settings/ThreadSettingsSections";
  import { SettingsEnvironmentFilterProvider } from "./features/settings/settings-environment-filter";
-@@ -192,7 +188,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
+@@ -193,7 +189,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
    SettingsLabs: msg("Labs"),
    SettingsProviderAccounts: msg("Providers"),
    SettingsEnvironmentMaintenance: msg("Maintenance"),
@@ -755,7 +556,7 @@ index 945fbb1f07c57b229e41232cf0b343cfaeba595f..ab46a5759430ceb207f9d3d31d11b9ce
    SettingsThreads: msg("Threads"),
    SettingsAbout: msg("About"),
    SettingsEnvironmentNew: msg("Add Environment"),
-@@ -228,7 +223,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
+@@ -230,7 +225,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
    ThreadFiles: msg("Files"),
    WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
    SettingsLegal: msg("Legal"),
@@ -763,7 +564,7 @@ index 945fbb1f07c57b229e41232cf0b343cfaeba595f..ab46a5759430ceb207f9d3d31d11b9ce
    Connections: msg("Environments"),
    ConnectionsNew: msg("Add Environment"),
  };
-@@ -313,11 +307,6 @@ const SETTINGS_SCREENS = {
+@@ -315,11 +309,6 @@ const SETTINGS_SCREENS = {
      linking: "settings/maintenance",
      options: settingsPage(),
    }),
@@ -775,7 +576,7 @@ index 945fbb1f07c57b229e41232cf0b343cfaeba595f..ab46a5759430ceb207f9d3d31d11b9ce
    SettingsThreads: createNativeStackScreen({
      screen: SettingsThreadsRouteScreen,
      linking: "settings/thread-preferences",
-@@ -457,16 +446,6 @@ const SETTINGS_SCREENS = {
+@@ -464,16 +453,6 @@ const SETTINGS_SCREENS = {
      linking: "settings/usage",
      options: settingsPage(),
    }),
@@ -792,7 +593,7 @@ index 945fbb1f07c57b229e41232cf0b343cfaeba595f..ab46a5759430ceb207f9d3d31d11b9ce
  };
  
  // iOS 26 header morphing requires one UINavigationBar; nested stacks make the whole screen slide.
-@@ -888,22 +867,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
+@@ -895,22 +874,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
        linking: "settings/legal",
        options: modalRoute({ header: "solid" }),
      }),
@@ -815,7 +616,7 @@ index 945fbb1f07c57b229e41232cf0b343cfaeba595f..ab46a5759430ceb207f9d3d31d11b9ce
      Connections: createNativeStackScreen({
        screen: ConnectionsRouteScreen,
        linking: "connections",
-@@ -936,7 +899,6 @@ function GuardedScreenLayout(props: {
+@@ -943,7 +906,6 @@ function GuardedScreenLayout(props: {
        )}
      >
        {props.children}
@@ -823,7 +624,7 @@ index 945fbb1f07c57b229e41232cf0b343cfaeba595f..ab46a5759430ceb207f9d3d31d11b9ce
      </RenderErrorBoundary>
    );
  }
-@@ -967,14 +929,6 @@ registerPresentedRoutes(
+@@ -974,14 +936,6 @@ registerPresentedRoutes(
    }),
  );
  
@@ -838,195 +639,6 @@ index 945fbb1f07c57b229e41232cf0b343cfaeba595f..ab46a5759430ceb207f9d3d31d11b9ce
  export const RootStack = RootStackConfig.with(function AdaptiveRootStack({ Navigator }) {
    const { width, height } = useWindowDimensions();
    const nativeMetrics = useNativeLayoutMetrics();
-diff --git a/apps/mobile/src/connection/platform.ts b/apps/mobile/src/connection/platform.ts
-index fd78710a5af6409f52c8c4354ad2d643fdbb8840..3cbbe6a3e4fbcceba7047d21168f74ca6810ccee 100644
---- a/apps/mobile/src/connection/platform.ts
-+++ b/apps/mobile/src/connection/platform.ts
-@@ -1,17 +1,11 @@
- import { ClientCapabilities, PlatformConnectionSource } from "@t3tools/client-runtime/platform";
--import {
--  ConnectionBlockedError,
--  ConnectionTransientError,
--  Wakeups,
--} from "@t3tools/client-runtime/connection";
--import { managedRelayAccountChanges, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
-+import { ConnectionBlockedError, Wakeups } from "@t3tools/client-runtime/connection";
- import * as Clock from "effect/Clock";
- import { translatableDetail } from "@t3tools/client-runtime/errors";
- import { msg } from "gt-react-native";
- import * as Context from "effect/Context";
- import * as Effect from "effect/Effect";
- import * as Layer from "effect/Layer";
--import * as Option from "effect/Option";
- import * as Queue from "effect/Queue";
- import * as Stream from "effect/Stream";
- import Constants from "expo-constants";
-@@ -20,8 +14,6 @@ import { AppState } from "react-native";
- 
- import { authClientMetadata } from "../lib/authClientMetadata";
- import * as Runtime from "../lib/runtime";
--import * as MobileStorage from "../persistence/mobile-storage";
--import { appAtomRegistry } from "../state/atom-registry";
- import { mobileApplicationActiveWakeup } from "./app-state-wakeups";
- import * as EnvironmentOwnedDataCleanup from "./environment-owned-data-cleanup";
- import { createMobileNetworkState } from "./network-state";
-@@ -59,115 +51,57 @@ const layerWakeups = Wakeups.layer({
-           (subscription) => Effect.sync(() => subscription.remove()),
-         ).pipe(Effect.asVoid),
-       ),
--      managedRelayAccountChanges(appAtomRegistry).pipe(
--        Stream.map(() => "credentials-changed" as const),
--      ),
-       networkPathChanges,
-     ],
-     { concurrency: "unbounded" },
-   ),
- });
- 
--const layerCapabilities = Layer.effectContext(
--  Effect.gen(function* () {
--    const storage = yield* MobileStorage.MobileStorage;
--    return Context.make(
--      ClientCapabilities.CloudSession,
--      ClientCapabilities.CloudSession.of({
--        identity: Effect.sync(() =>
--          Option.fromNullishOr(appAtomRegistry.get(managedRelaySessionAtom)),
--        ),
--        clerkToken: Effect.gen(function* () {
--          const session = appAtomRegistry.get(managedRelaySessionAtom);
--          if (session === null) {
--            return yield* new ConnectionBlockedError({
--              reason: "authentication",
-+const layerCapabilities = Layer.succeedContext(
-+  Context.make(
-+    ClientCapabilities.PrimaryEnvironmentAuth,
-+    ClientCapabilities.PrimaryEnvironmentAuth.of({
-+      bearerToken: Effect.succeedNone,
-+    }),
-+  ).pipe(
-+    Context.add(ClientCapabilities.AnalyticsDevice, {
-+      id: Effect.succeedNone,
-+    }),
-+    Context.add(
-+      ClientCapabilities.ClientPresentation,
-+      ClientCapabilities.ClientPresentation.of({
-+        metadata: authClientMetadata(Constants.expoConfig?.version),
-+      }),
-+    ),
-+    Context.add(
-+      ClientCapabilities.SshEnvironmentGateway,
-+      ClientCapabilities.SshEnvironmentGateway.of({
-+        provision: Effect.fn("ClientCapabilities.SshEnvironmentGateway.provision")(() =>
-+          Effect.fail(
-+            new ConnectionBlockedError({
-+              reason: "unsupported",
-               ...translatableDetail(
--                msg`Sign in to ${{ product: "Connect" }} to connect this environment.`,
-+                msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
-               ),
--            });
--          }
--          const token = yield* session.readClerkToken().pipe(
--            Effect.mapError(
--              (error) =>
--                new ConnectionTransientError({
--                  reason: "network",
--                  detail: error.message,
--                }),
--            ),
--          );
--          if (token === null) {
--            return yield* new ConnectionBlockedError({
--              reason: "authentication",
--              ...translatableDetail(msg`The ${{ product: "Connect" }} session is unavailable.`),
--            });
--          }
--          return token;
--        }),
--      }),
--    ).pipe(
--      Context.add(
--        ClientCapabilities.PrimaryEnvironmentAuth,
--        ClientCapabilities.PrimaryEnvironmentAuth.of({
--          bearerToken: Effect.succeedNone,
--        }),
--      ),
--      Context.add(ClientCapabilities.AnalyticsDevice, {
--        id: Effect.succeedNone,
--      }),
--      Context.add(
--        ClientCapabilities.RelayDeviceIdentity,
--        ClientCapabilities.RelayDeviceIdentity.of({
--          deviceId: storage.loadOrCreateAgentAwarenessDeviceId.pipe(
--            Effect.mapError(
--              (cause) =>
--                new ConnectionTransientError({
--                  reason: "remote-unavailable",
--                  ...translatableDetail(
--                    msg`Could not load the mobile device identity: ${{ cause: String(cause) }}`,
--                  ),
--                }),
--            ),
--            Effect.asSome,
--          ),
--        }),
--      ),
--      Context.add(
--        ClientCapabilities.ClientPresentation,
--        ClientCapabilities.ClientPresentation.of({
--          metadata: authClientMetadata(Constants.expoConfig?.version),
--        }),
--      ),
--      Context.add(
--        ClientCapabilities.SshEnvironmentGateway,
--        ClientCapabilities.SshEnvironmentGateway.of({
--          provision: Effect.fn("ClientCapabilities.SshEnvironmentGateway.provision")(() =>
--            Effect.fail(
--              new ConnectionBlockedError({
--                reason: "unsupported",
--                ...translatableDetail(
--                  msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
--                ),
--              }),
--            ),
-+            }),
-           ),
--          prepare: Effect.fn("ClientCapabilities.SshEnvironmentGateway.prepare")(() =>
--            Effect.fail(
--              new ConnectionBlockedError({
--                reason: "unsupported",
--                ...translatableDetail(
--                  msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
--                ),
--              }),
--            ),
--          ),
--          disconnect: Effect.fn("ClientCapabilities.SshEnvironmentGateway.disconnect")(
--            () => Effect.void,
-+        ),
-+        prepare: Effect.fn("ClientCapabilities.SshEnvironmentGateway.prepare")(() =>
-+          Effect.fail(
-+            new ConnectionBlockedError({
-+              reason: "unsupported",
-+              ...translatableDetail(
-+                msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
-+              ),
-+            }),
-           ),
--        }),
--      ),
--    );
--  }),
-+        ),
-+        disconnect: Effect.fn("ClientCapabilities.SshEnvironmentGateway.disconnect")(
-+          () => Effect.void,
-+        ),
-+      }),
-+    ),
-+  ),
- );
- 
- const layerPlatformConnectionSource = Layer.succeed(
 diff --git a/apps/mobile/src/features/cloud/dpop.test.ts b/apps/mobile/src/features/cloud/dpop.test.ts
 index 618c31eda6b4e826c68650b35a7c758251b20ea9..0967972ee0db9ae25dc1d6cdd7c29dbdab39954c 100644
 --- a/apps/mobile/src/features/cloud/dpop.test.ts
@@ -1441,64 +1053,19 @@ index 52d87e46df92576126a213eae4db9180092b7ca1..5d1868c9260705bf10f1f443a0ff2c29
 -    refreshRelayEnvironments,
    };
  }
-diff --git a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
-index 84127bb54daea90fed25ea0c1ff7c2674b34a6fa..dcce965b244e03ff5da744abdc155c182f99b25f 100644
---- a/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
-+++ b/apps/mobile/src/features/diagnostics/SettingsDiagnosticsRouteScreen.tsx
-@@ -15,10 +15,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
- import { SymbolView } from "../../components/ui/AppSymbol";
- import { AppText as Text } from "../../components/ui/AppText";
- import { tryCopyTextWithHaptic } from "../../lib/copyTextWithHaptic";
--import {
--  ConnectionTracesSwitch,
--  connectionTracesAvailable,
--} from "../observability/ConnectionTracesSwitch";
- import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
- import { SettingsScreen } from "../settings/components/SettingsScreen";
- import { SettingsSection } from "../settings/components/SettingsSection";
-@@ -103,8 +99,6 @@ export function SettingsDiagnosticsRouteScreen() {
-         contentContainerClassName="gap-6 px-5 pt-4"
-         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
-       >
--        {connectionTracesAvailable ? <ConnectionTracesSetting /> : null}
--
-         <SettingsSection title={gt`Startup crashes`}>
-           {state.status === "loading" ? (
-             <View className="items-center gap-3 px-6 py-8">
-@@ -154,20 +148,6 @@ export function SettingsDiagnosticsRouteScreen() {
-   );
- }
- 
--function ConnectionTracesSetting() {
--  const gt = useGT();
--  return (
--    <View className="gap-3">
--      <SettingsSection title={gt`Connection diagnostics`}>
--        <ConnectionTracesSwitch />
--      </SettingsSection>
--      <Text className="px-2 text-sm leading-normal text-foreground-muted">
--        {gt`When the app connects to a computer through ${{ product: "Connect" }}, it sends the Orbicient Code team how long each step took, any error type, an ID for this app session, and the app version. Traces never include your threads, prompts, or code.`}
--      </Text>
--    </View>
--  );
--}
--
- function EmptyState(props: {
-   readonly icon: "exclamationmark.triangle" | "checkmark.circle";
-   readonly title: string;
 diff --git a/apps/mobile/src/features/home/HomeScreen.tsx b/apps/mobile/src/features/home/HomeScreen.tsx
-index 7c309a7416bc891b73a8e5b1776df90402d66a5f..cce68590c636fb313f2fc3faa8d97a437a02ebef 100644
+index 887ac0bc5f2d098110d31e7a49fa38965deb0f89..45bdec3cfefabb3049af1c9037255c8870949c7e 100644
 --- a/apps/mobile/src/features/home/HomeScreen.tsx
 +++ b/apps/mobile/src/features/home/HomeScreen.tsx
-@@ -76,7 +76,6 @@ import { useThreadListNow } from "../threads/use-thread-list-now";
- import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollRestoration";
+@@ -83,7 +83,6 @@ import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollR
+ import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
  import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
  import { usePendingThreadOrder } from "../../state/thread-order";
 -import { relayEnvironmentDiscovery } from "../../state/relay";
  import { threadListEnvironmentsAtom } from "../../state/presentation";
  import { threadRowPermissionsAtom } from "../../state/thread-row-permissions-atom";
  import { DEFAULT_THREAD_ROW_PERMISSIONS } from "../../state/thread-row-permissions";
-@@ -909,15 +908,7 @@ export function HomeScreen(props: HomeScreenProps) {
+@@ -938,15 +937,7 @@ export function HomeScreen(props: HomeScreenProps) {
      props.selectedEnvironmentId === null
        ? null
        : (environmentLabelsById.get(props.selectedEnvironmentId) ?? "this environment");
@@ -1528,11 +1095,11 @@ index 105ec61af670026d7a21da253a3299899ef7ab28..d0407ddbba7e8b37f81ccf902aeb6bf4
    "ConnectionsNew",
    "GitBranches",
 diff --git a/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
-index 87ccdf8aae75eadc28c58a969300498ee3d0d3f5..992282fdba975cdf10227eb3d2fa15f158e4327e 100644
+index 18484759e29bc71e63f627836a2e5d238b6d2308..6efdb20495ac328f5810c689f88867fbaa8657f8 100644
 --- a/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
 +++ b/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
 @@ -1,30 +1,21 @@
- import { T, useGT } from "gt-react-native";
+ import { useGT } from "gt-react-native";
  import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
  import { useNavigation } from "@react-navigation/native";
 -import { useAtomValue } from "@effect/atom-react";
@@ -1641,7 +1208,7 @@ index 87ccdf8aae75eadc28c58a969300498ee3d0d3f5..992282fdba975cdf10227eb3d2fa15f1
            <View collapsable={false} className={pinnedEnvironments.length > 0 ? "gap-3" : undefined}>
              {pinnedEnvironments.length > 0 ? (
                <View className="px-1">
-@@ -190,20 +138,6 @@ export function SettingsEnvironmentsRouteScreen() {
+@@ -192,20 +140,6 @@ export function SettingsEnvironmentsRouteScreen() {
            </View>
          ) : null}
  
@@ -1662,86 +1229,8 @@ index 87ccdf8aae75eadc28c58a969300498ee3d0d3f5..992282fdba975cdf10227eb3d2fa15f1
          <PullRequestRoutingSettings />
        </ScrollView>
      </SettingsScreen>
-diff --git a/apps/mobile/src/features/settings/SettingsRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsRouteScreen.tsx
-index 7cafcd132d323cc44df08cd9841b67d6ee4f5694..d555050bae4dbfc249829d5ac20080122fe073cb 100644
---- a/apps/mobile/src/features/settings/SettingsRouteScreen.tsx
-+++ b/apps/mobile/src/features/settings/SettingsRouteScreen.tsx
-@@ -14,7 +14,6 @@ import {
- } from "../layout/workspace/WorkspaceTabsContext";
- import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
- import { EmptyState } from "../../components/ui/EmptyState";
--import { useAuth, useUser } from "@clerk/expo";
- import { useNavigationState } from "@react-navigation/native";
- import { use, type ComponentProps } from "react";
- import { Platform, View } from "react-native";
-@@ -22,7 +21,6 @@ import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics
- import { deriveProjectGroupLabel } from "@t3tools/client-runtime/state/project-grouping";
- import { useSafeAreaInsets } from "react-native-safe-area-context";
- 
--import { hasCloudPublicConfig } from "../cloud/publicConfig";
- import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
- import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
- import { SettingsRow } from "./components/SettingsRow";
-@@ -34,7 +32,6 @@ import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
- import { filterSettingsSections } from "./settings-search";
- import { usePaneRole } from "../../components/ui/Pane";
- import { useGT, useMessages } from "gt-react-native";
--import { openAccount } from "../layout/account-presentation";
- 
- export function SettingsRouteScreen() {
-   const list = useSettingsListPlacement();
-@@ -68,7 +65,7 @@ function useSettingsListPlacement() {
- }
- 
- function SettingsListContent() {
--  return hasCloudPublicConfig() ? <ConfiguredSettingsRouteScreen /> : <LocalSettingsRouteScreen />;
-+  return <LocalSettingsRouteScreen />;
- }
- 
- export function SettingsListScreen(props: {
-@@ -111,40 +108,6 @@ interface SettingsListSection {
-   readonly rows: readonly SettingsListRow[];
- }
- 
--function ConfiguredSettingsRouteScreen() {
--  const gt = useGT();
--  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
--  const { user } = useUser();
--  const { savedConnectionsById } = useSavedRemoteConnections();
--  const accountLabel = !isLoaded
--    ? gt`Checking`
--    : !isSignedIn
--      ? gt`Sign in`
--      : (user?.primaryEmailAddress?.emailAddress ?? gt`Signed in`);
--
--  return (
--    <SettingsList
--      connections={[
--        {
--          id: "account",
--          icon: "person.crop.circle",
--          label: gt`Orbicient Account`,
--          value: accountLabel,
--          disabled: !isLoaded,
--          onPress: openAccount,
--        },
--        environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length),
--        {
--          id: "SettingsNotifications",
--          icon: "bell.badge",
--          label: gt`Notifications`,
--          target: "SettingsNotifications",
--        },
--      ]}
--    />
--  );
--}
--
- function LocalSettingsRouteScreen() {
-   const gt = useGT();
-   const { savedConnectionsById } = useSavedRemoteConnections();
 diff --git a/apps/mobile/src/features/settings/components/settings-page-targets.ts b/apps/mobile/src/features/settings/components/settings-page-targets.ts
-index 26cc7cfb783db0a937768b01271e725e6d54556f..26cc46be6c94b9c31c7c3e5aa758ea00f77c6bae 100644
+index 92881d5a14ce0ad33155af36821c24a24bf8c2cd..e5b0980b2124cfd78b37f1208cb9d9fba68b4bda 100644
 --- a/apps/mobile/src/features/settings/components/settings-page-targets.ts
 +++ b/apps/mobile/src/features/settings/components/settings-page-targets.ts
 @@ -1,7 +1,6 @@
@@ -1752,37 +1241,6 @@ index 26cc7cfb783db0a937768b01271e725e6d54556f..26cc46be6c94b9c31c7c3e5aa758ea00
    "SettingsThreads",
    "SettingsAbout",
    "SettingsArchive",
-diff --git a/apps/mobile/src/features/settings/settings-search.ts b/apps/mobile/src/features/settings/settings-search.ts
-index c971d8550a24c2212cbc8ebb1201cca95c48f75a..dbe8a68b84ca06583698734746d7965102d16211 100644
---- a/apps/mobile/src/features/settings/settings-search.ts
-+++ b/apps/mobile/src/features/settings/settings-search.ts
-@@ -7,13 +7,6 @@ import type { SettingsPageTarget } from "./components/settings-page-targets";
- 
- /** What each page holds besides its row's label, so search finds a setting by its own name. */
- const SETTINGS_SEARCH_TERMS = {
--  account: [
--    msg({ context: "settings search keyword" })`sign in`,
--    msg({ context: "settings search keyword" })`sign out`,
--    msg({ context: "settings search keyword" })`login`,
--    "clerk",
--    msg({ context: "settings search keyword" })`connect`,
--  ],
-   SettingsEnvironments: [
-     msg({ context: "settings search keyword" })`servers`,
-     msg({ context: "settings search keyword" })`connections`,
-@@ -24,12 +17,6 @@ const SETTINGS_SEARCH_TERMS = {
-     msg({ context: "settings search keyword" })`link machine`,
-     "tailscale",
-   ],
--  SettingsNotifications: [
--    msg({ context: "settings search keyword" })`push`,
--    msg({ context: "settings search keyword" })`alerts`,
--    msg({ context: "settings search keyword" })`live activity`,
--    msg({ context: "settings search keyword" })`agent activity`,
--  ],
-   SettingsAppearance: [
-     msg({ context: "settings search keyword" })`show usage consumed`,
-     msg({ context: "settings search keyword" })`usage limits`,
 diff --git a/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx b/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx
 index 18f2a1a4e0495fd5880b1e3cc805995ed02ac9c5..fe0fdcf5b01b1d4154f11ab5fb87b8770322c827 100644
 --- a/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx
@@ -2025,7 +1483,7 @@ index 6c0fc24edcd8d0a7f7672a334d2f8a9fd258a1d3..ebecd8ca8a57e186d20027305301eec2
 -  },
 -];
 diff --git a/apps/mobile/src/features/threads/ThreadComposer.tsx b/apps/mobile/src/features/threads/ThreadComposer.tsx
-index 562b97b2f017ceebebb1040bd58eafe5304e403f..f81d11ad1fecd4430fd9a46406926c35a279fad9 100644
+index 03ffa35140842c3f71b5de86fed105ec8d7171ef..cfda9df592f314f292d25bd905c36bb86ccde64b 100644
 --- a/apps/mobile/src/features/threads/ThreadComposer.tsx
 +++ b/apps/mobile/src/features/threads/ThreadComposer.tsx
 @@ -60,7 +60,6 @@ import Animated, {
@@ -2035,8 +1493,8 @@ index 562b97b2f017ceebebb1040bd58eafe5304e403f..f81d11ad1fecd4430fd9a46406926c35
 -import { armAgentAwarenessLiveActivityForLocalWork } from "../agent-awareness/remoteRegistration";
  import { scopedThreadKey } from "../../lib/scopedEntities";
  import {
-   captureComposerDraftInsertion,
-@@ -792,12 +791,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
+   type ComposerDraftInsertion,
+@@ -848,12 +847,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
          },
        });
      }
@@ -2050,10 +1508,10 @@ index 562b97b2f017ceebebb1040bd58eafe5304e403f..f81d11ad1fecd4430fd9a46406926c35
  
    const handleDictationSend = (followUp?: ActiveTurnComposerAction) => {
 diff --git a/apps/mobile/src/features/threads/ThreadQueueControl.tsx b/apps/mobile/src/features/threads/ThreadQueueControl.tsx
-index c91e96f7a1062ac1c747ee6510479d9fa5c22673..6edc81a3d7f4e1aa1f260b5febe5290e9981b192 100644
+index 6d2357465368079020dce716aa1f2063f2daabe0..7ed6a665c2ae0feee36e4207f45ed9271bae3ca4 100644
 --- a/apps/mobile/src/features/threads/ThreadQueueControl.tsx
 +++ b/apps/mobile/src/features/threads/ThreadQueueControl.tsx
-@@ -45,11 +45,10 @@ import { Menu } from "../../components/ui/Menu";
+@@ -46,11 +46,10 @@ import { Menu } from "../../components/ui/Menu";
  import { ScreenContent } from "../../components/ui/ScreenContent";
  import { scopedThreadKey } from "../../lib/scopedEntities";
  import { useAssetUrl } from "../../state/assets";
@@ -2064,9 +1522,9 @@ index c91e96f7a1062ac1c747ee6510479d9fa5c22673..6edc81a3d7f4e1aa1f260b5febe5290e
 -import { environmentServerConfigsAtom, serverEnvironment } from "../../state/server";
 +import { serverEnvironment } from "../../state/server";
  import { useEnvironmentScope } from "../../state/session";
+ import { useModelMentions } from "../../state/model-mentions";
  import { assetImageSource } from "../../lib/assetImageSource";
- import { appAtomRegistry } from "../../state/atom-registry";
-@@ -296,13 +295,6 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
+@@ -308,13 +307,6 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
                  }
                  return;
                }
@@ -2081,10 +1539,10 @@ index c91e96f7a1062ac1c747ee6510479d9fa5c22673..6edc81a3d7f4e1aa1f260b5febe5290e
            />
          </View>
 diff --git a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
-index 33692fbaa8f94250f4f0b7c1af29d2efc29df886..f18b89eb8564cb770753602db5618027dacf2e16 100644
+index f45ed6fa2dfeb07ed9ea183c9bf577cf946e072a..74168733bc8754ffb1140afa99b20339c68770d3 100644
 --- a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
 +++ b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
-@@ -5,7 +5,6 @@ import { useRememberThreadProject } from "./useRememberThreadProject";
+@@ -6,7 +6,6 @@ import { useRememberThreadProject } from "./useRememberThreadProject";
  import { useOpenPullRequest } from "../../native/useOpenPullRequest";
  import { makeTurnCommandMetadata } from "../../lib/commandMetadata";
  import { buildProjectThreadStartTurnInput } from "../../lib/projectThreadStartTurn";
@@ -2092,7 +1550,7 @@ index 33692fbaa8f94250f4f0b7c1af29d2efc29df886..f18b89eb8564cb770753602db5618027
  import { useWorktreeSetup } from "./use-worktree-setup";
  import { worktreeSetupAgentStarted } from "@t3tools/client-runtime/worktree-setup";
  import { AppBar, type AppBarMenu, type AppBarMenuItem } from "../../components/ui/AppBar";
-@@ -1146,11 +1145,6 @@ function ThreadRouteContent(
+@@ -1152,11 +1151,6 @@ function ThreadRouteContent(
        }
        return;
      }
@@ -2104,7 +1562,7 @@ index 33692fbaa8f94250f4f0b7c1af29d2efc29df886..f18b89eb8564cb770753602db5618027
    };
  
    const handleOpenTerminal = (nextTerminalId?: string | null) => {
-@@ -1428,11 +1422,6 @@ function ThreadRouteContent(
+@@ -1434,11 +1428,6 @@ function ThreadRouteContent(
      });
      localResendBusy.current = false;
      if (launched._tag !== "Success") return;
@@ -2117,10 +1575,10 @@ index 33692fbaa8f94250f4f0b7c1af29d2efc29df886..f18b89eb8564cb770753602db5618027
        StackActions.replace("Thread", {
          environmentId: String(selectedThread.environmentId),
 diff --git a/apps/mobile/src/features/threads/useStartSideChat.ts b/apps/mobile/src/features/threads/useStartSideChat.ts
-index 2779b6380376290a91b432789f7e4a3003d86d82..b48296d087e7c6a71e4dc2019b400df8cece4bc5 100644
+index 67858fe9d69762587c885ab4353740755cafe80f..52a7934ed86aa4108af0aa3ed3c2b2270afe85f5 100644
 --- a/apps/mobile/src/features/threads/useStartSideChat.ts
 +++ b/apps/mobile/src/features/threads/useStartSideChat.ts
-@@ -25,10 +25,8 @@ import { useMessages, msg, useGT } from "gt-react-native";
+@@ -30,10 +30,8 @@ import { useMessages, msg, useGT } from "gt-react-native";
  import * as Dialog from "../../components/ui/Dialog";
  import { uuidv4 } from "../../lib/uuid";
  import { appAtomRegistry } from "../../state/atom-registry";
@@ -2131,18 +1589,39 @@ index 2779b6380376290a91b432789f7e4a3003d86d82..b48296d087e7c6a71e4dc2019b400df8
  import { waitForThreadShell } from "./threadForkNavigation";
  import { useOpenLinkedThread } from "./useOpenLinkedThread";
  
-@@ -167,13 +165,6 @@ export function useStartSideChat() {
-       discard();
+@@ -99,15 +97,6 @@ export function useStartSideChat() {
+       commandId: CommandId.make(uuidv4()),
+     };
+     const targetRef = scopeThreadRef(source.environmentId, targetThreadId);
+-    const armActivity = (title: string) =>
+-      armAgentAwarenessLiveActivityForLocalWork({
+-        environmentId: source.environmentId,
+-        threadTitle: title,
+-        projectTitle:
+-          appAtomRegistry.get(environmentServerConfigsAtom).get(source.environmentId)?.environment
+-            .label ?? "Orbicient Code",
+-      });
+-
+     if (reused?.messageId !== undefined) {
+       const confirmed = await confirmSideChatTurn({
+         environmentId: targetRef.environmentId,
+@@ -134,9 +123,7 @@ export function useStartSideChat() {
+       }
+       unconfirmedForks.clear(source, commandId, turnKey);
+       const shell = readShell(targetThreadId);
+-      if (shell && threadRuntimeIsActive(shell.runtime))
+-        armActivity(message.titleSeed || shell.title);
+-      openLinkedThread(targetRef);
++      if (shell && threadRuntimeIsActive(shell.runtime)) openLinkedThread(targetRef);
+       return true;
+     }
+     // Stored before sending so an app restart while the fork is in flight still resends it.
+@@ -226,7 +213,6 @@ export function useStartSideChat() {
        return false;
      }
--    armAgentAwarenessLiveActivityForLocalWork({
--      environmentId: source.environmentId,
--      threadTitle: titleSeed || sideChat.title,
--      projectTitle:
--        appAtomRegistry.get(environmentServerConfigsAtom).get(source.environmentId)?.environment
--          .label ?? "Orbicient Code",
--    });
-     openLinkedThread({ environmentId: source.environmentId, threadId: targetThreadId });
+     unconfirmedForks.clear(source, turnId, turnKey);
+-    armActivity(titleSeed || sideChat.title);
+     openLinkedThread(targetRef);
      return true;
    };
 diff --git a/apps/mobile/src/lib/composerContextClipboard.test.ts b/apps/mobile/src/lib/composerContextClipboard.test.ts
@@ -2237,10 +1716,10 @@ index 64b98d42f5344790ab804ad4625dd67461246be2..5d71bbc13321d983704c1d55815f4605
    // These layers read the keychain and the database while they build, and a
    // failed build is kept for the life of the process.
 diff --git a/apps/mobile/src/state/peerLinks.ts b/apps/mobile/src/state/peerLinks.ts
-index b757de164c9557bb3fd65aeb6bc775eaac475b28..8139d3860580b0c9a8776cc7a693025674cd2616 100644
+index b3a667598862721c21c6d2d1a906db22374ffdb1..21f7cc717b67b6393414abb40a9ba0a5a1bed380 100644
 --- a/apps/mobile/src/state/peerLinks.ts
 +++ b/apps/mobile/src/state/peerLinks.ts
-@@ -16,9 +16,7 @@ import {
+@@ -17,9 +17,7 @@ import {
    environmentIdentitiesAtom,
    environmentPresentations,
  } from "./presentation";
@@ -2250,7 +1729,7 @@ index b757de164c9557bb3fd65aeb6bc775eaac475b28..8139d3860580b0c9a8776cc7a6930256
  
  export const peerLinkEnvironment = createPeerLinkEnvironmentAtoms(connectionAtomRuntime);
  
-@@ -98,18 +96,6 @@ export function useLinkedEnvironments(
+@@ -146,18 +144,6 @@ export function useLinkedEnvironmentNameReader(environmentId: EnvironmentId | nu
   */
  export function useLinkableMachines(environmentId: EnvironmentId, enabled: boolean) {
    const { environments } = useEnvironments();
@@ -2269,7 +1748,7 @@ index b757de164c9557bb3fd65aeb6bc775eaac475b28..8139d3860580b0c9a8776cc7a6930256
    const links = useEnvironmentQuery(
      enabled ? peerLinkEnvironment.list({ environmentId, input: {} }) : null,
    );
-@@ -117,6 +103,5 @@ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boole
+@@ -165,6 +151,5 @@ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boole
      environments,
      threadEnvironmentId: environmentId,
      links: links.data?.links ?? [],

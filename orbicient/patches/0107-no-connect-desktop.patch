@@ -1,8 +1,8 @@
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index 6d72d739040032b52ea6f5e8e5da864676da6e27..bef9e5dbdcd066ba42c31717c22dc4d46f0f1b86 100644
+index e222a9f7303f3b621f0334df7041f011ef9da079..e201dfec7608ff8ebf0cb9943e29210199a2d70c 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
-@@ -11,8 +11,6 @@
+@@ -10,8 +10,6 @@
      "i18n:generate": "gt generate"
    },
    "dependencies": {
@@ -12,7 +12,7 @@ index 6d72d739040032b52ea6f5e8e5da864676da6e27..bef9e5dbdcd066ba42c31717c22dc4d4
      "@effect/platform-node": "catalog:",
      "@napi-rs/keyring": "^1.3.0",
 diff --git a/apps/desktop/scripts/verify-preload-bundle.mjs b/apps/desktop/scripts/verify-preload-bundle.mjs
-index cd45e5f1360f62db2198f070c73b15e270929292..70849e2464da985e93a13b8f2cc5ac5af5349cad 100644
+index 2ef904da305ac08609ba5d4a6ab60953fe15e749..1f9608c85ebcbb476c8699382b7870e99f00f58f 100644
 --- a/apps/desktop/scripts/verify-preload-bundle.mjs
 +++ b/apps/desktop/scripts/verify-preload-bundle.mjs
 @@ -12,7 +12,6 @@ const expectedDesktopBridgeApis = [
@@ -23,7 +23,7 @@ index cd45e5f1360f62db2198f070c73b15e270929292..70849e2464da985e93a13b8f2cc5ac5a
  const preloadExecutionTimeoutMs = 1_000;
  const desktopPackage = JSON.parse(
    NodeFS.readFileSync(new URL("../package.json", import.meta.url), "utf8"),
-@@ -143,7 +142,6 @@ export const verifyPreloadBundle = (source) => {
+@@ -144,7 +143,6 @@ export const verifyPreloadBundle = (source) => {
      (api) => typeof desktopBridge?.[api] !== "function",
    );
    if (!exposedGlobals.has("desktopBridge")) missingApis.unshift("desktopBridge exposure");
@@ -32,7 +32,7 @@ index cd45e5f1360f62db2198f070c73b15e270929292..70849e2464da985e93a13b8f2cc5ac5a
    if (missingApis.length > 0) {
      throw new Error(`Desktop preload bundle is missing executable APIs: ${missingApis.join(", ")}`);
 diff --git a/apps/desktop/src/app/DesktopApp.test.ts b/apps/desktop/src/app/DesktopApp.test.ts
-index 1de7dd6fe240f3d8aff690f358e6bb35553ad17f..a81e29d9b3b65ba3586a91162a2dd3029775fdec 100644
+index 5cdfe43c203e169384779d3ddee42f8ea8082402..8c2ea5031687b7ad8dd073df92367a34efdf372d 100644
 --- a/apps/desktop/src/app/DesktopApp.test.ts
 +++ b/apps/desktop/src/app/DesktopApp.test.ts
 @@ -17,8 +17,6 @@ import * as Stream from "effect/Stream";
@@ -54,7 +54,7 @@ index 1de7dd6fe240f3d8aff690f358e6bb35553ad17f..a81e29d9b3b65ba3586a91162a2dd302
  import * as DesktopEnvironment from "./DesktopEnvironment.ts";
  import * as DesktopLegacyLocalStorage from "./DesktopLegacyLocalStorage.ts";
 @@ -143,9 +141,9 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
-           register: Effect.void,
+           register: () => Effect.void,
            relaunch: () => Effect.void,
          }),
 -        Effect.provideService(DesktopClerk.DesktopClerk, {
@@ -66,7 +66,7 @@ index 1de7dd6fe240f3d8aff690f358e6bb35553ad17f..a81e29d9b3b65ba3586a91162a2dd302
            selectedStorageBackend: Effect.succeedNone,
          } as unknown as ElectronSafeStorage.ElectronSafeStorage["Service"]),
 diff --git a/apps/desktop/src/app/DesktopApp.ts b/apps/desktop/src/app/DesktopApp.ts
-index bfd7bb0dee26d8658ba12987331aa224b54ff745..71bb36f32d04d260b87cd2883dfb08e6749e8ce5 100644
+index 33108201a3940a7c2641893519066a0bbab443f2..37a053f6f5dcdb42390e490bc5cbab68635f5523 100644
 --- a/apps/desktop/src/app/DesktopApp.ts
 +++ b/apps/desktop/src/app/DesktopApp.ts
 @@ -17,7 +17,7 @@ import * as ElectronSafeStorage from "../electron/ElectronSafeStorage.ts";
@@ -86,7 +86,7 @@ index bfd7bb0dee26d8658ba12987331aa224b54ff745..71bb36f32d04d260b87cd2883dfb08e6
    });
    yield* installDesktopIpcHandlers();
    yield* logBootstrapInfo("bootstrap ipc handlers registered");
-@@ -374,7 +373,7 @@ const startup = Effect.gen(function* () {
+@@ -367,7 +366,7 @@ const startup = Effect.gen(function* () {
    const electronApp = yield* ElectronApp.ElectronApp;
    const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
    const linuxUrlHandler = yield* DesktopLinuxUrlHandler.DesktopLinuxUrlHandler;
@@ -95,7 +95,7 @@ index bfd7bb0dee26d8658ba12987331aa224b54ff745..71bb36f32d04d260b87cd2883dfb08e6
    const shellEnvironment = yield* DesktopShellEnvironment.DesktopShellEnvironment;
    const desktopSettings = yield* DesktopAppSettings.DesktopAppSettings;
    const preReadyElectronOptions = yield* DesktopPreReadyPlatform.DesktopPreReadyElectronOptions;
-@@ -427,7 +426,7 @@ const startup = Effect.gen(function* () {
+@@ -420,7 +419,7 @@ const startup = Effect.gen(function* () {
    const languageReady = yield* Deferred.make<void>();
    const lifecycleContext =
      yield* Effect.context<DesktopLifecycle.DesktopLifecycleRuntimeServices>();
@@ -731,10 +731,10 @@ index 9853c70dc91408be09bc135c986dfc759ef2da46..f9417019fa619f898026a030fcd451f8
  import * as Effect from "effect/Effect";
  import * as FileSystem from "effect/FileSystem";
 diff --git a/apps/desktop/src/electron/ElectronProtocol.test.ts b/apps/desktop/src/electron/ElectronProtocol.test.ts
-index 7350424141048be9e008c9bf41c0d76446cee30f..1e6b87d0757cd1de6bc8a188099139dcbbe64eff 100644
+index b39da556c2faccf09623803be041d80ea3f1ab2f..1d00e84ec498415dab3c8cab2d80a6e3bc324e12 100644
 --- a/apps/desktop/src/electron/ElectronProtocol.test.ts
 +++ b/apps/desktop/src/electron/ElectronProtocol.test.ts
-@@ -71,7 +71,6 @@ describe("ElectronProtocol", () => {
+@@ -73,7 +73,6 @@ describe("ElectronProtocol", () => {
          scheme: "orbicient",
          custom: () => undefined,
          assetDirectory: directory,
@@ -742,7 +742,7 @@ index 7350424141048be9e008c9bf41c0d76446cee30f..1e6b87d0757cd1de6bc8a188099139dc
        });
        const request = (pathname: string, init?: RequestInit) =>
          Effect.promise(() => handler!(new Request(`orbicient://app${pathname}`, init)));
-@@ -128,7 +127,6 @@ describe("ElectronProtocol", () => {
+@@ -130,7 +129,6 @@ describe("ElectronProtocol", () => {
            scheme: "orbicient",
            assetDirectory: directory,
            custom: frontend.current,
@@ -750,7 +750,7 @@ index 7350424141048be9e008c9bf41c0d76446cee30f..1e6b87d0757cd1de6bc8a188099139dc
          });
          const document = () =>
            Effect.promise(() =>
-@@ -171,7 +169,6 @@ describe("ElectronProtocol", () => {
+@@ -173,7 +171,6 @@ describe("ElectronProtocol", () => {
            scheme: "orbicient",
            custom: frontend.current,
            assetDirectory: directory,
@@ -758,7 +758,7 @@ index 7350424141048be9e008c9bf41c0d76446cee30f..1e6b87d0757cd1de6bc8a188099139dc
          });
          const request = (path: string) =>
            Effect.promise(() => handler!(new Request(`orbicient://app${path}`)));
-@@ -273,7 +270,6 @@ describe("ElectronProtocol", () => {
+@@ -287,7 +284,6 @@ describe("ElectronProtocol", () => {
              scheme: "orbicient-dev",
              custom: () => undefined,
              targetOrigin: new URL("http://127.0.0.1:3773/"),
@@ -766,7 +766,7 @@ index 7350424141048be9e008c9bf41c0d76446cee30f..1e6b87d0757cd1de6bc8a188099139dc
            });
            assert.isDefined(handler);
  
-@@ -292,7 +288,7 @@ describe("ElectronProtocol", () => {
+@@ -306,7 +302,7 @@ describe("ElectronProtocol", () => {
            assert.equal(yield* Effect.promise(() => response.text()), "ok");
            assert.include(
              response.headers.get("content-security-policy") ?? "",
@@ -815,7 +815,7 @@ index 0446c97741253498470b1bf4aabf5053e102ba45..353b5099a6c06f3e8011174cde0aa5e5
    // User-configured environment origins are unknown here, so allow supported network schemes.
    // GLTFLoader fetches embedded textures through blob URLs.
 diff --git a/apps/desktop/src/ipc/DesktopIpcHandlers.ts b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-index b70247085150ca609597e3a3175004ca80b2a6e0..1a0f4283f0ffc8d0745361c941aa957d0d67ca4e 100644
+index d848a7bd2910bd44a0c3d7d9d12beac13c22161e..0edc3c66df790a0b7bf2ee60a5b6f8f7f29c782d 100644
 --- a/apps/desktop/src/ipc/DesktopIpcHandlers.ts
 +++ b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
 @@ -48,7 +48,6 @@ import {
@@ -826,7 +826,7 @@ index b70247085150ca609597e3a3175004ca80b2a6e0..1a0f4283f0ffc8d0745361c941aa957d
    getSystemLocale,
    getPreferredSystemLanguages,
    getPrimaryPasteEnabled,
-@@ -117,7 +116,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
+@@ -118,7 +117,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
    yield* ipc.handle(restoreBundledFrontend);
    yield* ipc.handle(chooseCustomFrontend);
    yield* ipc.handle(getDatabaseMigrationProgress);
@@ -835,10 +835,10 @@ index b70247085150ca609597e3a3175004ca80b2a6e0..1a0f4283f0ffc8d0745361c941aa957d
    yield* ipc.handleSync(getPreferredSystemLanguages);
    yield* ipc.handleSync(getPrimaryPasteEnabled);
 diff --git a/apps/desktop/src/ipc/channels.ts b/apps/desktop/src/ipc/channels.ts
-index 159cd1af2f32498b685e499d16e8179b94079c75..1f48ec28098b9a24fd9ee20dccd129308c5918e6 100644
+index 8a258f9b5ca8a457132a3a9bce2dc6a76419f411..46b08baa043e53259d8d800c12048f539ff4e6af 100644
 --- a/apps/desktop/src/ipc/channels.ts
 +++ b/apps/desktop/src/ipc/channels.ts
-@@ -40,7 +40,6 @@ export const CLI_COMMAND_UNINSTALL_CHANNEL = "desktop:cli-command-uninstall";
+@@ -42,7 +42,6 @@ export const CLI_COMMAND_UNINSTALL_CHANNEL = "desktop:cli-command-uninstall";
  export const CLI_COMMAND_ADD_TO_PATH_CHANNEL = "desktop:cli-command-add-to-path";
  export const GET_APP_BRANDING_CHANNEL = "desktop:get-app-branding";
  export const GET_DATABASE_MIGRATION_PROGRESS_CHANNEL = "desktop:get-database-migration-progress";
@@ -969,7 +969,7 @@ index 2e6908a48ba30f7b4d7a6a2d571dde9308d37987..7dee101d767c9cb180b14cbdf04e13ab
    it.effect("reads http(s) media only for the main window", () =>
      Effect.gen(function* () {
 diff --git a/apps/desktop/src/ipc/methods/window.ts b/apps/desktop/src/ipc/methods/window.ts
-index 71f54aee8cbf1f6250aa8c27ec4d97fd4102e352..038bffd256b641d16c37263f2e012820928b4c43 100644
+index 9ec6e3cee07808535054989e545aed8fb5aefdc7..b02a7103259c3959632225e53bcc72e92602b38d 100644
 --- a/apps/desktop/src/ipc/methods/window.ts
 +++ b/apps/desktop/src/ipc/methods/window.ts
 @@ -19,7 +19,6 @@ import {
@@ -991,7 +991,7 @@ index 71f54aee8cbf1f6250aa8c27ec4d97fd4102e352..038bffd256b641d16c37263f2e012820
  import * as DesktopWslBackend from "../../wsl/DesktopWslBackend.ts";
  import * as DesktopWslEnvironment from "../../wsl/DesktopWslEnvironment.ts";
  import * as ElectronApp from "../../electron/ElectronApp.ts";
-@@ -130,35 +127,6 @@ export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
+@@ -131,35 +128,6 @@ export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
    }),
  });
  
@@ -1028,7 +1028,7 @@ index 71f54aee8cbf1f6250aa8c27ec4d97fd4102e352..038bffd256b641d16c37263f2e012820
    channel: IpcChannels.GET_SYSTEM_LOCALE_CHANNEL,
    result: Schema.String,
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 2b21823d7be3beb93aa10cf57800e9ade61fc9f7..605132c9c4c9cf2951e535718ac61b5bd5769c51 100644
+index dfa08269dc564a12b6eb1e0f4c217f19672a4565..d4865f6338fb8712ef4c246e1fb2887423f2955a 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
 @@ -39,7 +39,7 @@ import * as DesktopAppActivation from "./app/DesktopAppActivation.ts";
@@ -1040,7 +1040,7 @@ index 2b21823d7be3beb93aa10cf57800e9ade61fc9f7..605132c9c4c9cf2951e535718ac61b5b
  import * as DesktopCustomFrontend from "./app/DesktopCustomFrontend.ts";
  import * as DesktopCliCommand from "./app/DesktopCliCommand.ts";
  import * as DesktopApplicationMenu from "./window/DesktopApplicationMenu.ts";
-@@ -262,8 +262,8 @@ const layerDesktopApplication = Layer.mergeAll(
+@@ -269,8 +269,8 @@ const layerDesktopApplication = Layer.mergeAll(
    Layer.provideMerge(layerDesktopLocalEnvironmentAuth),
  );
  
@@ -1051,7 +1051,7 @@ index 2b21823d7be3beb93aa10cf57800e9ade61fc9f7..605132c9c4c9cf2951e535718ac61b5b
    Layer.provide(DesktopPreReadyFileSystem.layer),
    Layer.provideMerge(ElectronShell.layer),
    Layer.provideMerge(layerDesktopEnvironment),
-@@ -278,10 +278,10 @@ const layerDesktopApplicationRuntime = layerDesktopApplication.pipe(
+@@ -285,10 +285,10 @@ const layerDesktopApplicationRuntime = layerDesktopApplication.pipe(
    Layer.provideMerge(layerElectron),
  );
  
@@ -1067,7 +1067,7 @@ index 2b21823d7be3beb93aa10cf57800e9ade61fc9f7..605132c9c4c9cf2951e535718ac61b5b
    Layer.provideMerge(DesktopPreReadyPlatform.layer),
  );
 diff --git a/apps/desktop/src/preload.ts b/apps/desktop/src/preload.ts
-index 8b11918b68029c8b3de374fa423265055627ed67..ed95da62f8a868198525ce6dac51bdeac7ffe53d 100644
+index e3c40a8e7bb3d4aeb13a4607605f684ad84e9205..0a37d3b5045586238d074fedc2a7e7a36a1592a9 100644
 --- a/apps/desktop/src/preload.ts
 +++ b/apps/desktop/src/preload.ts
 @@ -8,14 +8,11 @@ import type {
@@ -1114,10 +1114,16 @@ index 8b11918b68029c8b3de374fa423265055627ed67..ed95da62f8a868198525ce6dac51bdea
    getClientPlatform: () => clientPlatform,
    restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
 diff --git a/apps/desktop/src/window/DesktopWindow.ts b/apps/desktop/src/window/DesktopWindow.ts
-index 889a04395d0b44b722fd6c193c175d19ea661485..1055909fdbadea1a97c225154d3ed6fdf26f94e8 100644
+index 595682cc8d1e7094af1e34aa6fd65b3bbb93ad63..394eefd77aae7ba5e4cc64b573ba33678c93b10f 100644
 --- a/apps/desktop/src/window/DesktopWindow.ts
 +++ b/apps/desktop/src/window/DesktopWindow.ts
-@@ -19,7 +19,6 @@ import {
+@@ -16,11 +16,12 @@ import { msg } from "gt-i18n";
+ import {
+   type DatabaseMigrationProgress,
+   type DesktopSnapShotEvent,
++  JOURNAL_LENS_WINDOW_PREFIX,
++  type JournalLensWindowCommand,
+   DEFAULT_CLIENT_SETTINGS,
  } from "@t3tools/contracts";
  
  import * as DesktopAssets from "../app/DesktopAssets.ts";
@@ -1125,7 +1131,86 @@ index 889a04395d0b44b722fd6c193c175d19ea661485..1055909fdbadea1a97c225154d3ed6fd
  import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
  import * as DesktopPrimaryPaste from "../app/DesktopPrimaryPaste.ts";
  import { makeComponentLogger } from "../app/DesktopObservability.ts";
-@@ -1217,7 +1216,6 @@ export const make = Effect.gen(function* () {
+@@ -55,7 +56,6 @@ import { m } from "../i18n/messages.ts";
+ import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
+ import * as WslImagePaste from "./WslImagePaste.ts";
+ import { makeAltMenuTap } from "./AltMenuTap.ts";
+-import { watchMacKeyHold } from "./MacKeyHold.ts";
+ import { makeQuitShortcutHandler } from "./QuitHold.ts";
+ import { copyContextMenuImage } from "./ContextMenuImage.ts";
+ import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
+@@ -108,6 +108,17 @@ const TITLEBAR_COLOR = "#01000000"; // #00000000 does not work correctly on Linu
+ const TITLEBAR_LIGHT_SYMBOL_COLOR = "#1f2937";
+ const TITLEBAR_DARK_SYMBOL_COLOR = "#f8fafc";
+ const MAIN_WINDOW_BOUNDS_PERSIST_DEBOUNCE_MS = 500;
++function lensBounds(area: Electron.Rectangle, size: Electron.Size, side: "left" | "right") {
++  const width = Math.min(size.width, area.width - 24);
++  const height = Math.min(size.height, area.height - 24);
++  return {
++    width,
++    height,
++    x: area.x + (side === "left" ? 12 : area.width - width - 12),
++    y: area.y + 12,
++  };
++}
++
+ // Wide enough for the right panel to sit beside the chat instead of opening as a sheet.
+ const THREAD_POPOUT_SIZE = { width: 1080, height: 800 } as const;
+ const DEVELOPMENT_LOAD_RETRY_DELAYS_MS = [100, 250, 500, 1_000, 2_000] as const;
+@@ -898,13 +909,24 @@ export const make = Effect.gen(function* () {
+         return openWebLink(details);
+       }
+       const { workAreaSize } = Electron.screen.getDisplayMatching(window.getBounds());
++      const lens = details.frameName.startsWith(JOURNAL_LENS_WINDOW_PREFIX);
+       return {
+         action: "allow",
+         overrideBrowserWindowOptions: {
+-          width: Math.min(THREAD_POPOUT_SIZE.width, workAreaSize.width),
+-          height: Math.min(THREAD_POPOUT_SIZE.height, workAreaSize.height),
+-          minWidth: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.width,
+-          minHeight: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.height,
++          ...(lens
++            ? {
++                width: 384,
++                height: 476,
++                show: false,
++                minWidth: 320,
++                minHeight: 280,
++              }
++            : {
++                width: Math.min(THREAD_POPOUT_SIZE.width, workAreaSize.width),
++                height: Math.min(THREAD_POPOUT_SIZE.height, workAreaSize.height),
++                minWidth: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.width,
++                minHeight: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.height,
++              }),
+           autoHideMenuBar: true,
+           backgroundColor: window.getBackgroundColor(),
+           ...iconOption,
+@@ -956,7 +978,6 @@ export const make = Effect.gen(function* () {
+             }),
+           ),
+         ),
+-      watchKeyHold: environment.platform === "darwin" ? watchMacKeyHold : undefined,
+       notify: (hint) => {
+         if (!window.isDestroyed()) {
+           window.webContents.send(QUIT_SHORTCUT_CHANNEL, hint);
+@@ -975,6 +996,15 @@ export const make = Effect.gen(function* () {
+     });
+     window.webContents.on("did-create-window", (popout, { frameName }) => {
+       threadPopouts.set(frameName, popout);
++      if (frameName.startsWith(JOURNAL_LENS_WINDOW_PREFIX)) {
++        const { workArea } = Electron.screen.getDisplayMatching(window.getBounds());
++        popout.once("ready-to-show", () => {
++          // macOS recenters the child on first show, overwriting any earlier placement.
++          popout.show();
++          if (!popout.isFullScreen())
++            popout.setBounds(lensBounds(workArea, popout.getBounds(), "right"));
++        });
++      }
+       // The app runs in this window's page. A covered or minimized page stops its frames,
+       // timers and resize observers, which would freeze every pop-out it draws.
+       holdBackgroundThrottlingOff(window.webContents, "thread-popouts", true);
+@@ -1311,7 +1341,6 @@ export const make = Effect.gen(function* () {
        {
          desktopOrigin: getDesktopOrigin(environment.isDevelopment),
          mainWebContentsId: window.webContents.id,
@@ -1133,6 +1218,29 @@ index 889a04395d0b44b722fd6c193c175d19ea661485..1055909fdbadea1a97c225154d3ed6fd
          devServerOrigin: Option.getOrUndefined(
            Option.map(environment.devServerUrl, (url) => url.origin),
          ),
+@@ -1582,4 +1611,22 @@ export const make = Effect.gen(function* () {
+   });
+ });
+ 
++export const adjustJournalLens = Effect.fn("desktop.window.adjustJournalLens")(function* ({
++  name,
++  action,
++}: JournalLensWindowCommand) {
++  if (!name.startsWith(JOURNAL_LENS_WINDOW_PREFIX)) return false;
++  const target = yield* (yield* DesktopWindow).threadPopout(name);
++  if (Option.isNone(target)) return false;
++  const lens = target.value;
++  if (action === "pin" || action === "unpin") {
++    lens.setAlwaysOnTop(action === "pin");
++  } else if (!lens.isFullScreen()) {
++    const bounds = lens.getBounds();
++    const screen = Electron.screen.getDisplayMatching(bounds);
++    lens.setBounds(lensBounds(screen.workArea, bounds, action));
++  }
++  return lens.isAlwaysOnTop();
++});
++
+ export const layer = Layer.effect(DesktopWindow, make);
 diff --git a/apps/desktop/src/window/RemoteRequestHeaders.test.ts b/apps/desktop/src/window/RemoteRequestHeaders.test.ts
 index b03b23bf8b8a43c4f09ba37ff438451cb0e9328d..159fa0280e3938b9c8c348b78101e2d1c85643c2 100644
 --- a/apps/desktop/src/window/RemoteRequestHeaders.test.ts
@@ -1193,7 +1301,7 @@ index 0f48ef0711cdaeed09060a5319ee0ffd77fcb536..c00cb31693b8f23ae9c61af867d1d348
    if (policy.devServerOrigin !== undefined && toHttpOrigin(url) === policy.devServerOrigin) {
      return true;
 diff --git a/apps/desktop/vite.config.ts b/apps/desktop/vite.config.ts
-index 30b77b4087ed88bd550a94e479c2f7d32073d662..b2b08466618fa609fcb8495b03cdee9ad8041961 100644
+index 1d7b717b6ca85003533579c14235337711c04a99..6040eed2b993c74262e875b48a9c81c4a805bd43 100644
 --- a/apps/desktop/vite.config.ts
 +++ b/apps/desktop/vite.config.ts
 @@ -1,14 +1,11 @@
@@ -1227,9 +1335,9 @@ index 30b77b4087ed88bd550a94e479c2f7d32073d662..b2b08466618fa609fcb8495b03cdee9a
 -  __T3CODE_BUILD_CONNECT_CONFIG__: JSON.stringify(connectConfig),
 -};
  
- const PAGE_WORLD_MODULE = /[\\/]src[\\/]preview[\\/]PageWorld\.ts$/;
- 
-@@ -96,7 +82,6 @@ export default defineConfig({
+ // vp pack uses Rolldown directly, without Vite's ?raw loader.
+ const rawAssets: Rolldown.Plugin = {
+@@ -116,7 +102,6 @@ export default defineConfig({
        dts: false,
        sourcemap: true,
        outExtensions: () => ({ js: ".cjs" }),
@@ -1237,7 +1345,7 @@ index 30b77b4087ed88bd550a94e479c2f7d32073d662..b2b08466618fa609fcb8495b03cdee9a
        // Main only uses a small set of schemas; avoid pulling unused client/RPC re-exports at boot.
        inputOptions: {
          treeshake: {
-@@ -125,7 +110,6 @@ export default defineConfig({
+@@ -146,7 +131,6 @@ export default defineConfig({
        dts: false,
        sourcemap: true,
        outExtensions: () => ({ js: ".cjs" }),
@@ -1245,7 +1353,7 @@ index 30b77b4087ed88bd550a94e479c2f7d32073d662..b2b08466618fa609fcb8495b03cdee9a
        entry: [
          "src/backend/DesktopBackendRecoveryWorker.ts",
          "src/electron/WindowsForegroundFocusWorker.ts",
-@@ -159,12 +143,7 @@ export default defineConfig({
+@@ -180,12 +164,7 @@ export default defineConfig({
        dts: false,
        sourcemap: true,
        outExtensions: () => ({ js: ".cjs" }),
@@ -1259,7 +1367,7 @@ index 30b77b4087ed88bd550a94e479c2f7d32073d662..b2b08466618fa609fcb8495b03cdee9a
      {
        format: "cjs",
 diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
-index 4e11d1690042d4e6e3440be09712a94a64035e0d..bb7a4ae086125fa3cf38cff435e02850dd650554 100644
+index 323719c047771ba1819581f34ce4e077e53e290e..28ef7bce610192c4fe5849d7f2f6e66c82657fdc 100644
 --- a/packages/contracts/src/ipc.ts
 +++ b/packages/contracts/src/ipc.ts
 @@ -1132,15 +1132,8 @@ export interface DesktopBridge {
@@ -1278,76 +1386,3 @@ index 4e11d1690042d4e6e3440be09712a94a64035e0d..bb7a4ae086125fa3cf38cff435e02850
    getPathForFile: (file: File) => string;
    getClientPlatform: () => string;
    restartAudioService?: () => Promise<boolean>;
-diff --git a/packages/shared/package.json b/packages/shared/package.json
-index 5d605bbd65a4f3bf168b95bde8a1f4e0019f249a..42409a5dbdfd6c466cbea28f567bd16df82d284b 100644
---- a/packages/shared/package.json
-+++ b/packages/shared/package.json
-@@ -142,10 +142,6 @@
-       "types": "./src/observability.ts",
-       "import": "./src/observability.ts"
-     },
--    "./otelEnvironment": {
--      "types": "./src/otelEnvironment.ts",
--      "import": "./src/otelEnvironment.ts"
--    },
-     "./httpObservability": {
-       "types": "./src/httpObservability.ts",
-       "import": "./src/httpObservability.ts"
-@@ -302,18 +298,6 @@
-       "types": "./src/telemetryId.ts",
-       "import": "./src/telemetryId.ts"
-     },
--    "./relayAuth": {
--      "types": "./src/relayAuth.ts",
--      "import": "./src/relayAuth.ts"
--    },
--    "./relayUrl": {
--      "types": "./src/relayUrl.ts",
--      "import": "./src/relayUrl.ts"
--    },
--    "./relayJwt": {
--      "types": "./src/relayJwt.ts",
--      "import": "./src/relayJwt.ts"
--    },
-     "./oauthScope": {
-       "types": "./src/oauthScope.ts",
-       "import": "./src/oauthScope.ts"
-@@ -330,9 +314,9 @@
-       "types": "./src/cliArgs.ts",
-       "import": "./src/cliArgs.ts"
-     },
--    "./connectAuth": {
--      "types": "./src/connectAuth.ts",
--      "import": "./src/connectAuth.ts"
-+    "./hostedAppUrl": {
-+      "types": "./src/hostedAppUrl.ts",
-+      "import": "./src/hostedAppUrl.ts"
-     },
-     "./symlink": {
-       "types": "./src/symlink.ts",
-@@ -426,14 +410,6 @@
-       "types": "./src/terminalLabels.ts",
-       "import": "./src/terminalLabels.ts"
-     },
--    "./relayClient": {
--      "types": "./src/relayClient.ts",
--      "import": "./src/relayClient.ts"
--    },
--    "./relayTracing": {
--      "types": "./src/relayTracing.ts",
--      "import": "./src/relayTracing.ts"
--    },
-     "./preview": {
-       "types": "./src/preview.ts",
-       "import": "./src/preview.ts"
-@@ -794,10 +770,6 @@
-       "types": "./src/assistantInsights.ts",
-       "import": "./src/assistantInsights.ts"
-     },
--    "./hostRequest": {
--      "types": "./src/hostRequest.ts",
--      "import": "./src/hostRequest.ts"
--    },
-     "./turnFoldReplies": {
-       "types": "./src/turnFoldReplies.ts",
-       "import": "./src/turnFoldReplies.ts"

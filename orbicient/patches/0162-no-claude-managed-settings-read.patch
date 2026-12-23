@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/provider/Drivers/ClaudeSkills.ts b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-index 1aeb0ec3fef2be4e2754251050c7a81ebd0f0155..9ed62e3e8533f43eeca371f020f6660d8f4b618a 100644
+index 257c6ed17c4437f71373c64013002a6b2669869e..c75a0cac07e62e20a71edae09510a473866bd736 100644
 --- a/apps/server/src/provider/Drivers/ClaudeSkills.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-@@ -97,55 +97,14 @@ function parseSkillFrontmatter(
+@@ -101,55 +101,14 @@ function parseSkillFrontmatter(
    };
  }
  
@@ -29,7 +29,7 @@ index 1aeb0ec3fef2be4e2754251050c7a81ebd0f0155..9ed62e3e8533f43eeca371f020f6660d
 -  return "/etc/claude-code";
 -}
 -
--function claudeManagedSettingsPaths(
+-export function claudeManagedSettingsPaths(
 -  path: Path.Path,
 -  platform: NodeJS.Platform,
 -  environment: NodeJS.ProcessEnv,
@@ -59,7 +59,7 @@ index 1aeb0ec3fef2be4e2754251050c7a81ebd0f0155..9ed62e3e8533f43eeca371f020f6660d
      ...(cwd
        ? [
            path.join(cwd, ".claude", "settings.json"),
-@@ -153,7 +112,6 @@ function claudeSettingsPaths(
+@@ -157,7 +116,6 @@ function claudeSettingsPaths(
          ]
        : []),
      ...(root ? [path.join(root, ".claude", "settings.local.json")] : []),
@@ -67,7 +67,7 @@ index 1aeb0ec3fef2be4e2754251050c7a81ebd0f0155..9ed62e3e8533f43eeca371f020f6660d
    ];
  }
  
-@@ -254,32 +212,19 @@ function parseSkillOverride(value: typeof SkillOverrideValue.Type): SkillOverrid
+@@ -258,32 +216,19 @@ function parseSkillOverride(value: typeof SkillOverrideValue.Type): SkillOverrid
    }
  }
  
@@ -102,7 +102,7 @@ index 1aeb0ec3fef2be4e2754251050c7a81ebd0f0155..9ed62e3e8533f43eeca371f020f6660d
      const contents = yield* fileSystem
        .readFileString(settingsPath)
        .pipe(Effect.orElseSucceed(() => undefined));
-@@ -302,9 +247,6 @@ const readSkillSettings = Effect.fn("readSkillSettings")(function* (
+@@ -306,9 +251,6 @@ const readSkillSettings = Effect.fn("readSkillSettings")(function* (
      for (const [key, enabled] of Object.entries(parsed?.enabledPlugins ?? {})) {
        if (typeof enabled === "boolean") {
          enabledPlugins.set(key, enabled);
@@ -112,7 +112,7 @@ index 1aeb0ec3fef2be4e2754251050c7a81ebd0f0155..9ed62e3e8533f43eeca371f020f6660d
        } else {
          // Extended formats replace lower-precedence values without enabling the plugin here.
          enabledPlugins.delete(key);
-@@ -886,8 +828,7 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function*
+@@ -896,8 +838,7 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function*
      managedPluginNames,
      syncedPluginsHidden,
      syncedSkillsHidden,
@@ -122,7 +122,7 @@ index 1aeb0ec3fef2be4e2754251050c7a81ebd0f0155..9ed62e3e8533f43eeca371f020f6660d
    // Most installs have no synced folder; skip reading `.claude.json` for them.
    const hasSyncedPlugins =
      !syncedPluginsHidden &&
-@@ -910,9 +851,6 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function*
+@@ -920,9 +861,6 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function*
    );
  
    const roots: ReadonlyArray<ClaudeSkillRoot> = [

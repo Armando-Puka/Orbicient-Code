@@ -70,7 +70,6 @@
     "apps/mobile/src/features/threads/ThreadGuestShareSheet.test.tsx",
     "apps/mobile/src/features/threads/ThreadGuestShareSheet.tsx",
     "apps/mobile/src/features/threads/useCanShareWithGuest.ts",
-    "apps/mobile/src/features/triage/triageTarget.ts",
     "apps/mobile/src/features/triage/useStartTriage.ts",
     "apps/mobile/src/state/relay.ts",
     "apps/mobile/src/widgets/AgentActivity.tsx",
@@ -167,8 +166,8 @@
     "apps/web/src/guestPage.ts",
     "apps/web/src/hooks/useStartTriage.ts",
     "apps/web/src/lib/runtime.test.ts",
-    "apps/web/src/lib/triageTarget.test.ts",
-    "apps/web/src/lib/triageTarget.ts",
+    "packages/client-runtime/src/state/triageTarget.test.ts",
+    "packages/client-runtime/src/state/triageTarget.ts",
     "apps/web/src/routes/approve-agent.tsx",
     "apps/web/src/routes/connect.tsx",
     "apps/web/src/routes/guest.tsx",
@@ -310,7 +309,14 @@
     "packages/provider-acp-registry/src/server/kimiAcp.test.ts",
     "packages/provider-cursor/src/server/workspaceMcpServers.ts",
     "CONTRIBUTING.md",
-    "docs/user/browser-import.md"
+    "docs/user/browser-import.md",
+    "apps/desktop/src/window/MacKeyHold.ts",
+    "apps/server/src/cloud/CloudMintKeys.test.ts",
+    "apps/server/src/cloud/CloudMintKeys.ts",
+    "apps/server/src/cloud/cliAuth.raw.html",
+    "apps/server/src/process/macProcessEnvironment.ts",
+    "apps/server/src/speech/synthesis.raw.mjs",
+    "packages/contracts/src/environmentConnectHttp.ts"
   ],
   "repairable": {
     "patches": [

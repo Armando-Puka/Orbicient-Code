@@ -1,8 +1,8 @@
 diff --git a/apps/desktop/src/ipc/DesktopIpcHandlers.ts b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-index c38b5273bb889b496f1db3f3bddb01d443570330..e86102f945f0ee68bfd3ca51ede012c3572274de 100644
+index ed7cf8299049f6e4421309e4e12a52c6c1535c73..51e8c38f1030e008ccb53add22ac85b01e5d1ef1 100644
 --- a/apps/desktop/src/ipc/DesktopIpcHandlers.ts
 +++ b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-@@ -62,6 +62,7 @@ import {
+@@ -63,6 +63,7 @@ import {
    pasteAsText,
    probeRemoteEditors,
    revealWindow,
@@ -10,7 +10,7 @@ index c38b5273bb889b496f1db3f3bddb01d443570330..e86102f945f0ee68bfd3ca51ede012c3
    allowThreadPopout,
    revealThreadPopout,
    pickFolder,
-@@ -185,6 +186,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
+@@ -187,6 +188,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
    yield* ipc.handle(appleSpeechTranscribe);
    yield* ipc.handle(pasteAsText);
    yield* ipc.handle(revealWindow);
@@ -19,10 +19,10 @@ index c38b5273bb889b496f1db3f3bddb01d443570330..e86102f945f0ee68bfd3ca51ede012c3
    yield* ipc.handle(revealThreadPopout);
    yield* ipc.handle(syncHtmlFullscreen);
 diff --git a/apps/desktop/src/ipc/channels.ts b/apps/desktop/src/ipc/channels.ts
-index 12eb39b3c6fc5e702c30c05042f17d16d4a9430c..a80568bb342593d12aa2c251fc044d2c0b0e8161 100644
+index 2afe6b6cfc0bd7677b8653657e97061a7c653e99..07dda87b7bce7a9934399e8ac875710f19261427 100644
 --- a/apps/desktop/src/ipc/channels.ts
 +++ b/apps/desktop/src/ipc/channels.ts
-@@ -13,6 +13,7 @@ export const PROBE_REMOTE_EDITORS_CHANNEL = "desktop:probe-remote-editors";
+@@ -14,6 +14,7 @@ export const PROBE_REMOTE_EDITORS_CHANNEL = "desktop:probe-remote-editors";
  export const MENU_ACTION_CHANNEL = "desktop:menu-action";
  export const PASTE_AS_TEXT_CHANNEL = "desktop:paste-as-text";
  export const REVEAL_WINDOW_CHANNEL = "desktop:reveal-window";
@@ -31,7 +31,7 @@ index 12eb39b3c6fc5e702c30c05042f17d16d4a9430c..a80568bb342593d12aa2c251fc044d2c
  export const REVEAL_THREAD_POPOUT_CHANNEL = "desktop:reveal-thread-popout";
  export const SNAP_SHOT_EVENT_CHANNEL = "desktop:snap-shot-event";
 diff --git a/apps/desktop/src/ipc/methods/window.ts b/apps/desktop/src/ipc/methods/window.ts
-index 7c053459c08cae466f25ce610af6b1a0a354a024..95c41b25acda457e4d3c4686214b482a31e55d35 100644
+index a72dcc506ef6a677632ebb31b02405702d603882..a89c3e5db57b822e630dc86029ff7d171e3ac2aa 100644
 --- a/apps/desktop/src/ipc/methods/window.ts
 +++ b/apps/desktop/src/ipc/methods/window.ts
 @@ -1,5 +1,6 @@
@@ -41,7 +41,7 @@ index 7c053459c08cae466f25ce610af6b1a0a354a024..95c41b25acda457e4d3c4686214b482a
    ContextMenuSource,
    DesktopAppBrandingSchema,
    DatabaseMigrationProgress,
-@@ -602,6 +603,13 @@ export const revealWindow = DesktopIpc.makeIpcMethod({
+@@ -615,6 +616,13 @@ export const revealWindow = DesktopIpc.makeIpcMethod({
    }),
  });
  
@@ -56,7 +56,7 @@ index 7c053459c08cae466f25ce610af6b1a0a354a024..95c41b25acda457e4d3c4686214b482a
    channel: IpcChannels.ALLOW_THREAD_POPOUT_CHANNEL,
    payload: Schema.String,
 diff --git a/apps/desktop/src/preload.ts b/apps/desktop/src/preload.ts
-index f631b9df42d814fd059828b7a5536a338575d1de..1593f3ce1f6587a049d39bd8348730f862a29745 100644
+index 31b3fbee90dd98d26f8f6bd8b1ca0b42218c9321..d3b697f7e14852b2b52bd71faaa92efd79fb14fe 100644
 --- a/apps/desktop/src/preload.ts
 +++ b/apps/desktop/src/preload.ts
 @@ -142,6 +142,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
@@ -68,196 +68,11 @@ index f631b9df42d814fd059828b7a5536a338575d1de..1593f3ce1f6587a049d39bd8348730f8
    allowThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.ALLOW_THREAD_POPOUT_CHANNEL, name),
    revealThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.REVEAL_THREAD_POPOUT_CHANNEL, name),
    getPrimaryPasteEnabled: () => primaryPasteEnabled,
-diff --git a/apps/desktop/src/window/DesktopWindow.test.ts b/apps/desktop/src/window/DesktopWindow.test.ts
-index c837f624e78d09f7751c68cdbb205eff0975472b..833b1258efa415ac6dda984b4ce0098daeadf147 100644
---- a/apps/desktop/src/window/DesktopWindow.test.ts
-+++ b/apps/desktop/src/window/DesktopWindow.test.ts
-@@ -27,7 +27,10 @@ vi.mock("electron", async (importOriginal) => ({
-         bounds: { x: 0, y: 0, width: 1920, height: 1080 },
-       },
-     ]),
--    getDisplayMatching: vi.fn(() => ({ workAreaSize: { width: 1024, height: 1040 } })),
-+    getDisplayMatching: vi.fn(() => ({
-+      workAreaSize: { width: 1024, height: 1040 },
-+      workArea: { x: -1024, y: 20, width: 1024, height: 1040 },
-+    })),
-   },
- }));
- 
-@@ -136,6 +139,9 @@ function makeFakeBrowserWindow() {
-     restore: vi.fn(),
-     setBackgroundColor: vi.fn(),
-     setAutoHideCursor: vi.fn(),
-+    setAlwaysOnTop: vi.fn(),
-+    isAlwaysOnTop: vi.fn(() => false),
-+    setBounds: vi.fn(),
-     setFullScreen: vi.fn(),
-     setOpacity: vi.fn(),
-     setTitle: vi.fn(),
-@@ -957,6 +963,45 @@ describe("DesktopWindow", () => {
-         );
-         assert.deepEqual(openHandler(popout), { action: "deny" });
- 
-+        const name = "orbicient-journal-lens:1";
-+        const request = { ...popout, frameName: name };
-+        assert.deepEqual(openHandler(request), { action: "deny" });
-+        yield* desktopWindow.allowThreadPopout(name);
-+        const admission = openHandler(request);
-+        assert.strictEqual(admission.action, "allow");
-+        const layout =
-+          admission.action === "allow" ? admission.overrideBrowserWindowOptions : undefined;
-+        assert.deepEqual(
-+          [layout?.width, layout?.height, layout?.minWidth, layout?.show],
-+          [384, 476, 320, false],
-+        );
-+        assert.deepEqual(openHandler(request), { action: "deny" });
-+        const lens = makeFakeBrowserWindow();
-+        lens.getBounds.mockReturnValue({ x: -704, y: 240, width: 384, height: 476 });
-+        fakeWindow.webContentsListeners.get("did-create-window")?.(lens.window, {
-+          frameName: name,
-+        });
-+        lens.windowListeners.get("ready-to-show")?.();
-+        assert.deepEqual(vi.mocked(lens.window.setBounds).mock.lastCall?.[0], {
-+          x: -396,
-+          y: 32,
-+          width: 384,
-+          height: 476,
-+        });
-+        yield* DesktopWindow.adjustJournalLens({ name, action: "left" });
-+        assert.deepEqual(vi.mocked(lens.window.setBounds).mock.lastCall?.[0], {
-+          x: -1012,
-+          y: 32,
-+          width: 384,
-+          height: 476,
-+        });
-+        yield* DesktopWindow.adjustJournalLens({ name, action: "pin" });
-+        yield* DesktopWindow.adjustJournalLens({ name, action: "unpin" });
-+        assert.deepEqual(vi.mocked(lens.window.setAlwaysOnTop).mock.calls, [[true], [false]]);
-+        assert.isFalse(
-+          yield* DesktopWindow.adjustJournalLens({ name: popout.frameName, action: "pin" }),
-+        );
-+
-         const answerPermission = vi.mocked(
-           fakeWindow.window.webContents.session.setPermissionRequestHandler,
-         ).mock.lastCall?.[0];
-diff --git a/apps/desktop/src/window/DesktopWindow.ts b/apps/desktop/src/window/DesktopWindow.ts
-index 1055909fdbadea1a97c225154d3ed6fdf26f94e8..f383eb6d9e3887387bb7a74f86b8e8bd800af77f 100644
---- a/apps/desktop/src/window/DesktopWindow.ts
-+++ b/apps/desktop/src/window/DesktopWindow.ts
-@@ -15,6 +15,8 @@ import { msg } from "gt-i18n";
- import {
-   type DatabaseMigrationProgress,
-   type DesktopSnapShotEvent,
-+  JOURNAL_LENS_WINDOW_PREFIX,
-+  type JournalLensWindowCommand,
-   DEFAULT_CLIENT_SETTINGS,
- } from "@t3tools/contracts";
- 
-@@ -101,6 +103,17 @@ const TITLEBAR_COLOR = "#01000000"; // #00000000 does not work correctly on Linu
- const TITLEBAR_LIGHT_SYMBOL_COLOR = "#1f2937";
- const TITLEBAR_DARK_SYMBOL_COLOR = "#f8fafc";
- const MAIN_WINDOW_BOUNDS_PERSIST_DEBOUNCE_MS = 500;
-+function lensBounds(area: Electron.Rectangle, size: Electron.Size, side: "left" | "right") {
-+  const width = Math.min(size.width, area.width - 24);
-+  const height = Math.min(size.height, area.height - 24);
-+  return {
-+    width,
-+    height,
-+    x: area.x + (side === "left" ? 12 : area.width - width - 12),
-+    y: area.y + 12,
-+  };
-+}
-+
- // Wide enough for the right panel to sit beside the chat instead of opening as a sheet.
- const THREAD_POPOUT_SIZE = { width: 1080, height: 800 } as const;
- const DEVELOPMENT_LOAD_RETRY_DELAYS_MS = [100, 250, 500, 1_000, 2_000] as const;
-@@ -829,13 +842,24 @@ export const make = Effect.gen(function* () {
-         return openWebLink(details);
-       }
-       const { workAreaSize } = Electron.screen.getDisplayMatching(window.getBounds());
-+      const lens = details.frameName.startsWith(JOURNAL_LENS_WINDOW_PREFIX);
-       return {
-         action: "allow",
-         overrideBrowserWindowOptions: {
--          width: Math.min(THREAD_POPOUT_SIZE.width, workAreaSize.width),
--          height: Math.min(THREAD_POPOUT_SIZE.height, workAreaSize.height),
--          minWidth: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.width,
--          minHeight: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.height,
-+          ...(lens
-+            ? {
-+                width: 384,
-+                height: 476,
-+                show: false,
-+                minWidth: 320,
-+                minHeight: 280,
-+              }
-+            : {
-+                width: Math.min(THREAD_POPOUT_SIZE.width, workAreaSize.width),
-+                height: Math.min(THREAD_POPOUT_SIZE.height, workAreaSize.height),
-+                minWidth: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.width,
-+                minHeight: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.height,
-+              }),
-           autoHideMenuBar: true,
-           backgroundColor: window.getBackgroundColor(),
-           ...iconOption,
-@@ -905,6 +929,15 @@ export const make = Effect.gen(function* () {
-     });
-     window.webContents.on("did-create-window", (popout, { frameName }) => {
-       threadPopouts.set(frameName, popout);
-+      if (frameName.startsWith(JOURNAL_LENS_WINDOW_PREFIX)) {
-+        const { workArea } = Electron.screen.getDisplayMatching(window.getBounds());
-+        popout.once("ready-to-show", () => {
-+          // macOS recenters the child on first show, overwriting any earlier placement.
-+          popout.show();
-+          if (!popout.isFullScreen())
-+            popout.setBounds(lensBounds(workArea, popout.getBounds(), "right"));
-+        });
-+      }
-       // The app runs in this window's page. A covered or minimized page stops its frames,
-       // timers and resize observers, which would freeze every pop-out it draws.
-       holdBackgroundThrottlingOff(window.webContents, "thread-popouts", true);
-@@ -1486,4 +1519,22 @@ export const make = Effect.gen(function* () {
-   });
- });
- 
-+export const adjustJournalLens = Effect.fn("desktop.window.adjustJournalLens")(function* ({
-+  name,
-+  action,
-+}: JournalLensWindowCommand) {
-+  if (!name.startsWith(JOURNAL_LENS_WINDOW_PREFIX)) return false;
-+  const target = yield* (yield* DesktopWindow).threadPopout(name);
-+  if (Option.isNone(target)) return false;
-+  const lens = target.value;
-+  if (action === "pin" || action === "unpin") {
-+    lens.setAlwaysOnTop(action === "pin");
-+  } else if (!lens.isFullScreen()) {
-+    const bounds = lens.getBounds();
-+    const screen = Electron.screen.getDisplayMatching(bounds);
-+    lens.setBounds(lensBounds(screen.workArea, bounds, action));
-+  }
-+  return lens.isAlwaysOnTop();
-+});
-+
- export const layer = Layer.effect(DesktopWindow, make);
-diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
-index e60d82dc1d93c4c9cdea1b27c2b4a11ecafed9b7..aaea080f7e84a8b84d7e3ed0a852221157775cb3 100644
---- a/apps/server/src/ws.ts
-+++ b/apps/server/src/ws.ts
-@@ -4540,7 +4540,8 @@ const layerWsRpc = (
-           [WS_METHODS.projectCloneRetry]: (input) =>
-             projectCloneTracker.retry(input.projectId).pipe(Effect.map((applied) => ({ applied }))),
-           [WS_METHODS.subscribeProjectClones]: () => projectCloneTracker.stream,
--          [WS_METHODS.subscribeJournalLens]: ({ projectId }) => journalLens.watch(projectId),
-+          [WS_METHODS.subscribeJournalLens]: ({ projectId, focus }) =>
-+            journalLens.watch(projectId, focus),
-           [WS_METHODS.sourceControlPublishRepository]: (input) =>
-             sourceControlRepositories.publishRepository(input).pipe(
-               // A failed push still leaves the new remote added.
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index f69c942e57196de21168e6acd569679f3e3326cf..e2500c5604eedeb0488b7497cb92118729663edd 100644
+index f8014961cc95a63ce1fca1a0533a3e6984770d21..ba3ba8747e977b254cc9ccb64564ddff48ad3a18 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -389,7 +389,7 @@ import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/si
+@@ -390,7 +390,7 @@ import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/si
  import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
  import { useRemoteOpenState } from "~/remoteOpen";
  import { AlongControl } from "./chat/Along";
@@ -266,7 +81,7 @@ index f69c942e57196de21168e6acd569679f3e3326cf..e2500c5604eedeb0488b7497cb921187
  import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
  import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
  import {
-@@ -4087,7 +4087,12 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4060,7 +4060,12 @@ export default function ChatView(props: ChatViewProps) {
    );
    const panelToggleControls = (
      <div className="flex h-full shrink-0 items-center gap-1">
@@ -280,26 +95,6 @@ index f69c942e57196de21168e6acd569679f3e3326cf..e2500c5604eedeb0488b7497cb921187
        <AlongControl threadRef={activeThreadRef} />
        <PanelLayoutControls
          {...panelToggleControlProps}
-diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
-index 1aeb3671636dfe4f25dcbbd127a9385a9af1717d..34967f22a4045f00f4224990eadb7531f350da10 100644
---- a/apps/web/src/routes/__root.tsx
-+++ b/apps/web/src/routes/__root.tsx
-@@ -17,6 +17,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
- import { useEffect, useEffectEvent, useRef, useState } from "react";
- 
- import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
-+import { JournalLensHost } from "../components/chat/JournalLensWindow";
- import { AlongHost } from "../components/chat/Along";
- import { AppSidebarLayout } from "../components/AppSidebarLayout";
- import { CommandPalette } from "../components/CommandPalette";
-@@ -205,6 +206,7 @@ function RootRouteBranch() {
-       </AppSidebarLayout>
-       {/* Beside the layout, so a pop-out does not read the main window's sidebar state. */}
-       <ThreadPopoutHost />
-+      <JournalLensHost />
-     </CommandPalette>
-   );
- 
 diff --git a/apps/web/src/threadPopoutStore.ts b/apps/web/src/threadPopoutStore.ts
 index 314944d7057f44f7045dda5e1a8a74e189e0832b..49b8e59de04f514be9ec1ebde01d6444a35a53d1 100644
 --- a/apps/web/src/threadPopoutStore.ts
@@ -359,7 +154,7 @@ index af3528deb6805147b616ea870b54e61dca154aa6..eb223d54f7b80576414e32c881f06fee
  ## Inspect tool calls
  
 diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
-index 72cf8566a242005faf5cfc830fe7787b70c1a49b..51fcf5dfd38791a17017d369bd7e30120ce403dc 100644
+index edc54c1467c978ef1fb9b03408c5c155175788d6..728ba1c372f7da7f23a6ded023407f95c20c2502 100644
 --- a/packages/contracts/src/ipc.ts
 +++ b/packages/contracts/src/ipc.ts
 @@ -18,6 +18,13 @@ import type {
@@ -384,29 +179,3 @@ index 72cf8566a242005faf5cfc830fe7787b70c1a49b..51fcf5dfd38791a17017d369bd7e3012
    /**
     * The OS locale as a BCP-47 tag, which the renderer cannot read for itself:
     * the packaged app ships only the `en-US` Chromium locale pak, so
-diff --git a/packages/contracts/src/rpc.ts b/packages/contracts/src/rpc.ts
-index a1764c27856577a1e725654c580182fbd762f61f..bb5d6163ae987f658d49a10365100f7dfaaf7360 100644
---- a/packages/contracts/src/rpc.ts
-+++ b/packages/contracts/src/rpc.ts
-@@ -525,7 +525,7 @@ import {
- } from "./sourceControl.ts";
- import { VcsError } from "./vcs.ts";
- import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
--import { JournalLensSnapshot } from "./journalLens.ts";
-+import { JournalLensSnapshot, JournalSelection } from "./journalLens.ts";
- 
- export const WS_METHODS = {
-   projectsListEntries: "projects.listEntries",
-@@ -1768,7 +1768,11 @@ const WsSubscribeProjectClonesRpc = Rpc.make(WS_METHODS.subscribeProjectClones,
- });
- 
- const WsSubscribeJournalLensRpc = Rpc.make(WS_METHODS.subscribeJournalLens, {
--  payload: Schema.Struct({ projectId: ProjectId }),
-+  payload: Schema.Struct({
-+    projectId: ProjectId,
-+    // Older clients omit focus and expect the full list. Null asks for the most relevant roadmap.
-+    focus: Schema.optionalKey(Schema.NullOr(JournalSelection)),
-+  }),
-   success: JournalLensSnapshot,
-   error: EnvironmentAuthorizationError,
-   stream: true,

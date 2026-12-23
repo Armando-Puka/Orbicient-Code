@@ -1122,6 +1122,13 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "owner-approved 2026-12-19: koffi loads kernel32.dll in a worker for the local disk list (GetLogicalDrives, GetVolumeInformationW) on Windows; nothing leaves the machine",
   },
   {
+    path: "apps/server/src/resourceTelemetry/fixedDrives.raw.cjs",
+    category: "native-loader",
+    pattern: /koffi/,
+    reason:
+      "owner-approved 2026-12-19: the existing worker now lives in a separate source file. koffi loads kernel32.dll in a worker for the local disk list (GetLogicalDrives, GetVolumeInformationW) on Windows; nothing leaves the machine",
+  },
+  {
     path: "packages/shared/src/shell.ts",
     category: "native-loader",
     pattern: /koffi/,
@@ -1306,12 +1313,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     category: "t3-name",
     pattern: /base64/,
     reason: "inline PNG data whose base64 happens to contain the letters T3",
-  },
-  {
-    path: "apps/server/scripts/acp-mock-agent.ts",
-    category: "t3-name",
-    pattern: /t3-acp-mock-agent|t3 code|"name": "t3"/,
-    reason: "the mock agent's own name and canned data (7.4 ruling)",
   },
   {
     path: "apps/desktop/package.json",
@@ -1509,13 +1510,6 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     pattern: /T3Mark\.svg$/,
     reason:
       "the widget asset's file name, which the widget build plugin reads; its content is Orbicient's mark (own file)",
-  },
-  {
-    path: "docs/user/faq.md",
-    category: "t3-name",
-    pattern: /not affiliated with T3 Tools, Inc\.$/,
-    reason:
-      "patch 0123 rewrites T3's fork paragraph and patch 0210 removes it; only 0123's added line names T3 Tools",
   },
   // Task 5d: the last privacy forms that stay, each with what it does and does not open.
   {

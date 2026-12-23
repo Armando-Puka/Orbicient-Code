@@ -1,23 +1,5 @@
-diff --git a/.agents/skills/test-mobile/SKILL.md b/.agents/skills/test-mobile/SKILL.md
-index 0697cccb031227584bb4b3cc662b8ba06b9977f4..9ca3db638fc61b39324b1ed2a0fa671bcfee3707 100644
---- a/.agents/skills/test-mobile/SKILL.md
-+++ b/.agents/skills/test-mobile/SKILL.md
-@@ -53,13 +53,6 @@ against Metro). Without a cached build for this checkout it builds first, which
- outlast the lease, so run `vp run mobile:install <ios|android> --prepare` (with
- the same `--abi`) before you open the device.
- 
--For the Nitro UI client (`apps/mobile-nitro`), add `--app nitro` to the same
--commands instead of building it with Xcode or Gradle. It installs
--`com.t3tools.nitrotrial.dev` (Android: `com.t3tools.nitrotrial`); run
--`vp run start` in `apps/mobile-nitro` and pass the dev server as launch
--arguments: `-NitroUIDevServerURL <url>` on iOS, `--es NitroUIDevServerURL <url>`
--on Android (`--metro <url>` does this for a session).
--
- Start `vp run dev:client` from `apps/mobile`, or reuse a healthy Metro belonging
- to this checkout. Open its printed development-client URL with AgentDevice
- `open com.orbicient.code.dev <url>` and all returned target arguments.
 diff --git a/.github/pull_request_template.md b/.github/pull_request_template.md
-index d2c1ab0a912aa1a52d780d590c61263f425ccfda..5777a07bd05be76ec5a01852b6939955a37ffce5 100644
+index 611785a4f535139d6c6259a96d5c44ca46172ca0..b40eb4e8218ad0ddc1d7153b8efde3874a253c89 100644
 --- a/.github/pull_request_template.md
 +++ b/.github/pull_request_template.md
 @@ -1,7 +1,5 @@
@@ -30,10 +12,10 @@ index d2c1ab0a912aa1a52d780d590c61263f425ccfda..5777a07bd05be76ec5a01852b6939955
  -->
  
 diff --git a/AGENTS.md b/AGENTS.md
-index d59773d23ae2492e75d30ee2c959255648caa254..21860ed2b6a1b9bdf479e9036d00b502f08ad3ee 100644
+index a04dc1d605eaa491942c23d15dda3e0a0ae6a923..54db276e07436e9cf058df77bcd2ab6efa5b17ba 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -93,7 +93,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
+@@ -94,7 +94,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
  - Conventional commit titles, plain language: `fix(web): new threads no longer spike CPU`.
  - Body: the problem in a sentence or two, then how you fixed it. In Verification, list your proof (including ephemeral repro output or captures); `Tests kept: none` is normal when a fix does not clear the keep bar. End with the model and harness that did the work.
  - UI changes need before/after images; motion or timing needs a short video. Upload PR evidence to GitHub—never commit PR-only screenshots or assets.
@@ -91,7 +73,7 @@ index 0b613b28fb9495835eea436c1a9d5ce451ac2f1e..9ae6b71c35ea5f526b590d676a7def90
  - **Links & search**: Configure **Open links in** and **Search engine**.
  
 diff --git a/docs/user/cli.md b/docs/user/cli.md
-index 72f3bf63add5b85b8254e35fe1c8cabc2a296211..13bd7b17c45d706998419f02836f8740889fab04 100644
+index 86ad788560028c74ccba671f984b79c037f239d1..b94c347f2f589d147c347edd951f72c328a5df2f 100644
 --- a/docs/user/cli.md
 +++ b/docs/user/cli.md
 @@ -49,5 +49,4 @@ See [Install Orbicient Code](./install.md#command-line) for installation.

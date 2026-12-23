@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
-index 51fb1d5796829afd6e95e5f55dc43157c46bb615..c2a114a7552107d383d8bb7412bb3eee8261258c 100644
+index 3864dc8d38b952f75728a65ef7888739986f39de..54f425e67c815e337eab1062be481501e6f5ba26 100644
 --- a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
 +++ b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
-@@ -923,8 +923,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+@@ -962,8 +962,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
          const fs = yield* FileSystem.FileSystem;
          const path = yield* Path.Path;
          const fakeHome = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-home-" });
@@ -14,7 +14,7 @@ index 51fb1d5796829afd6e95e5f55dc43157c46bb615..c2a114a7552107d383d8bb7412bb3eee
          yield* fs.makeDirectory(skillDirectory, { recursive: true });
          yield* fs.makeDirectory(configDirectory, { recursive: true });
          yield* fs.writeFileString(path.join(skillDirectory, "SKILL.md"), "---\nname: yagni\n---\n");
-@@ -932,7 +934,6 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+@@ -971,7 +973,6 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
            path.join(configDirectory, "skills.json"),
            JSON.stringify({ entries: [{ path: "~/.agents/skills" }] }),
          );
@@ -23,7 +23,7 @@ index 51fb1d5796829afd6e95e5f55dc43157c46bb615..c2a114a7552107d383d8bb7412bb3eee
            yield* h.instance.snapshot.refresh;
            const snapshot = yield* h.instance.snapshotForCwd!(configDirectory);
 diff --git a/apps/server/src/provider/Drivers/AntigravitySkills.test.ts b/apps/server/src/provider/Drivers/AntigravitySkills.test.ts
-index d064a48a112942215cde503f1de42d5272f8470d..b3d9c1b2b5917f27d51ca945e138311ba076b087 100644
+index 5e7ff8252812f1b15d02b27c1147e38de1b48eb5..be291ff19065274769c4ef61dcddc20024a46586 100644
 --- a/apps/server/src/provider/Drivers/AntigravitySkills.test.ts
 +++ b/apps/server/src/provider/Drivers/AntigravitySkills.test.ts
 @@ -37,10 +37,10 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
@@ -79,7 +79,7 @@ index d064a48a112942215cde503f1de42d5272f8470d..b3d9c1b2b5917f27d51ca945e138311b
            {
              name: "review",
              path: path.join(linkedDirectory, "SKILL.md"),
-@@ -372,7 +367,7 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
+@@ -418,7 +413,7 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
            "---\nname: tilde\n---\n",
          );
  
@@ -88,7 +88,7 @@ index d064a48a112942215cde503f1de42d5272f8470d..b3d9c1b2b5917f27d51ca945e138311b
          const inheritedConfigPath = path.join(input.userHome, "shared-skills.json");
          yield* fileSystem.makeDirectory(globalConfigDir, { recursive: true });
          yield* fileSystem.makeDirectory(path.join(input.cwd, ".agents"), { recursive: true });
-@@ -442,7 +437,7 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
+@@ -488,7 +483,7 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
          path.join(input.userHome, ".agents", "skills", "yagni"),
          "---\nname: yagni\n---\n",
        );
@@ -198,19 +198,19 @@ index 6638c4cd5b201fded9990753040c73345c41b35e..6a59e5ecb9a8cda85484918f4256d7c7
  ## Permission modes and steering
  
 diff --git a/packages/provider-cursor/src/server/skills.test.ts b/packages/provider-cursor/src/server/skills.test.ts
-index 8c98f0a50193dc41ebb15c3d07f58028b9dae14e..d83e41c8f72d59653686450b9e8ecb3547268bce 100644
+index d3cb896c79223bbe0337568552fc2171a0830e4e..543fe8b525d169269372f9698d9ca7a379bca6d4 100644
 --- a/packages/provider-cursor/src/server/skills.test.ts
 +++ b/packages/provider-cursor/src/server/skills.test.ts
 @@ -20,7 +20,7 @@ const runNode = <A, E>(
  ) => effect.pipe(Effect.scoped, Effect.provide(NodeServices.layer), Effect.runPromise);
  
  describe("Cursor skills", () => {
--  it("discovers project, user, then built-in skills by precedence", async () =>
+-  it("discovers project skills up to the Git root, then user and built-in skills by precedence", async () =>
 +  it("discovers project, then shared user skills, never an app's home folder", async () =>
      await runNode(
        Effect.gen(function* () {
          const fileSystem = yield* FileSystem.FileSystem;
-@@ -71,9 +71,14 @@ describe("Cursor skills", () => {
+@@ -96,9 +96,14 @@ describe("Cursor skills", () => {
          yield* writeSkill(builtinRoot, "loop", "---\ndescription: builtin loop\n---\n");
          yield* writeSkill(builtinRoot, "review", "---\ndescription: builtin review\n---\n");
          yield* writeSkill(builtinRoot, "ide-only", "---\nmetadata:\n  surfaces:\n    - ide\n---\n");
@@ -227,7 +227,7 @@ index 8c98f0a50193dc41ebb15c3d07f58028b9dae14e..d83e41c8f72d59653686450b9e8ecb35
            "not a directory",
          );
  
-@@ -86,13 +91,6 @@ describe("Cursor skills", () => {
+@@ -111,13 +116,6 @@ describe("Cursor skills", () => {
              enabled: true,
              userInvocable: false,
            },
@@ -242,10 +242,10 @@ index 8c98f0a50193dc41ebb15c3d07f58028b9dae14e..d83e41c8f72d59653686450b9e8ecb35
              name: "oversized",
              path: path.join(workspace, ".cursor", "skills", "oversized", "SKILL.md"),
 diff --git a/packages/provider-cursor/src/server/skills.ts b/packages/provider-cursor/src/server/skills.ts
-index 120a5b7df40eba212131144e5d3fddeda0361362..44233a1a0b224e02af4ea2f9f83b2a7e83066fa5 100644
+index a92016ae4ce4663b855c353c2541874265c04b57..313f1fe09737d6a1c282ed4febf4c384f5a7e6f2 100644
 --- a/packages/provider-cursor/src/server/skills.ts
 +++ b/packages/provider-cursor/src/server/skills.ts
-@@ -258,17 +258,16 @@ const inspectCursorSkills = Effect.fn("inspectCursorSkills")(function* (
+@@ -290,18 +290,17 @@ const inspectCursorSkills = Effect.fn("inspectCursorSkills")(function* (
      environment.HOME?.trim() ||
      environment.USERPROFILE?.trim() ||
      (yield* HostProcess.HomeDirectory);
@@ -260,12 +260,13 @@ index 120a5b7df40eba212131144e5d3fddeda0361362..44233a1a0b224e02af4ea2f9f83b2a7e
 +    { directory: path.join(base, ".codex", "skills"), scope: "project" as const },
 +    { directory: path.join(base, ".claude", "skills"), scope: "project" as const },
    ];
+   const projectDirectories = cwd ? yield* resolveProjectSkillDirectories(cwd, userHome) : [];
    const roots = [
--    ...(cwd ? rootsBelow(cwd, "project") : []),
+-    ...projectDirectories.flatMap((directory) => rootsBelow(directory, "project")),
 -    ...rootsBelow(userHome, "user"),
 -    // Cursor syncs its built-in skills here; same-named user and project skills win.
 -    { directory: path.join(userHome, ".cursor", "skills-cursor"), scope: "system" as const },
-+    ...(cwd ? projectRoots(cwd) : []),
++    ...projectDirectories.flatMap(projectRoots),
 +    // Apps' own home folders are never read; only the shared ~/.agents/skills is.
 +    { directory: path.join(userHome, ".agents", "skills"), scope: "user" as const },
    ];

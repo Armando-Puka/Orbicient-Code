@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
-index 9c67e4d94f610c385df5a9d5de6903f544847d48..2a8b89e29b84ead24aa7dea39ebb00162092da6c 100644
+index 35c766e98968d336037b7d197969495ba21d6e08..425260081425c2b4afa7a658c3398b9d3ba31036 100644
 --- a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
-@@ -161,7 +161,6 @@ import {
+@@ -163,7 +163,6 @@ import {
  } from "../../provider/CodexMcpElicitation.ts";
  import {
    codexHomeLaunchArgs,
@@ -10,7 +10,7 @@ index 9c67e4d94f610c385df5a9d5de6903f544847d48..2a8b89e29b84ead24aa7dea39ebb0016
    resolveCodexHomeLayout,
    withCodexSqliteHome,
  } from "../../provider/Drivers/CodexHomeLayout.ts";
-@@ -185,10 +184,7 @@ import {
+@@ -187,10 +186,7 @@ import {
    MCP_APP_RESOURCE_SCHEME,
  } from "@t3tools/shared/mcpApp";
  import { snapshotMcpApp } from "../../mcpApps/McpAppSnapshot.ts";
@@ -22,7 +22,7 @@ index 9c67e4d94f610c385df5a9d5de6903f544847d48..2a8b89e29b84ead24aa7dea39ebb0016
  import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
  import { backgroundWorkNotification } from "@t3tools/provider-core/server/notification";
  import {
-@@ -2307,18 +2303,6 @@ export const createCodexAdapter = Effect.fn("CodexAdapter.createCodexAdapter")(f
+@@ -2391,18 +2387,6 @@ export const createCodexAdapter = Effect.fn("CodexAdapter.createCodexAdapter")(f
    const serverConfig = yield* ServerConfig;
    const homeLayout = yield* resolveCodexHomeLayout(config);
  
@@ -121,117 +121,6 @@ index 5944c0e9ddb351de5d64956aa067611a763cda32..295ec6d0c0ca09a5d142a9c81671642a
      yield* fs.makeDirectory(homePath, { recursive: true }).pipe(
        Effect.mapError(
          (cause) =>
-diff --git a/apps/server/src/provider/CodexProvider.ts b/apps/server/src/provider/CodexProvider.ts
-index 61c5a396e1e8a43f129be4ff6f567309701d89cb..14d143994613008a2f1c9a1ee3fef5366d4d8c53 100644
---- a/apps/server/src/provider/CodexProvider.ts
-+++ b/apps/server/src/provider/CodexProvider.ts
-@@ -141,9 +141,7 @@ export const codexRoutesSpendNativeQuota = (
-   account.requiresOpenaiAuth && account.account?.type !== "apiKey" && routesToNativeOpenai(config);
- 
- const CODEX_APP_SERVER_PROBE_FORCE_KILL_AFTER = "2 seconds" as const;
--const CODEX_CATALOG_REFRESH_TIMEOUT_MS = 3_000;
- const CODEX_CONFIG_PROBE_TIMEOUT_MS = 3_000;
--const CODEX_CATALOG_REFRESH_POLL = "100 millis" as const;
- const CODEX_CLIENT_NAME = "Orbicient Code";
- // Handshake plus account/models/skills requests can exceed the shared 10s probe budget.
- const CODEX_AUTH_PROBE_TIMEOUT_MS = 20_000;
-@@ -234,7 +232,7 @@ function codexAccountAuthLabel(
-   return usageLabel ?? codexPlanLabel(account.planType);
- }
- 
--export function codexPlanLabel(planType: string | null | undefined): string | undefined {
-+function codexPlanLabel(planType: string | null | undefined): string | undefined {
-   switch (planType) {
-     case "free":
-       return "ChatGPT Free Subscription";
-@@ -560,24 +558,6 @@ const requestAllCodexModels = Effect.fn("requestAllCodexModels")(function* (
-   return models;
- });
- 
--const decodeCodexModelsCacheStamp = Schema.decodeUnknownOption(
--  Schema.fromJsonString(Schema.Struct({ fetched_at: Schema.String })),
--);
--
--const readCodexModelsCacheFetchedAt = Effect.fn("readCodexModelsCacheFetchedAt")(function* (
--  codexHome: string,
--) {
--  const fileSystem = yield* FileSystem.FileSystem;
--  const path = yield* Path.Path;
--  const text = yield* fileSystem
--    .readFileString(path.join(codexHome, "models_cache.json"))
--    .pipe(Effect.option);
--  return Option.flatMap(text, decodeCodexModelsCacheStamp).pipe(
--    Option.flatMap((stamp) => DateTime.make(stamp.fetched_at)),
--    Option.match({ onNone: () => Number.NaN, onSome: DateTime.toEpochMillis }),
--  );
--});
--
- const withCodexDiscoveryDeadline = Effect.fnUntraced(function* <A, E, R>(
-   effect: Effect.Effect<A, E, R>,
-   deadlineMs: number,
-@@ -591,45 +571,6 @@ const withCodexDiscoveryDeadline = Effect.fnUntraced(function* <A, E, R>(
-   );
- });
- 
--/**
-- * Every Codex client on the machine shares that file, and the backend tailors
-- * the catalog to each client's originator: the plain CLI does not get Sol
-- * Ultrafast. App-server refreshes the catalog online at startup, so wait until
-- * a write newer than this process's spawn lands, then list again.
-- */
--const requestCodexChatGptModels = Effect.fn("requestCodexChatGptModels")(function* (input: {
--  readonly client: CodexClient.CodexAppServerClient["Service"];
--  readonly codexHome: string;
--  readonly spawnedAtMs: number;
--  readonly deadlineMs: number;
--}) {
--  const models = yield* withCodexDiscoveryDeadline(
--    requestAllCodexModels(input.client),
--    input.deadlineMs,
--  );
--  if (models === undefined) return undefined;
--  const refreshed = yield* withCodexDiscoveryDeadline(
--    readCodexModelsCacheFetchedAt(input.codexHome).pipe(
--      Effect.repeat({
--        schedule: Schedule.spaced(CODEX_CATALOG_REFRESH_POLL),
--        until: (fetchedAtMs) => fetchedAtMs >= input.spawnedAtMs,
--      }),
--    ),
--    input.deadlineMs,
--    CODEX_CATALOG_REFRESH_TIMEOUT_MS,
--  );
--  if (refreshed === undefined) {
--    yield* Effect.logWarning(
--      "Codex did not refresh its model catalog in time; using the cached catalog.",
--    );
--    return models;
--  }
--  return (
--    (yield* withCodexDiscoveryDeadline(requestAllCodexModels(input.client), input.deadlineMs)) ??
--    models
--  );
--});
--
- /** Set originator at spawn; the pre-initialize refresh otherwise overwrites shared cache with plain-CLI models. */
- export const codexAppServerEnvironment = (
-   environment: NodeJS.ProcessEnv | undefined,
-@@ -807,14 +748,8 @@ const probeCodexAppServerProvider = Effect.fn("probeCodexAppServerProvider")(fun
-   const discovery = yield* Effect.all(
-     [
-       withCodexDiscoveryDeadline(client.request("skills/list", { cwds: [input.cwd] }), deadlineMs),
--      accountResponse.account?.type === "chatgpt"
--        ? requestCodexChatGptModels({
--            client,
--            codexHome: initialize.codexHome,
--            spawnedAtMs,
--            deadlineMs,
--          })
--        : withCodexDiscoveryDeadline(requestAllCodexModels(client), deadlineMs),
-+      // Listed once: Codex's model cache in its home is Codex's to read, so its refresh is not awaited.
-+      withCodexDiscoveryDeadline(requestAllCodexModels(client), deadlineMs),
-       // The shared catalog must exclude config from the server's launch project.
-       withCodexDiscoveryDeadline(
-         client.request("config/read", { includeLayers: false }),
 diff --git a/apps/server/src/provider/Drivers/CodexDriver.test.ts b/apps/server/src/provider/Drivers/CodexDriver.test.ts
 index 84fead81405c98d4a0bd50dd21d84adf2b3c5dca..f7b3ea897d2742977b477ab4f741dbdd1a1db15b 100644
 --- a/apps/server/src/provider/Drivers/CodexDriver.test.ts
@@ -358,10 +247,10 @@ index ee6fe4002353315b833545dd969007c2cdb3704c..ebd15f2e6dfa650a5049b374ab2cf962
        ...config,
        enabled,
 diff --git a/apps/server/src/provider/Drivers/CodexHomeLayout.test.ts b/apps/server/src/provider/Drivers/CodexHomeLayout.test.ts
-index 9241c7287872cd94e8d592ded1f329fafae2e104..07399f9528cea889bcc2f2d9e8b68bdc6e3532a2 100644
+index eb59efb5006932fb494303ea1e65f22b8ded8975..07399f9528cea889bcc2f2d9e8b68bdc6e3532a2 100644
 --- a/apps/server/src/provider/Drivers/CodexHomeLayout.test.ts
 +++ b/apps/server/src/provider/Drivers/CodexHomeLayout.test.ts
-@@ -1,21 +1,13 @@
+@@ -1,419 +1,49 @@
  import * as NodeServices from "@effect/platform-node/NodeServices";
 -import { describe, expect, it } from "@effect/vitest";
 +import { expect, it } from "@effect/vitest";
@@ -381,13 +270,22 @@ index 9241c7287872cd94e8d592ded1f329fafae2e104..07399f9528cea889bcc2f2d9e8b68bdc
 -  withCodexSqliteHome,
 -} from "./CodexHomeLayout.ts";
 -import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
-+
+ 
+-const decodeCodexSettings = Schema.decodeSync(CodexSettings);
 +import { resolveCodexHomeLayout } from "./CodexHomeLayout.ts";
 +
- const decodeCodexSettingsValue = Schema.decodeSync(CodexSettings);
++const decodeCodexSettingsValue = Schema.decodeSync(CodexSettings);
++
++const decodeCodexSettings = (input: {
++  readonly enabled?: boolean;
++  readonly homePath?: string;
++  readonly shadowHomePath?: string;
++  readonly customModels?: readonly string[];
++  readonly binaryPath?: string;
++}): CodexSettings => decodeCodexSettingsValue(input);
  
- const decodeCodexSettings = (input: {
-@@ -31,396 +23,27 @@ const makeTempDir = Effect.fn("CodexHomeLayout.test.makeTempDir")(function* (pre
+ const makeTempDir = Effect.fn("CodexHomeLayout.test.makeTempDir")(function* (prefix: string) {
+   const fileSystem = yield* FileSystem.FileSystem;
    return yield* fileSystem.makeTempDirectoryScoped({ prefix });
  });
  

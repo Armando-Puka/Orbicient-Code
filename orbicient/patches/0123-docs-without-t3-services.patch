@@ -1,5 +1,5 @@
 diff --git a/.coderabbit.config.ts b/.coderabbit.config.ts
-index 6ac54e047f4d6947b41867668ab0d91bf944caa1..fa990030b3ef7afbe8658d53a8cb3f2a26217fe7 100644
+index 9852934b81cd1b208249ab94aee8e71b3c379bec..c23c2b45e3b94e6521f9acb12252c1c168058375 100644
 --- a/.coderabbit.config.ts
 +++ b/.coderabbit.config.ts
 @@ -51,12 +51,6 @@ const DOC_RULES = [
@@ -16,7 +16,7 @@ index 6ac54e047f4d6947b41867668ab0d91bf944caa1..fa990030b3ef7afbe8658d53a8cb3f2a
      files: "docs/internals/09_connection-runtime.md",
      applyTo: "packages/client-runtime/src/**/*.ts",
 diff --git a/AGENTS.md b/AGENTS.md
-index b660b32bf55e9907479e65bc92ef76b3b769622d..d59773d23ae2492e75d30ee2c959255648caa254 100644
+index 0b07974cd398105fc09e9cdde229c43e0b31148d..a04dc1d605eaa491942c23d15dda3e0a0ae6a923 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -10,7 +10,7 @@ We have over 500,000 users who love Orbicient Code. It's important we maintain t
@@ -47,7 +47,7 @@ index b660b32bf55e9907479e65bc92ef76b3b769622d..d59773d23ae2492e75d30ee2c9592556
  
  **Mobile** is a React Native app for both iOS and Android, available on the App Store and Google Play. The mobile app allows for connecting to any Orbicient Code server to control work remotely.
  
-@@ -130,11 +130,9 @@ Read the matching doc before changing code in that area; code review enforces th
+@@ -131,11 +131,9 @@ Read the matching doc before changing code in that area; code review enforces th
  | Architecture & orchestration               | [00_glossary.md](docs/internals/00_glossary.md), [01_architecture.md](docs/internals/01_architecture.md)                                                                                          |
  | Server Effect services & errors            | [02_effect-services.md](docs/internals/02_effect-services.md)                                                                                                                                     |
  | Providers & ACP                            | [03_providers.md](docs/internals/03_providers.md)                                                                                                                                                 |
@@ -61,7 +61,7 @@ index b660b32bf55e9907479e65bc92ef76b3b769622d..d59773d23ae2492e75d30ee2c9592556
  | Web UI primitives, styles & React Compiler | [10_web-ui.md](docs/internals/10_web-ui.md)                                                                                                                                                       |
  | Mobile layout, navigation & dev lifecycle  | [11_mobile-layout.md](docs/internals/11_mobile-layout.md), [12_mobile-navigation.md](docs/internals/12_mobile-navigation.md), [13_mobile-development.md](docs/internals/13_mobile-development.md) |
 diff --git a/SECURITY.md b/SECURITY.md
-index 0552c7060b28358fc4a2c3016fbbcc757f5ba3a8..95cc497ddfa5f740a3b706213d127b4c3dfc0f40 100644
+index 6080fa2547153dce635d988672aab1fd103687b5..f6d183e4f5704e126c3e94b875f00ee4ce73311a 100644
 --- a/SECURITY.md
 +++ b/SECURITY.md
 @@ -6,8 +6,7 @@ Report vulnerabilities to [security@t3.codes](mailto:security@t3.codes). The
@@ -91,7 +91,7 @@ index 0552c7060b28358fc4a2c3016fbbcc757f5ba3a8..95cc497ddfa5f740a3b706213d127b4c
 -| Webhook sender                                                                                       | A task's webhook URL, plus its signing secret when the task requires one | Start that one task's run with content of its choosing. Nothing in the request is trusted beyond the signature check.                                                                                                    |
 -| Connect relay                                                                                        | Environment link                                                         | Trusted broker for mint requests. It never sees environment session tokens. With `requireConnectDeviceApproval` on, a new device key also needs approval from someone with `access:write`.                               |
 -| Machine asking to join (host request)                                                                | `orbicient connect --for`, proofs signed by its environment key          | File, poll and cancel its own request. It becomes a linked environment only after someone signed in with the addressed, verified email approves its exact key. It never receives an account credential.                  |
--| Managed policy                                                                                       | Admin-deployed file, read at startup                                     | Ceilings and locks the server enforces for every client.                                                                                                                                                                 |
+-| Managed policy                                                                                       | Admin-deployed or signed remote file, read at startup                    | Ceilings and locks the server enforces for every client.                                                                                                                                                                 |
 -| Preview pages, HTML renders, file previews, agent output                                             | Rendered by clients                                                      | Untrusted content. It must never run script in the app's origin or reach Electron IPC or Node.                                                                                                                           |
 +| Principal                                                                            | How it gets in                                                           | What it may do                                                                                                                                                                                                           |
 +| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -108,14 +108,14 @@ index 0552c7060b28358fc4a2c3016fbbcc757f5ba3a8..95cc497ddfa5f740a3b706213d127b4c
  
  ## A real finding crosses one of these
  
-@@ -136,10 +132,8 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
+@@ -144,10 +140,8 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
  - Session issuance, pairing, token exchange: [`auth/http.ts`](apps/server/src/auth/http.ts), [`auth/EnvironmentAuth.ts`](apps/server/src/auth/EnvironmentAuth.ts), [`auth/dpop.ts`](apps/server/src/auth/dpop.ts)
  - Per-RPC scopes: [`auth/RpcAuthorization.ts`](apps/server/src/auth/RpcAuthorization.ts). It also enforces the scopes [`clientRpcPermissions.ts`](packages/contracts/src/clientRpcPermissions.ts) declares for client UI.
  - MCP: [`auth/McpOAuth.ts`](apps/server/src/auth/McpOAuth.ts), [`mcp/McpToolAccess.ts`](apps/server/src/mcp/McpToolAccess.ts), [`mcp/threadAccess.ts`](apps/server/src/mcp/threadAccess.ts), [`mcp/linkOrigin.ts`](apps/server/src/mcp/linkOrigin.ts)
 -- Guest links: [`guest/GuestShareService.ts`](apps/server/src/guest/GuestShareService.ts)
  - Files and assets: [`workspace/WorkspaceFileSystem.ts`](apps/server/src/workspace/WorkspaceFileSystem.ts), [`assets/AssetAccess.ts`](apps/server/src/assets/AssetAccess.ts)
  - Managed policy: [`apps/server/src/policy`](apps/server/src/policy)
--- Connect: [`cloud/CloudLink.ts`](apps/server/src/cloud/CloudLink.ts), [`EnvironmentConnector.ts`](infra/relay/src/environments/EnvironmentConnector.ts)
+-- Connect: [`cloud/CloudLink.ts`](apps/server/src/cloud/CloudLink.ts), [`cloud/CloudMintKeys.ts`](apps/server/src/cloud/CloudMintKeys.ts), [`EnvironmentConnector.ts`](infra/relay/src/environments/EnvironmentConnector.ts)
  - Desktop preview isolation: [`preview/WebviewPreferences.ts`](apps/desktop/src/preview/WebviewPreferences.ts)
  
  ## How to audit and triage
@@ -226,7 +226,7 @@ index 13e05dc926f67b369be52c00572314c8a64ede63..a97829ede8ea124e568c6c0ec32d31af
    orchestration, MCP, tests, and integration harnesses. No re-export shims.
  - **Tests** exercise behavior through the service, with test layers only for external dependencies.
 diff --git a/docs/internals/04_environment-auth.md b/docs/internals/04_environment-auth.md
-index dda5fc2ebcbf128d48a749ba85d2904c5891edf1..15fc861246586e3d2306e0b509d9c8ed4784ccdd 100644
+index 5b3434406dab377fbee359b4e511d140a4b5c34d..d91f097f11c6bb5afdd4881dd7d057e5af6e1d8e 100644
 --- a/docs/internals/04_environment-auth.md
 +++ b/docs/internals/04_environment-auth.md
 @@ -1,8 +1,6 @@
@@ -286,10 +286,10 @@ index 7022ccd4359fb0a599295a05267dd15c22d07c09..7328e78108ac926611a7d6e59475338f
  
  ## Identity is independent of the route
 diff --git a/docs/internals/09_connection-runtime.md b/docs/internals/09_connection-runtime.md
-index 8adb1e3995cf32840970970cb52da4f77ea7bd98..f1fc1d3c3ffae6ace2c6ff900eb8c5dc527e6551 100644
+index aca494030f290212d35196d413ec49843681ac05..0b2c73e1d06e5e7beaec2d57900ae8d6ec0d95f0 100644
 --- a/docs/internals/09_connection-runtime.md
 +++ b/docs/internals/09_connection-runtime.md
-@@ -25,11 +25,6 @@ consume the runtime. Keeping retry and session ownership here prevents competing
+@@ -28,11 +28,6 @@ consume the runtime. Keeping retry and session ownership here prevents competing
    environment. An involuntary disconnect keeps the registration and cached projections; explicit
    removal closes the scope and clears credentials, caches, and drafts. Cloud-account changes apply
    only to relay registrations and must never discard directly paired environments.
@@ -462,19 +462,21 @@ index df791f5f717dbf8297e13feb22088567b5794bfa..e8f2d5393b21652e5f8cd1a686ca8c19
  Select a published theme in **Settings → Appearance** to track server updates, or **Duplicate** it for an independent editable copy.
  
 diff --git a/docs/user/background-service.md b/docs/user/background-service.md
-index f414a84008f0934de0a8ec696d3367acfce0ed27..b696f39a0b7d8e16b97f5c9b6031287c75d606a7 100644
+index cb27cd779c9b0bb12d4b489b332297a626efe1ec..1562bc3d9dda15f31ae1213e2227b77a2a0896d0 100644
 --- a/docs/user/background-service.md
 +++ b/docs/user/background-service.md
-@@ -22,7 +22,7 @@ Install the `orbicient` CLI first ([Command line](./install.md#command-line)), t
+@@ -22,9 +22,7 @@ Install the `orbicient` CLI first ([Command line](./install.md#command-line)), t
  
  ## Local network access
  
--New services bind to localhost only. Run `orbicient up --lan` (sets `T3CODE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `orbicient up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `ORBICIENT_HOST` overrides `T3CODE_LAN`. Hosted `app.t3.codes` always uses Connect.
+-With Connect on, your signed-in desktop and mobile apps connect directly over your LAN or Tailscale when they can reach the host there, and through Connect otherwise. There is nothing to turn on. A Linux virtual machine opens only Tailscale by itself, because its other network can belong to a hosting provider. If it is on your own LAN, run `orbicient up --lan`. Direct connections use plain HTTP, so on a network you don't trust, add `ORBICIENT_HOST=127.0.0.1` to `service.env` to keep every connection inside Connect. Hosted `app.t3.codes` always uses Connect.
+-
+-To pair devices over your LAN or tailnet without Connect, run `orbicient up --lan` (sets `T3CODE_LAN=true` in `service.env`), or `orbicient up --no-lan` to stop. `ORBICIENT_HOST` overrides `T3CODE_LAN`.
 +New services bind to localhost only. Run `orbicient up --lan` (sets `T3CODE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `orbicient up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `ORBICIENT_HOST` overrides `T3CODE_LAN`.
  
  ## Configure the service environment
  
-@@ -42,8 +42,6 @@ ORBICIENT_HOST=127.0.0.1
+@@ -44,8 +42,6 @@ ORBICIENT_HOST=127.0.0.1
  - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `orbicient` path in `~/Library/LaunchAgents/com.orbicient.code.service.plist`. That path stays the same across updates, so the grant carries over; a service installed by an older version moves to it on its next update and needs the grant once more.
  - **Windows**: Runs windowless via Task Scheduler (`orbicient-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
  
@@ -483,7 +485,7 @@ index f414a84008f0934de0a8ec696d3367acfce0ed27..b696f39a0b7d8e16b97f5c9b6031287c
  ## Keep the server responsive under memory pressure (Linux)
  
  On Linux, agents run at lower priority than the server, but heavy memory use can still trigger the OOM killer. Run as your normal user:
-@@ -85,8 +83,6 @@ Run `orbicient service status` on the host to see the log path and health checks
+@@ -87,8 +83,6 @@ Run `orbicient service status` on the host to see the log path and health checks
  | `service-disabled` / `service-stopped` | Check the log and `systemctl --user status orbicient.service`, then run `orbicient service install`.                                                   |
  | `restart-pending`                      | Run `orbicient service restart` to switch to the newly installed version.                                                                              |
  
@@ -491,9 +493,9 @@ index f414a84008f0934de0a8ec696d3367acfce0ed27..b696f39a0b7d8e16b97f5c9b6031287c
 -
  ## Reclaim database space
  
- Orbicient Code automatically prunes old internal history while keeping conversations. Older databases that still hold freed space show a **Reclaim** button in **Settings → Maintenance** when at least 1 GiB is reclaimable (pauses the server/agents during repair).
+ Orbicient Code automatically prunes old internal history while keeping conversations. To keep large databases small, turn on **Settings → Labs → Delete old tool calls** on each machine. Once its database passes 1 GiB, Orbicient Code then permanently deletes tool calls, their output and reasoning that nobody has needed for a while:
 diff --git a/docs/user/cli.md b/docs/user/cli.md
-index 0e272d27bbbcfc31e89247a316224754a42ac300..72f3bf63add5b85b8254e35fe1c8cabc2a296211 100644
+index cab87979a1e0e8d0a1865b49f0691730eb9e7573..86ad788560028c74ccba671f984b79c037f239d1 100644
 --- a/docs/user/cli.md
 +++ b/docs/user/cli.md
 @@ -2,19 +2,18 @@
@@ -532,10 +534,10 @@ index 0e272d27bbbcfc31e89247a316224754a42ac300..72f3bf63add5b85b8254e35fe1c8cabc
 -| `orbicient auth`        | Manage pairing codes, sessions, and Connect device approvals (`pairing create`, `session list/revoke/issue`, `connect-device list/approve/revoke`).                                          |
 +| `orbicient auth`        | Manage pairing codes and sessions (`pairing create`, `session list/revoke/issue`).                                                                                                           |
  | `orbicient theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                          |
- | `orbicient policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).                                                    |
+ | `orbicient policy`      | Validate, inspect, sign, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`, `sign`).                                      |
  
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index 4b4b339cad3cd73faa58734e3d81eee5f9cf7718..9d3ae5a68a3fe41d064a33f854f45915b85a0449 100644
+index f74acd9b00f4fafe4952bdd347cb27766ee2b625..d2a62183568bf040b90d11ac004b2aab3ac5fa2d 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
 @@ -53,7 +53,7 @@ Slash commands (such as `/compact` or `/context`) wait for the current turn to f
@@ -606,58 +608,6 @@ index 07b9e6b66be403455fbb692e424d21c18a6cbb14..49f8684c30153ba836ba0d7bb1230dd5
 -- **OpenTelemetry export** (OTLP HTTP endpoints; see [Export diagnostics](./telemetry.md#export-diagnostics-to-your-own-opentelemetry-receiver))
  
  On mobile, startup crashes from the last 7 days are recorded under **Settings → Diagnostics** for bug reports.
- 
-diff --git a/docs/user/faq.md b/docs/user/faq.md
-index 6666ceb2cfd65c313056ec97f64ed5ec8d59ee8b..1776591347ac0fec68424af1b5e57d6d9ffd5fdb 100644
---- a/docs/user/faq.md
-+++ b/docs/user/faq.md
-@@ -19,15 +19,11 @@ Yes.
- 
- ## How much does Orbicient Code cost?
- 
--Nothing. You pay your own model/agent providers. Connect is free for up to 3 connected host machines per account (phones and browsers don't count). You can also self-host or use LAN/Tailscale.
-+Nothing. You pay your own model/agent providers. Connect over LAN, Tailscale or SSH.
- 
- ## Can I fork or redistribute Orbicient Code?
- 
--Yes, for the source code. The [MIT License](https://github.com/pingdotgg/t3code/blob/main/LICENSE) covers source code only—not Orbicient Code's trademarks, name, wordmark, logos, or icons. Any public fork or build must use its own branding and clearly state that it is unofficial and not affiliated with T3 Tools, Inc. See [TRADEMARK.md](https://github.com/pingdotgg/t3code/blob/main/TRADEMARK.md).
--
--## Can I connect more than 3 machines with Connect?
--
--Yes. Link a paid T3 Chat account from your account menu → **T3 Chat → Link T3 Chat**: T3 Chat Pro raises the limit to 10 machines, and Premier raises it to 100. See [More machines with T3 Chat](./remote-access.md#more-machines-with-t3-chat).
-+Yes, for the source code. The MIT License covers source code only—not Orbicient Code's trademarks, name, wordmark, logos, or icons. Any public fork or build must use its own branding and clearly state that it is unofficial and not affiliated with T3 Tools, Inc.
- 
- ## Why is my Claude 5-hour limit draining so fast?
- 
-@@ -35,15 +31,11 @@ Since v0.1.7, Claude in Orbicient Code drains your 5-hour limit at the same rate
- 
- ## How do I use Orbicient Code remotely?
- 
--Your agents run wherever the Orbicient Code server runs (desktop, server, or VPS). Run `orbicient up` on that machine and connect via Connect, LAN, Tailscale, or [app.t3.codes](https://app.t3.codes). See [Remote access](./remote-access.md).
-+Your agents run wherever the Orbicient Code server runs (desktop, server, or VPS). Run `orbicient up` on that machine and connect via LAN, Tailscale, or SSH. See [Remote access](./remote-access.md).
- 
- ## How do I use Orbicient Code on my phone?
- 
--Install the [iOS](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Android](https://play.google.com/store/apps/details?id=com.orbicient.code) app and connect it to your computer with Connect or a pairing link. The phone is a remote control—your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
--
--## Why does Connect keep disconnecting?
--
--Open **Settings → Environments**, select the machine, and choose **Details**—the first failed check identifies the cause. See [Connect troubleshooting](./t3-connect-troubleshooting.md). Tailscale also works great as a direct fallback.
-+Build the mobile app and connect it to your computer with a pairing link. The phone is a remote control—your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
- 
- ## Will I get banned for using my subscription?
- 
-@@ -63,9 +55,9 @@ No. Orbicient Code focuses on frontier coding agents.
- 
- ## Does my code go to Orbicient servers?
- 
--No. Code and prompts go directly from your machine to your chosen provider. With Connect, traffic travels over a Cloudflare tunnel (`cloudflared` on your machine); Orbicient's relay coordinates the link without proxying your HTTP/WebSocket sessions.
-+No. Code and prompts go directly from your machine to your chosen provider.
- 
--Orbicient Code sends basic product usage events (provider, model, token totals—no prompts or file contents). Disable with `T3CODE_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1`. See [Product usage data](./telemetry.md).
-+No usage or crash data leaves your machine.
- 
- ## Worktrees are eating my disk. How do I clean them up?
  
 diff --git a/docs/user/images/how-it-works.svg b/docs/user/images/how-it-works.svg
 index ebfacdcc66b1e2c3c3a58b5700e6b053db60891c..f9c3557d77a2dd047bdf2319b0786528cd6ba14e 100644
@@ -757,10 +707,10 @@ index 6868fe087818ca2a4459f46a2639ced42c69dbd7..8284a8dd959438973f5b31534871f952
  
  ## Providers
 diff --git a/docs/user/managed-policy.md b/docs/user/managed-policy.md
-index cddd63d8ee2e3f3ac42b5f2128bc492d1e7f8ba6..56328072fe6db7f7122b36043b0bca377f979f19 100644
+index f1b149fa0da44e93c0a8bff5f166dbc0395bf113..3da70d61c34ef0a72bc5ded90f8370f0b5d4acda 100644
 --- a/docs/user/managed-policy.md
 +++ b/docs/user/managed-policy.md
-@@ -101,12 +101,11 @@ Key constraints:
+@@ -128,12 +128,11 @@ Key constraints:
  
  When `maxRuntimeMode` is set, users cannot modify provider launch settings (`binaryPath`, `launchArgs`, config home, or env vars)—pin required values (including absolute `binaryPath`s so user `PATH` entries can't shadow them) in `providers.instances`. Leave `acpRegistry` out of `allowedDrivers` if you don't want users adding arbitrary ACP Registry agents.
  
@@ -775,7 +725,7 @@ index cddd63d8ee2e3f3ac42b5f2128bc492d1e7f8ba6..56328072fe6db7f7122b36043b0bca37
  
  ### Other capabilities
  
-@@ -115,7 +114,7 @@ When `maxRuntimeMode` is set, users cannot modify provider launch settings (`bin
+@@ -142,7 +141,7 @@ When `maxRuntimeMode` is set, users cannot modify provider launch settings (`bin
  - `previewTunnel: false`: Disables remote `localhost` tunneling and port forwarding (streams tabs instead).
  - `worktreeLayoutCommands: false`: Disables `t3.json` `worktreeLayout` `create`/`remove` commands.
  - `linkedEnvironments: false`: Disables [linked environments](remote-access.md), including existing links: Orbicient Code stops reading, waiting on, or interrupting threads through them and stops checking whether linked machines are reachable. Users can still unlink and revoke access. Policies that lock the older `linkedEnvironmentsEnabled` setting to `false` keep working and mean the same.
@@ -785,7 +735,7 @@ index cddd63d8ee2e3f3ac42b5f2128bc492d1e7f8ba6..56328072fe6db7f7122b36043b0bca37
  ### Providers
  
 diff --git a/docs/user/outside-agents.md b/docs/user/outside-agents.md
-index 81e3cb614dc3edb95e7b26648a421ed713c85539..8ed954ba8297fcfae8cf1388a6491a1d8d52f9a6 100644
+index 450f425952b707ad0bdefb57079606885bd49bc4..33aa05528e9290c0544a3b9e4e2a7b3645c25238 100644
 --- a/docs/user/outside-agents.md
 +++ b/docs/user/outside-agents.md
 @@ -6,10 +6,9 @@ Connect external agents (Claude Code or Codex in your terminal, ChatGPT, or any
@@ -811,7 +761,7 @@ index 81e3cb614dc3edb95e7b26648a421ed713c85539..8ed954ba8297fcfae8cf1388a6491a1d
  - **Read only**: Inspect projects, threads, providers, and models.
  - **Supervised → Full access**: Also launch, message, and stop threads up to the granted permission mode. Managing [workflow runs](./workflows.md) or using approval-skipping agent modes requires **Full access** (or your policy's maximum mode).
 diff --git a/docs/user/project-settings.md b/docs/user/project-settings.md
-index 286ded4ac20174272178f422be24969aef755f1e..2b8965114faf3c6b7f47c5ca0865905034724e00 100644
+index 55a5bcc912333e599bfe1c1e1924df3b92a43277..749d54b8bc44d8fdbbc06a835e903d50e36b03aa 100644
 --- a/docs/user/project-settings.md
 +++ b/docs/user/project-settings.md
 @@ -62,12 +62,11 @@ Create and manage scheduled tasks in **Settings → Scheduled tasks** (web, desk
@@ -867,10 +817,10 @@ index 82871f6636c2c5e02fc0b273436af1589bcbfb34..bc32a15c3774017fa30cda5713c5a19e
 -**Copy thread** copies a link (`https://app.t3.codes/threads/<environment>/<thread>`) that opens in Orbicient Code on desktop, web, or mobile and pastes into any composer as a thread chip. Only someone connected to the machine running that thread can view it.
 +**Copy thread** copies a link (`https://<your-app>/threads/<environment>/<thread>`) that opens in Orbicient Code on desktop, web, or mobile and pastes into any composer as a thread chip. Only someone connected to the machine running that thread can view it.
 diff --git a/docs/user/remote-access.md b/docs/user/remote-access.md
-index 94f58db03dd9e5f22427772c1d8f49205d0a4611..6794824ef772bf94979deab5f799e568c96b5dc1 100644
+index 92ab2903c30bd5dfc36e6344f6f59ff35ec07e0a..6794824ef772bf94979deab5f799e568c96b5dc1 100644
 --- a/docs/user/remote-access.md
 +++ b/docs/user/remote-access.md
-@@ -1,51 +1,20 @@
+@@ -1,55 +1,20 @@
  # Remote access
  
 -Drive Orbicient Code from your phone, browser (`app.t3.codes`), or another desktop app while your agents run on a host computer or server. The host must stay awake and running while you work.
@@ -878,7 +828,7 @@ index 94f58db03dd9e5f22427772c1d8f49205d0a4611..6794824ef772bf94979deab5f799e568
  
 -## Connect (recommended)
 -
--Connect links your host to your other devices without router port-forwarding.
+-Connect links your host to your other devices without router port-forwarding. When a device can reach the host over your LAN or Tailscale, the desktop and mobile apps connect directly instead, which is faster and allows attachments up to 2 GB. This needs no setup. On Windows, allow Orbicient Code when Windows Firewall asks.
 -
 -- **Desktop host**: Open **Settings → Sharing & access**, sign in, and turn on **Connect** (note: closing the desktop app's last window stops its local server—use the [background service](./background-service.md) for unattended access).
 -- **CLI / headless host**: Run `orbicient up` (or `orbicient connect` / `orbicient up --connect --lan --yes` for non-interactive scripts) and complete the printed sign-in link on any device. Check status with `orbicient status [--json]`.
@@ -892,7 +842,11 @@ index 94f58db03dd9e5f22427772c1d8f49205d0a4611..6794824ef772bf94979deab5f799e568
 -orbicient connect --for you@example.com
 -```
 -
--Save the code the command prints. You can close the terminal. Within 7 days, open your account menu → **Connect** on a signed-in device. Check that the code matches before you approve the machine. The background service connects it automatically.
+-Save the code the command prints. You can close the terminal. In the Orbicient Code desktop app, click the Connect notification to review the request. The machine supplies its own name. Only select **Add machine** if the code matches the one you saved. The background service connects it automatically.
+-
+-Closing the notification, selecting **Not now**, or rejecting a request mutes join notifications for this account on this desktop for 24 hours. Requests made during that time stay silent. To turn off these notifications, go to **Settings → General → Notifications → Connect join requests**.
+-
+-To review pending requests on any signed-in device, open your account menu → **Connect**. Requests last up to 7 days and can expire earlier if the list fills up. If your request disappears before you approve it, run the command again and compare the new code.
 -
 -Run `orbicient connect request status` to check progress or `orbicient connect request cancel` to withdraw the request. If setup fails after the machine uses your approval, run the command again and approve the new code.
 -
@@ -918,14 +872,14 @@ index 94f58db03dd9e5f22427772c1d8f49205d0a4611..6794824ef772bf94979deab5f799e568
  
  ### Reach one machine several ways
  
--A host can have multiple routes (LAN, Tailscale, VPN, public URL, SSH, Connect). Orbicient Code automatically learns LAN and Tailscale routes when network access is enabled, connects over the fastest working route, and switches back to higher-priority routes when you return home. On Android, connections follow the saved order. For example, placing LAN and Tailscale above Connect gives both direct routes time to respond before the app tries the relay. Reorder or add routes in **Settings → Environments** (**Add route**).
+-A host can have multiple routes (LAN, Tailscale, VPN, public URL, SSH, Connect). Orbicient Code learns LAN and Tailscale routes from any host that has Connect or network access on. It reconnects over the route that worked last, then moves to a higher-priority route once that one is connected, so switching never interrupts your session. Reorder or add routes in **Settings → Environments** (**Add route**).
 -
--Routes Orbicient Code finds for a machine you added through Connect still sign in through Connect, so they stop working if Connect is unreachable. To make one independent, choose **Pair directly** on that route while you are connected through Connect. The button appears only when the machine runs an Orbicient Code version that supports it; update the machine if you don't see it. The host then lists this device under **Sharing & access** like any paired device, and you can revoke it there. Signing out of Connect, or switching accounts, removes these routes from the device.
+-Routes Orbicient Code finds for a machine you added through Connect still sign in through Connect, so they stop working within an hour if Connect is unreachable. To make one independent, choose **Pair directly** on that route while you are connected through Connect. The button appears only when the machine runs an Orbicient Code version that supports it; update the machine if you don't see it. The host then lists this device under **Sharing & access** like any paired device, and you can revoke it there. Signing out of Connect, or switching accounts, removes these routes from the device.
 +A host can have multiple routes (LAN, Tailscale, VPN, public URL, SSH). Orbicient Code automatically learns LAN and Tailscale routes when network access is enabled, connects over the fastest working route, and switches back to higher-priority routes when you return home. On Android, connections follow the saved order. Reorder or add routes in **Settings → Environments** (**Add route**).
  
  ### Tailscale HTTPS
  
-@@ -139,7 +108,6 @@ Over a link with less than full access, the thread arrives limited the way that
+@@ -143,7 +108,6 @@ Over a link with less than full access, the thread arrives limited the way that
  Manage pairing links and active client sessions in **Settings → Sharing & access** or via `orbicient auth --help`.
  
  - **Scoped tokens**: Pass `--scope <scope>` (repeatable) to `orbicient pair`, `orbicient auth pairing create`, or `orbicient auth session issue` to restrict permissions (e.g. `orchestration:read`, `source-control:write`, `filesystem:read`, `filesystem:write`, `terminal:operate`, `relay:configure`). Re-pair with a fresh link to change an existing client's scopes.
@@ -933,7 +887,7 @@ index 94f58db03dd9e5f22427772c1d8f49205d0a4611..6794824ef772bf94979deab5f799e568
  - Treat pairing URLs and codes as passwords—never paste them into logs or screenshots.
  
  ## Desktop app as a remote only
-@@ -148,4 +116,4 @@ Switch off **Settings → Environments → Local environment** in the desktop ap
+@@ -152,4 +116,4 @@ Switch off **Settings → Environments → Local environment** in the desktop ap
  
  ## Troubleshooting
  
@@ -957,7 +911,7 @@ index 61c7d9483063a900455176ba87eeae3e5ac744aa..c2c9f9d22ee9bd8de7589d8afd0823c6
    "defaultThreadEnvMode": "worktree",
    "worktreeSubmodules": "top-level",
 diff --git a/docs/user/updating.md b/docs/user/updating.md
-index 696d7db606dd35315b16592c25159b86db62451e..f588a8d83a8fad1babbd7e5626205e0d6dc372db 100644
+index 4af87aa52c34c9fb13982485cade9e263caaa12d..e13e5311ef43ad92b39ba2a98abb0672b4ec5947 100644
 --- a/docs/user/updating.md
 +++ b/docs/user/updating.md
 @@ -33,7 +33,6 @@ In the desktop app, change **Settings → About → Update track** to switch con
@@ -968,6 +922,25 @@ index 696d7db606dd35315b16592c25159b86db62451e..f588a8d83a8fad1babbd7e5626205e0d
  | Package manager (Nix, AUR)          | Update via your package manager.                                                                                    |
  
  Each server checks npm/Homebrew/pnpm using its own local registry and proxy settings.
+@@ -47,15 +46,15 @@ Turn on **Automatically update provider CLIs** in **Settings → Providers → A
+ ## Mobile updates
+ 
+ - Update connected environments and providers from **Settings → Environments** on mobile.
+-- Update the mobile app via the App Store or Google Play (background over-the-air updates apply on next app switch and preserve drafts/queued messages).
++- There is no published phone app in the App Store or Google Play, and over-the-air updates are off: update the mobile app by installing a newer build.
+ 
+ ## Troubleshooting
+ 
+ - **Version mismatch**: Update whichever side (app or server) the connection notice names.
+ - **Failed update**: Retry once; confirm you updated the host machine (not just the client) and that only one server owns the Orbicient home directory.
+ - **Update refused: run the command from the refusal on the server machine**: A background service last started by an older version may roll an update back when its database upgrade takes long. After an earlier timeout, or with a large database, the server refuses the update from the app and keeps running. Update on the host once instead, in a terminal outside Orbicient Code, since stopping the service closes Orbicient Code's terminals. It has no time limit but makes no backup, and the server is down until the upgrade ends. On Linux:
+-  1. Stop the service: `systemctl --user stop t3code`.
+-  2. Copy the database file that the message names, with any `-wal` and `-shm` files beside it. For the default Orbicient home: `mkdir -m 700 ~/t3-backup && cp ~/.orbicient/userdata/statev2.sqlite* ~/t3-backup/`. Versions before 0.1.0 use `state.sqlite` instead of `statev2.sqlite`.
++  1. Stop the service: `systemctl --user stop orbicient`.
++  2. Copy the database file that the message names, with any `-wal` and `-shm` files beside it. For the default Orbicient home: `mkdir -m 700 ~/orbicient-backup && cp ~/.orbicient/userdata/statev2.sqlite* ~/orbicient-backup/`. Versions before 0.1.0 use `state.sqlite` instead of `statev2.sqlite`.
+   3. Run the command from the message (`orbicient update --yes --base-dir <Orbicient home>`). It returns right away and the service finishes the upgrade; follow "Upgrading database (N of M)" in `userdata/logs/boot-service.log` in that Orbicient home. If the upgrade is interrupted, finished steps are kept and only the interrupted one starts over. Later updates can run from the app again, however long the database upgrade takes.
+ - **macOS Alpha → Beta**: Open `/Applications/Orbicient Code (Beta).app` manually and re-pin it to the Dock.
+ - **Desktop won't start?** If the recovery window reports an incompatible migration history, use the build that last wrote to the database or install a compatible update. Select **Update** if available or **Copy details** for a bug report.
 diff --git a/docs/user/welcome-page.md b/docs/user/welcome-page.md
 index 607549b7dd7de281b2b0d28649250caec0295777..19299d34c0c55fd8a7b6f3ef1d2cb7d00b82b6db 100644
 --- a/docs/user/welcome-page.md

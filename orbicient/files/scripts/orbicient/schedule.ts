@@ -403,13 +403,13 @@ const parseSyncOutput = (output: string) => {
   const commit = /, commit: ([0-9a-f]{7,40})\b/.exec(summary)?.[1];
   const reportPath = /^report: (.+)$/m.exec(output)?.[1]?.trim();
   return status === "shipped" || status === "held" || status === "failed" || status === "skipped"
-    ? {
+    ? ({
         status,
         holds,
         reportPath,
         label: label === "quick-checked" || label === "fully tested" ? label : undefined,
         commit,
-      }
+      } as const)
     : undefined;
 };
 

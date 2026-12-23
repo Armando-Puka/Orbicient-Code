@@ -218,6 +218,7 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "orbicient policy check",
   "orbicient policy templates",
   "orbicient policy settings",
+  "orbicient policy sign",
   "orbicient triage",
   "orbicient connect",
   "orbicient connect link",

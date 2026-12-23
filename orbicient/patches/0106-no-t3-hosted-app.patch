@@ -13,10 +13,10 @@ index 3d09e9a2410de662b53891c6650a3df8d0ea109c..da96f992a43604e7570b119df2f10aa6
        instanceId: ProviderInstanceId.make("work"),
        flowId: "flow-one",
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index 6963246a96d3840c5aff3be859aa1c9eb28f8f38..36b31005c3ffd82a3839b671745c8056b097b87a 100644
+index c34628934ca78cf5ce58bccd6ae38608f63356f5..12260f6b40aa53237b588622b6f435976586ce17 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-@@ -564,7 +564,7 @@ it("treats a thread link on the app's own origin as a thread, not a web page", a
+@@ -630,7 +630,7 @@ it("treats a thread link on the app's own origin as a thread, not a web page", a
      <ChatMarkdown
        cwd={undefined}
        text={[
@@ -26,10 +26,10 @@ index 6963246a96d3840c5aff3be859aa1c9eb28f8f38..36b31005c3ffd82a3839b671745c8056
          `- [Canonical](${origin}/threads/env-1/thread-1)`,
          `- [Elsewhere](${otherPort.origin}/threads/env-1/thread-1)`,
 diff --git a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-index 33bc0dbea6e7cb4c1252004f7e1b928d073f71fe..528dd604e892dbc608ac56526cf9b43fcd2ce8a8 100644
+index 24d491c69b7213040bf825e7436f6514d67db2aa..2c5e23f96091fcef1fe8296b7c52c532cc7ee896 100644
 --- a/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
 +++ b/apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx
-@@ -501,7 +501,7 @@ it("keeps a pasted web link beside an imported thread chip", async () => {
+@@ -623,7 +623,7 @@ it("keeps a pasted web link beside an imported thread chip", async () => {
    const editor = editorIn(screen.container);
    await act(async () => {
      const clipboardData = new DataTransfer();
@@ -39,7 +39,7 @@ index 33bc0dbea6e7cb4c1252004f7e1b928d073f71fe..528dd604e892dbc608ac56526cf9b43f
      clipboardData.setData(
        "text/html",
 diff --git a/apps/web/src/components/chat/McpAppFrame.browser.test.tsx b/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
-index 7c018ad5fdb4aecde1f1099c1737785054b10da8..9dd26e0d6f79a507338b305b5cef6ed93e354c45 100644
+index 84a6e4d9a4cf4e5fb64707dd29992bf2f3236967..13d55c401e64d5896b58586ec40580ba4c576af1 100644
 --- a/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
 +++ b/apps/web/src/components/chat/McpAppFrame.browser.test.tsx
 @@ -190,7 +190,7 @@ describe("McpAppFrame", () => {
@@ -173,10 +173,10 @@ index 6e6f225c6867abb7ddd234c6c3c502d21aa615bb..5e75c935ef56b0b35171ca19f06582a9
    instanceId: ProviderInstanceId.make("work-codex"),
    flowId: "flow-one",
 diff --git a/packages/shared/src/composerContextReferences.test.ts b/packages/shared/src/composerContextReferences.test.ts
-index 93814faa7b522a2e7895b9e3be54bb2c2a6a2c83..ee7204bf1b3867ef90539ece9ad3238c3d726028 100644
+index c042551602e59748a3a55c2ef1c6efd70fabad35..b064f1228df8c62239ab513b349b57ed561ac64f 100644
 --- a/packages/shared/src/composerContextReferences.test.ts
 +++ b/packages/shared/src/composerContextReferences.test.ts
-@@ -520,9 +520,9 @@ describe("threadLinkContextReferences", () => {
+@@ -523,9 +523,9 @@ describe("threadLinkContextReferences", () => {
    it("makes a chip of a copied link, a v2 link, and a labeled link, titled here", () => {
      const pasted = threadLinkContextReferences(
        [
@@ -189,10 +189,10 @@ index 93814faa7b522a2e7895b9e3be54bb2c2a6a2c83..ee7204bf1b3867ef90539ece9ad3238c
        [],
        ({ threadId }) => (threadId === "t3" ? undefined : `Title ${threadId}`),
 diff --git a/packages/shared/src/promptLinks.test.ts b/packages/shared/src/promptLinks.test.ts
-index efcf4997c8c4c4a839be21eea2e432dfa5582940..0be3e8fbba53c2041013c38c19854e428282ba5a 100644
+index 7f3ed0167c873bc8d13bcb18e19c664fd56329eb..73b74ddac94a21cab01314bc5a1c0b5a254c56d5 100644
 --- a/packages/shared/src/promptLinks.test.ts
 +++ b/packages/shared/src/promptLinks.test.ts
-@@ -149,19 +149,19 @@ describe("link round trips", () => {
+@@ -160,19 +160,19 @@ describe("link round trips", () => {
    it("maps app scheme and hosted links to in-app paths, and nothing else", () => {
      expect(promptLinkAppPath("orbicient://new?prompt=hi")).toBe("/new?prompt=hi");
      expect(promptLinkAppPath("orbicient-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
@@ -218,7 +218,7 @@ index efcf4997c8c4c4a839be21eea2e432dfa5582940..0be3e8fbba53c2041013c38c19854e42
      expect(promptLinkAppPath("https://evil.test/new?prompt=hi")).toBeNull();
      expect(promptLinkAppPath("orbicient://app/index.html")).toBeNull();
    });
-@@ -170,8 +170,8 @@ describe("link round trips", () => {
+@@ -181,8 +181,8 @@ describe("link round trips", () => {
      const canParse = URL.canParse;
      Reflect.deleteProperty(URL, "canParse");
      try {
@@ -230,7 +230,7 @@ index efcf4997c8c4c4a839be21eea2e432dfa5582940..0be3e8fbba53c2041013c38c19854e42
      } finally {
        URL.canParse = canParse;
 diff --git a/packages/shared/src/promptLinks.ts b/packages/shared/src/promptLinks.ts
-index 0d429e4728ba77339c37c73e12997e509279bdbd..ceb528f53a159b96ad4334fed32373610bcbe7ef 100644
+index e9652b5890235f6de0b7f7f02298a6d6b23b5ddf..67b72e64346b1b469f55b1e4026c2e00eb6a5197 100644
 --- a/packages/shared/src/promptLinks.ts
 +++ b/packages/shared/src/promptLinks.ts
 @@ -1,4 +1,4 @@
@@ -255,10 +255,10 @@ index 3f1aa0b70ffea04c4f5fdbe7e52d71d6856aa434..bd9910023a3e54f16b6df3dd3d7af8e1
        url.username ||
        url.password ||
 diff --git a/packages/shared/src/threadLinks.test.ts b/packages/shared/src/threadLinks.test.ts
-index 539cb848eaaafa9e85969abd4ee72718fd89950c..37fa39632b7bf094d93c4d87aadef0d99b193a4e 100644
+index e2cd133662424a521cc3b6507ed1a4fb7353854e..d2edcfb69729f5cb6a3104a07bbd09505eeb9663 100644
 --- a/packages/shared/src/threadLinks.test.ts
 +++ b/packages/shared/src/threadLinks.test.ts
-@@ -301,7 +301,7 @@ describe("hosted thread links", () => {
+@@ -319,7 +319,7 @@ describe("hosted thread links", () => {
    it("escapes every id character a sentence or path could claim, and reads it back", () => {
      const thread = ref("env.1", "thread:delegated/mcp%3A1.");
      const link = hostedThreadLink(thread);
@@ -267,7 +267,7 @@ index 539cb848eaaafa9e85969abd4ee72718fd89950c..37fa39632b7bf094d93c4d87aadef0d9
      expect(parseThreadLinkHref(link)).toEqual({ ...thread, hosted: true });
      expect(hostedThreadLink(thread, "https://preview.t3.codes/")).toMatch(
        /^https:\/\/preview\.t3\.codes\/threads\//,
-@@ -309,7 +309,7 @@ describe("hosted thread links", () => {
+@@ -327,7 +327,7 @@ describe("hosted thread links", () => {
  
      const literal = ref("local", "task%3A1");
      const literalUrl = hostedThreadLink(literal);
@@ -276,7 +276,7 @@ index 539cb848eaaafa9e85969abd4ee72718fd89950c..37fa39632b7bf094d93c4d87aadef0d9
      expect(threadLinkCandidates(parseThreadLinkHref(literalUrl)!, local)).toEqual([literal]);
      expect(threadLinkRefs(literalUrl, local)).toEqual([literal]);
      expect(relabelThreadLinks(literalUrl, local, titlesIn({ local: { "task:1": "Other" } }))).toBe(
-@@ -325,19 +325,21 @@ describe("hosted thread links", () => {
+@@ -343,19 +343,21 @@ describe("hosted thread links", () => {
    });
  
    it("reads only a bare thread path on the hosted app", () => {
@@ -305,7 +305,7 @@ index 539cb848eaaafa9e85969abd4ee72718fd89950c..37fa39632b7bf094d93c4d87aadef0d9
      expect(parseThreadLinkHref("https://evil.test/threads/env-1/thread-1")).toBeNull();
    });
  
-@@ -346,23 +348,23 @@ describe("hosted thread links", () => {
+@@ -364,23 +366,23 @@ describe("hosted thread links", () => {
      expect(
        relabelThreadLinks(
          [
@@ -346,7 +346,7 @@ index 539cb848eaaafa9e85969abd4ee72718fd89950c..37fa39632b7bf094d93c4d87aadef0d9
          ].join("\n"),
          local,
          title,
-@@ -373,34 +375,34 @@ describe("hosted thread links", () => {
+@@ -391,34 +393,34 @@ describe("hosted thread links", () => {
          "See [Dotted](t3-thread://v2/local/task.foo).",
          "Did you check [There](t3-thread://v2/there/t1)?",
          "([There](t3-thread://v2/there/t1)?)",
@@ -396,7 +396,7 @@ index 539cb848eaaafa9e85969abd4ee72718fd89950c..37fa39632b7bf094d93c4d87aadef0d9
      );
    });
 diff --git a/packages/shared/src/threadLinks.ts b/packages/shared/src/threadLinks.ts
-index b78dd46126bc9755600a4bb6b6e97c42ba41d29a..118c6f1deec391205089409c55bc2a85725baf41 100644
+index bc70efb15d5e7fc0065e68e0ce8d7c958d4c0988..4f90a873b8385491c31f8fc869ba77df3c10b47c 100644
 --- a/packages/shared/src/threadLinks.ts
 +++ b/packages/shared/src/threadLinks.ts
 @@ -6,7 +6,7 @@ import remarkGfm from "remark-gfm";

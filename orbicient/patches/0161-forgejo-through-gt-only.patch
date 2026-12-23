@@ -1,12 +1,14 @@
 diff --git a/docs/user/source-control.md b/docs/user/source-control.md
-index ddecf1badd9045179ebe2e909863d3dcc022ff1d..d0504a0438207e69d0e4029e2c08b2d8abaf0392 100644
+index 6d2e7bdca7a8a4398a262a3ae8fc1953ed299b45..d0504a0438207e69d0e4029e2c08b2d8abaf0392 100644
 --- a/docs/user/source-control.md
 +++ b/docs/user/source-control.md
-@@ -10,7 +10,7 @@ Install Git and authenticate on the machine running your Orbicient Code server (
+@@ -9,8 +9,8 @@ Install Git and authenticate on the machine running your Orbicient Code server (
+ | Host                | Setup                                                                                                                                                                                                                                                                                                                                                                                                                     |
  | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
  | **GitHub**          | 1) Save a token in **Settings → Source control & issues → GitHub**, 2) set `GH_TOKEN` (`GH_ENTERPRISE_TOKEN` + `GH_HOST` for Enterprise), or 3) sign in with [GitHub CLI](https://cli.github.com/) 2.81.0+ (`gh auth login`; use `--hostname` for Enterprise). Pick accounts or disable hosts in Settings when multiple `gh` logins exist.                                                                                |
- | **GitLab**          | Install [GitLab CLI](https://gitlab.com/gitlab-org/cli) and run `glab auth login`.                                                                                                                                                                                                                                                                                                                                        |
+-| **GitLab**          | Install [GitLab CLI](https://gitlab.com/gitlab-org/cli) and run `glab auth login`. Images and videos uploaded to a private project's merge requests load through this login on GitLab 17.4+; older versions show them as unavailable.                                                                                                                                                                                     |
 -| **Forgejo / Gitea** | Install [`fj`](https://codeberg.org/forgejo-contrib/forgejo-cli) (`fj --host https://your-server auth add-token`) or [`gt`](https://gitea.com/gitea/cli) 2.0+ (`gt auth login --host https://your-server`; it replaces the archived `tea`, so sign in again). Prefers `fj`, falls back to `gt` (use `gt` for subpath-hosted servers). Use full URLs when multiple servers exist.                                          |
++| **GitLab**          | Install [GitLab CLI](https://gitlab.com/gitlab-org/cli) and run `glab auth login`.                                                                                                                                                                                                                                                                                                                                        |
 +| **Forgejo / Gitea** | Install [`gt`](https://gitea.com/gitea/cli) 2.0+ and run `gt auth login --host https://your-server` (it replaces the archived `tea`, so sign in again). Use full URLs when multiple servers exist.                                                                                                                                                                                                                        |
  | **Bitbucket**       | Save a repo/project/workspace **Access token** or **Atlassian email + API token** (see [Bitbucket tokens](#bitbucket-tokens) for what access each token needs) in **Settings → Source control & issues → Bitbucket**, or set `T3CODE_BITBUCKET_ACCESS_TOKEN` / `T3CODE_BITBUCKET_EMAIL` + `T3CODE_BITBUCKET_API_TOKEN` in the server env (or [`service.env`](./background-service.md#configure-the-service-environment)). |
  | **Azure DevOps**    | Install [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/), run `az extension add --name azure-devops`, then `az login`.                                                                                                                                                                                                                                                                                           |
@@ -1068,10 +1070,10 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
  
  export const layer = Layer.effect(ForgejoCli, make);
 diff --git a/packages/source-control-forgejo/src/server/ForgejoIssueTracker.test.ts b/packages/source-control-forgejo/src/server/ForgejoIssueTracker.test.ts
-index 60cb06f1fb3cc4b949aafe1c9074d8eb91777d72..1c33f79456792e955c3f9514fed55425b78b9b5f 100644
+index c73aa18f301d86a980664894ededbd5584e233fd..0a2d45162d71ed30a5484887b83d5f300f98bad2 100644
 --- a/packages/source-control-forgejo/src/server/ForgejoIssueTracker.test.ts
 +++ b/packages/source-control-forgejo/src/server/ForgejoIssueTracker.test.ts
-@@ -531,7 +531,7 @@ describe("ForgejoIssueTracker", () => {
+@@ -667,7 +667,7 @@ describe("ForgejoIssueTracker", () => {
              const [route] = input.path.split("?");
              if (route === "orgs/alice/labels") {
                return new ForgejoCli.ForgejoCliError({
@@ -1081,7 +1083,7 @@ index 60cb06f1fb3cc4b949aafe1c9074d8eb91777d72..1c33f79456792e955c3f9514fed55425
                  detail: String(httpStatus),
                  reason,
 diff --git a/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.test.ts b/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.test.ts
-index e2b54afb6b9c382a1e944f64bf4b99868b473a1a..bb2bc6676ab467b7dd837e1d723c8ff3239b0509 100644
+index 715f6ad2670be6fc936dd91b1a640195a2da204d..e9e8bdd07e32a3624c258f92c86a38c6308159dd 100644
 --- a/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.test.ts
 +++ b/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.test.ts
 @@ -232,7 +232,7 @@ it.effect("lists organization labels after repository labels, tolerating a perso
@@ -1103,10 +1105,10 @@ index e2b54afb6b9c382a1e944f64bf4b99868b473a1a..bb2bc6676ab467b7dd837e1d723c8ff3
            detail: "404",
            reason: "not-found",
 diff --git a/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.ts b/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.ts
-index 4edfda0223b8db1dd531c1fc677185c310495772..1aeb8147371ac8a7b16e42450ecbf50a787b044d 100644
+index 2f5c20b9efe819d0146b65acb36244ca9310532f..a0729d17babf7a217c946fe8f63a3125a71d9bf7 100644
 --- a/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.ts
 +++ b/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.ts
-@@ -84,9 +84,9 @@ const ForgejoUserSearch = Schema.Struct({
+@@ -91,9 +91,9 @@ const ForgejoUserSearch = Schema.Struct({
  
  const UNAVAILABLE_REQUIREMENT = {
    missing:
@@ -1119,7 +1121,7 @@ index 4edfda0223b8db1dd531c1fc677185c310495772..1aeb8147371ac8a7b16e42450ecbf50a
  
  const repoPath = (input: ProviderRepositoryRef) =>
 diff --git a/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts b/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts
-index 844a8a9ee4ad13cb5f93687b80900eb99ca49fef..549d247baf5432dadfc86c7f61a76102d8af3177 100644
+index 734ab5e666cf161fdc0bebd5a946bfc1a2c7558a..549d247baf5432dadfc86c7f61a76102d8af3177 100644
 --- a/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts
 +++ b/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts
 @@ -1,7 +1,6 @@
@@ -1252,7 +1254,7 @@ index 844a8a9ee4ad13cb5f93687b80900eb99ca49fef..549d247baf5432dadfc86c7f61a76102
          }),
        ),
      ),
-@@ -1325,467 +1303,62 @@ it.effect("checks out a pull request with gt on the resolved server and account"
+@@ -1325,519 +1303,62 @@ it.effect("checks out a pull request with gt on the resolved server and account"
    );
  });
  
@@ -1757,8 +1759,60 @@ index 844a8a9ee4ad13cb5f93687b80900eb99ca49fef..549d247baf5432dadfc86c7f61a76102
 -    });
 -  },
 -);
+-
+-it.effect("prefixes draft PR titles on create and rejects titles over Forgejo's byte limit", () =>
+-  Effect.gen(function* () {
+-    const posts: Array<unknown> = [];
+-    const provider = yield* ForgejoSourceControlProvider.make.pipe(
+-      Effect.provide(
+-        Layer.mergeAll(
+-          Layer.mock(ForgejoCli.ForgejoCli)({
+-            resolveRepository: () =>
+-              Effect.succeed({
+-                repository: "maria/project",
+-                host: "forgejo.test",
+-                login: "maria",
+-                baseUrl: "https://forgejo.test",
+-                command: "fj" as const,
+-              }),
+-            api: (input) => {
+-              posts.push(input.body);
+-              return Effect.succeed(processOutput("{}"));
+-            },
+-          }),
+-          FileSystem.layerNoop({
+-            readFileString: () => Effect.succeed("Body"),
+-          }),
+-          TestSourceControlHost.layer(),
+-        ),
+-      ),
+-    );
+-    assert.strictEqual(provider.createsDraftChangeRequests, true);
+-    const base = {
+-      cwd: "/repo",
+-      baseRefName: "main",
+-      headSelector: "feature",
+-      bodyFile: "/tmp/body.md",
+-      draft: true,
+-    };
+-    yield* provider.createChangeRequest({ ...base, title: "Add relay" });
+-    yield* provider.createChangeRequest({ ...base, title: "[WIP] Already draft" });
+-    const tooLong = yield* Effect.exit(
+-      provider.createChangeRequest({ ...base, title: "é".repeat(126) }),
+-    );
+-    const tooLongPrefixed = yield* Effect.exit(
+-      provider.createChangeRequest({ ...base, title: `WIP: ${"é".repeat(126)}` }),
+-    );
+-    assert.strictEqual(tooLong._tag, "Failure");
+-    assert.strictEqual(tooLongPrefixed._tag, "Failure");
+-    assert.deepStrictEqual(posts, [
+-      { base: "main", head: "feature", title: "WIP: Add relay", body: "Body" },
+-      { base: "main", head: "feature", title: "[WIP] Already draft", body: "Body" },
+-    ]);
+-  }),
+-);
 diff --git a/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts b/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts
-index 5c37365eb16ae3988339bf5264427188c5845233..0a566ddda3964213f6c4e43957da1675d09f9a66 100644
+index cb3c4f9911fd006dc1a33fe4e06839c004178be6..72a34129a10075dd9e669cc581af668df0a38dcc 100644
 --- a/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts
 +++ b/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts
 @@ -5,10 +5,8 @@ import * as Effect from "effect/Effect";
@@ -1772,7 +1826,7 @@ index 5c37365eb16ae3988339bf5264427188c5845233..0a566ddda3964213f6c4e43957da1675
  import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
  import * as ForgejoCli from "./ForgejoCli.ts";
  import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
-@@ -107,7 +105,7 @@ export const discovery = {
+@@ -113,7 +111,7 @@ export const discovery = {
        : null;
    },
    installHint:
@@ -1781,7 +1835,7 @@ index 5c37365eb16ae3988339bf5264427188c5845233..0a566ddda3964213f6c4e43957da1675
  } satisfies SourceControlCliDiscoverySpec;
  
  export const makeDiscovery = Effect.gen(function* () {
-@@ -121,83 +119,6 @@ export const makeDiscovery = Effect.gen(function* () {
+@@ -127,83 +125,6 @@ export const makeDiscovery = Effect.gen(function* () {
      label: discovery.label,
      installHint: discovery.installHint,
      probe: Effect.fn("ForgejoSourceControlProvider.discovery")(function* (cwd: string) {
@@ -1865,7 +1919,7 @@ index 5c37365eb16ae3988339bf5264427188c5845233..0a566ddda3964213f6c4e43957da1675
        let accounts: SourceControlAuthProbeInput | undefined;
        const gt = yield* probeSourceControlProvider({
          cwd,
-@@ -210,10 +131,7 @@ export const makeDiscovery = Effect.gen(function* () {
+@@ -216,10 +137,7 @@ export const makeDiscovery = Effect.gen(function* () {
            },
          },
        });
@@ -1877,7 +1931,7 @@ index 5c37365eb16ae3988339bf5264427188c5845233..0a566ddda3964213f6c4e43957da1675
        const servers = new Set(
          ForgejoCli.parseForgejoLogins(accounts?.stdout ?? "").map((login) => login.url),
        );
-@@ -243,40 +161,26 @@ export const makeDiscovery = Effect.gen(function* () {
+@@ -249,40 +167,26 @@ export const makeDiscovery = Effect.gen(function* () {
        }) {
          const remote = ForgejoCli.parseForgejoRemote(input.context.remoteUrl);
          if (!remote) return null;
@@ -1935,7 +1989,16 @@ index 5c37365eb16ae3988339bf5264427188c5845233..0a566ddda3964213f6c4e43957da1675
        },
      ),
    } satisfies SourceControlManagedCliDiscoverySpec;
-@@ -657,59 +561,22 @@ export const make = Effect.gen(function* () {
+@@ -591,7 +495,7 @@ export const make = Effect.gen(function* () {
+         const title = input.draft === true ? addForgejoWipPrefix(input.title) : input.title;
+         if (input.draft === true && exceedsForgejoTitleByteLimit(title)) {
+           return yield* new ForgejoCli.ForgejoCliError({
+-            command: repo.command ?? "gt",
++            command: "gt",
+             cwd: input.cwd,
+             detail: `The draft title would exceed Forgejo's ${FORGEJO_TITLE_MAX_BYTES}-byte title limit and be truncated. Shorten the pull request title first.`,
+           });
+@@ -672,59 +576,22 @@ export const make = Effect.gen(function* () {
        function* (input) {
          const repo = yield* cli.resolveRepository(input);
          const pull = yield* getPull(input);

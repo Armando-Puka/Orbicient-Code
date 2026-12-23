@@ -1,17 +1,21 @@
 diff --git a/packages/provider-pi/src/server/maintenance.test.ts b/packages/provider-pi/src/server/maintenance.test.ts
-index b04fefd784709dbc5691c1460a55dd34f7e46b79..61c9e48ac22ca31145b0286e209e4923daae8100 100644
+index 8d533179b234937b639ebbc6785c0c1fe5180680..dec3cefed9cbb28c8c5d03463aec21e93a0cc771 100644
 --- a/packages/provider-pi/src/server/maintenance.test.ts
 +++ b/packages/provider-pi/src/server/maintenance.test.ts
-@@ -15,7 +15,7 @@ const noSpawn = ChildProcessSpawner.make(() =>
+@@ -15,7 +15,11 @@ const noSpawn = ChildProcessSpawner.make(() =>
  
  const resolveStandalone = Effect.fn(function* (
    env: NodeJS.ProcessEnv,
--  options?: { readonly quotedWrapper?: boolean },
-+  options?: { readonly quotedWrapper?: boolean; readonly agentSettings?: string },
+-  options?: { readonly quotedWrapper?: boolean; readonly brandName?: string },
++  options?: {
++    readonly quotedWrapper?: boolean;
++    readonly agentSettings?: string;
++    readonly brandName?: string;
++  },
  ) {
    const fileSystem = yield* FileSystem.FileSystem;
    const path = yield* Path.Path;
-@@ -32,6 +32,13 @@ const resolveStandalone = Effect.fn(function* (
+@@ -36,6 +40,13 @@ const resolveStandalone = Effect.fn(function* (
      yield* fileSystem.writeFileString(binaryPath, `#!/bin/sh\nexec "${releaseBinary}" "$@"\n`);
      yield* fileSystem.chmod(binaryPath, 0o755);
    }
@@ -25,7 +29,7 @@ index b04fefd784709dbc5691c1460a55dd34f7e46b79..61c9e48ac22ca31145b0286e209e4923
    return yield* resolveProviderMaintenanceCapabilitiesEffect(PiMaintenanceResolver, {
      binaryPath,
      env: { PATH: "", PI_CODING_AGENT_DIR: path.join(root, "agent"), ...env },
-@@ -45,6 +52,9 @@ it.layer(NodeServices.layer)("PiMaintenanceResolver", (it) => {
+@@ -49,6 +60,9 @@ it.layer(NodeServices.layer)("PiMaintenanceResolver", (it) => {
        Effect.gen(function* () {
          assert.isNull((yield* resolveStandalone({})).update);
          assert.isNull((yield* resolveStandalone({}, { quotedWrapper: true })).update);
@@ -36,20 +40,10 @@ index b04fefd784709dbc5691c1460a55dd34f7e46b79..61c9e48ac22ca31145b0286e209e4923
          assert.deepEqual(configured.update?.args, ["update", "--self"]);
        }).pipe(Effect.scoped),
 diff --git a/packages/provider-pi/src/server/maintenance.ts b/packages/provider-pi/src/server/maintenance.ts
-index 2ac125cd9ef1011487dc639b7398dd39f55b135c..7f95e64367e2fbe54041c30c2d715cb9e8feca3c 100644
+index e1499864de307b8078c5db98b6c78777457f333a..da7f71927857138d603cebdad36e917817c5d7af 100644
 --- a/packages/provider-pi/src/server/maintenance.ts
 +++ b/packages/provider-pi/src/server/maintenance.ts
-@@ -1,9 +1,7 @@
- import { ProviderDriverKind } from "@t3tools/contracts";
- import * as Effect from "effect/Effect";
- import * as FileSystem from "effect/FileSystem";
--import * as Option from "effect/Option";
- import * as Path from "effect/Path";
--import * as Schema from "effect/Schema";
- 
- import {
-   makeManualOnlyProviderMaintenanceCapabilities,
-@@ -12,10 +10,6 @@ import {
+@@ -12,10 +12,6 @@ import {
    type ProviderMaintenanceCapabilitiesResolver,
    type ProviderMaintenanceResolutionContext,
  } from "@t3tools/provider-core/server/maintenanceResolver";
@@ -60,7 +54,7 @@ index 2ac125cd9ef1011487dc639b7398dd39f55b135c..7f95e64367e2fbe54041c30c2d715cb9
  
  const DRIVER_KIND = ProviderDriverKind.make("pi");
  const NPM_PACKAGE_NAME = "@earendil-works/pi-coding-agent";
-@@ -27,30 +21,6 @@ const packageManaged = makePackageManagedProviderMaintenanceResolver({
+@@ -27,30 +23,6 @@ const packageManaged = makePackageManagedProviderMaintenanceResolver({
    nativeUpdate: { args: ["update", "--self"] },
  });
  
@@ -91,13 +85,12 @@ index 2ac125cd9ef1011487dc639b7398dd39f55b135c..7f95e64367e2fbe54041c30c2d715cb9
  /**
   * Pi's standalone bun-binary release ships export-html/ beside the executable (npm installs keep it
   * under dist/). Distro packages launch it from a wrapper script that `exec`s the release binary.
-@@ -83,7 +53,8 @@ const resolvePiProviderMaintenance = Effect.fn("resolvePiProviderMaintenance")(f
-     !context ||
-     update?.lockKey !== `${DRIVER_KIND}-native` ||
-     !(yield* isBunBinaryRelease(update.executable)) ||
--    (yield* hasConfiguredSelfUpdateCommand(context))
-+    // Pi also reads a `selfUpdateCommand` from its own settings file, which is Pi's alone to open.
-+    context.env.PI_SELF_UPDATE_COMMAND?.trim()
-   ) {
-     return capabilities;
-   }
+@@ -108,7 +80,7 @@ const resolvePiProviderMaintenance = Effect.fn("resolvePiProviderMaintenance")(f
+   const releaseDir = yield* bunBinaryReleaseDir(update.executable);
+   if (releaseDir === null) return capabilities;
+   const packageName = (yield* isRebrandedRelease(releaseDir)) ? null : NPM_PACKAGE_NAME;
+-  if (yield* hasConfiguredSelfUpdateCommand(context)) return { ...capabilities, packageName };
++  if (context.env.PI_SELF_UPDATE_COMMAND?.trim()) return { ...capabilities, packageName };
+   // `pi update --self` always refuses the bun-binary release.
+   return makeManualOnlyProviderMaintenanceCapabilities({
+     provider: DRIVER_KIND,

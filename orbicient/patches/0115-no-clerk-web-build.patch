@@ -1,11 +1,11 @@
 diff --git a/apps/web/package.json b/apps/web/package.json
-index d96ae29561afa0904759bd2a2976486123826678..45dd3030c260225a45ce72af3a64f78730f476ce 100644
+index 6f140eed54bf987ff096763af783847d226157d4..fa566601b6b8123787dff911b1f04ee54bf8d4fc 100644
 --- a/apps/web/package.json
 +++ b/apps/web/package.json
 @@ -20,9 +20,6 @@
-     "@betteroffice/fonts-cjk": "0.5.0",
-     "@betteroffice/pptx": "0.6.1",
-     "@betteroffice/xlsx": "0.6.1",
+     "@betteroffice/fonts-cjk": "0.6.0",
+     "@betteroffice/pptx": "0.7.1",
+     "@betteroffice/xlsx": "0.7.1",
 -    "@clerk/clerk-js": "catalog:",
 -    "@clerk/electron": "catalog:",
 -    "@clerk/react": "catalog:",
@@ -21,7 +21,7 @@ index d96ae29561afa0904759bd2a2976486123826678..45dd3030c260225a45ce72af3a64f787
      "diff": "9.0.0",
      "dompurify": "^3.4.17",
 @@ -87,14 +83,12 @@
-     "@generaltranslation/compiler": "12.0.0-samsara.21",
+     "@generaltranslation/compiler": "12.0.0",
      "@tailwindcss/vite": "^4.0.0",
      "@tanstack/router-plugin": "^1.161.0",
 -    "@types/canvas-confetti": "1.9.0",

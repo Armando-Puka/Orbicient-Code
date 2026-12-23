@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
-index 0f3acc6a5ec680cb3acbfc104b4355a57158cfb7..51fb1d5796829afd6e95e5f55dc43157c46bb615 100644
+index e01ed2816c08f8c7581764fe5b8b0c7a86bece08..3864dc8d38b952f75728a65ef7888739986f39de 100644
 --- a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
 +++ b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
-@@ -554,7 +554,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+@@ -567,7 +567,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
    );
  
    it.effect.skipIf(windowsHost)(
@@ -11,7 +11,7 @@ index 0f3acc6a5ec680cb3acbfc104b4355a57158cfb7..51fb1d5796829afd6e95e5f55dc43157
      () =>
        Effect.gen(function* () {
          const fs = yield* FileSystem.FileSystem;
-@@ -596,14 +596,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+@@ -609,14 +609,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
              modelSelection,
              runtimePolicy: cliPolicy,
            });
@@ -31,10 +31,10 @@ index 0f3acc6a5ec680cb3acbfc104b4355a57158cfb7..51fb1d5796829afd6e95e5f55dc43157
              yield* decodeJson(
                yield* fs.readFileString(
 diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.ts b/apps/server/src/provider/Drivers/AntigravityDriver.ts
-index 4d46b94f2da8677d94477a92eae6fa8d73557bff..03c5fb78fceea1c771f863f3a466b509934fd522 100644
+index c2d736d8112ffebef260d37e23a1f1961adea849..792659eadb04183e0e42fc3c2d28989ffbc6bcbd 100644
 --- a/apps/server/src/provider/Drivers/AntigravityDriver.ts
 +++ b/apps/server/src/provider/Drivers/AntigravityDriver.ts
-@@ -652,7 +652,6 @@ export const AntigravityDriver: ProviderDriver<AntigravitySettings, AntigravityD
+@@ -654,7 +654,6 @@ export const AntigravityDriver: ProviderDriver<AntigravitySettings, AntigravityD
          profileDirectory,
          baseEnv: processEnvironment,
          auth,
@@ -43,24 +43,24 @@ index 4d46b94f2da8677d94477a92eae6fa8d73557bff..03c5fb78fceea1c771f863f3a466b509
          Effect.provideService(FileSystem.FileSystem, fileSystem),
          Effect.provideService(Path.Path, path),
 diff --git a/apps/server/src/provider/antigravityAuthSupport.test.ts b/apps/server/src/provider/antigravityAuthSupport.test.ts
-index dc3a63cb3d42ce7d93e2ba53dc45e3cce51fad44..07124d567febd64fb71f7f95ea884332842a3c04 100644
+index 0f2e7b0cd0c1383209dd495a3b8e400978e2adfb..8e120773ea84fc87eba761208fed94325ac2b2d9 100644
 --- a/apps/server/src/provider/antigravityAuthSupport.test.ts
 +++ b/apps/server/src/provider/antigravityAuthSupport.test.ts
-@@ -4,12 +4,11 @@ import { describe, expect, it } from "@effect/vitest";
- import * as Effect from "effect/Effect";
+@@ -6,12 +6,12 @@ import * as Effect from "effect/Effect";
  import * as FileSystem from "effect/FileSystem";
  import * as Path from "effect/Path";
--import * as PlatformError from "effect/PlatformError";
+ import * as PlatformError from "effect/PlatformError";
 +
  import * as Result from "effect/Result";
  import * as Schema from "effect/Schema";
  import * as Stream from "effect/Stream";
+ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
  import * as AcpErrors from "effect-acp/errors";
 -import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
  
  import {
    ANTIGRAVITY_AUTH_BROWSER_MARKER,
-@@ -336,7 +335,6 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
+@@ -338,7 +338,6 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
      const directory = yield* fs.makeTempDirectoryScoped();
      const profile = yield* prepareAntigravityProfile({
        profileDirectory: path.join(directory, "profile"),
@@ -68,7 +68,7 @@ index dc3a63cb3d42ce7d93e2ba53dc45e3cce51fad44..07124d567febd64fb71f7f95ea884332
        runtimeExecutablePath: process.execPath,
        platform,
        baseEnv,
-@@ -420,318 +418,39 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
+@@ -445,318 +444,39 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
      }),
    );
  
@@ -409,7 +409,7 @@ index dc3a63cb3d42ce7d93e2ba53dc45e3cce51fad44..07124d567febd64fb71f7f95ea884332
      Effect.gen(function* () {
        const fs = yield* FileSystem.FileSystem;
 diff --git a/apps/server/src/provider/antigravityAuthSupport.ts b/apps/server/src/provider/antigravityAuthSupport.ts
-index 91514f2f1c95ce4b31e0d5e1460c8baf8e492847..124e1a2f2d8cd975785b59a1d2050f5d4973fb09 100644
+index ac58fab3d6caa00d3c93a4d345e89ec538a481f0..d3481ac6990f7dd9355797c179a1429acf14dbdf 100644
 --- a/apps/server/src/provider/antigravityAuthSupport.ts
 +++ b/apps/server/src/provider/antigravityAuthSupport.ts
 @@ -1,15 +1,12 @@
@@ -441,7 +441,7 @@ index 91514f2f1c95ce4b31e0d5e1460c8baf8e492847..124e1a2f2d8cd975785b59a1d2050f5d
  
  export const ANTIGRAVITY_AUTH_STDOUT_PREFIX =
    "Open the following link to authenticate the ACP server: ";
-@@ -318,325 +311,18 @@ export function antigravityUsageEnvironment(
+@@ -334,325 +327,18 @@ export function antigravityUsageEnvironment(
    };
  }
  
@@ -767,7 +767,7 @@ index 91514f2f1c95ce4b31e0d5e1460c8baf8e492847..124e1a2f2d8cd975785b59a1d2050f5d
    const runtimeExecutablePath =
      input.runtimeExecutablePath ??
      (yield* resolveNodeExecutable("Antigravity sign-in", input.baseEnv).pipe(
-@@ -740,23 +426,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
+@@ -766,23 +452,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
          authSupportError("The Antigravity profile settings could not be written."),
        ),
      );

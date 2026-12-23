@@ -93,6 +93,16 @@
       "name": "@coderabbitai/config",
       "purpose": "Settings file format for a code-review bot; developer tooling only, never shipped in the app.",
       "approvedOn": "2026-12-20"
+    },
+    {
+      "name": "@earendil-works/pi-coding-agent",
+      "purpose": "Pi 1.10.0 extension API for development and type checking the Pi MCP integration",
+      "approvedOn": "2026-12-23"
+    },
+    {
+      "name": "typebox",
+      "purpose": "TypeBox 1.3.27 tool schemas for development and type checking the Pi MCP integration",
+      "approvedOn": "2026-12-23"
     }
   ]
 }

@@ -3,30 +3,16 @@
   "df98c8ffd8692e71": "Dieses Orbicient-Home ist nicht verfügbar",
   "7325191f84d96c14": "Gib die Basis-URL eines laufenden Orbicient Code-Entwicklungsservers auf diesem Gerät, im LAN oder im Tailnet ein.",
   "a296e790f9a214aa": ["Zu ", ["requestedApp"], " wechseln?"],
-  "0ce4afa127b42905": [
-    "Beim Wechsel wird ",
-    ["runningApp"],
-    " geschlossen. Befehle in lokalen Terminals werden beendet, und laufende Agenten können unterbrochen werden."
-  ],
+  "0ce4afa127b42905": ["Beim Wechsel wird ", ["runningApp"], " geschlossen. Befehle in lokalen Terminals werden beendet, und laufende Agenten können unterbrochen werden."],
   "ca6445ddae9080f7": ["Zu ", ["requestedApp"], " wechseln"],
   "a1f25b9eb19f653d": ["Wechsel zu ", ["requestedApp"], " nicht möglich"],
   "e596d72661bcd5cc": "Prüfe, ob die App noch installiert ist und du sie öffnen darfst.",
-  "bc6141a0927f0417": [
-    "Nach dieser Meldung wird ",
-    ["runningApp"],
-    " geschlossen. Öffne ",
-    ["requestedApp"],
-    " selbst, um fortzufahren."
-  ],
+  "bc6141a0927f0417": ["Nach dieser Meldung wird ", ["runningApp"], " geschlossen. Öffne ", ["requestedApp"], " selbst, um fortzufahren."],
   "be9c862bf6362cf6": "Gib den vollständigen Pfad zu einem Build-Ordner mit index.html ein.",
   "2fcf62b16083c240": "Die Frontend-Einstellung konnte nicht gespeichert werden",
   "e65bbe9fcd576a10": "OK",
   "0d4569fb5cff90e0": "Nach einer neueren Version wird gesucht…",
-  "be924a534cb8ecc5": [
-    "Version ",
-    ["version"],
-    " ist verfügbar. Sie enthält möglicherweise eine Korrektur."
-  ],
+  "be924a534cb8ecc5": ["Version ", ["version"], " ist verfügbar. Sie enthält möglicherweise eine Korrektur."],
   "72dea87608e4858d": ["Auf ", ["version"], " aktualisieren"],
   "6c20f0e321c37953": [["version"], " wird heruntergeladen."],
   "c94fd55a1205c79a": [["version"], " wird heruntergeladen (", ["percent"], " %)."],
@@ -36,12 +22,7 @@
   "8ac85f6f6b935f15": "Der Server hat keine Ausgabe geschrieben.",
   "464cdae853f8e951": "Diese Version von Orbicient Code unterstützt den Migrationsverlauf der Datenbank nicht. Verwende den Build, der zuletzt in die Datenbank geschrieben hat, oder installiere ein kompatibles Update.",
   "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
-  "968d62742f7cda03": [
-    "Version ",
-    ["version"],
-    ". Orbicient Code versucht es im Hintergrund erneut. Logs: ",
-    ["logDir"]
-  ],
+  "968d62742f7cda03": ["Version ", ["version"], ". Orbicient Code versucht es im Hintergrund erneut. Logs: ", ["logDir"]],
   "8fafd0675ee75453": "Orbicient Code konnte nicht starten",
   "4f12f349194f1c68": "Das WSL-Backend ist weiterhin nicht verfügbar",
   "e660ba787e8c82f4": "Orbicient Code verwendet für diesen Start das Windows-Backend und versucht es beim nächsten App-Start erneut mit WSL.",
@@ -64,15 +45,7 @@
     ["command"],
     "` und öffne Orbicient Code dann erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "95e43d0cb940fcd0": [
-    "Der Orbicient-Code-Hintergrunddienst verwendet dieses Orbicient-Home (PID ",
-    ["pid"],
-    ", Port ",
-    ["port"],
-    "). Stoppe ihn mit `",
-    ["command"],
-    "` und öffne Orbicient Code dann erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln."
-  ],
+  "95e43d0cb940fcd0": ["Der Orbicient-Code-Hintergrunddienst verwendet dieses Orbicient-Home (PID ", ["pid"], ", Port ", ["port"], "). Stoppe ihn mit `", ["command"], "` und öffne Orbicient Code dann erneut. Du kannst auch ein separates ORBICIENT_HOME setzen und mit dem laufenden Server koppeln."],
   "c1fba0f35ed81fa9": [
     "Ein anderer Orbicient-Code-Server (zum Beispiel `orbicient serve` oder einer, der über SSH gestartet wurde) verwendet dieses Orbicient-Home (PID ",
     ["pid"],
@@ -139,11 +112,7 @@
   "936b24e87270b744": "Nightly",
   "e0b83984bb26f730": "Stable",
   "401d077e95c45668": "Du bist auf dem neuesten Stand!",
-  "3d46570c4faf5d24": [
-    "Orbicient Code ",
-    ["version"],
-    " ist derzeit die neueste verfügbare Version."
-  ],
+  "3d46570c4faf5d24": ["Orbicient Code ", ["version"], " ist derzeit die neueste verfügbare Version."],
   "bc180ba81f137d59": "Update verfügbar",
   "b983356a7fabe275": "Eine neue Version von Orbicient Code ist verfügbar.",
   "d0f217729c080932": ["Du verwendest Orbicient Code ", ["version"], "."],
@@ -159,17 +128,7 @@
   "2a756fa33474e953": "Neu starten",
   "ff98238d55935e08": "Suche nach Updates fehlgeschlagen",
   "fd5639b545281ae6": "Es konnte nicht nach Updates gesucht werden.",
-  "e370358afa225f8f": [
-    "Dieser ",
-    ["build"],
-    "-Build kann sich über den Kanal ",
-    ["saved"],
-    " nicht selbst aktualisieren. Stelle den Update-Kanal wieder auf ",
-    ["build"],
-    " um oder nutze Review neben Update-Kanal, um den Wechsel zu ",
-    ["saved"],
-    " erneut zu versuchen."
-  ],
+  "e370358afa225f8f": ["Dieser ", ["build"], "-Build kann sich über den Kanal ", ["saved"], " nicht selbst aktualisieren. Stelle den Update-Kanal wieder auf ", ["build"], " um oder nutze Review neben Update-Kanal, um den Wechsel zu ", ["saved"], " erneut zu versuchen."],
   "1f5f812f6dfbddce": "Ein unbekannter Fehler ist aufgetreten. Bitte versuche es später erneut.",
   "21f3082feec7a4a3": "Updates nicht verfügbar",
   "f50c240922fc42a6": "Automatische Updates sind derzeit nicht verfügbar.",

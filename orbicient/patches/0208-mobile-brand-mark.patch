@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/components/CompactBrandTitle.tsx b/apps/mobile/src/components/CompactBrandTitle.tsx
-index 2d564538f6f9b8092795d41789ec302324563a39..fa4af88777283280f0f2a2eab400d047dfd21394 100644
+index e2777192e8ea32524dd2badd84a57b8ba445fed4..9a9dd4b4385e0b9056e50eb4a573e9b7b24d4ce4 100644
 --- a/apps/mobile/src/components/CompactBrandTitle.tsx
 +++ b/apps/mobile/src/components/CompactBrandTitle.tsx
 @@ -5,7 +5,7 @@ import { useState } from "react";
@@ -28,10 +28,10 @@ index 2d564538f6f9b8092795d41789ec302324563a39..fa4af88777283280f0f2a2eab400d047
          allowFontScaling={props.allowFontScaling}
          maxFontSizeMultiplier={BRAND_MAX_FONT_SCALE}
 diff --git a/apps/mobile/src/features/threads/thread-work-log.tsx b/apps/mobile/src/features/threads/thread-work-log.tsx
-index db69013d8f5686e9d982dacf10c2e3299ef999c1..b5586dbeba26fc8863c555d85bd42003bce3a427 100644
+index 6750893629287042d81b7fe05a4a1807d757fa49..cda1eec07bd21f1129246d88c3df14c464708413 100644
 --- a/apps/mobile/src/features/threads/thread-work-log.tsx
 +++ b/apps/mobile/src/features/threads/thread-work-log.tsx
-@@ -75,7 +75,7 @@ import {
+@@ -76,7 +76,7 @@ import {
  } from "@t3tools/client-runtime/work-log/command-label";
  
  import { AppText as Text, type AppTextProps } from "../../components/ui/AppText";
@@ -40,7 +40,7 @@ index db69013d8f5686e9d982dacf10c2e3299ef999c1..b5586dbeba26fc8863c555d85bd42003
  import { BrowserAppIcon } from "./BrowserAppIcon";
  import { useAppActive, useReduceMotionEnabled } from "../../lib/appState";
  import { cn } from "../../lib/cn";
-@@ -157,7 +157,10 @@ function WorkLogIcon(props: {
+@@ -158,7 +158,10 @@ function WorkLogIcon(props: {
    const colorClassName = props.highlighted ? "accent-foreground" : props.colorClassName;
    if (props.icon === "t3-code") {
      return (

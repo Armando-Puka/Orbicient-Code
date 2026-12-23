@@ -47,7 +47,7 @@ index 028e9f56b6dae68be377fbcd135d535520ed0144..d07ba57bb9b00f14840610278b8cbda1
    for (let suffix = 2; id in sources; suffix += 1) {
      id = `${base}-${suffix}`;
 diff --git a/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx b/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx
-index 41d9d24faa1b0fa2a7f63a81ce1abc09a41960d6..2ecc0036380305fc107c52df60853dec8dbc7764 100644
+index d2cfa18b879a1e07952a9000ae9d9fde89a7ba5f..ec21e8cdecd70c4a948d9bf189e74b4d38e09330 100644
 --- a/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx
 +++ b/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx
 @@ -19,20 +19,18 @@ import { sourceIdFromUrl } from "./AddUsageLimitSourceDialog.logic";
@@ -154,7 +154,7 @@ index 41d9d24faa1b0fa2a7f63a81ce1abc09a41960d6..2ecc0036380305fc107c52df60853dec
                  value={keyDraft}
                  sources={secretSources}
                  environmentId={environmentId}
-@@ -168,7 +156,7 @@ export function AddUsageLimitSourceDialog({
+@@ -167,7 +155,7 @@ export function AddUsageLimitSourceDialog({
              <T>Cancel</T>
            </Button>
            <Button type="submit" form={formId} disabled={!canSave}>
@@ -184,20 +184,3 @@ index fde0d3915898dde4312b397dd2a13f307b5c8b82..d8b838e19d9c7a927c7098b42eafd21a
            onOpenChange={(open) => {
              if (!open) setAdding(null);
            }}
-diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index c3fa92f3633a324e81317a7760c3a9c561a72d14..96fb0db2900d6f2d9c98f9fc95203f80a10b5d8e 100644
---- a/apps/web/src/components/settings/settingsSearch.ts
-+++ b/apps/web/src/components/settings/settingsSearch.ts
-@@ -1253,11 +1253,7 @@ const SETTINGS_SEARCH_ITEMS = [
-     id: "usage-providers",
-     title: msg("Usage providers"),
-     to: "/settings/providers",
--    searchTerms: [
--      msg(
--        "usage sources CLIProxyAPI CLI proxy hub quota subscription limits management key add remove",
--      ),
--    ],
-+    searchTerms: [msg("usage sources HTTP quota subscription limits add remove")],
-     providerSettingsOnly: true,
-   },
-   {

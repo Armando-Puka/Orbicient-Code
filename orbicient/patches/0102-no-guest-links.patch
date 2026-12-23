@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/Stack.tsx b/apps/mobile/src/Stack.tsx
-index 46b9a039409f2a884072659eb4747336b6d9e2a6..945fbb1f07c57b229e41232cf0b343cfaeba595f 100644
+index 3370e4d2487e80d9f64ad975b0e5cc87f7f090bc..e7c9e052dc47e60acb822465ac9c376c40b5f1ed 100644
 --- a/apps/mobile/src/Stack.tsx
 +++ b/apps/mobile/src/Stack.tsx
 @@ -73,7 +73,6 @@ import { ThreadPullRequestsSheet } from "./features/threads/ThreadPullRequestsSh
@@ -10,7 +10,7 @@ index 46b9a039409f2a884072659eb4747336b6d9e2a6..945fbb1f07c57b229e41232cf0b343cf
  import { ThreadWorkspaceSheet } from "./features/threads/ThreadWorkspaceSheet";
  import { ThreadHandoffSheet } from "./features/threads/ThreadHandoffSheet";
  import { ThreadBackgroundWorkSheet } from "./features/threads/ThreadBackgroundWorkSheet";
-@@ -846,10 +845,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
+@@ -853,10 +852,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
        screen: LinkedThreadSheet,
        options: modalRoute({ header: "glass", itemStyle: "editor", duoMinimize: "onScrollUp" }),
      }),
@@ -21,50 +21,6 @@ index 46b9a039409f2a884072659eb4747336b6d9e2a6..945fbb1f07c57b229e41232cf0b343cf
      ThreadWorkspaceFolder: createNativeStackScreen({
        screen: ThreadWorkspaceFolderRoute,
        options: pageRoute(),
-diff --git a/apps/mobile/src/features/keyboard/CommandPalette.tsx b/apps/mobile/src/features/keyboard/CommandPalette.tsx
-index 11f432e6e1ca56760825023a6869ce67cf72f38d..ab82e92a64de2b356dc3744d52cbc172515b0428 100644
---- a/apps/mobile/src/features/keyboard/CommandPalette.tsx
-+++ b/apps/mobile/src/features/keyboard/CommandPalette.tsx
-@@ -55,7 +55,6 @@ import {
- import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
- import { useThreadSearch } from "../../state/queries";
- import { requestThreadMessageJump } from "../threads/threadMessageJump";
--import { useCanShareWithGuest } from "../threads/useCanShareWithGuest";
- import { useCanMoveThreads } from "../../state/threadHandoff";
- import { useCanMoveThreadWorkspace } from "../threads/useThreadWorkspace";
- import {
-@@ -299,7 +298,6 @@ export function CommandPalette(props: {
-     query.startsWith(">") ? "" : query,
-     environmentLabels === undefined ? {} : { environmentLabels },
-   );
--  const canShareWithGuest = useCanShareWithGuest(activeThreadRef?.environmentId ?? null);
-   const canMoveThreads = useCanMoveThreads(activeThreadRef?.environmentId ?? null);
-   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
-   const contentMatchByKey = useMemo(
-@@ -444,15 +442,6 @@ export function CommandPalette(props: {
-           run: () => runCommand(command),
-         })),
-       );
--      if (canShareWithGuest) {
--        actions.push({
--          key: "shareWithGuest",
--          kind: "action",
--          title: gt`Share with guest`,
--          searchTerms: ["share", "guest", "invite", "link", "teammate"],
--          run: () => navigation.navigate("ThreadGuestShare", activeThreadRef),
--        });
--      }
-       if (
-         canMoveWorkspace &&
-         activeThread != null &&
-@@ -552,7 +541,6 @@ export function CommandPalette(props: {
-     boringSidebarEnabled,
-     savePreferences,
-     environments.length,
--    canShareWithGuest,
-     canMoveThreads,
-     canMoveWorkspace,
-     navigation,
 diff --git a/apps/mobile/src/features/layout/workspace-overlay-routes.ts b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
 index c20924e4265a6252006845f819d62e5b336d17e8..105ec61af670026d7a21da253a3299899ef7ab28 100644
 --- a/apps/mobile/src/features/layout/workspace-overlay-routes.ts
@@ -78,10 +34,10 @@ index c20924e4265a6252006845f819d62e5b336d17e8..105ec61af670026d7a21da253a329989
    "ThreadPullRequests",
    "ThreadQueue",
 diff --git a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
-index a2cd92457e5841e54053658bb1eac26d4a475fd9..89dbc8ae8fbad6778ff920d21d9b96a091152a00 100644
+index 0212a885887895d5eb593e51097795a17d43e5f4..6c5b145688fa33be933882ea93b0b7e69210f741 100644
 --- a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
 +++ b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
-@@ -254,7 +254,6 @@ import { WorkspaceMutationIdProvider } from "./WorkspaceMutationIdProvider";
+@@ -256,7 +256,6 @@ import { WorkspaceMutationIdProvider } from "./WorkspaceMutationIdProvider";
  import { useThreadHasSubagents, useThreadTurnSubagents } from "./ThreadAgentsSheet";
  import { ComposerQueuedEditBanner } from "./ComposerQueuedEdit";
  import { useThreadQueuedCount } from "./ThreadQueueControl";
@@ -89,7 +45,7 @@ index a2cd92457e5841e54053658bb1eac26d4a475fd9..89dbc8ae8fbad6778ff920d21d9b96a0
  import { ThreadSideChatsRow } from "./ThreadSideChatsRow";
  import { ReadAloudBar } from "../read-aloud/ReadAloudBar";
  import type { ThreadContentPresentation } from "./threadContentPresentation";
-@@ -2071,10 +2070,6 @@ function ThreadDetailBody(
+@@ -2078,10 +2077,6 @@ function ThreadDetailBody(
                        threadRef={props.selectedThreadDetailRef}
                        maxHeight={pendingUserInputMaxHeight}
                      />
@@ -101,18 +57,18 @@ index a2cd92457e5841e54053658bb1eac26d4a475fd9..89dbc8ae8fbad6778ff920d21d9b96a0
                        <ThreadSideChatsRow
                          sideChats={props.sideChats}
 diff --git a/apps/mobile/src/features/threads/ThreadFeed.tsx b/apps/mobile/src/features/threads/ThreadFeed.tsx
-index 8d298b13ef7b6f71f1c1f77bdb8bf8081b679752..66ee1e47473664c50b9725945ac15fca32f3bb39 100644
+index f2fe5536b2951125efd3ebc22c57e57838aa0778..30b556959e4b80ae79eea60f6b82f3ad46a3d54f 100644
 --- a/apps/mobile/src/features/threads/ThreadFeed.tsx
 +++ b/apps/mobile/src/features/threads/ThreadFeed.tsx
-@@ -52,7 +52,6 @@ import {
-   ThreadModelSwitchDivider,
+@@ -57,7 +57,6 @@ import {
+   ThreadModelSwitchNote,
  } from "./thread-handoff-row";
  import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle";
 -import { ThreadGuestPendingMessage, useThreadGuestShare } from "./ThreadGuestShareBar";
  import { LinkRequestCard } from "./LinkRequestCard";
  import { FeedbackRequestCard } from "./FeedbackRequestCard";
  import { HandoffRequestCard } from "./HandoffRequestCard";
-@@ -327,7 +326,6 @@ import {
+@@ -334,7 +333,6 @@ import {
  } from "./thread-work-log";
  import { ThreadSubagentGroup } from "./thread-subagent-group";
  import {
@@ -120,7 +76,24 @@ index 8d298b13ef7b6f71f1c1f77bdb8bf8081b679752..66ee1e47473664c50b9725945ac15fca
    appendPendingThreadMessages,
    createPendingTurnAppender,
    createThreadFeedGrouping,
-@@ -2315,25 +2313,6 @@ function renderFeedEntry(
+@@ -1729,7 +1727,6 @@ function useMarkdownStyles(): MarkdownStyleSets {
+   const nativeMarkdownTypography = resolveNativeMarkdownTypography(appearance.baseFontSize);
+   const theme = useUniwindTheme();
+   const markdownBodyColor = theme["--color-md-body"];
+-  const markdownStrongColor = theme["--color-md-strong"];
+   const markdownLinkColor = theme["--color-md-link"];
+   const markdownBlockquoteBorder = theme["--color-md-blockquote-border"];
+   const markdownCodeBg = theme["--color-md-code-bg"];
+@@ -1776,7 +1773,7 @@ function useMarkdownStyles(): MarkdownStyleSets {
+     assistant: {
+       nativeTextStyle: {
+         color: markdownBodyColor,
+-        strongColor: markdownStrongColor,
++        strongColor: themeColorWithContrast(markdownLinkColor, theme["--color-screen"]),
+         mutedColor: markdownBodyColor,
+         linkColor: markdownLinkColor,
+         inlineCodeColor: markdownInlineCodeText,
+@@ -2373,25 +2370,6 @@ function renderFeedEntry(
    const entry = info.item;
    const { markdownStyles, iconSubtleColor, userBubbleColor, m } = props;
  
@@ -146,7 +119,7 @@ index 8d298b13ef7b6f71f1c1f77bdb8bf8081b679752..66ee1e47473664c50b9725945ac15fca
    if (entry.type === "pending-fold") {
      return (
        <View className="mb-1 flex-row items-center border-b border-border-subtle px-2">
-@@ -3587,7 +3566,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+@@ -3691,7 +3669,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
    );
    const { listRef, onIsAtEndChange, onHeaderMaterialVisibilityChange } = props;
    const workflowOpening = useWorkflowOpening(props.detailRef);
@@ -154,32 +127,38 @@ index 8d298b13ef7b6f71f1c1f77bdb8bf8081b679752..66ee1e47473664c50b9725945ac15fca
    const deviceType = useDeviceType();
    const duoColumns = useNativeWorkspaceColumnsSupported() && isDuoDevice(deviceType);
    const openPullRequest = useOpenPullRequest();
-@@ -4480,9 +4458,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+@@ -4644,16 +4621,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
      expandedWorkGroups,
      revealedMessageId,
    );
--  const presentedFeed = appendGuestPendingMessages(
--    appendPendingTurn(basePresentedFeed, { zen: props.toolCallVisibility === "zen" }, m),
--    guestShare,
-+  const presentedFeed: ReadonlyArray<ThreadFeedRow> = appendPendingTurn(
-+    basePresentedFeed,
-+    { zen: props.toolCallVisibility === "zen" },
-     m,
+-  // Keep these derivations separate so React Compiler can reuse extraData. A fresh
+-  // extraData makes LegendList recheck fixed sizes for every row, including offscreen ones.
+   const presentedFeed = useMemo(
+-    () =>
+-      appendGuestPendingMessages(
+-        appendPendingTurn(basePresentedFeed, { zen: props.toolCallVisibility === "zen" }, m),
+-        guestShare,
+-        m,
+-      ),
+-    [appendPendingTurn, basePresentedFeed, props.toolCallVisibility, m, guestShare],
++    () => appendPendingTurn(basePresentedFeed, { zen: props.toolCallVisibility === "zen" }, m),
++    [appendPendingTurn, basePresentedFeed, props.toolCallVisibility, m],
    );
    const pendingFoldMessageId =
-@@ -4524,10 +4502,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
-   const gapSeamsByRow = historyGapSeamsByRow(
-     props.historyControls?.gaps,
-     groupedFeed,
--    (row) =>
--      row.type === "guest-pending" || row.type === "pending-fold"
--        ? undefined
--        : feedEntryHistoryEndOrdinal(row),
-+    (row) => (row.type === "pending-fold" ? undefined : feedEntryHistoryEndOrdinal(row)),
-     (row) => (row.type === "run-fold" && !row.expanded ? row.runId : undefined),
-   );
-   const gapRowsKey = gapSeamsByRow.size === 0 ? "" : JSON.stringify([...gapSeamsByRow]);
-@@ -5088,7 +5063,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+     presentedFeed.findLast((entry) => entry.type === "pending-fold")?.messageId ?? null;
+@@ -4709,10 +4679,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+       historyGapSeamsByRow(
+         props.historyControls?.gaps,
+         groupedFeed,
+-        (row) =>
+-          row.type === "guest-pending" || row.type === "pending-fold"
+-            ? undefined
+-            : feedEntryHistoryEndOrdinal(row),
++        (row) => (row.type === "pending-fold" ? undefined : feedEntryHistoryEndOrdinal(row)),
+         (row) => (row.type === "run-fold" && !row.expanded ? row.runId : undefined),
+       ),
+     [props.historyControls?.gaps, groupedFeed],
+@@ -5272,7 +5239,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
    // corrects each row's height as it mounts — the feed visibly jumps.
    const getFixedItemSize = (entry: ThreadFeedRow) => {
      if (gapSeamsByRow.has(entry.id)) return undefined;
@@ -187,7 +166,7 @@ index 8d298b13ef7b6f71f1c1f77bdb8bf8081b679752..66ee1e47473664c50b9725945ac15fca
      if (entry.type === "pending-fold") {
        return workRowSizing.fixedRowHeight === undefined
          ? undefined
-@@ -5210,7 +5184,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+@@ -5394,7 +5360,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
        // Messages waiting to send are this device's own, so they stay clear.
        dimmed={
          props.syncing === true &&
@@ -196,20 +175,21 @@ index 8d298b13ef7b6f71f1c1f77bdb8bf8081b679752..66ee1e47473664c50b9725945ac15fca
          info.item.pendingMessage === undefined
        }
 diff --git a/apps/mobile/src/features/threads/pending-thread-feed.ts b/apps/mobile/src/features/threads/pending-thread-feed.ts
-index e07131834c34a5ce4b61722c8e5634e8adb23b63..190fd5a7b9f237a42a48ac009c34c67c3c031ea7 100644
+index 81c1ed9b15eea37585bcfe91e8526e3628a6f952..3ab3351d1faffae733d09eb4805351d8eba83733 100644
 --- a/apps/mobile/src/features/threads/pending-thread-feed.ts
 +++ b/apps/mobile/src/features/threads/pending-thread-feed.ts
-@@ -1,8 +1,4 @@
+@@ -1,9 +1,4 @@
 -import {
 -  isCompactionCommandMessage,
+-  type RunId,
 -  type ThreadGuestMessage,
 -  type ThreadGuestShare,
 -} from "@t3tools/contracts";
-+import { isCompactionCommandMessage } from "@t3tools/contracts";
++import { isCompactionCommandMessage, type RunId } from "@t3tools/contracts";
  import {
+   isAsyncFeedMessage,
    LIVE_ACTIVITY_ROW_ID,
-   type ThreadFeedEntry,
-@@ -18,18 +14,6 @@ import type {
+@@ -20,18 +15,6 @@ import type {
    QueuedThreadMessage,
  } from "../../state/thread-outbox-model";
  
@@ -228,7 +208,7 @@ index e07131834c34a5ce4b61722c8e5634e8adb23b63..190fd5a7b9f237a42a48ac009c34c67c
  export type PendingThreadFeedEntry = ThreadFeedEntry & {
    readonly pendingMessage?: QueuedThreadMessage;
    readonly acknowledged?: boolean;
-@@ -69,7 +53,7 @@ export interface PendingFoldFeedEntry {
+@@ -71,7 +54,7 @@ export interface PendingFoldFeedEntry {
  }
  
  /** A row of the thread feed's list. */
@@ -236,8 +216,8 @@ index e07131834c34a5ce4b61722c8e5634e8adb23b63..190fd5a7b9f237a42a48ac009c34c67c
 +export type ThreadFeedRow = PendingThreadFeedEntry | PendingFoldFeedEntry;
  
  export type GroupedThreadFeedRow = ThreadFeedRow & {
-   readonly userMessageGrouping: ReturnType<typeof resolveUserMessageGrouping>;
-@@ -115,27 +99,6 @@ export function createThreadFeedGrouping() {
+   readonly terminalAssistant: boolean;
+@@ -143,27 +126,6 @@ export function createThreadFeedGrouping() {
    };
  }
  
@@ -266,10 +246,10 @@ index e07131834c34a5ce4b61722c8e5634e8adb23b63..190fd5a7b9f237a42a48ac009c34c67c
    presentedFeed: ReadonlyArray<ThreadFeedEntry>,
    feed: ReadonlyArray<ThreadFeedEntry>,
 diff --git a/apps/mobile/src/features/threads/thread-list-items.tsx b/apps/mobile/src/features/threads/thread-list-items.tsx
-index b2eb4d8043bb3ca4cd9244bd77ed5ba8641d90a7..4f526b38af15bd6ebf658d9e98cab7797010caef 100644
+index 2a63d6d28cf76733b04fec2202600cedc43d56a4..dbfec55777df3b92a5715c16c36f32abbac05026 100644
 --- a/apps/mobile/src/features/threads/thread-list-items.tsx
 +++ b/apps/mobile/src/features/threads/thread-list-items.tsx
-@@ -1971,12 +1971,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
+@@ -2146,12 +2146,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
        if (nativeEvent.event === "copy-thread-id") {
          copyTextWithHaptic(thread.id, { target: "thread-id" });
        }
@@ -283,14 +263,16 @@ index b2eb4d8043bb3ca4cd9244bd77ed5ba8641d90a7..4f526b38af15bd6ebf658d9e98cab779
          navigation.navigate("ThreadWorkspace", {
            environmentId: thread.environmentId,
 diff --git a/apps/mobile/src/lib/filePreview.test.ts b/apps/mobile/src/lib/filePreview.test.ts
-index 138c5cba7d2b3e008a3013cd65d11fb4fcead565..aba23dc46bf5aeec0710bc04c0411a379c02922d 100644
+index 44c8c7faa9aa92cf3010ed3d9ff618238a02b25e..6c5f9083dd4c68699a1bcd440fee6c418779cc57 100644
 --- a/apps/mobile/src/lib/filePreview.test.ts
 +++ b/apps/mobile/src/lib/filePreview.test.ts
-@@ -343,7 +343,6 @@ vi.mock("./attachmentDownload", () => ({}));
+@@ -343,8 +343,7 @@ vi.mock("./openExternalUrl", () => ({}));
+ vi.mock("./attachmentDownload", () => ({}));
  vi.mock("./uuid", () => ({}));
  vi.mock("../features/threads/thread-context-divider", () => ({}));
- vi.mock("../features/threads/thread-handoff-row", () => ({ ThreadModelSwitchDivider: () => null }));
+-vi.mock("../features/threads/thread-handoff-row", () => ({ ThreadModelSwitchNote: () => null }));
 -vi.mock("../features/threads/ThreadGuestShareBar", () => ({ useThreadGuestShare: () => null }));
++vi.mock("../features/threads/thread-handoff-row", () => ({ ThreadModelSwitchDivider: () => null }));
  vi.mock("../features/threads/SecretRequestCard", () => ({}));
  vi.mock("../features/threads/LinkRequestCard", () => ({ LinkRequestCard: () => null }));
  vi.mock("../features/threads/worktree-setup-card", () => ({}));
@@ -401,7 +383,7 @@ index 22158bccb0eeca334fd96cc53bee08e0ab2c02ef..e9b0ca930dbcb745f950f744e72459b3
            get(input.moveThreadPermissionAtom(environmentId)) && offersLinkedEnvironments(config),
          canGroupThreads: canOperateThread && config?.settings.threadGroupsEnabled === true,
 diff --git a/apps/mobile/vite.config.ts b/apps/mobile/vite.config.ts
-index 427f0fdfb743b0aee7a00417034bfde25cd6a275..46627a20665afd97fed3e39111857e8102cc564e 100644
+index 8da7a10b95a08a038b95330d8646b959e1a7f0dd..937cdf95fc8302e96f4de5f14a45680202052411 100644
 --- a/apps/mobile/vite.config.ts
 +++ b/apps/mobile/vite.config.ts
 @@ -6,7 +6,6 @@ import "vite-plus/test/config";
@@ -413,7 +395,7 @@ index 427f0fdfb743b0aee7a00417034bfde25cd6a275..46627a20665afd97fed3e39111857e81
    "src/features/threads/useHandoffProject.test.tsx",
    "src/features/threads/git/GitBranchesSheet.test.tsx",
 diff --git a/apps/server/src/auth/RpcAuthorization.test.ts b/apps/server/src/auth/RpcAuthorization.test.ts
-index e16c2ee59a63ae7ed77605d0809e64fbb5da7073..9b67a40772a014a300ab52e717fc6069869d644a 100644
+index b4c6fb076ef1fc7c766d2a73e85303abcaf18a7e..20a5b9ab1e716444f9effe3b92a1d88b88c06a7d 100644
 --- a/apps/server/src/auth/RpcAuthorization.test.ts
 +++ b/apps/server/src/auth/RpcAuthorization.test.ts
 @@ -364,21 +364,18 @@ it.effect("pairs a client with a linked environment only for one that may hand o
@@ -470,20 +452,8 @@ index e16c2ee59a63ae7ed77605d0809e64fbb5da7073..9b67a40772a014a300ab52e717fc6069
    }).pipe(Effect.scoped),
  );
  
-diff --git a/apps/server/src/observability/RpcInstrumentation.ts b/apps/server/src/observability/RpcInstrumentation.ts
-index 8b96a80a74a1a0b2f8eab048f7758639df745349..70e6517b02faef2b4a60cb3fd53de7e54cb000f0 100644
---- a/apps/server/src/observability/RpcInstrumentation.ts
-+++ b/apps/server/src/observability/RpcInstrumentation.ts
-@@ -140,7 +140,6 @@ const RPC_AGGREGATES = {
-   [WS_METHODS.secretsAnswerRequest]: "secrets",
-   [WS_METHODS.secretsStorePasted]: "secrets",
-   [WS_METHODS.agentFeedbackAnswerRequest]: "agentFeedback",
--  [WS_METHODS.guestShareCreate]: "guest-share",
-   [WS_METHODS.cloudGetRelayClientStatus]: "cloud",
-   [WS_METHODS.cloudInstallRelayClient]: "cloud",
-   [WS_METHODS.pullRequestsList]: "pull-requests",
 diff --git a/apps/server/src/orchestration-v2/runtimeLayer.ts b/apps/server/src/orchestration-v2/runtimeLayer.ts
-index b30003569ad5f7041a460348139ce82a87e56590..bc491401927e2b741b51caa3380009365cff3a68 100644
+index 6223d064729c2197c6bfe00e483e37df88a832f6..e8d83ef3944ea87987923f9502d19dbe3c2ec303 100644
 --- a/apps/server/src/orchestration-v2/runtimeLayer.ts
 +++ b/apps/server/src/orchestration-v2/runtimeLayer.ts
 @@ -1,5 +1,4 @@
@@ -492,7 +462,7 @@ index b30003569ad5f7041a460348139ce82a87e56590..bc491401927e2b741b51caa338000936
  import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
  import * as Scheduler from "../scheduling/Scheduler.ts";
  import * as Layer from "effect/Layer";
-@@ -451,7 +450,6 @@ export const layerProduction = Layer.mergeAll(
+@@ -454,7 +453,6 @@ export const layerProduction = Layer.mergeAll(
    layerThreadWorkspaceServiceProvided,
    layerSecretRequestsProvided,
    layerFeedbackStoreProvided,
@@ -500,26 +470,6 @@ index b30003569ad5f7041a460348139ce82a87e56590..bc491401927e2b741b51caa338000936
    UsageLimitRecoveryWorker.layer.pipe(
      Layer.provide(Layer.merge(layerThreadManagementProvided, layerOrchestratorProvided)),
    ),
-diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
-index 1e2df078c647565688ead39a1c31936255e60d45..9548d45b478550f5ed10bf2d158dc4214d3165a6 100644
---- a/apps/server/src/server.ts
-+++ b/apps/server/src/server.ts
-@@ -220,7 +220,6 @@ import {
- import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
- import * as EnvironmentAuthPolicy from "./auth/EnvironmentAuthPolicy.ts";
- import * as CloudHttp from "./cloud/http.ts";
--import * as GuestHttp from "./guest/http.ts";
- import * as LinkThreadHttp from "./peer/linkThreadHttp.ts";
- import * as CloudLink from "./cloud/CloudLink.ts";
- import * as HostEnrollment from "./cloud/HostEnrollment.ts";
-@@ -1005,7 +1004,6 @@ const layerMakeRoutes = Layer.mergeAll(
-     ServerHttp.layerDesktopReadinessProofRoute,
-     ServerHttp.layerAssetRoute,
-     ServerHttp.layerAttachmentUploadRoute,
--    GuestHttp.layer,
-     LinkThreadHttp.layer,
-     DeviceHubProxy.layer,
-     ServerBrowserStream.routeLayer,
 diff --git a/apps/server/src/telemetry/FeatureUsage.ts b/apps/server/src/telemetry/FeatureUsage.ts
 index 61fb57ada454ed0b1a9a309eb066ff03db841f86..e8f5a94993729dfbcf0142a8e9404e5efebd8475 100644
 --- a/apps/server/src/telemetry/FeatureUsage.ts
@@ -544,90 +494,19 @@ index 9a3cc62d9711dbfa8ffa840c429e5dac152c3cd0..0da90434ca50a01e4002d7d6ab69ce9a
    "src/mcp/McpClientOAuth.test.ts": 0.7,
    "src/mcp/McpHttpServer.test.ts": 1.2,
    "src/mcp/OrchestratorMcpService.test.ts": 3.4,
-diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
-index 3bf0da9afdf7046091b252f7933e33563dda5bbe..495fce361a825da2b749b672733edb2a9105dafa 100644
---- a/apps/server/src/ws.ts
-+++ b/apps/server/src/ws.ts
-@@ -175,7 +175,6 @@ import * as Workflows from "./workflows/Workflows.ts";
- import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
- import * as SecretRequests from "./secrets/SecretRequests.ts";
- import * as FeedbackStore from "./feedback/FeedbackStore.ts";
--import * as GuestShareService from "./guest/GuestShareService.ts";
- import {
-   SHELL_EVENT_BATCH_SIZE,
-   applyShellStreamWireOptions,
-@@ -3365,7 +3364,6 @@ const layerWsRpc = (
-           new WorkflowRequestError({ message: error.message });
-         const secretRequests = yield* SecretRequests.SecretRequests;
-         const feedbackStore = yield* FeedbackStore.FeedbackStore;
--        const guestShares = yield* GuestShareService.GuestShareService;
-         const pullRequests = yield* PullRequestService.PullRequestService;
-         const issues = yield* IssueService.IssueService;
-         const threadIssues = yield* ThreadIssueService.ThreadIssueService;
-@@ -3970,10 +3968,6 @@ const layerWsRpc = (
-             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
-               Effect.andThen(scheduledTasks.rotateWebhookToken(input)),
-             ),
--          [WS_METHODS.guestShareCreate]: (input) =>
--            Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
--              Effect.andThen(guestShares.create(input)),
--            ),
-           [WS_METHODS.secretsAnswerRequest]: (input) =>
-             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
-               Effect.andThen(secretRequests.answer(input)),
-diff --git a/apps/web/src/appInit.tsx b/apps/web/src/appInit.tsx
-index 705860594d9829a334c4d0df3d4b1a515344b68a..7d711c6e3d9e2c3d53fb9eba47d466a18a4ece1a 100644
---- a/apps/web/src/appInit.tsx
-+++ b/apps/web/src/appInit.tsx
-@@ -153,17 +153,14 @@ function readOpenThreadRef(router: AppRouter): ScopedThreadRef | null {
-  * Screen readers read it on Alt+Tab, so it can lead with the thread and what it's doing.
-  */
- function startDocumentTitle(router: AppRouter): void {
--  const readOnGuestPage = () => router.state.matches.some((match) => match.routeId === "/guest");
-   let openThreadRef = readOpenThreadRef(router);
--  let onGuestPage = readOnGuestPage();
-   const write = async () => {
-     if (!isClientSettingsHydrated() || getClientSettings().broadcastMode) {
-       if (document.title !== APP_DISPLAY_NAME) document.title = APP_DISPLAY_NAME;
-       return;
-     }
-     const m = await getMessages();
--    // GuestPage titles the tab after the shared thread.
--    if (onGuestPage || getClientSettings().broadcastMode) return;
-+    if (getClientSettings().broadcastMode) return;
-     const thread =
-       openThreadRef === null
-         ? null
-@@ -211,15 +208,10 @@ function startDocumentTitle(router: AppRouter): void {
-   // The draft store changes on every keystroke; only a new open thread matters here.
-   const updateOpenThread = () => {
-     const next = readOpenThreadRef(router);
--    const nextOnGuestPage = readOnGuestPage();
--    if (
--      nextOnGuestPage === onGuestPage &&
--      (next && scopedThreadKey(next)) === (openThreadRef && scopedThreadKey(openThreadRef))
--    ) {
-+    if ((next && scopedThreadKey(next)) === (openThreadRef && scopedThreadKey(openThreadRef))) {
-       return;
-     }
-     openThreadRef = next;
--    onGuestPage = nextOnGuestPage;
-     watchOpenThread();
-     write();
-   };
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index b3d22c3389a1130b86f583daf6bf325986c7c8cb..b5a97939dbd32d5818928a0740163ebbf401235d 100644
+index 6f530e312bc76a7a7b33484b02b879030ffd57f4..81970759235d82b4578b92b473207b279e470668 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -246,7 +246,6 @@ import {
- } from "../previewMiniPlayerStore";
+@@ -247,7 +247,6 @@ import {
  import { threadPullRequestPanelTarget } from "./pullRequest/pullRequestDetail.logic";
+ import { FilePreviewDialogHost } from "./files/FilePreviewDialog";
  import { LinkPullRequestDialogHost } from "./pullRequest/LinkPullRequestDialog";
 -import { GuestPendingMessages } from "./chat/GuestShareControls";
  import {
    ThreadHandoffFollower,
    threadHandoffSendBlockReason,
-@@ -3741,35 +3740,6 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3713,35 +3712,6 @@ export default function ChatView(props: ChatViewProps) {
    const onComposerCompactContextStable = useStableCallback(onCompactContext);
    // Rebuilt on every item update but only read from key handlers, so the composer can skip those.
    const readPromptHistoryStable = useStableCallback(readPromptHistory);
@@ -663,7 +542,7 @@ index b3d22c3389a1130b86f583daf6bf325986c7c8cb..b5a97939dbd32d5818928a0740163ebb
    const onExpandTimelineImage = (preview: ExpandedImagePreview) => {
      openExpandedImagePreview(routeThreadKey, preview, true);
    };
-@@ -3948,26 +3918,15 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3921,26 +3891,15 @@ export default function ChatView(props: ChatViewProps) {
        .filter((part) => part !== null)
        .join(" · ") || null;
    // The end of the timeline holds the thread's present and next turns: what it is doing now,
@@ -693,7 +572,7 @@ index b3d22c3389a1130b86f583daf6bf325986c7c8cb..b5a97939dbd32d5818928a0740163ebb
          {missingWorkspace !== null && activeThreadRef !== null ? (
            <MissingWorkspaceWarning
 diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
-index 3515668f1637e59d186db5e9b09db08059da3d8d..703c89f6fb1fc1e210519a5102dbb469da42bc2b 100644
+index 7cbe31d3945099f8c3d0f0b49bd23a4e8695d955..8e66beaaf8ce3beff6f472b2e8f51d328b594ec2 100644
 --- a/apps/web/src/components/CommandPalette.tsx
 +++ b/apps/web/src/components/CommandPalette.tsx
 @@ -85,7 +85,6 @@ import {
@@ -704,7 +583,7 @@ index 3515668f1637e59d186db5e9b09db08059da3d8d..703c89f6fb1fc1e210519a5102dbb469
    WorkflowIcon,
  } from "lucide-react";
  import { openThreadFind } from "./chat/threadFindStore";
-@@ -284,8 +283,6 @@ import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
+@@ -286,8 +285,6 @@ import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
  import { Checkbox } from "./ui/checkbox";
  import { ProjectFilePicker } from "./files/ProjectFilePicker";
  import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
@@ -713,8 +592,8 @@ index 3515668f1637e59d186db5e9b09db08059da3d8d..703c89f6fb1fc1e210519a5102dbb469
  import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
  import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
  import { primaryServerKeybindingsAtom } from "../state/server";
-@@ -609,9 +606,6 @@ function OpenCommandPaletteDialog(props: {
-   const activeThreadServerConfig = useServerConfigs().get(
+@@ -612,9 +609,6 @@ function OpenCommandPaletteDialog(props: {
+   const activeThreadServerConfig = serverConfigs.get(
      activeThread?.environmentId ?? ("" as EnvironmentId),
    );
 -  const canShareActiveThreadWithGuest = useAtomValue(
@@ -723,7 +602,7 @@ index 3515668f1637e59d186db5e9b09db08059da3d8d..703c89f6fb1fc1e210519a5102dbb469
    const activeThreadReferenceCopyTarget = useActiveCopyReferenceTarget({
      panelRef: referencePanelRef,
      fallbackEnvironmentId: pathname === "/issues" ? issuesPanelEnvironmentId : null,
-@@ -1838,20 +1832,6 @@ function OpenCommandPaletteDialog(props: {
+@@ -1844,20 +1838,6 @@ function OpenCommandPaletteDialog(props: {
      });
    }
  
@@ -745,10 +624,10 @@ index 3515668f1637e59d186db5e9b09db08059da3d8d..703c89f6fb1fc1e210519a5102dbb469
      const thread = activeThread;
      actionItems.push({
 diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
-index 00df0acc59e0e37f7cd9c4c2df300c98c810c25b..15c07d265018117b2852b0e07ba148fe254cc8ea 100644
+index 24c04174be4c4f0a0bfb638ad3213f8af8642021..7d5112aecd9e100fcf7431ff492ea7ff5c105a1b 100644
 --- a/apps/web/src/components/Sidebar.tsx
 +++ b/apps/web/src/components/Sidebar.tsx
-@@ -176,9 +176,6 @@ import {
+@@ -183,9 +183,6 @@ import {
    useEnvironmentScope,
    useEnvironmentsWithScope,
  } from "../state/session";
@@ -758,7 +637,7 @@ index 00df0acc59e0e37f7cd9c4c2df300c98c810c25b..15c07d265018117b2852b0e07ba148fe
  import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
  import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
  import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHandoff";
-@@ -3392,9 +3389,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3429,9 +3426,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                  isRegeneratingTitle,
                  isRunning: !threadRuntimeCanArchive(thread.runtime),
                  hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
@@ -769,7 +648,7 @@ index 00df0acc59e0e37f7cd9c4c2df300c98c810c25b..15c07d265018117b2852b0e07ba148fe
                  canMoveWorkspace: canMoveThreadWorkspace(thread),
                  canContinueElsewhere:
                    threadCanStartHandoff(thread.handoff) &&
-@@ -3492,9 +3487,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3529,9 +3524,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
            case "rename":
              startThreadRename(threadRef, thread.title);
              return;
@@ -780,10 +659,10 @@ index 00df0acc59e0e37f7cd9c4c2df300c98c810c25b..15c07d265018117b2852b0e07ba148fe
              openThreadWorkspaceDialog(threadRef, "project");
              return;
 diff --git a/apps/web/src/components/chat/ChatHeader.tsx b/apps/web/src/components/chat/ChatHeader.tsx
-index 80eb2b4a99da5694a5b9e112f61fd0e5a6dad9f8..0cb6a7157c0d537770101b533b378a60d77262b1 100644
+index 954b02bcb7dbba8e1fffef73d8d4683dedda07e0..f749f6a8aed208a125a040aa72caab42d64a2deb 100644
 --- a/apps/web/src/components/chat/ChatHeader.tsx
 +++ b/apps/web/src/components/chat/ChatHeader.tsx
-@@ -35,7 +35,6 @@ import { readLocalApi } from "~/localApi";
+@@ -37,7 +37,6 @@ import { readLocalApi } from "~/localApi";
  import { useProjects } from "../../state/entities";
  import { useProjectIconFallbacks } from "../../state/projects";
  import { threadEnvironment } from "../../state/threads";
@@ -791,7 +670,7 @@ index 80eb2b4a99da5694a5b9e112f61fd0e5a6dad9f8..0cb6a7157c0d537770101b533b378a60
  import { shortcutLabelForCommand } from "../../keybindings";
  import { primaryServerKeybindingsAtom } from "../../state/server";
  import { useAtomValue } from "@effect/atom-react";
-@@ -52,7 +51,6 @@ import { observeResize } from "~/lib/observeResize";
+@@ -54,7 +53,6 @@ import { observeResize } from "~/lib/observeResize";
  import { cn } from "~/lib/utils";
  import { textDirection } from "~/textDirection";
  import { useClientSettings } from "../../hooks/useSettings";
@@ -799,7 +678,7 @@ index 80eb2b4a99da5694a5b9e112f61fd0e5a6dad9f8..0cb6a7157c0d537770101b533b378a60
  import { SharedTooltipTrigger } from "../ui/shared-tooltip";
  
  interface ChatHeaderProps {
-@@ -113,7 +111,6 @@ export const ChatHeader = memo(function ChatHeader({
+@@ -119,7 +117,6 @@ export const ChatHeader = memo(function ChatHeader({
      activeThreadEnvironmentId,
      AuthOrchestrationOperateScope,
    );
@@ -807,7 +686,7 @@ index 80eb2b4a99da5694a5b9e112f61fd0e5a6dad9f8..0cb6a7157c0d537770101b533b378a60
    const keybindings = useAtomValue(primaryServerKeybindingsAtom);
    const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
      reportFailure: false,
-@@ -228,7 +225,7 @@ export const ChatHeader = memo(function ChatHeader({
+@@ -234,7 +231,7 @@ export const ChatHeader = memo(function ChatHeader({
      projectCwd: activeProjectCwd,
      onStartRename: startRename,
      onFind: onFindInThread,
@@ -816,7 +695,7 @@ index 80eb2b4a99da5694a5b9e112f61fd0e5a6dad9f8..0cb6a7157c0d537770101b533b378a60
      shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command),
    });
    const openMenuFromTitle = (event: ReactMouseEvent<HTMLButtonElement>) => {
-@@ -454,7 +451,6 @@ export const ChatHeader = memo(function ChatHeader({
+@@ -461,7 +458,6 @@ export const ChatHeader = memo(function ChatHeader({
            ) : null}
          </WorkspaceBreadcrumbItem>
        </WorkspaceBreadcrumb>
@@ -824,144 +703,6 @@ index 80eb2b4a99da5694a5b9e112f61fd0e5a6dad9f8..0cb6a7157c0d537770101b533b378a60
      </div>
    );
  });
-diff --git a/apps/web/src/components/settings/LabsSettingsPanel.tsx b/apps/web/src/components/settings/LabsSettingsPanel.tsx
-index 5f13eceb20fa04c268fb917e08ce5e5419d6501c..2a5c04d37138f1da34f719727d2f58d0a4a94367 100644
---- a/apps/web/src/components/settings/LabsSettingsPanel.tsx
-+++ b/apps/web/src/components/settings/LabsSettingsPanel.tsx
-@@ -1,9 +1,5 @@
- import { msg } from "gt-react";
--import {
--  backgroundCompactionDescription,
--  managedCapabilityDenial,
--} from "@t3tools/client-runtime/contract-labels";
--import { useAuth } from "@clerk/react";
-+import { backgroundCompactionDescription } from "@t3tools/client-runtime/contract-labels";
- import { Link, useLocation, useNavigate } from "@tanstack/react-router";
- import { FlaskConicalIcon } from "lucide-react";
- import { useState } from "react";
-@@ -14,13 +10,11 @@ import {
- } from "@t3tools/contracts";
- import { T, useGT, useMessages } from "gt-react";
- 
--import { hasCloudPublicConfig } from "~/cloud/publicConfig";
- import {
-   persistClientSettingsUpdate,
-   useClientSettings,
-   useClientSettingsHydrationStatus,
- } from "~/hooks/useSettings";
--import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
- import { Button } from "../ui/button";
- import { toastManager } from "../ui/toast";
- import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
-@@ -40,8 +34,7 @@ import {
-   useScopedSettingsMixed,
-   useUpdateScopedSettings,
- } from "./useScopedSettings";
--import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
--import { firstManagedDenial, usePrimaryManagedPolicy } from "~/state/managedPolicy";
-+import { useSettingsScope } from "./SettingsScopeContext";
- import { threadPopoutsSupported } from "~/threadPopoutStore";
- 
- /** Features still settling in. */
-@@ -124,8 +117,6 @@ function LabsSettings() {
-         <ThreadGroupTintRow />
-         <BroadcastModeRow />
-         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
--        {/* Clerk is only mounted when this build has Connect. */}
--        {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
-         <WorkflowsRow />
-         <WorkflowSkippedRunsRow />
-         <BackgroundCompactionRow />
-@@ -279,71 +270,6 @@ function ThreadPopoutWindowsRow() {
-   );
- }
- 
--/** Signed out of Connect, the row offers to sign in instead of its switch. */
--function GuestLinksRowWithSignIn() {
--  const searchableSetting = useSearchableSetting();
--  const gt = useGT();
--  const { isSignedIn } = useAuth();
--  const { openAuthPrompt } = useT3ConnectAuthPrompt();
--  // `isSignedIn` is undefined until Clerk loads.
--  if (isSignedIn !== false) return <GuestLinksRow />;
--  return (
--    <SettingsRow
--      {...searchableSetting("guest-links")}
--      description={gt`Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to Connect to use guest links.`}
--      control={
--        <Button size="sm" variant="outline" onClick={openAuthPrompt}>
--          <T>Sign in</T>
--        </Button>
--      }
--    />
--  );
--}
--
--function GuestLinksRow() {
--  const searchableSetting = useSearchableSetting();
--  const settings = useScopedSettings();
--  const updateSettings = useUpdateScopedSettings();
--  const gt = useGT();
--  const messages = useMessages();
--  const scope = useOptionalSettingsScope();
--  const primaryPolicy = usePrimaryManagedPolicy();
--  // Guests arrive through Connect, so a policy that turns Connect off turns this off too.
--  const connectDenial = firstManagedDenial(
--    scope
--      ? scope.connectedEnvironments.map((environment) => environment.serverConfig?.managedPolicy)
--      : [primaryPolicy],
--    (policy) => managedCapabilityDenial(policy, "connect", messages),
--  );
--  return (
--    <SettingsRow
--      serverScoped
--      {...searchableSetting("guest-links")}
--      settingKeys={["guestSharingEnabled"]}
--      // Turning guest links off still works without Connect.
--      managed={settings.guestSharingEnabled ? undefined : connectDenial}
--      description={
--        <T>
--          Share a thread with a guest who watches it live in a browser and sends messages you
--          approve. Needs Connect: sign in and link this machine in{" "}
--          <Link to="/settings/access" className="underline underline-offset-2">
--            Sharing & access
--          </Link>
--          . Turning it off stops every guest link.
--        </T>
--      }
--      control={
--        <ScopedSwitch
--          settingKeys={["guestSharingEnabled"]}
--          checked={settings.guestSharingEnabled}
--          onCheckedChange={(checked) => updateSettings({ guestSharingEnabled: Boolean(checked) })}
--          aria-label={gt`Guest links`}
--        />
--      }
--    />
--  );
--}
--
- function WorkflowsRow() {
-   const searchableSetting = useSearchableSetting();
-   const settings = useScopedSettings();
-diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index d2b1f7b488382b91075b44b3ddedd04ac6df0435..9d8317d7b4cb26fc14235d843d7011c72b615855 100644
---- a/apps/web/src/components/settings/settingsSearch.ts
-+++ b/apps/web/src/components/settings/settingsSearch.ts
-@@ -641,13 +641,6 @@ const SETTINGS_SEARCH_ITEMS = [
-       ),
-     ],
-   },
--  {
--    id: "guest-links",
--    title: msg("Guest links"),
--    to: "/settings/labs",
--    scope: "environment-defaults",
--    searchTerms: [msg("beta share guest invite link teammate watch orbicient connect tunnel")],
--  },
-   {
-     id: "workflows-beta",
-     title: msg("Workflows"),
 diff --git a/apps/web/src/components/sidebar/mainAppLocation.ts b/apps/web/src/components/sidebar/mainAppLocation.ts
 index c66671fcf6c8f389168a72f60663e7cc79bc1fc4..abefa20653d1adb4c0ac8cf9231c7921b205805d 100644
 --- a/apps/web/src/components/sidebar/mainAppLocation.ts
@@ -1148,51 +889,6 @@ index adae0ab0915696172116e1cda060d39dfb71617e..704985fba464e1977b3d3f1b28df951f
    PairRoute: PairRoute,
    WelcomeRoute: WelcomeRoute,
    ProjectsProjectKeyRoute: ProjectsProjectKeyRoute,
-diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
-index 5aba63bb23f0911664e91751adafca4d6f3fb3f3..9fe0f8f71b02ef46e273c638ab19eac7f07ec803 100644
---- a/apps/web/src/routes/__root.tsx
-+++ b/apps/web/src/routes/__root.tsx
-@@ -24,7 +24,6 @@ import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachine
- import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
- import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
- import { ThreadPopoutHost } from "../components/ThreadPopoutHost";
--import { GuestShareDialogHost } from "../components/chat/GuestShareControls";
- import { ThreadWorkspaceDialogHost } from "../components/chat/ThreadWorkspaceDialog";
- import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
- import { WorktreeLayoutApprovalDialogHost } from "../components/WorktreeLayoutApprovalDialogHost";
-@@ -58,7 +57,6 @@ import {
- import { useUiStateStore } from "../uiStateStore";
- import { configureClientTracing } from "../observability/clientTracing";
- import { resolveInitialServerAuthGateState } from "../environments/primary";
--import { GUEST_PAGE_PATH } from "../guestPage";
- import { hasHostedPairingRequest, isHostedStaticApp } from "../hostedPairing";
- import { useHostedPromptLinkLanding } from "../components/promptLinks/HostedPromptLinkLanding";
- import { isLocalEnvironmentDisabled } from "../localEnvironment";
-@@ -78,16 +76,6 @@ let hostedPairingPageOpened = false;
- export const Route = createRootRoute({
-   beforeLoad: async ({ location }) => {
-     if (location.pathname !== "/pair") hostedPairingPageOpened = false;
--    // Guest links open on the owner's tunnel host in a browser with no Orbicient session, and must
--    // not trigger pairing or an environment connection.
--    if (location.pathname === GUEST_PAGE_PATH) {
--      return {
--        authGateState: {
--          status: "guest",
--        } as const,
--      };
--    }
--
-     if (
-       location.pathname === "/pair" &&
-       (hostedPairingPageOpened || hasHostedPairingRequest(new URL(window.location.href)))
-@@ -215,7 +203,6 @@ function RootRouteBranch() {
-       <WorktreeLayoutApprovalDialogHost />
-       <CustomSnoozeDialogHost />
-       <ThreadGroupDialogHost />
--      <GuestShareDialogHost />
-       <ThreadHandoffDialogHost />
-       <ThreadWorkspaceDialogHost />
-       <ProjectCloneToastCoordinator />
 diff --git a/apps/web/src/routes/pair.tsx b/apps/web/src/routes/pair.tsx
 index a71f44e3e2a720e96e2ba38223a2e1b7e4fa95e3..4ddb54b6cb6c32e3775685f84f67a1af2e6dfb12 100644
 --- a/apps/web/src/routes/pair.tsx
@@ -1211,25 +907,91 @@ index a71f44e3e2a720e96e2ba38223a2e1b7e4fa95e3..4ddb54b6cb6c32e3775685f84f67a1af
      }
      return {
 diff --git a/packages/client-runtime/package.json b/packages/client-runtime/package.json
-index 670f6ffd2e90daa84a96baed517b83fbbdde2842..7a750edf0356b0c1b276c3e339029aa3a60af3df 100644
+index 6b971816d3621fd8801ff71ef36296d141b6d82f..a032486a758fd72ada9b44401bd69658bee9f680 100644
 --- a/packages/client-runtime/package.json
 +++ b/packages/client-runtime/package.json
-@@ -348,10 +348,6 @@
-       "types": "./src/state/commandOutput.ts",
-       "default": "./src/state/commandOutput.ts"
-     },
--    "./state/guest-share": {
--      "types": "./src/state/guestShare.ts",
--      "default": "./src/state/guestShare.ts"
--    },
-     "./state/item-support": {
-       "types": "./src/state/itemSupport.ts",
-       "default": "./src/state/itemSupport.ts"
+@@ -7,7 +7,6 @@
+     "./mobile-thread-title": "./src/mobileThreadTitle.ts",
+     "./list-format": "./src/listFormat.ts",
+     "./read-aloud": "./src/readAloud.ts",
+-    "./welcome-motion": "./src/welcomeMotion.ts",
+     "./navigation-entries": "./src/navigationEntries.ts",
+     "./search-query-history": "./src/searchQueryHistory.ts",
+     "./pull-request-diff-fold": "./src/pullRequestDiffFold.ts",
+@@ -70,10 +69,8 @@
+     "./scheduled-task-worktree": "./src/scheduledTaskWorktree.ts",
+     "./connection": "./src/connection/index.ts",
+     "./authorization": "./src/authorization/index.ts",
+-    "./connect-device-notices": "./src/connectDeviceNotices.ts",
+     "./host-pressure-dismissals": "./src/hostPressureDismissals.ts",
+     "./host-storage": "./src/hostStorage.ts",
+-    "./github-star-prompt": "./src/githubStarPrompt.ts",
+     "./environment": "./src/environment/index.ts",
+     "./markdown-images": "./src/markdownImages.ts",
+     "./media-reference": "./src/mediaReference.ts",
+@@ -90,7 +87,6 @@
+     "./providerSubProviders": "./src/providerSubProviders.ts",
+     "./voice-input": "./src/voice-input/index.ts",
+     "./t3ToolSummary": "./src/t3ToolSummary.ts",
+-    "./relay": "./src/relay/index.ts",
+     "./state/revisionedQuery": "./src/state/revisionedQuery.ts",
+     "./state/auth": "./src/state/auth.ts",
+     "./state/asset-image-cache-key": "./src/state/assetImageCacheKey.ts",
+@@ -109,7 +105,6 @@
+     "./state/filesystem": "./src/state/filesystem.ts",
+     "./state/git": "./src/state/git.ts",
+     "./state/command-output": "./src/state/commandOutput.ts",
+-    "./state/guest-share": "./src/state/guestShare.ts",
+     "./state/item-support": "./src/state/itemSupport.ts",
+     "./state/models": "./src/state/models.ts",
+     "./state/new-thread-project": "./src/state/newThreadProject.ts",
+@@ -123,7 +118,6 @@
+     "./state/previewTunnel": "./src/state/previewTunnel.ts",
+     "./state/peerLinks": "./src/state/peerLinks.ts",
+     "./state/environmentHttpAuth": "./src/state/environmentHttpAuth.ts",
+-    "./state/connectMcpApproval": "./src/state/connectMcpApproval.ts",
+     "./state/peerPairingCode": "./src/state/peerPairingCode.ts",
+     "./state/preview": "./src/state/preview.ts",
+     "./state/projects": "./src/state/projects.ts",
+@@ -132,7 +126,6 @@
+     "./state/pull-requests": "./src/state/pullRequests.ts",
+     "./state/project-grouping": "./src/state/projectGrouping.ts",
+     "./state/scratch-project-title": "./src/state/scratchProjectTitle.ts",
+-    "./state/relay": "./src/state/relayDiscovery.ts",
+     "./state/review": "./src/state/review.ts",
+     "./state/runtime": "./src/state/runtime.ts",
+     "./state/usage": "./src/state/usage.ts",
+@@ -183,7 +176,6 @@
+     "./state/thread-search": "./src/state/threadSearch.ts",
+     "./state/thread-alert-kinds": "./src/state/threadAlertKinds.ts",
+     "./state/thread-visits": "./src/state/threadVisits.ts",
+-    "./state/triage-target": "./src/state/triageTarget.ts",
+     "./state/turn-item-presentation": "./src/state/turnItemPresentation.ts",
+     "./state/vcs": "./src/state/vcs.ts",
+     "./work-log/user-input": "./src/work-log/userInput.ts",
+@@ -257,7 +249,16 @@
+     "./composer-editor/inline-context-references": "./src/composerEditor/inlineContextReferences.ts",
+     "./composer-editor/selection": "./src/composerEditor/selection.ts",
+     "./composer-editor/attachment-insertion": "./src/composerEditor/attachmentInsertion.ts",
+-    "./composer-editor/markdown-math": "./src/composerEditor/markdownMath.ts"
++    "./composer-editor/markdown-math": "./src/composerEditor/markdownMath.ts",
++    "./dpop-proof": {
++      "types": "./src/connection/dpopProof.ts",
++      "default": "./src/connection/dpopProof.ts"
++    },
++    "./orbicient-storage-carry-back": "./src/orbicientStorageCarryBack.ts",
++    "./shadow-effort": {
++      "types": "./src/shadowEffort.ts",
++      "default": "./src/shadowEffort.ts"
++    }
+   },
+   "scripts": {
+     "test": "vp test run"
 diff --git a/packages/client-runtime/src/operations/commands.ts b/packages/client-runtime/src/operations/commands.ts
-index f2db30d33cdf6760253528c8e860d6a70b57b9e9..d04150d91a5fa05dbd811f5f02cf0f82930c7853 100644
+index 0a5a2e4ca77669031bf78635c86a9e43b1f99077..9b4ede9f3a3417062ad95aaa52715acc0328d84e 100644
 --- a/packages/client-runtime/src/operations/commands.ts
 +++ b/packages/client-runtime/src/operations/commands.ts
-@@ -593,13 +593,7 @@ export const createThread = Effect.fn("EnvironmentCommands.createThread")(functi
+@@ -597,13 +597,7 @@ export const deleteProject = Effect.fn("EnvironmentCommands.deleteProject")(func
  });
  
  function simpleThreadCommand(
@@ -1244,7 +1006,7 @@ index f2db30d33cdf6760253528c8e860d6a70b57b9e9..d04150d91a5fa05dbd811f5f02cf0f82
    input: ThreadCommandInput,
  ) {
    return allocateCommandId(input).pipe(
-@@ -618,13 +612,6 @@ export const deleteThread = Effect.fn("EnvironmentCommands.deleteThread")(functi
+@@ -622,13 +616,6 @@ export const deleteThread = Effect.fn("EnvironmentCommands.deleteThread")(functi
    });
  });
  
@@ -1258,64 +1020,26 @@ index f2db30d33cdf6760253528c8e860d6a70b57b9e9..d04150d91a5fa05dbd811f5f02cf0f82
  export interface ResolveGuestMessageInput extends ThreadCommandInput {
    readonly guestMessageId: GuestMessageId;
    readonly decision: "send" | "dismiss";
-diff --git a/packages/client-runtime/src/state/server.ts b/packages/client-runtime/src/state/server.ts
-index 7a89bd733ea90a7c6b797dd0e1062bd1a98cbf7f..44fdd4094a9508b1c545ad42856761c1ba9e047d 100644
---- a/packages/client-runtime/src/state/server.ts
-+++ b/packages/client-runtime/src/state/server.ts
-@@ -2152,10 +2152,6 @@ export function createServerEnvironmentAtoms<R, E>(
-       scheduler: workflowDefinitionScheduler,
-       concurrency: workflowDefinitionConcurrency,
-     }),
--    createGuestShare: createEnvironmentRpcCommand(runtime, {
--      label: "environment-data:server:guest-share:create",
--      tag: WS_METHODS.guestShareCreate,
--    }),
-     // Off the config lane: answering a card must not queue behind settings
-     // edits. One answer per card at a time.
-     answerSecretRequest: createEnvironmentRpcCommand(runtime, {
 diff --git a/packages/client-runtime/src/state/threadCommands.ts b/packages/client-runtime/src/state/threadCommands.ts
-index bc839cce6892f578dc2f629684bfbc221673dfba..53a246d0e9bb26975cf665c61217b6857bb2163d 100644
+index d3b62c59e6d23efee5fab88c9735b631956287dc..387a78be580294bfd31e3d74f940425b7ffd9674 100644
 --- a/packages/client-runtime/src/state/threadCommands.ts
 +++ b/packages/client-runtime/src/state/threadCommands.ts
-@@ -24,7 +24,6 @@ import {
+@@ -27,7 +27,6 @@ import {
    type InterruptThreadTurnInput,
    type UpdateThreadMetadataInput,
    archiveThread,
 -  closeGuestShare,
    resolveGuestMessage,
    cancelQueuedRun,
-   createThread,
-@@ -259,7 +258,6 @@ export function createThreadEnvironmentAtoms<R, E>(
+   confirmSideChatTurn,
+@@ -261,7 +260,6 @@ export function createThreadEnvironmentAtoms<R, E>(
+     armTitleRegeneration: threadCommand("regenerate-title", armTitleRegeneration),
  
-     create: threadCommand("create", createThread),
      delete: threadCommand("delete", deleteThread),
 -    closeGuestShare: threadCommand("close-guest-share", closeGuestShare),
      resolveGuestMessage: threadCommand("resolve-guest-message", resolveGuestMessage),
      archive: threadCommand("archive", archiveThread),
      unarchive: threadCommand("unarchive", unarchiveThread),
-diff --git a/packages/contracts/src/clientRpcPermissions.ts b/packages/contracts/src/clientRpcPermissions.ts
-index ba2e9d9a1d0a4a92b88206bde1d386441c69e54d..7c36a3c1435cc78b539c3f9181e5862756590917 100644
---- a/packages/contracts/src/clientRpcPermissions.ts
-+++ b/packages/contracts/src/clientRpcPermissions.ts
-@@ -102,8 +102,6 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
-   [WS_METHODS.workflowsDeleteDefinition]: AuthTerminalOperateScope,
-   // Force stop kills agent processes, as Stop on a terminal does.
-   [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: AuthOrchestrationOperateScope,
--  // A guest link hands thread access to someone outside, like a pairing link.
--  [WS_METHODS.guestShareCreate]: AuthAccessWriteScope,
-   [WS_METHODS.peerLinksLink]: AuthAccessWriteScope,
-   [WS_METHODS.peerLinksUnlink]: AuthAccessWriteScope,
-   // A link lets every agent here reach the other environment: Settings' bar.
-@@ -145,9 +143,6 @@ export function clientRpcRequiredScopes(
-     const held = mcpClientScopes(decodeLinkPairing(input).access);
-     return [AuthAccessWriteScope, ...held];
-   }
--  if (method === WS_METHODS.guestShareCreate) {
--    return [AuthAccessWriteScope, AuthOrchestrationReadScope];
--  }
-   // Checking a secret source resolves a caller-named reference and applies it to providers.
-   if (method === WS_METHODS.serverCheckSecretSource) {
-     return [AuthSettingsWriteScope, AuthProvidersManageScope];
 diff --git a/packages/contracts/src/guestShare.ts b/packages/contracts/src/guestShare.ts
 index 31ac21879ed2ece5d11ee6e9127f9367a80f9208..206e6223ff0169ee2a2893c31cf79d19e46f49e2 100644
 --- a/packages/contracts/src/guestShare.ts
@@ -1448,10 +1172,10 @@ index 31ac21879ed2ece5d11ee6e9127f9367a80f9208..206e6223ff0169ee2a2893c31cf79d19
 - */
 -export const GUEST_MEDIA_ROUTE = `${GUEST_ROUTE_PREFIX}/media`;
 diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
-index f38bb856b3cc12a47cc1ef8e624255088707912e..57c471e06d5125b6696c5ddf741c3111067b9540 100644
+index a5e774d2921e07655f47e46916e42e33713d65f4..147b75aa2932405160e265880bf39f769b0583fc 100644
 --- a/packages/contracts/src/index.ts
 +++ b/packages/contracts/src/index.ts
-@@ -43,7 +43,6 @@ export * from "./orchestrationDispatch.ts";
+@@ -44,7 +44,6 @@ export * from "./orchestrationDispatch.ts";
  export * from "./orchestrationProject.ts";
  export * from "./orchestrationV2.ts";
  export * from "./guestShare.ts";
@@ -1459,48 +1183,3 @@ index f38bb856b3cc12a47cc1ef8e624255088707912e..57c471e06d5125b6696c5ddf741c3111
  export * from "./applicationEvent.ts";
  export * from "./orchestratorMcp.ts";
  export * from "./peerLink.ts";
-diff --git a/packages/contracts/src/rpc.ts b/packages/contracts/src/rpc.ts
-index 2f1b1e0e74501d82f4376088b1f0d0df413fe07d..028f35518adad124829acdb99e87c60ad8247371 100644
---- a/packages/contracts/src/rpc.ts
-+++ b/packages/contracts/src/rpc.ts
-@@ -248,11 +248,6 @@ import {
-   IssueUpdateInput,
-   ThreadIssueKey,
- } from "./issue.ts";
--import {
--  GuestShareCreateError,
--  GuestShareCreateInput,
--  GuestShareCreateResult,
--} from "./guestShare.ts";
- import { PullRequestReviewGuideResult } from "./pullRequestReviewGuide.ts";
- import {
-   PullRequestActionInput,
-@@ -723,7 +718,6 @@ export const WS_METHODS = {
-   secretsAnswerRequest: "secrets.answerRequest",
-   secretsStorePasted: "secrets.storePasted",
-   agentFeedbackAnswerRequest: "agentFeedback.answerRequest",
--  guestShareCreate: "guestShare.create",
-   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
-   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
- 
-@@ -2708,12 +2702,6 @@ const WsHomeWidgetsApplyEditsRpc = Rpc.make(WS_METHODS.homeWidgetsApplyEdits, {
-   error: Schema.Union([HomeWidgetError, EnvironmentAuthorizationError]),
- });
- 
--const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
--  payload: GuestShareCreateInput,
--  success: GuestShareCreateResult,
--  error: Schema.Union([GuestShareCreateError, EnvironmentAuthorizationError]),
--});
--
- const WsSecretsAnswerRequestRpc = Rpc.make(WS_METHODS.secretsAnswerRequest, {
-   payload: SecretRequestAnswerInput,
-   error: Schema.Union([SecretRequestError, EnvironmentAuthorizationError]),
-@@ -2783,7 +2771,6 @@ export const WsRpcGroup = RpcGroup.make(
-   WsIssueTrackersListRpc,
-   WsIssueTrackersConnectRpc,
-   WsIssueTrackersBindProjectRpc,
--  WsGuestShareCreateRpc,
-   WsServerProbeRpc,
-   WsServerGetConfigRpc,
-   WsServerRefreshProvidersRpc,

@@ -23,19 +23,6 @@ index d79e4a5232faec1795550ee206d5402ce6205e8f..db54148a5a68646d62325400a8c11dda
  
  Ask any agent to make a widget for your phone, such as "a widget with my open PRs and which ones fail CI" or "a scoreboard for tonight's game". The agent gathers the data and lays it out as text, gauges and checklists. You then place it on your iOS or Android Home Screen with the Orbicient Code app.
  
-diff --git a/docs/user/updating.md b/docs/user/updating.md
-index f588a8d83a8fad1babbd7e5626205e0d6dc372db..84a52596a2f63c5e8ed5a39b6c10d857bcfc736e 100644
---- a/docs/user/updating.md
-+++ b/docs/user/updating.md
-@@ -46,7 +46,7 @@ Turn on **Automatically update provider CLIs** in **Settings → Providers → A
- ## Mobile updates
- 
- - Update connected environments and providers from **Settings → Environments** on mobile.
--- Update the mobile app via the App Store or Google Play (background over-the-air updates apply on next app switch and preserve drafts/queued messages).
-+- There is no published phone app in the App Store or Google Play, and over-the-air updates are off: update the mobile app by installing a newer build.
- 
- ## Troubleshooting
- 
 diff --git a/evals/mcp-tool-use/README.md b/evals/mcp-tool-use/README.md
 index 9723b17b5fe6bdd9051b55df887fe95a119b0162..7f0f42625690796b45f3734b446150e39b2be714 100644
 --- a/evals/mcp-tool-use/README.md

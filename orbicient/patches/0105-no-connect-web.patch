@@ -1,34 +1,3 @@
-diff --git a/apps/web/src/appInit.tsx b/apps/web/src/appInit.tsx
-index 7d711c6e3d9e2c3d53fb9eba47d466a18a4ece1a..a0880e9a16059d4fa8e0a1e29847cb917c999cd1 100644
---- a/apps/web/src/appInit.tsx
-+++ b/apps/web/src/appInit.tsx
-@@ -14,7 +14,6 @@ import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from ".
- import { startElectronBrowserHost } from "./browser/ElectronBrowserHost";
- import { startBrowserProfileReporting } from "./browser/BrowserProfileReporter";
- import { startPreviewTitleRecording } from "./browserHistoryStore";
--import { setServerRelayTelemetry } from "./cloud/publicConfig";
- import {
-   dismissChatOverlays,
-   retainThreadOverlaysForThread,
-@@ -61,7 +60,7 @@ import { getRouter, type AppRouter } from "./router";
- import { useThreadPopoutStore } from "./threadPopoutStore";
- import { appAtomRegistry } from "./rpc/atomRegistry";
- import { environmentProjects } from "./state/projects";
--import { primaryRelayTracingAllowedAtom, primaryServerConfigAtom } from "./state/server";
-+import { primaryServerConfigAtom } from "./state/server";
- import { environmentShell } from "./state/shell";
- import { startWorkspaceFocus } from "./lib/workspaceFocus";
- import { startI18n, whenLocaleReady } from "./i18n/runtime";
-@@ -291,9 +290,6 @@ export function startAppServices(): AppRouter {
-   startKeybindingsUpdateToasts();
-   startThreadNotifications(appAtomRegistry, router);
-   startHostEnvironmentLookup();
--  appAtomRegistry.subscribe(primaryRelayTracingAllowedAtom, setServerRelayTelemetry, {
--    immediate: true,
--  });
-   startEnvironmentThemeRepaint();
-   startThemeBackground();
-   startBrowserChromeThemeSync(router);
 diff --git a/apps/web/src/cloud/dpop.ts b/apps/web/src/cloud/dpop.ts
 index 2c804b3b13bd6c470c2071f3bd1e94d70203e9d9..9dcce88e343399a26c3e53c37d22964d2b059a0a 100644
 --- a/apps/web/src/cloud/dpop.ts
@@ -42,7 +11,7 @@ index 2c804b3b13bd6c470c2071f3bd1e94d70203e9d9..9dcce88e343399a26c3e53c37d22964d
  import * as Digest from "effect/crypto/Digest";
  import * as SecureRandom from "effect/crypto/SecureRandom";
 diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
-index 703c89f6fb1fc1e210519a5102dbb469da42bc2b..8d7fe862437dd7858450b253a7a8738eefcc24d6 100644
+index 8e66beaaf8ce3beff6f472b2e8f51d328b594ec2..9c23d5037feb2d06b1a79f5f4397d8b46401e402 100644
 --- a/apps/web/src/components/CommandPalette.tsx
 +++ b/apps/web/src/components/CommandPalette.tsx
 @@ -82,7 +82,6 @@ import {
@@ -53,7 +22,7 @@ index 703c89f6fb1fc1e210519a5102dbb469da42bc2b..8d7fe862437dd7858450b253a7a8738e
    SquarePenIcon,
    TextSearchIcon,
    WorkflowIcon,
-@@ -283,7 +282,6 @@ import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
+@@ -285,7 +284,6 @@ import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
  import { Checkbox } from "./ui/checkbox";
  import { ProjectFilePicker } from "./files/ProjectFilePicker";
  import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
@@ -61,7 +30,7 @@ index 703c89f6fb1fc1e210519a5102dbb469da42bc2b..8d7fe862437dd7858450b253a7a8738e
  import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
  import { primaryServerKeybindingsAtom } from "../state/server";
  import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
-@@ -2026,34 +2024,6 @@ function OpenCommandPaletteDialog(props: {
+@@ -2030,34 +2028,6 @@ function OpenCommandPaletteDialog(props: {
      });
    }
  
@@ -150,7 +119,7 @@ index c6ffdedc4ed8849baab9b6eb3cad7bd5bbedc901..a06b672a2b9b3faf6a8f3282bfc5a9c0
    ...(await original()),
    useEnvironmentIdentities: (() => [{ environmentId: "primary", label: "primary" }]) as never,
 diff --git a/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx b/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
-index d6737800d3641a946ff0c7214dd3d35a86c60aa6..caeade7b9099a421d709dc25613c1eb566be2ac9 100644
+index 8f7c906a8082657ceeed4ae009a415a88773e48b..206b3b49204983bb12acc99ddac0f70ae7eb2343 100644
 --- a/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
 +++ b/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
 @@ -10,7 +10,6 @@ import {
@@ -220,249 +189,8 @@ index d6737800d3641a946ff0c7214dd3d35a86c60aa6..caeade7b9099a421d709dc25613c1eb5
    state.scanError = null;
    state.scanPending = false;
    state.runningTerminalIds = Atom.make<ReadonlyArray<string>>([]).pipe(Atom.keepAlive);
-diff --git a/apps/web/src/components/onboarding/WelcomePage.tsx b/apps/web/src/components/onboarding/WelcomePage.tsx
-index abaa05624e33d76fd62abb8da5ec128ff4b78f09..9fee133945e4419393021db0ad95905034475487 100644
---- a/apps/web/src/components/onboarding/WelcomePage.tsx
-+++ b/apps/web/src/components/onboarding/WelcomePage.tsx
-@@ -1,4 +1,3 @@
--import { useAuth } from "@clerk/react";
- import { useAtomValue } from "@effect/atom-react";
- import type {
-   AgentSessionProjectCandidate,
-@@ -19,8 +18,6 @@ import {
- import {
-   AgentSessionSource,
-   AuthProvidersManageScope,
--  AuthRelayReadScope,
--  AuthRelayWriteScope,
-   AuthTerminalOperateScope,
-   CommandId,
-   AuthOrchestrationOperateScope,
-@@ -34,28 +31,21 @@ import * as Option from "effect/Option";
- import * as Schema from "effect/Schema";
- import { Atom } from "effect/reactivity";
- import {
--  CheckIcon,
-   ChevronDownIcon,
-   ChevronRightIcon,
-   FolderSearchIcon,
-   PlusIcon,
--  SmartphoneIcon,
-   TerminalIcon,
- } from "lucide-react";
- import { msg, T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
- import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
- 
- import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "../../appearanceFonts";
--import { MOBILE_APP_URL } from "../../branding";
- import { isElectron } from "../../env";
- import { useLocalStorage } from "../../hooks/useLocalStorage";
- import { usePersistEnvironmentProviderInstanceMutation } from "../../hooks/useSettings";
--import { useCloudLinkState } from "../../cloud/cloudLinkState";
--import { hasCloudPublicConfig } from "../../cloud/publicConfig";
- import { PRIVACY_POLICY_URL } from "../../legalLinks";
- import { workspaceAreaProps } from "../../lib/workspaceFocus";
--import { retryClerkLoad, useClerkLoadFailed } from "../clerk/clerkLoadFailure";
--import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
- import { completeOnboarding } from "../../onboarding/firstRun";
- import {
-   groupOnboardingProjects,
-@@ -74,7 +64,6 @@ import {
-   isFirstClassAgentDriver,
-   turnedOnInstance,
-   welcomeAgentState,
--  welcomeOffersPhone,
- } from "../../onboarding/welcomePage.logic";
- import {
-   openSetupAgent,
-@@ -123,7 +112,6 @@ import { ACPRegistryIcon } from "../Icons";
- import { Button, InlineButton } from "../ui/button";
- import { Checkbox } from "../ui/checkbox";
- import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
--import { QRCodeSvg } from "../ui/qr-code";
- import { ScrollArea } from "../ui/scroll-area";
- import { SidebarInset } from "../ui/sidebar";
- import { toastManager } from "../ui/toast";
-@@ -167,15 +155,6 @@ export function WelcomePage({
-   const projectsOpen = agentReady || reviewProjects;
-   // The phone and `orbicient` on PATH belong to the primary computer, so only it offers them.
-   const isPrimary = usePrimaryEnvironmentId() === environmentId;
--  // The same access Settings → Sharing & access checks.
--  const canReadRelay = useEnvironmentScope(environmentId, AuthRelayReadScope);
--  const canWriteRelay = useEnvironmentScope(environmentId, AuthRelayWriteScope);
--  const showPhone = welcomeOffersPhone({
--    isPrimary,
--    cloud: hasCloudPublicConfig(),
--    canShare: canReadRelay && canWriteRelay,
--    policy: useManagedPolicy(environmentId),
--  });
-   const [storedSelection, storeSelection] = useLocalStorage(
-     welcomeImportSelectionKey(environmentId),
-     null,
-@@ -354,7 +333,6 @@ export function WelcomePage({
-                 )}
-               </div>
-             ) : null}
--            {projectsOpen && showPhone ? <PhoneSection environmentId={environmentId} /> : null}
-             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-               {projectsOpen ? (
-                 <span />
-@@ -1234,153 +1212,6 @@ function ProjectsSection({
-   );
- }
- 
--function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId }) {
--  const gt = useGT();
--  const [open, setOpen] = useState(false);
--  return (
--    <WelcomeSection title={gt`Phone`}>
--      <Collapsible open={open} onOpenChange={setOpen}>
--        <div className="flex min-h-10 items-center gap-3 py-1">
--          <RowIcon>
--            <SmartphoneIcon className="size-4" />
--          </RowIcon>
--          <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
--            <T>Use Orbicient Code on your phone</T>
--          </span>
--          <CollapsibleTrigger render={<Button variant="ghost-muted" size="xs" />}>
--            {open ? gt`Hide` : gt`Set up`}
--            <ChevronDownIcon className={cn("size-3.5", open && "rotate-180")} />
--          </CollapsibleTrigger>
--        </div>
--        <CollapsiblePanel>
--          <div className="flex items-center gap-8 pt-2 pb-3 pl-8">
--            <ol className="min-w-0 flex-1 space-y-5">
--              <PhoneStep step={1}>
--                <p className="text-sm text-foreground">
--                  <T>Scan with your phone to get the app.</T>
--                </p>
--              </PhoneStep>
--              <PhoneStep step={2}>
--                <PhoneConnectLink environmentId={environmentId} />
--              </PhoneStep>
--            </ol>
--            {/* One code for both stores: the link opens the store that matches the phone. */}
--            <div className="shrink-0 rounded-lg bg-white p-1.5">
--              <QRCodeSvg
--                value={MOBILE_APP_URL}
--                size={124}
--                level="M"
--                marginSize={2}
--                title={gt`Orbicient Code app for iPhone and Android`}
--              />
--            </div>
--          </div>
--        </CollapsiblePanel>
--      </Collapsible>
--    </WelcomeSection>
--  );
--}
--
--function PhoneStep({ step, children }: { readonly step: number; readonly children: ReactNode }) {
--  return (
--    <li className="flex gap-3">
--      <span className="w-3 shrink-0 text-sm text-muted-foreground tabular-nums">{step}</span>
--      <div className="flex min-w-0 flex-col items-start gap-2">{children}</div>
--    </li>
--  );
--}
--
--function PhoneConnectLink({ environmentId }: { readonly environmentId: EnvironmentId }) {
--  const { isLoaded, isSignedIn, userId } = useAuth({ treatPendingAsSignedOut: false });
--  const gt = useGT();
--  const loadFailed = useClerkLoadFailed();
--  const { openAuthPrompt } = useT3ConnectAuthPrompt();
--  const linkState = useCloudLinkState(environmentId);
--  const refreshLinkState = useEffectEvent(linkState.refresh);
--  // The server rechecks the tunnel every 30 s; read its latest result while this panel is open.
--  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- 30 s interval that refreshes the cloud link reachability while mounted
--  useEffect(() => {
--    const interval = window.setInterval(() => refreshLinkState(), 30_000);
--    return () => window.clearInterval(interval);
--  }, []);
--  const link = linkState.data;
--  // The phone reaches this computer through its tunnel; older servers leave that flag out.
--  const shared =
--    link !== null &&
--    link.linked &&
--    link.linkRevoked !== true &&
--    link.cloudUserId === userId &&
--    link.managedTunnelActive !== false;
--  // The server checks the tunnel on its own; until it has, the result is unknown.
--  const reachability = shared ? link.reachability?.status : undefined;
--  const settingsLink = (label: string) => (
--    <Button variant="outline" size="xs" render={<Link to="/settings/access" />}>
--      {label}
--    </Button>
--  );
--  if (isSignedIn && link === null && linkState.isPending) {
--    return (
--      <p className="text-sm text-muted-foreground">
--        <T>Checking Connect…</T>
--      </p>
--    );
--  }
--  if (isSignedIn && linkState.error !== null) {
--    return (
--      <>
--        <p className="text-sm text-foreground">
--          <T>Could not check Connect.</T>
--        </p>
--        {settingsLink(gt`Check Connect`)}
--      </>
--    );
--  }
--  if (isSignedIn && reachability === "reachable") {
--    return (
--      <p className="flex gap-1.5 text-sm text-foreground">
--        <CheckIcon className="mt-0.5 size-4 shrink-0 text-success-foreground" />
--        <T>Your phone can reach this computer. Sign in to the app with the same account.</T>
--      </p>
--    );
--  }
--  if (isSignedIn && shared && reachability === undefined) {
--    return (
--      <p className="text-sm text-foreground">
--        <T>Connect is on for this computer. Sign in to the app with the same account.</T>
--      </p>
--    );
--  }
--  if (isSignedIn) {
--    // Signing in alone does not share this computer, for example after "Not now".
--    return (
--      <>
--        <p className="text-sm text-foreground">
--          {shared
--            ? gt`Connect is on, but the app cannot reach this computer.`
--            : gt`Signed in. Share this computer so the app can reach it.`}
--        </p>
--        {settingsLink(shared ? gt`Check Connect` : gt`Set up Connect`)}
--      </>
--    );
--  }
--  return (
--    <>
--      <p className="text-sm text-foreground">
--        <T>Sign in to Connect here, then in the app with the same account.</T>
--      </p>
--      {loadFailed ? (
--        <Button variant="outline" size="xs" onClick={retryClerkLoad}>
--          <T>Retry sign-in</T>
--        </Button>
--      ) : (
--        <Button variant="outline" size="xs" disabled={!isLoaded} onClick={openAuthPrompt}>
--          <T>Sign in to Connect</T>
--        </Button>
--      )}
--    </>
--  );
--}
--
- function TerminalAction({
-   name,
-   signIn,
 diff --git a/apps/web/src/components/settings/AddEnvironmentDialog.tsx b/apps/web/src/components/settings/AddEnvironmentDialog.tsx
-index 6f119699e85b3d30ed9d9fd84ea1b0f3e031f319..cc3cbab9a6d95d3b4abbc80e016a74094b8bdaa5 100644
+index dbca75de268ffd28f9dfbe6b91178544d92235cf..98af849ad758d8b0781772cea4d5bef3cb29e53f 100644
 --- a/apps/web/src/components/settings/AddEnvironmentDialog.tsx
 +++ b/apps/web/src/components/settings/AddEnvironmentDialog.tsx
 @@ -8,10 +8,6 @@ import {
@@ -503,7 +231,7 @@ index 6f119699e85b3d30ed9d9fd84ea1b0f3e031f319..cc3cbab9a6d95d3b4abbc80e016a7409
    const savedDesktopSshEnvironmentKeys = (() => {
      const keys = new Set<string>();
      for (const environment of savedEnvironments) {
-@@ -466,59 +457,8 @@ export function AddEnvironmentDialog({
+@@ -467,59 +458,8 @@ export function AddEnvironmentDialog({
        </div>
      </div>
    );
@@ -564,7 +292,7 @@ index 6f119699e85b3d30ed9d9fd84ea1b0f3e031f319..cc3cbab9a6d95d3b4abbc80e016a7409
        {error ? <p className="text-xs text-destructive">{error}</p> : null}
        <Button
 diff --git a/apps/web/src/components/settings/AuthorizedClientsSettings.tsx b/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
-index 115ad620d688eae3dde248b5a2e9de3fa51f07ef..0382084d611db370d50ce72fb6d3770b05a48aeb 100644
+index 932bbbe3cc5588b3043b535ba0d96ec587cc86e0..b8c080dbcf320c72e131edf2e3f368c96f210545 100644
 --- a/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
 +++ b/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
 @@ -2,7 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -639,7 +367,7 @@ index 2e022a8e75cb0a92906ea512a45fd780a6afe010..8b2884d8010126f9fdc34059503505e4
              serverVersion: environment.serverConfig?.environment.serverVersion,
            },
 diff --git a/apps/web/src/components/settings/ConnectionsSettings.tsx b/apps/web/src/components/settings/ConnectionsSettings.tsx
-index d8fbe28f2d0bc3f16bd405225ef342b7a328f08e..744227af7adf1b7dfe247270731e3436aeaa34d6 100644
+index c2183435c932ff000fcf5df6c7eac60ca54f6cd2..f9fdf43b50ec20442d1ff97c8076c4b4961d41de 100644
 --- a/apps/web/src/components/settings/ConnectionsSettings.tsx
 +++ b/apps/web/src/components/settings/ConnectionsSettings.tsx
 @@ -11,8 +11,6 @@ import {
@@ -700,6 +428,15 @@ index d8fbe28f2d0bc3f16bd405225ef342b7a328f08e..744227af7adf1b7dfe247270731e3436
      const confirmed = await requestConfirmDialog(
        gt`Remove ${{ environment: environment.label }} from this device?
  This forgets its pairing, credentials, and cached threads here. Switch it off instead to keep it saved.`,
+@@ -1236,7 +1217,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+             }
+           />
+         ) : desktopServerExposureState ? (
+-          gt`Only this machine can connect, plus your own devices when Connect is on.`
++          gt`Only this machine can connect.`
+         ) : (
+           gt`Loading…`
+         )
 @@ -1437,21 +1418,6 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
              ) : canManageLocalBackend ? (
                renderDisabledNetworkAccessRow()
@@ -771,7 +508,7 @@ index d8fbe28f2d0bc3f16bd405225ef342b7a328f08e..744227af7adf1b7dfe247270731e3436
          ? peerLinkHosts.map((environment, index) => (
              <LinkedEnvironmentsSettings
 diff --git a/apps/web/src/components/settings/EnvironmentsMap.tsx b/apps/web/src/components/settings/EnvironmentsMap.tsx
-index 1effc0c9eaa7d5afedc25d5102341798f8165b52..04a603b95d4b25512b15525b83de373282d40bd5 100644
+index 79c131a2e669da07c2e4ef90df441121485b5185..5462a9dca10a1a3ae96ab922d4a707f60d78d4f1 100644
 --- a/apps/web/src/components/settings/EnvironmentsMap.tsx
 +++ b/apps/web/src/components/settings/EnvironmentsMap.tsx
 @@ -12,7 +12,6 @@ import {
@@ -1509,10 +1246,10 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
 -  ) : null;
 -}
 diff --git a/apps/web/src/components/settings/ScheduledTasksSettings.tsx b/apps/web/src/components/settings/ScheduledTasksSettings.tsx
-index ce6880b7d19f03a23e89ebd9697a6f0e4af5a134..8a6c490aa75e68e9defbf23785f6227fa7c1a8cb 100644
+index 1c6fdc3e900bd7c314147650c6b4c311e6da3195..586fa87c34bfb124fb97e4eaa50c400b3fd5b63f 100644
 --- a/apps/web/src/components/settings/ScheduledTasksSettings.tsx
 +++ b/apps/web/src/components/settings/ScheduledTasksSettings.tsx
-@@ -85,7 +85,6 @@ import {
+@@ -92,7 +92,6 @@ import {
  import { useClientSettings, useEnvironmentSettings } from "../../hooks/useSettings";
  import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
  import { providerInstanceEntriesFor } from "../../providerInstances";
@@ -1520,7 +1257,7 @@ index ce6880b7d19f03a23e89ebd9697a6f0e4af5a134..8a6c490aa75e68e9defbf23785f6227f
  import { requestConfirmDialog } from "../../confirmDialog";
  import { webhookAddress } from "@t3tools/client-runtime/webhook-address";
  import { Link, useNavigate } from "@tanstack/react-router";
-@@ -1404,27 +1403,10 @@ function WebhookEndpointField({
+@@ -1435,27 +1434,10 @@ function WebhookEndpointField({
          </Button>
        </div>
        {note !== null ? <p className="text-xs text-muted-foreground">{note}</p> : null}
@@ -1608,7 +1345,7 @@ index 32158cb505ae549d1978037789dc72617d30ac4e..e5a7b1e2335c16123322d783c0ccfeb0
    );
  }
 diff --git a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
-index 49d9c38dcb6e40ef72dc40b3c78877febf470c41..0e732f17ce5f3ea964ffeb25297b89dc879b454e 100644
+index dce4131490688266fa4c0681abae7ee54f5a4a5b..e309257511ec6d03170b49715ac771f4056fe1e2 100644
 --- a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
 +++ b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
 @@ -1,7 +1,6 @@
@@ -1671,138 +1408,113 @@ index 49d9c38dcb6e40ef72dc40b3c78877febf470c41..0e732f17ce5f3ea964ffeb25297b89dc
  function deferred<T>() {
    let resolve!: (value: T) => void;
    const promise = new Promise<T>((done) => {
-@@ -519,126 +480,6 @@ it("treats a silent model test as a quiet note, not an error to retry", async ()
+@@ -519,101 +480,6 @@ it("treats a silent model test as a quiet note, not an error to retry", async ()
    );
  });
  
--it.each([{ tier: "cpu", legacy: false }] as const)(
--  "loads relay models using the server tier $tier (legacy: $legacy)",
--  async ({ tier, legacy }) => {
--    const target = new RelayConnectionTarget({
--      environmentId: EnvironmentId.make("voice-relay"),
--      label: "MacBook Pro",
--    });
--    const prepared = {
--      environmentId: target.environmentId,
--      label: target.label,
--      httpBaseUrl: window.location.origin,
--      socketUrl: "ws://localhost",
--      httpAuthorization: {
--        _tag: "Dpop" as const,
--        accessToken: "stale-access-token",
--        expiresAtEpochMs: 4_102_444_800_000,
--      },
--      target,
--    };
--    const model = {
--      id: "gpu",
--      name: "GPU pick",
--      description: "",
--      size: 100,
--      languages: ["en"],
--      benchmark: {
--        accuracy: { en: { grade: "A", errorPercent: 4 } },
--        secondsPer30s: { cpu: 20, accelerated: 1 },
--      },
--      accuracy: 1,
--      speed: 1,
--      recommended: false,
--      supportsStreaming: false,
--      supportsTranslation: false,
--      supportsLanguageDetection: false,
--      active: false,
--      state: "downloadable",
--    } satisfies EnvironmentSpeechModel;
--    const status = {
--      supported: true,
--      state: "missing-model",
--      modelId: model.id,
--      model: model.name,
--      size: model.size,
--      supportsStreaming: false,
--      supportsTranslation: false,
--      acceleration: "auto",
--      benchmarkTier: tier,
--      modelUnloadTimeout: "never",
--      gpuDevices: [{ id: "remote-gpu", name: "Remote GPU" }],
--    } satisfies EnvironmentSpeechStatus;
--    const cpuModel = {
--      ...model,
--      id: "cpu",
--      name: "CPU pick",
--      benchmark: {
--        accuracy: { en: { grade: "B+", errorPercent: 6 } },
--        secondsPer30s: { cpu: 1, accelerated: 8 },
--      },
--    };
--    const { benchmarkTier: _tier, ...legacyStatus } = status;
--    const models = [model, cpuModel];
--    const authorizations: Array<string | null> = [];
--    const fetch = globalThis.fetch;
--    using _network = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
--      const url = new URL(input instanceof Request ? input.url : input, window.location.href);
--      if (url.pathname === "/api/voice/status") {
--        authorizations.push(new Headers(init?.headers).get("authorization"));
--        return Promise.resolve(
--          Response.json(legacy ? { ...legacyStatus, acceleration: "cpu", gpuDevices: [] } : status),
--        );
--      }
--      if (url.pathname === "/api/voice/models")
--        return Promise.resolve(
--          Response.json({
--            models: legacy
--              ? models.map(({ benchmark, ...entry }) => ({
--                  ...entry,
--                  benchmark: {
--                    accuracy: benchmark.accuracy,
--                    secondsPer30s: benchmark.secondsPer30s.accelerated,
--                  },
--                }))
--              : models,
--          }),
--        );
--      return fetch(input, init);
--    });
--    using notify = vi.spyOn(toastManager, "add").mockReturnValue("test");
--    // Restored even when an assertion fails, unlike `withImplementation`.
--    using _destination = vi.mocked(useVoiceTranscriptionDestination).mockImplementation(() => ({
--      environmentId: target.environmentId,
--      label: target.label,
--      grantId: "test",
--      prepared,
--    }));
--    await using screen = await render(
--      <SettingsScopeProvider search={{}} onChange={() => {}}>
--        <VoiceSettingsPanel />
--      </SettingsScopeProvider>,
--    );
--    await vi.waitFor(() => expect(authorizations.length + notify.mock.calls.length).not.toBe(0));
--    expect(notify).not.toHaveBeenCalled();
--    expect(authorizations).toEqual(["DPoP relay-access-token"]);
--    await userEvent.click(screen.getByRole("button", { name: "Advanced", exact: true }));
--    const region = screen.getByRole("region", { name: "Transcription models" });
--    await vi.waitFor(() => expect(region.element().textContent).toContain("CPU pick"));
--    if (legacy) {
--      expect(region.element().textContent).toContain("update server for this benchmark");
--      expect(region.element().textContent).not.toContain("Recommended");
--    } else {
--      const winner = tier === "cpu" ? "CPU pick" : "GPU pick";
--      await vi.waitFor(() =>
--        expect(region.element().firstElementChild?.textContent).toContain(winner + "Recommended"),
--      );
--      expect(region.element().textContent).toContain("Speed: 1 s / 30 s");
+-it("loads relay models using the server tier", async () => {
+-  const target = new RelayConnectionTarget({
+-    environmentId: EnvironmentId.make("voice-relay"),
+-    label: "MacBook Pro",
+-  });
+-  const prepared = {
+-    environmentId: target.environmentId,
+-    label: target.label,
+-    httpBaseUrl: window.location.origin,
+-    socketUrl: "ws://localhost",
+-    httpAuthorization: {
+-      _tag: "Dpop" as const,
+-      accessToken: "stale-access-token",
+-      expiresAtEpochMs: 4_102_444_800_000,
+-    },
+-    target,
+-  };
+-  const model = {
+-    id: "gpu",
+-    name: "GPU pick",
+-    description: "",
+-    size: 100,
+-    languages: ["en"],
+-    benchmark: {
+-      accuracy: { en: { grade: "A", errorPercent: 4 } },
+-      secondsPer30s: { cpu: 20, accelerated: 1 },
+-    },
+-    accuracy: 1,
+-    speed: 1,
+-    recommended: false,
+-    supportsStreaming: false,
+-    supportsTranslation: false,
+-    supportsLanguageDetection: false,
+-    active: false,
+-    state: "downloadable",
+-  } satisfies EnvironmentSpeechModel;
+-  const status = {
+-    supported: true,
+-    state: "missing-model",
+-    modelId: model.id,
+-    model: model.name,
+-    size: model.size,
+-    supportsStreaming: false,
+-    supportsTranslation: false,
+-    acceleration: "auto",
+-    benchmarkTier: "cpu",
+-    modelUnloadTimeout: "never",
+-    gpuDevices: [{ id: "remote-gpu", name: "Remote GPU" }],
+-  } satisfies EnvironmentSpeechStatus;
+-  const cpuModel = {
+-    ...model,
+-    id: "cpu",
+-    name: "CPU pick",
+-    benchmark: {
+-      accuracy: { en: { grade: "B+", errorPercent: 6 } },
+-      secondsPer30s: { cpu: 1, accelerated: 8 },
+-    },
+-  };
+-  const authorizations: Array<string | null> = [];
+-  const fetch = globalThis.fetch;
+-  using _network = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+-    const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+-    if (url.pathname === "/api/voice/status") {
+-      authorizations.push(new Headers(init?.headers).get("authorization"));
+-      return Promise.resolve(Response.json(status));
 -    }
--  },
--);
+-    if (url.pathname === "/api/voice/models")
+-      return Promise.resolve(Response.json({ models: [model, cpuModel] }));
+-    return fetch(input, init);
+-  });
+-  using notify = vi.spyOn(toastManager, "add").mockReturnValue("test");
+-  // Restored even when an assertion fails, unlike `withImplementation`.
+-  using _destination = vi.mocked(useVoiceTranscriptionDestination).mockImplementation(() => ({
+-    environmentId: target.environmentId,
+-    label: target.label,
+-    grantId: "test",
+-    prepared,
+-  }));
+-  await using screen = await render(
+-    <SettingsScopeProvider search={{}} onChange={() => {}}>
+-      <VoiceSettingsPanel />
+-    </SettingsScopeProvider>,
+-  );
+-  await vi.waitFor(() => expect(authorizations.length + notify.mock.calls.length).not.toBe(0));
+-  expect(notify).not.toHaveBeenCalled();
+-  expect(authorizations).toEqual(["DPoP relay-access-token"]);
+-  await userEvent.click(screen.getByRole("button", { name: "Advanced", exact: true }));
+-  const region = screen.getByRole("region", { name: "Transcription models" });
+-  await vi.waitFor(() => expect(region.element().textContent).toContain("CPU pick"));
+-  await vi.waitFor(() =>
+-    expect(region.element().firstElementChild?.textContent).toContain("CPU pickRecommended"),
+-  );
+-  expect(region.element().textContent).toContain("Speed: 1 s / 30 s");
+-});
 -
  it("keeps punctuation in a saved dictionary term and its alias", async () => {
    const previous = getClientSettings();
    using cleanup = new DisposableStack();
 diff --git a/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts b/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
-index b94b9f9276e4c6f198f3c79419792c4face338c2..e5f1eb29d42005f00c5b7645d47ba326c4d7309f 100644
+index 5b2ff7f2cc147ff657c80973829fb33306991b47..693cbf7bf2429f7732014bb727d1da4d5d764447 100644
 --- a/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
 +++ b/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
-@@ -3,8 +3,6 @@ import { useMessages } from "gt-react";
+@@ -4,8 +4,6 @@ import { useMessages } from "gt-react";
  import { hasFeatureFlag } from "@t3tools/client-runtime/state/server";
  import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
  
@@ -1811,7 +1523,7 @@ index b94b9f9276e4c6f198f3c79419792c4face338c2..e5f1eb29d42005f00c5b7645d47ba326
  import { isElectron } from "~/env";
  import { isLocalEnvironmentDisabled } from "~/localEnvironment";
  import { desktopWslStateAtom } from "~/state/desktopWslState";
-@@ -82,24 +80,19 @@ export function useAvailableSettingsSearchItems() {
+@@ -85,24 +83,19 @@ export function useAvailableSettingsSearchItems() {
    const primaryEnvironmentId = usePrimaryEnvironmentId();
    const canMaintain = useEnvironmentScope(primaryEnvironmentId, AuthEnvironmentMaintainScope);
    const hasPeerLinkHost = usePeerLinkHosts().length > 0;
@@ -1838,152 +1550,6 @@ index b94b9f9276e4c6f198f3c79419792c4face338c2..e5f1eb29d42005f00c5b7645d47ba326
      hasEnvironment,
      hasProviderSettingsEnvironment,
      canManageLocalBackend,
-diff --git a/apps/web/src/connection/platform.ts b/apps/web/src/connection/platform.ts
-index 8e3f72a4f3aea5e82310620cad8d84706b4e5028..a1173936d4b4e417188605dcdfbb0adebaaf6123 100644
---- a/apps/web/src/connection/platform.ts
-+++ b/apps/web/src/connection/platform.ts
-@@ -22,7 +22,6 @@ import {
- } from "@t3tools/client-runtime/connection";
- import { bootstrapRemoteBearerSession } from "@t3tools/client-runtime/authorization";
- import { fetchRemoteEnvironmentDescriptor } from "@t3tools/client-runtime/environment";
--import { managedRelayAccountChanges, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
- import { clearIssueCommentDraftsEnvironment } from "@t3tools/client-runtime/state/issues";
- import {
-   AuthStandardClientScopes,
-@@ -172,9 +171,6 @@ const layerWakeups = Layer.effect(
-             }),
-         ).pipe(Effect.asVoid),
-       ),
--      managedRelayAccountChanges(appAtomRegistry).pipe(
--        Stream.map(() => "credentials-changed" as const),
--      ),
-       networkPathChanges,
-     ],
-     { concurrency: "unbounded" },
-@@ -410,40 +406,6 @@ const layerCapabilities = Layer.effectContext(
-     const presentation = ClientCapabilities.ClientPresentation.of({
-       metadata: currentClientMetadata(),
-     });
--    const cloudSession = ClientCapabilities.CloudSession.of({
--      identity: Effect.sync(() =>
--        Option.fromNullishOr(appAtomRegistry.get(managedRelaySessionAtom)),
--      ),
--      clerkToken: Effect.gen(function* () {
--        const m = yield* Effect.promise(() => getMessages());
--        const session = appAtomRegistry.get(managedRelaySessionAtom);
--        if (session === null) {
--          return yield* new ConnectionBlockedError({
--            reason: "authentication",
--            detail: m(msg("Sign in to Connect to connect this environment.")),
--          });
--        }
--        const token = yield* session.readClerkToken().pipe(
--          Effect.mapError(
--            (error) =>
--              new ConnectionTransientError({
--                reason: "network",
--                detail: error.message,
--              }),
--          ),
--        );
--        if (token === null) {
--          return yield* new ConnectionBlockedError({
--            reason: "authentication",
--            detail: m(msg("The Connect session is unavailable.")),
--          });
--        }
--        return token;
--      }),
--    });
--    const identity = ClientCapabilities.RelayDeviceIdentity.of({
--      deviceId: Effect.succeedNone,
--    });
-     const primaryAuth = ClientCapabilities.PrimaryEnvironmentAuth.of({
-       bearerToken: Effect.tryPromise({
-         try: readDesktopPrimaryBearerToken,
-@@ -500,10 +462,8 @@ const layerCapabilities = Layer.effectContext(
-       }),
-     });
- 
--    return Context.make(ClientCapabilities.CloudSession, cloudSession).pipe(
--      Context.add(ClientCapabilities.AnalyticsDevice, analyticsDevice),
-+    return Context.make(ClientCapabilities.AnalyticsDevice, analyticsDevice).pipe(
-       Context.add(ClientCapabilities.PrimaryEnvironmentAuth, primaryAuth),
--      Context.add(ClientCapabilities.RelayDeviceIdentity, identity),
-       Context.add(ClientCapabilities.ClientPresentation, presentation),
-       Context.add(ClientCapabilities.SshEnvironmentGateway, ssh),
-     );
-diff --git a/apps/web/src/lib/runtime.ts b/apps/web/src/lib/runtime.ts
-index 51af0894686d49b41d0ccb924efd8fecebbad441..e202ef143d698ac8abcff6f982be29dee066a20a 100644
---- a/apps/web/src/lib/runtime.ts
-+++ b/apps/web/src/lib/runtime.ts
-@@ -4,43 +4,26 @@ import * as Layer from "effect/Layer";
- import * as Socket from "effect/socket/Socket";
- 
- import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
--import * as RelayTracing from "@t3tools/shared/relayTracing";
- import * as PrimaryEnvironmentHttpClient from "../environments/primary/httpClient";
- import * as PrimaryEnvironmentHttpLayer from "../environments/primary/httpLayer";
- 
-+import * as DpopProof from "@t3tools/client-runtime/dpop-proof";
- import * as Dpop from "../cloud/dpop";
--import * as ManagedRelayLayer from "../cloud/managedRelayLayer";
--import {
--  relayTelemetryEnabled,
--  resolveCloudPublicConfig,
--  resolveRelayTracingConfig,
--} from "../cloud/publicConfig";
- import * as ClientTracer from "../observability/clientTracer";
- 
--function configuredRelayUrl(): string {
--  return resolveCloudPublicConfig().relayUrl ?? "http://relay.invalid";
--}
--
- const layerHttpClient = layerRemoteHttpClient((input, init) => globalThis.fetch(input, init));
--const layerRelayTracing = RelayTracing.layer(
--  resolveRelayTracingConfig(),
--  {
--    serviceName: "t3code-web",
--    serviceVersion: import.meta.env.APP_VERSION,
--    runtime: "browser",
--    serviceInstanceId: ClientTracer.serviceInstanceId,
--    client: typeof window !== "undefined" && window.desktopBridge ? "desktop" : "web",
--  },
--  { isEnabled: () => relayTelemetryEnabled() === true },
--).pipe(Layer.provide(layerHttpClient));
-+// Signs requests to environments this device paired with by DPoP.
-+const layerDpopSigner = DpopProof.layerSigner({
-+  keyStore: "indexed-db",
-+  loadOrCreateKey: Dpop.loadOrCreateProofKey(),
-+});
- 
- type RuntimeLayerSource =
-   | typeof layerHttpClient
-   | typeof Dpop.layer
-   | typeof Socket.layerWebSocketConstructorGlobal
--  | typeof layerRelayTracing
-   | typeof ClientTracer.layer
--  | ReturnType<typeof ManagedRelayLayer.layer>;
-+  | typeof layerDpopSigner;
- 
- const primaryHttpRuntime = ManagedRuntime.make(
-   PrimaryEnvironmentHttpClient.layer.pipe(Layer.provide(PrimaryEnvironmentHttpLayer.layer)),
-@@ -68,13 +51,10 @@ const layerRuntime = Layer.mergeAll(
-   Dpop.layer,
-   Socket.layerWebSocketConstructorGlobal,
-   ClientTracer.layer,
--  layerRelayTracing,
--  ManagedRelayLayer.layer(configuredRelayUrl()).pipe(
--    Layer.provide(Layer.mergeAll(layerHttpClient, Dpop.layer)),
--  ),
-+  layerDpopSigner.pipe(Layer.provide(Dpop.layer)),
- );
- 
--export const runtime: ManagedRuntime.ManagedRuntime<
-+const runtime: ManagedRuntime.ManagedRuntime<
-   Layer.Success<RuntimeLayerSource>,
-   Layer.Error<RuntimeLayerSource>
- > = ManagedRuntime.make(layerRuntime);
 diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
 index 21a4ca668d954908af26b87e224e9f2efc891511..fd8b4656b1b43981acb298caeee4c9008810e5a1 100644
 --- a/apps/web/src/main.tsx
@@ -2166,94 +1732,19 @@ index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b31
    ConnectAgentRoute: ConnectAgentRoute,
    PairRoute: PairRoute,
    WelcomeRoute: WelcomeRoute,
-diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
-index 9fe0f8f71b02ef46e273c638ab19eac7f07ec803..367dcecfe25fd2e8370774e8b19bc848c7059a7b 100644
---- a/apps/web/src/routes/__root.tsx
-+++ b/apps/web/src/routes/__root.tsx
-@@ -19,7 +19,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
- import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
- import { AppSidebarLayout } from "../components/AppSidebarLayout";
- import { CommandPalette } from "../components/CommandPalette";
--import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
-+import { CustomSnoozeDialogHost } from "../components/LazyRootDialogs";
- import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
- import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
- import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
-@@ -29,8 +29,6 @@ import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
- import { WorktreeLayoutApprovalDialogHost } from "../components/WorktreeLayoutApprovalDialogHost";
- import { DevReplayHost } from "../components/DevReplayHost";
- import { FirstRunGate } from "../components/onboarding/FirstRunGate";
--import { ConnectOnboardingDialog } from "../components/cloud/ConnectOnboardingDialog";
--import { RelayClientInstallDialog } from "../components/cloud/RelayClientInstallDialog";
- import { SshPasswordPromptDialog } from "../components/desktop/SshPasswordPromptDialog";
- import { SnapShotCoordinator } from "../components/desktop/SnapShotCoordinator";
- import { DesktopAppActivationCoordinator } from "../components/desktop/DesktopAppActivationCoordinator";
-@@ -39,7 +37,6 @@ import { RunningThreadKeepAlive } from "../components/desktop/RunningThreadKeepA
- import { ReopenClosedViewShortcut } from "../components/ReopenClosedViewShortcut";
- import { isShellLessPage } from "../components/sidebar/mainAppLocation";
- import { ProjectCloneToastCoordinator } from "../components/ProjectCloneToastCoordinator";
--import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
- import { ChatGptWelcomeCoordinator } from "../components/settings/ChatGptWelcomeCoordinator";
- import { ThemeEditorHost } from "../components/settings/ThemeEditorHost";
- import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
-@@ -58,7 +55,6 @@ import { useUiStateStore } from "../uiStateStore";
- import { configureClientTracing } from "../observability/clientTracing";
- import { resolveInitialServerAuthGateState } from "../environments/primary";
- import { hasHostedPairingRequest, isHostedStaticApp } from "../hostedPairing";
--import { useHostedPromptLinkLanding } from "../components/promptLinks/HostedPromptLinkLanding";
- import { isLocalEnvironmentDisabled } from "../localEnvironment";
- import { useAtomValue } from "@effect/atom-react";
- import { appAtomRegistry } from "../rpc/atomRegistry";
-@@ -169,17 +165,9 @@ function RootRouteBranch() {
-   // Once true, stays true: a visit to /welcome means the bootstrap already chose a route.
-   const [returningFromWelcome, setReturningFromWelcome] = useState(isWelcome);
-   if (isWelcome && !returningFromWelcome) setReturningFromWelcome(true);
--  const hostedPromptLinkLanding = useHostedPromptLinkLanding(
--    authGateState.status === "hosted-static",
--  );
- 
-   if (isShellLessPage(pathname)) return <Outlet />;
- 
--  // Handle links before onboarding redirects lose them.
--  if (hostedPromptLinkLanding !== null) {
--    return hostedPromptLinkLanding;
--  }
--
-   if (authGateState.status !== "authenticated" && authGateState.status !== "hosted-static") {
-     return <Outlet />;
-   }
-@@ -193,8 +181,6 @@ function RootRouteBranch() {
-         <DesktopWebLinkCoordinator />
-       ) : null}
-       {isElectron ? <RunningThreadKeepAlive /> : null}
--      <RelayClientInstallDialog />
--      <ConnectOnboardingDialog />
-       <SshPasswordPromptDialog />
-       <SnapShotCoordinator />
-       <ReopenClosedViewShortcut />
-@@ -206,9 +192,7 @@ function RootRouteBranch() {
-       <ThreadHandoffDialogHost />
-       <ThreadWorkspaceDialogHost />
-       <ProjectCloneToastCoordinator />
--      <ConnectDeviceApprovalCoordinator />
-       <AddProjectToMachineDialogHost />
--      <UseInAnotherAppDialogHost />
-       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}
-     </>
-   );
 diff --git a/apps/web/src/routes/_chat.index.tsx b/apps/web/src/routes/_chat.index.tsx
-index 0750bbfe5248be6fc5a179b1763f42eebd9280d3..c5a7908e84fd009311b2b16105f86c81bb4e72b5 100644
+index c89141730ad03d479571d9d5439e88835040870f..cc63c96cb2dae0388738c566c7663c8749d2ac10 100644
 --- a/apps/web/src/routes/_chat.index.tsx
 +++ b/apps/web/src/routes/_chat.index.tsx
-@@ -10,7 +10,6 @@ import { isElectron } from "../env";
+@@ -10,7 +10,6 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
+ import { isElectron } from "../env";
  import { NoProjectsHero } from "../components/NoProjectsHero";
- import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
  import { Button } from "../components/ui/button";
 -import { HostedEmptyState } from "../components/HostedEmptyState";
  import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/ui/empty";
  import { SidebarInset } from "../components/ui/sidebar";
  import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
-@@ -22,24 +21,12 @@ import {
+@@ -23,24 +22,12 @@ import {
    useProjects,
    useVisibleThreadShells,
  } from "../state/entities";
@@ -2342,21 +1833,23 @@ index de5d9462193882d47ca4461039e8eb959330cbe9..0789b0814186595dfb3034b44a57aa0e
    );
  }
 diff --git a/apps/web/src/state/environments.ts b/apps/web/src/state/environments.ts
-index 5a768b9be74988b496a5fb0711089ab4945af116..685149d7bf57fe94fff16ab5473e320e415f9e47 100644
+index 195b72082da4f70b2621fc3f7cc3d11b9cfdc501..eb91a1648d8d46cf260745a7c8c75db13b8aec46 100644
 --- a/apps/web/src/state/environments.ts
 +++ b/apps/web/src/state/environments.ts
-@@ -4,10 +4,8 @@ import {
+@@ -4,11 +4,9 @@ import {
    hasRelayRoute,
    type EnvironmentPresentation as BaseEnvironmentPresentation,
  } from "@t3tools/client-runtime/connection";
 -import { Discovery } from "@t3tools/client-runtime/relay";
- import type { EnvironmentId } from "@t3tools/contracts";
+-import { resolveEnvironmentMachineKind, type EnvironmentId } from "@t3tools/contracts";
++import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
  import * as Option from "effect/Option";
+ import { Atom } from "effect/reactivity";
 -import { useState } from "react";
  
  import { environmentCatalog } from "../connection/catalog";
  import { appAtomRegistry } from "../rpc/atomRegistry";
-@@ -17,7 +15,6 @@ import {
+@@ -18,7 +16,6 @@ import {
    useEnvironmentPresentation,
  } from "./presentation";
  import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
@@ -2364,7 +1857,7 @@ index 5a768b9be74988b496a5fb0711089ab4945af116..685149d7bf57fe94fff16ab5473e320e
  import {
    providerUpdateCandidatesByEnvironmentAtom,
    providersByEnvironmentIgnoringCheckedAtAtom,
-@@ -118,22 +115,6 @@ export function useEnvironmentHttpBaseUrl(environmentId: EnvironmentId | null):
+@@ -171,22 +168,6 @@ export function useEnvironmentHttpBaseUrl(environmentId: EnvironmentId | null):
    return Option.isSome(prepared) ? prepared.value.httpBaseUrl : null;
  }
  
@@ -2388,10 +1881,10 @@ index 5a768b9be74988b496a5fb0711089ab4945af116..685149d7bf57fe94fff16ab5473e320e
    return useAtomValue(environmentCatalog.catalogValueAtom, (catalog) => catalog.isReady);
  }
 diff --git a/apps/web/src/state/peerLinks.ts b/apps/web/src/state/peerLinks.ts
-index a74625e980e679b358fbcd0c7055e750a02deafa..9be0c4b0fdd3744ccc3adcbd188b3a23370a5d9f 100644
+index bd0129b32934b64afb716418e92a00991dd02c02..604b4ae2887cabb41f6ee884c3688c9142f79a56 100644
 --- a/apps/web/src/state/peerLinks.ts
 +++ b/apps/web/src/state/peerLinks.ts
-@@ -12,17 +12,15 @@ import {
+@@ -13,17 +13,15 @@ import {
  import { AuthAccessReadScope, AuthAccessWriteScope, type EnvironmentId } from "@t3tools/contracts";
  import * as DateTime from "effect/DateTime";
  import { Atom } from "effect/reactivity";
@@ -2401,7 +1894,7 @@ index a74625e980e679b358fbcd0c7055e750a02deafa..9be0c4b0fdd3744ccc3adcbd188b3a23
  import { useNowMinute } from "../hooks/useNowMinute";
  import { connectionAtomRuntime } from "../connection/runtime";
  import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
- import { useEnvironmentIdentities, useEnvironments } from "./environments";
+ import { useEnvironmentIdentities, useEnvironmentLabel, useEnvironments } from "./environments";
  import { environmentPresentations } from "./presentation";
 -import { relayEnvironmentDiscovery } from "./relay";
  import { useEnvironmentQuery } from "./query";
@@ -2410,7 +1903,7 @@ index a74625e980e679b358fbcd0c7055e750a02deafa..9be0c4b0fdd3744ccc3adcbd188b3a23
  
  export const peerLinkEnvironment = createPeerLinkEnvironmentAtoms(connectionAtomRuntime);
  
-@@ -83,25 +81,12 @@ export function usePeerLinkHosts() {
+@@ -115,25 +113,12 @@ export function usePeerLinkHosts() {
  }
  
  /**
@@ -2438,7 +1931,7 @@ index a74625e980e679b358fbcd0c7055e750a02deafa..9be0c4b0fdd3744ccc3adcbd188b3a23
    const links = useEnvironmentQuery(
      enabled ? peerLinkEnvironment.list({ environmentId, input: {} }) : null,
    );
-@@ -109,7 +94,6 @@ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boole
+@@ -141,7 +126,6 @@ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boole
      environments,
      threadEnvironmentId: environmentId,
      links: links.data?.links ?? [],
@@ -2446,7 +1939,7 @@ index a74625e980e679b358fbcd0c7055e750a02deafa..9be0c4b0fdd3744ccc3adcbd188b3a23
    });
  }
  
-@@ -156,13 +140,11 @@ export function useLinkBackOffers(
+@@ -188,13 +172,11 @@ export function useLinkBackOffers(
    enabled: boolean,
  ) {
    const { environments } = useEnvironments();

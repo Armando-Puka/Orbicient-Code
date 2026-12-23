@@ -1,5 +1,5 @@
 diff --git a/SECURITY.md b/SECURITY.md
-index 95cc497ddfa5f740a3b706213d127b4c3dfc0f40..b12c27a766e1b71e952c7395039dcc75cdf329fa 100644
+index f6d183e4f5704e126c3e94b875f00ee4ce73311a..d676b8f14725b41d1651a387490eb5f9ec1d071e 100644
 --- a/SECURITY.md
 +++ b/SECURITY.md
 @@ -1,7 +1,9 @@
@@ -37,30 +37,6 @@ index 391bc694a028717a90e094c9a2593f25e8c1f894..ac82997657153aed52b44aa1ce0fa087
  
  ## Watch your agent’s edits live
  
-diff --git a/docs/user/faq.md b/docs/user/faq.md
-index 8d446753f48959bfe280329494d4e54542c30e3a..93c8dab49e42fc0a30752c3b52291d211f91ecec 100644
---- a/docs/user/faq.md
-+++ b/docs/user/faq.md
-@@ -4,7 +4,7 @@
- 
- No. A harness turns an LLM into an agent (tools, execution loop, and results)—like Claude Code's Agent SDK or Codex App Server. Orbicient Code drives those harnesses through one fast interface; it does not work without at least one installed agent.
- 
--Bring your own: Claude Code, Codex, Grok Build, OpenCode, Google Antigravity, Kiro, Pi, Muse Code, fx, or any [ACP agent](./providers-acp.md). See [Provider setup](./install.md#providers). (Longer read: [What is a harness?](https://t3.gg/blog/post/what-is-a-harness))
-+Bring your own: Claude Code, Codex, Grok Build, OpenCode, Google Antigravity, Kiro, Pi, Muse Code, fx, or any [ACP agent](./providers-acp.md). See [Provider setup](./install.md#providers).
- 
- ## Why use Orbicient Code instead of Claude Code or the Codex app?
- 
-@@ -21,10 +21,6 @@ Yes.
- 
- Nothing. You pay your own model/agent providers. Connect over LAN, Tailscale or SSH.
- 
--## Can I fork or redistribute Orbicient Code?
--
--Yes, for the source code. The MIT License covers source code only—not Orbicient Code's trademarks, name, wordmark, logos, or icons. Any public fork or build must use its own branding and clearly state that it is unofficial and not affiliated with T3 Tools, Inc.
--
- ## Why is my Claude 5-hour limit draining so fast?
- 
- Since v0.1.7, Claude in Orbicient Code drains your 5-hour limit at the same rate as Claude Code directly (an earlier Anthropic Agent SDK discrepancy has been resolved). If you still see it, [update Orbicient Code](./updating.md) on the machine running your agents.
 diff --git a/docs/user/install.md b/docs/user/install.md
 index 8284a8dd959438973f5b31534871f9525c70163e..70593828358e2deb04fb21eb0be45c08ef9c3120 100644
 --- a/docs/user/install.md

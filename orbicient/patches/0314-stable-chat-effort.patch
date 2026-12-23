@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index ce5673a16ec1c895f4a439925448d54922308ebf..6f7d7f819d5ab98f26ae544a56f11e6c0ec99f03 100644
+index 953aa706d470a664f5d47700d383fba85461945a..98e6ea36e62870de852219a56dd7b002e45d103e 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
-@@ -1246,11 +1246,11 @@ function followsCurrentConversation(
+@@ -1278,11 +1278,11 @@ function followsCurrentConversation(
  function replaceEffort(
    selection: ModelSelection,
    id: string,
@@ -16,7 +16,7 @@ index ce5673a16ec1c895f4a439925448d54922308ebf..6f7d7f819d5ab98f26ae544a56f11e6c
    return createModelSelection(selection.instanceId, model, options);
  }
  
-@@ -7488,7 +7488,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -7769,7 +7769,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      },
    );
  
@@ -25,7 +25,7 @@ index ce5673a16ec1c895f4a439925448d54922308ebf..6f7d7f819d5ab98f26ae544a56f11e6c
      readonly command: Extract<
        OrchestrationV2Command,
        { readonly type: "message.dispatch" | "queued-message.promote-to-steer" }
-@@ -7525,27 +7525,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -7806,27 +7806,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      readonly notification?: OrchestrationV2ConversationMessage["notification"];
      readonly forceRestart: boolean;
    }) {
@@ -59,7 +59,7 @@ index ce5673a16ec1c895f4a439925448d54922308ebf..6f7d7f819d5ab98f26ae544a56f11e6c
      yield* ensureSteeringMessage(input.command, input);
      // An explicit restart already gives up the turn, so only steering holds commands back.
      if (!input.forceRestart && isSlashCommand(input)) {
-@@ -7807,7 +7794,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8093,7 +8080,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          input.delegatedCompletion === undefined && input.notification === undefined;
        if (
          steerCarriesSelection &&
@@ -67,7 +67,7 @@ index ce5673a16ec1c895f4a439925448d54922308ebf..6f7d7f819d5ab98f26ae544a56f11e6c
          (instanceChanged ||
            !modelSelectionsEqual(input.projection.thread.modelSelection, input.modelSelection))
        ) {
-@@ -8088,7 +8074,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8374,7 +8360,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
        );
      const restartedRun: OrchestrationV2Run = {
        ...targetRun,
@@ -76,7 +76,7 @@ index ce5673a16ec1c895f4a439925448d54922308ebf..6f7d7f819d5ab98f26ae544a56f11e6c
        providerInstanceId: input.modelSelection.instanceId,
        modelSelection: input.modelSelection,
        providerThreadId: restartProviderThread.id,
-@@ -9696,6 +9682,36 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -10111,6 +10097,36 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      const supersededMergeBackTransfers = pendingMergeBackTransfers.filter(
        (transfer) => transfer.id !== pendingMergeBackTransfer?.id,
      );
@@ -113,7 +113,7 @@ index ce5673a16ec1c895f4a439925448d54922308ebf..6f7d7f819d5ab98f26ae544a56f11e6c
      const now = yield* DateTime.now;
      if (
        !modelSelectionsEqual(projection.thread.modelSelection, modelSelection) ||
-@@ -9733,39 +9749,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -10148,39 +10164,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
              : "A fresh session can't start while a fork or merge is still being applied.",
        });
      }
@@ -154,7 +154,7 @@ index ce5673a16ec1c895f4a439925448d54922308ebf..6f7d7f819d5ab98f26ae544a56f11e6c
      const attemptId = idAllocator.derive.runAttempt({ runId, attemptOrdinal: 1 });
      const rootNodeId = idAllocator.derive.rootNode({ runId });
 diff --git a/apps/server/stories/SelectionRestart.story.ts b/apps/server/stories/SelectionRestart.story.ts
-index c5020a921f11e4d3a35210606637505d00078ebb..9bfb5d3cc31baa9ca142dd8f3f77631a4bfc14da 100644
+index ed1962557f0fb48b09d591a824dd699e13dcafca..c5ce56e3fb9a16866dc1e30f9bed0fe54d51f6ae 100644
 --- a/apps/server/stories/SelectionRestart.story.ts
 +++ b/apps/server/stories/SelectionRestart.story.ts
 @@ -11,7 +11,7 @@ describe("Spec: Selection Restart & Account Switches", () => {
@@ -229,24 +229,11 @@ index c5020a921f11e4d3a35210606637505d00078ebb..9bfb5d3cc31baa9ca142dd8f3f77631a
          }),
        );
      },
-diff --git a/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx b/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
-index 8b0a8b382fca65e4813a2333f8219bdc5e7712f7..828afd207293685c43454ff7c65b1da9c4598b9c 100644
---- a/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
-+++ b/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
-@@ -98,7 +98,7 @@ it("keeps Codex while it is still being checked", async () => {
-   await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
- });
- 
--it("auto reasoning sends the scoped one-turn request while preserving the manual selection and prompt", async () => {
-+it("auto reasoning sends the opening choice together with the original selection and prompt", async () => {
-   await import("~/index.css");
-   const viewport = { width: window.innerWidth, height: window.innerHeight };
-   await page.viewport(1280, 800);
 diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
-index 0877ef422c2facf283afc46902ce4c9e23798148..1b8f5be2f656278a61a7bfb9935fcc5b2197bf59 100644
+index 2e8e8c29c19dc4b17faf86d6a0154345bbca92be..0ae0f785d571a795b4f1332cc899a6cef049c1e6 100644
 --- a/apps/web/src/components/chat/useComposerSend.ts
 +++ b/apps/web/src/components/chat/useComposerSend.ts
-@@ -894,8 +894,8 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -904,8 +904,8 @@ export function useComposerSend(input: ComposerSendInput) {
            previewAnnotationContextReference(directAnnotation.annotation),
          ])
        : promptAtSend;
@@ -257,7 +244,7 @@ index 0877ef422c2facf283afc46902ce4c9e23798148..1b8f5be2f656278a61a7bfb9935fcc5b
      const promptForSend = withReplyReference(draftPrompt, replyTo);
      if (warnStrandedThreadContext(promptForSend, composerThreadContexts)) return;
      if (queuedRunEdit.isEditing) {
-@@ -1720,6 +1720,8 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1722,6 +1722,8 @@ export function useComposerSend(input: ComposerSendInput) {
            ? beginWorktreeSetup({ environmentId, threadId: threadIdForSend }, true)
            : undefined;
        const turnEffort =
@@ -266,7 +253,7 @@ index 0877ef422c2facf283afc46902ce4c9e23798148..1b8f5be2f656278a61a7bfb9935fcc5b
          composerHoldsOnlyText &&
          !shouldQueueBehindActiveRun &&
          phase !== "running" &&
-@@ -1733,7 +1735,6 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1735,7 +1737,6 @@ export function useComposerSend(input: ComposerSendInput) {
                selection: ctxSelectedModelSelection,
                entries: providerInstanceEntries,
                text: messageTextForSend,
@@ -274,36 +261,11 @@ index 0877ef422c2facf283afc46902ce4c9e23798148..1b8f5be2f656278a61a7bfb9935fcc5b
              })
            : undefined;
        const launch = startThreadTurn({
-diff --git a/docs/user/usage.md b/docs/user/usage.md
-index 59170d1fc73f3acf45f8f653a7bc870b856a0752..af918258ff91963ace3a917829605a794e0767ea 100644
---- a/docs/user/usage.md
-+++ b/docs/user/usage.md
-@@ -19,15 +19,15 @@ Orbicient Code downloads no price table, so costs show only for models you give
- 
- ## Choose reasoning effort in chat
- 
--On web and desktop, select **Auto** or **Manual** below a prompt to inspect its reasoning effort. **Selected** is your picker setting. **Suggestion** is Shadow Mode’s recommendation when it observed the prompt. **Auto request** or **Manual request** is the level Orbicient requested for that run. **Default** means you didn’t pick a level. A follow-up sent during a run shares the original prompt’s report.
-+On web and desktop, open **Shadow Mode** with the gauge in the chat toolbar. Turn on **Auto reasoning** to let Orbicient choose the effort once, from the first prompt of a new chat. This setting applies to new chats you start in this project on this device. The picker shows the chat’s choice, and other connected devices use that same setting. Changing effort or model can disrupt prompt caching, so later suggestions stay advisory. You can change the setting yourself in the picker at any time. Turning Auto off leaves existing chats alone.
- 
--The provider can report which model ran and how many tokens the main agent used. Those counts don’t confirm the effort level. Cached tokens are part of input, and reasoning tokens are part of output. A dash means the provider didn’t supply that count.
-+A manual choice, an unclear opening prompt, an attachment, a command or an unsupported model keeps your settings. To use a **Quick model** for chats that start with a simple question, choose a compatible model on the same provider account. That model stays with the chat until you change it. Leave **Current model** selected to adjust only effort.
- 
--Open **Shadow Mode** with the gauge in the chat toolbar to see project history. **Estimated savings** shows how often Auto changed the request and how many changes have a comparison. For each match, it compares actual output with the median output of at least three completed manual prompts in your local history. They must have the same provider account, model, original effort and task type, with input counts within a factor of two. Quick model switches and incomplete counts are excluded. More output counts against savings. Different prompts can take different amounts of work, so this is a rough estimate of output tokens only. Orbicient never runs a second prompt to measure savings.
-+Select the gauge below a prompt to inspect the run. **Auto** marks an automatic opening choice, **Manual** a manual opening and **Chat** a follow-up using the chat setting. **Suggestion** shows what Shadow recommended when it observed the prompt. **Default** means no explicit effort was requested. A follow-up sent during a run shares the original prompt’s report.
- 
--Turn on **Auto reasoning** to apply suggestions to new text prompts for this project on this device. Your manual selection stays in the picker. The gauge shows which level Auto requested for each turn. Turn Auto off to return to suggestions only. Unclear requests, attachments, commands, queued messages and models without compatible controls keep your settings. A follow-up during a running turn won’t switch its reasoning automatically.
-+When the provider supplies token counts, **Cached** shows input read from cache. **Uncached** is the remaining input, including any **Cache writes**. Reasoning tokens are part of output. A dash means the count is unavailable. These totals cover the main agent’s entire run, so a cache hit later in a run can hide an initial miss. They cannot confirm the effort level or explain why a cache miss occurred.
- 
--If compatible models are available on the same provider account, you can choose a **Quick model** for simple first questions in new chats. Leave **Current model** selected to change only the effort. An existing conversation stays on your chosen model.
-+In project history, **Estimated output change** compares a completed Auto opening with the median output of at least three similar manual openings in local history. They must have the same provider account, model, original effort and task type, with input counts within a factor of two. Quick model switches, follow-ups and incomplete counts are excluded. This estimate covers output tokens only. Actual costs can rise when more input must be processed or cached. Orbicient never sends an extra prompt to measure savings.
- 
- Rate a suggestion **Too high**, **Just right** or **Too low**. For quick questions, explanations and implementation work, up to five recent ratings for similar prompts on the same model guide future suggestions. Select a rating again to remove it. A design preference alone doesn’t raise effort, and ratings don’t lower the recommendation for a high-risk task.
- 
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
-index 1c7cb4b330ca56f2e5552853a028c8404278562f..bd662d2d69ba829bfbc71743304a11b0baa44637 100644
+index 8cc0203bb5e64a126174e53d3532b24eaef11e8f..2d392c060dfb877073f019ca393f73d6f0485d6a 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts
 +++ b/packages/client-runtime/src/state/threadExecution.test.ts
-@@ -202,6 +202,7 @@ describe("local effort observations", () => {
+@@ -203,6 +203,7 @@ describe("local effort observations", () => {
        { ...manual(190), state: "failed" as const },
      ];
      expect(outputComparison(auto, history)).toBeUndefined();
@@ -311,7 +273,7 @@ index 1c7cb4b330ca56f2e5552853a028c8404278562f..bd662d2d69ba829bfbc71743304a11b0
      const comparable = [...history, manual(1000)];
      expect(outputComparison(auto, comparable)).toEqual({ count: 3, median: 110, difference: 50 });
      expect(
-@@ -245,6 +246,7 @@ describe("local effort observations", () => {
+@@ -246,6 +247,7 @@ describe("local effort observations", () => {
          hasSubagents: true,
          inputTokens: 800000,
          cachedInputTokens: 799000,
@@ -319,7 +281,7 @@ index 1c7cb4b330ca56f2e5552853a028c8404278562f..bd662d2d69ba829bfbc71743304a11b0
          outputTokens: 30,
          reasoningTokens: 20,
        },
-@@ -267,7 +269,7 @@ describe("local effort observations", () => {
+@@ -268,7 +270,7 @@ describe("local effort observations", () => {
          state: "failed",
          response: "retry",
          suggested: "low",

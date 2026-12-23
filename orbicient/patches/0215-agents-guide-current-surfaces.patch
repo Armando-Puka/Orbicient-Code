@@ -1,15 +1,16 @@
 diff --git a/AGENTS.md b/AGENTS.md
-index e436dc32ea17b2afcca8c09c1a928529db06da90..e74d21b2280536000f8ff61f7551fbba26a95170 100644
+index ed05e3af7f93a0d8280936232101e60a9a6035ec..4f015740aeeb0c8fba0ecacba45487bc863477fa 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -54,13 +54,13 @@ Of note: Most Orbicient Code contributions will come from Orbicient Code itself,
- The most common defect in this repo is a change that works on the path you tested and is missing everywhere else. Before calling frontend work done, walk this list and say which entries applied:
+@@ -54,14 +54,13 @@ Of note: Most Orbicient Code contributions will come from Orbicient Code itself,
+ The most common defect in this repo is a change that works on the path you tested and is missing everywhere else. Before calling any feature or fix done, walk this list and fill in the PR's **Surfaces** section (the `Surface Parity` review check reads it):
  
  - **Entry points.** Chat view, Settings, command palette, and keybindings. Fixing one is not fixing the feature.
--- **Clients.** Web, desktop (Electron shell/IPC), and both mobile clients (`apps/mobile` React Native and `apps/mobile-nitro` Nitro UI). Shared logic lives in `packages/client-runtime`.
+-- **Clients.** Web, desktop (Electron shell/IPC), `apps/mobile` (React Native, shipping today) and `apps/mobile-nitro` (Nitro UI, the future mobile client). Every feature or user-visible change ships on all of them in the same PR; a follow-up, "deferred" or "separate PR" is never a reason to skip one, only the reasons in [18_client-parity.md](docs/internals/18_client-parity.md) are (platform-bound work, or a client that lacks the changed feature, never for a new feature). Core-command keyboard shortcuts belong on both mobile clients (iPad hardware keyboards).
+-- **Shared logic.** Non-rendering logic goes in `packages/client-runtime`, never a new copy in an app, even if only one client uses it today. Before fixing such logic in one app, search the other apps and `client-runtime` for a copy and fix every copy, or replace them with the shared version.
 +- **Clients.** Web, desktop (Electron shell/IPC), and mobile (React Native). Shared logic lives in `packages/client-runtime`.
  - **Providers.** Every provider adapter needs a decision, even if the decision is "not supported here".
- - **Agents.** Capabilities a user triggers should be service methods reachable by MCP tools and scheduled tasks, not inline handler code.
+ - **Agents.** Capabilities a user triggers are service methods reachable by MCP tools and scheduled tasks, not inline handler code. A new field on a user command reaches the matching MCP tool's input too.
  - **Contracts.** Wire changes go in `packages/contracts` so server, web, mobile, and desktop follow.
  - **Reverse states.** Every way in needs a way out and a way to see it (snooze/unsnooze, close/reopen). A one-way door is a bug.
 -- **Connection modes.** Local, remote/relay, and tunnel; multi-device and multi-environment.
@@ -19,7 +20,7 @@ index e436dc32ea17b2afcca8c09c1a928529db06da90..e74d21b2280536000f8ff61f7551fbba
  - **Docs.** Check whether the change makes existing guidance inaccurate. Follow [Documentation](#documentation).
  
  ## Dev servers and test data
-@@ -75,7 +75,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
+@@ -76,7 +75,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
  
  ## Verifying
  
@@ -28,7 +29,7 @@ index e436dc32ea17b2afcca8c09c1a928529db06da90..e74d21b2280536000f8ff61f7551fbba
  - Iterate with `vp test run <files>` (add `-t "<name>"` for large files) and `vp run check <paths>` (format, lint, type errors and the Effect rules in one pass; without paths it checks the whole workspace in about a minute). Plain `vp lint` and `vp check` fail with an unknown `effecttsgo` plugin: only this script loads the Effect build of Oxlint. Run `node -e` snippets from the owning package (`effect` does not resolve from repo root).
  - Proof of a fix is not automatically a permanent test: commit a new test only when it clears the keep bar in [15_testing.md](docs/internals/15_testing.md) (zero new tests is valid, and almost never add a new standalone test file for a single bug fix). Follow [15_testing.md](docs/internals/15_testing.md) for draining async work (no sleeps/polling), web browser tests (`await using screen = await render(...)`), and real-app [Scenarios](docs/internals/15_testing.md#scenarios) (`vp run scenarios:prove`).
  - Give user-visible frontend changes one integrated pass in a real client: `test-app` for web, `test-mobile` for mobile (primary agent only; subagents do not launch dev servers). Inspect the rendered result and walk the flow as a user using the feature—checking layout, visual hierarchy, and ergonomics—and fix anything rough until you are satisfied before handing back. Use the free `Replay (dev)` provider unless the change depends on a real provider (then pick its cheapest model, e.g. Haiku or Luna). On mobile, run `vp run mobile:install <ios|android> [device-id]` before Metro rather than rebuilding from scratch.
-@@ -108,12 +108,12 @@ Most code changes do not need an internal documentation change. Agents can read
+@@ -109,12 +108,12 @@ Most code changes do not need an internal documentation change. Agents can read
  ## Plans and work artifacts
  
  - Do not commit implementation plans, research notes, or agent scratch files (keep temporary material outside the worktree).
@@ -38,7 +39,7 @@ index e436dc32ea17b2afcca8c09c1a928529db06da90..e74d21b2280536000f8ff61f7551fbba
  ## Where code lives
  
  - `apps/server` - WebSocket, event-sourced orchestration (`Orchestrator` → `EventSink` → `EffectWorker`), providers, checkpointing. Read [02_effect-services.md](docs/internals/02_effect-services.md) and `.repos/effect/LLMS.md`.
--- `apps/web` - React/Vite UI. `apps/desktop` wraps it; `apps/mobile` is React Native; `apps/mobile-nitro` is the Nitro UI mobile client; `apps/marketing` is the site.
+-- `apps/web` - React/Vite UI. `apps/desktop` wraps it; `apps/mobile` is React Native; `apps/mobile-nitro` is the Nitro UI mobile client that will supersede it; `apps/marketing` is the site.
 +- `apps/web` - React/Vite UI. `apps/desktop` wraps it; `apps/mobile` is React Native.
  - `packages/contracts` - Effect/Schema wire contracts plus small derived helpers. No heavy runtime logic.
  - `packages/shared` - shared runtime utils, subpath exports, no barrel.

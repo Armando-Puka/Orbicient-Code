@@ -21,10 +21,10 @@ index 791a5f14a813221b419507d458d5ea08c3b15483..bfe46c46a5f6fb75fcc17719c9ba17a0
        return <CheckIcon className={className} aria-hidden />;
      case "list-todo":
 diff --git a/apps/web/src/components/chat/V2LifecycleRow.tsx b/apps/web/src/components/chat/V2LifecycleRow.tsx
-index f028df5782fb97c814fcd967bd53e3231c35fed7..c73f99934204266af2202a8041a5c5a9fe7040f9 100644
+index 31cace6ec46ca45c9ef2a085ab7123319157b430..c172fb133c1dd9b69dfca11cc826993ac3539e21 100644
 --- a/apps/web/src/components/chat/V2LifecycleRow.tsx
 +++ b/apps/web/src/components/chat/V2LifecycleRow.tsx
-@@ -83,7 +83,7 @@ import { cn } from "~/lib/utils";
+@@ -84,7 +84,7 @@ import { ThreadNameLink } from "./ThreadNameLink";
  import { TimelineSystemDivider } from "./TimelineSystemDivider";
  import { subagentResumedSince } from "./V2LifecycleRow.logic";
  import { Button, InlineButton } from "../ui/button";
@@ -33,7 +33,7 @@ index f028df5782fb97c814fcd967bd53e3231c35fed7..c73f99934204266af2202a8041a5c5a9
  
  export type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
  
-@@ -180,7 +180,7 @@ export function V2LifecycleRow(props: {
+@@ -193,7 +193,7 @@ export function V2LifecycleRow(props: {
      return (
        <WorkLogRow
          data-v2-item-type={item.type}
@@ -43,10 +43,10 @@ index f028df5782fb97c814fcd967bd53e3231c35fed7..c73f99934204266af2202a8041a5c5a9
            item.title ? (
              <T>
 diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
-index dbb762809ea0d994b7c4e8bbc111e8273d0e9e24..4ad6f0bd7921c24190ea74bb78f4bdb5e65003f1 100644
+index 1a0b504a67b2845dbbb1fae1003d7ca4628825e6..2ffee54dbae50a7e646c237d80b751ad08439dcd 100644
 --- a/apps/web/src/components/sidebar/SidebarChrome.tsx
 +++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
-@@ -17,7 +17,7 @@ import { hasMcpFailuresAtom } from "../../state/presentation";
+@@ -18,7 +18,7 @@ import { hasMcpFailuresAtom } from "../../state/presentation";
  import { primaryServerKeybindingsAtom } from "../../state/server";
  import { cn } from "../../lib/utils";
  import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
@@ -55,7 +55,7 @@ index dbb762809ea0d994b7c4e8bbc111e8273d0e9e24..4ad6f0bd7921c24190ea74bb78f4bdb5
  import {
    resolveEnvironmentIdentificationPillLabel,
    resolveSidebarStageBackdropVariant,
-@@ -190,7 +190,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+@@ -198,7 +198,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
  function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
    return (
      <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">

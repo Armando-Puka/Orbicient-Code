@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/speech/SpeechModelStore.test.ts b/apps/server/src/speech/SpeechModelStore.test.ts
-index 11103b437b18ddd826b96ad354e3df0ae2617fb9..9eb3cc32e17a092f4d1498ff8d78b83639b32426 100644
+index b0a7f63a6d1353192b1e5dda49828940bcfb5c59..9a0533807839c4fec1ecc5c7202b24dcdc9dc2b0 100644
 --- a/apps/server/src/speech/SpeechModelStore.test.ts
 +++ b/apps/server/src/speech/SpeechModelStore.test.ts
 @@ -13,6 +13,8 @@ import * as PlatformError from "effect/PlatformError";
@@ -11,7 +11,7 @@ index 11103b437b18ddd826b96ad354e3df0ae2617fb9..9eb3cc32e17a092f4d1498ff8d78b836
  import * as ServerConfig from "../config.ts";
  import { getSpeechModel } from "./model.ts";
  import * as SpeechModelStore from "./SpeechModelStore.ts";
-@@ -142,6 +144,37 @@ it.effect("resumes an interrupted transfer, replaces a corrupt same-size file, a
+@@ -151,6 +153,37 @@ it.effect("resumes an interrupted transfer, replaces a corrupt same-size file, a
    }).pipe(Effect.provide(dependencies)),
  );
  
@@ -50,10 +50,10 @@ index 11103b437b18ddd826b96ad354e3df0ae2617fb9..9eb3cc32e17a092f4d1498ff8d78b836
    Effect.gen(function* () {
      const h = yield* harness;
 diff --git a/apps/server/src/speech/SpeechModelStore.ts b/apps/server/src/speech/SpeechModelStore.ts
-index fa39f28c9831199b16312198c1e0ee88b74ac1ef..818c5aa5355b14d3f14e486d0be7861fdb1c123d 100644
+index 6fe86d9d33f3162cc236c609a2a9aaf053de0218..f19acb92c7a0621bcab97a8665fb0524324f780c 100644
 --- a/apps/server/src/speech/SpeechModelStore.ts
 +++ b/apps/server/src/speech/SpeechModelStore.ts
-@@ -128,7 +128,7 @@ export class SpeechModelStore extends Context.Service<
+@@ -121,7 +121,7 @@ export class SpeechModelStore extends Context.Service<
      readonly isReady: (model: ModelFile) => Effect.Effect<boolean>;
      /** The installed file once its SHA-256 has been verified, hashing it on first use. */
      readonly installedPath: (model: ModelFile) => Effect.Effect<string | undefined>;
@@ -62,7 +62,7 @@ index fa39f28c9831199b16312198c1e0ee88b74ac1ef..818c5aa5355b14d3f14e486d0be7861f
      readonly download: (
        model: ModelFile,
        progress?: SpeechModelDownloadProgress,
-@@ -162,7 +162,6 @@ const make = Effect.gen(function* () {
+@@ -155,7 +155,6 @@ const make = Effect.gen(function* () {
    const fs = yield* FileSystem.FileSystem;
    const path = yield* Path.Path;
    const home = yield* HostProcess.HomeDirectory;
@@ -70,7 +70,7 @@ index fa39f28c9831199b16312198c1e0ee88b74ac1ef..818c5aa5355b14d3f14e486d0be7861f
    const http = yield* HttpClient.HttpClient;
    const random = yield* SecureRandom.SecureRandom;
    const config = yield* ServerConfig.ServerConfig;
-@@ -174,28 +173,6 @@ const make = Effect.gen(function* () {
+@@ -167,28 +166,6 @@ const make = Effect.gen(function* () {
      }
    }
    const modelPath = (model: ModelFile) => path.join(directory, path.basename(model.filename));
@@ -99,7 +99,7 @@ index fa39f28c9831199b16312198c1e0ee88b74ac1ef..818c5aa5355b14d3f14e486d0be7861f
    // Files whose digest failed, by identity, so status polls stop calling them ready.
    const corrupt = new Map<string, string>();
  
-@@ -384,10 +361,6 @@ const make = Effect.gen(function* () {
+@@ -377,10 +354,6 @@ const make = Effect.gen(function* () {
        const finalPath = modelPath(model);
        yield* fs.makeDirectory(directory, { recursive: true });
        if (yield* verifiedPath(model, finalPath, progress.onVerificationStart)) return finalPath;

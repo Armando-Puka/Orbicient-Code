@@ -64,7 +64,7 @@ index 7be611af1b821482cdf684346605a54062ebfc49..7d9fadd95c613f14992a8c6af850751f
    return packageName && npmGlobalPrefixFromCommandPath(context.realCommandPath, packageName)
      ? commandPath
 diff --git a/packages/provider-opencode/src/server/driver.test.ts b/packages/provider-opencode/src/server/driver.test.ts
-index 0165958c9bff5e027b184b7bda13a6197703ba0b..8f0d60302c5d20e5e15a127d752490f26ecae556 100644
+index a0812a81439691aea92583fc6c398c171416099d..b050b044644279831d088ee5bc519dfab0edc04f 100644
 --- a/packages/provider-opencode/src/server/driver.test.ts
 +++ b/packages/provider-opencode/src/server/driver.test.ts
 @@ -195,6 +195,14 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
@@ -83,7 +83,7 @@ index 0165958c9bff5e027b184b7bda13a6197703ba0b..8f0d60302c5d20e5e15a127d752490f2
      { version: "2.3.0", enabled: false, config: '{"compaction":{"auto":true}}' },
      { version: "2.3.1", enabled: true, config: '{"compaction":{"background":false}}' },
 diff --git a/packages/provider-opencode/src/server/driver.ts b/packages/provider-opencode/src/server/driver.ts
-index 2f3831b3724a07291af7d596985b4c5498b8d816..107de98bc4e27bac730f9a637288ef99e4c0c210 100644
+index 9d1477e9d80b89a40a73c0dff4a83b2c755bd0aa..b32e2ffaff7ec9ed4528f2b2a2020ae2ad34d998 100644
 --- a/packages/provider-opencode/src/server/driver.ts
 +++ b/packages/provider-opencode/src/server/driver.ts
 @@ -25,7 +25,6 @@ import * as HttpClient from "effect/http/HttpClient";
@@ -145,7 +145,7 @@ index 2f3831b3724a07291af7d596985b4c5498b8d816..107de98bc4e27bac730f9a637288ef99
      const snapshotSettings = yield* makeProviderSnapshotSettingsSource(effectiveConfig);
      const snapshot = yield* makeManagedServerProvider<ProviderSnapshotSettings<OpenCodeSettings>>({
        resolveMaintenance,
-@@ -980,7 +949,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
+@@ -981,7 +950,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
          concurrency: "unbounded",
          discard: true,
        }),

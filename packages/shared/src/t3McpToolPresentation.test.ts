@@ -45,6 +45,12 @@ describe("resolveT3McpSummaryAction", () => {
     expect(resolveT3McpSummaryAction("orbicient_thread_configure", {})).toBe(
       "thread-configuration",
     );
+    expect(
+      resolveT3McpSummaryAction("orbicient_thread_configure", {
+        toolName: "orbicient_thread_configure",
+        args: { modelSelection: { provider: "codex", model: "gpt-5" } },
+      }),
+    ).toBe("thread-configure");
     expect(resolveT3McpSummaryAction("schedule_task", { scheduledTaskId: "task-1" })).toBe(
       "schedule-update",
     );

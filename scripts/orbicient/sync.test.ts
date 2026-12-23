@@ -27,6 +27,8 @@ type Call = {
 };
 
 /** How the sync looks for the repair agent's command on its PATH. */
+const LAYER_CHECK = "vp exec effect-tsgo vp check --no-fmt --no-error-on-unmatched-pattern ";
+const TYPE_CHECK = LAYER_CHECK + "--no-lint ";
 const AGENT_LOOKUP = "/bin/sh -c command -v claude";
 
 /**
@@ -102,7 +104,7 @@ const fakeExec = (
         ? { ok: true, output: "/usr/local/bin/claude\n" }
         : { ok: false, output: "" };
     if (command[0] === "claude") return yield* agent(dir).pipe(Effect.provide(Path.layer));
-    if (line === "vp run typecheck") {
+    if (line.startsWith(TYPE_CHECK)) {
       const broken = yield* fs
         .exists(dir + "/src/broken.ts")
         .pipe(Effect.orElseSucceed(() => false));
@@ -299,8 +301,8 @@ it.layer(NodeServices.layer)("sync", (it) => {
       expect(commands).toEqual([
         `node scripts/forbidden-patterns-check.ts --packages-since ${f.layered}`,
         "vp i --frozen-lockfile",
-        "vp run typecheck",
-        "vp run lint",
+        expect.stringContaining(TYPE_CHECK),
+        expect.stringMatching(/^vp exec effect-tsgo vp check .*pattern (?!.*--no-lint)/),
         "vp run i18n:check",
         "vp run icons:check",
       ]);
@@ -554,8 +556,8 @@ it.layer(NodeServices.layer)("sync", (it) => {
       expect(commands.slice(2)).toEqual([
         `node scripts/forbidden-patterns-check.ts --packages-since ${f.layered}`,
         "vp i --frozen-lockfile",
-        "vp run typecheck",
-        "vp run lint",
+        expect.stringContaining(TYPE_CHECK),
+        expect.stringMatching(/^vp exec effect-tsgo vp check .*pattern (?!.*--no-lint)/),
         "vp run i18n:check",
         "vp run icons:check",
       ]);
@@ -593,7 +595,9 @@ it.layer(NodeServices.layer)("sync", (it) => {
       expect(result.orbicientCommit).toBeUndefined();
       expect(yield* f.originMain()).toBe(previous);
       // Every check passed on the repaired candidate; only the privacy layer holds it.
-      expect(calls.map((call) => call.command.join(" "))).toContain("vp run typecheck");
+      expect(calls.map((call) => call.command.join(" "))).toContainEqual(
+        expect.stringContaining(TYPE_CHECK),
+      );
       // The proposed repair is kept on a local branch the report names.
       const branches = yield* f.heldRepairs();
       expect(branches).toHaveLength(1);
@@ -683,7 +687,7 @@ it.layer(NodeServices.layer)("sync", (it) => {
       expect(result.orbicientCommit).toBeUndefined();
       expect(yield* f.originMain()).toBe(f.layered);
       const commands = calls.map((call) => call.command.join(" "));
-      expect(commands.filter((command) => command === "vp run typecheck")).toHaveLength(2);
+      expect(commands.filter((command) => command.startsWith(TYPE_CHECK))).toHaveLength(2);
       expect(commands.filter((command) => command.startsWith("claude "))).toHaveLength(1);
       // The edit went back into the layer as an own file, and the rebuilt candidate is kept.
       const [branch] = yield* f.heldRepairs();
@@ -745,7 +749,7 @@ it.layer(NodeServices.layer)("sync", (it) => {
         "guard\nuses api",
       );
       const commands = calls.map((call) => call.command.join(" "));
-      expect(commands.filter((command) => command === "vp run typecheck")).toHaveLength(2);
+      expect(commands.filter((command) => command.startsWith(TYPE_CHECK))).toHaveLength(2);
       expect(yield* f.heldRepairs()).toEqual([]);
       expect(yield* f.t.worktrees(f.dir)).toBe(1);
     }),
@@ -1452,7 +1456,7 @@ it.layer(NodeServices.layer)("sync", (it) => {
       const pidFile = path.join(f.t.root, "typecheck.pid");
       const hang = `require("fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`;
       const exec: Exec = (dir, command, options) =>
-        command.join(" ") === "vp run typecheck"
+        command.join(" ").startsWith(TYPE_CHECK)
           ? execCommand(dir, ["node", "-e", hang], options)
           : fakeExec(calls)(dir, command, options);
 

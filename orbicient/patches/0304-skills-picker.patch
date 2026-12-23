@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 8eab42920a5e5b8cdac78c0b50a80e9780429b53..ed3905fd4be681e1ec81a58f0d4763bc3456dadc 100644
+index 9bda96d4df7b4f293fad56792cc232f6c7523305..7095aeef7244be19d6275c83654423e8992ccd85 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -165,6 +165,7 @@ import {
+@@ -166,6 +166,7 @@ import {
  import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/model";
  import { projectScriptCwd, resolveProjectScripts } from "@t3tools/shared/projectScripts";
  import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
@@ -10,7 +10,7 @@ index 8eab42920a5e5b8cdac78c0b50a80e9780429b53..ed3905fd4be681e1ec81a58f0d4763bc
  import { orchestrationV2WorktreePending } from "@t3tools/shared/orchestrationV2ThreadError";
  import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
  import { useAtomValue } from "@effect/atom-react";
-@@ -3350,6 +3351,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3321,6 +3322,10 @@ export default function ChatView(props: ChatViewProps) {
    };
    const getShortcutContextStable = useStableCallback(getShortcutContext);
    const retainedSkillMentions = useAtomValue(serverEnvironment.skillMentionsAtom(environmentId));
@@ -21,7 +21,7 @@ index 8eab42920a5e5b8cdac78c0b50a80e9780429b53..ed3905fd4be681e1ec81a58f0d4763bc
    const timelineSkills = activeProviderStatus
      ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
      : EMPTY_PROVIDER_SKILLS;
-@@ -4474,6 +4479,17 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4457,6 +4462,17 @@ export default function ChatView(props: ChatViewProps) {
                                  activeThreadId={activeThreadId}
                                  activeThread={activeThread}
                                  activeThreadRuns={serverProjection?.runs ?? EMPTY_RUNS}
@@ -40,10 +40,10 @@ index 8eab42920a5e5b8cdac78c0b50a80e9780429b53..ed3905fd4be681e1ec81a58f0d4763bc
                                  forceExpandedOnMobile={
                                    forceExpandedMobileComposer && isDraftHeroState
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 2748d4df4107dc715ddef1b96ea63aa020967953..bf34c106ae925309cb99c4a28700f4e27530cf02 100644
+index 812f74ddfd9881679c5c71d58ec8299726d2c473..5b901cfd65520a8d81d8cad5d07d48fcd5f4a6c9 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -164,6 +164,11 @@ import {
+@@ -171,6 +171,11 @@ import {
    useRetainedContextPayloads,
  } from "./composerContextUndo";
  import { registerAlongDock } from "./Along";
@@ -55,7 +55,7 @@ index 2748d4df4107dc715ddef1b96ea63aa020967953..bf34c106ae925309cb99c4a28700f4e2
  import { ComposerBanner } from "./ComposerBanner";
  import { composerMainSurfaceClassName } from "./ComposerSurface";
  import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
-@@ -513,6 +518,8 @@ export interface ChatComposerProps {
+@@ -533,6 +538,8 @@ export interface ChatComposerProps {
    activeThreadId: ThreadId | null;
    activeThread: Thread | undefined;
    activeThreadRuns: ReadonlyArray<OrchestrationV2Run>;
@@ -64,7 +64,7 @@ index 2748d4df4107dc715ddef1b96ea63aa020967953..bf34c106ae925309cb99c4a28700f4e2
    readPromptHistory: () => ComposerPromptHistory;
    forceExpandedOnMobile: boolean;
    projectSelectionRequired: boolean;
-@@ -1331,6 +1338,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1391,6 +1398,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        instanceId: selectedProviderEntry?.instanceId,
      });
  
@@ -81,7 +81,7 @@ index 2748d4df4107dc715ddef1b96ea63aa020967953..bf34c106ae925309cb99c4a28700f4e2
    const selectedPromptEffort = composerProviderState.promptEffort;
    const selectedModelOptionsForDispatch = composerProviderState.modelOptionsForDispatch;
    const selectedModelSelection: ModelSelection = createModelSelection(
-@@ -2270,6 +2287,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -2331,6 +2348,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
      return true;
    };
    const applyPromptReplacementStable = useStableCallback(applyPromptReplacement);
@@ -99,7 +99,7 @@ index 2748d4df4107dc715ddef1b96ea63aa020967953..bf34c106ae925309cb99c4a28700f4e2
  
    const readComposerSnapshot = (): {
      value: string;
-@@ -4902,6 +4930,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5061,6 +5089,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        )}
        <ComposerBanner.Dock>
          <ComposerBanner.Column ref={registerAlongDock}>
@@ -116,7 +116,7 @@ index 2748d4df4107dc715ddef1b96ea63aa020967953..bf34c106ae925309cb99c4a28700f4e2
            <ComposerBannerStack items={shelfItems} />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -5317,6 +5355,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5481,6 +5519,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                    >
                      {composerControls}
                    </div>
@@ -145,7 +145,7 @@ index 2748d4df4107dc715ddef1b96ea63aa020967953..bf34c106ae925309cb99c4a28700f4e2
                      // Stop state belongs to one thread; the composer stays mounted across threads.
                      key={`${environmentId}:${activeThreadId ?? "new"}`}
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index fb8f1575444e6bd882d92c38fd241e6f37121aba..96a38d1a99142104b875c86ff75836402777a1ec 100644
+index acba486e695903253fe16874b671b9d6c70b98c5..8882284db09ee4dac98231cb723ca04acc162861 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
 @@ -177,6 +177,14 @@ Type `/` for commands or `$` for skills from the selected environment and provid

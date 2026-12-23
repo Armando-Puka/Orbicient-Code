@@ -8,6 +8,8 @@
     ["gtLogin"],
     " para cada servidor de Forgejo o Gitea."
   ],
+  "0679c5c182b11ff5": ["Beta: Comentarios de agentes · ", ["label"]],
+  "115808deb6cce3ae": "Beta: Comentarios de agentes",
   "56b8ca3e316060d8": "Los agentes no escriben informes de comentarios.",
   "768864e5eb1a9a02": "Comentarios sobre Orbicient Code",
   "7d6787d196e8b08e": "Los informes se guardan en este equipo. Los que solicitas se te muestran primero en una tarjeta, con un resumen de los turnos recientes. Activa «Incluir la conversación» ahí para añadir los mensajes de los turnos de los que trata el informe.",

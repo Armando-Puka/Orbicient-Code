@@ -322,11 +322,7 @@ export const buildCandidateCommit = Effect.fn("sync.buildCandidateCommit")(funct
 const CODE = /\.(?:[cm]?[jt]sx?)$/;
 const TEST = /\.test\.[cm]?[jt]sx?$/;
 
-/** The own files' tests and the tests beside every own or patched file, as present in `tree`. */
-export const layerTestFiles = Effect.fn("sync.layerTestFiles")(function* (
-  tree: string,
-  layerDir: string,
-) {
+const layerSources = Effect.fn("sync.layerSources")(function* (layerDir: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const owned = path.join(layerDir, "orbicient/files");
@@ -341,8 +337,19 @@ export const layerTestFiles = Effect.fn("sync.layerTestFiles")(function* (
     const text = yield* fs.readFileString(path.join(path.dirname(seriesFile), name));
     for (const match of text.matchAll(/^\+\+\+ b\/(.+)$/gm)) patched.push(match[1]!);
   }
-  const tests = new Set(ownFiles.filter((file) => TEST.test(file)));
-  for (const file of [...ownFiles, ...patched].filter((file) => CODE.test(file))) {
+  return [...new Set([...ownFiles, ...patched].filter((file) => CODE.test(file)))].sort();
+});
+
+/** The layer's tests and tests next to each file it changes. */
+export const layerTestFiles = Effect.fn("sync.layerTestFiles")(function* (
+  tree: string,
+  layerDir: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const sources = yield* layerSources(layerDir);
+  const tests = new Set(sources.filter((file) => TEST.test(file)));
+  for (const file of sources) {
     const dir = path.dirname(file);
     const prefix = path.basename(file).replace(CODE, "") + ".";
     const entries = yield* fs
@@ -448,7 +455,17 @@ export const runQuickChecks = Effect.fn("sync.runQuickChecks")(function* (
   if (holds.length > 0) return { checks, holds };
   const dependencies = yield* run("dependencies", ["vp", "i", "--frozen-lockfile"]);
   if (!dependencies.ok) return { checks, holds };
-  yield* run("typecheck", ["vp", "run", "typecheck"]);
+  const sources = yield* layerSources(layerDir);
+  const check = [
+    "vp",
+    "exec",
+    "effect-tsgo",
+    "vp",
+    "check",
+    "--no-fmt",
+    "--no-error-on-unmatched-pattern",
+  ];
+  if (sources.length > 0) yield* run("typecheck", [...check, "--no-lint", ...sources]);
   const tests = yield* layerTestFiles(tree, layerDir);
   if (tests.length > 0)
     yield* withScratchHome((home) =>
@@ -457,7 +474,7 @@ export const runQuickChecks = Effect.fn("sync.runQuickChecks")(function* (
         env: { HOME: home },
       }),
     );
-  yield* run("lint", ["vp", "run", "lint"]);
+  if (sources.length > 0) yield* run("lint", [...check, ...sources]);
   yield* run("i18n", ["vp", "run", "i18n:check"]);
   yield* run("icons", ["vp", "run", "icons:check"]);
   return { checks, holds };

@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.ts b/apps/server/src/provider/Drivers/AntigravityDriver.ts
-index ea9f3d5fe86f9ef99dfbba4c711c72734767aba6..4d46b94f2da8677d94477a92eae6fa8d73557bff 100644
+index 0aecc822a8072b29afd1288777fe921f6d065d44..c2d736d8112ffebef260d37e23a1f1961adea849 100644
 --- a/apps/server/src/provider/Drivers/AntigravityDriver.ts
 +++ b/apps/server/src/provider/Drivers/AntigravityDriver.ts
 @@ -65,7 +65,6 @@ import { makeAntigravityAuth, type AntigravityAuth } from "../AntigravityAuth.ts
@@ -8,9 +8,9 @@ index ea9f3d5fe86f9ef99dfbba4c711c72734767aba6..4d46b94f2da8677d94477a92eae6fa8d
  import { brokenRuntimeError } from "../providerCompatibility.ts";
 -import * as AntigravityUsage from "./AntigravityUsage.ts";
  import {
-   antigravityAuthConfigIssue,
-   antigravityAuthLabel,
-@@ -385,16 +384,11 @@ export type AntigravityDriverEnv =
+   ANTIGRAVITY_HELPER_RESOURCE_MESSAGE,
+   AntigravityHelperResourceError,
+@@ -388,16 +387,11 @@ export type AntigravityDriverEnv =
    | Path.Path
    | ProviderEventLoggers.ProviderEventLoggers;
  
@@ -29,7 +29,7 @@ index ea9f3d5fe86f9ef99dfbba4c711c72734767aba6..4d46b94f2da8677d94477a92eae6fa8d
      instanceId,
      displayName,
 diff --git a/apps/server/src/provider/Drivers/ClaudeDriver.ts b/apps/server/src/provider/Drivers/ClaudeDriver.ts
-index 5f0e2a0693c71046f1b6750b88762e65cabaf0ca..3777e8259a2c66b08454c5722da59c0a26a0b70a 100644
+index 8c36d99526a0ddd4f3430312f5259a7f63ed747f..0079fa262e3990b5556b405286a32156c54b8211 100644
 --- a/apps/server/src/provider/Drivers/ClaudeDriver.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeDriver.ts
 @@ -30,7 +30,6 @@ import {
@@ -249,58 +249,8 @@ index 0000000000000000000000000000000000000000..788fc6e4526d730a7e8b41269f525d8a
 +    ),
 +  ).toEqual([]);
 +});
-diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
-index 7d5a77a71968db30bff3f8207fe95906de892ad7..069950038f4cc15139df36097e0603bf94519321 100644
---- a/apps/server/src/server.ts
-+++ b/apps/server/src/server.ts
-@@ -20,13 +20,10 @@ import { EnvironmentHttpApi, type RepositoryIdentity } from "@t3tools/contracts"
- import { isAgentMcpServerOff } from "@t3tools/shared/agentTools";
- import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
- import * as HostProcess from "@t3tools/shared/HostProcess";
--import * as Cause from "effect/Cause";
--import * as Duration from "effect/Duration";
- import * as Deferred from "effect/Deferred";
- import * as Effect from "effect/Effect";
- import * as Equal from "effect/Equal";
- import * as Exit from "effect/Exit";
--import * as Option from "effect/Option";
- import * as Ref from "effect/Ref";
- import * as Layer from "effect/Layer";
- import * as Stream from "effect/Stream";
-@@ -216,12 +213,7 @@ import * as NativeTelemetryClient from "./resourceTelemetry/NativeTelemetryClien
- import * as ResourceAttribution from "./resourceTelemetry/ResourceAttribution.ts";
- import * as ResourceMonitorBinary from "./resourceTelemetry/ResourceMonitorBinary.ts";
- import * as ResourceTelemetry from "./resourceTelemetry/ResourceTelemetry.ts";
--import * as AntigravityUsage from "./provider/Drivers/AntigravityUsage.ts";
--import * as MuseUsageHome from "@t3tools/provider-muse/server/MuseUsageHome";
--import * as CursorAccountReader from "@t3tools/provider-cursor/server/CursorAccountReader";
--import * as CursorUsageAccounts from "@t3tools/provider-cursor/server/CursorUsageAccounts";
- import * as UsageService from "./usage/UsageService.ts";
--import * as CodexUsageHistory from "./usage/CodexUsageHistory.ts";
- import * as RuntimeLayer from "./orchestration-v2/runtimeLayer.ts";
- import * as ThreadViewers from "./orchestration-v2/ThreadViewers.ts";
- import * as WorkflowForge from "./workflows/WorkflowForge.ts";
-@@ -320,17 +312,7 @@ const layerBackground = BackgroundPolicy.layer.pipe(
-   Layer.provideMerge(layerServerSettings),
- );
- 
--const layerUsage = UsageService.layer.pipe(
--  Layer.provide(
--    Layer.mergeAll(
--      AntigravityUsage.layer,
--      MuseUsageHome.layer,
--      CodexUsageHistory.layer,
--      CursorUsageAccounts.layer.pipe(Layer.provide(CursorAccountReader.layer)),
--    ).pipe(Layer.provide(ProviderHostLive.layer.pipe(Layer.provide(ServerSecretStore.layer)))),
--  ),
--  Layer.provide(layerServerSettings),
--);
-+const layerUsage = UsageService.layer.pipe(Layer.provide(layerServerSettings));
- 
- const layerResourceDiagnostics = Layer.mergeAll(
-   HostResources.layer.pipe(Layer.provide(layerNativeTelemetry)),
 diff --git a/apps/server/src/usage/UsageService.ts b/apps/server/src/usage/UsageService.ts
-index dea4648451a7f182d946ed3e65b79f1dc40a5fdd..1b9339a8664a3d69640e5204e70759758cbb7e10 100644
+index 8382b2544121e66f7fb3435ff8ef638dd8462a80..9362bec0523826473348f422050d508035263a5e 100644
 --- a/apps/server/src/usage/UsageService.ts
 +++ b/apps/server/src/usage/UsageService.ts
 @@ -41,7 +41,7 @@ import * as ServerSettings from "../serverSettings.ts";
@@ -312,7 +262,7 @@ index dea4648451a7f182d946ed3e65b79f1dc40a5fdd..1b9339a8664a3d69640e5204e7075975
  import type {
    ProviderUsageInstance,
    TranscriptUsageFormat,
-@@ -832,31 +832,6 @@ export const make = Effect.gen(function* () {
+@@ -837,31 +837,6 @@ export const make = Effect.gen(function* () {
          };
        }),
      );
@@ -345,29 +295,20 @@ index dea4648451a7f182d946ed3e65b79f1dc40a5fdd..1b9339a8664a3d69640e5204e7075975
        for (const { dir: directory, transcriptDirs, fileName, refreshing } of directories) {
          if (refreshing) {
 diff --git a/packages/provider-cursor/package.json b/packages/provider-cursor/package.json
-index f9df43119787f0c46f80bbb189a6f7eddd61da2e..9984eb1b12509f483c8f8036ff611ba3bf9e16c8 100644
+index e64912a139cbc07a53ed6b17bdae4fa458bcf23c..5ce685a25fe9f5fa4c91cfe26fd240649e81d429 100644
 --- a/packages/provider-cursor/package.json
 +++ b/packages/provider-cursor/package.json
-@@ -31,18 +31,6 @@
-       "types": "./src/server/CursorAgentSdkWorker.ts",
-       "import": "./src/server/CursorAgentSdkWorker.ts"
-     },
--    "./server/accountUsage": {
--      "types": "./src/server/accountUsage.ts",
--      "import": "./src/server/accountUsage.ts"
--    },
--    "./server/CursorAccountReader": {
--      "types": "./src/server/CursorAccountReader.ts",
--      "import": "./src/server/CursorAccountReader.ts"
--    },
--    "./server/CursorUsageAccounts": {
--      "types": "./src/server/CursorUsageAccounts.ts",
--      "import": "./src/server/CursorUsageAccounts.ts"
--    },
-     "./server/CursorSdk": {
-       "types": "./src/server/CursorSdk.ts",
-       "import": "./src/server/CursorSdk.ts"
-@@ -57,7 +45,6 @@
+@@ -10,9 +10,6 @@
+     "./server/CursorAgentSdk": "./src/server/CursorAgentSdk.ts",
+     "./server/CursorAgentSdkProcessRunner": "./src/server/CursorAgentSdkProcessRunner.ts",
+     "./server/worker": "./src/server/CursorAgentSdkWorker.ts",
+-    "./server/accountUsage": "./src/server/accountUsage.ts",
+-    "./server/CursorAccountReader": "./src/server/CursorAccountReader.ts",
+-    "./server/CursorUsageAccounts": "./src/server/CursorUsageAccounts.ts",
+     "./server/CursorSdk": "./src/server/CursorSdk.ts"
+   },
+   "scripts": {
+@@ -24,7 +21,6 @@
      "@t3tools/provider-core": "workspace:*",
      "@t3tools/shared": "workspace:*",
      "effect": "catalog:",
@@ -475,20 +416,17 @@ index 2b88d7723155902ba54b7ae8965903f2a1d8db1d..005f6f9a528ca3957f090f80c6ec1ef4
  
      const snapshotSettings = yield* makeProviderSnapshotSettingsSource(effectiveConfig);
 diff --git a/packages/provider-muse/package.json b/packages/provider-muse/package.json
-index 2a94ffebbb4b14bac1c2b4397e99058803728e3f..3ea4973f00d0bcc84c3de1adb95278605286bc1e 100644
+index 056b491f89f72dc169916a141b9a828d591170c9..1df7c7827b26ad7005cb0665d5b7ec52058cc8aa 100644
 --- a/packages/provider-muse/package.json
 +++ b/packages/provider-muse/package.json
-@@ -19,10 +19,6 @@
-       "types": "./src/server/driver.ts",
-       "import": "./src/server/driver.ts"
-     },
--    "./server/MuseUsageHome": {
--      "types": "./src/server/MuseUsageHome.ts",
--      "import": "./src/server/MuseUsageHome.ts"
--    },
-     "./server/usage": {
-       "types": "./src/server/usage.ts",
-       "import": "./src/server/usage.ts"
+@@ -7,7 +7,6 @@
+     "./settings": "./src/settings.ts",
+     "./server": "./src/server.ts",
+     "./server/driver": "./src/server/driver.ts",
+-    "./server/MuseUsageHome": "./src/server/MuseUsageHome.ts",
+     "./server/usage": "./src/server/usage.ts",
+     "./testing": "./src/testing.ts"
+   },
 diff --git a/packages/provider-muse/src/server.ts b/packages/provider-muse/src/server.ts
 index 2550ddf1cc0939c059f36a1fa72a18691398bc11..2eccd14c641ae0aa2008a630b4ceb26638cfdd76 100644
 --- a/packages/provider-muse/src/server.ts
@@ -796,10 +734,10 @@ index 665093f154e34c0cfea70e877ec7ca9cb68bba28..a3ea936955fadd2dcf71a01aa4c6b532
 -  }),
 -};
 diff --git a/packages/provider-opencode/src/server/driver.test.ts b/packages/provider-opencode/src/server/driver.test.ts
-index 6e978012fb16d3ee2b3d324fb76fbef233de409e..0165958c9bff5e027b184b7bda13a6197703ba0b 100644
+index 6c2bd800f2a789a068f5a37ca869fdfb88834394..a0812a81439691aea92583fc6c398c171416099d 100644
 --- a/packages/provider-opencode/src/server/driver.test.ts
 +++ b/packages/provider-opencode/src/server/driver.test.ts
-@@ -498,7 +498,7 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
+@@ -500,7 +500,7 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
      }).pipe(Effect.scoped, Effect.provide(TestClock.layer())),
    );
  
@@ -808,7 +746,7 @@ index 6e978012fb16d3ee2b3d324fb76fbef233de409e..0165958c9bff5e027b184b7bda13a619
      "$name when the local server has no Console workspace",
      ({ usageAccess }) =>
        Effect.gen(function* () {
-@@ -571,17 +571,8 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
+@@ -573,17 +573,8 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
          yield* Deferred.await(usageStarted);
          yield* TestClock.adjust("5 seconds");
          const [snapshot] = Array.from(yield* Fiber.join(initial));
@@ -829,7 +767,7 @@ index 6e978012fb16d3ee2b3d324fb76fbef233de409e..0165958c9bff5e027b184b7bda13a619
    );
  
 diff --git a/packages/provider-opencode/src/server/driver.ts b/packages/provider-opencode/src/server/driver.ts
-index cc29d0f86faeff0bc858a253c0f79dc2187e0bb2..2f3831b3724a07291af7d596985b4c5498b8d816 100644
+index 26658faf624932645e9080fb557252808acebf05..9d1477e9d80b89a40a73c0dff4a83b2c755bd0aa 100644
 --- a/packages/provider-opencode/src/server/driver.ts
 +++ b/packages/provider-opencode/src/server/driver.ts
 @@ -41,9 +41,7 @@ import { OpenCode2ProviderCapabilities, OpenCodeProviderCapabilities } from "./c
@@ -925,7 +863,7 @@ index cc29d0f86faeff0bc858a253c0f79dc2187e0bb2..2f3831b3724a07291af7d596985b4c54
        // Each inner stage (version probe, server startup/verify, usage HTTP reads) bounds itself,
        // so cold starts and T3CODE_OPENCODE_PROBE_TIMEOUT_MS overrides are not cut off at 10s.
 diff --git a/packages/provider-opencode/src/server/status.test.ts b/packages/provider-opencode/src/server/status.test.ts
-index 05d8a37da34a687e0ef7039a0687da777759d208..e52f8b924c7a397a9c8a404078eca68a6c67af0e 100644
+index 3bfb9d631ae5c42fb8d39507350694e288e29d2e..17f24bb2b55bed1f4a0c945dceacdca903bf7e76 100644
 --- a/packages/provider-opencode/src/server/status.test.ts
 +++ b/packages/provider-opencode/src/server/status.test.ts
 @@ -1,19 +1,18 @@
@@ -950,15 +888,15 @@ index 05d8a37da34a687e0ef7039a0687da777759d208..e52f8b924c7a397a9c8a404078eca68a
  import { beforeEach } from "vite-plus/test";
  import { settingsSecretLiteral } from "@t3tools/contracts";
  
-@@ -27,7 +26,6 @@ import {
-   makeOpenCode2ModelLoader,
+@@ -28,7 +27,6 @@ import {
+   openCode2ProviderModels,
    type OpenCode2Model,
  } from "./status.ts";
 -import { readOpenCodeGoUsageLimits } from "./usageLimits.ts";
  import { probeOpenCodeRuntime } from "./versionProbe.ts";
  import {
    OPENCODE_1_RESPONSES,
-@@ -39,199 +37,6 @@ const decodeOpenCodeSettings = Schema.decodeSync(OpenCodeSettings);
+@@ -40,199 +38,6 @@ const decodeOpenCodeSettings = Schema.decodeSync(OpenCodeSettings);
  
  const DEFAULT_VERSION_STDOUT = "opencode 1.14.19\n";
  
@@ -1186,7 +1124,7 @@ index 0c0bc9a1586ff3285a1e0710cb5dc20846d5c0c0..91d427e77995cc9bf9daf5a2da613621
    defaultConfig: (): PiSettings => decodePiSettings({}),
    create: Effect.fn("PiDriver.create")(function* ({
 diff --git a/packages/provider-pi/src/server/usage.ts b/packages/provider-pi/src/server/usage.ts
-index adc5193f3917a206e160ab090f068c721adcc484..60d09456418f1e581c8cc2623ade37989b1e6169 100644
+index 09b71af139aa632e9b6423239c7773b8750ca5ff..c7ab5665157b5a83f23497fdd9625996f59aca70 100644
 --- a/packages/provider-pi/src/server/usage.ts
 +++ b/packages/provider-pi/src/server/usage.ts
 @@ -1,20 +1,14 @@
@@ -1211,7 +1149,7 @@ index adc5193f3917a206e160ab090f068c721adcc484..60d09456418f1e581c8cc2623ade3798
  import { PI_ARGUMENTS_WITH_VALUES, resolvePiLaunchArgs } from "./mcpInjection.ts";
  
  const PiScanState = Schema.Struct({ sessionId: Schema.mutableKey(Schema.String) });
-@@ -126,32 +120,6 @@ export const piUsageFormat: TranscriptUsageFormat<typeof PiScanState.Type> = {
+@@ -132,32 +126,6 @@ export const piUsageFormat: TranscriptUsageFormat<typeof PiScanState.Type> = {
    state: { initial: () => ({ sessionId: "" }), schema: PiScanState },
  };
  
@@ -1244,7 +1182,7 @@ index adc5193f3917a206e160ab090f068c721adcc484..60d09456418f1e581c8cc2623ade3798
  export function piLaunchSessionDir(launchArgs: string): string | undefined {
    const resolved = resolvePiLaunchArgs(launchArgs);
    if (!resolved.ok) return undefined;
-@@ -164,38 +132,3 @@ export function piLaunchSessionDir(launchArgs: string): string | undefined {
+@@ -170,38 +138,3 @@ export function piLaunchSessionDir(launchArgs: string): string | undefined {
    }
    return sessionDir;
  }

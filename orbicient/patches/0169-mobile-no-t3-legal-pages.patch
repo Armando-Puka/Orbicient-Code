@@ -1,8 +1,8 @@
 diff --git a/apps/mobile/src/Stack.tsx b/apps/mobile/src/Stack.tsx
-index ab46a5759430ceb207f9d3d31d11b9ce2b4be6e4..d2073887d3a50453f0c7c905ea4792ec4856baa0 100644
+index e66eb81c43af8246e9d68ea3eeb33393c72e5725..e814c126395f35ca9fe7e3f7fe46bc8748cbda5c 100644
 --- a/apps/mobile/src/Stack.tsx
 +++ b/apps/mobile/src/Stack.tsx
-@@ -134,7 +134,6 @@ import {
+@@ -135,7 +135,6 @@ import {
    ScheduledTaskThreadPickerRouteScreen,
  } from "./features/settings/ScheduledTaskPickerScreens";
  import { SettingsKeyboardRouteScreen } from "./features/settings/SettingsKeyboardRouteScreen";
@@ -10,7 +10,7 @@ index ab46a5759430ceb207f9d3d31d11b9ce2b4be6e4..d2073887d3a50453f0c7c905ea4792ec
  import {
    SettingsVoiceAdvancedRouteScreen,
    SettingsVoiceRouteScreen,
-@@ -222,7 +221,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
+@@ -224,7 +223,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
    AddProject: msg("Add project"),
    ThreadFiles: msg("Files"),
    WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
@@ -18,7 +18,7 @@ index ab46a5759430ceb207f9d3d31d11b9ce2b4be6e4..d2073887d3a50453f0c7c905ea4792ec
    Connections: msg("Environments"),
    ConnectionsNew: msg("Add Environment"),
  };
-@@ -862,11 +860,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
+@@ -869,11 +867,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
        options: sheetRoute({ detent: 0.55, maxDetent: 0.7, androidFit: true }),
      }),
      ...SETTINGS_SCREENS,
@@ -233,7 +233,7 @@ index b53242a7aac6ef5dff350f9858abeded5ab0d319..00000000000000000000000000000000
 -  );
 -}
 diff --git a/apps/mobile/src/features/settings/components/SettingsRow.tsx b/apps/mobile/src/features/settings/components/SettingsRow.tsx
-index ce61dec7cfe69d5100b15fb3ac4766fec44e2e82..4c488125aa97facabc2533d0799305a57ee01f5f 100644
+index 920cb9a1452e548ced074af6d9d86c035942a7e2..e44599531edde4f1d21d9833a77c1d50ae1b4250 100644
 --- a/apps/mobile/src/features/settings/components/SettingsRow.tsx
 +++ b/apps/mobile/src/features/settings/components/SettingsRow.tsx
 @@ -6,7 +6,7 @@ import { ListRow } from "../../../components/ui/ListRow";
@@ -243,7 +243,7 @@ index ce61dec7cfe69d5100b15fb3ac4766fec44e2e82..4c488125aa97facabc2533d0799305a5
 -import type { SettingsLegalDocumentTarget, SettingsPageTarget } from "./settings-page-targets";
 +import type { SettingsPageTarget } from "./settings-page-targets";
  import { SettingsSidebarContext } from "./SettingsSection";
- import { openSettings } from "../settings-navigation";
+ import { openSettings, pushSettingsPage } from "../settings-navigation";
  
 @@ -17,7 +17,6 @@ export function SettingsRow(props: {
    readonly value?: string;
@@ -256,17 +256,17 @@ index ce61dec7cfe69d5100b15fb3ac4766fec44e2e82..4c488125aa97facabc2533d0799305a5
 @@ -38,8 +37,6 @@ export function SettingsRow(props: {
      if (props.target) {
        if (inList) openSettings(navigation, props.target);
-       else navigation.navigate(props.target);
+       else pushSettingsPage(navigation, props.target);
 -    } else if (props.fullScreenTarget) {
 -      navigation.navigate(props.fullScreenTarget);
      } else {
        props.onPress?.();
      }
 diff --git a/apps/mobile/src/features/settings/components/settings-page-targets.ts b/apps/mobile/src/features/settings/components/settings-page-targets.ts
-index 26cc46be6c94b9c31c7c3e5aa758ea00f77c6bae..2e9e50d3321ae16a2300dd72b75edf818325c7fa 100644
+index e5b0980b2124cfd78b37f1208cb9d9fba68b4bda..c47fbc9f2697130a26d5cd83e9198548ace090a4 100644
 --- a/apps/mobile/src/features/settings/components/settings-page-targets.ts
 +++ b/apps/mobile/src/features/settings/components/settings-page-targets.ts
-@@ -27,5 +27,3 @@ export const SETTINGS_PAGE_TARGETS = [
+@@ -28,5 +28,3 @@ export const SETTINGS_PAGE_TARGETS = [
  ] as const;
  
  export type SettingsPageTarget = (typeof SETTINGS_PAGE_TARGETS)[number];
@@ -355,7 +355,7 @@ index e0c90c5ec64ba68852680c05952a23611ff0cc46..00000000000000000000000000000000
 -  return identity !== null && ALLOWED_LEGAL_DOCUMENT_IDENTITIES.has(identity);
 -}
 diff --git a/apps/mobile/src/features/settings/settings-navigation.ts b/apps/mobile/src/features/settings/settings-navigation.ts
-index a414d1014a695ea98d3b6df35246e2005abb5cac..6158b865b80b5da7fd55fad9cbbd3a9fd19ed911 100644
+index 16707b6fb92d91791b1be0bd195c69ecb03b70e6..d377fffc75db11ed06ffdd0ac96da1fa112dbe2d 100644
 --- a/apps/mobile/src/features/settings/settings-navigation.ts
 +++ b/apps/mobile/src/features/settings/settings-navigation.ts
 @@ -10,12 +10,12 @@ import {
@@ -374,10 +374,10 @@ index a414d1014a695ea98d3b6df35246e2005abb5cac..6158b865b80b5da7fd55fad9cbbd3a9f
  
  /** A page in the Settings tab's detail column. */
 diff --git a/apps/mobile/src/features/settings/settings-search.test.ts b/apps/mobile/src/features/settings/settings-search.test.ts
-index ee86c8b9f1c143eb4baedd6d6c8b70fac6510523..8c7b68a6bb833cb1f333cd2a1a930e0fd2edb4c2 100644
+index e8cd57e5c4f24b9ac77ba24e5b5e26f1f5037a87..0d86cb204f51f53b172551de93bb4e5c72e5774a 100644
 --- a/apps/mobile/src/features/settings/settings-search.test.ts
 +++ b/apps/mobile/src/features/settings/settings-search.test.ts
-@@ -59,3 +59,14 @@ describe("filterSettingsSections", () => {
+@@ -60,3 +60,14 @@ describe("filterSettingsSections", () => {
      expect(visible(query)).toEqual(expected);
    });
  });
@@ -392,17 +392,3 @@ index ee86c8b9f1c143eb4baedd6d6c8b70fac6510523..8c7b68a6bb833cb1f333cd2a1a930e0f
 +    },
 +  );
 +});
-diff --git a/apps/mobile/src/features/settings/settings-search.ts b/apps/mobile/src/features/settings/settings-search.ts
-index dbe8a68b84ca06583698734746d7965102d16211..2930bb0b025aa80669adee90516841b35c3eddae 100644
---- a/apps/mobile/src/features/settings/settings-search.ts
-+++ b/apps/mobile/src/features/settings/settings-search.ts
-@@ -210,9 +210,6 @@ const SETTINGS_SEARCH_TERMS = {
-     msg({ context: "settings search keyword" })`diagnostics`,
-     msg({ context: "settings search keyword" })`client storage`,
-     msg({ context: "settings search keyword" })`cache`,
--    msg({ context: "settings search keyword" })`legal`,
--    msg({ context: "settings search keyword" })`privacy`,
--    msg({ context: "settings search keyword" })`terms`,
-     msg({ context: "settings search keyword" })`open source licenses`,
-   ],
- } satisfies Partial<Record<SettingsPageTarget | "account", readonly (string | Msg)[]>>;

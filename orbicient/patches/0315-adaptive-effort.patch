@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index 6f7d7f819d5ab98f26ae544a56f11e6c0ec99f03..39bfc821809ac2fb9dbb2784ed915c6db7914536 100644
+index 98e6ea36e62870de852219a56dd7b002e45d103e..2f4a8b8b7d67f3a7627ee470bf2e983e6f229d41 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
-@@ -102,6 +102,7 @@ import * as KeyedLock from "@t3tools/shared/KeyedLock";
+@@ -103,6 +103,7 @@ import * as KeyedLock from "@t3tools/shared/KeyedLock";
  import { threadToolOverridesEqual } from "@t3tools/shared/agentTools";
  import {
    createModelSelection,
@@ -10,7 +10,7 @@ index 6f7d7f819d5ab98f26ae544a56f11e6c0ec99f03..39bfc821809ac2fb9dbb2784ed915c6d
    modelSelectionsEqual,
    getModelSelectionStringOptionValue,
  } from "@t3tools/shared/model";
-@@ -1254,6 +1255,45 @@ function replaceEffort(
+@@ -1286,6 +1287,45 @@ function replaceEffort(
    return createModelSelection(selection.instanceId, model, options);
  }
  
@@ -56,7 +56,7 @@ index 6f7d7f819d5ab98f26ae544a56f11e6c0ec99f03..39bfc821809ac2fb9dbb2784ed915c6d
  function queuedRunModelSelection(
    projection: Pick<OrchestrationV2ThreadProjection, "thread" | "messages">,
    run: OrchestrationV2Run,
-@@ -2950,9 +2990,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -3076,9 +3116,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
        const queuedMessage = projection.messages.find(
          (candidate) => candidate.id === storedQueuedRun.userMessageId,
        );
@@ -75,7 +75,7 @@ index 6f7d7f819d5ab98f26ae544a56f11e6c0ec99f03..39bfc821809ac2fb9dbb2784ed915c6d
          modelSelection,
          providerInstanceId: modelSelection.instanceId,
        };
-@@ -9281,6 +9329,22 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -9637,6 +9685,22 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
        command.createdBy === "user" &&
        (command.creationSource === "web" || command.creationSource === "mobile") &&
        command.scheduledTaskId === undefined;
@@ -96,9 +96,9 @@ index 6f7d7f819d5ab98f26ae544a56f11e6c0ec99f03..39bfc821809ac2fb9dbb2784ed915c6d
 +      upgrade,
 +    );
      const heldRunsToRelease =
-       sentByUserFromClient && startsOrQueuesRun && !worktreeSetupUnresolved
-         ? projection.runs.filter((run) => run.status === "queued" && run.queueHeld === true)
-@@ -9451,6 +9515,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+       sentByUserFromClient &&
+       !options?.preserveQueueHold &&
+@@ -9822,6 +9886,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          rootNodeId,
          activeAttemptId: attemptId,
          status: "queued",
@@ -106,7 +106,7 @@ index 6f7d7f819d5ab98f26ae544a56f11e6c0ec99f03..39bfc821809ac2fb9dbb2784ed915c6d
          ...(command.explicitQueue === true ? { explicitQueue: true as const } : {}),
          ...(steerWhenReadyRunId === undefined ? {} : { steerWhenReadyRunId }),
          // A restart cancels its run; nobody knows whether the provider read the steer, so a person decides.
-@@ -9530,7 +9595,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -9902,7 +9967,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          ...(command.senderThreadId === undefined ? {} : { senderThreadId: command.senderThreadId }),
          ...(command.linkedSender === undefined ? {} : { linkedSender: command.linkedSender }),
          ...(command.idleCompaction === undefined ? {} : { idleCompaction: command.idleCompaction }),
@@ -118,7 +118,7 @@ index 6f7d7f819d5ab98f26ae544a56f11e6c0ec99f03..39bfc821809ac2fb9dbb2784ed915c6d
          id: command.messageId,
          threadId: command.threadId,
          runId,
-@@ -9683,10 +9751,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -10098,10 +10166,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
        (transfer) => transfer.id !== pendingMergeBackTransfer?.id,
      );
      const ordinal = nextRunOrdinal(projection);
@@ -131,7 +131,7 @@ index 6f7d7f819d5ab98f26ae544a56f11e6c0ec99f03..39bfc821809ac2fb9dbb2784ed915c6d
        ordinal === 1 &&
        activeProviderThread === undefined &&
        projection.thread.lineage.parentThreadId === null &&
-@@ -9710,8 +9778,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -10125,8 +10193,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
            manual: getModelSelectionStringOptionValue(modelSelection, choice.id) ?? null,
            ...(quickModel ? { manualModel: modelSelection.model } : {}),
          }
@@ -144,7 +144,7 @@ index 6f7d7f819d5ab98f26ae544a56f11e6c0ec99f03..39bfc821809ac2fb9dbb2784ed915c6d
      const now = yield* DateTime.now;
      if (
        !modelSelectionsEqual(projection.thread.modelSelection, modelSelection) ||
-@@ -14405,9 +14475,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -14865,9 +14935,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      const now = yield* DateTime.now;
      const emitEvent = emit(events, command);
      let updatedRun =
@@ -162,7 +162,7 @@ index 6f7d7f819d5ab98f26ae544a56f11e6c0ec99f03..39bfc821809ac2fb9dbb2784ed915c6d
        updatedRun.steerWhenReadyRunId !== undefined &&
        (isSlashCommand({
 diff --git a/apps/server/stories/SelectionRestart.story.ts b/apps/server/stories/SelectionRestart.story.ts
-index 9bfb5d3cc31baa9ca142dd8f3f77631a4bfc14da..75e5b61641aab356e5d2ad98ba02073d27683956 100644
+index c5ce56e3fb9a16866dc1e30f9bed0fe54d51f6ae..ac106ad94adb3877b4032c2d9367c1de51f38022 100644
 --- a/apps/server/stories/SelectionRestart.story.ts
 +++ b/apps/server/stories/SelectionRestart.story.ts
 @@ -11,7 +11,7 @@ describe("Spec: Selection Restart & Account Switches", () => {
@@ -263,126 +263,11 @@ index 9bfb5d3cc31baa9ca142dd8f3f77631a4bfc14da..75e5b61641aab356e5d2ad98ba02073d
          }),
        );
      },
-diff --git a/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx b/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
-index 828afd207293685c43454ff7c65b1da9c4598b9c..889aa4a91d826441a6fbbe05b1fc933cc3119634 100644
---- a/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
-+++ b/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
-@@ -1,4 +1,5 @@
- import { createMemoryHistory } from "@tanstack/react-router";
-+import { ProviderInstanceId } from "@t3tools/contracts";
- import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
- import type * as Context from "effect/Context";
- import { expect, it, vi } from "vite-plus/test";
-@@ -28,8 +29,10 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
-   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
- });
- 
--async function openBootstrapThread(codex: Record<string, unknown>) {
--  const thread = { ...threadWithHistory("thread-bootstrap", 0), title: "New thread" };
-+async function openBootstrapThread(
-+  codex: Record<string, unknown>,
-+  thread = { ...threadWithHistory("thread-bootstrap", 0), title: "New thread" },
-+) {
-   const environment = installFakeEnvironment([thread], {
-     providers: [codex, CLAUDE_PROVIDER],
-     acceptCommands: true,
-@@ -98,6 +101,24 @@ it("keeps Codex while it is still being checked", async () => {
-   await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
- });
- 
-+const reasoningProvider = {
-+  ...CODEX_PROVIDER,
-+  models: CODEX_PROVIDER.models.map((model) => ({
-+    ...model,
-+    capabilities: {
-+      optionDescriptors: [
-+        {
-+          type: "select",
-+          id: "reasoningEffort",
-+          label: "Reasoning",
-+          currentValue: "xhigh",
-+          options: ["low", "medium", "high", "xhigh"].map((id) => ({ id, label: id })),
-+        },
-+      ],
-+    },
-+  })),
-+};
-+
- it("auto reasoning sends the opening choice together with the original selection and prompt", async () => {
-   await import("~/index.css");
-   const viewport = { width: window.innerWidth, height: window.innerHeight };
-@@ -105,20 +126,7 @@ it("auto reasoning sends the opening choice together with the original selection
-   await using _viewport = {
-     [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
-   };
--  const reasoning = {
--    type: "select",
--    id: "reasoningEffort",
--    label: "Reasoning",
--    currentValue: "xhigh",
--    options: ["low", "medium", "high", "xhigh"].map((id) => ({ id, label: id })),
--  };
--  await using _app = await openBootstrapThread({
--    ...CODEX_PROVIDER,
--    models: CODEX_PROVIDER.models.map((model) => ({
--      ...model,
--      capabilities: { optionDescriptors: [reasoning] },
--    })),
--  });
-+  await using _app = await openBootstrapThread(reasoningProvider);
-   await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
-   await page.getByRole("button", { name: "Shadow Mode", exact: true }).first().click();
-   const toggle = page.getByRole("switch", { name: "Auto reasoning" });
-@@ -147,3 +155,44 @@ it("auto reasoning sends the opening choice together with the original selection
-     dispatchedCommands().filter((command) => command.type === "thread.model-selection.set"),
-   ).toHaveLength(0);
- });
-+
-+it("returns from the quick model to the original model for complex work after reopening", async () => {
-+  await import("~/index.css");
-+  const viewport = { width: window.innerWidth, height: window.innerHeight };
-+  await page.viewport(1280, 800);
-+  await using _viewport = {
-+    [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
-+  };
-+  const thread = threadWithHistory("quick-then-work", 1, {
-+    instanceId: ProviderInstanceId.make(CODEX_PROVIDER.instanceId),
-+    model: "gpt-5.5",
-+    options: [{ id: "reasoningEffort", value: "low" }],
-+  });
-+  await using _app = await openBootstrapThread(reasoningProvider, {
-+    ...thread,
-+    runs: [
-+      {
-+        ...thread.runs[0]!,
-+        autoEffort: { id: "reasoningEffort", manual: "xhigh", manualModel: "gpt-5.4" },
-+      },
-+    ],
-+  });
-+  await expect.element(page.getByRole("button", { name: /Auto · Low/ }).first()).toBeVisible();
-+  await page.getByRole("button", { name: "Shadow Mode", exact: true }).first().click();
-+  const toggle = page.getByRole("switch", { name: "Auto reasoning" });
-+  await expect.element(toggle).toBeVisible();
-+  if (toggle.element().getAttribute("aria-checked") !== "true") await toggle.click();
-+  await expect.element(toggle).toBeChecked();
-+  await userEvent.keyboard("{Escape}");
-+  await userEvent.click(page.getByTestId("composer-editor"));
-+  await userEvent.keyboard("Now implement a complex feature{Enter}");
-+  await vi.waitFor(() =>
-+    expect(dispatchedCommands()).toContainEqual(
-+      expect.objectContaining({
-+        type: "message.dispatch",
-+        modelSelection: expect.objectContaining({ model: "gpt-5.5" }),
-+        turnEffort: { id: "reasoningEffort", value: "xhigh", model: "gpt-5.4", upgrade: true },
-+      }),
-+    ),
-+  );
-+});
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 438a73a74722ad10ff5344a307342f8fcd1690a7..394216b7a16d783b94586745969d1ad61e5493de 100644
+index 4a505cf3890b04ae7b983aef7c8d27892c2e87f2..81145416ebea526012574de72326b6268d3f5d5d 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -166,7 +166,10 @@ import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/mod
+@@ -167,7 +167,10 @@ import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/mod
  import { projectScriptCwd, resolveProjectScripts } from "@t3tools/shared/projectScripts";
  import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
  import { applyThreadToolOverrides } from "@t3tools/shared/agentTools";
@@ -394,7 +279,7 @@ index 438a73a74722ad10ff5344a307342f8fcd1690a7..394216b7a16d783b94586745969d1ad6
  import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
  import { useAtomValue } from "@effect/atom-react";
  import {
-@@ -3658,6 +3661,8 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3630,6 +3633,8 @@ export default function ChatView(props: ChatViewProps) {
      activeProject,
      activeProjectIsScratch,
      activeProjectDefaultModelSelection,
@@ -404,7 +289,7 @@ index 438a73a74722ad10ff5344a307342f8fcd1690a7..394216b7a16d783b94586745969d1ad6
      isServerThread,
      isLocalDraftThread,
 diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
-index 1b8f5be2f656278a61a7bfb9935fcc5b2197bf59..3cb199e459e5bdc960d90bb9075bd18ebc7b85fd 100644
+index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..a5015d6c0bda41bcccded0694a4742e803300c6e 100644
 --- a/apps/web/src/components/chat/useComposerSend.ts
 +++ b/apps/web/src/components/chat/useComposerSend.ts
 @@ -33,6 +33,7 @@ import {
@@ -415,7 +300,7 @@ index 1b8f5be2f656278a61a7bfb9935fcc5b2197bf59..3cb199e459e5bdc960d90bb9075bd18e
    type PreviewAnnotationPayload,
    type ResponseContextRecord,
    type ScopedThreadRef,
-@@ -249,6 +250,7 @@ interface ComposerSendInput {
+@@ -247,6 +248,7 @@ interface ComposerSendInput {
    readonly activeProject: EnvironmentProject | null;
    readonly activeProjectIsScratch: boolean;
    readonly activeProjectDefaultModelSelection: ModelSelection | null;
@@ -423,7 +308,7 @@ index 1b8f5be2f656278a61a7bfb9935fcc5b2197bf59..3cb199e459e5bdc960d90bb9075bd18e
    readonly activeMessageCount: number;
    readonly isServerThread: boolean;
    readonly isLocalDraftThread: boolean;
-@@ -356,6 +358,7 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -354,6 +356,7 @@ export function useComposerSend(input: ComposerSendInput) {
      activeProject,
      activeProjectIsScratch,
      activeProjectDefaultModelSelection,
@@ -431,7 +316,7 @@ index 1b8f5be2f656278a61a7bfb9935fcc5b2197bf59..3cb199e459e5bdc960d90bb9075bd18e
      activeMessageCount,
      isServerThread,
      isLocalDraftThread,
-@@ -1719,15 +1722,18 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1721,15 +1724,18 @@ export function useComposerSend(input: ComposerSendInput) {
          baseBranchForWorktree === undefined && !sendQueuesBehindSetup && isCurrentRouteThread()
            ? beginWorktreeSetup({ environmentId, threadId: threadIdForSend }, true)
            : undefined;
@@ -457,7 +342,7 @@ index 1b8f5be2f656278a61a7bfb9935fcc5b2197bf59..3cb199e459e5bdc960d90bb9075bd18e
            ? readAutoEffort({
                environmentId,
                projectId: activeProject.id,
-@@ -1735,6 +1741,8 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1737,6 +1743,8 @@ export function useComposerSend(input: ComposerSendInput) {
                selection: ctxSelectedModelSelection,
                entries: providerInstanceEntries,
                text: messageTextForSend,
@@ -466,34 +351,11 @@ index 1b8f5be2f656278a61a7bfb9935fcc5b2197bf59..3cb199e459e5bdc960d90bb9075bd18e
              })
            : undefined;
        const launch = startThreadTurn({
-diff --git a/docs/user/usage.md b/docs/user/usage.md
-index af918258ff91963ace3a917829605a794e0767ea..085c3f424603980223d69ea3f23800f19bc3b202 100644
---- a/docs/user/usage.md
-+++ b/docs/user/usage.md
-@@ -19,11 +19,15 @@ Orbicient Code downloads no price table, so costs show only for models you give
- 
- ## Choose reasoning effort in chat
- 
--On web and desktop, open **Shadow Mode** with the gauge in the chat toolbar. Turn on **Auto reasoning** to let Orbicient choose the effort once, from the first prompt of a new chat. This setting applies to new chats you start in this project on this device. The picker shows the chat’s choice, and other connected devices use that same setting. Changing effort or model can disrupt prompt caching, so later suggestions stay advisory. You can change the setting yourself in the picker at any time. Turning Auto off leaves existing chats alone.
-+On web and desktop, open **Shadow Mode** with the gauge in the chat toolbar and turn on **Auto reasoning**. Auto applies to new chats you start in this project on this device. A simple question can start on Low. Ask for implementation in the same chat and Auto can raise effort to High or Extra high, depending on the task, your original setting and the levels the model supports. It also watches for retries, short approvals like “go ahead” and follow-ups with attachments.
- 
--A manual choice, an unclear opening prompt, an attachment, a command or an unsupported model keeps your settings. To use a **Quick model** for chats that start with a simple question, choose a compatible model on the same provider account. That model stays with the chat until you change it. Leave **Current model** selected to adjust only effort.
-+Auto changes effort only when a new run starts. A message steering a running task shares that run’s settings and report. Queue the message separately if you want Auto to evaluate it for a new run. Raising effort or switching models can require rebuilding the prompt cache. To limit repeated rebuilds, Auto keeps the higher setting even for simpler follow-ups. Other connected devices see the same chat setting.
- 
--Select the gauge below a prompt to inspect the run. **Auto** marks an automatic opening choice, **Manual** a manual opening and **Chat** a follow-up using the chat setting. **Suggestion** shows what Shadow recommended when it observed the prompt. **Default** means no explicit effort was requested. A follow-up sent during a run shares the original prompt’s report.
-+To try a **Quick model** for simple opening questions, select a compatible model on the same provider account. When the work gets harder, Auto tries to return to your original model. If it’s unavailable, Auto tries to raise effort on the current model. Leave **Current model** selected to adjust only effort.
-+
-+A manual choice, an unclear opening, an attachment on the first prompt, a command or an unsupported model keeps your settings. Use the picker to take over at any time. Turning off Auto stops new automatic choices on this device and leaves the current chat setting in place.
-+
-+Select the gauge below a prompt to inspect the run. **Auto** marks an automatic opening or an increase, **Manual** a manual opening and **Chat** a prompt using the existing setting. **Suggestion** shows what Shadow recommended. **Auto request** shows what Orbicient requested from the provider. **Default** means no explicit effort was requested.
- 
- When the provider supplies token counts, **Cached** shows input read from cache. **Uncached** is the remaining input, including any **Cache writes**. Reasoning tokens are part of output. A dash means the count is unavailable. These totals cover the main agent’s entire run, so a cache hit later in a run can hide an initial miss. They cannot confirm the effort level or explain why a cache miss occurred.
- 
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
-index bd662d2d69ba829bfbc71743304a11b0baa44637..2d959457ff128531bb536c9dd19ad93544e96053 100644
+index 2d392c060dfb877073f019ca393f73d6f0485d6a..8d704f5999effeb37c841ee8959f677b546d4d12 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts
 +++ b/packages/client-runtime/src/state/threadExecution.test.ts
-@@ -156,10 +156,90 @@ describe("local effort observations", () => {
+@@ -157,10 +157,90 @@ describe("local effort observations", () => {
      expect(chooseTurnEffort({ ...input, text: "/review" })).toBeUndefined();
      expect(chooseTurnEffort({ ...input, attached: true })).toBeUndefined();
      expect(chooseTurnEffort({ ...input, text: "What is a record?".padEnd(2049) })).toBeUndefined();
@@ -585,10 +447,10 @@ index bd662d2d69ba829bfbc71743304a11b0baa44637..2d959457ff128531bb536c9dd19ad935
        chooseTurnEffort({
          ...input,
 diff --git a/packages/contracts/src/orchestrationV2.ts b/packages/contracts/src/orchestrationV2.ts
-index 728ffbe72d797be6cd2427d9d35a3e654e2a6bf3..e8dfb3b2a22f4cd64b2ab4741d8fbe4833098637 100644
+index 352e8dfb26a39bb1b4711e631b81f65a8ae5a319..dc78d15c3de79ca3c5d78ea3b74eaeab118d2fac 100644
 --- a/packages/contracts/src/orchestrationV2.ts
 +++ b/packages/contracts/src/orchestrationV2.ts
-@@ -964,8 +964,9 @@ export const TurnEffortId = Schema.Literals([
+@@ -981,8 +981,9 @@ export const TurnEffortId = Schema.Literals([
  export const TurnEffort = Schema.Struct({
    id: TurnEffortId,
    value: Schema.Literals(["low", "medium", "high", "xhigh"]),
@@ -599,7 +461,7 @@ index 728ffbe72d797be6cd2427d9d35a3e654e2a6bf3..e8dfb3b2a22f4cd64b2ab4741d8fbe48
  });
  export type TurnEffort = typeof TurnEffort.Type;
  
-@@ -981,6 +982,7 @@ export const OrchestrationV2Run = Schema.Struct({
+@@ -998,6 +999,7 @@ export const OrchestrationV2Run = Schema.Struct({
        id: TurnEffortId,
        manual: Schema.NullOr(Schema.String),
        manualModel: Schema.optionalKey(TrimmedNonEmptyString),
@@ -607,7 +469,7 @@ index 728ffbe72d797be6cd2427d9d35a3e654e2a6bf3..e8dfb3b2a22f4cd64b2ab4741d8fbe48
      }),
    ),
    providerThreadId: Schema.NullOr(ProviderThreadId),
-@@ -990,6 +992,7 @@ export const OrchestrationV2Run = Schema.Struct({
+@@ -1007,6 +1009,7 @@ export const OrchestrationV2Run = Schema.Struct({
    status: OrchestrationV2RunStatus,
    queuePosition: Schema.optional(Schema.NullOr(PositiveInt)),
    queueHeld: Schema.optional(Schema.Boolean),

@@ -1,16 +1,16 @@
 diff --git a/apps/server/src/vcs/GitVcsDriverCore.ts b/apps/server/src/vcs/GitVcsDriverCore.ts
-index 2e0875fab5d8806c53be6b59a0ff7032ee0d1539..c675fd28043a94955358f30fb5475915de8c78b5 100644
+index 1bf65a5bd5b806e42427cf20013cc95bfcb0bbff..77c22d67175869b4825a72fd0342309104f0cbec 100644
 --- a/apps/server/src/vcs/GitVcsDriverCore.ts
 +++ b/apps/server/src/vcs/GitVcsDriverCore.ts
-@@ -79,6 +79,7 @@ import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";
- import * as ServerConfig from "../config.ts";
+@@ -84,6 +84,7 @@ import * as ServerConfig from "../config.ts";
  import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
+ import { windowsMountFor } from "../workspace/windowsDriveMount.ts";
  import { showProjectFile } from "../project/orbicientProjectFile.ts";
 +import { orbicientConfigKey, withOrbicientConfigKeys } from "./orbicientGitConfigKeys.ts";
  
  const CHECKPOINT_REFS_PREFIX_SLASH = `${CHECKPOINT_REFS_PREFIX}/`;
  
-@@ -4227,7 +4228,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
+@@ -4475,7 +4476,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
          Buffer.compare(Buffer.from(left), Buffer.from(right)),
        );
        const branchConfig = new Map(configRows.filter(([key]) => isCurrentBranchKey(key)));
@@ -22,7 +22,7 @@ index 2e0875fab5d8806c53be6b59a0ff7032ee0d1539..c675fd28043a94955358f30fb5475915
        const configuredBaseRef = configValue(`${branchPrefix}t3-merge-base-ref`);
        const configuredBase =
          configValue(branchBaseConfigKey(branch ?? "")) ||
-@@ -9134,10 +9138,12 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
+@@ -9761,10 +9765,12 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
      return { oldContents, newContents };
    });
  

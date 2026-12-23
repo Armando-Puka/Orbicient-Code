@@ -1,197 +1,3 @@
-diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-index de5c73481589f5fd69a9671dfae182c36e0f9ed1..64922ad1b72afc51f43f16e7151d44f2d436db2f 100644
---- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-+++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-@@ -100,7 +100,6 @@ import {
- } from "../../provider/ClaudeModelCatalog.ts";
- import { resolveProviderCatalog } from "../../provider/ModelManifest.ts";
- import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
--import { withInlineContext } from "../ContextHandoffDelivery.ts";
- import { WorkflowAgentTranscriptReadObserver } from "../workflowAgentTranscript.ts";
- import * as ClaudeAdapter from "./ClaudeAdapter.ts";
- import {
-@@ -2451,20 +2450,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
-       command: undefined,
-       ultrathink: true,
-     },
--    {
--      name: "mid-sentence skill",
--      prompt: "please $implement fixes\n\nThen report the result",
--      expectedText: "Ultrathink:\nplease /implement fixes\n\nThen report the result",
--      command: "/implement fixes\n\nThen report the result",
--      ultrathink: true,
--    },
--    {
--      name: "prompt-leading skill",
--      prompt: "$implement fixes",
--      expectedText: "/implement fixes",
--      command: undefined,
--      ultrathink: false,
--    },
-   ])(
-     "preserves $name with native PDFs, images, and paths on sends and steering",
-     ({ prompt, expectedText, command, ultrathink }) =>
-@@ -3778,97 +3763,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
- });
- 
- describe("ClaudeAdapter skills, steering & model/selection updates", () => {
--  it.effect("carries earlier user-only skill instructions on sends with attachments", () =>
--    Effect.gen(function* () {
--      const fs = yield* FileSystem.FileSystem;
--      const path = yield* Path.Path;
--      const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skill-dispatch-" });
--      for (const [name, userOnly] of [
--        ["interrogate", true],
--        ["implement", true],
--        ["review", false],
--      ] as const) {
--        const dir = path.join(homePath, "skills", name);
--        yield* fs.makeDirectory(dir, { recursive: true });
--        yield* fs.writeFileString(
--          path.join(dir, "SKILL.md"),
--          `---\nname: ${name}\ndisable-model-invocation: ${userOnly}\n---\nFollow the ${name} instructions.\n`,
--        );
--      }
--      const h = yield* makeClaudeHarness({
--        settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath },
--        runtimePolicy: { cwd: homePath },
--      });
--      const attachment = ChatFileAttachment.make({
--        type: "file",
--        id: ChatAttachmentId.make("skill-dispatch-12345678-1234-1234-1234-123456789abc"),
--        name: "requirements.pdf",
--        mimeType: "application/pdf",
--        sizeBytes: 4,
--      });
--      yield* h.startTurn("$interrogate then $review then $implement the fixes", {
--        attachments: [attachment],
--      });
--      const note = `\n\n[Attached file "requirements.pdf" is saved at: ${path.join(h.attachmentsDir, attachmentRelativePath(attachment)!)}]`;
--      assert.deepEqual(h.claude.offers()[0]?.message.content, [
--        {
--          type: "text",
--          text: `Ultrathink:\n/interrogate [The user invoked this skill. Follow the instructions at: ${path.join(homePath, "skills", "interrogate", "SKILL.md")}] then /review then /implement the fixes${note}`,
--        },
--        { type: "text", text: `/implement the fixes${note}` },
--      ]);
--    }).pipe(Effect.provide(layerAdapterTest)),
--  );
--
--  // regression: #48542 #34393 installed skills decline steering and ignore handoff history
--  it.effect(
--    "declines steering an installed skill and ignores skills inside inline handoff history",
--    () =>
--      Effect.gen(function* () {
--        const fs = yield* FileSystem.FileSystem;
--        const path = yield* Path.Path;
--        const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skill-steer-" });
--        for (const name of ["full-send", "review"]) {
--          const dir = path.join(homePath, "skills", name);
--          yield* fs.makeDirectory(dir, { recursive: true });
--          yield* fs.writeFileString(
--            path.join(dir, "SKILL.md"),
--            `---\nname: ${name}\n---\nShip it.\n`,
--          );
--        }
--        const h = yield* makeClaudeHarness({
--          settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath },
--          runtimePolicy: { cwd: homePath },
--        });
--        const history = "Context handoff:\n[Historical user; user_message]\n$review the diff";
--        const text = withInlineContext(history, "Start the long task.");
--        const turn = yield* h.startTurn(text, {
--          inlineContextLength: text.length - "Start the long task.".length,
--        });
--        const content = h.claude.offers()[0]?.message.content;
--        const blocks =
--          typeof content === "string"
--            ? [content]
--            : (content ?? []).map((b) => (b.type === "text" ? b.text : ""));
--        assert.isFalse(blocks.some((b) => b.startsWith("/review")));
--        assert.include(blocks.join("\n"), "$review the diff");
--
--        const needsOwnTurn = (prompt: string) =>
--          h.adapter.needsOwnTurn!({ text: prompt, providerThreadId: h.providerThread.id });
--        assert.isTrue(yield* needsOwnTurn("then fix it with $full-send . Ask it"));
--        assert.isFalse(yield* needsOwnTurn("also check $HOME/cache and $unknown-skill"));
--
--        const declined = yield* h
--          .steerTurn(turn, "then fix it with $full-send . Ask it")
--          .pipe(Effect.flip);
--        assert.equal(declined._tag, "ProviderAdapterSteerDeclinedError");
--        assert.lengthOf(h.claude.offers(), 1);
--
--        yield* h.steerTurn(turn, "also check $HOME/cache and $unknown-skill");
--        assert.equal(h.claude.offers()[1]?.priority, "next");
--      }).pipe(Effect.provide(layerAdapterTest)),
--  );
--
-   it.effect("sends a leading path as literal text without disabling slash commands", () =>
-     Effect.gen(function* () {
-       const h = yield* makeClaudeHarness({ modelSelection: CLAUDE_TEST_RESTART_MODEL_SELECTION });
-diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-index 3255d8966792eb1b8cc14e9568f6d7a4e7c4af37..93be3111da41d52e45f3abf431a07b7f45e2c53d 100644
---- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-+++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-@@ -210,7 +210,6 @@ import {
-   claudeLaunchArgParseOptions,
-   claudeLaunchArgPluginDirectories,
-   customClaudeApiEndpointHost,
--  discoverClaudeSkills,
-   readClaudeSettingsEnv,
- } from "../../provider/Drivers/ClaudeSkills.ts";
- import {
-@@ -6563,15 +6562,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
-             Effect.provideService(FileSystem.FileSystem, fileSystem),
-             Effect.provideService(Path.Path, path),
-           );
--    return [
--      ...(cwd === null || localDirectory === null
--        ? []
--        : [
--            path.join(localDirectory, ".claude", "settings.local.json"),
--            ...(localDirectory === cwd ? [] : [path.join(cwd, ".claude", "settings.local.json")]),
--            path.join(cwd, ".claude", "settings.json"),
--          ]),
--    ];
-+    return cwd === null || localDirectory === null
-+      ? []
-+      : [
-+          path.join(localDirectory, ".claude", "settings.local.json"),
-+          ...(localDirectory === cwd ? [] : [path.join(cwd, ".claude", "settings.local.json")]),
-+          path.join(cwd, ".claude", "settings.json"),
-+        ];
-   });
-   // Read a fresh snapshot per turn; settings can change while the SDK process stays alive.
-   // Precedence: --settings > root local > cwd local > project > process environment. Orbicient
-@@ -6676,23 +6673,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
-     return "";
-   });
- 
--  const userInvocableSkills = (cwd: string | null) =>
--    discoverClaudeSkills(
--      adapterOptions.settings,
--      cwd ?? undefined,
--      adapterOptions.environment,
--    ).pipe(
--      Effect.map(
--        (skills) =>
--          new Map(
--            skills
--              .filter((skill) => skill.enabled && skill.userInvocable !== false)
--              .map((skill) => [skill.name, skill]),
--          ),
--      ),
--      Effect.provideService(FileSystem.FileSystem, fileSystem),
--      Effect.provideService(Path.Path, path),
--    );
-+  // Claude lists its skills as slash commands, which run as typed; its skill folders are never
-+  // read, so no `$name` mention is rewritten to `/name`.
-+  const userInvocableSkills = (_cwd: string | null) =>
-+    Effect.succeed(new Map<string, ClaudeSkillTarget>());
-   // The skills each running turn loaded at its start, so promotion can check a message without disk I/O.
-   const runningTurnSkills = new Map<
-     string,
 diff --git a/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts b/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts
 index 62df619f016b65ecb3ae0cd15143824d9b4daf53..d8d64ed7c23f0c5adbf9e05f52c1de91122c524a 100644
 --- a/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts
@@ -238,39 +44,11 @@ index 62df619f016b65ecb3ae0cd15143824d9b4daf53..d8d64ed7c23f0c5adbf9e05f52c1de91
  it.effect("keeps the machine's slash commands while a workspace probe fails", () =>
    Effect.gen(function* () {
      const fileSystem = yield* FileSystem.FileSystem;
-diff --git a/apps/server/src/provider/ClaudeProvider.ts b/apps/server/src/provider/ClaudeProvider.ts
-index 8bfe115cc6a6ab2a9d572f7fb2f4ee00969477ef..10fe6758f94011ec037a3bae7eb4bdec8064d8a8 100644
---- a/apps/server/src/provider/ClaudeProvider.ts
-+++ b/apps/server/src/provider/ClaudeProvider.ts
-@@ -54,7 +54,6 @@ import {
- import {
-   claudeLaunchArgParseOptions,
-   customClaudeApiEndpointHost,
--  discoverClaudeSkills,
-   readClaudeSettingsEnv,
- } from "./Drivers/ClaudeSkills.ts";
- import { readClaudeLaunchArgSettings } from "../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
-@@ -739,7 +738,6 @@ export const probeClaudeWorkspaceSnapshot = Effect.fn("probeClaudeWorkspaceSnaps
-   ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
- > {
-   if (!claudeSettings.enabled) return machineSnapshot;
--  const skills = yield* discoverClaudeSkills(claudeSettings, cwd, environment);
-   const fileSystem = yield* FileSystem.FileSystem;
-   // A deleted worktree can never answer the probe. Pending would make clients rescan it forever.
-   const cwdExists = yield* fileSystem.exists(cwd).pipe(Effect.orElseSucceed(() => true));
-@@ -750,7 +748,6 @@ export const probeClaudeWorkspaceSnapshot = Effect.fn("probeClaudeWorkspaceSnaps
-     probeResult && Result.isSuccess(probeResult) ? probeResult.success : undefined;
-   return {
-     ...machineSnapshot,
--    skills,
-     // With no answer from the workspace (a failed probe or a deleted worktree), the machine
-     // probe's commands are the best known list.
-     slashCommands: dedupeSlashCommands([
 diff --git a/apps/server/src/provider/Drivers/ClaudeSkills.ts b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-index 9ed62e3e8533f43eeca371f020f6660d8f4b618a..d86b46cae06f75e1e70bf030f5727844dbd6f2f1 100644
+index c75a0cac07e62e20a71edae09510a473866bd736..d86b46cae06f75e1e70bf030f5727844dbd6f2f1 100644
 --- a/apps/server/src/provider/Drivers/ClaudeSkills.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-@@ -1,731 +1,9 @@
+@@ -1,741 +1,9 @@
 -import type { ClaudeSettings, ServerProviderSkill } from "@t3tools/contracts";
 -import { directoryCandidateNames } from "@t3tools/shared/directoryEntries";
 +import type { ClaudeSettings } from "@t3tools/contracts";
@@ -287,7 +65,7 @@ index 9ed62e3e8533f43eeca371f020f6660d8f4b618a..d86b46cae06f75e1e70bf030f5727844
 -import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 -
 -import { parseGitfileTarget } from "../../project/worktreeContainer.ts";
--import { quoteColonPlainScalars } from "./skillFrontmatter.ts";
+-import { quoteColonPlainScalars, quoteSpecialValues } from "./skillFrontmatter.ts";
 -
 -type ClaudeSkillScope = "user" | "project";
 -
@@ -348,7 +126,11 @@ index 9ed62e3e8533f43eeca371f020f6660d8f4b618a..d86b46cae06f75e1e70bf030f5727844
 -    try {
 -      parsed = parseYamlDocument(repaired);
 -    } catch {
--      return { kind: "malformed" };
+-      try {
+-        parsed = parseYamlDocument(quoteSpecialValues(repaired));
+-      } catch {
+-        return { kind: "malformed" };
+-      }
 -    }
 -  }
 -  if (typeof parsed !== "object" || parsed === null) {
@@ -571,13 +353,13 @@ index 9ed62e3e8533f43eeca371f020f6660d8f4b618a..d86b46cae06f75e1e70bf030f5727844
 -const MarketplaceManifest = Schema.fromJsonString(
 -  Schema.Struct({ plugins: Schema.Array(Schema.Unknown) }),
 -);
--const decodeMarketplaceEntry = Schema.decodeUnknownOption(
--  Schema.Struct({
--    name: Schema.String,
--    source: Schema.Unknown,
--    skills: Schema.optional(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
--  }),
--);
+-const MarketplaceEntry = Schema.Struct({
+-  name: Schema.String,
+-  source: Schema.Unknown,
+-  skills: Schema.optional(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
+-});
+-type MarketplaceEntry = typeof MarketplaceEntry.Type;
+-const decodeMarketplaceEntry = Schema.decodeUnknownOption(MarketplaceEntry);
 -
 -const SyncedPlugins = Schema.fromJsonString(
 -  Schema.Struct({ plugins: Schema.Array(Schema.Unknown) }),
@@ -826,7 +608,10 @@ index 9ed62e3e8533f43eeca371f020f6660d8f4b618a..d86b46cae06f75e1e70bf030f5727844
 -    );
 -  const marketplaces = new Map<
 -    string,
--    { readonly directory: string | undefined; readonly entries: ReadonlyArray<unknown> }
+-    {
+-      readonly directory: string | undefined;
+-      readonly entries: ReadonlyMap<string, MarketplaceEntry>;
+-    }
 -  >();
 -  const readMarketplaceEntry = Effect.fnUntraced(function* (marketplace: string, plugin: string) {
 -    let cached = marketplaces.get(marketplace);
@@ -843,15 +628,18 @@ index 9ed62e3e8533f43eeca371f020f6660d8f4b618a..d86b46cae06f75e1e70bf030f5727844
 -                Effect.flatMap(Schema.decodeUnknownEffect(MarketplaceManifest)),
 -                Effect.orElseSucceed(() => undefined),
 -              );
+-      const entries = new Map<string, MarketplaceEntry>();
+-      for (const candidate of manifest?.plugins ?? []) {
+-        const entry = Option.getOrUndefined(decodeMarketplaceEntry(candidate));
+-        if (entry !== undefined && !entries.has(entry.name)) entries.set(entry.name, entry);
+-      }
 -      cached = {
 -        directory: known?.source?.source === "directory" ? known.installLocation : undefined,
--        entries: manifest?.plugins ?? [],
+-        entries,
 -      };
 -      marketplaces.set(marketplace, cached);
 -    }
--    const entry = cached.entries
--      .flatMap((candidate) => Option.toArray(decodeMarketplaceEntry(candidate)))
--      .find((candidate) => candidate.name === plugin);
+-    const entry = cached.entries.get(plugin);
 -    if (entry === undefined || typeof entry.source !== "string") return {};
 -    // Claude loads a local-folder marketplace's relative-source plugin from the folder, not the cache.
 -    const sourcePath =
@@ -1003,7 +791,7 @@ index 9ed62e3e8533f43eeca371f020f6660d8f4b618a..d86b46cae06f75e1e70bf030f5727844
  
  const SettingsEnv = Schema.Struct({
    ANTHROPIC_BASE_URL: Schema.optional(Schema.String),
-@@ -740,22 +18,20 @@ const SettingsEnv = Schema.Struct({
+@@ -750,22 +18,20 @@ const SettingsEnv = Schema.Struct({
   * The `env` values Orbicient Code would take from Claude's user and managed settings. Those files
   * are Claude's own to read, and Claude applies them when it starts, so none are read here.
   */
@@ -1032,7 +820,7 @@ index 9ed62e3e8533f43eeca371f020f6660d8f4b618a..d86b46cae06f75e1e70bf030f5727844
  
  /** The host of an `ANTHROPIC_BASE_URL` that is not Anthropic's own API. */
  export function customClaudeApiEndpointHost(baseUrl: string | undefined): string | undefined {
-@@ -811,153 +87,3 @@ export function claudeLaunchArgPluginDirectories(launchArgs?: string): ReadonlyA
+@@ -821,153 +87,3 @@ export function claudeLaunchArgPluginDirectories(launchArgs?: string): ReadonlyA
    }
    return directories;
  }
@@ -1187,10 +975,10 @@ index 9ed62e3e8533f43eeca371f020f6660d8f4b618a..d86b46cae06f75e1e70bf030f5727844
 -  return [...skillsByName.values()].sort((left, right) => left.name.localeCompare(right.name));
 -});
 diff --git a/apps/server/src/provider/ProviderRegistry.test.ts b/apps/server/src/provider/ProviderRegistry.test.ts
-index bf6b5e2b0b75e98aeb9b457f31f0d06cd2c6c46d..68ca49c7a1439839ebba1366504fd74a0fa7120b 100644
+index ca76c443652eeaac4634e7deb43dae1c72a92c82..e97ea2ebdb2d43553f846318941ef074cb5ebb26 100644
 --- a/apps/server/src/provider/ProviderRegistry.test.ts
 +++ b/apps/server/src/provider/ProviderRegistry.test.ts
-@@ -3504,7 +3504,7 @@ it.layer(
+@@ -3568,7 +3568,7 @@ it.layer(
        ),
      );
  
@@ -1199,7 +987,7 @@ index bf6b5e2b0b75e98aeb9b457f31f0d06cd2c6c46d..68ca49c7a1439839ebba1366504fd74a
        Effect.gen(function* () {
          const fs = yield* FileSystem.FileSystem;
          const path = yield* Path.Path;
-@@ -3527,10 +3527,7 @@ it.layer(
+@@ -3591,10 +3591,7 @@ it.layer(
            path.join(homePath, "missing-project"),
            { ANTHROPIC_BASE_URL: "" },
          );
@@ -1212,7 +1000,7 @@ index bf6b5e2b0b75e98aeb9b457f31f0d06cd2c6c46d..68ca49c7a1439839ebba1366504fd74a
          Effect.provide(
            layerMockSpawner((args) => {
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index 96a38d1a99142104b875c86ff75836402777a1ec..8b9e883a69d8f3920b460f53edd793a78f516b04 100644
+index 8882284db09ee4dac98231cb723ca04acc162861..d411c1b011e604b8ab7a9d5842776c6b4a26f809 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
 @@ -173,7 +173,7 @@ If you stop the agent or the server restarts, queued messages pause in order. Cl
@@ -1225,7 +1013,7 @@ index 96a38d1a99142104b875c86ff75836402777a1ec..8b9e883a69d8f3920b460f53edd793a7
  Type `:skill-name` to use the same skill picker as a text expander on web, desktop, or mobile. Choosing a local skill inserts its instructions into your draft, without the YAML metadata. Edit or remove the text before sending; the skill file stays available for reuse. Unreadable or truncated files leave your draft unchanged. Remote-only skills still use `$` invocation.
  
 diff --git a/docs/user/providers-claude.md b/docs/user/providers-claude.md
-index eb25fe8aca5aa7ecf6a1ff342f6953992558c373..4edffc30d14e7b5ba4fcc03ee7f3ecbd136f2b44 100644
+index 08d9db37d95b3445a570d29bff9cabf6fc0c8460..2244cd124612e75bfd97316b03fdebd7bd67df0c 100644
 --- a/docs/user/providers-claude.md
 +++ b/docs/user/providers-claude.md
 @@ -46,7 +46,7 @@ Add a second Claude instance in **Settings → Providers** (or **Add Claude acco

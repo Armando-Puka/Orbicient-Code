@@ -12,22 +12,8 @@ index 9627a02283ac5a1b890b5939e89ad959371b1e4b..b6badb1ed9d3c9352fa739a559901c4d
  
  Test with meaningful project and thread data. Read
  [references/sqlite-fixtures.md](references/sqlite-fixtures.md) only when
-diff --git a/.agents/skills/test-mobile/SKILL.md b/.agents/skills/test-mobile/SKILL.md
-index 9ca3db638fc61b39324b1ed2a0fa671bcfee3707..ce6430319d4c844f67abfd23fdc1cee90045fe2b 100644
---- a/.agents/skills/test-mobile/SKILL.md
-+++ b/.agents/skills/test-mobile/SKILL.md
-@@ -20,7 +20,8 @@ and stop verification. Do not install or switch to another automation system.
- Reuse this task's healthy backend. Otherwise run `vp run dev` from the
- repository root, retain its terminal session, and read the actual backend port
- from the dev-runner output. Use the worktree's ignored `.orbicient` state. Never run
--against `~/.orbicient/userdata`. The Browser panel is not required for this workflow.
-+against `~/.orbicient/userdata` (the live database) or `~/.t3` (T3 Code's live
-+install). The Browser panel is not required for this workflow.
- 
- Test with meaningful project and thread data. Read the shared
- [SQLite fixture reference](../test-app/references/sqlite-fixtures.md) only
 diff --git a/AGENTS.md b/AGENTS.md
-index 55e695bbd2cff4c3970bb3728ba98ca4e591f8e0..e436dc32ea17b2afcca8c09c1a928529db06da90 100644
+index cd7eff57045e4eec7aeada44a38837ab2637e7db..ed05e3af7f93a0d8280936232101e60a9a6035ec 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -46,7 +46,7 @@ Of note: Most Orbicient Code contributions will come from Orbicient Code itself,

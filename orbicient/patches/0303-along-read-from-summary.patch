@@ -1,16 +1,16 @@
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index d673a57f3181479f019c44b78aa636496b5090e6..56bdd1655f116b630836e2ea2f1e6acc6b89ce9d 100644
+index 63e85aabc8ae54ec06c909536d6f20c01595ec9c..8c2c21ea4972b099115c817b309a1263120f9fd8 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-@@ -40,6 +40,7 @@ import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
- import { observeResize } from "~/lib/observeResize";
+@@ -43,6 +43,7 @@ import { findAssistantCitationSourceAnchor } from "~/lib/assistantTextSelection"
  import { RevertConfirmHost, openRevertConfirm } from "./ChatOverlayHosts";
  import { MessagesTimeline } from "./MessagesTimeline";
+ import { SecretRequestCard, fillPendingSecretRequest } from "./SecretRequestCard";
 +import { stopAlong } from "~/lib/along";
  import { TimelineMinimap } from "./TimelineMinimap";
  import { OwnerWindowContext } from "../../lib/ownerWindow";
  import { PortalContainerContext } from "../ui/portal-container";
-@@ -346,6 +347,40 @@ it("opens Edit on the first destination prompt and only offers a conversation re
+@@ -349,6 +350,40 @@ it("opens Edit on the first destination prompt and only offers a conversation re
  });
  
  describe("MessagesTimeline work rows", () => {
@@ -52,10 +52,10 @@ index d673a57f3181479f019c44b78aa636496b5090e6..56bdd1655f116b630836e2ea2f1e6acc
      setup();
      const props = baseProps();
 diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-index 05b66ca151c50ed322b99fe6a58c7df35cbf7bb5..d4e2b18e7e73ef480599a04fbd9840a1b05c9638 100644
+index 257a56c4db7fbd38ae7909cb098801b791c7f7b4..3da5c41782dcfefbf66420d98482e88f5a4a1cb3 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
 +++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-@@ -664,6 +664,7 @@ type MessagesTimelineRowContent =
+@@ -666,6 +666,7 @@ type MessagesTimelineRowContent =
      }
    | {
        kind: "turn-fold";
@@ -63,7 +63,7 @@ index 05b66ca151c50ed322b99fe6a58c7df35cbf7bb5..d4e2b18e7e73ef480599a04fbd9840a1
        agents?: TurnAgents | undefined;
        deferredWorkItemIds?: ReadonlyArray<string>;
        id: string;
-@@ -2387,17 +2388,29 @@ export function deriveMessagesTimelineRows(
+@@ -2416,17 +2417,29 @@ export function deriveMessagesTimelineRows(
      const turnFold = foldsByAnchorEntryId.get(timelineEntry.id);
      if (turnFold) {
        const expanded = input.expandedRunIds?.has(turnFold.runId) ?? false;
@@ -98,7 +98,7 @@ index 05b66ca151c50ed322b99fe6a58c7df35cbf7bb5..d4e2b18e7e73ef480599a04fbd9840a1
          ...(deferredWorkItemIds.length > 0 ? { deferredWorkItemIds } : {}),
          createdAt: turnFold.createdAt,
          historyEndOrdinal: expanded
-@@ -3328,6 +3341,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3389,6 +3402,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
      case "attempt-fold":
      case "turn-fold": {
        const bf = b as typeof a;
@@ -107,40 +107,3 @@ index 05b66ca151c50ed322b99fe6a58c7df35cbf7bb5..d4e2b18e7e73ef480599a04fbd9840a1
        const anchors = a.deferredWorkItemIds ?? [];
        const nextAnchors = bf.deferredWorkItemIds ?? [];
        return (
-diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index 47ded814f31366c4ec11948df1899131d609e7b7..a0119aa3a0d0fc0066fcef6f7aed6c17f201ccc7 100644
---- a/apps/web/src/components/chat/MessagesTimeline.tsx
-+++ b/apps/web/src/components/chat/MessagesTimeline.tsx
-@@ -87,6 +87,7 @@ import {
- } from "lucide-react";
- import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
- import { Skeleton } from "../ui/skeleton";
-+import { AlongReplyButton } from "./AlongReplyButton";
- import { ExpandedImagePreview } from "./ExpandedImagePreview";
- import {
-   CHAT_TIMELINE_ANCHOR_OFFSET,
-@@ -2372,7 +2373,7 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
- 
-   return (
-     <div className="group/timeline-row border-b border-border/60 pb-2 pe-0.5 pt-1">
--      <div className="relative flex items-center gap-1">
-+      <div className="@container relative flex items-center gap-1">
-         <WorkDisclosure
-           expanded={row.expanded}
-           loading={loading}
-@@ -2380,11 +2381,10 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
-           agents={row.agents}
-           label={error ? `${row.label} · ${error}` : row.label}
-         />
--        <TimelineRowTimestamp
--          createdAt={row.createdAt}
--          timestampFormat={ctx.timestampFormat}
--          className="ms-auto"
--        />
-+        <div className="ms-auto flex shrink-0 items-center gap-1">
-+          <TimelineRowTimestamp createdAt={row.createdAt} timestampFormat={ctx.timestampFormat} />
-+          {row.replyId ? <AlongReplyButton replyId={row.replyId} listRef={ctx.listRef} /> : null}
-+        </div>
-       </div>
-       {loading ? <WorkHistorySkeleton /> : null}
-     </div>

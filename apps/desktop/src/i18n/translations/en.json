@@ -3,20 +3,11 @@
   "df98c8ffd8692e71": "This Orbicient home is unavailable",
   "7325191f84d96c14": "Enter the root URL of a running Orbicient Code development server on this device, your LAN or your tailnet.",
   "a296e790f9a214aa": ["Switch to ", ["requestedApp"], "?"],
-  "0ce4afa127b42905": [
-    "Switching will close ",
-    ["runningApp"],
-    ". Commands in local terminals will stop, and running agents may be interrupted."
-  ],
+  "0ce4afa127b42905": ["Switching will close ", ["runningApp"], ". Commands in local terminals will stop, and running agents may be interrupted."],
   "ca6445ddae9080f7": ["Switch to ", ["requestedApp"]],
   "a1f25b9eb19f653d": ["Can't switch to ", ["requestedApp"]],
   "e596d72661bcd5cc": "Check that the app is still installed and you have permission to open it.",
-  "bc6141a0927f0417": [
-    ["runningApp"],
-    " will close after this message. Open ",
-    ["requestedApp"],
-    " yourself to continue."
-  ],
+  "bc6141a0927f0417": [["runningApp"], " will close after this message. Open ", ["requestedApp"], " yourself to continue."],
   "be9c862bf6362cf6": "Enter the full path to a build folder containing index.html.",
   "2fcf62b16083c240": "Could not save the frontend preference",
   "e65bbe9fcd576a10": "OK",
@@ -31,12 +22,7 @@
   "8ac85f6f6b935f15": "The server wrote no output.",
   "464cdae853f8e951": "This version of Orbicient Code does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update.",
   "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
-  "968d62742f7cda03": [
-    "Version ",
-    ["version"],
-    ". Orbicient Code tries again in the background. Logs: ",
-    ["logDir"]
-  ],
+  "968d62742f7cda03": ["Version ", ["version"], ". Orbicient Code tries again in the background. Logs: ", ["logDir"]],
   "8fafd0675ee75453": "Orbicient Code could not start",
   "4f12f349194f1c68": "WSL backend is still unavailable",
   "e660ba787e8c82f4": "Orbicient Code will use the Windows backend for this launch and retry WSL the next time the app starts.",
@@ -48,26 +34,8 @@
     ["flag"],
     "` to each command. Then reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
   ],
-  "a18e4d1866b8ae43": [
-    "The Orbicient Code background service is using this Orbicient home (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", version ",
-    ["version"],
-    "). Stop it with `",
-    ["command"],
-    "` and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
-  ],
-  "95e43d0cb940fcd0": [
-    "The Orbicient Code background service is using this Orbicient home (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Stop it with `",
-    ["command"],
-    "` and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."
-  ],
+  "a18e4d1866b8ae43": ["The Orbicient Code background service is using this Orbicient home (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Stop it with `", ["command"], "` and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."],
+  "95e43d0cb940fcd0": ["The Orbicient Code background service is using this Orbicient home (PID ", ["pid"], ", port ", ["port"], "). Stop it with `", ["command"], "` and reopen Orbicient Code. You can also set a separate ORBICIENT_HOME and pair with the running server."],
   "c1fba0f35ed81fa9": [
     "Another Orbicient Code server (for example `orbicient serve`, or one started over SSH) is using this Orbicient home (PID ",
     ["pid"],
@@ -134,11 +102,7 @@
   "936b24e87270b744": "Nightly",
   "e0b83984bb26f730": "Stable",
   "401d077e95c45668": "You're up to date!",
-  "3d46570c4faf5d24": [
-    "Orbicient Code ",
-    ["version"],
-    " is currently the newest version available."
-  ],
+  "3d46570c4faf5d24": ["Orbicient Code ", ["version"], " is currently the newest version available."],
   "bc180ba81f137d59": "Update available",
   "b983356a7fabe275": "A new version of Orbicient Code is available.",
   "d0f217729c080932": ["You're running Orbicient Code ", ["version"], "."],
@@ -154,17 +118,7 @@
   "2a756fa33474e953": "Restart",
   "ff98238d55935e08": "Update check failed",
   "fd5639b545281ae6": "Could not check for updates.",
-  "e370358afa225f8f": [
-    "This ",
-    ["build"],
-    " build can't update from the ",
-    ["saved"],
-    " track on its own. Switch the update track back to ",
-    ["build"],
-    ", or use Review beside Update track to retry the switch to ",
-    ["saved"],
-    "."
-  ],
+  "e370358afa225f8f": ["This ", ["build"], " build can't update from the ", ["saved"], " track on its own. Switch the update track back to ", ["build"], ", or use Review beside Update track to retry the switch to ", ["saved"], "."],
   "1f5f812f6dfbddce": "An unknown error occurred. Please try again later.",
   "21f3082feec7a4a3": "Updates unavailable",
   "f50c240922fc42a6": "Automatic updates are not available right now.",

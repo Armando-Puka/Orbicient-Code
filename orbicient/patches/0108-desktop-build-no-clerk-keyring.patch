@@ -1,8 +1,8 @@
 diff --git a/scripts/build-desktop-artifact.test.ts b/scripts/build-desktop-artifact.test.ts
-index a8a8571870ede1f35b62d60b61625474bb190ad9..ca3639bf6f13c05919bdc3b27c2a16139d0e7334 100644
+index 1a7bdc4e95c48d4f87c206df31041b44c0c633a0..ae77aac167ac0397507f29823a4b1e8120fb4583 100644
 --- a/scripts/build-desktop-artifact.test.ts
 +++ b/scripts/build-desktop-artifact.test.ts
-@@ -447,7 +447,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+@@ -485,7 +485,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
            "node-pty": "1.1.0",
          },
          desktopDependencies: {
@@ -10,7 +10,7 @@ index a8a8571870ede1f35b62d60b61625474bb190ad9..ca3639bf6f13c05919bdc3b27c2a1613
            "playwright-core": "1.60.0",
          },
          arch: "arm64",
-@@ -457,7 +456,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+@@ -495,7 +494,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
          "@cursor/sdk": "1.0.22",
          "@ff-labs/fff-node": "0.9.4",
          "node-pty": "1.1.0",
@@ -18,7 +18,7 @@ index a8a8571870ede1f35b62d60b61625474bb190ad9..ca3639bf6f13c05919bdc3b27c2a1613
          "playwright-core": "1.60.0",
          "@ff-labs/fff-bin-darwin-arm64": "0.9.4",
        },
-@@ -889,27 +887,11 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+@@ -927,27 +925,11 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
      }),
    );
  
@@ -47,7 +47,7 @@ index a8a8571870ede1f35b62d60b61625474bb190ad9..ca3639bf6f13c05919bdc3b27c2a1613
      });
      const entitlements = renderMacPasskeyEntitlements(configuration, {
        touchIdKeychainAccessGroup: undefined,
-@@ -917,12 +899,12 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+@@ -955,12 +937,12 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
      });
  
      assert.deepStrictEqual(configuration.rpDomains, [
@@ -64,7 +64,7 @@ index a8a8571870ede1f35b62d60b61625474bb190ad9..ca3639bf6f13c05919bdc3b27c2a1613
      assert.include(entitlements, "<key>com.apple.security.cs.allow-jit</key>");
      assert.match(
        entitlements,
-@@ -983,7 +965,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+@@ -1021,7 +1003,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
      );
  
      const entitlements = renderMacPasskeyEntitlements(
@@ -74,7 +74,7 @@ index a8a8571870ede1f35b62d60b61625474bb190ad9..ca3639bf6f13c05919bdc3b27c2a1613
          profile(
            `${teamWildcardGroups}<key>com.apple.developer.web-browser.public-key-credential</key><true/>`,
 diff --git a/scripts/build-desktop-artifact.ts b/scripts/build-desktop-artifact.ts
-index cbcf82f043296700935fbe4966bf4a35ddb5c4be..1d968ebda32230399a89d7e931fc0a1a152b24df 100644
+index 84155e5e50bf3084c546102023689c4b85c505ee..b004262ca84d7ef247529c93a97f4da578a88257 100644
 --- a/scripts/build-desktop-artifact.ts
 +++ b/scripts/build-desktop-artifact.ts
 @@ -3,7 +3,6 @@
@@ -132,7 +132,7 @@ index cbcf82f043296700935fbe4966bf4a35ddb5c4be..1d968ebda32230399a89d7e931fc0a1a
  export class UnsupportedHostBuildPlatformError extends Schema.TaggedError<UnsupportedHostBuildPlatformError>()(
    "UnsupportedHostBuildPlatformError",
    {
-@@ -1206,18 +1172,7 @@ export class MissingMacPasskeyDomainConfigurationError extends Schema.TaggedErro
+@@ -1205,18 +1171,7 @@ export class MissingMacPasskeyDomainConfigurationError extends Schema.TaggedErro
    {},
  ) {
    override get message(): string {
@@ -152,7 +152,7 @@ index cbcf82f043296700935fbe4966bf4a35ddb5c4be..1d968ebda32230399a89d7e931fc0a1a
    }
  }
  
-@@ -1226,7 +1181,7 @@ export class MissingMacPasskeyRpDomainError extends Schema.TaggedError<MissingMa
+@@ -1225,7 +1180,7 @@ export class MissingMacPasskeyRpDomainError extends Schema.TaggedError<MissingMa
    {},
  ) {
    override get message(): string {
@@ -161,7 +161,7 @@ index cbcf82f043296700935fbe4966bf4a35ddb5c4be..1d968ebda32230399a89d7e931fc0a1a
    }
  }
  
-@@ -1235,7 +1190,6 @@ export const MacPasskeySigningConfigurationError = Schema.Union([
+@@ -1234,7 +1189,6 @@ export const MacPasskeySigningConfigurationError = Schema.Union([
    InvalidAppleTeamIdError,
    MissingMacPasskeyProvisioningProfileError,
    MissingMacPasskeyDomainConfigurationError,
@@ -169,7 +169,7 @@ index cbcf82f043296700935fbe4966bf4a35ddb5c4be..1d968ebda32230399a89d7e931fc0a1a
    MissingMacPasskeyRpDomainError,
  ]);
  export type MacPasskeySigningConfigurationError = typeof MacPasskeySigningConfigurationError.Type;
-@@ -1295,23 +1249,11 @@ export function resolveMacPasskeySigningConfiguration(
+@@ -1294,23 +1248,11 @@ export function resolveMacPasskeySigningConfiguration(
      throw new MissingMacPasskeyProvisioningProfileError();
    }
  
@@ -197,7 +197,7 @@ index cbcf82f043296700935fbe4966bf4a35ddb5c4be..1d968ebda32230399a89d7e931fc0a1a
  
    const uniqueRpDomains = [...new Set(rpDomains)];
    if (uniqueRpDomains.length === 0) {
-@@ -1490,60 +1432,6 @@ export const stageCursorSdkPlatformPackages = Effect.fn("stageCursorSdkPlatformP
+@@ -1489,60 +1431,6 @@ export const stageCursorSdkPlatformPackages = Effect.fn("stageCursorSdkPlatformP
    },
  );
  
@@ -258,7 +258,7 @@ index cbcf82f043296700935fbe4966bf4a35ddb5c4be..1d968ebda32230399a89d7e931fc0a1a
  export const assertStagedPathWithinStageDir = Effect.fn("assertStagedPathWithinStageDir")(
    function* (stageDir: string, targetPath: string, operation: string) {
      const fs = yield* FileSystem.FileSystem;
-@@ -1568,76 +1456,6 @@ export const assertStagedPathWithinStageDir = Effect.fn("assertStagedPathWithinS
+@@ -1567,76 +1455,6 @@ export const assertStagedPathWithinStageDir = Effect.fn("assertStagedPathWithinS
    },
  );
  
@@ -335,15 +335,15 @@ index cbcf82f043296700935fbe4966bf4a35ddb5c4be..1d968ebda32230399a89d7e931fc0a1a
  // ONNX ships every native binding in one package. Smart unpack would put foreign ELF files
  // next to the Linux app, and signing would pick up other architectures on macOS and Windows.
  export const pruneOnnxBindings = Effect.fn("pruneOnnxBindings")(function* (
-@@ -4262,8 +4080,6 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
+@@ -4277,8 +4095,6 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
      }),
      { label: "vp install --prod", verbose: options.verbose },
    );
 -  yield* stageClerkPasskeyNativeBinaries(stageAppDir, options.platform, options.arch);
 -  yield* stageKeyringNativeBinaries(stageAppDir, options.platform, options.arch);
-   if (options.platform !== "win")
+   if (options.platform !== "win") {
      yield* pruneOnnxBindings(stageAppDir, options.platform, options.arch);
- 
+     yield* pruneCursorSdkBuilds(stageAppDir);
 diff --git a/scripts/lib/cli-external-packages.test.ts b/scripts/lib/cli-external-packages.test.ts
 index f8b10fed3b986535c740a23e8d55828cc1b690c6..c3d157d90a86418676d71d18df6c4f29682f5f77 100644
 --- a/scripts/lib/cli-external-packages.test.ts

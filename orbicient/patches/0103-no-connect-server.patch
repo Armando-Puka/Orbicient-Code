@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/auth/McpOAuth.test.ts b/apps/server/src/auth/McpOAuth.test.ts
-index 589f66d446633466f37be3a8b29b0400940fa127..920ca80e0af6dff43b43bb1360c151ccde5f3bb6 100644
+index 06fb1cc8c8121ef20e11a0f853b8db58d810ec11..2e8607ebb2448a7e32ef089fa321f3256cbd42a0 100644
 --- a/apps/server/src/auth/McpOAuth.test.ts
 +++ b/apps/server/src/auth/McpOAuth.test.ts
-@@ -43,14 +43,8 @@ const layerEnvironmentAuth = EnvironmentAuth.layer.pipe(
+@@ -47,14 +47,8 @@ const layerEnvironmentAuth = EnvironmentAuth.layer.pipe(
    Layer.provideMerge(ServerEnvironment.layerIdentity),
    Layer.provide(layerConfig),
  );
@@ -18,7 +18,7 @@ index 589f66d446633466f37be3a8b29b0400940fa127..920ca80e0af6dff43b43bb1360c151cc
    Layer.mergeAll(
      Layer.effectDiscard(
        EnvironmentAuth.EnvironmentAuth.pipe(Effect.tap((auth) => Effect.sync(() => capture(auth)))),
-@@ -58,7 +52,7 @@ const makeLayerRoutes = (
+@@ -62,7 +56,7 @@ const makeLayerRoutes = (
      HttpApiBuilder.layer(AuthTestApi).pipe(
        Layer.provide(AuthHttp.layer),
        Layer.provide(
@@ -27,7 +27,7 @@ index 589f66d446633466f37be3a8b29b0400940fa127..920ca80e0af6dff43b43bb1360c151cc
            Layer.provide(McpOAuth.layer),
            Layer.provide(ServerSettings.layerTest()),
          ),
-@@ -98,14 +92,13 @@ type Handler = (request: Request) => Effect.Effect<Response>;
+@@ -102,14 +96,13 @@ type Handler = (request: Request) => Effect.Effect<Response>;
  
  const withRoutes = <A, E>(
    use: (handler: Handler, auth: EnvironmentAuth.EnvironmentAuth["Service"]) => Effect.Effect<A, E>,
@@ -43,7 +43,7 @@ index 589f66d446633466f37be3a8b29b0400940fa127..920ca80e0af6dff43b43bb1360c151cc
      return yield* Effect.acquireUseRelease(
        Effect.sync(() => HttpRouter.toWebHandler(layerRoutes, { disableLogger: true })),
        (web) =>
-@@ -719,49 +712,6 @@ it.effect("an app approval code approves only an app sign-in, at its own level",
+@@ -723,49 +716,6 @@ it.effect("an app approval code approves only an app sign-in, at its own level",
    ),
  );
  
@@ -94,7 +94,7 @@ index 589f66d446633466f37be3a8b29b0400940fa127..920ca80e0af6dff43b43bb1360c151cc
    withRoutes((handler, auth) =>
      Effect.gen(function* () {
 diff --git a/apps/server/src/auth/McpOAuth.ts b/apps/server/src/auth/McpOAuth.ts
-index 021f4d9b473c188fca4f4039e77bde06034ec3a0..a3b8e7917a49cb251866fe1c9d7fc790a81cfd83 100644
+index f08afb1682252e6a9fb943631e78d0ed273a2d6b..a3b8e7917a49cb251866fe1c9d7fc790a81cfd83 100644
 --- a/apps/server/src/auth/McpOAuth.ts
 +++ b/apps/server/src/auth/McpOAuth.ts
 @@ -19,7 +19,6 @@ import {
@@ -105,15 +105,19 @@ index 021f4d9b473c188fca4f4039e77bde06034ec3a0..a3b8e7917a49cb251866fe1c9d7fc790
  import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
  import * as Clock from "effect/Clock";
  import * as Context from "effect/Context";
-@@ -33,7 +32,6 @@ import * as Ref from "effect/Ref";
+@@ -33,11 +32,8 @@ import * as Ref from "effect/Ref";
  import * as Schema from "effect/Schema";
  import { HttpServerRequest } from "effect/http";
  
 -import { hostedAppUrlConfig } from "../cloud/publicConfig.ts";
  import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
  import * as ServerSettings from "../serverSettings.ts";
+-import * as ManagedLimits from "../policy/managedLimits.ts";
+-import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
  import * as McpHttpServer from "../mcp/McpHttpServer.ts";
-@@ -627,13 +625,6 @@ export const layerMcpClientAuthenticator = Layer.effect(
+ import type * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
+ import * as PayloadSigner from "./PayloadSigner.ts";
+@@ -629,17 +625,6 @@ export const layerMcpClientAuthenticator = Layer.effect(
      const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
      const environment = yield* ServerEnvironment.ServerEnvironment;
      const environmentId = yield* environment.getEnvironmentId;
@@ -124,41 +128,23 @@ index 021f4d9b473c188fca4f4039e77bde06034ec3a0..a3b8e7917a49cb251866fe1c9d7fc790
 -        ),
 -      ),
 -    );
+-    const connectAllowed = ManagedLimits.allowsConnect(yield* ManagedPolicy.ManagedPolicy);
+-    // Without Connect the hosted app cannot reach this server; link to the origin the client used.
+-    const threadLinkOrigin = (request: HttpServerRequest.HttpServerRequest) =>
+-      connectAllowed ? hostedAppUrl : requestUrls(request).issuer;
      return McpHttpServer.McpClientAuthenticator.of({
        authenticate: Effect.fn("McpHttpServer.McpClientAuthenticator.authenticate")(
          function (request) {
-@@ -650,7 +641,6 @@ export const layerMcpClientAuthenticator = Layer.effect(
+@@ -656,7 +641,6 @@ export const layerMcpClientAuthenticator = Layer.effect(
                    access: client.access,
                    linked: client.peerLink,
                    linkExpiresAt: client.linkExpiresAt,
--                  ...(client.peerLink ? {} : { hostedAppUrl }),
+-                  ...(client.peerLink ? {} : { hostedAppUrl: threadLinkOrigin(request) }),
                  },
                  capabilities: new Set<McpInvocationContext.McpCapability>([
                    "orchestration",
-diff --git a/apps/server/src/auth/RpcAuthorization.ts b/apps/server/src/auth/RpcAuthorization.ts
-index 4de70acfe96057d40f18502f84fa90e179976c1e..df7d2f7c782c09dfce3fef56b8e87767fb18aec7 100644
---- a/apps/server/src/auth/RpcAuthorization.ts
-+++ b/apps/server/src/auth/RpcAuthorization.ts
-@@ -21,8 +21,6 @@ import {
-   AuthOrchestrationOperateScope,
-   AuthOrchestrationReadScope,
-   AuthPreviewOperateScope,
--  AuthRelayReadScope,
--  AuthRelayWriteScope,
-   AuthTerminalOperateScope,
-   ORCHESTRATION_V2_WS_METHODS,
-   type OrchestrationV2Command,
-@@ -156,8 +154,6 @@ export const RPC_REQUIRED_SCOPES = {
-   // Delivery logs hold request bodies, so they need the same scope as the URL.
-   [WS_METHODS.scheduledTasksListWebhookDeliveries]: AuthOrchestrationOperateScope,
-   [WS_METHODS.scheduledTasksGetWebhookDelivery]: AuthOrchestrationOperateScope,
--  [WS_METHODS.cloudGetRelayClientStatus]: AuthRelayReadScope,
--  [WS_METHODS.cloudInstallRelayClient]: AuthRelayWriteScope,
-   [WS_METHODS.pullRequestsList]: AuthOrchestrationReadScope,
-   [WS_METHODS.pullRequestsListStats]: AuthOrchestrationReadScope,
-   [WS_METHODS.pullRequestsFilterOptions]: AuthOrchestrationReadScope,
 diff --git a/apps/server/src/auth/http.ts b/apps/server/src/auth/http.ts
-index f3292c2c55fbb22a4e667ce02e3e292131144c28..7e02d92543d0bee32b29be3bd024a37009f69ba2 100644
+index 9950038bc4771e91dcdf560b6f61dd08f3f17f27..be39e445028efd971b97233212042e2f5bc87373 100644
 --- a/apps/server/src/auth/http.ts
 +++ b/apps/server/src/auth/http.ts
 @@ -26,7 +26,6 @@ import type { AuthEnvironmentScope, DpopFailureReason } from "@t3tools/contracts
@@ -584,157 +570,6 @@ index 8d22d2199a4bd45479225dceb1cefedbdf8034a2..0d5e804f90832a9041f728a42b5f6114
      assert.deepStrictEqual(stubs, loaded);
    }),
  );
-diff --git a/apps/server/src/binCli.ts b/apps/server/src/binCli.ts
-index 34bbd6da741445ffcd690e09d0603c69c034ac8c..36243c02bc2e4c5adb930b430d68fe1207fa87f5 100644
---- a/apps/server/src/binCli.ts
-+++ b/apps/server/src/binCli.ts
-@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
- import * as Layer from "effect/Layer";
- import * as References from "effect/References";
- import * as Runtime from "effect/Runtime";
--import { Argument, Command } from "effect/cli";
-+import { Command } from "effect/cli";
- import * as CliError from "effect/cli/CliError";
- import * as FetchHttpClient from "effect/http/FetchHttpClient";
- 
-@@ -18,7 +18,7 @@ import type { appCommand } from "./cli/app.ts";
- import type { authCommand } from "./cli/auth.ts";
- import type { browserCommand } from "./cli/browser.ts";
- import type { claudeHistoryCommand } from "./cli/claudeHistory.ts";
--import type { mcpCommand } from "./cli/connect.ts";
-+import type { mcpCommand } from "./cli/mcp.ts";
- import type { doctorCommand } from "./cli/doctor.ts";
- import type { environmentCommand } from "./cli/environment.ts";
- import type { feedbackCommand } from "./cli/feedback.ts";
-@@ -36,11 +36,10 @@ import type { themeCommand } from "./cli/theme.ts";
- import type { threadCommand } from "./cli/thread.ts";
- import type { traceCommand } from "./cli/trace.ts";
- import type { uninstallCommand } from "./cli/uninstall.ts";
--import type { connectCommand, statusCommand, upCommand } from "./cli/up.ts";
-+import type { statusCommand, upCommand } from "./cli/up.ts";
- import type { updateCommand } from "./cli/update.ts";
- import type { usageCommand } from "./cli/usage.ts";
- import type { workflowCommand } from "./cli/workflow.ts";
--import { hasCloudPublicConfig } from "./cloud/hasCloudPublicConfig.ts";
- import { extendConnectionAttemptTimeout, keepOutboundFetchOnHttp1 } from "./outboundHttp.ts";
- 
- const layerCliRuntime = Layer.mergeAll(
-@@ -50,30 +49,6 @@ const layerCliRuntime = Layer.mergeAll(
-   FetchHttpClient.layer,
- );
- 
--const connectPublicConfigMissingMessage =
--  "Connect commands are unavailable: this build is missing Connect public configuration.";
--
--class ConnectPublicConfigMissingError extends CliError.UserError {
--  override get message() {
--    return connectPublicConfigMissingMessage;
--  }
--}
--
--const connectUnavailableCommand = Command.make("connect", {
--  command: Argument.String("command").pipe(Argument.variadic),
--}).pipe(
--  Command.withDescription("Connect is unavailable in builds without public configuration."),
--  Command.unlisted,
--  Command.withHandler(() =>
--    Effect.fail(
--      new CliError.ShowHelp({
--        commandPath: ["orbicient", "connect"],
--        errors: [new ConnectPublicConfigMissingError({ cause: connectPublicConfigMissingMessage })],
--      }),
--    ),
--  ),
--);
--
- const helpCommand = Command.make("help").pipe(
-   Command.withDescription("Show command help."),
-   Command.withHandler(() =>
-@@ -141,9 +116,7 @@ type LoadedCliSubcommand =
-   | typeof themeCommand
-   | typeof traceCommand
-   | typeof doctorCommand
--  | typeof policyCommand
--  | typeof connectCommand
--  | typeof connectUnavailableCommand;
-+  | typeof policyCommand;
- 
- type CliSubcommand = LoadedCliSubcommand | ReturnType<typeof makeSubcommandStub>;
- 
-@@ -155,9 +128,7 @@ interface LazySubcommandDescriptor {
-   readonly load: () => Promise<LoadedCliSubcommand>;
- }
- 
--function makeSubcommandEntries(
--  cloudEnabled: boolean,
--): ReadonlyArray<CliSubcommand | LazySubcommandDescriptor> {
-+function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDescriptor> {
-   return [
-     helpCommand,
-     {
-@@ -210,7 +181,7 @@ function makeSubcommandEntries(
-     {
-       name: "mcp",
-       description: "Connect outside agents to this environment over MCP.",
--      load: () => import("./cli/connect.ts").then((m) => m.mcpCommand),
-+      load: () => import("./cli/mcp.ts").then((m) => m.mcpCommand),
-     },
-     {
-       name: "browser",
-@@ -319,14 +290,6 @@ function makeSubcommandEntries(
-       description: "Inspect the administrator's managed policy.",
-       load: () => import("./cli/policy.ts").then((m) => m.policyCommand),
-     },
--    cloudEnabled
--      ? {
--          name: "connect",
--          description:
--            "Set up Connect for this machine. Same as `orbicient up --connect`. With --for, ask a signed-in device to add it instead of signing in here.",
--          load: () => import("./cli/up.ts").then((m) => m.connectCommand),
--        }
--      : connectUnavailableCommand,
-   ];
- }
- 
-@@ -345,13 +308,11 @@ function subcommandsToLoad(args: ReadonlyArray<string>): "all" | ReadonlySet<str
- }
- 
- async function buildCli({
--  cloudEnabled = hasCloudPublicConfig,
-   args,
- }: {
--  readonly cloudEnabled?: boolean;
-   readonly args?: ReadonlyArray<string>;
- } = {}) {
--  const entries = makeSubcommandEntries(cloudEnabled);
-+  const entries = makeSubcommandEntries();
-   const selection = args === undefined ? "all" : subcommandsToLoad(args);
- 
-   const subcommands: ReadonlyArray<CliSubcommand> = await Promise.all(
-@@ -382,19 +343,11 @@ async function buildCli({
-   );
- }
- 
--export const makeCli = (options?: {
--  readonly cloudEnabled?: boolean;
--  readonly args?: ReadonlyArray<string>;
--}) => Effect.promise(() => buildCli(options));
-+export const makeCli = (options?: { readonly args?: ReadonlyArray<string> }) =>
-+  Effect.promise(() => buildCli(options));
- 
--export const runCliWith = (
--  args: ReadonlyArray<string>,
--  options?: { readonly version?: string; readonly cloudEnabled?: boolean },
--) =>
--  makeCli({
--    args,
--    ...(options?.cloudEnabled === undefined ? {} : { cloudEnabled: options.cloudEnabled }),
--  }).pipe(
-+export const runCliWith = (args: ReadonlyArray<string>, options?: { readonly version?: string }) =>
-+  makeCli({ args }).pipe(
-     Effect.flatMap((command) =>
-       Command.runWith(command, { version: options?.version ?? packageJson.version })(args),
-     ),
 diff --git a/apps/server/src/cli/pair.test.ts b/apps/server/src/cli/pair.test.ts
 index 1c4251d729caa94f3f31dcd10d283ad51bec2e75..975c77a5dc13aee06853afe46848f04108833ffd 100644
 --- a/apps/server/src/cli/pair.test.ts
@@ -748,28 +583,6 @@ index 1c4251d729caa94f3f31dcd10d283ad51bec2e75..975c77a5dc13aee06853afe46848f041
            const { command } = yield* resolveHostCliCommand(subcommand, ["--base-dir", baseDir]);
            assert.include(rendered, `\`${command}\``);
          }
-diff --git a/apps/server/src/cli/pair.ts b/apps/server/src/cli/pair.ts
-index fd051b2992a496dacdfefc0ea4831682cbea1084..92dd4d4347ce619c67b3383c22a4a3ca7d3fb0a7 100644
---- a/apps/server/src/cli/pair.ts
-+++ b/apps/server/src/cli/pair.ts
-@@ -75,7 +75,7 @@ export class NoRunningServerError extends Schema.TaggedError<NoRunningServerErro
-       ...(this.inLinkedWorktree
-         ? ["In a linked worktree, pass --base-dir to pair with a server outside it."]
-         : []),
--      `Start one with \`${this.serveCommand}\`, or connect this machine with Connect: \`${this.connectCommand}\`.`,
-+      `Start one with \`${this.serveCommand}\`.`,
-     ].join("\n");
-   }
- }
-@@ -583,7 +583,7 @@ export const pairCommand = Command.make("pair", {
-           );
-         } else if (target.state.privateNetworkOnly) {
-           notes.push(
--            "This URL works only from this machine's local network. From elsewhere, re-run with --tailscale or use Connect.",
-+            "This URL works only from this machine's local network. From elsewhere, re-run with --tailscale.",
-           );
-         }
-         if (target.variant === "dev" && target.state.devUrl === undefined) {
 diff --git a/apps/server/src/cli/up.test.ts b/apps/server/src/cli/up.test.ts
 index ab47ba6a6237c5a11d399ef1c96643380090f4a6..c2b5909f93ad059bd335bee7e6f4145550f5679e 100644
 --- a/apps/server/src/cli/up.test.ts
@@ -872,7 +685,7 @@ index ab47ba6a6237c5a11d399ef1c96643380090f4a6..c2b5909f93ad059bd335bee7e6f41455
  const asTerminal = Effect.acquireRelease(
    Effect.sync(() =>
 diff --git a/apps/server/src/cli/up.ts b/apps/server/src/cli/up.ts
-index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e93373ba5c6f3 100644
+index a5a671f5d6fa488a6ffcbe19dd9d6dc1a64bc505..75114f22de141a5f953d736ff67dcb203f456b79 100644
 --- a/apps/server/src/cli/up.ts
 +++ b/apps/server/src/cli/up.ts
 @@ -2,7 +2,6 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -982,7 +795,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
      lan: Option.getOrElse(lan, () => servesThisHome),
      lanFromOldDefault: Option.isNone(lan) && servesThisHome && entries.ORBICIENT_HOST === undefined,
      host: entries.ORBICIENT_HOST,
-@@ -112,35 +52,23 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
+@@ -112,39 +52,24 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
  
  /**
   * The routes `orbicient up` starts from. With no route flag it asks about every
@@ -1022,11 +835,16 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
 +const needsRestart = (before: Routes, after: Routes) => after.lan !== before.lan;
  
  const CHOICES = {
--  connect: { title: "Connect", description: "Creates a tunnel to control your PC." },
-   lan: { title: "Local network", description: "LAN and tailnet. Pairing code required." },
+-  connect: {
+-    title: "Connect",
+-    description: "Your signed-in devices, from anywhere. Direct on the same network.",
+-  },
+-  lan: { title: "Local network", description: "Any device on your LAN or tailnet, with a code." },
++  lan: { title: "Local network", description: "LAN and tailnet. Pairing code required." },
  } satisfies Record<Route, { readonly title: string; readonly description: string }>;
  
-@@ -157,7 +85,6 @@ const resolveHints = Effect.fn("cli.up.resolve_hints")(function* (baseDir: Optio
+ /** The commands hints name, run with the caller's --base-dir and launcher. */
+@@ -160,7 +85,6 @@ const resolveHints = Effect.fn("cli.up.resolve_hints")(function* (baseDir: Optio
      pair: yield* command("pair"),
      up: yield* command("up"),
      upNoLan: yield* command("up", ["--no-lan"]),
@@ -1034,7 +852,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
    };
  });
  type Hints = Effect.Success<ReturnType<typeof resolveHints>>;
-@@ -181,18 +108,6 @@ const formatSetup = (setup: Setup, hints: Hints) => {
+@@ -184,18 +108,6 @@ const formatSetup = (setup: Setup, hints: Hints) => {
            ? `installed · orbicient@${service.installedVersion ?? packageJson.version}`
            : "not installed",
      ],
@@ -1053,7 +871,18 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
      [
        "Local network",
        setup.host !== undefined
-@@ -220,9 +135,8 @@ const formatSetup = (setup: Setup, hints: Hints) => {
+@@ -204,9 +116,7 @@ const formatSetup = (setup: Setup, hints: Hints) => {
+           ? "on · kept from an older install"
+           : setup.lan
+             ? "on · pairing code only"
+-            : setup.connect
+-              ? "Connect devices only"
+-              : "off",
++            : "off",
+     ],
+   ];
+   const notes = [
+@@ -225,9 +135,8 @@ const formatSetup = (setup: Setup, hints: Hints) => {
  
  const formatNextSteps = (routes: Routes, serviceInstalled: boolean, hints: Hints) =>
    [
@@ -1064,7 +893,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
        ? []
        : [
            serviceInstalled
-@@ -235,14 +149,11 @@ const interactiveTerminal = () => Boolean(process.stdin.isTTY && process.stdout.
+@@ -240,14 +149,11 @@ const interactiveTerminal = () => Boolean(process.stdin.isTTY && process.stdout.
  
  const setUp = Effect.fn("cli.up")(function* (flags: {
    readonly baseDir: Option.Option<string>;
@@ -1079,7 +908,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
    const baseDirArgs = Option.match(flags.baseDir, {
      onNone: () => [],
      onSome: (dir) => ["--base-dir", dir],
-@@ -256,19 +167,8 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
+@@ -261,19 +167,8 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
        baseDir,
      });
    }
@@ -1100,7 +929,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
    const plan = planRoutes({ ...before, installed: before.service.installed }, flags);
    const interactive = !flags.yes && interactiveTerminal();
    let routes = plan.routes;
-@@ -289,31 +189,22 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
+@@ -294,31 +189,22 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
        }),
      ).pipe(Effect.catchTags({ QuitError: () => Effect.succeed(null) }));
      if (picked === null) return yield* Console.log("Nothing changed.");
@@ -1136,7 +965,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
      if (current.lan) yield* CliService.writeServiceEnv(baseDir, { T3CODE_LAN: "false" });
      return yield* Console.log(formatNextSteps(routes, false, hints));
    }
-@@ -344,36 +235,13 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
+@@ -349,36 +235,13 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
      if (!confirmed) return yield* Console.log("Nothing changed.");
    }
  
@@ -1174,7 +1003,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
      : Effect.void;
    // A failed update or restart may still have started the service with the new
    // settings, so restart it once more on the old ones.
-@@ -401,7 +269,6 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
+@@ -406,7 +269,6 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
        );
      }
    });
@@ -1182,7 +1011,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
    if (!before.service.supported) {
      yield* printServeCommand("Background service unavailable.");
    } else {
-@@ -432,45 +299,27 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
+@@ -437,45 +299,27 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
        yield* printServeCommand(`Service setup failed: ${result.failed}`);
      } else if (result.changed) {
        yield* Console.log(CliService.formatServiceChange(result));
@@ -1241,7 +1070,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
        after.service.installed,
        hints,
      )}`,
-@@ -479,12 +328,6 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
+@@ -484,12 +328,6 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
  
  export const upCommand = Command.make("up", {
    ...projectLocationFlags,
@@ -1254,7 +1083,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
    lan: Flag.Boolean("lan").pipe(
      Flag.withDescription(
        "Allow LAN and tailnet connections. Anyone there can reach the port; a pairing code is the only lock. Turn off with --no-lan.",
-@@ -493,11 +336,10 @@ export const upCommand = Command.make("up", {
+@@ -498,11 +336,10 @@ export const upCommand = Command.make("up", {
    ),
    yes: Flag.Boolean("yes").pipe(
      Flag.withDescription(
@@ -1267,7 +1096,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
  }).pipe(
    Command.withShortDescription("Set up remote access and the Orbicient Code background service."),
    Command.withDescription(
-@@ -505,59 +347,27 @@ export const upCommand = Command.make("up", {
+@@ -510,59 +347,27 @@ export const upCommand = Command.make("up", {
    ),
    Command.withExamples([
      { command: "orbicient up", description: "Choose remote access." },
@@ -1342,7 +1171,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
  );
  
  /** `orbicient status --json`, for scripts and agents. */
-@@ -570,8 +380,6 @@ const setupJson = (setup: Setup) =>
+@@ -575,8 +380,6 @@ const setupJson = (setup: Setup) =>
          installedVersion: setup.service.installedVersion ?? null,
          otherBaseDir: setup.service.otherBaseDir ?? null,
        },
@@ -1351,7 +1180,7 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
        lan: {
          enabled: setup.lan,
          inheritedDefault: setup.lanFromOldDefault,
-@@ -599,7 +407,7 @@ export const statusCommand = Command.make("status", {
+@@ -604,7 +407,7 @@ export const statusCommand = Command.make("status", {
        const config = yield* resolveCliAuthConfig(flags, yield* GlobalFlag.LogLevel, {
          quietLogs: flags.json,
        });
@@ -1360,105 +1189,225 @@ index 89710be76e9b24e81883ac3e793c38df89ebc6a3..f4d5c68bb49429f2ee982022117e9337
        const setup = yield* readSetup().pipe(
          Effect.provide(
            Layer.merge(CliService.layer(config), ServerSecretStore.layer).pipe(
-diff --git a/apps/server/src/environment/ServerEnvironment.test.ts b/apps/server/src/environment/ServerEnvironment.test.ts
-index e53fa5247c9b978201c098b895d6119682d84989..10fefcc09415a93153a24f576c728a98b83ccf1d 100644
---- a/apps/server/src/environment/ServerEnvironment.test.ts
-+++ b/apps/server/src/environment/ServerEnvironment.test.ts
-@@ -11,11 +11,6 @@ import * as Layer from "effect/Layer";
- import * as HostProcess from "@t3tools/shared/HostProcess";
+diff --git a/apps/server/src/environment/DirectEndpoints.test.ts b/apps/server/src/environment/DirectEndpoints.test.ts
+index 46b4bfe0cdddba6217d5935a601522fed4d6a25b..343e210f1082aaeb61bd17d69ee3696ab9ef15f9 100644
+--- a/apps/server/src/environment/DirectEndpoints.test.ts
++++ b/apps/server/src/environment/DirectEndpoints.test.ts
+@@ -9,7 +9,6 @@ import type * as NodeOS from "node:os";
+ import * as Effect from "effect/Effect";
+ import * as Deferred from "effect/Deferred";
+ import * as Fiber from "effect/Fiber";
+-import * as Queue from "effect/Queue";
+ import * as Ref from "effect/Ref";
+ import * as Layer from "effect/Layer";
+ import * as Sink from "effect/Sink";
+@@ -20,10 +19,8 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
+ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+ import { describe, expect, it } from "vite-plus/test";
  
- import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
--import {
--  PUBLISH_AGENT_ACTIVITY_SECRET,
--  RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
--  RELAY_URL_SECRET,
--} from "../cloud/config.ts";
+-import * as ManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
  import * as ServerConfig from "../config.ts";
- import * as ServerSettings from "../serverSettings.ts";
+ import * as DirectEndpoints from "./DirectEndpoints.ts";
+-import * as PrivateNetworkListener from "./PrivateNetworkListener.ts";
  import * as ServerEnvironment from "./ServerEnvironment.ts";
-@@ -317,46 +312,4 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
-       );
-     }),
+ import { resolveBoundEndpoints } from "./DirectEndpoints.ts";
+ 
+@@ -222,26 +219,6 @@ const serveProbeResponse = (request: HttpClientRequest.HttpClientRequest, status
+     new Response(status === 200 ? T3_DESCRIPTOR_BODY : null, { status }),
    );
--
--  it.effect("reports agent activity publishing from the current secret state", () =>
--    Effect.gen(function* () {
--      const fileSystem = yield* FileSystem.FileSystem;
--      const baseDir = yield* fileSystem.makeTempDirectoryScoped({
--        prefix: "t3-server-environment-publish-test-",
--      });
--      const layerTest = Layer.mergeAll(
--        ServerEnvironment.layer.pipe(
--          Layer.provide(ServerSecretStore.layer),
--          Layer.provide(ServerSettings.layerTest()),
--        ),
--        ServerSecretStore.layer,
--      ).pipe(Layer.provide(ServerConfig.layerTest(process.cwd(), baseDir)));
--
--      yield* Effect.gen(function* () {
--        const secrets = yield* ServerSecretStore.ServerSecretStore;
--        const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
--        const encode = (value: string) => new TextEncoder().encode(value);
--
--        const unlinked = yield* serverEnvironment.getDescriptor;
--        expect(unlinked.capabilities.agentActivityPublishing).toBe(false);
--
--        yield* secrets.set(PUBLISH_AGENT_ACTIVITY_SECRET, encode("true"));
--        const withoutLink = yield* serverEnvironment.getDescriptor;
--        expect(withoutLink.capabilities.agentActivityPublishing).toBe(false);
--
--        yield* secrets.set(RELAY_URL_SECRET, encode(""));
--        yield* secrets.set(RELAY_ENVIRONMENT_CREDENTIAL_SECRET, encode("credential"));
--        const emptyUrl = yield* serverEnvironment.getDescriptor;
--        expect(emptyUrl.capabilities.agentActivityPublishing).toBe(false);
--
--        yield* secrets.set(RELAY_URL_SECRET, encode("https://relay.example"));
--        const linked = yield* serverEnvironment.getDescriptor;
--        expect(linked.capabilities.agentActivityPublishing).toBe(true);
--
--        yield* secrets.set(PUBLISH_AGENT_ACTIVITY_SECRET, encode("false"));
--        const disabled = yield* serverEnvironment.getDescriptor;
--        expect(disabled.capabilities.agentActivityPublishing).toBe(false);
--      }).pipe(Effect.provide(layerTest));
+ 
+-const layerConnect = (
+-  tunnelWanted: Stream.Stream<boolean> = Stream.empty,
+-  listen: PrivateNetworkListener.PrivateNetworkListener["Service"]["listen"] = () =>
+-    Effect.die("unused"),
+-) =>
+-  Layer.merge(
+-    Layer.succeed(PrivateNetworkListener.PrivateNetworkListener, { listen }),
+-    Layer.succeed(ManagedEndpointRuntime.CloudManagedEndpointRuntime, {
+-      applyConfig: () => Effect.die("unused"),
+-      inspectConnector: Effect.succeed(null),
+-      readinessChanged: Stream.empty,
+-      recoveryRequests: Stream.empty,
+-      requestRecovery: () => Effect.void,
+-      restartConnector: () => Effect.succeed(false),
+-      tunnelConnected: Stream.empty,
+-      tunnelWanted,
+-      withLinkStateLock: (effect) => effect,
 -    }),
 -  );
+-
+ const layerServeConfig = (host: string) =>
+   Layer.effect(
+     ServerConfig.ServerConfig,
+@@ -280,7 +257,6 @@ describe("DirectEndpoints Tailscale Serve", () => {
+           Effect.provide(
+             Layer.mergeAll(
+               layerServeConfig("192.168.1.10"),
+-              layerConnect(),
+               NodeFileSystem.layer,
+               layerTailscaleUp,
+               Layer.succeed(
+@@ -350,7 +326,6 @@ describe("DirectEndpoints Tailscale Serve", () => {
+           Effect.provide(
+             Layer.mergeAll(
+               layerServeConfig("0.0.0.0"),
+-              layerConnect(),
+               Layer.succeed(HostProcess.Platform, "linux"),
+               Layer.succeed(HostProcess.NetworkInterfaces, () => currentInterfaces),
+               Layer.succeed(
+@@ -423,87 +398,6 @@ describe("DirectEndpoints Tailscale Serve", () => {
+   );
  });
-diff --git a/apps/server/src/environment/ServerEnvironment.ts b/apps/server/src/environment/ServerEnvironment.ts
-index 6e29146542e32322daa424d7a17dc813c44937d1..1630e1f207e72c89a4d2e8e178b3334a59993c3e 100644
---- a/apps/server/src/environment/ServerEnvironment.ts
-+++ b/apps/server/src/environment/ServerEnvironment.ts
-@@ -21,7 +21,6 @@ import packageJson from "../../package.json" with { type: "json" };
- import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
- import { resolveServerInstallation } from "../cli/invocation.ts";
- import { readAlwaysOn } from "../cloud/alwaysOn.ts";
--import { readAgentActivityPublishingActive } from "../cloud/config.ts";
- import { resolveServerSelfUpdateCapability } from "../cloud/selfUpdate.ts";
- import { resolveServiceLauncherMode } from "../cloud/serviceLauncherClient.ts";
- import * as ServerConfig from "../config.ts";
-@@ -322,7 +321,6 @@ export const make = Effect.gen(function* () {
-       runScopedThreadWait: true,
-       mcpApprovalCodes: true,
-       peerLinkPairingCodes: true,
--      mcpHostedApproval: true,
-       shellThreadFamilies: true,
-       shellOlderSettled: true,
-       htmlPreviewTheme: true,
-@@ -330,12 +328,12 @@ export const make = Effect.gen(function* () {
-     },
-   };
  
--  // Publishing opt-in, relay links and uptime change at runtime (also from the `orbicient connect` CLI),
--  // so they are read per request. The descriptor is the clients' liveness probe: when file I/O
-+  // Uptime changes at runtime, so it is read per request. The descriptor is the clients' liveness probe: when file I/O
-   // stalls, answer with the last values read and keep one shared read in flight instead of hanging.
-   const scope = yield* Effect.scope;
-   const readRuntimeFields = Effect.all({
--    agentActivityPublishing: readAgentActivityPublishingActive(secrets),
-+    // Phone push goes through T3's relay, which Orbicient leaves out.
-+    agentActivityPublishing: Effect.succeed(false),
-     alwaysOn: readAlwaysOn(secrets),
+-describe("DirectEndpoints over Connect", () => {
+-  const makeLinked = Effect.fnUntraced(function* (
+-    platform: NodeJS.Platform,
+-    files: Readonly<Record<string, string>> = {},
+-  ) {
+-    const tunnelWanted = yield* Queue.unbounded<boolean>();
+-    const listened = yield* Queue.unbounded<ReadonlyArray<string>>();
+-    const service = yield* DirectEndpoints.make.pipe(
+-      Effect.provide(
+-        Layer.mergeAll(
+-          Layer.effect(
+-            ServerConfig.ServerConfig,
+-            Effect.map(ServerConfig.ServerConfig, (config) => ({
+-              ...config,
+-              host: undefined,
+-              loopbackByDefault: true,
+-              tailscaleServeEnabled: false,
+-            })),
+-          ).pipe(Layer.provide(layerServeConfig("127.0.0.1"))),
+-          Layer.succeed(ServerEnvironment.ServerEnvironment, {
+-            getEnvironmentId: Effect.succeed(EnvironmentId.make("connect-test")),
+-            getDescriptor: Effect.die("unused"),
+-          }),
+-          // Another process holds the port on the tailnet address.
+-          layerConnect(Stream.fromQueue(tunnelWanted), (addresses) =>
+-            Queue.offer(listened, addresses).pipe(
+-              Effect.as(new Set(addresses.filter((address) => address === "192.168.1.10"))),
+-            ),
+-          ),
+-          Layer.succeed(HostProcess.Platform, platform),
+-          Layer.succeed(HostProcess.NetworkInterfaces, () => INTERFACES),
+-          FileSystem.layerNoop({
+-            exists: () => Effect.succeed(false),
+-            readFileString: (path) => Effect.succeed(files[path] ?? ""),
+-          }),
+-          layerTailscaleUp,
+-          Layer.succeed(
+-            HttpClient.HttpClient,
+-            HttpClient.make((request) => Effect.succeed(serveProbeResponse(request, 200))),
+-          ),
+-        ),
+-      ),
+-    );
+-    return { service, tunnelWanted, listened };
+-  });
+-
+-  effectIt.effect("opens a loopback server to private networks only while Connect is on", () =>
+-    Effect.gen(function* () {
+-      const { service, tunnelWanted, listened } = yield* makeLinked("darwin");
+-      expect(yield* service.resolve()).toEqual([]);
+-      expect(yield* Queue.take(listened)).toEqual([]);
+-
+-      // The listeners open with the link, before any device asks for an address.
+-      yield* Queue.offer(tunnelWanted, true);
+-      expect(yield* Queue.take(listened)).toEqual(["192.168.1.10", "100.101.102.103"]);
+-      expect(yield* service.resolve()).toEqual([
+-        { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
+-      ]);
+-      yield* Queue.take(listened);
+-
+-      yield* Queue.offer(tunnelWanted, false);
+-      expect(yield* Queue.take(listened)).toEqual([]);
+-      expect(yield* service.resolve()).toEqual([]);
+-    }),
+-  );
+-
+-  effectIt.effect.each([
+-    [
+-      "a known DMI vendor",
+-      { "/sys/class/dmi/id/sys_vendor": "QEMU\n", "/proc/cpuinfo": "flags\t\t: fpu sse2\n" },
+-    ],
+-    ["the CPU flag alone", { "/proc/cpuinfo": "flags\t\t: fpu sse2 hypervisor lahf_lm\n" }],
+-  ] as const)("opens only Tailscale on a virtual machine, told by %s", ([, files]) =>
+-    Effect.gen(function* () {
+-      const { tunnelWanted, listened } = yield* makeLinked("linux", files);
+-      yield* Queue.offer(tunnelWanted, true);
+-      expect(yield* Queue.take(listened)).toEqual(["100.101.102.103"]);
+-    }),
+-  );
+-});
+-
+ describe("probeCloudMetadata", () => {
+   const probeAgainst = (onConnection: (socket: NodeNet.Socket) => void) =>
+     Effect.acquireRelease(
+diff --git a/apps/server/src/environment/DirectEndpoints.ts b/apps/server/src/environment/DirectEndpoints.ts
+index 9746484b992b9b46ec9b59238e898bfbbb012e7f..e7a16ee0bcf1ad964c3c9ccc360b4e312bf8c60e 100644
+--- a/apps/server/src/environment/DirectEndpoints.ts
++++ b/apps/server/src/environment/DirectEndpoints.ts
+@@ -12,8 +12,6 @@ import * as FileSystem from "effect/FileSystem";
+ import * as Layer from "effect/Layer";
+ import * as Option from "effect/Option";
+ import * as Ref from "effect/Ref";
+-import * as Semaphore from "effect/Semaphore";
+-import * as Stream from "effect/Stream";
+ import { HttpClient } from "effect/http";
+ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+ import * as NodeNet from "node:net";
+@@ -27,9 +25,7 @@ import {
+   isWildcardHost,
+ } from "@t3tools/shared/hostClassification";
+ 
+-import * as ManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
+ import * as ServerConfig from "../config.ts";
+-import * as PrivateNetworkListener from "./PrivateNetworkListener.ts";
+ import * as ServerEnvironment from "./ServerEnvironment.ts";
+ import { isLinuxVirtualMachine } from "./ServerEnvironmentMachine.ts";
+ import {
+@@ -193,8 +189,6 @@ export const make = Effect.gen(function* () {
+   const fileSystem = yield* FileSystem.FileSystem;
+   const networkInterfaces = yield* HostProcess.NetworkInterfaces;
+   const environmentId = yield* (yield* ServerEnvironment.ServerEnvironment).getEnvironmentId;
+-  const listener = yield* PrivateNetworkListener.PrivateNetworkListener;
+-  const endpointRuntime = yield* ManagedEndpointRuntime.CloudManagedEndpointRuntime;
+   // Only a listener nobody asked for checks once whether it runs in a cloud. Not every provider
+   // serves metadata, so one that Connect opens stays off the LAN of any virtual machine; `--lan`
+   // opens it at home.
+@@ -245,31 +239,8 @@ export const make = Effect.gen(function* () {
+       : (latestBoundCapture = { seq: captureSeq, endpoints: bound }).endpoints;
    });
-   type RuntimeFields = Effect.Success<typeof readRuntimeFields>;
+ 
+-  // The tunnel already publishes this whole server behind the same sign-in, so a device on a
+-  // shared network may skip it. Each read follows the machine's current addresses.
+-  let tunnelWanted = false;
+-  const connectLock = yield* Semaphore.make(1);
+-  const resolveConnectOnly = Effect.gen(function* () {
+-    const endpoints = tunnelWanted ? yield* resolveBound("0.0.0.0") : [];
+-    const listening = yield* listener.listen(
+-      endpoints.map((endpoint) => new URL(endpoint.httpBaseUrl).hostname),
+-    );
+-    return endpoints.filter((endpoint) => listening.has(new URL(endpoint.httpBaseUrl).hostname));
+-  }).pipe(connectLock.withPermits(1));
+-  if (config.loopbackByDefault) {
+-    yield* endpointRuntime.tunnelWanted.pipe(
+-      Stream.runForEach((wanted) => {
+-        tunnelWanted = wanted;
+-        return resolveConnectOnly;
+-      }),
+-      Effect.forkScoped,
+-    );
+-  }
+-
+   const resolveAvailable = Effect.fn("DirectEndpoints.resolveAvailable")(function* () {
+-    const endpoints = yield* config.loopbackByDefault
+-      ? resolveConnectOnly
+-      : resolveBound(config.host);
++    const endpoints = yield* resolveBound(config.host);
+     const servedUrl = yield* Ref.get(servedEndpoint);
+     return Option.isSome(servedUrl)
+       ? [...endpoints, { kind: "tailnet" as const, httpBaseUrl: servedUrl.value }]
 diff --git a/apps/server/src/feedback/FeedbackReport.test.ts b/apps/server/src/feedback/FeedbackReport.test.ts
 index 6739749b6e1824ef6415a5c3b5eee9edbefa456d..b4c8346f27c2070682b927b54b2632aaf01556bb 100644
 --- a/apps/server/src/feedback/FeedbackReport.test.ts
@@ -1472,57 +1421,11 @@ index 6739749b6e1824ef6415a5c3b5eee9edbefa456d..b4c8346f27c2070682b927b54b2632aa
        expect(paths).toContain("orbicient thread send");
        expect(paths.filter((path) => resolveFeedbackSubject(path, []) !== path)).toEqual([]);
      }),
-diff --git a/apps/server/src/http.ts b/apps/server/src/http.ts
-index 13244c4804f191eb98235d589b6dfd4f4bc6599d..825f0255ff996b387db508c9ed19e3f0364f0397 100644
---- a/apps/server/src/http.ts
-+++ b/apps/server/src/http.ts
-@@ -28,7 +28,6 @@ import {
-   desktopReadinessProof,
- } from "@t3tools/shared/desktopReadinessProof";
- import { decodeOtlpTraceRecords } from "@t3tools/shared/observability";
--import * as HttpObservability from "@t3tools/shared/httpObservability";
- import * as ByteSize from "effect/ByteSize";
- import * as Context from "effect/Context";
- import * as Digest from "effect/crypto/Digest";
-@@ -45,8 +44,6 @@ import * as Tracer from "effect/Tracer";
- import { cast, pipe } from "effect/Function";
- import {
-   HttpBody,
--  HttpClient,
--  HttpClientResponse,
-   HttpEffect,
-   HttpMiddleware,
-   HttpPlatform,
-@@ -70,7 +67,6 @@ import {
- import * as BrowserTraceCollector from "./observability/BrowserTraceCollector.ts";
- import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
- import { isDirectRouteRequest } from "./auth/utils.ts";
--import { traceRelayRequest } from "./cloud/traceRelayRequest.ts";
- import {
-   annotateEnvironmentRequest,
-   failEnvironmentScopeRequired,
-@@ -719,7 +715,7 @@ export const layerServerEnvironmentHttpApi = HttpApiBuilder.group(
-       Effect.fn("environment.metadata.descriptor")(function* (args) {
-         yield* annotateEnvironmentRequest(args.endpoint.identifier);
-         return yield* serverEnvironment.getDescriptor;
--      }, traceRelayRequest),
-+      }),
-     );
-   }),
- );
-@@ -759,7 +755,6 @@ export const layerOtlpTracesProxyRoute = HttpRouter.add(
-   Effect.gen(function* () {
-     yield* authenticateRawRouteWithScope(AuthOrchestrationOperateScope);
-     const request = yield* HttpServerRequest.HttpServerRequest;
--    const config = yield* ServerConfig.ServerConfig;
-     const browserTraceCollector = yield* BrowserTraceCollector.BrowserTraceCollector;
-     const bodyJson = cast<unknown, Parameters<typeof decodeOtlpTraceRecords>[0]>(
-       yield* request.json,
 diff --git a/apps/server/src/httpResponseErrorGuard.ts b/apps/server/src/httpResponseErrorGuard.ts
-index 6e47cb9348c6640ef294e7be8dfb7d2bb171a078..e52985193e5199297d9d2e270c67a09b7ed307c9 100644
+index 66196c0770e9672823a2404ffa92c51f538b1971..7de5ad7934ce47279f8ed80eea1e7c30dd64a919 100644
 --- a/apps/server/src/httpResponseErrorGuard.ts
 +++ b/apps/server/src/httpResponseErrorGuard.ts
-@@ -21,8 +21,8 @@ export function guardHttpResponseWriteErrors<T extends NodeHttp.Server>(
+@@ -22,8 +22,8 @@ export function guardHttpResponseWriteErrors<T extends NodeHttp.Server>(
    return server;
  }
  
@@ -1534,7 +1437,7 @@ index 6e47cb9348c6640ef294e7be8dfb7d2bb171a078..e52985193e5199297d9d2e270c67a09b
  const HTTP_KEEP_ALIVE_TIMEOUT_MS = 95_000;
  
 diff --git a/apps/server/src/mcp/toolkits/orchestrator/tools.ts b/apps/server/src/mcp/toolkits/orchestrator/tools.ts
-index 4b424fab1324004e0d3f179a332e8d7c8d88a2dd..f4d284b24f4bca6345faac5b9e8a86918a2ab006 100644
+index 92d2677bbf580a21810353f3fbb60b741ab86891..70f50c64f71b9f3943147244fd15860211bf708f 100644
 --- a/apps/server/src/mcp/toolkits/orchestrator/tools.ts
 +++ b/apps/server/src/mcp/toolkits/orchestrator/tools.ts
 @@ -177,7 +177,7 @@ const BackgroundWaitTool = Tool.make("orbicient_background_wait", {
@@ -1546,19 +1449,6 @@ index 4b424fab1324004e0d3f179a332e8d7c8d88a2dd..f4d284b24f4bca6345faac5b9e8a8691
    parameters: OrchestratorMcpSaveScheduledTaskInput,
    success: OrchestratorMcpScheduleTaskResult,
    failure: OrchestratorMcpFailure,
-diff --git a/apps/server/src/observability/RpcInstrumentation.ts b/apps/server/src/observability/RpcInstrumentation.ts
-index 70e6517b02faef2b4a60cb3fd53de7e54cb000f0..d2a0ac955e82bc88c0ceb42afc126f79acbf7f1e 100644
---- a/apps/server/src/observability/RpcInstrumentation.ts
-+++ b/apps/server/src/observability/RpcInstrumentation.ts
-@@ -140,8 +140,6 @@ const RPC_AGGREGATES = {
-   [WS_METHODS.secretsAnswerRequest]: "secrets",
-   [WS_METHODS.secretsStorePasted]: "secrets",
-   [WS_METHODS.agentFeedbackAnswerRequest]: "agentFeedback",
--  [WS_METHODS.cloudGetRelayClientStatus]: "cloud",
--  [WS_METHODS.cloudInstallRelayClient]: "cloud",
-   [WS_METHODS.pullRequestsList]: "pull-requests",
-   [WS_METHODS.pullRequestsListStats]: "pull-requests",
-   [WS_METHODS.pullRequestsFilterOptions]: "pull-requests",
 diff --git a/apps/server/src/orchestration-v2/http.ts b/apps/server/src/orchestration-v2/http.ts
 index ed0f5101a0b1829ad3e8245da042c2b63efe1b7a..4b93a290dd92510c6db39ac309b1c4899bca687d 100644
 --- a/apps/server/src/orchestration-v2/http.ts
@@ -1613,7 +1503,7 @@ index ed0f5101a0b1829ad3e8245da042c2b63efe1b7a..4b93a290dd92510c6db39ac309b1c489
                  Effect.fnUntraced(function* (cause) {
                    if (isThreadNotFound(cause))
 diff --git a/apps/server/src/peer/PeerLinks.testkit.ts b/apps/server/src/peer/PeerLinks.testkit.ts
-index b0cb20ab8e58948fb002f0730de30b521d5513bc..fe2f133029c5fde68e9e1f2e2227e3ba5acf7fd7 100644
+index 8fbb569f7aa89a6eacfb349b76dce04a1ce1268e..03ffd2795e77b2979c097c0428b4109f040094a7 100644
 --- a/apps/server/src/peer/PeerLinks.testkit.ts
 +++ b/apps/server/src/peer/PeerLinks.testkit.ts
 @@ -119,11 +119,7 @@ export const servePeer = <E, R, E2 = never, R2 = never>(
@@ -1662,7 +1552,7 @@ index c75cc2d9e261ff1a34033d3da7d7dcf0acde5532..cba643995f3148d5c75aa10ec0e4d288
    },
    {
 diff --git a/apps/server/src/preview/http.ts b/apps/server/src/preview/http.ts
-index 7aee507050aec60fd37cbcba3b6ad2eecdf2bfb2..31addd6877c4949c485dfe4f944f950abdc3240c 100644
+index 98b62b57acf632d18fe2c7a70cf616304cd81dab..17ea79910fda21d159dd2193310fecc17e15b7aa 100644
 --- a/apps/server/src/preview/http.ts
 +++ b/apps/server/src/preview/http.ts
 @@ -7,7 +7,6 @@ import {
@@ -1713,7 +1603,7 @@ index ceed5eab0e167f6b9fd14b66e24ea97668aeedf5..f9562b15d0b324aedb750ea16218573f
        );
    }),
 diff --git a/apps/server/src/provider/AgentContextBudget.test.ts b/apps/server/src/provider/AgentContextBudget.test.ts
-index ad6129af81177a7d7e099dee6f0046205f0c33d8..6b5e017dd197c3e239e81b9122bafa1152d6f57a 100644
+index 7cff660d0099a8f41818ee16e7a822cd5c7a1748..6b5e017dd197c3e239e81b9122bafa1152d6f57a 100644
 --- a/apps/server/src/provider/AgentContextBudget.test.ts
 +++ b/apps/server/src/provider/AgentContextBudget.test.ts
 @@ -20,7 +20,6 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -1724,7 +1614,7 @@ index ad6129af81177a7d7e099dee6f0046205f0c33d8..6b5e017dd197c3e239e81b9122bafa11
  import * as ServerConfig from "../config.ts";
  import * as DeviceService from "../device/DeviceService.ts";
  import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
-@@ -145,20 +144,6 @@ const layerHostPowerMonitor = Layer.succeed(
+@@ -145,21 +144,6 @@ const layerHostPowerMonitor = Layer.succeed(
    }),
  );
  
@@ -1738,6 +1628,7 @@ index ad6129af81177a7d7e099dee6f0046205f0c33d8..6b5e017dd197c3e239e81b9122bafa11
 -    requestRecovery: () => Effect.void,
 -    restartConnector: () => Effect.succeed(false),
 -    tunnelConnected: Stream.empty,
+-    tunnelWanted: Stream.empty,
 -    withLinkStateLock: (effect) => effect,
 -  }),
 -);
@@ -1745,7 +1636,7 @@ index ad6129af81177a7d7e099dee6f0046205f0c33d8..6b5e017dd197c3e239e81b9122bafa11
  const layerRoot = Layer.mergeAll(
    NodeServices.layer,
    NodeCrypto.layer,
-@@ -177,7 +162,6 @@ const layerRoot = Layer.mergeAll(
+@@ -178,7 +162,6 @@ const layerRoot = Layer.mergeAll(
    McpProviderSessions.layer,
    McpSessionRegistryTestkit.layer,
    NativeTelemetryClient.layerTest(),
@@ -1775,10 +1666,10 @@ index 50b18c92fe1712a807e6026f5bd9cd4edf3aac23..9811533b8eb673b92c2b6e3283828e2c
      );
    }),
 diff --git a/apps/server/src/scheduledTasks/ScheduledTaskService.ts b/apps/server/src/scheduledTasks/ScheduledTaskService.ts
-index 219e43c4463ddff49ade640ffb9d6158b8019cc0..52a65168d41f34519578731c3f8c0df2f9a0704d 100644
+index 7486df9edc9379ecd481d213680a7abec6fc16d3..d29ddb48dd947189579a548f85653095b2cb0816 100644
 --- a/apps/server/src/scheduledTasks/ScheduledTaskService.ts
 +++ b/apps/server/src/scheduledTasks/ScheduledTaskService.ts
-@@ -94,7 +94,6 @@ import {
+@@ -95,7 +95,6 @@ import {
  } from "./webhookDedupe.ts";
  import { describeFailedWebhookFilter, findFailedWebhookFilter } from "./webhookFilter.ts";
  import { constantTimeEquals, verifyWebhookSignature } from "./webhookVerification.ts";
@@ -1786,7 +1677,7 @@ index 219e43c4463ddff49ade640ffb9d6158b8019cc0..52a65168d41f34519578731c3f8c0df2
  import { routineSpan } from "@t3tools/shared/observability";
  
  export const WEBHOOK_ROUTE_PREFIX = "/api/hooks";
-@@ -3133,7 +3132,6 @@ export const layer = Layer.effect(
+@@ -3269,7 +3268,6 @@ export const layer = Layer.effect(
              Effect.ensuring(release),
              // A relay-delivered webhook is traced to the relay; the run it starts is local work
              // whose spans carry workspace paths.
@@ -1795,10 +1686,10 @@ index 219e43c4463ddff49ade640ffb9d6158b8019cc0..52a65168d41f34519578731c3f8c0df2
            );
            // Dispatch owns the accepted delivery now; retries must keep its claim.
 diff --git a/apps/server/src/scheduledTasks/webhookRoute.test.ts b/apps/server/src/scheduledTasks/webhookRoute.test.ts
-index add75d721aeba30c8657742ed1f3979fecf8d1e7..cfb53f6456cca8997bedb07b5c39fc093b7c223f 100644
+index a4da5ff56b793bb297d9fe49ea6ba083c467ee70..cfb53f6456cca8997bedb07b5c39fc093b7c223f 100644
 --- a/apps/server/src/scheduledTasks/webhookRoute.test.ts
 +++ b/apps/server/src/scheduledTasks/webhookRoute.test.ts
-@@ -1,11 +1,8 @@
+@@ -1,13 +1,9 @@
  import * as PlatformNodeCrypto from "@effect/platform-node/NodeCrypto";
  import * as NodeServices from "@effect/platform-node/NodeServices";
  import { describe, expect, it } from "@effect/vitest";
@@ -1808,9 +1699,11 @@ index add75d721aeba30c8657742ed1f3979fecf8d1e7..cfb53f6456cca8997bedb07b5c39fc09
  import * as Context from "effect/Context";
 -import * as DateTime from "effect/DateTime";
  import * as Effect from "effect/Effect";
+-import * as FetchHttpClient from "effect/http/FetchHttpClient";
  import * as Layer from "effect/Layer";
  import * as Option from "effect/Option";
-@@ -14,24 +11,19 @@ import * as HttpPlatform from "effect/http/HttpPlatform";
+ import * as Etag from "effect/http/Etag";
+@@ -15,24 +11,19 @@ import * as HttpPlatform from "effect/http/HttpPlatform";
  import * as HttpRouter from "effect/http/HttpRouter";
  import * as HttpApi from "effect/http-api/HttpApi";
  import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
@@ -1824,7 +1717,7 @@ index add75d721aeba30c8657742ed1f3979fecf8d1e7..cfb53f6456cca8997bedb07b5c39fc09
    ScheduledTaskError,
  } from "@t3tools/contracts";
  import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
--import { CLOUD_MINT_PUBLIC_KEY, RELAY_ISSUER_SECRET } from "../cloud/config.ts";
+-import { CLOUD_MINT_PUBLIC_KEY, RELAY_ISSUER_SECRET, RELAY_URL_SECRET } from "../cloud/config.ts";
  import * as ServerConfig from "../config.ts";
  import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
  import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
@@ -1835,7 +1728,7 @@ index add75d721aeba30c8657742ed1f3979fecf8d1e7..cfb53f6456cca8997bedb07b5c39fc09
  import {
    ScheduledTaskService,
    type WebhookTriggerRequest,
-@@ -42,42 +34,6 @@ import * as WebhookRoute from "./webhookRoute.ts";
+@@ -43,46 +34,6 @@ import * as WebhookRoute from "./webhookRoute.ts";
  
  class WebhookTestApi extends HttpApi.make("environment").add(EnvironmentHttpApi.groups.webhooks) {}
  
@@ -1847,6 +1740,8 @@ index add75d721aeba30c8657742ed1f3979fecf8d1e7..cfb53f6456cca8997bedb07b5c39fc09
 -const linkedSecrets: ReadonlyMap<string, string> = new Map([
 -  [CLOUD_MINT_PUBLIC_KEY, mintKeys.publicKey],
 -  [RELAY_ISSUER_SECRET, relayIssuer],
+-  // Nothing listens here, so mint key discovery fails.
+-  [RELAY_URL_SECRET, "http://127.0.0.1:9"],
 -]);
 -
 -const relayProof = Effect.fn("relayProof")(function* (claims: {
@@ -1855,11 +1750,13 @@ index add75d721aeba30c8657742ed1f3979fecf8d1e7..cfb53f6456cca8997bedb07b5c39fc09
 -  readonly receivedAt: string;
 -  readonly hookId: string;
 -  readonly privateKey?: string;
+-  readonly kid?: string;
 -}) {
 -  const now = Math.floor((yield* Clock.currentTimeMillis) / 1_000);
 -  return yield* signRelayJwt({
 -    privateKey: claims.privateKey ?? mintKeys.privateKey,
 -    typ: RELAY_HOOK_DELIVERY_TYP,
+-    kid: claims.kid,
 -    payload: {
 -      iss: relayIssuer,
 -      aud: `t3-env:${claims.environmentId}`,
@@ -1878,7 +1775,7 @@ index add75d721aeba30c8657742ed1f3979fecf8d1e7..cfb53f6456cca8997bedb07b5c39fc09
  const makeWebhookRouteHarness = (
    trigger: (
      request: WebhookTriggerRequest,
-@@ -136,13 +92,9 @@ const makeWebhookRouteHarness = (
+@@ -141,13 +92,9 @@ const makeWebhookRouteHarness = (
      const secretStore = Context.get(seedContext, ServerSecretStore.ServerSecretStore);
      const env = Context.get(seedContext, ServerEnvironment.ServerEnvironment);
      const environmentId = yield* env.getEnvironmentId;
@@ -1888,11 +1785,11 @@ index add75d721aeba30c8657742ed1f3979fecf8d1e7..cfb53f6456cca8997bedb07b5c39fc09
  
      const routes = HttpApiBuilder.layer(WebhookTestApi).pipe(
        Layer.provide(WebhookRoute.layer),
--      Layer.provide(RelayDeliveryProof.layer),
+-      Layer.provide(RelayDeliveryProof.layer.pipe(Layer.provide(FetchHttpClient.layer))),
        Layer.provide(layerObservedScheduledTasks),
        Layer.provide(Layer.mergeAll(layerWorkflows, ManagedPolicy.layerTest())),
        Layer.provide(Layer.succeed(ServerSecretStore.ServerSecretStore, secretStore)),
-@@ -203,65 +155,6 @@ describe("webhook route", () => {
+@@ -208,81 +155,6 @@ describe("webhook route", () => {
      ),
    );
  
@@ -1951,6 +1848,22 @@ index add75d721aeba30c8657742ed1f3979fecf8d1e7..cfb53f6456cca8997bedb07b5c39fc09
 -        ]);
 -        expect(received[0]?.receivedAt).toBe(receivedAt);
 -        expect(received.slice(1).every((request) => request.receivedAt === undefined)).toBe(true);
+-
+-        // A proof from a key the host cannot look up yet is retried, not demoted to a direct call.
+-        const rotatedProof = yield* relayProof({
+-          environmentId,
+-          deliveryId: "relay-1",
+-          receivedAt,
+-          hookId: "id",
+-          privateKey: forged.privateKey,
+-          kid: "successor-key",
+-        });
+-        const retried = yield* send("/api/hooks/id/tok", {
+-          ...relayHeaders,
+-          "x-t3-relay-delivery": rotatedProof,
+-        });
+-        expect(retried.status).toBe(503);
+-        expect(received).toHaveLength(5);
 -      }),
 -    ),
 -  );
@@ -1959,7 +1872,7 @@ index add75d721aeba30c8657742ed1f3979fecf8d1e7..cfb53f6456cca8997bedb07b5c39fc09
      Effect.scoped(
        Effect.gen(function* () {
 diff --git a/apps/server/src/scheduledTasks/webhookRoute.ts b/apps/server/src/scheduledTasks/webhookRoute.ts
-index 580fb91ea6deb8fc5234de77218a7f962542f943..c1ebf76d1ab534e24bae15b4e568e6603cc5fd1f 100644
+index 30ec4eadb67feb9df2be4e6aeccd70915121ce1b..c1ebf76d1ab534e24bae15b4e568e6603cc5fd1f 100644
 --- a/apps/server/src/scheduledTasks/webhookRoute.ts
 +++ b/apps/server/src/scheduledTasks/webhookRoute.ts
 @@ -3,18 +3,14 @@ import * as ByteSize from "effect/ByteSize";
@@ -2005,14 +1918,24 @@ index 580fb91ea6deb8fc5234de77218a7f962542f943..c1ebf76d1ab534e24bae15b4e568e660
          }).pipe(Effect.as(json(413, { error }, "body_too_large")));
        if (Option.isNone(body)) return yield* tooLarge("body_too_large_or_unreadable");
        if (body.value.byteLength > WEBHOOK_MAX_BODY_BYTES) {
-@@ -91,18 +85,6 @@ export const layer = HttpApiBuilder.group(
+@@ -91,28 +85,6 @@ export const layer = HttpApiBuilder.group(
          }
        }
        const queryIndex = request.url.indexOf("?");
 -      // The relay's delivery id and receive time count only with its signed
 -      // proof; the URL can also be called directly. The receive time matters
 -      // for requests the relay held while we were offline.
--      const relay = yield* relayDeliveryProof.verify({ headers, hookId: params.hookId });
+-      const delivery = yield* relayDeliveryProof.verify({ headers, hookId: params.hookId });
+-      // The relay holds and redelivers on 503, keeping the delivery id and receive time.
+-      if (delivery._tag === "Unavailable") {
+-        return json(503, { error: "relay_proof_unavailable" }, "unavailable", {
+-          "retry-after": "30",
+-        });
+-      }
+-      const relay =
+-        delivery._tag === "Relay"
+-          ? Option.some({ deliveryId: delivery.deliveryId, receivedAt: delivery.receivedAt })
+-          : Option.none();
 -      const relayDeliveryId = Option.isSome(relay) ? relay.value.deliveryId : undefined;
 -      const relayReceivedAt = Option.isSome(relay) ? relay.value.receivedAt : undefined;
 -
@@ -2024,7 +1947,7 @@ index 580fb91ea6deb8fc5234de77218a7f962542f943..c1ebf76d1ab534e24bae15b4e568e660
        if (params.hookId.startsWith(Workflows.HOOK_PREFIX)) {
          if (ManagedPolicy.deniedBy(managedPolicy, "webhookTasks") !== undefined) {
            return json(403, { error: "blocked_by_policy" }, "blocked_by_policy");
-@@ -118,7 +100,6 @@ export const layer = HttpApiBuilder.group(
+@@ -128,7 +100,6 @@ export const layer = HttpApiBuilder.group(
                query: queryIndex === -1 ? "" : request.url.slice(queryIndex + 1),
                body: new TextDecoder().decode(body.value),
              },
@@ -2032,7 +1955,7 @@ index 580fb91ea6deb8fc5234de77218a7f962542f943..c1ebf76d1ab534e24bae15b4e568e660
            })
            .pipe(Effect.result);
          if (Result.isFailure(started)) {
-@@ -149,14 +130,8 @@ export const layer = HttpApiBuilder.group(
+@@ -159,14 +130,8 @@ export const layer = HttpApiBuilder.group(
            headers,
            body: body.value,
            bodyText: new TextDecoder().decode(body.value),
@@ -2085,781 +2008,641 @@ index 4b808e11d9d22b2b34ebdc8bb44dbd6c3f571234..4217b109bc439662fc1fc70cedf4539c
  const REDACTED = "[redacted]";
  
  export function redactHeaders(headers: Readonly<Record<string, string>>): Record<string, string> {
-diff --git a/apps/server/src/server.ts b/apps/server/src/server.ts
-index 9548d45b478550f5ed10bf2d158dc4214d3165a6..73bb6331f7b2f497a3b01497c843801d2b60700f 100644
---- a/apps/server/src/server.ts
-+++ b/apps/server/src/server.ts
-@@ -1,8 +1,5 @@
- import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
- import * as DatabaseMigrationProgress from "./persistence/DatabaseMigrationProgress.ts";
--import type { RelayManagedEndpointRuntimeConfig } from "@t3tools/contracts/relay";
--import * as Random from "effect/Random";
--import * as EnvironmentKeys from "./cloud/environmentKeys.ts";
- import * as AssetSigner from "./assets/AssetSigner.ts";
- import * as WorkspacePreviewRevisions from "./assets/WorkspacePreviewRevisions.ts";
- import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
-@@ -149,8 +146,6 @@ import * as HomeWidgets from "./homeWidgets.ts";
- import * as Keybindings from "./keybindings.ts";
- import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
- import * as ServerOwnership from "./serverOwnership.ts";
--import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
--import { hasCloudPublicConfig } from "./cloud/publicConfig.ts";
- import * as ServerSettings from "./serverSettings.ts";
- import * as ManagedLimits from "./policy/managedLimits.ts";
- import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
-@@ -204,40 +199,12 @@ import * as ReplayMarkers from "./auth/replayMarkers.ts";
- import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
- import * as CodexManagedTokenBroker from "./provider/CodexManagedTokenBroker.ts";
- import * as WebhookRoute from "./scheduledTasks/webhookRoute.ts";
--import * as RelayDeliveryProof from "./scheduledTasks/RelayDeliveryProof.ts";
--import * as HeldHooksWaker from "./relay/HeldHooksWaker.ts";
- import * as McpOAuth from "./auth/McpOAuth.ts";
- import * as McpOAuthHttp from "./auth/mcpOAuthHttp.ts";
--import {
--  relayHookBaseUrl,
--  ScheduledTaskWebhookOrigin,
--} from "./scheduledTasks/ScheduledTaskService.ts";
--import {
--  CLOUD_ENDPOINT_RUNTIME_CONFIG,
--  decodeRuntimeConfig,
--  RELAY_URL_SECRET,
--} from "./cloud/config.ts";
-+import { ScheduledTaskWebhookOrigin } from "./scheduledTasks/ScheduledTaskService.ts";
- import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
- import * as EnvironmentAuthPolicy from "./auth/EnvironmentAuthPolicy.ts";
--import * as CloudHttp from "./cloud/http.ts";
- import * as LinkThreadHttp from "./peer/linkThreadHttp.ts";
--import * as CloudLink from "./cloud/CloudLink.ts";
--import * as HostEnrollment from "./cloud/HostEnrollment.ts";
--import * as ConnectReachability from "./cloud/ConnectReachability.ts";
--import { pendingServiceUpdateExists } from "./cloud/updateHandoff.ts";
--import * as RelayTracing from "./cloud/relayTracing.ts";
--import * as CloudManagedEndpointRuntime from "./cloud/ManagedEndpointRuntime.ts";
--import * as RelayClientLedger from "./cloud/RelayClientLedger.ts";
--import {
--  MANAGED_TUNNEL_FIRST_REGISTRATION_JITTER,
--  makeManagedTunnelRecovery,
--  managedTunnelStartupAction,
--  retryDesiredLinkReconcile,
--  retryManagedTunnelRegistration,
--  watchManagedTunnelOrigin,
--} from "./cloud/managedTunnelStartup.ts";
--import * as CloudCliTokenManager from "./cloud/CliTokenManager.ts";
--import * as CloudCliState from "./cloud/CliState.ts";
- import * as ServerSelfUpdate from "./cloud/selfUpdate.ts";
- import * as DesktopAppUpdate from "./desktopUpdate/DesktopAppUpdate.ts";
- import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
-@@ -278,7 +245,6 @@ import { closeNonPrivateNetworkConnections, loopbackUrlHostForAddress } from "./
- import * as OrchestrationHttp from "./orchestration-v2/http.ts";
- import * as ProjectHttp from "./project/http.ts";
- import * as NetService from "@t3tools/shared/Net";
--import * as RelayClient from "@t3tools/shared/relayClient";
- import { manageTailscaleServe } from "@t3tools/tailscale";
- import * as ServerActivation from "./serverActivation.ts";
- 
-@@ -375,33 +341,6 @@ const layerResourceDiagnostics = Layer.mergeAll(
-   ProcessResourceMonitor.layer.pipe(Layer.provide(layerResourceTelemetry)),
- );
- 
--const layerRelayClient = Layer.unwrap(
--  Effect.gen(function* () {
--    const config = yield* ServerConfig.ServerConfig;
--    const policy = yield* ManagedPolicy.ManagedPolicy;
--    const layerCloudflared = RelayClient.layerCloudflared({ baseDir: config.baseDir });
--    if (ManagedLimits.allowsConnect(policy)) return layerCloudflared;
--    // The connector only carries Connect, so a policy without Connect never installs one.
--    const refused = Effect.fn("RelayClient.installRefusedByPolicy")(function* () {
--      return yield* new RelayClient.RelayClientInstallError({
--        reason: "managed_by_policy",
--        message: ManagedLimits.refuseConnect(policy).message,
--      });
--    });
--    return Layer.effect(
--      RelayClient.RelayClient,
--      Effect.gen(function* () {
--        const relayClient = yield* RelayClient.RelayClient;
--        return RelayClient.RelayClient.of({
--          ...relayClient,
--          install: refused(),
--          installWithProgress: refused,
--        });
--      }),
--    ).pipe(Layer.provide(layerCloudflared));
--  }),
--).pipe(Layer.provide(ManagedPolicy.layer));
--
- // NodeServices and NodeHttpServer each output Node's own spawner and file system, so each is
- // followed by these.
- const layerSpawner = SpawnWorker.layerServer.pipe(Layer.provide(NodeServices.layer));
-@@ -643,43 +582,10 @@ const layerAuth = EnvironmentAuth.layer.pipe(
-   Layer.provide(ServerSecretStore.layer),
- );
- 
--const layerCloudManagedEndpointRuntime = Layer.mergeAll(
--  layerRelayClient,
--  CloudManagedEndpointRuntime.layer.pipe(
--    Layer.provide(ServerSecretStore.layer),
--    Layer.provide(layerRelayClient),
--    Layer.provide(
--      Layer.unwrap(
--        Effect.gen(function* () {
--          const config = yield* ServerConfig.ServerConfig;
--          return RelayClientLedger.layer({ stateDir: config.stateDir });
--        }),
--      ),
--    ),
--  ),
--);
--
--const layerScheduledTaskWebhookOrigin = Layer.effect(
-+// Webhook deliveries through T3's relay are left out, so hooks are only reached directly.
-+const layerScheduledTaskWebhookOrigin = Layer.succeed(
-   ScheduledTaskWebhookOrigin,
--  Effect.gen(function* () {
--    const secrets = yield* ServerSecretStore.ServerSecretStore;
--    return Effect.gen(function* () {
--      const [relayUrl, tunnelConfig] = yield* Effect.all([
--        secrets.get(RELAY_URL_SECRET),
--        secrets.get(CLOUD_ENDPOINT_RUNTIME_CONFIG),
--      ]).pipe(Effect.orElseSucceed(() => [Option.none(), Option.none()] as const));
--      if (Option.isNone(relayUrl) || Option.isNone(tunnelConfig)) {
--        return { relayHookBaseUrl: null };
--      }
--      const config = decodeRuntimeConfig(new TextDecoder().decode(tunnelConfig.value));
--      return {
--        relayHookBaseUrl: relayHookBaseUrl({
--          relayUrl: new TextDecoder().decode(relayUrl.value),
--          tunnelName: Option.isSome(config) ? config.value.tunnelName : undefined,
--        }),
--      };
--    });
--  }),
-+  Effect.succeed({ relayHookBaseUrl: null }),
- );
- 
- const layerTaskFolders = TaskFolders.layer.pipe(
-@@ -791,9 +697,7 @@ const layerServerRestart = Layer.effect(
- );
- 
- const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
--  AgentAwarenessRelay.layer,
-   ProviderHostPathWatcher.layer.pipe(Layer.provide(layerDesktopTelemetryReceiver)),
--  HeldHooksWaker.layer,
-   layerThreadSettlementWorker,
-   layerIdleCompactionWorker,
-   StorageCleanup.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
-@@ -941,19 +845,8 @@ const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
-   Layer.provideMerge(CodexManagedTokenBroker.layer),
-   Layer.provideMerge(layerServerEnvironment),
-   Layer.provideMerge(layerAuth),
--  Layer.provideMerge(
--    Layer.mergeAll(AssetSigner.layer, EnvironmentKeys.layer, WorkspacePreviewRevisions.layer),
--  ),
-+  Layer.provideMerge(Layer.mergeAll(AssetSigner.layer, WorkspacePreviewRevisions.layer)),
-   Layer.provideMerge(ServerSecretStore.layer),
--  Layer.provideMerge(
--    Layer.mergeAll(
--      CloudCliTokenManager.layer.pipe(
--        Layer.provide(ServerSecretStore.layer),
--        Layer.provide(layerExternalLauncher),
--      ),
--      layerCloudManagedEndpointRuntime,
--    ),
--  ),
- );
- 
- const layerRuntimeDependencies = layerRuntimeCoreDependencies.pipe(
-@@ -989,14 +882,13 @@ const layerMakeRoutes = Layer.mergeAll(
-       Layer.provide(AuthHttp.layer),
-       Layer.provide(McpOAuthHttp.layer.pipe(Layer.provide(McpOAuth.layer))),
-       Layer.provide(PeerClientPairingHttp.layer.pipe(Layer.provide(PeerClientPairing.layerIssuer))),
--      Layer.provide(CloudHttp.layer),
-       Layer.provide(OrchestrationHttp.layer),
-       Layer.provide(PullRequestHttp.layer),
-       Layer.provide(PreviewHttp.layer.pipe(Layer.provide(ThreadBrowser.layer))),
-       Layer.provide(ProjectHttp.layer),
-       Layer.provide(speechHttpApiLayer),
-       Layer.provide(ServerHttp.layerServerEnvironmentHttpApi),
--      Layer.provide(WebhookRoute.layer.pipe(Layer.provide(RelayDeliveryProof.layer))),
-+      Layer.provide(WebhookRoute.layer),
-       Layer.provide(AuthHttp.layerAuthenticatedAuth),
-       Layer.provide(ServerHttp.layerApiBodyLimit),
-     ),
-@@ -1114,7 +1006,6 @@ const layerMakeServer = Layer.unwrap(
-     const runtimeStateParked = yield* Deferred.make<void>();
-     const tailscaleParked = yield* Deferred.make<void>();
-     const tailscaleServePublished = yield* Deferred.make<boolean>();
--    const cloudLinkParked = yield* Deferred.make<void>();
-     const routesReady = yield* Deferred.make<void>();
-     const layerLauncher = ServiceLauncherClient.layer;
- 
-@@ -1172,15 +1063,6 @@ const layerMakeServer = Layer.unwrap(
-           ),
-         );
-         yield* publish(state);
--
--        // The CLI can read this machine's public address without creating a client session.
--        const reachability = yield* ConnectReachability.ConnectReachability;
--        yield* reachability.tunnelChanges.pipe(
--          Stream.runForEach((connectTunnel) =>
--            publish(connectTunnel ? { ...state, connectTunnel } : state),
--          ),
--          Effect.forkScoped,
--        );
-       }),
-     );
-     const layerTailscaleServe = config.tailscaleServeEnabled
-@@ -1207,225 +1089,6 @@ const layerMakeServer = Layer.unwrap(
-           }),
-         ).pipe(Layer.provide(NetService.layer))
-       : Layer.empty;
--    const layerCloudDesiredLinkReconcile = Layer.effectDiscard(
--      Effect.gen(function* () {
--        const cloudLink = yield* CloudLink.CloudLink;
--        // CloudLink unlinks on startup when the policy turns Connect off; nothing to restore.
--        if (!ManagedLimits.allowsConnect(yield* ManagedPolicy.ManagedPolicy)) {
--          yield* Deferred.succeed(cloudLinkParked, undefined).pipe(Effect.orDie);
--          return;
--        }
--        const releaseManagedTunnel = cloudLink.releaseManagedTunnelOnShutdown().pipe(
--          Effect.timeout("10 seconds"),
--          Effect.tap((released) =>
--            released ? Effect.logInfo("Released the managed tunnel on shutdown") : Effect.void,
--          ),
--          Effect.catchCause((cause) =>
--            Effect.logWarning(
--              "Failed to release the managed tunnel on shutdown; the next link reuses it",
--              { errors: Cause.prettyErrors(cause).map((error) => error.message) },
--            ),
--          ),
--          Effect.asVoid,
--        );
--        // Trials own cleanup immediately after the old server exits, retaining tunnels for commit/rollback unless explicitly stopped.
--        // Other runtimes wait for activation so failed standbys cannot tear down active tunnels.
--        const cleanupBeforeActivation = yield* pendingServiceUpdateExists;
--        if (cleanupBeforeActivation) {
--          yield* Effect.addFinalizer(() => releaseManagedTunnel);
--        }
--        yield* ServerActivation.forkParked(
--          Effect.gen(function* () {
--            if (!cleanupBeforeActivation) {
--              yield* Effect.addFinalizer(() => releaseManagedTunnel);
--            }
--            const server = yield* HttpServer.HttpServer;
--            const address = server.address;
--            if (typeof address === "string" || !("port" in address)) return;
--            const localOrigin = `http://${loopbackUrlHostForAddress(address)}:${address.port}`;
--            const endpointRuntime = yield* CloudManagedEndpointRuntime.CloudManagedEndpointRuntime;
--            const runManagedTunnelRecovery = yield* makeManagedTunnelRecovery({
--              recover: (config: RelayManagedEndpointRuntimeConfig) =>
--                cloudLink.recoverManagedTunnel(localOrigin, config, {
--                  retryRuntimeFailures: true,
--                }),
--              isRetryable: (error) =>
--                CloudLink.shouldRetryCloudLink(error) &&
--                error._tag !== "CloudLinkEndpointUnavailableError",
--            });
--            const recoverManagedTunnel = (config: RelayManagedEndpointRuntimeConfig) =>
--              runManagedTunnelRecovery(config).pipe(
--                Effect.tap((recovered) =>
--                  recovered ? Effect.logInfo("Connect managed tunnel recovered") : Effect.void,
--                ),
--                Effect.catchCause((cause) =>
--                  Cause.hasInterrupts(cause)
--                    ? Effect.interrupt
--                    : Effect.logWarning("Failed to recover the Connect managed tunnel", {
--                        cause,
--                      }),
--                ),
--              );
--            yield* endpointRuntime.recoveryRequests.pipe(
--              Stream.runForEach(recoverManagedTunnel),
--              Effect.forkScoped,
--            );
--            yield* watchManagedTunnelOrigin({
--              localOrigin,
--              readIngressOrigin: endpointRuntime.inspectConnector.pipe(
--                Effect.map((connector) => connector?.origin ?? null),
--              ),
--              // Like startup, a publish-only link never routes the tunnel to this host.
--              register: CloudCliState.readCliDesiredLinkMode.pipe(
--                Effect.flatMap((mode) =>
--                  mode === "publish_only"
--                    ? Effect.void
--                    : cloudLink
--                        .registerManagedTunnelRecovery(localOrigin)
--                        .pipe(
--                          Effect.flatMap((registration) =>
--                            registration.status === "recovery_required"
--                              ? endpointRuntime.requestRecovery(registration.config)
--                              : Effect.void,
--                          ),
--                        ),
--                ),
--              ),
--            }).pipe(Effect.forkScoped);
--            const wantsCliLink = hasCloudPublicConfig
--              ? yield* CloudCliState.readCliDesiredCloudLink.pipe(
--                  Effect.catch((cause) =>
--                    Effect.logWarning("Failed to read the desired Connect link", { cause }).pipe(
--                      Effect.as(false),
--                    ),
--                  ),
--                )
--              : false;
--            // Recover reads so this fiber still registers and consumes recovery requests.
--            const desiredCliLinkMode = wantsCliLink
--              ? yield* CloudCliState.readCliDesiredLinkMode.pipe(
--                  Effect.catch((cause) =>
--                    Effect.logWarning("Failed to read the desired Connect link mode", {
--                      cause,
--                    }).pipe(Effect.as("managed" as const)),
--                  ),
--                )
--              : null;
--            const startConfirmedManagedTunnel = cloudLink
--              .startManagedTunnelIfOriginConfirmed(localOrigin)
--              .pipe(
--                Effect.catch((cause) =>
--                  Effect.logWarning("Failed to start the confirmed Connect tunnel", {
--                    cause,
--                  }).pipe(Effect.as(false)),
--                ),
--              );
--            // Publish-only links must not expose the host through old managed configs.
--            const startedConfirmed =
--              desiredCliLinkMode === "publish_only" ? false : yield* startConfirmedManagedTunnel;
--            const registerManagedTunnel = retryManagedTunnelRegistration(
--              cloudLink.registerManagedTunnelRecovery(localOrigin, {
--                retryRuntimeFailures: true,
--              }),
--              (error) =>
--                CloudLink.shouldRetryCloudLink(error) &&
--                error._tag !== "CloudLinkEndpointUnavailableError",
--              // Keeps retrying past the window; a connector starts meanwhile only for its confirmed
--              // origin, never for an unconfirmed one.
--              startedConfirmed ? Effect.void : Effect.asVoid(startConfirmedManagedTunnel),
--            ).pipe(
--              Effect.tap((result) =>
--                result.status === "ready"
--                  ? Effect.logInfo("Connect managed tunnel recovery registered")
--                  : Effect.void,
--              ),
--              Effect.catchCause((cause) =>
--                Cause.hasInterrupts(cause)
--                  ? Effect.interrupt
--                  : Effect.logWarning("Failed to register Connect managed tunnel recovery", {
--                      cause,
--                    }).pipe(Effect.as({ status: "unavailable" as const })),
--              ),
--            );
--            const registerAfterLink = registerManagedTunnel.pipe(
--              Effect.flatMap((registration) =>
--                registration.status === "recovery_required"
--                  ? endpointRuntime.requestRecovery(registration.config)
--                  : Effect.void,
--              ),
--            );
--            if (hasCloudPublicConfig) {
--              yield* HostEnrollment.runHostEnrollment((record, challenge) =>
--                cloudLink
--                  .linkFromHostRequest(localOrigin, {
--                    relayUrl: record.relayUrl,
--                    requestId: record.requestId,
--                    challenge,
--                  })
--                  .pipe(
--                    // A failed install can still leave a usable link; let registration recover it.
--                    Effect.tapError(() => registerAfterLink),
--                    Effect.tap((linked) =>
--                      linked
--                        ? Effect.logInfo("Connect host request linked").pipe(
--                            Effect.andThen(registerAfterLink),
--                          )
--                        : Effect.void,
--                    ),
--                  ),
--              ).pipe(Effect.forkScoped);
--            }
--            // Jitter registrations so update waves do not hit the relay simultaneously.
--            if (!startedConfirmed && desiredCliLinkMode !== "publish_only") {
--              const jitter = yield* Random.nextIntBetween(
--                0,
--                Duration.toMillis(MANAGED_TUNNEL_FIRST_REGISTRATION_JITTER),
--              );
--              yield* Effect.sleep(Duration.millis(jitter));
--            }
--            const registration =
--              desiredCliLinkMode === "publish_only"
--                ? { status: "not_linked" as const }
--                : yield* registerManagedTunnel;
--            if (registration.status === "unavailable" && !startedConfirmed) {
--              yield* startConfirmedManagedTunnel;
--            }
--            const startupAction = managedTunnelStartupAction({ wantsCliLink, registration });
--            if (startupAction.action === "request_recovery") {
--              yield* endpointRuntime.requestRecovery(startupAction.config);
--            }
--            if (startupAction.action === "reconcile_link") {
--              const reconciledMode = yield* cloudLink
--                .reconcileDesiredLinkIfStillDesired(localOrigin)
--                .pipe(
--                  (reconcile) =>
--                    retryDesiredLinkReconcile(reconcile, CloudLink.shouldRetryCloudLink, (cause) =>
--                      Effect.logWarning(
--                        "Connect relay is still unavailable; retrying the desired link in the background",
--                        { cause },
--                      ),
--                    ),
--                  Effect.tap((mode) =>
--                    mode === null
--                      ? Effect.void
--                      : Effect.logInfo("Connect desired link reconciled on startup"),
--                  ),
--                  Effect.catch((cause) =>
--                    Effect.logWarning("Failed to reconcile Connect desired link on startup", {
--                      cause,
--                    }).pipe(Effect.as(null)),
--                  ),
--                );
--              if (reconciledMode === "managed") {
--                yield* registerAfterLink;
--              }
--            }
--          }),
--        );
--        yield* Deferred.succeed(cloudLinkParked, undefined).pipe(Effect.orDie);
--      }),
--    );
--
-     const layerRuntimeServices = ServerRuntimeStartup.layerWithOptions({
-       activate: Deferred.succeed(activation, undefined).pipe(Effect.asVoid),
-       abort: (error) => Deferred.die(activation, error).pipe(Effect.asVoid),
-@@ -1433,7 +1096,6 @@ const layerMakeServer = Layer.unwrap(
-       awaitAuxiliaryParked: Effect.all(
-         [
-           Deferred.await(runtimeStateParked),
--          Deferred.await(cloudLinkParked),
-           Deferred.await(routesReady),
-           ...(config.tailscaleServeEnabled ? [Deferred.await(tailscaleParked)] : []),
-         ],
-@@ -1456,12 +1118,10 @@ const layerMakeServer = Layer.unwrap(
-       layerHttpListening,
-       layerDesktopReadySignal,
-       layerRuntimeState.pipe(Layer.provide(layerLauncher)),
--      layerCloudDesiredLinkReconcile,
-       HeapSnapshot.layer,
-     );
- 
-     return layerServerApplication.pipe(
--      Layer.provide(CloudLink.layer.pipe(Layer.provideMerge(ConnectReachability.layer))),
-       Layer.provideMerge(layerRuntimeServices),
-       // Serve and session recovery can shut down together while the HTTP listener still owns its port.
-       Layer.merge(layerTailscaleServe),
-@@ -1475,9 +1135,6 @@ const layerMakeServer = Layer.unwrap(
-       Layer.provideMerge(McpServerIcons.layer),
-       Layer.provideMerge(McpSessionRegistry.layer.pipe(Layer.provide(layerServerEnvironment))),
-       Layer.provide(layerActivation),
--      Layer.provideMerge(
--        RelayTracing.layerServerRelayBroker.pipe(Layer.provide(ManagedPolicy.layer)),
--      ),
-       Layer.provideMerge(
-         Layer.merge(layerHttpServer, ServiceLauncherClient.layerReportTrialMigrations),
-       ),
-diff --git a/apps/server/src/serverRuntimeStartup.test.ts b/apps/server/src/serverRuntimeStartup.test.ts
-index f2b3e82489321a12702437053c4169010b7e57fe..bbad5bb696f2636acb372073555a8bab02a60699 100644
---- a/apps/server/src/serverRuntimeStartup.test.ts
-+++ b/apps/server/src/serverRuntimeStartup.test.ts
-@@ -38,7 +38,6 @@ import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
- import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
- import * as HostPowerMonitor from "./background/HostPowerMonitor.ts";
- import * as CheckpointStore from "./checkpointing/CheckpointStore.ts";
--import * as EnvironmentKeys from "./cloud/environmentKeys.ts";
- import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
- import { SERVICE_LAUNCHER_PROTOCOL } from "./cloud/serviceProtocol.ts";
- import * as ServerConfig from "./config.ts";
-@@ -70,7 +69,6 @@ import * as RepositoryIdentityResolver from "./project/RepositoryIdentityResolve
- import * as WorktreeSetupTracker from "./project/WorktreeSetupTracker.ts";
- import * as ProviderInstallationGate from "./provider/ProviderInstallationGate.ts";
- import * as ProviderInstanceRegistry from "./provider/ProviderInstanceRegistry.ts";
--import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
- import { ServerActivation } from "./serverActivation.ts";
- import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
- import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
-@@ -384,13 +382,6 @@ const layerStartupDependencies = (options: {
-         resolveAvailable: () => Effect.succeed([]),
-       }),
-     ),
--    AgentAwarenessRelay.layer.pipe(
--      Layer.provide(EnvironmentKeys.layer),
--      Layer.provide(layerProjectService),
--      Layer.provide(layerServerEnvironment),
--      Layer.provide(layerAuth),
--      Layer.provide(layerCoreBase),
--    ),
-     Layer.succeed(
-       ThreadLaunch.ThreadLaunchService,
-       ThreadLaunch.ThreadLaunchService.of({
-diff --git a/apps/server/src/serverRuntimeStartup.ts b/apps/server/src/serverRuntimeStartup.ts
-index f2ccf2d9535471cc64cc6f37bd318541bad7479b..1fe0fc6829ea7bc5a0e9df3db7c33962ef6285ca 100644
---- a/apps/server/src/serverRuntimeStartup.ts
-+++ b/apps/server/src/serverRuntimeStartup.ts
-@@ -49,7 +49,6 @@ import { VcsAutomaticFetchInterval } from "./vcs/VcsAutomaticFetchInterval.ts";
- import { remoteRefreshFailureDelay } from "./vcs/VcsStatusBroadcaster.ts";
- import * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
- import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
--import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
- import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
- import * as ServerSettings from "./serverSettings.ts";
- import { forkParked, forkParkedFiber } from "./serverActivation.ts";
-@@ -384,13 +383,13 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
- });
- 
- /** Prints the one-time admin pairing URL to stdout only; logger records reach trace files and collectors. */
--export const announceStartupPairingUrl = (pairingUrl: string) =>
-+const announceStartupPairingUrl = (pairingUrl: string) =>
-   Effect.logInfo("Authentication required. Open Orbicient Code using the pairing URL.").pipe(
-     Effect.andThen(Console.log(`  pairingUrl: ${pairingUrl}`)),
-   );
- 
- // Pairing tokens belong only in announceStartupPairingUrl's stdout output.
--export const logBrowserAutoOpenUnavailable = Effect.logInfo("browser auto-open unavailable", {
-+const logBrowserAutoOpenUnavailable = Effect.logInfo("browser auto-open unavailable", {
-   hint: "Open the pairing URL above in your browser.",
- });
- 
-@@ -499,7 +498,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
-   const orchestrator = yield* Orchestrator.OrchestratorV2;
-   const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
-   const devices = yield* DeviceService.DeviceService;
--  const agentAwarenessRelay = yield* AgentAwarenessRelay.AgentAwarenessRelay;
-   const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
-   const serverSettings = yield* ServerSettings.ServerSettingsService;
-   const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
-@@ -613,7 +611,8 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
-         "orchestration-v2.effect-worker.start",
-         startEffectWorkerWithRelay({
-           runWorker: EffectWorker.runDaemon,
--          startRelay: agentAwarenessRelay.start(),
-+          // Phone push goes through T3's relay, which Orbicient leaves out.
-+          startRelay: Effect.void,
-           workerFiberRef: effectWorkerFiber,
-         }),
-       ),
-diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
-index 495fce361a825da2b749b672733edb2a9105dafa..0bdf4e858345e472ced1efbb2352f8a470dfcf8e 100644
---- a/apps/server/src/ws.ts
-+++ b/apps/server/src/ws.ts
-@@ -110,8 +110,6 @@ import {
-   ProjectMutationError,
-   ProviderUploadFeedbackError,
-   ProviderSetupError,
--  RelayClientInstallFailedError,
--  type RelayClientInstallProgressEvent,
-   type CompactServerConfig,
-   type ResolvedKeybindingsConfig,
-   SERVER_SETTINGS_DEFAULTS_DIGEST,
-@@ -243,7 +241,6 @@ import * as ProviderAuthService from "./provider/ProviderAuthService.ts";
- import * as ProviderInstallation from "./provider/providerInstallation.ts";
- import * as ServerSelfUpdate from "./cloud/selfUpdate.ts";
- import * as NpmRelease from "./cloud/npmRelease.ts";
--import * as RelayTracing from "./cloud/relayTracing.ts";
- import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
- import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
- import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-@@ -337,7 +334,6 @@ import { failEnvironmentAuthInvalid, failEnvironmentInternal } from "./auth/http
- import { isDirectRouteRequest, isTailscalePeerRequest } from "./auth/utils.ts";
- import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
- import { isNetworkPath } from "@t3tools/shared/path";
--import * as RelayClient from "@t3tools/shared/relayClient";
- import {
-   parseSocketAckWindow,
-   SOCKET_ACK_WINDOW_QUERY_PARAM,
-@@ -1451,7 +1447,7 @@ function readClientAnalyticsProps(request: HttpServerRequest.HttpServerRequest)
- }
- 
- /**
-- * Owners a connecting client reports: its hashed Connect account and its
-+ * Owners a connecting client reports: its hashed account and its
-  * hashed device id. Only hashes are accepted, so a raw id never reaches analytics.
-  */
- function readClientOwners(
-@@ -2259,7 +2255,6 @@ export const layerServerConfigWsRpc = (options: {
-       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
-       const config = yield* ServerConfig.ServerConfig;
-       const serverSettings = yield* ServerSettings.ServerSettingsService;
--      const hostEnvironment = yield* HostProcess.Environment;
-       const secretResolver = yield* SecretResolver.SecretResolver;
-       const projectService = yield* ProjectService.ProjectService;
-       const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
-@@ -2381,10 +2376,7 @@ export const layerServerConfigWsRpc = (options: {
-             otlpTracesEnabled: false,
-             otlpMetricsEnabled: false,
-             otlpLogsEnabled: false,
--            relayTracingAllowed: RelayTracing.allowedFor(
--              hostEnvironment,
--              serverSettings.managedPolicy,
--            ),
-+            relayTracingAllowed: false,
-           },
-           settings,
-           ...(serverSettings.managedPolicy === undefined
-@@ -3448,7 +3440,6 @@ const layerWsRpc = (
-         const processDiagnostics = yield* ProcessDiagnostics.ProcessDiagnostics;
-         const hostResources = yield* HostResources.HostResources;
-         const processResourceMonitor = yield* ProcessResourceMonitor.ProcessResourceMonitor;
--        const relayClient = yield* RelayClient.RelayClient;
-         // Webhook URLs start agents; expose them only to operate-scoped sessions while keeping tasks readable.
-         const withVisibleWebhookUrls = (result: ScheduledTaskListResult): ScheduledTaskListResult =>
-           currentSession.scopes.includes(AuthOrchestrationOperateScope)
-@@ -4347,33 +4338,6 @@ const layerWsRpc = (
-           // Triage files issues with T3; Orbicient leaves it out.
-           [WS_METHODS.serverPrepareTriage]: () => Effect.fail(new ServerPrepareTriageError({})),
-           [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),
--          [WS_METHODS.cloudGetRelayClientStatus]: (_input) => relayClient.resolve,
--          [WS_METHODS.cloudInstallRelayClient]: (_input) =>
--            Stream.callback<RelayClientInstallProgressEvent, RelayClientInstallFailedError>(
--              (queue) =>
--                relayClient
--                  .installWithProgress((event) => Queue.offer(queue, event).pipe(Effect.asVoid))
--                  .pipe(
--                    Effect.flatMap((status) =>
--                      Queue.offer(queue, {
--                        type: "complete",
--                        status,
--                      }),
--                    ),
--                    Effect.catchTags({
--                      RelayClientInstallError: (error) =>
--                        Queue.fail(
--                          queue,
--                          new RelayClientInstallFailedError({
--                            reason: error.reason,
--                            message: error.message,
--                          }),
--                        ),
--                    }),
--                    Effect.andThen(Queue.end(queue)),
--                    Effect.forkScoped,
--                  ),
--            ),
-           [WS_METHODS.pullRequestsList]: (input) => pullRequests.list(input),
-           [WS_METHODS.pullRequestsListStats]: (input) => pullRequests.listStats(input),
-           [WS_METHODS.pullRequestsFilterOptions]: (input) => pullRequests.filterOptions(input),
-diff --git a/apps/server/vite.config.ts b/apps/server/vite.config.ts
-index d8033264a3ba4f6e45b7ad281bfc65a360ed0a9c..c1ad15cc9c13e4b77a9db5a6afe633e715523fc7 100644
---- a/apps/server/vite.config.ts
-+++ b/apps/server/vite.config.ts
-@@ -4,7 +4,6 @@ import * as NodePath from "node:path";
- import { defineConfig, mergeConfig } from "vite-plus";
- 
- import baseConfig from "../../vite.config.ts";
--import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
- import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version.ts";
- import rootPackageJson from "../../package.json" with { type: "json" };
- import packageJson from "./package.json" with { type: "json" };
-@@ -19,7 +18,6 @@ import {
- 
- export { shouldBundleCliDependency };
- 
--const repoEnv = loadRepoEnv();
- const serverManifestPath = NodePath.join(import.meta.dirname, "package.json");
- // The desktop packager passes APP_VERSION; it can equal the manifest at a commit tagged otherwise.
- const buildVersion =
-@@ -151,22 +149,6 @@ export default mergeConfig(
-       define: {
-         __T3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
-         __T3CODE_RELEASE_CHANNEL__: JSON.stringify(telemetryChannel),
--        __T3CODE_BUILD_RELAY_URL__: JSON.stringify(repoEnv.T3CODE_RELAY_URL?.trim() ?? ""),
--        __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(
--          repoEnv.T3CODE_CLERK_PUBLISHABLE_KEY?.trim() ?? "",
--        ),
--        __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: JSON.stringify(
--          repoEnv.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID?.trim() ?? "",
--        ),
--        __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_URL__: JSON.stringify(
--          repoEnv.T3CODE_RELAY_CLIENT_OTLP_TRACES_URL?.trim() ?? "",
--        ),
--        __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_DATASET__: JSON.stringify(
--          repoEnv.T3CODE_RELAY_CLIENT_OTLP_TRACES_DATASET?.trim() ?? "",
--        ),
--        __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_TOKEN__: JSON.stringify(
--          repoEnv.T3CODE_RELAY_CLIENT_OTLP_TRACES_TOKEN?.trim() ?? "",
--        ),
-       },
-     },
-     test: {
 diff --git a/packages/client-runtime/src/authorization/service.ts b/packages/client-runtime/src/authorization/service.ts
-index 88c4cd19622c3bc6f5724c3c035452e2c9cab1bc..c8b6ad3df3df27bde0d1ee24e0e6701cd3b7ab29 100644
+index 937851364a4bbc89277f9679797b53a816dc15a3..472603c34efbfe04513cf304b5a935d8eb39039c 100644
 --- a/packages/client-runtime/src/authorization/service.ts
 +++ b/packages/client-runtime/src/authorization/service.ts
-@@ -9,7 +9,6 @@ import {
+@@ -2,17 +2,13 @@ import { msg } from "gt-i18n";
+ import { translatableDetail } from "../errors/translatable.ts";
+ import {
+   AuthAccessTokenType,
+-  connectDeviceVerificationCode,
+   type ClientConnectionMethod,
+   EnvironmentId,
+   type ExecutionEnvironmentDescriptor,
  } from "@t3tools/contracts";
- import { RelayEnvironmentConnectScope } from "@t3tools/contracts/relay";
+-import { RelayEnvironmentConnectScope } from "@t3tools/contracts/relay";
  import * as KeyedLock from "@t3tools/shared/KeyedLock";
 -import { withRelayClientTracing } from "@t3tools/shared/relayTracing";
  import {
    exchangeRemoteDpopAccessToken,
-   type RemoteEnvironmentAuthError,
-@@ -827,7 +826,6 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
-       return yield* getDpopToken(input).pipe(
-         Effect.map(({ token }) => httpAuthorization(token)),
-         Effect.withSpan("environment.authorization.http"),
--        withRelayClientTracing,
-       );
-     }),
-     // Untraced: a span here would stay open for the socket's lifetime. Each renewal has its own.
-@@ -852,7 +850,6 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
-             : directDpopToken(direct).pipe(Effect.map((credential) => credential.expiresAtEpochMs))
-         ).pipe(
-           Effect.withSpan("environment.authorization.renewSocket"),
--          withRelayClientTracing,
-           // A relay blip retries until expiry; a blocked credential ends the loop.
-           Effect.catchTags({ ConnectionTransientError: () => Effect.succeed(expiresAtEpochMs) }),
-         );
-diff --git a/packages/client-runtime/src/connection/resolver.ts b/packages/client-runtime/src/connection/resolver.ts
-index ba2ab3a65027d2ecf6955896feb73c9f01e0135c..38e64f1516de979c1ba2a6410b1a30a8289c35c7 100644
---- a/packages/client-runtime/src/connection/resolver.ts
-+++ b/packages/client-runtime/src/connection/resolver.ts
-@@ -4,7 +4,6 @@ import type {
-   AuthClientPresentationMetadata,
-   ExecutionEnvironmentDescriptor,
- } from "@t3tools/contracts";
--import { withRelayClientTracing } from "@t3tools/shared/relayTracing";
+-  type RemoteEnvironmentAuthError,
+   resolveDirectBearerWebSocketConnection,
+   resolveRemoteDpopWebSocketConnectionUrl,
+   resolveRemoteWebSocketConnectionUrl,
+@@ -20,7 +16,6 @@ import {
+ import {
+   credentialMissingError,
+   environmentMismatchError,
+-  mapManagedRelayError,
+   mapRemoteDpopEnvironmentError,
+   mapRemoteEnvironmentError,
+ } from "../connection/errors.ts";
+@@ -28,7 +23,6 @@ import { DpopConnectionCredential } from "../connection/catalog.ts";
+ import * as ConnectionCredentialStore from "../connection/credentialStore.ts";
+ import {
+   ConnectionBlockedError,
+-  ConnectionTransientError,
+   type ConnectionAttemptError,
+   type DirectDpopConnection,
+ } from "../connection/model.ts";
+@@ -36,18 +30,13 @@ import { isNearbyAddress } from "../connection/routes.ts";
+ import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
+ import { environmentEndpointUrl } from "../environment/endpoint.ts";
+ import * as ClientCapabilities from "../platform/capabilities.ts";
+-import * as ManagedRelay from "../relay/managedRelay.ts";
+-import * as TokenStore from "./tokenStore.ts";
++import * as DpopSigner from "../connection/dpopSigner.ts";
+ import * as Clock from "effect/Clock";
  import * as Context from "effect/Context";
  import * as Effect from "effect/Effect";
+-import * as Fiber from "effect/Fiber";
  import * as Layer from "effect/Layer";
-@@ -189,19 +188,15 @@ const makeBearerBroker = Effect.fn("clientRuntime.connection.broker.makeBearer")
- const makeRelayBroker = Effect.fn("clientRuntime.connection.broker.makeRelay")(function* () {
-   const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+ import * as Option from "effect/Option";
+ import * as Result from "effect/Result";
+-import * as Scope from "effect/Scope";
+-import * as Semaphore from "effect/Semaphore";
+-import * as FetchHttpClient from "effect/http/FetchHttpClient";
+ import * as HttpClient from "effect/http/HttpClient";
  
--  return Effect.fnUntraced(
--    function* (target: RelayConnectionTarget) {
--      const authorized = yield* remote.authorizeDpop({
--        expectedEnvironmentId: target.environmentId,
--      });
--      return {
--        ...authorized,
--        target,
--      } satisfies PreparedConnection;
--    },
--    Effect.withSpan("clientRuntime.connection.broker.relay"),
--    withRelayClientTracing,
--  );
-+  return Effect.fnUntraced(function* (target: RelayConnectionTarget) {
-+    const authorized = yield* remote.authorizeDpop({
-+      expectedEnvironmentId: target.environmentId,
-+    });
-+    return {
-+      ...authorized,
-+      target,
-+    } satisfies PreparedConnection;
-+  }, Effect.withSpan("clientRuntime.connection.broker.relay"));
+ import {
+@@ -141,50 +130,10 @@ export class RemoteEnvironmentAuthorization extends Context.Service<
+   }
+ >()("@t3tools/client-runtime/authorization/service/RemoteEnvironmentAuthorization") {}
+ 
+-const CACHED_ENDPOINT_SOCKET_TIMEOUT_MS = 3_000;
+-const DPOP_AUTHORIZATION_TIMEOUT_MS = 30_000;
+ const CHECKED_DESCRIPTOR_TTL_NANOS = 5_000_000_000n;
+ // A loopback or LAN host answers well inside this, so a dead one frees its attempt sooner.
+ const NEARBY_DESCRIPTOR_TIMEOUT_MS = 3_000;
+ 
+-/** A token with the descriptor its mint read. A cached token has none. */
+-interface IssuedDpopToken {
+-  readonly token: TokenStore.RemoteDpopAccessToken;
+-  readonly descriptor?: ExecutionEnvironmentDescriptor;
+-}
+-
+-const pendingTokenKey = (environmentId: EnvironmentId, directHttpBaseUrl: string | undefined) =>
+-  JSON.stringify([environmentId, directHttpBaseUrl ?? null]);
+-
+-function mapDpopSocketError(
+-  error: RemoteEnvironmentAuthError | ConnectionAttemptError,
+-  connectionMethod: "relay" | "direct",
+-) {
+-  return error._tag === "ConnectionTransientError" || error._tag === "ConnectionBlockedError"
+-    ? error
+-    : mapRemoteDpopEnvironmentError(error, connectionMethod);
+-}
+-
+-function approvalPendingError(
+-  hostLabel: string,
+-  thumbprint: string,
+-  traceId: string,
+-  via: "relay" | "direct",
+-) {
+-  const verificationCode = connectDeviceVerificationCode(thumbprint);
+-  return new ConnectionTransientError({
+-    reason: "approval-pending",
+-    ...translatableDetail(
+-      msg`Approve this device on ${{ host: hostLabel }}. It shows code ${{ verificationCode }}.`,
+-    ),
+-    verificationCode,
+-    traceId,
+-    hop: "server",
+-    via,
+-    failureCause: "approval_pending",
+-  });
+-}
+-
+ const fetchDescriptor = Effect.fn("clientRuntime.connection.remote.fetchDescriptor")(function* (
+   httpBaseUrl: string,
+   connectionMethod: ClientConnectionMethod,
+@@ -196,37 +145,22 @@ const fetchDescriptor = Effect.fn("clientRuntime.connection.remote.fetchDescript
+   }).pipe(Effect.mapError((error) => mapRemoteEnvironmentError(error, connectionMethod)));
  });
  
- const makeSshBroker = Effect.fn("clientRuntime.connection.broker.makeSsh")(function* () {
++const relayUnavailable = () =>
++  new ConnectionBlockedError({
++    reason: "configuration",
++    ...translatableDetail(
++      msg("No relay authorization service is available for the environment request."),
++    ),
++  });
++
+ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(function* (
+   options: RemoteEnvironmentAuthorizationOptions = {},
+ ) {
+-  const serviceScope = yield* Scope.Scope;
+-  const signer = yield* ManagedRelay.ManagedRelayDpopSigner;
+-  const relay = yield* ManagedRelay.ManagedRelayClient;
+-  const cloudSession = yield* ClientCapabilities.CloudSession;
+-  const deviceIdentity = yield* ClientCapabilities.RelayDeviceIdentity;
++  const signer = yield* DpopSigner.DpopSigner;
+   const presentation = yield* ClientCapabilities.ClientPresentation;
+-  const tokenStore = yield* TokenStore.RemoteDpopAccessTokenStore;
+   const credentials = yield* ConnectionCredentialStore.ConnectionCredentialStore;
+   const httpClient = yield* HttpClient.HttpClient;
+-  const tokenLock = yield* Semaphore.make(1);
+   const directTokenLocks = yield* KeyedLock.make<string>();
+-  let tokenCacheVersion = 0;
+-  const tokenCacheVersions = new Map<EnvironmentId, number>();
+-  const tokenOwners = new Map<
+-    EnvironmentId,
+-    { readonly accessToken: string; readonly identity: ClientCapabilities.CloudSessionIdentity }
+-  >();
+-  // An unreachable relay must not hold up a mint on a learned direct route.
+-  const pendingTokens = new Map<
+-    string,
+-    {
+-      readonly id: object;
+-      readonly identity: ClientCapabilities.CloudSessionIdentity;
+-      readonly thumbprint: string;
+-      readonly issued: Effect.Effect<IssuedDpopToken, ConnectionAttemptError>;
+-    }
+-  >();
+-
+   // A route or host check hands its descriptor to the connect it leads to, once,
+   // so the connect skips a round trip. Only over HTTPS or loopback: any other
+   // plain http address can belong to another machine after a network change.
+@@ -316,303 +250,6 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
+     },
+   );
+ 
+-  const createDpopSocketUrl = Effect.fn("clientRuntime.connection.remote.createDpopSocketUrl")(
+-    function* (
+-      token: TokenStore.RemoteDpopAccessToken,
+-      timeoutMs?: number,
+-      directEndpoint?: { readonly httpBaseUrl: string; readonly wsBaseUrl: string },
+-    ) {
+-      const endpoint = directEndpoint ?? token.endpoint;
+-      return yield* resolveRemoteDpopWebSocketConnectionUrl({
+-        wsBaseUrl: endpoint.wsBaseUrl,
+-        httpBaseUrl: endpoint.httpBaseUrl,
+-        accessToken: token.accessToken,
+-        createProof: (proof) =>
+-          signer.createProof(proof).pipe(
+-            Effect.mapError(
+-              () =>
+-                new ConnectionBlockedError({
+-                  reason: "configuration",
+-                  ...translatableDetail(msg("Could not create the websocket authorization proof.")),
+-                }),
+-            ),
+-          ),
+-        clientMetadata: presentation.metadata,
+-        connectionMethod: directEndpoint === undefined ? "relay" : "direct",
+-        ...(timeoutMs === undefined ? {} : { timeoutMs }),
+-      });
+-    },
+-    Effect.provideService(HttpClient.HttpClient, httpClient),
+-  );
+-
+-  const sessionChanged = () =>
+-    new ConnectionBlockedError({
+-      reason: "authentication",
+-      ...translatableDetail(
+-        msg("Your cloud sign-in changed. Sign in again to authorize the environment."),
+-      ),
+-    });
+-
+-  // A missing identity before the attempt captures one means the cloud session
+-  // is still loading, not a sign-out. Only a captured identity that goes away
+-  // or changes is evidence of one.
+-  const sessionPending = () =>
+-    new ConnectionTransientError({
+-      reason: "session-pending",
+-      ...translatableDetail(msg("Waiting for the Connect sign-in to load.")),
+-    });
+-
+-  const assertSession = Effect.fnUntraced(function* (
+-    identity: ClientCapabilities.CloudSessionIdentity,
+-  ) {
+-    const current = yield* cloudSession.identity;
+-    if (Option.isNone(current) || current.value !== identity) {
+-      return yield* sessionChanged();
+-    }
+-  });
+-
+-  // Called under tokenLock so a late rejection cannot remove a newer credential.
+-  const removeRejectedToken = Effect.fnUntraced(function* (
+-    environmentId: EnvironmentId,
+-    accessToken: string,
+-  ) {
+-    const cached = yield* tokenStore.get(environmentId);
+-    if (Option.isSome(cached) && cached.value.accessToken === accessToken) {
+-      yield* tokenStore.remove(environmentId);
+-      tokenOwners.delete(environmentId);
+-      tokenCacheVersions.set(environmentId, ++tokenCacheVersion);
+-    }
+-  });
+-
+-  const obtainBootstrap = Effect.fn("relay.connection.bootstrap.obtain")(function* (
+-    environmentId: EnvironmentId,
+-    identity: ClientCapabilities.CloudSessionIdentity,
+-  ) {
+-    yield* assertSession(identity);
+-    const clerkToken = yield* cloudSession.clerkToken.pipe(
+-      Effect.withSpan("relay.connection.cloudSessionToken.resolve"),
+-    );
+-    const deviceId = yield* deviceIdentity.deviceId.pipe(
+-      Effect.withSpan("relay.connection.deviceIdentity.resolve"),
+-    );
+-    yield* assertSession(identity);
+-    const connected = yield* relay
+-      .connectEnvironment({
+-        clerkToken,
+-        scopes: [RelayEnvironmentConnectScope],
+-        environmentId,
+-        ...(Option.isSome(deviceId) ? { deviceId: deviceId.value } : {}),
+-      })
+-      .pipe(Effect.mapError(mapManagedRelayError));
+-    if (connected.environmentId !== environmentId) {
+-      return yield* environmentMismatchError({
+-        expected: environmentId,
+-        actual: connected.environmentId,
+-      });
+-    }
+-    yield* assertSession(identity);
+-    return connected;
+-  });
+-
+-  const exchangeDpopToken = Effect.fn("clientRuntime.connection.remote.exchangeDpopToken")(
+-    function* (
+-      environmentId: EnvironmentId,
+-      thumbprint: string,
+-      identity: ClientCapabilities.CloudSessionIdentity,
+-      directHttpBaseUrl?: string,
+-    ) {
+-      const bootstrap = yield* obtainBootstrap(environmentId, identity);
+-      // A LAN address can change hosts during the cloud call. Check it again before signing.
+-      const httpBaseUrl = directHttpBaseUrl ?? bootstrap.endpoint.httpBaseUrl;
+-      const connectionMethod = directHttpBaseUrl === undefined ? "relay" : "direct";
+-      const descriptor = yield* fetchDescriptor(httpBaseUrl, connectionMethod).pipe(
+-        Effect.provideService(FetchHttpClient.RequestInit, { cache: "no-store" }),
+-        Effect.provideService(HttpClient.HttpClient, httpClient),
+-        Effect.withSpan("environment.authorization.descriptor"),
+-      );
+-      if (descriptor.environmentId !== environmentId) {
+-        return yield* environmentMismatchError({
+-          expected: environmentId,
+-          actual: descriptor.environmentId,
+-        });
+-      }
+-      const bootstrapProof = yield* signer
+-        .createProof({
+-          method: "POST",
+-          url: environmentEndpointUrl(httpBaseUrl, "/oauth/token"),
+-        })
+-        .pipe(
+-          Effect.mapError(
+-            () =>
+-              new ConnectionBlockedError({
+-                reason: "configuration",
+-                ...translatableDetail(msg("Could not create the environment authorization proof.")),
+-              }),
+-          ),
+-        );
+-      yield* assertSession(identity);
+-      const access = yield* exchangeRemoteDpopAccessToken({
+-        httpBaseUrl,
+-        credential: bootstrap.credential,
+-        dpopProof: bootstrapProof,
+-        clientMetadata: presentation.metadata,
+-      }).pipe(
+-        Effect.mapError((error) =>
+-          error._tag === "EnvironmentConnectApprovalPendingError"
+-            ? approvalPendingError(descriptor.label, thumbprint, error.traceId, connectionMethod)
+-            : mapRemoteDpopEnvironmentError(error, connectionMethod),
+-        ),
+-        Effect.provideService(HttpClient.HttpClient, httpClient),
+-        Effect.withSpan("environment.authorization.accessToken.exchange"),
+-      );
+-      const issuedAt = yield* Clock.currentTimeMillis;
+-      const token = new TokenStore.RemoteDpopAccessToken({
+-        environmentId: descriptor.environmentId,
+-        accountId: identity.accountId,
+-        label: descriptor.label,
+-        endpoint: bootstrap.endpoint,
+-        accessToken: access.access_token,
+-        expiresAtEpochMs: issuedAt + access.expires_in * 1_000,
+-        dpopThumbprint: thumbprint,
+-      });
+-      return { token, descriptor } satisfies IssuedDpopToken;
+-    },
+-  );
+-
+-  const getDpopToken = Effect.fn("clientRuntime.connection.remote.getDpopToken")(function* (
+-    input: Parameters<RemoteEnvironmentAuthorization["Service"]["authorizeDpopHttp"]>[0],
+-  ) {
+-    const session = yield* cloudSession.identity;
+-    if (Option.isNone(session)) {
+-      return yield* sessionPending();
+-    }
+-    const identity = session.value;
+-    const thumbprint = yield* signer.thumbprint.pipe(
+-      Effect.mapError(
+-        () =>
+-          new ConnectionBlockedError({
+-            reason: "configuration",
+-            ...translatableDetail(msg("Could not load the environment authorization key.")),
+-          }),
+-      ),
+-      Effect.withSpan("environment.authorization.dpopKey.resolve"),
+-    );
+-    const readUsableToken = Effect.gen(function* () {
+-      const now = yield* Clock.currentTimeMillis;
+-      const cached = yield* tokenStore
+-        .get(input.expectedEnvironmentId)
+-        .pipe(Effect.withSpan("environment.authorization.accessToken.cache"));
+-      const owner = tokenOwners.get(input.expectedEnvironmentId);
+-      return Option.filter(
+-        cached,
+-        (token) =>
+-          token.environmentId === input.expectedEnvironmentId &&
+-          token.accountId === identity.accountId &&
+-          token.dpopThumbprint === thumbprint &&
+-          token.expiresAtEpochMs > now + DPOP_ACCESS_TOKEN_REFRESH_SKEW_MS &&
+-          token.accessToken !== input.rejectedAccessToken &&
+-          (owner?.accessToken !== token.accessToken || owner.identity === identity),
+-      );
+-    });
+-    const selected = yield* tokenLock.withPermits(1)(
+-      Effect.gen(function* () {
+-        yield* assertSession(identity);
+-        const cached = yield* readUsableToken;
+-        if (Option.isSome(cached)) {
+-          tokenOwners.set(input.expectedEnvironmentId, {
+-            accessToken: cached.value.accessToken,
+-            identity,
+-          });
+-          return {
+-            issued: Effect.succeed<IssuedDpopToken>({ token: cached.value }),
+-            fromCache: true,
+-          };
+-        }
+-        if (input.rejectedAccessToken !== undefined) {
+-          yield* removeRejectedToken(input.expectedEnvironmentId, input.rejectedAccessToken);
+-        }
+-        const key = pendingTokenKey(input.expectedEnvironmentId, input.directHttpBaseUrl);
+-        const pending = pendingTokens.get(key);
+-        if (pending?.identity === identity && pending.thumbprint === thumbprint) {
+-          return { issued: pending.issued, fromCache: false };
+-        }
+-
+-        const startVersion = tokenCacheVersions.get(input.expectedEnvironmentId) ?? 0;
+-        const id = {};
+-        const fiber = yield* exchangeDpopToken(
+-          input.expectedEnvironmentId,
+-          thumbprint,
+-          identity,
+-          input.directHttpBaseUrl,
+-        ).pipe(
+-          Effect.flatMap((issued) =>
+-            tokenLock.withPermits(1)(
+-              Effect.gen(function* () {
+-                const { token } = issued;
+-                yield* assertSession(identity);
+-                if (pendingTokens.get(key)?.id === id) {
+-                  pendingTokens.delete(key);
+-                }
+-                // Only a relay mint verifies the tunnel. A LAN mint must not undo a rotation or eviction.
+-                if (
+-                  input.directHttpBaseUrl !== undefined &&
+-                  ((tokenCacheVersions.get(token.environmentId) ?? 0) !== startVersion ||
+-                    Option.isSome(yield* readUsableToken))
+-                ) {
+-                  return issued;
+-                }
+-                yield* tokenStore
+-                  .put(token)
+-                  .pipe(Effect.withSpan("environment.authorization.accessToken.persist"));
+-                const current = yield* cloudSession.identity;
+-                if (Option.isNone(current) || current.value !== identity) {
+-                  yield* removeRejectedToken(input.expectedEnvironmentId, token.accessToken);
+-                  return yield* sessionChanged();
+-                }
+-                tokenCacheVersions.set(token.environmentId, ++tokenCacheVersion);
+-                tokenOwners.set(input.expectedEnvironmentId, {
+-                  accessToken: token.accessToken,
+-                  identity,
+-                });
+-                return issued;
+-              }),
+-            ),
+-          ),
+-          Effect.timeoutOrElse({
+-            duration: DPOP_AUTHORIZATION_TIMEOUT_MS,
+-            orElse: () =>
+-              Effect.fail(
+-                new ConnectionTransientError({
+-                  reason: "timeout",
+-                  ...translatableDetail(msg("Timed out renewing the environment credential.")),
+-                }),
+-              ),
+-          }),
+-          Effect.ensuring(
+-            tokenLock.withPermits(1)(
+-              Effect.sync(() => {
+-                if (pendingTokens.get(key)?.id === id) {
+-                  pendingTokens.delete(key);
+-                }
+-              }),
+-            ),
+-          ),
+-          // One caller's timeout must not cancel renewal for other HTTP requests.
+-          Effect.forkIn(serviceScope),
+-        );
+-        const issued = Fiber.join(fiber);
+-        pendingTokens.set(key, { id, identity, thumbprint, issued });
+-        return { issued, fromCache: false };
+-      }),
+-    );
+-    yield* Effect.annotateCurrentSpan({
+-      "connection.remote_token_cache": selected.fromCache ? "hit" : "miss",
+-    });
+-    const issued = yield* selected.issued;
+-    yield* assertSession(identity);
+-    return { ...issued, fromCache: selected.fromCache, identity };
+-  });
+-
+   const proofError = (detail: string) => () =>
+     new ConnectionBlockedError({ reason: "configuration", ...translatableDetail(detail) });
+ 
+@@ -733,114 +370,6 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
+     },
+   );
+ 
+-  const httpAuthorization = (
+-    token: TokenStore.RemoteDpopAccessToken,
+-    httpBaseUrl = token.endpoint.httpBaseUrl,
+-  ): AuthorizedRemoteHttpEnvironment => ({
+-    environmentId: token.environmentId,
+-    label: token.label,
+-    httpBaseUrl,
+-    httpAuthorization: {
+-      _tag: "Dpop",
+-      accessToken: token.accessToken,
+-      expiresAtEpochMs: token.expiresAtEpochMs,
+-    },
+-  });
+-
+-  const authorizeDpop = Effect.fn("clientRuntime.connection.remote.authorizeDpop")(function* (
+-    input: Parameters<RemoteEnvironmentAuthorization["Service"]["authorizeDpop"]>[0],
+-  ) {
+-    const endpoint = input.directEndpoint;
+-    const connectionMethod = endpoint === undefined ? "relay" : "direct";
+-    const directDescriptor =
+-      endpoint === undefined
+-        ? undefined
+-        : yield* verifyDirectEndpoint({
+-            expectedEnvironmentId: input.expectedEnvironmentId,
+-            httpBaseUrl: endpoint.httpBaseUrl,
+-            connectionMethod: "direct",
+-          });
+-    const authorized = (
+-      token: TokenStore.RemoteDpopAccessToken,
+-      socketUrl: string,
+-      descriptor: ExecutionEnvironmentDescriptor,
+-    ) => ({ ...httpAuthorization(token, endpoint?.httpBaseUrl), socketUrl, descriptor });
+-    // A cached token comes without a descriptor. That read needs no ticket, so
+-    // it runs beside the ticket request, and a failed ticket abandons it.
+-    type OpenSocketResult = Result.Result<
+-      ReturnType<typeof authorized>,
+-      RemoteEnvironmentAuthError | ConnectionAttemptError
+-    >;
+-    let staleRelayDescriptor = false;
+-    const openSocket = Effect.fnUntraced(function* (
+-      issued: IssuedDpopToken,
+-      timeoutMs?: number,
+-    ): Effect.fn.Return<OpenSocketResult, ConnectionAttemptError> {
+-      staleRelayDescriptor = false;
+-      const socket = createDpopSocketUrl(issued.token, timeoutMs, endpoint).pipe(Effect.result);
+-      const known = issued.descriptor ?? directDescriptor;
+-      if (known !== undefined) {
+-        return Result.map(yield* socket, (socketUrl) => authorized(issued.token, socketUrl, known));
+-      }
+-      const reading = yield* fetchDescriptor(issued.token.endpoint.httpBaseUrl, "relay").pipe(
+-        Effect.provideService(HttpClient.HttpClient, httpClient),
+-        Effect.forkChild,
+-      );
+-      const opened = yield* socket;
+-      if (Result.isFailure(opened)) {
+-        yield* Fiber.interrupt(reading);
+-        return Result.fail(opened.failure);
+-      }
+-      const descriptor = yield* Fiber.join(reading);
+-      if (descriptor.environmentId !== input.expectedEnvironmentId) {
+-        staleRelayDescriptor = true;
+-        return Result.fail(
+-          environmentMismatchError({
+-            expected: input.expectedEnvironmentId,
+-            actual: descriptor.environmentId,
+-          }),
+-        );
+-      }
+-      return Result.succeed(authorized(issued.token, opened.success, descriptor));
+-    });
+-    const request = {
+-      expectedEnvironmentId: input.expectedEnvironmentId,
+-      ...(endpoint === undefined ? {} : { directHttpBaseUrl: endpoint.httpBaseUrl }),
+-    };
+-    let selected = yield* getDpopToken(request);
+-    if (selected.fromCache) {
+-      const cachedSocket = yield* openSocket(selected, CACHED_ENDPOINT_SOCKET_TIMEOUT_MS);
+-      if (Result.isSuccess(cachedSocket)) {
+-        yield* assertSession(selected.identity);
+-        return cachedSocket.success;
+-      }
+-      if (cachedSocket.failure._tag === "ConnectionBlockedError" && !staleRelayDescriptor) {
+-        return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
+-      }
+-      // An unreachable direct address says nothing about the token, so keep
+-      // it for the Connect route rather than forcing a relay round trip.
+-      if (endpoint !== undefined && cachedSocket.failure._tag !== "EnvironmentAuthInvalidError") {
+-        return yield* mapDpopSocketError(cachedSocket.failure, connectionMethod);
+-      }
+-      yield* assertSession(selected.identity);
+-      selected = yield* getDpopToken({
+-        ...request,
+-        rejectedAccessToken: selected.token.accessToken,
+-      });
+-    }
+-    const socket = yield* openSocket(selected);
+-    if (Result.isFailure(socket)) {
+-      if (endpoint === undefined || socket.failure._tag === "ConnectionBlockedError") {
+-        yield* tokenLock.withPermits(1)(
+-          removeRejectedToken(input.expectedEnvironmentId, selected.token.accessToken),
+-        );
+-      }
+-      return yield* mapDpopSocketError(socket.failure, connectionMethod);
+-    }
+-    yield* assertSession(selected.identity);
+-    return socket.success;
+-  });
+-
+   return RemoteEnvironmentAuthorization.of({
+     authorizeBearer,
+     // Untraced: it runs on every route and host check.
+@@ -854,8 +383,9 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
+         at: yield* Clock.monotonicTimeNanos,
+       });
+     }),
+-    authorizeDpop: Effect.fn("environment.authorization")(function (input) {
+-      return authorizeDpop(input);
++    // T3 reaches these through its hosted relay, which Orbicient leaves out.
++    authorizeDpop: Effect.fn("RemoteEnvironmentAuthorization.authorizeDpop")(function* () {
++      return yield* relayUnavailable();
+     }),
+     authorizeDirectDpop,
+     authorizeDirectDpopHttp: Effect.fn("environment.authorization.directHttp")(
+@@ -864,36 +394,28 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
+         return directHttpAuthorization(connection, credential);
+       },
+     ),
+-    // The relay tracer must wrap span creation, not just the token request.
+-    authorizeDpopHttp: Effect.fnUntraced(function* (input) {
+-      return yield* getDpopToken(input).pipe(
+-        Effect.map(({ token }) => httpAuthorization(token, input.directHttpBaseUrl)),
+-        Effect.withSpan("environment.authorization.http"),
+-        withRelayClientTracing,
+-      );
++    authorizeDpopHttp: Effect.fn("RemoteEnvironmentAuthorization.authorizeDpopHttp")(function* () {
++      return yield* relayUnavailable();
+     }),
+     // Untraced: a span here would stay open for the socket's lifetime. Each renewal has its own.
+     renewDpopBeforeExpiry: Effect.fnUntraced(function* (input) {
+       const direct = input.directConnection;
++      if (direct === undefined) return;
+       let expiresAtEpochMs = input.expiresAtEpochMs;
+       let now = yield* Clock.currentTimeMillis;
+-      // Past expiry the server has closed a Connect socket. A direct socket stays open for
+-      // its session's whole renewal window, so it keeps retrying until a blocked credential.
+-      while (direct !== undefined || now < expiresAtEpochMs) {
++      // A direct socket stays open for its session's whole renewal window, so it keeps retrying
++      // until a blocked credential.
++      while (true) {
+         // getDpopToken reuses a cached token until it is within the skew of expiry.
+         // The floor spaces out retries and keeps a wall-clock jump from spinning.
+         const floor = now < expiresAtEpochMs ? 5_000 : DPOP_ACCESS_TOKEN_REFRESH_SKEW_MS;
+         yield* Effect.sleep(
+           Math.max(floor, expiresAtEpochMs - DPOP_ACCESS_TOKEN_REFRESH_SKEW_MS - now),
+         );
+-        const renewed = yield* (
+-          direct === undefined
+-            ? getDpopToken(input).pipe(Effect.map(({ token }) => token.expiresAtEpochMs))
+-            : directDpopToken(direct).pipe(Effect.map((credential) => credential.expiresAtEpochMs))
+-        ).pipe(
++        const renewed = yield* directDpopToken(direct).pipe(
++          Effect.map((credential) => credential.expiresAtEpochMs),
+           Effect.withSpan("environment.authorization.renewSocket"),
+-          withRelayClientTracing,
+-          // A relay blip retries until expiry; a blocked credential ends the loop.
++          // A blip retries; a blocked credential ends the loop.
+           Effect.catchTags({ ConnectionTransientError: () => Effect.succeed(expiresAtEpochMs) }),
+         );
+         expiresAtEpochMs = Math.max(expiresAtEpochMs, renewed);
 diff --git a/packages/client-runtime/src/connection/supervisor.ts b/packages/client-runtime/src/connection/supervisor.ts
-index 861e9676b2dd640378712ea730620ff9425e879a..7dd48dba15d9af8c0dcb021fd27b3537fd628bd4 100644
+index 51cd381e7868e9f3e902abfa7c8c386f52e37dca..5ed78d53640720da81a5a74d0b383e3134e7be77 100644
 --- a/packages/client-runtime/src/connection/supervisor.ts
 +++ b/packages/client-runtime/src/connection/supervisor.ts
 @@ -1,7 +1,6 @@
@@ -2870,7 +2653,7 @@ index 861e9676b2dd640378712ea730620ff9425e879a..7dd48dba15d9af8c0dcb021fd27b3537
  import * as Cause from "effect/Cause";
  import * as Clock from "effect/Clock";
  import * as Context from "effect/Context";
-@@ -984,7 +983,6 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
+@@ -948,7 +947,6 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
      }).pipe(
        Effect.map((lease) => ({ attemptSpan, lease })),
        Effect.mapError((error): TracedAttemptFailure => ({ error, attemptSpan })),
@@ -2879,7 +2662,7 @@ index 861e9676b2dd640378712ea730620ff9425e879a..7dd48dba15d9af8c0dcb021fd27b3537
    };
  
 diff --git a/packages/client-runtime/src/state/environmentHttpAuth.ts b/packages/client-runtime/src/state/environmentHttpAuth.ts
-index 3d75b2250a64a06598d7212275dc758e2cf94710..0d53879f4795620f6d9352c26022705ebfd80b53 100644
+index ae76cf44c8f1e5060a8b970142c79ef99f0619c8..e1cd4c758efca903196fc2da4ee5273e2e825040 100644
 --- a/packages/client-runtime/src/state/environmentHttpAuth.ts
 +++ b/packages/client-runtime/src/state/environmentHttpAuth.ts
 @@ -8,7 +8,6 @@ import {
@@ -2899,96 +2682,158 @@ index 3d75b2250a64a06598d7212275dc758e2cf94710..0d53879f4795620f6d9352c26022705e
      : executeEnvironmentRequest(input).pipe(Effect.withSpan(ENVIRONMENT_REQUEST_SPAN));
  
 diff --git a/packages/contracts/package.json b/packages/contracts/package.json
-index b0e018a6b4903833e1e55e775cffed79ce55d058..1d2ec1e94da792e27d9b4b67f32e021d910efc29 100644
+index 1435d4c63b9d4b04d4554e2c7eb32f42dee8c131..f2b6bb89511ab279699f868710f320d377337f64 100644
 --- a/packages/contracts/package.json
 +++ b/packages/contracts/package.json
-@@ -14,10 +14,6 @@
-     "./settings": {
-       "types": "./src/settings.ts",
-       "import": "./src/settings.ts"
--    },
--    "./relay": {
--      "types": "./src/relay.ts",
--      "import": "./src/relay.ts"
-     }
+@@ -9,9 +9,7 @@
+   "exports": {
+     ".": "./src/index.ts",
+     "./settings": "./src/settings.ts",
+-    "./relay": "./src/relay.ts",
+-    "./baseSchemas": "./src/baseSchemas.ts",
+-    "./environmentConnectHttp": "./src/environmentConnectHttp.ts"
++    "./baseSchemas": "./src/baseSchemas.ts"
    },
    "scripts": {
-diff --git a/packages/contracts/src/environment.ts b/packages/contracts/src/environment.ts
-index ff149ad48f976bcbc604fef73fda21232870ac3c..86dfcff7063fa431941a810de5bdd10672b7de6c 100644
---- a/packages/contracts/src/environment.ts
-+++ b/packages/contracts/src/environment.ts
-@@ -232,7 +232,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
-   /** Mints pairing codes that approve one agent sign-in at a set level (`AUTO-…`). */
-   mcpApprovalCodes: Schema.optionalKey(Schema.Boolean),
-   peerLinkPairingCodes: Schema.optionalKey(Schema.Boolean),
--  /** Agent sign-ins on its Connect address are approved on the hosted app, without a code. */
-+  /** Agent sign-ins on its hosted tunnel address are approved on the hosted app, without a code. */
-   mcpHostedApproval: Schema.optionalKey(Schema.Boolean),
-   /** Server answers server.prepareTriage. */
-   triage: Schema.optionalKey(Schema.Boolean),
+     "test": "vp test run --config ../../vite.config.ts --dir ."
 diff --git a/packages/contracts/src/environmentHttp.ts b/packages/contracts/src/environmentHttp.ts
-index 88deeb0d98e558b9c45a74bedfb6564c2eff6df9..828c9b72b75e50c3d1880a8bd866d7b2bd89a1a4 100644
+index b0547eecfcc88ead4d9f146d63a50fbc3a38e159..828c9b72b75e50c3d1880a8bd866d7b2bd89a1a4 100644
 --- a/packages/contracts/src/environmentHttp.ts
 +++ b/packages/contracts/src/environmentHttp.ts
-@@ -109,15 +109,6 @@ import {
+@@ -56,15 +56,6 @@ import {
+   AuthWebSocketTicketResult,
+   ServerAuthSessionMethod,
+ } from "./auth.ts";
+-import {
+-  EnvironmentConnectHealthEndpoint,
+-  EnvironmentConnectMintCredentialEndpoint,
+-  EnvironmentHttpCloudErrors,
+-  EnvironmentHttpForbiddenError,
+-  EnvironmentHttpInternalServerError,
+-  EnvironmentHttpUnauthorizedError,
+-  EnvironmentScopeRequiredError,
+-} from "./environmentConnectHttp.ts";
+ import {
+   ExecutionEnvironmentDescriptor,
+   ORCHESTRATION_PROTOCOL_HEADER,
+@@ -118,11 +109,6 @@ import {
    PullRequestOperationError,
    PullRequestUnavailableError,
  } from "./pullRequest.ts";
 -import {
--  RelayCloudEnvironmentHealthRequest,
--  RelayCloudMintCredentialRequest,
 -  RelayEnvironmentConfigRequest,
--  RelayEnvironmentHealthResponse,
 -  RelayEnvironmentLinkProof,
--  RelayEnvironmentMintResponse,
 -  RelayLinkProofRequest,
 -} from "./relay.ts";
  
  const OptionalBearerHeaders = Schema.Struct({
    authorization: Schema.optionalKey(Schema.String),
-@@ -252,7 +243,7 @@ export class EnvironmentScopeRequiredError extends Schema.TaggedError<Environmen
+@@ -238,7 +224,26 @@ export class EnvironmentAuthInvalidError extends Schema.TaggedError<EnvironmentA
    }
  }
  
 -/** The host requires approval for this Connect device and nobody has given it yet. */
++export class EnvironmentScopeRequiredError extends Schema.TaggedError<EnvironmentScopeRequiredError>()(
++  "EnvironmentScopeRequiredError",
++  {
++    code: Schema.Literal("insufficient_scope"),
++    requiredScope: AuthEnvironmentScope,
++    requiredPermission: Schema.optionalKey(Schema.String),
++    traceId: TrimmedNonEmptyString,
++  },
++  { httpApiStatus: 403 },
++) {
++  [HttpServerRespondable.symbol]() {
++    return HttpServerResponse.schemaJson(EnvironmentScopeRequiredError)(this, { status: 403 });
++  }
++
++  override get message(): string {
++    return `This request needs the ${this.requiredPermission ?? this.requiredScope} scope, which this client does not have.`;
++  }
++}
++
 +/** The host requires approval for this device and nobody has given it yet. */
  export class EnvironmentConnectApprovalPendingError extends Schema.TaggedError<EnvironmentConnectApprovalPendingError>()(
    "EnvironmentConnectApprovalPendingError",
    {
-@@ -407,20 +398,6 @@ export class EnvironmentHttpConflictError extends Schema.TaggedError<Environment
-   }
- }
+@@ -333,20 +338,66 @@ const EnvironmentAuthenticationErrors = [
+   EnvironmentInternalError,
+ ] as const;
  
 -export class EnvironmentCloudEndpointUnavailableError extends Schema.TaggedError<EnvironmentCloudEndpointUnavailableError>()(
 -  "EnvironmentCloudEndpointUnavailableError",
--  {
--    message: Schema.String,
++export class EnvironmentHttpBadRequestError extends Schema.TaggedError<EnvironmentHttpBadRequestError>()(
++  "EnvironmentHttpBadRequestError",
+   {
+     message: Schema.String,
 -    endpointRuntimeStatus: Schema.Unknown,
--  },
+   },
 -  { httpApiStatus: 503 },
--) {
--  [HttpServerRespondable.symbol]() {
++  { httpApiStatus: 400 },
+ ) {
+   [HttpServerRespondable.symbol]() {
 -    return HttpServerResponse.schemaJson(EnvironmentCloudEndpointUnavailableError)(this, {
 -      status: 503,
 -    });
--  }
--}
++    return HttpServerResponse.schemaJson(EnvironmentHttpBadRequestError)(this, { status: 400 });
++  }
++}
++
++export class EnvironmentHttpUnauthorizedError extends Schema.TaggedError<EnvironmentHttpUnauthorizedError>()(
++  "EnvironmentHttpUnauthorizedError",
++  {
++    message: Schema.String,
++  },
++  { httpApiStatus: 401 },
++) {
++  [HttpServerRespondable.symbol]() {
++    return HttpServerResponse.schemaJson(EnvironmentHttpUnauthorizedError)(this, { status: 401 });
++  }
++}
++
++export class EnvironmentHttpForbiddenError extends Schema.TaggedError<EnvironmentHttpForbiddenError>()(
++  "EnvironmentHttpForbiddenError",
++  {
++    message: Schema.String,
++  },
++  { httpApiStatus: 403 },
++) {
++  [HttpServerRespondable.symbol]() {
++    return HttpServerResponse.schemaJson(EnvironmentHttpForbiddenError)(this, { status: 403 });
++  }
++}
++
++export class EnvironmentHttpInternalServerError extends Schema.TaggedError<EnvironmentHttpInternalServerError>()(
++  "EnvironmentHttpInternalServerError",
++  {
++    message: Schema.String,
++  },
++  { httpApiStatus: 500 },
++) {
++  [HttpServerRespondable.symbol]() {
++    return HttpServerResponse.schemaJson(EnvironmentHttpInternalServerError)(this, { status: 500 });
++  }
++}
++
++export class EnvironmentHttpConflictError extends Schema.TaggedError<EnvironmentHttpConflictError>()(
++  "EnvironmentHttpConflictError",
++  {
++    message: Schema.String,
++  },
++  { httpApiStatus: 409 },
++) {
++  [HttpServerRespondable.symbol]() {
++    return HttpServerResponse.schemaJson(EnvironmentHttpConflictError)(this, { status: 409 });
+   }
+ }
++
  const EnvironmentSessionCreationErrors = [
    EnvironmentAuthInvalidError,
    EnvironmentInternalError,
-@@ -486,125 +463,6 @@ export class EnvironmentAuthenticatedAuth extends HttpApiMiddleware.Service<
+@@ -412,116 +463,6 @@ export class EnvironmentAuthenticatedAuth extends HttpApiMiddleware.Service<
    error: EnvironmentAuthenticationErrors,
  }) {}
  
--const EnvironmentHttpCloudErrors = [
--  EnvironmentHttpBadRequestError,
--  EnvironmentHttpUnauthorizedError,
--  EnvironmentHttpForbiddenError,
--  EnvironmentHttpConflictError,
--  EnvironmentHttpInternalServerError,
--  EnvironmentScopeRequiredError,
--] as const;
--
 -export const EnvironmentCloudRelayConfigResult = Schema.Struct({
 -  ok: Schema.Boolean,
 -  endpointRuntimeStatus: Schema.Unknown,
@@ -3102,7 +2947,7 @@ index 88deeb0d98e558b9c45a74bedfb6564c2eff6df9..828c9b72b75e50c3d1880a8bd866d7b2
  export const AuthPairingLinkRevokeResult = Schema.Struct({
    revoked: Schema.Boolean,
  });
-@@ -1195,75 +1053,6 @@ export class EnvironmentVoiceHttpApi extends HttpApiGroup.make("voice")
+@@ -1112,63 +1053,6 @@ export class EnvironmentVoiceHttpApi extends HttpApiGroup.make("voice")
      }).middleware(EnvironmentAuthenticatedAuth),
    ) {}
  
@@ -3160,25 +3005,13 @@ index 88deeb0d98e558b9c45a74bedfb6564c2eff6df9..828c9b72b75e50c3d1880a8bd866d7b2
 -      error: EnvironmentHttpCloudErrors,
 -    }).middleware(EnvironmentAuthenticatedAuth),
 -  )
--  .add(
--    HttpApiEndpoint.post("health", "/api/t3-connect/health", {
--      payload: RelayCloudEnvironmentHealthRequest,
--      success: RelayEnvironmentHealthResponse,
--      error: EnvironmentHttpCloudErrors,
--    }),
--  )
--  .add(
--    HttpApiEndpoint.post("t3MintCredential", "/api/t3-connect/mint-credential", {
--      payload: RelayCloudMintCredentialRequest,
--      success: RelayEnvironmentMintResponse,
--      error: EnvironmentHttpCloudErrors,
--    }),
--  ) {}
+-  .add(EnvironmentConnectHealthEndpoint)
+-  .add(EnvironmentConnectMintCredentialEndpoint) {}
 -
  /**
   * What a linking environment asks of this one over its link, outside `/mcp`. The handler accepts
   * only a peer link's own session, so no agent's tool list ever carries it.
-@@ -1311,6 +1100,5 @@ export class EnvironmentHttpApi extends HttpApi.make("environment")
+@@ -1216,6 +1100,5 @@ export class EnvironmentHttpApi extends HttpApi.make("environment")
    .add(EnvironmentPreviewHttpApi)
    .add(EnvironmentProjectsHttpApi)
    .add(EnvironmentVoiceHttpApi)
@@ -3186,19 +3019,20 @@ index 88deeb0d98e558b9c45a74bedfb6564c2eff6df9..828c9b72b75e50c3d1880a8bd866d7b2
    .add(EnvironmentWebhooksHttpApi)
    .add(EnvironmentPeerLinkHttpApi) {}
 diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
-index 57c471e06d5125b6696c5ddf741c3111067b9540..a9eeae5e9cb1f949c3807c9bac2d6af8c2b987cc 100644
+index 147b75aa2932405160e265880bf39f769b0583fc..a9eeae5e9cb1f949c3807c9bac2d6af8c2b987cc 100644
 --- a/packages/contracts/src/index.ts
 +++ b/packages/contracts/src/index.ts
-@@ -8,7 +8,6 @@ export * from "./acpRegistry.ts";
+@@ -8,8 +8,6 @@ export * from "./acpRegistry.ts";
  export * from "./auth.ts";
  export * from "./environment.ts";
  export * from "./environmentHttp.ts";
+-export * from "./environmentConnectHttp.ts";
 -export * from "./relayClient.ts";
  export * from "./desktopBootstrap.ts";
  export * from "./desktopBrowser.ts";
  export * from "./desktopAppActivation.ts";
 diff --git a/packages/contracts/src/managedPolicy.ts b/packages/contracts/src/managedPolicy.ts
-index beaf8f315921ef686c1e665f6d816e0f635dd93b..5badd26640dcccc6e1dca63f30717fb937f787d5 100644
+index 9ec62a48df04c3af10a03afcca68e494ac3c3b5b..6d34d072fc61e3dc5eb8fcf6e704f8613a00fad9 100644
 --- a/packages/contracts/src/managedPolicy.ts
 +++ b/packages/contracts/src/managedPolicy.ts
 @@ -75,7 +75,7 @@ export const ManagedPolicyLimits = Schema.Struct({
@@ -3210,7 +3044,7 @@ index beaf8f315921ef686c1e665f6d816e0f635dd93b..5badd26640dcccc6e1dca63f30717fb9
    connect: Schema.optionalKey(Schema.Boolean),
    webhookTasks: Schema.optionalKey(Schema.Boolean),
    /** Can only turn product analytics off, never force it on. */
-@@ -215,7 +215,7 @@ export function clampManagedRuntimeMode(
+@@ -240,7 +240,7 @@ export function clampManagedRuntimeMode(
  
  const CAPABILITY_LABELS = {
    remoteClients: "connecting from other devices",
@@ -3220,10 +3054,10 @@ index beaf8f315921ef686c1e665f6d816e0f635dd93b..5badd26640dcccc6e1dca63f30717fb9
    browserCookieImport: "importing browser cookies",
    previewTunnel: "opening this machine's local servers on other devices",
 diff --git a/packages/contracts/src/orchestratorMcp.ts b/packages/contracts/src/orchestratorMcp.ts
-index 5186041eded6798aa8994224757e13005b7599b9..2147cf32afd7b38facbf975a800090894ebfdb50 100644
+index 5ae7f5c6e3ce39d860ee36d84cf2e54e6dc2d0bc..650cc064ecbd279f29fca8fbd911d84f48293734 100644
 --- a/packages/contracts/src/orchestratorMcp.ts
 +++ b/packages/contracts/src/orchestratorMcp.ts
-@@ -980,7 +980,7 @@ export const OrchestratorMcpScheduledTask = Schema.Struct({
+@@ -1009,7 +1009,7 @@ export const OrchestratorMcpScheduledTask = Schema.Struct({
    lastRunQueued: ScheduledTask.fields.lastRunQueued,
    webhookUrl: Schema.optional(Schema.String).annotate({
      description:
@@ -3232,61 +3066,6 @@ index 5186041eded6798aa8994224757e13005b7599b9..2147cf32afd7b38facbf975a80009089
    }),
    webhookSignature: Schema.optional(Schema.Literals(["none", "set"])),
    blockedByPolicy: Schema.optional(Schema.String).annotate({
-diff --git a/packages/contracts/src/rpc.ts b/packages/contracts/src/rpc.ts
-index 028f35518adad124829acdb99e87c60ad8247371..70f649e4438aa06c6402404a9bfa1c202bc0abcf 100644
---- a/packages/contracts/src/rpc.ts
-+++ b/packages/contracts/src/rpc.ts
-@@ -296,11 +296,6 @@ import {
-   PullRequestUnavailableError,
-   PullRequestUpdateInput,
- } from "./pullRequest.ts";
--import {
--  RelayClientInstallFailedError,
--  RelayClientInstallProgressEventSchema,
--  RelayClientStatusSchema,
--} from "./relayClient.ts";
- import {
-   ORCHESTRATION_V2_WS_METHODS,
-   OrchestrationGetWorkflowScriptError,
-@@ -721,9 +716,6 @@ export const WS_METHODS = {
-   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
-   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
- 
--  cloudGetRelayClientStatus: "cloud.getRelayClientStatus",
--  cloudInstallRelayClient: "cloud.installRelayClient",
--
-   pullRequestsList: "pullRequests.list",
-   pullRequestsListStats: "pullRequests.listStats",
-   pullRequestsFilterOptions: "pullRequests.filterOptions",
-@@ -1346,19 +1338,6 @@ const WsServerSignalProcessRpc = Rpc.make(WS_METHODS.serverSignalProcess, {
-   error: EnvironmentAuthorizationError,
- });
- 
--const WsCloudGetRelayClientStatusRpc = Rpc.make(WS_METHODS.cloudGetRelayClientStatus, {
--  payload: Schema.Struct({}),
--  success: RelayClientStatusSchema,
--  error: EnvironmentAuthorizationError,
--});
--
--const WsCloudInstallRelayClientRpc = Rpc.make(WS_METHODS.cloudInstallRelayClient, {
--  payload: Schema.Struct({}),
--  success: RelayClientInstallProgressEventSchema,
--  error: Schema.Union([RelayClientInstallFailedError, EnvironmentAuthorizationError]),
--  stream: true,
--});
--
- const WsServerReportClientActivityRpc = Rpc.make(WS_METHODS.serverReportClientActivity, {
-   payload: ClientActivityReportInput,
-   error: EnvironmentAuthorizationError,
-@@ -2868,8 +2847,6 @@ export const WsRpcGroup = RpcGroup.make(
-   WsScheduledTasksListWebhookDeliveriesRpc,
-   WsScheduledTasksGetWebhookDeliveryRpc,
-   WsServerReportClientActivityRpc,
--  WsCloudGetRelayClientStatusRpc,
--  WsCloudInstallRelayClientRpc,
-   WsPullRequestsListRpc,
-   WsPullRequestsListStatsRpc,
-   WsPullRequestsFilterOptionsRpc,
 diff --git a/scripts/lib/public-config.ts b/scripts/lib/public-config.ts
 index 318d5b4ed251d57c0c4b5c9eab9d18b3f3179f39..676264212970db2e6eda528216b3651fb71da6b1 100644
 --- a/scripts/lib/public-config.ts

@@ -8,6 +8,8 @@
     ["gtLogin"],
     " dla każdego serwera Forgejo lub Gitea."
   ],
+  "0679c5c182b11ff5": ["Beta: Feedback agentów · ", ["label"]],
+  "115808deb6cce3ae": "Beta: Feedback agentów",
   "56b8ca3e316060d8": "Agenci nie piszą raportów z informacją zwrotną.",
   "768864e5eb1a9a02": "Informacja zwrotna o Orbicient Code",
   "7d6787d196e8b08e": "Raporty są zapisywane na tym komputerze. Raport, o który poprosisz, jest najpierw pokazywany Tobie w karcie, wraz ze zarysami ostatnich tur. Włącz tam Dołącz rozmowę, aby dodać wiadomości tur, których dotyczy raport.",

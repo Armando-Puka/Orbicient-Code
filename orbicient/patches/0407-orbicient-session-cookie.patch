@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/auth/EnvironmentAuth.ts b/apps/server/src/auth/EnvironmentAuth.ts
-index 16bb123af8221b9ab735ed647434d324ac7263ee..85450d1fade77e16a16046b5783b8d736e979122 100644
+index 1924d95e3aadce8bb575436e097b1680cd7979ec..ff081840c2bf9c9b2c2dfa38b4c33fe174525cdc 100644
 --- a/apps/server/src/auth/EnvironmentAuth.ts
 +++ b/apps/server/src/auth/EnvironmentAuth.ts
 @@ -59,6 +59,7 @@ import {
@@ -10,7 +10,7 @@ index 16bb123af8221b9ab735ed647434d324ac7263ee..85450d1fade77e16a16046b5783b8d73
  
  const DEFAULT_SESSION_SUBJECT = "cli-issued-session";
  export const INTERNAL_ADMINISTRATIVE_BOOTSTRAP_SUBJECT = "administrative-bootstrap";
-@@ -817,6 +818,12 @@ export function selectRequestCredential(
+@@ -833,6 +834,12 @@ export function selectRequestCredential(
      return { token: legacyToken, source: "legacy-cookie" } as const;
    }
  

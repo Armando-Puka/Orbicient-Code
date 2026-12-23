@@ -48,6 +48,7 @@ On the server machine itself, drive threads directly without OAuth:
 ```sh
 id=$(orbicient thread start . "Find why the tests are slow")
 orbicient thread send "$id" "Now fix it" --wait
+orbicient thread send "$id" "Start over: review the diff" --fresh
 orbicient thread show "$id"
 orbicient thread configure "$id" --provider codex --model gpt-5.5
 orbicient thread list
@@ -56,4 +57,5 @@ orbicient thread list
 - Pass `--worktree <base-branch>`, `--title` / `--generate-title`, `--provider <id> --model <slug>`, `--option id=value` (e.g. `reasoningEffort=high` for Codex, `effort=high` for Claude), or `-` to read the prompt from stdin.
 - `--wait` prints the reply and exits `1` on failure/stop or `2` when waiting for user input. Add `--json` for structured output including the thread ID.
 - `orbicient thread configure` prints a thread's provider and model. With `--provider` and `--model` (and `--option`), it saves them right away, as the `orbicient_thread_configure` tool does. A running turn keeps its model, and the next turn uses the new one. A running turn blocks a provider change.
-- `orbicient thread list` shows a thread that asked a question as `needs input`. `orbicient thread send` answers that question instead of queuing a new turn.
+- To start a fresh provider session in the same thread, pass `--fresh` to `orbicient thread send`. The composer's `/clear` does not work here: `orbicient thread send` passes it to the provider as ordinary message text.
+- `orbicient thread list` shows a thread that asked a question as `needs input`. `orbicient thread send` answers that question instead of queuing a new turn. With `--fresh` it exits with an error until the question is answered.

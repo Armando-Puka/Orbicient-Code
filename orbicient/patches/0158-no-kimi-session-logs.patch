@@ -1,5 +1,5 @@
 diff --git a/packages/provider-acp-registry/src/server/adapter.ts b/packages/provider-acp-registry/src/server/adapter.ts
-index 58a1b514ccce9576b6c38105610e7b7b645a80a0..7ad3ea0aebb665e523044abb3bf61c62e1303564 100644
+index 1deabc673e3257245883bac0809dad9b7bb14341..7aaa0a5021274a584e03def6ac5dd3470b953e03 100644
 --- a/packages/provider-acp-registry/src/server/adapter.ts
 +++ b/packages/provider-acp-registry/src/server/adapter.ts
 @@ -7,7 +7,6 @@ import {
@@ -30,7 +30,20 @@ index 58a1b514ccce9576b6c38105610e7b7b645a80a0..7ad3ea0aebb665e523044abb3bf61c62
    const isClaude =
      registryAgentId === "claude-acp" ||
      (options.settings.source === "local" &&
-@@ -254,9 +249,6 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
+@@ -232,6 +227,12 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
+       /^(?:factory-)?droid(\.exe|\.cmd)?$/i.test(
+         options.settings.commandPath.split(/[\\/]/).pop() ?? "",
+       ));
++  const isGlm =
++    registryAgentId === "glm-acp-agent" ||
++    (options.settings.source === "local" &&
++      /^glm(?:-acp-agent)?(\.exe|\.cmd)?$/i.test(
++        options.settings.commandPath.split(/[\\/]/).pop() ?? "",
++      ));
+   const isVibe =
+     registryAgentId === "mistral-vibe" ||
+     (options.settings.source === "local" &&
+@@ -248,9 +249,6 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
          },
        }
      : options;
@@ -40,10 +53,10 @@ index 58a1b514ccce9576b6c38105610e7b7b645a80a0..7ad3ea0aebb665e523044abb3bf61c62
    const copilotRouting = isCopilot ? makeCopilotSubagentRouting() : undefined;
    // Copilot CLI 1.0.105 rejects stdio MCP servers from the client, and Command Code cannot
    // start the stdio bridge on Windows (it spawns MCP commands through cmd.exe, which splits
-@@ -288,20 +280,6 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
+@@ -280,20 +278,8 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
+         : isOpenCode
+           ? { extractElicitationForm: extractOpenCodeElicitationForm }
            : {}),
-     // glm-acp-agent is the one agent whose per-turn usage a live probe has verified.
-     ...(isGlm ? { reportsPerTurnPromptUsage: true } : {}),
 -    ...(watchKimiPromptOutcome === undefined
 -      ? {}
 -      : {
@@ -58,6 +71,8 @@ index 58a1b514ccce9576b6c38105610e7b7b645a80a0..7ad3ea0aebb665e523044abb3bf61c62
 -                ),
 -            ),
 -        }),
++    // glm-acp-agent is the one agent whose per-turn usage a live probe has verified.
++    ...(isGlm ? { reportsPerTurnPromptUsage: true } : {}),
      ...(isVibe ? { registerExtensions: registerMistralVibeAcpExtensions } : {}),
      // Both take effect only when the agent negotiates ACP v2.
      followAgentWorkState: true,
