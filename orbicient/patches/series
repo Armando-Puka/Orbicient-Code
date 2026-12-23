@@ -105,3 +105,4 @@
 0317-balanced-effort.patch
 0128-upstream-compatibility.patch
 0129-omit-native-mac-probes.patch
+0130-keep-custom-word-names.patch

@@ -1,0 +1,12 @@
+diff --git a/apps/server/src/speech/customWords.test.ts b/apps/server/src/speech/customWords.test.ts
+index 07defa88ead2fddc63d830cdb90d703a2e19bcaa..6bdca0ad6427e32d2194e6d18dc3105adb01251b 100644
+--- a/apps/server/src/speech/customWords.test.ts
++++ b/apps/server/src/speech/customWords.test.ts
+@@ -27,6 +27,6 @@ it("prefers the longest exact match while keeping shorter fuzzy ties", () => {
+     )(text);
+ 
+   expect(correct(["GitHub", "GitHub Actions"], "git hub actions")).toBe("GitHub Actions");
+-  expect(correct(["T3", "Orbicient Code"], "t 3 codex")).toBe("Orbicient codex");
++  expect(correct(["T3", "T3 Code"], "t 3 codex")).toBe("T3 codex");
+   expect(correct(["PostgreSQL"], "postgres is fast")).toBe("PostgreSQL is fast");
+ });
