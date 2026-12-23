@@ -294,6 +294,9 @@ export const regenerateCatalogs = Effect.fn("brand.regenerateCatalogs")(function
     written.push(path.join(dir, "en.json"));
     apps.push({ app, rekeyed: result.rekeyed, carried: result.carried });
   }
-  if (written.length > 0) yield* run(treeDir, "vp", ["fmt", ...written]);
+  // Relative paths: formatter overrides miss absolute ones when the tree sits behind a symlink,
+  // as macOS's /var temporary folders do.
+  if (written.length > 0)
+    yield* run(treeDir, "vp", ["fmt", ...written.map((file) => path.relative(treeDir, file))]);
   return apps;
 });
