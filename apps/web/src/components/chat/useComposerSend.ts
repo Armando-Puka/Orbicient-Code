@@ -8,6 +8,7 @@ import {
   parseSideChatCommand,
 } from "@t3tools/shared/composerTrigger";
 import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
+import { readAutoEffort } from "./autoEffort";
 import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
 import {
   mergeDirectPreviewAnnotation,
@@ -32,6 +33,7 @@ import {
   DEFAULT_MODEL,
   type EnvironmentId,
   type ModelSelection,
+  type OrchestrationV2Run,
   type PreviewAnnotationPayload,
   type ResponseContextRecord,
   type ScopedThreadRef,
@@ -248,6 +250,7 @@ interface ComposerSendInput {
   readonly activeProject: EnvironmentProject | null;
   readonly activeProjectIsScratch: boolean;
   readonly activeProjectDefaultModelSelection: ModelSelection | null;
+  readonly previousEffortRun: OrchestrationV2Run | null;
   readonly activeMessageCount: number;
   readonly isServerThread: boolean;
   readonly isLocalDraftThread: boolean;
@@ -355,6 +358,7 @@ export function useComposerSend(input: ComposerSendInput) {
     activeProject,
     activeProjectIsScratch,
     activeProjectDefaultModelSelection,
+    previousEffortRun,
     activeMessageCount,
     isServerThread,
     isLocalDraftThread,
@@ -893,8 +897,8 @@ export function useComposerSend(input: ComposerSendInput) {
           previewAnnotationContextReference(directAnnotation.annotation),
         ])
       : promptAtSend;
-    const replyTo =
-      useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.replyTo ?? null;
+    const draftAtSend = useComposerDraftStore.getState().getComposerDraft(composerDraftTarget);
+    const replyTo = draftAtSend?.replyTo ?? null;
     const promptForSend = withReplyReference(draftPrompt, replyTo);
     if (warnStrandedThreadContext(promptForSend, composerThreadContexts)) return;
     if (queuedRunEdit.isEditing) {
@@ -1718,6 +1722,29 @@ export function useComposerSend(input: ComposerSendInput) {
         baseBranchForWorktree === undefined && !sendQueuesBehindSetup && isCurrentRouteThread()
           ? beginWorktreeSetup({ environmentId, threadId: threadIdForSend }, true)
           : undefined;
+      const opening = !previousEffortRun && (isLocalDraftThread || activeMessageCount === 0);
+      const turnEffort =
+        !draftAtSend?.modelSelectionExplicit &&
+        (opening
+          ? composerHoldsOnlyText &&
+            !shouldQueueBehindActiveRun &&
+            phase !== "running" &&
+            phase !== "connecting" &&
+            turnDispatchMode === "auto" &&
+            outgoingMessageText === messageTextForSend
+          : previousEffortRun?.autoEffort &&
+            (turnDispatchMode === "auto" || turnDispatchMode === "queue"))
+          ? readAutoEffort({
+              environmentId,
+              projectId: activeProject.id,
+              threadId: threadIdForSend,
+              selection: ctxSelectedModelSelection,
+              entries: providerInstanceEntries,
+              text: messageTextForSend,
+              previousRun: previousEffortRun ?? undefined,
+              attached: !composerHoldsOnlyText,
+            })
+          : undefined;
       const launch = startThreadTurn({
         environmentId,
         input: {
@@ -1734,6 +1761,7 @@ export function useComposerSend(input: ComposerSendInput) {
             }),
           },
           modelSelection: ctxSelectedModelSelection,
+          ...(turnEffort ? { turnEffort } : {}),
           titleSeed: title,
           runtimeMode,
           interactionMode: DEFAULT_INTERACTION_MODE,

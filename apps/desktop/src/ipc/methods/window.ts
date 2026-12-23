@@ -1,5 +1,6 @@
 import {
   ContextMenuItemSchema,
+  JournalLensWindowCommand,
   ContextMenuSource,
   DesktopAppBrandingSchema,
   DatabaseMigrationProgress,
@@ -600,6 +601,13 @@ export const revealWindow = DesktopIpc.makeIpcMethod({
     }
     yield* electronWindow.reveal(window.value);
   }),
+});
+
+export const adjustJournalLens = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.ADJUST_JOURNAL_LENS_CHANNEL,
+  payload: JournalLensWindowCommand,
+  result: Schema.Boolean,
+  handler: DesktopWindow.adjustJournalLens,
 });
 
 export const allowThreadPopout = DesktopIpc.makeIpcMethod({

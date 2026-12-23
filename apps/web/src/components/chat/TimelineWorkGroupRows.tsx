@@ -25,7 +25,7 @@ import { workEntryDisplayIndicatesToolFailure } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
 import { escapeAsterisksOutsideMath } from "~/markdown/wordsHast";
 import { assetMediaActionsSource } from "./ChatMarkdownMedia";
-import { ChevronDownIcon, ChevronRightIcon, Minimize2Icon, XIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon, Minimize2Icon } from "lucide-react";
 import { Button } from "../ui/button";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
 import {
@@ -51,8 +51,9 @@ import {
 import { ProviderStartingIcon } from "./ProviderStartingIcon";
 import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
 import {
+  activityIconColor,
   failedToolIconClassName,
-  toolIconAcceptsTint,
+  FailedToolMark,
   ToolActivityIconView,
 } from "./TimelineToolActivityIcon";
 import {
@@ -617,8 +618,7 @@ function LiveActivityContent({
   highlighted?: boolean;
 }) {
   const gt = useGT();
-  const showTrailingFailureMark =
-    failed && iconName !== undefined && !toolIconAcceptsTint(toolIcon);
+  const iconColor = iconName && activityIconColor(iconName);
 
   return (
     <WorkLogRow
@@ -631,7 +631,7 @@ function LiveActivityContent({
                 ? failedToolIconClassName
                 : highlighted
                   ? "text-foreground"
-                  : "text-icon-muted",
+                  : (iconColor ?? "text-icon-muted"),
             )}
             role={announceFailure ? "img" : undefined}
             aria-label={announceFailure ? gt`Tool call failed` : undefined}
@@ -643,7 +643,7 @@ function LiveActivityContent({
                 icon={toolIcon}
                 fallbackName={iconName}
                 className="block size-4 shrink-0 stroke-2"
-                muted={!highlighted}
+                muted={!highlighted && !iconColor && !failed}
               />
             )}
           </span>
@@ -653,18 +653,16 @@ function LiveActivityContent({
         <span
           className={cn(
             "block truncate",
+            failed && "text-destructive-foreground",
+            !failed && iconName === "skill" && "font-medium text-chat-skill",
             highlighted && "text-foreground",
-            active && "live-tool-shine",
+            active && iconName !== "skill" && "live-tool-shine",
           )}
         >
           {label}
         </span>
       }
-      trailing={
-        showTrailingFailureMark ? (
-          <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
-        ) : null
-      }
+      trailing={failed ? <FailedToolMark /> : null}
     />
   );
 }
@@ -806,6 +804,7 @@ function WorkGroupHeader(props: {
   onToggle: () => void;
 }) {
   const gt = useGT();
+  const iconColor = props.failed ? failedToolIconClassName : activityIconColor(props.iconName);
   return (
     <WorkLogButton
       aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
@@ -815,13 +814,23 @@ function WorkGroupHeader(props: {
         <ToolActivityIconView
           icon={props.toolIcon}
           fallbackName={props.iconName}
-          className="size-4 shrink-0 stroke-2 text-icon-muted"
-          muted
+          className={cn("size-4 shrink-0 stroke-2", iconColor ?? "text-icon-muted")}
+          muted={!iconColor}
         />
       }
-      label={<span className="block truncate">{props.label}</span>}
+      label={
+        <span className={cn("block truncate", props.failed && "text-destructive-foreground")}>
+          {props.label}
+        </span>
+      }
       trailing={
-        <TimelineRowTimestamp createdAt={props.createdAt} timestampFormat={props.timestampFormat} />
+        <>
+          <TimelineRowTimestamp
+            createdAt={props.createdAt}
+            timestampFormat={props.timestampFormat}
+          />
+          {props.failed ? <FailedToolMark /> : null}
+        </>
       }
     />
   );

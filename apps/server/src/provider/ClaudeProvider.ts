@@ -18,6 +18,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { createModelCapabilities } from "@t3tools/shared/model";
+import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { parseCliArgs } from "@t3tools/shared/cliArgs";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
@@ -325,14 +326,37 @@ export type ClaudeCapabilitiesProbe = {
   readonly effortCapSources?: ReadonlyArray<ClaudeEffortCapSource>;
   /** `ANTHROPIC_BASE_URL` in Claude Code's merged settings (or the launch --settings one when unavailable), so launch and managed settings rank as the CLI ranks them. */
   readonly settingsBaseUrl?: string;
+  readonly effortUpdates?: boolean;
 };
 
-function claudeEffectiveBaseUrl(settings: { readonly effective?: unknown } | undefined) {
+function claudeEffectiveEnv(settings: { readonly effective?: unknown } | undefined) {
   const env =
     settings?.effective && typeof settings.effective === "object" && "env" in settings.effective
       ? settings.effective.env
       : undefined;
-  return env && typeof env === "object" && "ANTHROPIC_BASE_URL" in env
+  return env && typeof env === "object" ? env : {};
+}
+
+export function claudeEffortUpdatesAvailable(
+  environment: NodeJS.ProcessEnv,
+  settings: { readonly effective?: unknown } | undefined,
+) {
+  if (!settings?.effective) return false;
+  const env: NodeJS.ProcessEnv = { ...environment, ...claudeEffectiveEnv(settings) };
+  return (
+    !env.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS &&
+    !env.DISABLE_PROMPT_CACHING &&
+    !env.DISABLE_PROMPT_CACHING_OPUS &&
+    !env.CLAUDE_CODE_EFFORT_LEVEL &&
+    !env.CLAUDE_CODE_USE_BEDROCK &&
+    !env.CLAUDE_CODE_USE_VERTEX &&
+    !env.CLAUDE_CODE_USE_FOUNDRY
+  );
+}
+
+function claudeEffectiveBaseUrl(settings: { readonly effective?: unknown } | undefined) {
+  const env = claudeEffectiveEnv(settings);
+  return "ANTHROPIC_BASE_URL" in env
     ? typeof env.ANTHROPIC_BASE_URL === "string"
       ? env.ANTHROPIC_BASE_URL
       : undefined
@@ -620,7 +644,13 @@ const probeClaudeCapabilities = (
           }),
         });
         const init = await q.initializationResult();
-        return { q, init, graceMs, launchBaseUrl: launchAuthEnv.ANTHROPIC_BASE_URL };
+        return {
+          q,
+          init,
+          graceMs,
+          launchBaseUrl: launchAuthEnv.ANTHROPIC_BASE_URL,
+          claudeEnvironment,
+        };
       },
       catch: (cause) => new ClaudeCapabilitiesProbeSdkError({ operation: "initialize", cause }),
     });
@@ -628,7 +658,7 @@ const probeClaudeCapabilities = (
     Effect.timeout(
       resolveProviderProbeTimeoutMs("claude", CAPABILITIES_PROBE_TIMEOUT_MS, environment),
     ),
-    Effect.flatMap(({ q, init, graceMs, launchBaseUrl }) =>
+    Effect.flatMap(({ q, init, graceMs, launchBaseUrl, claudeEnvironment }) =>
       Effect.gen(function* () {
         // Usage has its own deadline so a slow optional request cannot discard initialization.
         // Only the rate limits are read, so skip the local transcript scan that fills
@@ -685,6 +715,9 @@ const probeClaudeCapabilities = (
           tokenSource: account?.tokenSource,
           apiKeySource: account?.apiKeySource,
           apiProvider: account?.apiProvider,
+          ...(includeSettings && claudeEffortUpdatesAvailable(claudeEnvironment, settings)
+            ? { effortUpdates: true }
+            : {}),
           slashCommands: parseClaudeInitializationCommands(init.commands),
           ...(init.models?.length ? { models: init.models } : {}),
           ...(usage ? { usage, usageCheckedAt } : {}),
@@ -984,11 +1017,24 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
     parsedVersion
       ? yield* resolveResetCredits(parsedVersion)
       : undefined;
+  const canChangeEffort =
+    capabilities.effortUpdates &&
+    !customApiEndpoint &&
+    capabilities.apiProvider === "firstParty" &&
+    parsedVersion &&
+    parseSemver(parsedVersion) !== null &&
+    compareSemverVersions(parsedVersion, "2.1.354") >= 0;
   const provider = buildServerProvider({
     presentation: CLAUDE_PRESENTATION,
     enabled: claudeSettings.enabled,
     checkedAt,
-    models,
+    models: canChangeEffort
+      ? models.map((model) =>
+          model.slug === "claude-opus-5-5" && !model.isCustom && !model.isLegacy
+            ? { ...model, supportsEffortUpdates: true as const }
+            : model,
+        )
+      : models,
     updateRequiredModels,
     slashCommands: dedupedSlashCommands,
     skills,

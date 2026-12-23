@@ -951,12 +951,44 @@ export const OrchestrationV2RunOutput = Schema.Struct({
 });
 export type OrchestrationV2RunOutput = typeof OrchestrationV2RunOutput.Type;
 
+export const TurnEffortId = Schema.Literals([
+  "reasoningEffort",
+  "effort",
+  "reasoning",
+  "variant",
+  "reasoning_effort",
+  "thinking_level",
+  "thought_level",
+  "thinking",
+]);
+export const TurnEffort = Schema.Struct({
+  id: TurnEffortId,
+  value: Schema.Literals(["low", "medium", "high", "xhigh"]),
+  /** Use a Quick model at the start or return to the original model on an upgrade. */
+  model: Schema.optionalKey(TrimmedNonEmptyString),
+  upgrade: Schema.optionalKey(Schema.Literal(true)),
+  singleTurn: Schema.optionalKey(Schema.Literal(true)),
+});
+export type TurnEffort = typeof TurnEffort.Type;
+
 export const OrchestrationV2Run = Schema.Struct({
   id: RunId,
   threadId: ThreadId,
   ordinal: PositiveInt,
   providerInstanceId: ProviderInstanceId,
   modelSelection: ModelSelection,
+  /** The picker's values before this run's local suggestion was applied. */
+  autoEffort: Schema.optional(
+    Schema.Struct({
+      id: TurnEffortId,
+      manual: Schema.NullOr(Schema.String),
+      manualModel: Schema.optionalKey(TrimmedNonEmptyString),
+      // Keep the opening preference when the chat steps through Low and Medium.
+      restoreExtraHigh: Schema.optionalKey(Schema.Literal(true)),
+      inherited: Schema.optionalKey(Schema.Literal(true)),
+      singleTurn: Schema.optionalKey(Schema.Literal(true)),
+    }),
+  ),
   providerThreadId: Schema.NullOr(ProviderThreadId),
   userMessageId: MessageId,
   rootNodeId: Schema.NullOr(NodeId),
@@ -964,6 +996,7 @@ export const OrchestrationV2Run = Schema.Struct({
   status: OrchestrationV2RunStatus,
   queuePosition: Schema.optional(Schema.NullOr(PositiveInt)),
   queueHeld: Schema.optional(Schema.Boolean),
+  queuedEffortUpgrade: Schema.optional(TurnEffort),
   /** The sender asked for a separate turn; it holds back later auto sends only once it has waited a while. */
   explicitQueue: Schema.optional(Schema.Literal(true)),
   steerWhenReadyRunId: Schema.optional(RunId),
@@ -3595,6 +3628,7 @@ export const OrchestrationV2Command = Schema.Union([
     initialMessage: Schema.optional(
       Schema.Struct({
         messageId: MessageId,
+        turnEffort: Schema.optionalKey(TurnEffort),
         text: Schema.String,
         attachments: Schema.Array(ChatAttachment),
         context: Schema.optional(OrchestrationMessageContext),
@@ -3895,6 +3929,7 @@ export const OrchestrationV2Command = Schema.Union([
     attachments: Schema.Array(ChatAttachment),
     titleSeed: Schema.optional(TrimmedNonEmptyString),
     modelSelection: Schema.optional(ModelSelection),
+    turnEffort: Schema.optionalKey(TurnEffort),
     sourcePlanRef: Schema.optional(Schema.Struct({ threadId: ThreadId, planId: PlanId })),
     restartContinuationOfRunId: Schema.optional(RunId),
     usageLimitContinuationOfRunId: Schema.optional(RunId),
@@ -4549,6 +4584,7 @@ export const OrchestrationV2ThreadLaunchInput = Schema.Struct({
   initialMessage: Schema.optional(
     Schema.Struct({
       messageId: Schema.optional(MessageId),
+      turnEffort: Schema.optionalKey(TurnEffort),
       text: Schema.String,
       context: Schema.optional(OrchestrationMessageContext),
       attachments: Schema.Array(ChatAttachment),

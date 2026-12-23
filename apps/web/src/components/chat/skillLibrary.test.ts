@@ -51,9 +51,9 @@ it("distinguishes likely overlaps from an ordinary combination", () => {
   expect(skillWarning(["test-app", "docs"], "")).toBeNull();
 });
 
-it("keeps at most 50 opted-in turns, counting each skill once per turn even across replays", () => {
+it("keeps at most 50 turns unless disabled, counting each skill once per turn even across replays", () => {
   const entry = { runId: "1", requested: ["review"], invoked: [] };
-  expect(recordSkills(null, entry)).toBeNull();
+  expect(recordSkills(false, entry)).toBe(false);
   const first = recordSkills([], entry);
   expect(recordSkills(first, entry)).toBe(first);
   let history = recordSkills(first, { ...entry, invoked: ["review", "design"] });

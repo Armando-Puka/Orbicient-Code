@@ -55,6 +55,14 @@ export type ThreadTokenUsageSnapshot = typeof ThreadTokenUsageSnapshot.Type;
 
 // Input includes cache reads/writes; output includes the optional reasoningTokens subset.
 const TurnTokenUsageCommonFields = {
+  // Turn totals can hide a cold first request followed by many cached tool calls.
+  requestCache: Schema.optionalKey(
+    Schema.Struct({
+      firstInputTokens: PositiveInt,
+      firstCachedInputTokens: NonNegativeInt,
+      lastInputTokens: PositiveInt,
+    }),
+  ),
   usageScope: Schema.Literal("main_agent"),
   cachedInputTokens: Schema.optional(NonNegativeInt),
   cacheCreationTokens: Schema.optional(NonNegativeInt),

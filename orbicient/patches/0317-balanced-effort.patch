@@ -1,0 +1,751 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+index 64922ad1b72afc51f43f16e7151d44f2d436db2f..b021b3f9f7e5ff9a55e4b1c7c6ce3da05b14396f 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+@@ -5219,6 +5219,54 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
+       }).pipe(Effect.provide(layerAdapterTest)),
+   );
+ 
++  it.effect("keeps a first-request cache miss visible after a later cache hit", () =>
++    Effect.gen(function* () {
++      const h = yield* makeClaudeHarness();
++      yield* h.startTurn("Review the summary");
++      yield* h.claude.emitAll([
++        F.streamDelta({
++          type: "message_start",
++          message: {
++            id: "first",
++            usage: {
++              input_tokens: 10,
++              cache_creation_input_tokens: 4990,
++              cache_read_input_tokens: 0,
++            },
++          },
++        }),
++        F.streamDelta({
++          type: "message_start",
++          message: {
++            id: "second",
++            usage: {
++              input_tokens: 50,
++              cache_creation_input_tokens: 20,
++              cache_read_input_tokens: 5000,
++            },
++          },
++        }),
++        F.result({
++          result: "Looks good",
++          usage: {
++            input_tokens: 60,
++            output_tokens: 8,
++            cache_creation_input_tokens: 5010,
++            cache_read_input_tokens: 5000,
++          },
++        }),
++      ]);
++      yield* h.awaitTerminal(1);
++      const usage = h.lastProviderTurn().turnTokenUsage;
++      assert.equal(usage?.cachedInputTokens, 5000);
++      assert.deepEqual(usage?.requestCache, {
++        firstInputTokens: 5000,
++        firstCachedInputTokens: 0,
++        lastInputTokens: 5070,
++      });
++    }).pipe(Effect.provide(layerAdapterTest)),
++  );
++
+   // regression: #17270 root text_delta frames stream into one item before the completed snapshot
+   it.effect("streams Claude assistant text deltas before the completed snapshot", () =>
+     Effect.gen(function* () {
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+index 93be3111da41d52e45f3abf431a07b7f45e2c53d..04b35dc76984afe1f10c4c586c12e3c59675f046 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+@@ -138,6 +138,7 @@ import {
+   type OrchestrationV2ProviderSession,
+   type OrchestrationV2ProviderThread,
+   type OrchestrationV2ProviderTurn,
++  type TurnTokenUsage,
+   type OrchestrationV2RuntimeRequest,
+   type OrchestrationV2UserInputQuestion,
+   type OrchestrationV2Subagent,
+@@ -5823,6 +5824,7 @@ interface ActiveClaudeTurnContext {
+   // Snapshots repeat message_start input, sometimes as zeros, so only fill gaps in streamed usage.
+   // Compaction clears usage without forgetting the root request.
+   // `requestedAt` starts the request's prompt cache lifetime.
++  requestCache?: TurnTokenUsage["requestCache"] | null;
+   streamUsage: {
+     readonly messageId: string;
+     requestedAt?: DateTime.Utc;
+@@ -11319,6 +11321,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+                     input.context.steeredSegmentUsage,
+                     {
+                       rootModels: input.context.rootModels,
++                      requestCache: input.context.requestCache,
+                       ...(input.result === undefined
+                         ? {}
+                         : {
+@@ -12705,6 +12708,23 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+               reasoning.streamBlocks.clear();
+               context.assistant.streamBlocks.clear();
+               const usage: ClaudeMessageUsage = event.message.usage ?? {};
++              const total = claudeMessageInputTokens(usage);
++              const cached = optionalClaudeUsageTokenCount(usage.cache_read_input_tokens);
++              if (
++                cached === undefined ||
++                optionalClaudeUsageTokenCount(usage.input_tokens) === undefined ||
++                optionalClaudeUsageTokenCount(usage.cache_creation_input_tokens) === undefined ||
++                !total ||
++                (!context.requestCache && context.streamUsage)
++              ) {
++                context.requestCache = null;
++              } else if (context.requestCache !== null) {
++                context.requestCache = {
++                  firstInputTokens: context.requestCache?.firstInputTokens ?? total,
++                  firstCachedInputTokens: context.requestCache?.firstCachedInputTokens ?? cached,
++                  lastInputTokens: total,
++                };
++              }
+               context.streamUsage = { messageId: event.message.id, usage };
+               yield* emitContextUsage(context, usage, true);
+             } else if (event.type === "message_delta") {
+diff --git a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
+index ac06265ed1543713e0564d7e37538b3e46dcd55c..9cde1332c6de42c8eca9df4a6f15b5f39b547457 100644
+--- a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
+@@ -2185,6 +2185,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
+           cachedInputTokens: 2,
+           outputTokens: 5,
+           reasoningTokens: 1,
++          requestCache: { firstInputTokens: 10, firstCachedInputTokens: 2, lastInputTokens: 10 },
+         });
+         assert.isEmpty(assistantMessages(harness));
+       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
+index b2ccc11da931b3dd193bfe6b9b1d3459d7566b68..4cf4dfde121560042c4d1a991fefedafff10ac83 100644
+--- a/apps/server/src/orchestration-v2/Orchestrator.ts
++++ b/apps/server/src/orchestration-v2/Orchestrator.ts
+@@ -1277,17 +1277,14 @@ function followUpEffort(
+   const canRaise =
+     request?.upgrade &&
+     request.id === auto.id &&
+-    (((current === "low" || current === "medium") &&
+-      (request.value === "high" || request.value === "xhigh")) ||
++    ((current === "low" && request.value === "medium" && !auto.manualModel && !request.model) ||
++      ((current === "low" || current === "medium") &&
++        (request.value === "high" || request.value === "xhigh")) ||
+       (current === "high" && request.value === "xhigh"));
+-  if (!canRaise)
+-    return {
+-      modelSelection: selection,
+-      autoEffort: {
+-        ...(auto.singleTurn ? { id: auto.id, manual: auto.manual } : auto),
+-        inherited: true,
+-      },
+-    };
++  if (!canRaise) {
++    const { singleTurn: _, ...continued } = auto;
++    return { modelSelection: selection, autoEffort: { ...continued, inherited: true } };
++  }
+   const primary =
+     current === "low" && auto.manualModel && request.model === auto.manualModel
+       ? auto.manualModel
+@@ -1297,6 +1294,9 @@ function followUpEffort(
+     autoEffort: {
+       id: auto.id,
+       manual: current,
++      ...(request.value === "medium" && auto.manual === "xhigh"
++        ? { restoreExtraHigh: true as const }
++        : {}),
+       ...(primary ? { manualModel: selection.model } : {}),
+     },
+   };
+@@ -9845,7 +9845,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+       const model = yield* providerAdapters.getModel(modelSelection);
+       const control = model?.capabilities?.optionDescriptors?.find((o) => o.id === brief.id);
+       if (
+-        (current === "high" || current === "xhigh") &&
++        (current === "high" ||
++          current === "xhigh" ||
++          (current === "medium" && brief.value === "low")) &&
+         model?.supportsEffortUpdates &&
+         !model.isCustom &&
+         !model.isLegacy &&
+@@ -9854,7 +9856,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         control.options.some((o) => o.id === brief.value) &&
+         !control.promptInjectedValues?.includes(brief.value)
+       ) {
+-        autoEffort = { id: brief.id, manual: current, singleTurn: true };
++        autoEffort = {
++          id: brief.id,
++          manual: current,
++          singleTurn: true,
++          ...(current === "medium" &&
++          (followUp.autoEffort.restoreExtraHigh || followUp.autoEffort.manual === "xhigh")
++            ? { restoreExtraHigh: true as const }
++            : {}),
++        };
+         modelSelection = replaceEffort(modelSelection, brief.id, brief.value);
+       }
+     }
+diff --git a/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts b/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts
+index d8d64ed7c23f0c5adbf9e05f52c1de91122c524a..dad9c395773cf89d58ad915fa7ffb57cab9c26a7 100644
+--- a/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts
++++ b/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts
+@@ -14,10 +14,23 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
+ 
+ import {
+   buildClaudeCapabilitiesProbeQueryOptions,
++  claudeEffortUpdatesAvailable,
+   probeClaudeCapabilities,
+   probeClaudeWorkspaceSnapshot,
+ } from "./ClaudeProvider.ts";
+ 
++it("withholds effort updates when the Claude CLI cache policy is unavailable or disabled", () => {
++  assert.isTrue(claudeEffortUpdatesAvailable({}, { effective: {} }));
++  assert.isFalse(claudeEffortUpdatesAvailable({}, undefined));
++  assert.isFalse(claudeEffortUpdatesAvailable({ DISABLE_PROMPT_CACHING: "1" }, { effective: {} }));
++  assert.isFalse(
++    claudeEffortUpdatesAvailable(
++      {},
++      { effective: { env: { CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS: "1" } } },
++    ),
++  );
++});
++
+ const hostPath = process.env.PATH;
+ 
+ const decodeClaudeSettings = Schema.decodeEffect(ClaudeSettings);
+diff --git a/apps/server/src/provider/ClaudeProvider.ts b/apps/server/src/provider/ClaudeProvider.ts
+index 10fe6758f94011ec037a3bae7eb4bdec8064d8a8..584fd2974f57257ab5dd5b932d4a66fedd6da8a0 100644
+--- a/apps/server/src/provider/ClaudeProvider.ts
++++ b/apps/server/src/provider/ClaudeProvider.ts
+@@ -18,6 +18,7 @@ import * as Result from "effect/Result";
+ import * as Schema from "effect/Schema";
+ import { ChildProcess, ChildProcessSpawner } from "effect/process";
+ import { createModelCapabilities } from "@t3tools/shared/model";
++import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import { parseCliArgs } from "@t3tools/shared/cliArgs";
+ import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+@@ -325,14 +326,37 @@ export type ClaudeCapabilitiesProbe = {
+   readonly effortCapSources?: ReadonlyArray<ClaudeEffortCapSource>;
+   /** `ANTHROPIC_BASE_URL` in Claude Code's merged settings (or the launch --settings one when unavailable), so launch and managed settings rank as the CLI ranks them. */
+   readonly settingsBaseUrl?: string;
++  readonly effortUpdates?: boolean;
+ };
+ 
+-function claudeEffectiveBaseUrl(settings: { readonly effective?: unknown } | undefined) {
++function claudeEffectiveEnv(settings: { readonly effective?: unknown } | undefined) {
+   const env =
+     settings?.effective && typeof settings.effective === "object" && "env" in settings.effective
+       ? settings.effective.env
+       : undefined;
+-  return env && typeof env === "object" && "ANTHROPIC_BASE_URL" in env
++  return env && typeof env === "object" ? env : {};
++}
++
++export function claudeEffortUpdatesAvailable(
++  environment: NodeJS.ProcessEnv,
++  settings: { readonly effective?: unknown } | undefined,
++) {
++  if (!settings?.effective) return false;
++  const env: NodeJS.ProcessEnv = { ...environment, ...claudeEffectiveEnv(settings) };
++  return (
++    !env.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS &&
++    !env.DISABLE_PROMPT_CACHING &&
++    !env.DISABLE_PROMPT_CACHING_OPUS &&
++    !env.CLAUDE_CODE_EFFORT_LEVEL &&
++    !env.CLAUDE_CODE_USE_BEDROCK &&
++    !env.CLAUDE_CODE_USE_VERTEX &&
++    !env.CLAUDE_CODE_USE_FOUNDRY
++  );
++}
++
++function claudeEffectiveBaseUrl(settings: { readonly effective?: unknown } | undefined) {
++  const env = claudeEffectiveEnv(settings);
++  return "ANTHROPIC_BASE_URL" in env
+     ? typeof env.ANTHROPIC_BASE_URL === "string"
+       ? env.ANTHROPIC_BASE_URL
+       : undefined
+@@ -620,7 +644,13 @@ const probeClaudeCapabilities = (
+           }),
+         });
+         const init = await q.initializationResult();
+-        return { q, init, graceMs, launchBaseUrl: launchAuthEnv.ANTHROPIC_BASE_URL };
++        return {
++          q,
++          init,
++          graceMs,
++          launchBaseUrl: launchAuthEnv.ANTHROPIC_BASE_URL,
++          claudeEnvironment,
++        };
+       },
+       catch: (cause) => new ClaudeCapabilitiesProbeSdkError({ operation: "initialize", cause }),
+     });
+@@ -628,7 +658,7 @@ const probeClaudeCapabilities = (
+     Effect.timeout(
+       resolveProviderProbeTimeoutMs("claude", CAPABILITIES_PROBE_TIMEOUT_MS, environment),
+     ),
+-    Effect.flatMap(({ q, init, graceMs, launchBaseUrl }) =>
++    Effect.flatMap(({ q, init, graceMs, launchBaseUrl, claudeEnvironment }) =>
+       Effect.gen(function* () {
+         // Usage has its own deadline so a slow optional request cannot discard initialization.
+         // Only the rate limits are read, so skip the local transcript scan that fills
+@@ -685,6 +715,9 @@ const probeClaudeCapabilities = (
+           tokenSource: account?.tokenSource,
+           apiKeySource: account?.apiKeySource,
+           apiProvider: account?.apiProvider,
++          ...(includeSettings && claudeEffortUpdatesAvailable(claudeEnvironment, settings)
++            ? { effortUpdates: true }
++            : {}),
+           slashCommands: parseClaudeInitializationCommands(init.commands),
+           ...(init.models?.length ? { models: init.models } : {}),
+           ...(usage ? { usage, usageCheckedAt } : {}),
+@@ -984,11 +1017,24 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
+     parsedVersion
+       ? yield* resolveResetCredits(parsedVersion)
+       : undefined;
++  const canChangeEffort =
++    capabilities.effortUpdates &&
++    !customApiEndpoint &&
++    capabilities.apiProvider === "firstParty" &&
++    parsedVersion &&
++    parseSemver(parsedVersion) !== null &&
++    compareSemverVersions(parsedVersion, "2.1.354") >= 0;
+   const provider = buildServerProvider({
+     presentation: CLAUDE_PRESENTATION,
+     enabled: claudeSettings.enabled,
+     checkedAt,
+-    models,
++    models: canChangeEffort
++      ? models.map((model) =>
++          model.slug === "claude-opus-5-5" && !model.isCustom && !model.isLegacy
++            ? { ...model, supportsEffortUpdates: true as const }
++            : model,
++        )
++      : models,
+     updateRequiredModels,
+     slashCommands: dedupedSlashCommands,
+     skills,
+diff --git a/apps/server/src/provider/ClaudeTurnTokenUsage.ts b/apps/server/src/provider/ClaudeTurnTokenUsage.ts
+index c860e23e5c6af7e8eec05c78b6ed9a60cf8ce494..2b59e91058d0568f230b73502d518737035232dd 100644
+--- a/apps/server/src/provider/ClaudeTurnTokenUsage.ts
++++ b/apps/server/src/provider/ClaudeTurnTokenUsage.ts
+@@ -141,6 +141,7 @@ export function addClaudeLedgerUsage(
+ }
+ 
+ export interface ClaudeTurnObservations {
++  readonly requestCache?: TurnTokenUsage["requestCache"] | null;
+   // Models on the turn's root assistant messages.
+   readonly rootModels?: ReadonlySet<string>;
+   // Ledger growth across every result this turn consumed, including steered segments.
+@@ -220,6 +221,7 @@ export function normalizeClaudeTurnTokenUsage(
+       : undefined;
+   const commonUsage = {
+     ...observedFields,
++    ...(observed.requestCache ? { requestCache: observed.requestCache } : {}),
+     ...(otherUsage === undefined ? {} : { otherUsage }),
+     usageScope: "main_agent",
+     ...(cachedInputTokens !== undefined ? { cachedInputTokens } : {}),
+diff --git a/apps/server/src/provider/CodexTurnTokenUsage.ts b/apps/server/src/provider/CodexTurnTokenUsage.ts
+index 9be0bf513e8325817c0a1d18ea38b712ae3dee21..a25d51c6ce2c509c439e003464f8c815a4654198 100644
+--- a/apps/server/src/provider/CodexTurnTokenUsage.ts
++++ b/apps/server/src/provider/CodexTurnTokenUsage.ts
+@@ -15,6 +15,7 @@ interface CodexTurnTokenUsageAccumulator {
+   cacheCreationTokens: number | undefined;
+   outputTokens: number;
+   reasoningTokens: number;
++  requestCache?: TurnTokenUsage["requestCache"] | null;
+   observed: boolean;
+   hasSubagents: boolean;
+ }
+@@ -137,6 +138,25 @@ export function accumulateCodexTurnTokenUsage(
+   ) {
+     accumulator.observed = true;
+   }
++  if (delta.inputTokens > 0) {
++    const { inputTokens, cachedInputTokens } = usage.last;
++    // A coalesced update has no trustworthy first response. Never substitute a later hit.
++    if (
++      inputTokens <= 0 ||
++      cachedInputTokens < 0 ||
++      cachedInputTokens > inputTokens ||
++      (!accumulator.requestCache && delta.inputTokens !== inputTokens)
++    ) {
++      accumulator.requestCache = null;
++    } else if (accumulator.requestCache !== null) {
++      accumulator.requestCache = {
++        firstInputTokens: accumulator.requestCache?.firstInputTokens ?? inputTokens,
++        firstCachedInputTokens:
++          accumulator.requestCache?.firstCachedInputTokens ?? cachedInputTokens,
++        lastInputTokens: inputTokens,
++      };
++    }
++  }
+   accumulator.inputTokens += delta.inputTokens;
+   accumulator.cachedInputTokens += delta.cachedInputTokens;
+   accumulator.outputTokens += delta.outputTokens;
+@@ -172,6 +192,7 @@ export function completeCodexTurnTokenUsage(
+   return {
+     usageStatus: completed ? "complete" : "partial",
+     usageScope: "main_agent",
++    ...(usage.requestCache ? { requestCache: usage.requestCache } : {}),
+     inputTokens: usage.inputTokens,
+     cachedInputTokens: Math.min(usage.inputTokens, usage.cachedInputTokens),
+     ...(usage.cacheCreationTokens !== undefined
+diff --git a/apps/server/src/provider/TurnTokenUsage.test.ts b/apps/server/src/provider/TurnTokenUsage.test.ts
+index a3660e7ebeecadbdee7062171a4ce2f75050014c..c4976c88fee8f0af98fbe686add1a79f368a0ab7 100644
+--- a/apps/server/src/provider/TurnTokenUsage.test.ts
++++ b/apps/server/src/provider/TurnTokenUsage.test.ts
+@@ -41,6 +41,7 @@ describe("billable native turn usage", () => {
+       usageScope: "main_agent",
+       hasSubagents: false,
+       inputTokens: 30,
++      requestCache: { firstInputTokens: 10, firstCachedInputTokens: 5, lastInputTokens: 20 },
+       cachedInputTokens: 15,
+       outputTokens: 8,
+       reasoningTokens: 0,
+diff --git a/apps/server/stories/SelectionRestart.story.ts b/apps/server/stories/SelectionRestart.story.ts
+index 3bb4c8e52f6c8b17e169f7ab4f6fbc395b075de5..13155a505ab03d27ebc7f9919f0d1b8972c9f037 100644
+--- a/apps/server/stories/SelectionRestart.story.ts
++++ b/apps/server/stories/SelectionRestart.story.ts
+@@ -200,6 +200,31 @@ describe("Spec: Selection Restart & Account Switches", () => {
+     },
+   );
+ 
++  it.effect("keeps the original work preference when Low steps up to Medium", () => {
++    const t = Thread.ref("step-up-effort");
++    const id = "reasoningEffort";
++    const story = Story.make({
++      name: "step-up-effort",
++      defaultModel: { ...modelA, options: [{ id, value: "xhigh" }] },
++      providers: { codex_primary: { driver: "codex" } },
++    });
++    return story(
++      Story.when(Thread.create(t)),
++      Story.when(Thread.send(t, "lookup", { turnEffort: { id, value: "low" } })),
++      Story.turnStarts(t, "lookup"),
++      Story.emit(Provider.turnCompleted(t)),
++      Story.when(Thread.send(t, "explain", { turnEffort: { id, value: "medium", upgrade: true } })),
++      Story.turnStarts(t, "explain"),
++      Story.emit(Provider.turnCompleted(t)),
++      Story.projection(t, (p) => {
++        assert.equal(p.thread.modelSelection.options?.[0]?.value, "medium");
++        assert.equal(p.runs[1]?.autoEffort?.manual, "low");
++        assert.isTrue(p.runs[1]?.autoEffort?.restoreExtraHigh);
++        assert.equal(p.runs[1]?.providerThreadId, p.runs[0]?.providerThreadId);
++      }),
++    );
++  });
++
+   it.effect("retries a failed selection restart session open before completing", () => {
+     const story = Story.make({
+       name: "selection-restart-retry-open",
+diff --git a/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx b/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
+index 5c6b87707f16e8ea52907e7980e49450223b0049..15395d4be5878e6320bc75788696549c012e96ba 100644
+--- a/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
++++ b/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
+@@ -14,6 +14,7 @@ import {
+   CODEX_PROVIDER,
+   dispatchedCommands,
+   ENVIRONMENT_ID,
++  PROJECT_ID,
+   installFakeEnvironment,
+   threadWithHistory,
+   type FakeDriver,
+@@ -105,6 +106,7 @@ const reasoningProvider = {
+   ...CODEX_PROVIDER,
+   models: CODEX_PROVIDER.models.map((model) => ({
+     ...model,
++    supportsEffortUpdates: true as const,
+     capabilities: {
+       optionDescriptors: [
+         {
+@@ -197,7 +199,7 @@ it("returns from the quick model to the original model for complex work after re
+   );
+ });
+ 
+-it("a quick question can use low effort again while the chat stays at extra high", async () => {
++it("resuming after low cache reuse lets a quick question use Low while the chat stays at Extra high", async () => {
+   await import("~/index.css");
+   const viewport = { width: window.innerWidth, height: window.innerHeight };
+   await page.viewport(1280, 800);
+@@ -210,33 +212,59 @@ it("a quick question can use low effort again while the chat stays at extra high
+     options: [{ id: "reasoningEffort", value: "xhigh" }],
+   };
+   const thread = threadWithHistory("temporary-effort", 2, selection);
+-  await using _app = await openBootstrapThread(
+-    {
+-      ...reasoningProvider,
+-      models: reasoningProvider.models.map((model) => ({ ...model, supportsEffortUpdates: true })),
+-    },
+-    {
+-      ...thread,
+-      runs: [
+-        thread.runs[0]!,
+-        {
+-          ...thread.runs[1]!,
+-          modelSelection: { ...selection, options: [{ id: "reasoningEffort", value: "low" }] },
+-          autoEffort: { id: "reasoningEffort", manual: "xhigh", singleTurn: true },
+-        },
+-      ],
++  const key = "orbicient:shadow:v1:" + JSON.stringify([ENVIRONMENT_ID, PROJECT_ID]);
++  const prior = localStorage.getItem(key);
++  using _history = {
++    [Symbol.dispose]() {
++      if (prior === null) localStorage.removeItem(key);
++      else localStorage.setItem(key, prior);
+     },
++  };
++  localStorage.setItem(
++    key,
++    JSON.stringify(
++      [thread.runs[1]!.id, "earlier-miss"].map((run) => ({
++        run,
++        thread: run === "earlier-miss" ? "earlier-thread" : thread.id,
++        ordinal: 2,
++        at: Date.parse("2026-03-17T20:12:00Z"),
++        applied: "low",
++        singleTurn: true,
++        usage: { input: 44000, cached: 31512, output: 812, reasoning: 131 },
++        instance: selection.instanceId,
++        model: selection.model,
++        selected: "xhigh",
++        suggested: "low",
++        reason: "lookup",
++        state: "completed",
++        cache: { input: 12000, cached: 512, outcome: "low" },
++      })),
++    ),
+   );
++  await using _app = await openBootstrapThread(reasoningProvider, {
++    ...thread,
++    runs: [
++      thread.runs[0]!,
++      {
++        ...thread.runs[1]!,
++        modelSelection: { ...selection, options: [{ id: "reasoningEffort", value: "low" }] },
++        autoEffort: { id: "reasoningEffort", manual: "xhigh", singleTurn: true },
++      },
++    ],
++  });
+   await page
+     .getByRole("button", { name: /Auto · Low/ })
+     .first()
+     .click();
+   await expect.element(page.getByText(/Lower effort for this answer only/)).toBeVisible();
++  await expect.element(page.getByText("First request")).toBeVisible();
+   await userEvent.keyboard("{Escape}");
+   await page.getByRole("button", { name: "Shadow Mode", exact: true }).first().click();
+   const toggle = page.getByRole("switch", { name: "Auto reasoning" });
+   await expect.element(toggle).toBeVisible();
+   if (toggle.element().getAttribute("aria-checked") !== "true") await toggle.click();
++  await expect.element(page.getByText(/Automatic reductions are paused/)).toBeVisible();
++  await page.getByRole("button", { name: "Resume automatic reductions" }).click();
+   await expect.element(page.getByText(/Auto can lower effort/)).toBeVisible();
+   await userEvent.keyboard("{Escape}");
+   await userEvent.click(page.getByTestId("composer-editor"));
+diff --git a/docs/user/usage.md b/docs/user/usage.md
+index 5d50fa1cabf1bd611fa87c7bb48f8e3798d20fb2..88a09e1ed01b6849c5d1c374cf70337c5915fa2c 100644
+--- a/docs/user/usage.md
++++ b/docs/user/usage.md
+@@ -23,17 +23,21 @@ On web and desktop, open **Shadow Mode** with the gauge in the chat toolbar and
+ 
+ Auto changes effort only when a new run starts. A message steering a running task shares that run’s settings and report. Queue a harder task separately if you want Auto to evaluate it for a new run. Other connected devices see the same chat setting.
+ 
+-On supported Codex models, Auto can use less effort for a short question such as “What is a cache hit?” or “Give me a quick summary.” The question stays in the same conversation. If the chat is at Extra high, the question can use Low and the next implementation request still gets Extra high. This applies to direct questions after a completed run. Queued prompts, attachments and ambiguous follow-ups keep the working level or can raise it.
++With **Balanced** Auto, a direct question like “What is a cache hit?” can use Low and a short explanation can use Medium. If the chat is already at High or Extra high, a brief question can use less effort for just one answer. The next implementation request keeps the higher setting. Queued prompts, attachments and ambiguous follow-ups never trigger a temporary reduction.
+ 
+-Look for the note about quick questions under **Auto reasoning**. Orbicient checks whether the configured provider can append an effort change while preserving earlier input. If support is unknown, Auto keeps the higher effort. Cache entries can still expire, and switching models can require rebuilding the cache. Choose **Current model** to avoid automatic model switches.
++Leave **Current model** selected to change only reasoning effort. Orbicient checks whether the provider supports changing effort while preserving earlier input. Balanced is available on supported Codex setups and on Claude Opus 5.5 through supported first-party Claude Code setups. When Orbicient can’t verify support, new chats get suggestions only. A cache can still expire, and changing models may require rebuilding it.
+ 
+-To try a **Quick model** for simple opening questions, select a compatible model on the same provider account. When the work gets harder, Auto tries to return to your original model. If it’s unavailable, Auto tries to raise effort on the current model. Leave **Current model** selected to adjust only effort.
++To try a **Quick model** for simple opening questions, select a compatible model on the same provider account. When the work gets harder, Auto tries to return to your original model. If it’s unavailable, Auto tries to raise effort on the current model.
+ 
+ A manual choice, an unclear opening, an attachment on the first prompt, a command or an unsupported model keeps your settings. Use the picker to take over at any time. Turning off Auto stops new automatic choices on this device and leaves the current chat setting in place.
+ 
+ Select the gauge below a prompt to inspect the run. **Auto** marks an automatic choice, **Manual** a manual opening and **Chat** a prompt using the existing setting. **Suggestion** shows what Shadow recommended. **Auto request** shows what Orbicient requested from the provider. A temporary reduction also shows the level the chat kept. **Default** means no explicit effort was requested.
+ 
+-When the provider supplies token counts, **Cached** shows input read from cache. **Uncached** is the remaining input, including any **Cache writes**. Reasoning tokens are part of output. A dash means the count is unavailable. These totals cover the main agent’s entire run, so a cache hit later in a run can hide an initial miss. They cannot confirm the effort level or explain why a cache miss occurred.
++When the provider supplies token counts, **Cached** shows input read from cache. **Uncached** is the remaining input, including any **Cache writes**. Reasoning tokens are part of output. A dash means the count is unavailable. These totals cover the main agent’s entire run. They cannot confirm the effort level or explain why a cache miss occurred.
++
++**First request** shows how much input came from cache before any later tool calls could hide a miss. When comparable counts are available, Orbicient checks the first request after an effort change against the last request before the change. It skips comparisons across models, long gaps, small inputs and shortened conversations. Raw counts alone mean the result is inconclusive.
++
++Two low readings without a clear hit in between pause automatic reductions for that provider and model in this project on this device. Auto can still raise effort for harder work. Select **Resume automatic reductions** in Shadow Mode to try again. A low reading alone doesn’t tell you what caused it.
+ 
+ In project history, **Estimated output change** compares a completed Auto opening with the median output of at least three similar manual openings in local history. They must have the same provider account, model, original effort and task type, with input counts within a factor of two. Quick model switches, follow-ups and incomplete counts are excluded. This estimate covers output tokens only. Actual costs can rise when more input must be processed or cached. Orbicient never sends an extra prompt to measure savings.
+ 
+diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
+index b579e9fdc511680ea2d7ff48d70052540fe74da8..712e44ffc7e5bb2d12becb41d3161accab570567 100644
+--- a/packages/client-runtime/src/state/threadExecution.test.ts
++++ b/packages/client-runtime/src/state/threadExecution.test.ts
+@@ -22,6 +22,7 @@ import { describe, expect, it } from "vite-plus/test";
+ 
+ import {
+   autoUsage,
++  cachePaused,
+   chooseTurnEffort,
+   observeShadow,
+   outputComparison,
+@@ -124,6 +125,7 @@ describe("local effort observations", () => {
+       slug: task.modelSelection.model,
+       name: "Primary",
+       isCustom: false,
++      supportsEffortUpdates: true,
+       capabilities: {
+         optionDescriptors: [
+           {
+@@ -184,13 +186,62 @@ describe("local effort observations", () => {
+     } as const;
+     const brief = { id: "reasoningEffort", value: "low", singleTurn: true } as const;
+     expect(chooseTurnEffort(eligible)).toEqual(brief);
++    expect(chooseTurnEffort({ ...eligible, text: "Explain DNS caching" })).toEqual({
++      ...brief,
++      value: "medium",
++    });
++    const miss = {
++      ...observed[0],
++      state: "completed",
++      cache: { input: 9000, cached: 10, outcome: "low" },
++    } as const;
++    const misses = [miss, { ...miss, run: "earlier" }];
++    expect(chooseTurnEffort({ ...eligible, history: [miss] })).toEqual(brief);
++    expect(chooseTurnEffort({ ...eligible, history: misses })).toBeUndefined();
++    expect(
++      chooseTurnEffort({ ...eligible, history: [{ ...miss, cacheReset: true }, ...misses] }),
++    ).toEqual(brief);
++    expect(cachePaused(misses, "another", miss.model)).toBe(false);
++    expect(cachePaused(misses, miss.instance!, "another")).toBe(false);
++    const low = { ...eligible.selection, options: [{ id: brief.id, value: "low" }] };
++    const fromLow = {
++      ...eligible,
++      previousRun: { ...eligible.previousRun, modelSelection: low },
++      selection: low,
++    };
++    expect(chooseTurnEffort({ ...fromLow, text: "Explain DNS caching" })).toEqual({
++      id: brief.id,
++      value: "medium",
++      upgrade: true,
++    });
++    expect(
++      chooseTurnEffort({ ...fromLow, text: "Implement a complex feature", history: misses }),
++    ).toMatchObject({ value: "xhigh", upgrade: true });
+     expect(chooseTurnEffort({ ...eligible, history: input.history })).toEqual({
+       ...brief,
+       value: "medium",
+     });
+     expect(chooseTurnEffort({ ...eligible, text: "Give me a quick summary." })).toEqual(brief);
+     expect(chooseTurnEffort({ ...eligible, text: "Can you summarize that?" })).toEqual(brief);
+-    expect(chooseTurnEffort({ ...eligible, models: input.models })).toBeUndefined();
++    const { supportsEffortUpdates: _, ...unverified } = model;
++    expect(chooseTurnEffort({ ...eligible, models: [unverified] })).toBeUndefined();
++    expect(chooseTurnEffort({ ...input, models: [unverified] })).toBeUndefined();
++    expect(chooseTurnEffort({ ...input, history: misses })).toBeUndefined();
++    const medium = { ...low, options: [{ id: brief.id, value: "medium" }] };
++    const fromMedium = {
++      ...eligible,
++      selection: medium,
++      previousRun: {
++        ...eligible.previousRun,
++        modelSelection: medium,
++        autoEffort: { id: brief.id, manual: "low", restoreExtraHigh: true },
++      },
++    } as const;
++    expect(chooseTurnEffort(fromMedium)).toEqual(brief);
++    expect(chooseTurnEffort({ ...fromMedium, text: "Implement a filter" })).toMatchObject({
++      value: "xhigh",
++      upgrade: true,
++    });
+     expect(chooseTurnEffort({ ...eligible, attached: true })).toBeUndefined();
+     expect(
+       chooseTurnEffort({
+@@ -394,6 +445,56 @@ describe("local effort observations", () => {
+         { ...main, id: ProviderTurnId.make("child"), nodeId: NodeId.make("child") },
+       ],
+     } as const;
++    const next = {
++      ...run("another", 2, "completed"),
++      modelSelection: {
++        ...task.modelSelection,
++        options: [{ id: "reasoningEffort", value: "low" }],
++      },
++      completedAt: now,
++    };
++    const after = { ...attempt, id: RunAttemptId.make("second"), runId: next.id };
++    const check = (cached: number, start = now, model = next.modelSelection.model) =>
++      promptEfforts({
++        runs: [
++          { ...task, status: "completed", completedAt: now },
++          { ...next, modelSelection: { ...next.modelSelection, model } },
++        ],
++        attempts: [attempt, after],
++        providerTurns: [
++          {
++            ...main,
++            turnTokenUsage: {
++              ...main.turnTokenUsage,
++              requestCache: {
++                firstInputTokens: 8000,
++                firstCachedInputTokens: 7990,
++                lastInputTokens: 16000,
++              },
++            },
++          },
++          {
++            ...main,
++            id: ProviderTurnId.make("next"),
++            runAttemptId: after.id,
++            ordinal: 2,
++            startedAt: start,
++            turnTokenUsage: {
++              ...main.turnTokenUsage,
++              requestCache: {
++                firstInputTokens: 40000,
++                firstCachedInputTokens: cached,
++                lastInputTokens: 52000,
++              },
++            },
++          },
++        ],
++      })(next.id)?.cache;
++    expect(check(0)).toEqual({ input: 40000, cached: 0, outcome: "low" });
++    expect(check(15500)?.outcome).toBe("reused");
++    expect(check(9000)?.outcome).toBeUndefined();
++    expect(check(0, DateTime.add(now, { minutes: 10 }))?.outcome).toBeUndefined();
++    expect(check(0, now, "another-model")?.outcome).toBe("changed");
+     const finished = observeShadow(original, result, 1);
+     expect(finished).toMatchObject([
+       {
+diff --git a/packages/contracts/src/orchestrationV2.ts b/packages/contracts/src/orchestrationV2.ts
+index d6bc85c79d6fb970124b9a5dc6f1ecb5bd543574..3e2015925c631ae0e0e877b2730a1b02c0e505e2 100644
+--- a/packages/contracts/src/orchestrationV2.ts
++++ b/packages/contracts/src/orchestrationV2.ts
+@@ -983,6 +983,8 @@ export const OrchestrationV2Run = Schema.Struct({
+       id: TurnEffortId,
+       manual: Schema.NullOr(Schema.String),
+       manualModel: Schema.optionalKey(TrimmedNonEmptyString),
++      // Keep the opening preference when the chat steps through Low and Medium.
++      restoreExtraHigh: Schema.optionalKey(Schema.Literal(true)),
+       inherited: Schema.optionalKey(Schema.Literal(true)),
+       singleTurn: Schema.optionalKey(Schema.Literal(true)),
+     }),
+diff --git a/packages/contracts/src/providerRuntime.ts b/packages/contracts/src/providerRuntime.ts
+index 4769bfd7955c7e6fad74f9927916a48347ce97bc..d9585f2c58b8c35466f521647a33bca85c9a955f 100644
+--- a/packages/contracts/src/providerRuntime.ts
++++ b/packages/contracts/src/providerRuntime.ts
+@@ -55,6 +55,14 @@ export type ThreadTokenUsageSnapshot = typeof ThreadTokenUsageSnapshot.Type;
+ 
+ // Input includes cache reads/writes; output includes the optional reasoningTokens subset.
+ const TurnTokenUsageCommonFields = {
++  // Turn totals can hide a cold first request followed by many cached tool calls.
++  requestCache: Schema.optionalKey(
++    Schema.Struct({
++      firstInputTokens: PositiveInt,
++      firstCachedInputTokens: NonNegativeInt,
++      lastInputTokens: PositiveInt,
++    }),
++  ),
+   usageScope: Schema.Literal("main_agent"),
+   cachedInputTokens: Schema.optional(NonNegativeInt),
+   cacheCreationTokens: Schema.optional(NonNegativeInt),

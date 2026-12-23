@@ -525,6 +525,7 @@ import {
 } from "./sourceControl.ts";
 import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
+import { JournalLensSnapshot, JournalSelection } from "./journalLens.ts";
 
 export const WS_METHODS = {
   projectsListEntries: "projects.listEntries",
@@ -784,6 +785,7 @@ export const WS_METHODS = {
   projectCloneCancel: "projectClone.cancel",
   projectCloneRetry: "projectClone.retry",
   subscribeProjectClones: "subscribeProjectClones",
+  subscribeJournalLens: "subscribeJournalLens",
 
   subscribeVcsStatus: "subscribeVcsStatus",
   subscribeVcsBranch: "subscribeVcsBranch",
@@ -1761,6 +1763,17 @@ const WsProjectCloneRetryRpc = Rpc.make(WS_METHODS.projectCloneRetry, {
 const WsSubscribeProjectClonesRpc = Rpc.make(WS_METHODS.subscribeProjectClones, {
   payload: ProjectCloneSubscribeInput,
   success: ProjectCloneListEvent,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
+const WsSubscribeJournalLensRpc = Rpc.make(WS_METHODS.subscribeJournalLens, {
+  payload: Schema.Struct({
+    projectId: ProjectId,
+    // Older clients omit focus and expect the full list. Null asks for the most relevant roadmap.
+    focus: Schema.optionalKey(Schema.NullOr(JournalSelection)),
+  }),
+  success: JournalLensSnapshot,
   error: EnvironmentAuthorizationError,
   stream: true,
 });
@@ -2897,6 +2910,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectCloneCancelRpc,
   WsProjectCloneRetryRpc,
   WsSubscribeProjectClonesRpc,
+  WsSubscribeJournalLensRpc,
   WsProjectsListEntriesRpc,
   WsProjectsListIgnoredFilesRpc,
   WsProjectsReadFileRpc,

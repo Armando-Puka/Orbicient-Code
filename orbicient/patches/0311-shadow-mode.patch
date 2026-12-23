@@ -1,0 +1,182 @@
+diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
+index e2500c5604eedeb0488b7497cb92118729663edd..f9ef84b9f9b9837d591b83f0547318ea920853be 100644
+--- a/apps/web/src/components/ChatView.tsx
++++ b/apps/web/src/components/ChatView.tsx
+@@ -390,6 +390,7 @@ import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
+ import { useRemoteOpenState } from "~/remoteOpen";
+ import { AlongControl } from "./chat/Along";
+ import { JournalLensControl } from "./chat/JournalLensWindow";
++import { ShadowMode } from "./chat/ShadowMode";
+ import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
+ import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
+ import {
+@@ -4087,6 +4088,19 @@ export default function ChatView(props: ChatViewProps) {
+   );
+   const panelToggleControls = (
+     <div className="flex h-full shrink-0 items-center gap-1">
++      {activeProject && !showProviderSubagentBar && (
++        <ShadowMode
++          key={JSON.stringify([environmentId, activeProject.id, threadId])}
++          scope={JSON.stringify([environmentId, activeProject.id])}
++          threadRef={routeThreadRef}
++          projection={
++            serverProjection?.thread.projectId === activeProject.id &&
++            serverProjection.thread.id === threadId
++              ? serverProjection
++              : null
++          }
++        />
++      )}
+       {activeProject && (
+         <JournalLensControl
+           project={activeProject}
+diff --git a/docs/user/usage.md b/docs/user/usage.md
+index 04614c0c1403fd5a1d5067a7bbc65ceaac3a143a..2db03f7e21b39be45680597b135b0ca3177857ec 100644
+--- a/docs/user/usage.md
++++ b/docs/user/usage.md
+@@ -17,6 +17,14 @@ Orbicient Code downloads no price table, so costs show only for models you give
+ - **Custom data directories**: Honors `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `PI_CODING_AGENT_DIR` / `PI_CODING_AGENT_SESSION_DIR`, `OPENCODE_DATA_DIR`, `ANTIGRAVITY_DATA_DIR`, and `XDG_DATA_HOME` (Muse). Use absolute or `~/` paths. Set `T3CODE_HOST_ID` to pin a container's host identity.
+ - **Exclusions**: Codex and Claude Code 2.0.63+ text-generation runs (titles, commits, PR text, review guides) are not included.
+ 
++## Compare reasoning effort in chat
++
++Open **Shadow Mode** with the gauge in the web or desktop chat toolbar. It starts on and compares the reasoning effort you selected with a local suggestion for each new prompt observed in the open chat. **Default** means you didn’t select an explicit level. Select a past turn to see the reason, outcome and main agent token counts when the provider reports them.
++
++Shadow Mode uses simple English language rules. It considers up to the first 2,048 characters of your message and a few signals from the previous turn. A short “go ahead” can continue a complex plan. It makes no model calls and leaves your prompt, model and reasoning effort unchanged.
++
++Rate a suggestion **Too high**, **Just right** or **Too low**. Select the same rating again to remove it. Ratings are for review and don’t change future suggestions yet. Shadow Mode keeps the last 50 observations per project on this device. It shows excerpts from the open chat without saving prompt text in its history. Turning it off clears that project’s observations and ratings.
++
+ ## Read usage from the CLI
+ 
+ Run these commands on the machine hosting your Orbicient Code server. Each prints one JSON object for the running local environment. Use `--base-dir /path/to/orbicient-home` or `ORBICIENT_HOME` to select another local server.
+diff --git a/packages/client-runtime/package.json b/packages/client-runtime/package.json
+index c27faa186b40518f4742a288c415b08606016dba..a6d9491982f93accdc88f81ef4862928a2b9c679 100644
+--- a/packages/client-runtime/package.json
++++ b/packages/client-runtime/package.json
+@@ -804,6 +804,10 @@
+       "types": "./src/modelTraits.ts",
+       "default": "./src/modelTraits.ts"
+     },
++    "./shadow-effort": {
++      "types": "./src/shadowEffort.ts",
++      "default": "./src/shadowEffort.ts"
++    },
+     "./pull-request-reviewers": {
+       "types": "./src/pullRequestReviewers.ts",
+       "default": "./src/pullRequestReviewers.ts"
+diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
+index 72002531c80ec294d5e722c815e2f15afd39aa65..950f7c813fe9f128d42aa31606a38cef275d47b1 100644
+--- a/packages/client-runtime/src/state/threadExecution.test.ts
++++ b/packages/client-runtime/src/state/threadExecution.test.ts
+@@ -20,6 +20,7 @@ import {
+ } from "@t3tools/shared/orchestrationV2ThreadError";
+ import { describe, expect, it } from "vite-plus/test";
+ 
++import { observeShadow } from "../shadowEffort.ts";
+ import { v2Projection } from "./orchestrationV2TestFixtures.ts";
+ import {
+   canResumeThread,
+@@ -73,6 +74,103 @@ function run(id: string, ordinal: number, status: OrchestrationV2RunStatus) {
+   };
+ }
+ 
++describe("local effort observations", () => {
++  const task = {
++    ...run("shadow", 1, "running"),
++    modelSelection: {
++      ...v2Projection.thread.modelSelection,
++      options: [{ id: "reasoningEffort", value: "xhigh" }],
++    },
++  };
++  const prompt = {
++    id: task.userMessageId,
++    threadId: task.threadId,
++    runId: task.id,
++    nodeId: null,
++    role: "user",
++    createdBy: "user",
++    creationSource: "web",
++    text: "What is a cache hit?",
++    attachments: [],
++    streaming: false,
++    createdAt: now,
++    updatedAt: now,
++  } as const;
++  const data = { ...v2Projection, runs: [task], messages: [prompt] };
++
++  it("bounds inspection and never copies prompts into history or changes the selected effort", () => {
++    const text = prompt.text.padEnd(2048) + "raise reasoning for the private migration";
++    const input = { ...data, messages: [{ ...prompt, text }] };
++    const observed = observeShadow([], input, 0);
++    expect(observed).toMatchObject([{ selected: "xhigh", suggested: "low" }]);
++    expect(JSON.stringify(observed)).not.toContain("cache hit");
++    expect(JSON.stringify(observed)).not.toContain("private migration");
++    expect(input.messages[0]?.text).toBe(text);
++    expect(task.modelSelection.options[0]?.value).toBe("xhigh");
++    expect(observeShadow(false, input, 0)).toBe(false);
++    expect(observeShadow([], input, 1)).toEqual([]);
++  });
++
++  it("keeps the original prediction on a retry and counts only the root agent, once", () => {
++    const original = observeShadow([], data, 0);
++    const attempt = {
++      id: RunAttemptId.make("retry"),
++      runId: task.id,
++      attemptOrdinal: 1,
++      rootNodeId: NodeId.make("main"),
++      providerInstanceId: task.providerInstanceId,
++      providerThreadId: ProviderThreadId.make("main"),
++      providerTurnId: ProviderTurnId.make("turn"),
++      reason: "initial",
++      status: "completed",
++      startedAt: now,
++      completedAt: now,
++    } as const;
++    const main = {
++      id: attempt.providerTurnId,
++      providerThreadId: attempt.providerThreadId,
++      nodeId: attempt.rootNodeId,
++      runAttemptId: attempt.id,
++      nativeTurnRef: null,
++      ordinal: 1,
++      status: "completed",
++      startedAt: now,
++      completedAt: now,
++      turnTokenUsage: {
++        usageStatus: "complete",
++        usageScope: "main_agent",
++        hasSubagents: true,
++        inputTokens: 800000,
++        cachedInputTokens: 799000,
++        outputTokens: 30,
++        reasoningTokens: 20,
++      },
++    } as const;
++    const result = {
++      runs: [{ ...task, status: "failed", completedAt: now }],
++      messages: [
++        prompt,
++        { ...prompt, id: MessageId.make("steer"), text: "Still broken, try again." },
++      ],
++      attempts: [attempt],
++      providerTurns: [
++        main,
++        { ...main, id: ProviderTurnId.make("child"), nodeId: NodeId.make("child") },
++      ],
++    } as const;
++    const finished = observeShadow(original, result, 1);
++    expect(finished).toMatchObject([
++      {
++        state: "failed",
++        response: "retry",
++        suggested: "low",
++        usage: { input: 800000, cached: 799000, output: 30, reasoning: 20 },
++      },
++    ]);
++    expect(observeShadow(finished, result, 1)).toBe(finished);
++  });
++});
++
+ describe("thread execution presentation", () => {
+   it("derives the current root failure without inheriting errors from children or previous runs", () => {
+     const failed = { ...run("limited", 1, "failed"), rootNodeId: NodeId.make("root") };

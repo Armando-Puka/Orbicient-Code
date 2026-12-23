@@ -27,7 +27,10 @@ vi.mock("electron", async (importOriginal) => ({
         bounds: { x: 0, y: 0, width: 1920, height: 1080 },
       },
     ]),
-    getDisplayMatching: vi.fn(() => ({ workAreaSize: { width: 1024, height: 1040 } })),
+    getDisplayMatching: vi.fn(() => ({
+      workAreaSize: { width: 1024, height: 1040 },
+      workArea: { x: -1024, y: 20, width: 1024, height: 1040 },
+    })),
   },
 }));
 
@@ -136,6 +139,9 @@ function makeFakeBrowserWindow() {
     restore: vi.fn(),
     setBackgroundColor: vi.fn(),
     setAutoHideCursor: vi.fn(),
+    setAlwaysOnTop: vi.fn(),
+    isAlwaysOnTop: vi.fn(() => false),
+    setBounds: vi.fn(),
     setFullScreen: vi.fn(),
     setOpacity: vi.fn(),
     setTitle: vi.fn(),
@@ -956,6 +962,45 @@ describe("DesktopWindow", () => {
           [1024, 800, "hiddenInset"],
         );
         assert.deepEqual(openHandler(popout), { action: "deny" });
+
+        const name = "orbicient-journal-lens:1";
+        const request = { ...popout, frameName: name };
+        assert.deepEqual(openHandler(request), { action: "deny" });
+        yield* desktopWindow.allowThreadPopout(name);
+        const admission = openHandler(request);
+        assert.strictEqual(admission.action, "allow");
+        const layout =
+          admission.action === "allow" ? admission.overrideBrowserWindowOptions : undefined;
+        assert.deepEqual(
+          [layout?.width, layout?.height, layout?.minWidth, layout?.show],
+          [384, 476, 320, false],
+        );
+        assert.deepEqual(openHandler(request), { action: "deny" });
+        const lens = makeFakeBrowserWindow();
+        lens.getBounds.mockReturnValue({ x: -704, y: 240, width: 384, height: 476 });
+        fakeWindow.webContentsListeners.get("did-create-window")?.(lens.window, {
+          frameName: name,
+        });
+        lens.windowListeners.get("ready-to-show")?.();
+        assert.deepEqual(vi.mocked(lens.window.setBounds).mock.lastCall?.[0], {
+          x: -396,
+          y: 32,
+          width: 384,
+          height: 476,
+        });
+        yield* DesktopWindow.adjustJournalLens({ name, action: "left" });
+        assert.deepEqual(vi.mocked(lens.window.setBounds).mock.lastCall?.[0], {
+          x: -1012,
+          y: 32,
+          width: 384,
+          height: 476,
+        });
+        yield* DesktopWindow.adjustJournalLens({ name, action: "pin" });
+        yield* DesktopWindow.adjustJournalLens({ name, action: "unpin" });
+        assert.deepEqual(vi.mocked(lens.window.setAlwaysOnTop).mock.calls, [[true], [false]]);
+        assert.isFalse(
+          yield* DesktopWindow.adjustJournalLens({ name: popout.frameName, action: "pin" }),
+        );
 
         const answerPermission = vi.mocked(
           fakeWindow.window.webContents.session.setPermissionRequestHandler,

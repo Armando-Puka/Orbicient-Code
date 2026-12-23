@@ -12,6 +12,7 @@ import {
   isProviderNativeSubagentThread,
   latestProviderTurnForAttempt,
   PROVIDER_DISPLAY_NAMES,
+  TurnEffortId,
   type ModelSelection,
   type ProviderDriverKind,
   type ProviderInstanceId,
@@ -331,16 +332,7 @@ export function deriveReportedModelSelection(projection: ThreadStructure): Model
   return providerThread?.nativeMetadata?.modelSelection ?? null;
 }
 
-export const REASONING_EFFORT_OPTION_IDS: ReadonlyArray<string> = [
-  "reasoningEffort",
-  "effort",
-  "reasoning",
-  "variant",
-  "reasoning_effort",
-  "thinking_level",
-  "thought_level",
-  "thinking",
-];
+export const REASONING_EFFORT_OPTION_IDS: ReadonlyArray<string> = TurnEffortId.literals;
 
 export function formatModelSelectionEffort(
   selection: ModelSelection,

@@ -44,13 +44,7 @@ import { McpSignInAction } from "./McpSignInAction";
 import { useMcpServerIcon } from "./McpServerIconsContext";
 import { McpSignInCard } from "./McpSignInCard";
 import * as DateTime from "effect/DateTime";
-import {
-  ChevronRightIcon,
-  CircleAlertIcon,
-  ExternalLinkIcon,
-  XIcon,
-  RotateCcwIcon,
-} from "lucide-react";
+import { ChevronRightIcon, CircleAlertIcon, ExternalLinkIcon, RotateCcwIcon } from "lucide-react";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import { Button, InlineButton } from "../ui/button";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
@@ -80,8 +74,9 @@ import {
 } from "./timelineRowContext";
 import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp } from "./TimelineRowParts";
 import {
+  activityIconColor,
   failedToolIconClassName,
-  toolIconAcceptsTint,
+  FailedToolMark,
   ToolActivityIconView,
 } from "./TimelineToolActivityIcon";
 import {
@@ -677,6 +672,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               workEntry.detail?.trim() || (item.type === "reasoning" && item.textOmitted === true),
             )
           : Boolean(viewedImage || workEntry.questionAnswer || inspectorHasDetail(item));
+  const iconColor = activityIconColor(entryIconName);
+  // A provider may finish a turn without closing its last tool call.
+  const activity =
+    workEntry.toolLifecycleStatus === "inProgress" ? use(TimelineRowActivityCtx) : null;
   const iconWrapperClass = cn(
     "flex size-4 items-center justify-center",
     showWarningIndicator
@@ -685,17 +684,19 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         ? "text-destructive"
         : showFailedIndicator
           ? failedToolIconClassName
-          : workEntry.tone === "tool"
-            ? "text-icon-muted"
-            : toneIconClassName,
+          : (iconColor ?? (workEntry.tone === "tool" ? "text-icon-muted" : toneIconClassName)),
   );
   const headingClass = showWarningIndicator
     ? "font-medium text-warning-foreground"
-    : showDestructiveRowStyle
+    : showFailedIndicator
       ? "font-medium text-destructive-foreground"
-      : workLogEntryIsToolLike(workEntry)
-        ? "text-secondary-label"
-        : "text-foreground/80";
+      : skill
+        ? "font-medium text-chat-skill"
+        : activity?.isWorking && activity.latestRunId === workEntry.runId
+          ? "text-info-foreground"
+          : workLogEntryIsToolLike(workEntry)
+            ? "text-secondary-label"
+            : "text-foreground/80";
   const threadLabel = isReasoning ? null : threadReadLabel(previewText, workEntry, threadTarget, m);
   const accessiblePreview = [threadLabel?.text ?? previewText, answerPreview]
     .filter(Boolean)
@@ -754,7 +755,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             icon={entryToolIcon}
             fallbackName={entryIconName}
             className="block size-4 shrink-0 stroke-2"
-            muted
+            muted={!iconColor && !showFailedIndicator && !showWarningIndicator}
           />
         </span>
       }
@@ -848,11 +849,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               onKeyDown={stopRowToggle}
             />
           ) : null}
-          {showFailedIndicator &&
-          !showDestructiveRowStyle &&
-          !toolIconAcceptsTint(entryToolIcon) ? (
-            <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
-          ) : null}
+          {showFailedIndicator && !showDestructiveRowStyle ? <FailedToolMark /> : null}
           {canExpandProjectedItem ? (
             <span
               className={cn(

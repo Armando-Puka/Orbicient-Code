@@ -1,0 +1,223 @@
+diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
+index 89c72ed8e3e6f29f0dfa828a6e68b5c7c63def22..438a73a74722ad10ff5344a307342f8fcd1690a7 100644
+--- a/apps/web/src/components/ChatView.tsx
++++ b/apps/web/src/components/ChatView.tsx
+@@ -390,7 +390,7 @@ import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
+ import { useRemoteOpenState } from "~/remoteOpen";
+ import { AlongControl } from "./chat/Along";
+ import { JournalLensControl } from "./chat/JournalLensWindow";
+-import { ShadowMode } from "./chat/ShadowMode";
++import { EffortProvider, ShadowMode } from "./chat/ShadowMode";
+ import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
+ import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
+ import {
+@@ -4086,21 +4086,24 @@ export default function ChatView(props: ChatViewProps) {
+     keybindings,
+     "rightPanel.toggleMaximized",
+   );
++  const effortScope = JSON.stringify([environmentId, activeProject?.id]);
++  const effortProjection =
++    activeProject &&
++    !showProviderSubagentBar &&
++    serverProjection?.thread.projectId === activeProject.id &&
++    serverProjection.thread.id === threadId
++      ? serverProjection
++      : null;
+   const panelToggleControls = (
+     <div className="flex h-full shrink-0 items-center gap-1">
+       {activeProject && !showProviderSubagentBar && (
+         <ShadowMode
+           key={JSON.stringify([environmentId, activeProject.id, threadId])}
+-          scope={JSON.stringify([environmentId, activeProject.id])}
++          scope={effortScope}
+           provider={selectedProviderEntry ?? null}
+           model={activeUsageModel}
+           threadRef={routeThreadRef}
+-          projection={
+-            serverProjection?.thread.projectId === activeProject.id &&
+-            serverProjection.thread.id === threadId
+-              ? serverProjection
+-              : null
+-          }
++          projection={effortProjection}
+         />
+       )}
+       {activeProject && (
+@@ -4990,7 +4993,9 @@ export default function ChatView(props: ChatViewProps) {
+       checkpoints={serverProjection?.checkpoints}
+       checkpointScopes={serverProjection?.checkpointScopes}
+     >
+-      {content}
++      <EffortProvider scope={effortScope} projection={effortProjection}>
++        {content}
++      </EffortProvider>
+     </FileMetadataThreadProvider>
+   );
+ }
+diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
+index 1e74b2deece7b6aa0d42abbadc2dbc6d78bf495f..16c2c23dffab0bc6e5e5f78a81161acc7da051c6 100644
+--- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
++++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
+@@ -105,6 +105,7 @@ import {
+ } from "./TimelineRowParts";
+ import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
+ import { SavedSecretChip } from "./SavedSecretChip";
++import { PromptEffortButton } from "./ShadowMode";
+ import { UserMessageContextReferenceChip } from "./UserMessageContextChips";
+ import {
+   LONE_IMAGE_MIN_SIDE_PX,
+@@ -1125,7 +1126,7 @@ function UserTimelineRow({
+       <div
+         className={cn(
+           "flex justify-end",
+-          note ? "max-w-full shrink-0" : "w-full max-w-[80%] pe-1",
++          "max-w-full shrink-0",
+           floatActions && "@min-[37rem]:hidden",
+           ACTIONS_REVEAL_CLASS_NAME,
+         )}
+@@ -1374,14 +1375,16 @@ function UserTimelineRow({
+         ) : null}
+       </div>
+       <UserMessageProjectedStatus row={row} />
+-      {note ? (
+-        <div className="flex w-full max-w-[80%] min-w-0 flex-wrap-reverse items-center justify-end gap-x-2 pe-1">
+-          {footerActions}
+-          {note}
+-        </div>
+-      ) : (
+-        footerActions
+-      )}
++      <div className="flex w-full max-w-[80%] min-w-0 flex-wrap-reverse items-center justify-end gap-x-2 pe-1 empty:hidden">
++        {footerActions}
++        {note}
++        {userMessage.attribution === null &&
++          row.projectedItem?.item.runId &&
++          row.message.inputIntent !== "steer" &&
++          row.message.inputIntent !== "promoted_queued_to_steer" && (
++            <PromptEffortButton runId={row.projectedItem.item.runId} />
++          )}
++      </div>
+     </div>
+   );
+ }
+diff --git a/docs/user/usage.md b/docs/user/usage.md
+index 2bf364d7ab08e7b10682b6f489d03594f25e91c7..59170d1fc73f3acf45f8f653a7bc870b856a0752 100644
+--- a/docs/user/usage.md
++++ b/docs/user/usage.md
+@@ -19,7 +19,11 @@ Orbicient Code downloads no price table, so costs show only for models you give
+ 
+ ## Choose reasoning effort in chat
+ 
+-Open **Shadow Mode** with the gauge in the web or desktop chat toolbar. It starts on and shows what it would suggest for new prompts in the open chat. Select an entry to see the reason, outcome and main agent token counts when available. **Default** means you didn’t pick a level.
++On web and desktop, select **Auto** or **Manual** below a prompt to inspect its reasoning effort. **Selected** is your picker setting. **Suggestion** is Shadow Mode’s recommendation when it observed the prompt. **Auto request** or **Manual request** is the level Orbicient requested for that run. **Default** means you didn’t pick a level. A follow-up sent during a run shares the original prompt’s report.
++
++The provider can report which model ran and how many tokens the main agent used. Those counts don’t confirm the effort level. Cached tokens are part of input, and reasoning tokens are part of output. A dash means the provider didn’t supply that count.
++
++Open **Shadow Mode** with the gauge in the chat toolbar to see project history. **Estimated savings** shows how often Auto changed the request and how many changes have a comparison. For each match, it compares actual output with the median output of at least three completed manual prompts in your local history. They must have the same provider account, model, original effort and task type, with input counts within a factor of two. Quick model switches and incomplete counts are excluded. More output counts against savings. Different prompts can take different amounts of work, so this is a rough estimate of output tokens only. Orbicient never runs a second prompt to measure savings.
+ 
+ Turn on **Auto reasoning** to apply suggestions to new text prompts for this project on this device. Your manual selection stays in the picker. The gauge shows which level Auto requested for each turn. Turn Auto off to return to suggestions only. Unclear requests, attachments, commands, queued messages and models without compatible controls keep your settings. A follow-up during a running turn won’t switch its reasoning automatically.
+ 
+diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
+index 77f527f5ad3eb8d6c1a0b3211d9e7186173cf7da..1c7cb4b330ca56f2e5552853a028c8404278562f 100644
+--- a/packages/client-runtime/src/state/threadExecution.test.ts
++++ b/packages/client-runtime/src/state/threadExecution.test.ts
+@@ -20,7 +20,13 @@ import {
+ } from "@t3tools/shared/orchestrationV2ThreadError";
+ import { describe, expect, it } from "vite-plus/test";
+ 
+-import { chooseTurnEffort, observeShadow } from "../shadowEffort.ts";
++import {
++  autoUsage,
++  chooseTurnEffort,
++  observeShadow,
++  outputComparison,
++  promptEfforts,
++} from "../shadowEffort.ts";
+ import { v2Projection } from "./orchestrationV2TestFixtures.ts";
+ import {
+   canResumeThread,
+@@ -174,6 +180,40 @@ describe("local effort observations", () => {
+     expect(task.modelSelection.options).toEqual([{ id: "reasoningEffort", value: "xhigh" }]);
+   });
+ 
++  it("estimates only matched output, including changes that spend more", () => {
++    const observed = observeShadow([], data, 0);
++    if (!observed || !observed[0]) throw new Error("Expected an observation");
++    const manual = (output: number) => ({
++      ...observed[0]!,
++      run: String(output),
++      state: "completed" as const,
++      usage: { input: 500, output, reasoning: 20 },
++    });
++    const auto = { ...manual(60), applied: "low" } as const;
++    const history = [
++      auto,
++      manual(90),
++      manual(110),
++      { ...manual(130), instance: "other" },
++      { ...manual(140), model: "other" },
++      { ...manual(160), reason: "work" as const },
++      { ...manual(170), selected: "medium" },
++      { ...manual(180), usage: { input: 1001, output: 180 } },
++      { ...manual(190), state: "failed" as const },
++    ];
++    expect(outputComparison(auto, history)).toBeUndefined();
++    const comparable = [...history, manual(1000)];
++    expect(outputComparison(auto, comparable)).toEqual({ count: 3, median: 110, difference: 50 });
++    expect(
++      autoUsage([
++        ...comparable,
++        { ...manual(190), applied: "high" },
++        { ...manual(210), applied: "low", manualModel: "other" },
++        { ...manual(220), applied: "xhigh" },
++      ]),
++    ).toEqual({ auto: 4, changed: 3, matched: 2, difference: -30 });
++  });
++
+   it("keeps the original prediction on a retry and counts only the root agent, once", () => {
+     const original = observeShadow([], data, 0);
+     const attempt = {
+@@ -231,6 +271,43 @@ describe("local effort observations", () => {
+       },
+     ]);
+     expect(observeShadow(finished, result, 1)).toBe(finished);
++    const byPrompt = promptEfforts({
++      ...result,
++      runs: [
++        {
++          ...task,
++          status: "completed",
++          modelSelection: {
++            ...task.modelSelection,
++            options: [{ id: "reasoningEffort", value: "medium" }],
++          },
++          autoEffort: { id: "reasoningEffort", manual: "xhigh" },
++        },
++      ],
++      providerTurns: [{ ...main, model: "reported" }],
++    });
++    expect(byPrompt(task.id)).toMatchObject({
++      applied: "medium",
++      selected: "xhigh",
++      reportedModel: "reported",
++      usage: { output: 30, reasoning: 20 },
++    });
++    const steered = {
++      ...result,
++      runs: [
++        { ...result.runs[0], userMessageId: result.messages[1].id },
++        {
++          ...run("queued-steer", 2, "cancelled"),
++          userMessageId: result.messages[1].id,
++          steerWhenReadyRunId: task.id,
++        },
++      ],
++    };
++    expect(observeShadow(original, steered, 1)).toEqual(finished);
++    expect(
++      promptEfforts({ ...result, providerTurns: [{ ...main, promptDropped: true }] })(task.id)
++        ?.usage,
++    ).toBeUndefined();
+   });
+ });
+ 

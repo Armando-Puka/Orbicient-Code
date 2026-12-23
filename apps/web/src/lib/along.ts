@@ -137,8 +137,8 @@ function wordOffsets(text: string, words: AlongAudio["words"], duration: number)
   }));
 }
 
-// Along writes mono 16-bit PCM WAV. Other formats still play without a meter.
-function waveformTrack(bytes: Uint8Array) {
+// Only the desktop reader supplies mono 16-bit PCM. Browser voices report word boundaries.
+function waveformSamples(bytes: Uint8Array) {
   if (bytes.byteLength < 44 || bytes.byteOffset % 2) return;
   const header = new DataView(bytes.buffer, bytes.byteOffset, 44);
   if (
@@ -148,21 +148,32 @@ function waveformTrack(bytes: Uint8Array) {
     header.getUint16(34, true) !== 16
   )
     return;
-  let draw: ((time: number) => void) | undefined;
   return {
-    subscribe(listener: (time: number) => void) {
-      draw = listener;
-      return () => {
-        draw = undefined;
-      };
-    },
-    update: (time: number) => draw?.(time),
     samples: new Int16Array(
       bytes.buffer,
       bytes.byteOffset + 44,
       Math.floor((bytes.byteLength - 44) / 2),
     ),
     sampleRate: header.getUint32(24, true),
+  };
+}
+
+function waveformTrack(bytes?: Uint8Array) {
+  let draw: ((time: number) => void) | undefined;
+  let latest = 0;
+  return {
+    pcm: bytes && waveformSamples(bytes),
+    subscribe(listener: (time: number) => void) {
+      draw = listener;
+      listener(latest);
+      return () => {
+        draw = undefined;
+      };
+    },
+    update(time: number) {
+      latest = time;
+      draw?.(time);
+    },
   };
 }
 
@@ -224,9 +235,9 @@ function createReader(source: Source) {
       stopAlong();
       publish({ ...playback, status: "failed" });
     };
-    const ready = (track?: AlongTrack) => {
+    const ready = (track: AlongTrack) => {
       if (id === generation && state.playback)
-        publish({ ...state.playback, status: "playing", ...(track && { track }) });
+        publish({ ...state.playback, status: "playing", track });
     };
     const finish = () => {
       if (id === generation) start(index + 1);
@@ -253,11 +264,13 @@ function createReader(source: Source) {
       }
       const speech = window.speechSynthesis;
       const utterance = new SpeechSynthesisUtterance(text);
+      const track = waveformTrack();
       utterance.voice = local;
       utterance.lang = local.lang;
       utterance.rate = rate;
       utterance.onboundary = (event) => {
-        if (event.name === "sentence") return;
+        if (event.name === "sentence" || id !== generation || state.playback?.paused) return;
+        track.update(event.elapsedTime);
         const length = event.charLength || text.slice(event.charIndex).match(/^\S+/u)?.[0].length;
         if (length) mark(event.charIndex, event.charIndex + length);
       };
@@ -276,7 +289,7 @@ function createReader(source: Source) {
       cleanup = () => {
         if (started) speech.cancel();
       };
-      ready();
+      ready(track);
       toggle();
       return;
     }
@@ -316,7 +329,7 @@ function createReader(source: Source) {
           if (word && current !== marked) {
             marked = current;
             mark(word.start, word.end);
-            track?.update(time);
+            track.update(time);
           }
           const upcoming = words[current + 1];
           if (upcoming && id === generation)

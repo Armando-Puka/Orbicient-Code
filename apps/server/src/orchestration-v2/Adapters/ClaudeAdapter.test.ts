@@ -5219,6 +5219,54 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       }).pipe(Effect.provide(layerAdapterTest)),
   );
 
+  it.effect("keeps a first-request cache miss visible after a later cache hit", () =>
+    Effect.gen(function* () {
+      const h = yield* makeClaudeHarness();
+      yield* h.startTurn("Review the summary");
+      yield* h.claude.emitAll([
+        F.streamDelta({
+          type: "message_start",
+          message: {
+            id: "first",
+            usage: {
+              input_tokens: 10,
+              cache_creation_input_tokens: 4990,
+              cache_read_input_tokens: 0,
+            },
+          },
+        }),
+        F.streamDelta({
+          type: "message_start",
+          message: {
+            id: "second",
+            usage: {
+              input_tokens: 50,
+              cache_creation_input_tokens: 20,
+              cache_read_input_tokens: 5000,
+            },
+          },
+        }),
+        F.result({
+          result: "Looks good",
+          usage: {
+            input_tokens: 60,
+            output_tokens: 8,
+            cache_creation_input_tokens: 5010,
+            cache_read_input_tokens: 5000,
+          },
+        }),
+      ]);
+      yield* h.awaitTerminal(1);
+      const usage = h.lastProviderTurn().turnTokenUsage;
+      assert.equal(usage?.cachedInputTokens, 5000);
+      assert.deepEqual(usage?.requestCache, {
+        firstInputTokens: 5000,
+        firstCachedInputTokens: 0,
+        lastInputTokens: 5070,
+      });
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
   // regression: #17270 root text_delta frames stream into one item before the completed snapshot
   it.effect("streams Claude assistant text deltas before the completed snapshot", () =>
     Effect.gen(function* () {

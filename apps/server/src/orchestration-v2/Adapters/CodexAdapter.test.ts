@@ -2185,6 +2185,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
           cachedInputTokens: 2,
           outputTokens: 5,
           reasoningTokens: 1,
+          requestCache: { firstInputTokens: 10, firstCachedInputTokens: 2, lastInputTokens: 10 },
         });
         assert.isEmpty(assistantMessages(harness));
       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),

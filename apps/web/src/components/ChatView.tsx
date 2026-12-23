@@ -166,7 +166,10 @@ import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/mod
 import { projectScriptCwd, resolveProjectScripts } from "@t3tools/shared/projectScripts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { applyThreadToolOverrides } from "@t3tools/shared/agentTools";
-import { orchestrationV2WorktreePending } from "@t3tools/shared/orchestrationV2ThreadError";
+import {
+  latestExecutedRun,
+  orchestrationV2WorktreePending,
+} from "@t3tools/shared/orchestrationV2ThreadError";
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -389,6 +392,8 @@ import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/si
 import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
 import { useRemoteOpenState } from "~/remoteOpen";
 import { AlongControl } from "./chat/Along";
+import { JournalLensControl } from "./chat/JournalLensWindow";
+import { EffortProvider, ShadowMode } from "./chat/ShadowMode";
 import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
 import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
 import {
@@ -3656,6 +3661,8 @@ export default function ChatView(props: ChatViewProps) {
     activeProject,
     activeProjectIsScratch,
     activeProjectDefaultModelSelection,
+    previousEffortRun:
+      serverProjection?.thread.id === threadId ? latestExecutedRun(serverProjection.runs) : null,
     activeMessageCount,
     isServerThread,
     isLocalDraftThread,
@@ -4084,14 +4091,38 @@ export default function ChatView(props: ChatViewProps) {
     keybindings,
     "rightPanel.toggleMaximized",
   );
+  const effortScope = JSON.stringify([environmentId, activeProject?.id]);
+  const effortProjection =
+    activeProject &&
+    !showProviderSubagentBar &&
+    serverProjection?.thread.projectId === activeProject.id &&
+    serverProjection.thread.id === threadId
+      ? serverProjection
+      : null;
   const panelToggleControls = (
-    <>
+    <div className="flex h-full shrink-0 items-center gap-1">
+      {activeProject && !showProviderSubagentBar && (
+        <ShadowMode
+          key={JSON.stringify([environmentId, activeProject.id, threadId])}
+          scope={effortScope}
+          provider={selectedProviderEntry ?? null}
+          model={activeUsageModel}
+          threadRef={routeThreadRef}
+          projection={effortProjection}
+        />
+      )}
+      {activeProject && (
+        <JournalLensControl
+          project={activeProject}
+          threadRef={isServerThread ? activeThreadRef : null}
+        />
+      )}
       <AlongControl threadRef={activeThreadRef} />
       <PanelLayoutControls
         {...panelToggleControlProps}
         showThreadPanelControl={!inlineRightPanelOwnsTitleBar}
       />
-    </>
+    </div>
   );
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
   const panelLayoutControls = (
@@ -4967,7 +4998,9 @@ export default function ChatView(props: ChatViewProps) {
       checkpoints={serverProjection?.checkpoints}
       checkpointScopes={serverProjection?.checkpointScopes}
     >
-      {content}
+      <EffortProvider scope={effortScope} projection={effortProjection}>
+        {content}
+      </EffortProvider>
     </FileMetadataThreadProvider>
   );
 }

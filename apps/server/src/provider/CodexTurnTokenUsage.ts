@@ -15,6 +15,7 @@ interface CodexTurnTokenUsageAccumulator {
   cacheCreationTokens: number | undefined;
   outputTokens: number;
   reasoningTokens: number;
+  requestCache?: TurnTokenUsage["requestCache"] | null;
   observed: boolean;
   hasSubagents: boolean;
 }
@@ -137,6 +138,25 @@ export function accumulateCodexTurnTokenUsage(
   ) {
     accumulator.observed = true;
   }
+  if (delta.inputTokens > 0) {
+    const { inputTokens, cachedInputTokens } = usage.last;
+    // A coalesced update has no trustworthy first response. Never substitute a later hit.
+    if (
+      inputTokens <= 0 ||
+      cachedInputTokens < 0 ||
+      cachedInputTokens > inputTokens ||
+      (!accumulator.requestCache && delta.inputTokens !== inputTokens)
+    ) {
+      accumulator.requestCache = null;
+    } else if (accumulator.requestCache !== null) {
+      accumulator.requestCache = {
+        firstInputTokens: accumulator.requestCache?.firstInputTokens ?? inputTokens,
+        firstCachedInputTokens:
+          accumulator.requestCache?.firstCachedInputTokens ?? cachedInputTokens,
+        lastInputTokens: inputTokens,
+      };
+    }
+  }
   accumulator.inputTokens += delta.inputTokens;
   accumulator.cachedInputTokens += delta.cachedInputTokens;
   accumulator.outputTokens += delta.outputTokens;
@@ -172,6 +192,7 @@ export function completeCodexTurnTokenUsage(
   return {
     usageStatus: completed ? "complete" : "partial",
     usageScope: "main_agent",
+    ...(usage.requestCache ? { requestCache: usage.requestCache } : {}),
     inputTokens: usage.inputTokens,
     cachedInputTokens: Math.min(usage.inputTokens, usage.cachedInputTokens),
     ...(usage.cacheCreationTokens !== undefined

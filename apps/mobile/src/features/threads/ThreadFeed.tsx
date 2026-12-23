@@ -1671,7 +1671,6 @@ function useMarkdownStyles(): MarkdownStyleSets {
   const nativeMarkdownTypography = resolveNativeMarkdownTypography(appearance.baseFontSize);
   const theme = useUniwindTheme();
   const markdownBodyColor = theme["--color-md-body"];
-  const markdownStrongColor = theme["--color-md-strong"];
   const markdownLinkColor = theme["--color-md-link"];
   const markdownBlockquoteBorder = theme["--color-md-blockquote-border"];
   const markdownCodeBg = theme["--color-md-code-bg"];
@@ -1718,7 +1717,7 @@ function useMarkdownStyles(): MarkdownStyleSets {
     assistant: {
       nativeTextStyle: {
         color: markdownBodyColor,
-        strongColor: markdownStrongColor,
+        strongColor: themeColorWithContrast(markdownLinkColor, theme["--color-screen"]),
         mutedColor: markdownBodyColor,
         linkColor: markdownLinkColor,
         inlineCodeColor: markdownInlineCodeText,

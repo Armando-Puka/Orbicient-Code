@@ -20,6 +20,14 @@ import {
 } from "@t3tools/shared/orchestrationV2ThreadError";
 import { describe, expect, it } from "vite-plus/test";
 
+import {
+  autoUsage,
+  cachePaused,
+  chooseTurnEffort,
+  observeShadow,
+  outputComparison,
+  promptEfforts,
+} from "../shadowEffort.ts";
 import { v2Projection } from "./orchestrationV2TestFixtures.ts";
 import {
   canResumeThread,
@@ -72,6 +80,470 @@ function run(id: string, ordinal: number, status: OrchestrationV2RunStatus) {
     contextHandoffId: null,
   };
 }
+
+describe("local effort observations", () => {
+  const task = {
+    ...run("shadow", 1, "running"),
+    modelSelection: {
+      ...v2Projection.thread.modelSelection,
+      options: [{ id: "reasoningEffort", value: "xhigh" }],
+    },
+  };
+  const prompt = {
+    id: task.userMessageId,
+    threadId: task.threadId,
+    runId: task.id,
+    nodeId: null,
+    role: "user",
+    createdBy: "user",
+    creationSource: "web",
+    text: "What is a cache hit?",
+    attachments: [],
+    streaming: false,
+    createdAt: now,
+    updatedAt: now,
+  } as const;
+  const data = { ...v2Projection, runs: [task], messages: [prompt] };
+
+  it("bounds inspection and never copies prompts into history or changes the selected effort", () => {
+    const text = prompt.text.padEnd(2048) + "raise reasoning for the private migration";
+    const input = { ...data, messages: [{ ...prompt, text }] };
+    const observed = observeShadow([], input, 0);
+    expect(observed).toMatchObject([{ selected: "xhigh", suggested: "low" }]);
+    expect(JSON.stringify(observed)).not.toContain("cache hit");
+    expect(JSON.stringify(observed)).not.toContain("private migration");
+    expect(input.messages[0]?.text).toBe(text);
+    expect(task.modelSelection.options[0]?.value).toBe("xhigh");
+    expect(observeShadow(false, input, 0)).toBe(false);
+    expect(observeShadow([], input, 1)).toEqual([]);
+  });
+
+  it("learns locally without leaking ratings across models or reducing critical work", () => {
+    const observed = observeShadow([], data, 0);
+    if (!observed || !observed[0]) throw new Error("Expected an observation");
+    const model = {
+      slug: task.modelSelection.model,
+      name: "Primary",
+      isCustom: false,
+      supportsEffortUpdates: true,
+      capabilities: {
+        optionDescriptors: [
+          {
+            id: "reasoningEffort",
+            type: "select",
+            label: "Reasoning",
+            options: ["low", "medium", "high", "xhigh"].map((id) => ({ id, label: id })),
+          },
+        ],
+      },
+    } as const;
+    const input = {
+      history: [{ ...observed[0], rating: "more" }],
+      selection: task.modelSelection,
+      models: [model, { ...model, slug: "quick" }],
+      threadId: task.threadId,
+      text: "What is a DNS record?",
+      attached: false,
+      quickModel: "quick",
+    } as const;
+    expect(chooseTurnEffort(input)).toEqual({ id: "reasoningEffort", value: "medium" });
+    expect(
+      chooseTurnEffort({ ...input, history: [{ ...input.history[0], instance: "unrelated" }] }),
+    ).toEqual({ id: "reasoningEffort", value: "low", model: "quick" });
+    expect(chooseTurnEffort({ ...input, text: "Review a production database migration" })).toEqual({
+      id: "reasoningEffort",
+      value: "xhigh",
+    });
+    expect(chooseTurnEffort({ ...input, text: "Go ahead" })).toMatchObject({ value: "xhigh" });
+    expect(chooseTurnEffort({ ...input, text: "/review" })).toBeUndefined();
+    expect(chooseTurnEffort({ ...input, attached: true })).toBeUndefined();
+    expect(chooseTurnEffort({ ...input, text: "What is a record?".padEnd(2049) })).toBeUndefined();
+    const quick = {
+      ...task.modelSelection,
+      model: "quick",
+      options: [{ id: "reasoningEffort", value: "low" }],
+    };
+    const previousRun = {
+      ...task,
+      modelSelection: quick,
+      autoEffort: {
+        id: "reasoningEffort",
+        manual: "xhigh",
+        manualModel: model.slug,
+        inherited: true,
+      },
+    } as const;
+    const follow = { ...input, previousRun, selection: quick };
+    const eligible = {
+      ...input,
+      models: [{ ...model, supportsEffortUpdates: true }],
+      history: [],
+      previousRun: {
+        ...task,
+        status: "completed",
+        autoEffort: { id: "reasoningEffort", manual: "low" },
+      },
+    } as const;
+    const brief = { id: "reasoningEffort", value: "low", singleTurn: true } as const;
+    expect(chooseTurnEffort(eligible)).toEqual(brief);
+    expect(chooseTurnEffort({ ...eligible, text: "Explain DNS caching" })).toEqual({
+      ...brief,
+      value: "medium",
+    });
+    const miss = {
+      ...observed[0],
+      state: "completed",
+      cache: { input: 9000, cached: 10, outcome: "low" },
+    } as const;
+    const misses = [miss, { ...miss, run: "earlier" }];
+    expect(chooseTurnEffort({ ...eligible, history: [miss] })).toEqual(brief);
+    expect(chooseTurnEffort({ ...eligible, history: misses })).toBeUndefined();
+    expect(
+      chooseTurnEffort({ ...eligible, history: [{ ...miss, cacheReset: true }, ...misses] }),
+    ).toEqual(brief);
+    expect(cachePaused(misses, "another", miss.model)).toBe(false);
+    expect(cachePaused(misses, miss.instance!, "another")).toBe(false);
+    const low = { ...eligible.selection, options: [{ id: brief.id, value: "low" }] };
+    const fromLow = {
+      ...eligible,
+      previousRun: { ...eligible.previousRun, modelSelection: low },
+      selection: low,
+    };
+    expect(chooseTurnEffort({ ...fromLow, text: "Explain DNS caching" })).toEqual({
+      id: brief.id,
+      value: "medium",
+      upgrade: true,
+    });
+    expect(
+      chooseTurnEffort({ ...fromLow, text: "Implement a complex feature", history: misses }),
+    ).toMatchObject({ value: "xhigh", upgrade: true });
+    expect(chooseTurnEffort({ ...eligible, history: input.history })).toEqual({
+      ...brief,
+      value: "medium",
+    });
+    expect(chooseTurnEffort({ ...eligible, text: "Give me a quick summary." })).toEqual(brief);
+    expect(chooseTurnEffort({ ...eligible, text: "Can you summarize that?" })).toEqual(brief);
+    const { supportsEffortUpdates: _, ...unverified } = model;
+    expect(chooseTurnEffort({ ...eligible, models: [unverified] })).toBeUndefined();
+    expect(chooseTurnEffort({ ...input, models: [unverified] })).toBeUndefined();
+    expect(chooseTurnEffort({ ...input, history: misses })).toBeUndefined();
+    const medium = { ...low, options: [{ id: brief.id, value: "medium" }] };
+    const fromMedium = {
+      ...eligible,
+      selection: medium,
+      previousRun: {
+        ...eligible.previousRun,
+        modelSelection: medium,
+        autoEffort: { id: brief.id, manual: "low", restoreExtraHigh: true },
+      },
+    } as const;
+    expect(chooseTurnEffort(fromMedium)).toEqual(brief);
+    expect(chooseTurnEffort({ ...fromMedium, text: "Implement a filter" })).toMatchObject({
+      value: "xhigh",
+      upgrade: true,
+    });
+    expect(chooseTurnEffort({ ...eligible, attached: true })).toBeUndefined();
+    expect(
+      chooseTurnEffort({
+        ...eligible,
+        previousRun: { ...eligible.previousRun, status: "running" },
+      }),
+    ).toBeUndefined();
+    for (const text of [
+      "What is the best way to solve this?",
+      "What is DNS? Now implement it",
+      "Go ahead",
+      "Still failing",
+      "Summarize the security risks",
+    ]) {
+      expect(chooseTurnEffort({ ...eligible, text })).toBeUndefined();
+    }
+    const afterBrief = {
+      ...eligible,
+      previousRun: {
+        ...eligible.previousRun,
+        modelSelection: { ...task.modelSelection, options: [{ id: brief.id, value: "low" }] },
+        autoEffort: { id: brief.id, manual: "xhigh", singleTurn: true },
+      },
+    } as const;
+    expect(chooseTurnEffort(afterBrief)).toEqual(brief);
+    expect(chooseTurnEffort({ ...afterBrief, text: "Resume the implementation" })).toBeUndefined();
+    expect(
+      chooseTurnEffort({
+        ...afterBrief,
+        selection: { ...task.modelSelection, options: [{ id: brief.id, value: "high" }] },
+      }),
+    ).toBeUndefined();
+    expect(chooseTurnEffort(follow)).toBeUndefined();
+    expect(chooseTurnEffort({ ...follow, text: follow.text.padEnd(1500) })).toBeUndefined();
+    const standard = {
+      ...follow,
+      previousRun: {
+        ...previousRun,
+        autoEffort: { ...previousRun.autoEffort, manual: "high" },
+      },
+    };
+    expect(chooseTurnEffort({ ...standard, text: "Add filtering" })).toMatchObject({
+      value: "high",
+      model: model.slug,
+      upgrade: true,
+    });
+    expect(chooseTurnEffort({ ...standard, text: "Implement a complex feature" })).toMatchObject({
+      value: "xhigh",
+      model: model.slug,
+      upgrade: true,
+    });
+    expect(chooseTurnEffort({ ...input, text: "Add filtering" })).toMatchObject({ value: "xhigh" });
+    for (const text of [
+      "Implement a complex feature",
+      "Go ahead",
+      "Debug the issue",
+      "Still broken, try again.",
+      "The requirements ".repeat(190),
+    ]) {
+      expect(chooseTurnEffort({ ...follow, text })).toEqual({
+        id: "reasoningEffort",
+        value: "xhigh",
+        model: model.slug,
+        upgrade: true,
+      });
+    }
+    expect(
+      chooseTurnEffort({ ...follow, text: "Fix this", selection: task.modelSelection }),
+    ).toBeUndefined();
+    expect(chooseTurnEffort({ ...follow, text: "Fix this", history: false })).toBeUndefined();
+    expect(chooseTurnEffort({ ...follow, text: "/review" })).toBeUndefined();
+    expect(chooseTurnEffort({ ...follow, attached: true })).toMatchObject({
+      upgrade: true,
+      value: "xhigh",
+    });
+    expect(
+      chooseTurnEffort({ ...follow, text: "Add filtering", models: [input.models[1]] }),
+    ).toEqual({ id: "reasoningEffort", value: "xhigh", upgrade: true });
+    expect(
+      chooseTurnEffort({ ...input, models: [{ ...model, capabilities: null }] }),
+    ).toBeUndefined();
+    const control = model.capabilities.optionDescriptors[0];
+    const limitedModel = (n: number) => ({
+      ...model,
+      capabilities: { optionDescriptors: [{ ...control, options: control.options.slice(0, n) }] },
+    });
+    expect(
+      chooseTurnEffort({ ...input, models: [limitedModel(2), input.models[1]] }),
+    ).toBeUndefined();
+    expect(
+      chooseTurnEffort({
+        ...follow,
+        text: "Implement a complex feature",
+        models: [limitedModel(3), input.models[1]],
+      }),
+    ).toMatchObject({
+      value: "high",
+      model: model.slug,
+      upgrade: true,
+    });
+    expect(
+      chooseTurnEffort({
+        ...input,
+        models: [{ ...model, capabilities: { optionDescriptors: [{ ...control, role: "mode" }] } }],
+      }),
+    ).toBeUndefined();
+    expect(
+      chooseTurnEffort({
+        ...input,
+        models: [
+          {
+            ...model,
+            capabilities: { optionDescriptors: [{ ...control, promptInjectedValues: ["medium"] }] },
+          },
+        ],
+      }),
+    ).toMatchObject({ value: "high" });
+    expect(task.modelSelection.options).toEqual([{ id: "reasoningEffort", value: "xhigh" }]);
+  });
+
+  it("estimates only matched output, including changes that spend more", () => {
+    const observed = observeShadow([], data, 0);
+    if (!observed || !observed[0]) throw new Error("Expected an observation");
+    const manual = (output: number) => ({
+      ...observed[0]!,
+      run: String(output),
+      state: "completed" as const,
+      usage: { input: 500, output, reasoning: 20 },
+    });
+    const auto = { ...manual(60), applied: "low" } as const;
+    const history = [
+      auto,
+      manual(90),
+      manual(110),
+      { ...manual(130), instance: "other" },
+      { ...manual(140), model: "other" },
+      { ...manual(160), reason: "work" as const },
+      { ...manual(170), selected: "medium" },
+      { ...manual(180), usage: { input: 1001, output: 180 } },
+      { ...manual(190), state: "failed" as const },
+    ];
+    expect(outputComparison(auto, history)).toBeUndefined();
+    expect(outputComparison(auto, [...history, { ...manual(900), ordinal: 2 }])).toBeUndefined();
+    const comparable = [...history, manual(1000)];
+    expect(outputComparison(auto, comparable)).toEqual({ count: 3, median: 110, difference: 50 });
+    expect(
+      autoUsage([
+        ...comparable,
+        { ...manual(190), applied: "high" },
+        { ...manual(210), applied: "low", manualModel: "other" },
+        { ...manual(220), applied: "xhigh" },
+      ]),
+    ).toEqual({ auto: 4, changed: 3, matched: 2, difference: -30 });
+  });
+
+  it("keeps the original prediction on a retry and counts only the root agent, once", () => {
+    const original = observeShadow([], data, 0);
+    const attempt = {
+      id: RunAttemptId.make("retry"),
+      runId: task.id,
+      attemptOrdinal: 1,
+      rootNodeId: NodeId.make("main"),
+      providerInstanceId: task.providerInstanceId,
+      providerThreadId: ProviderThreadId.make("main"),
+      providerTurnId: ProviderTurnId.make("turn"),
+      reason: "initial",
+      status: "completed",
+      startedAt: now,
+      completedAt: now,
+    } as const;
+    const main = {
+      id: attempt.providerTurnId,
+      providerThreadId: attempt.providerThreadId,
+      nodeId: attempt.rootNodeId,
+      runAttemptId: attempt.id,
+      nativeTurnRef: null,
+      ordinal: 1,
+      status: "completed",
+      startedAt: now,
+      completedAt: now,
+      turnTokenUsage: {
+        usageStatus: "complete",
+        usageScope: "main_agent",
+        hasSubagents: true,
+        inputTokens: 800000,
+        cachedInputTokens: 799000,
+        cacheCreationTokens: 800,
+        outputTokens: 30,
+        reasoningTokens: 20,
+      },
+    } as const;
+    const result = {
+      runs: [{ ...task, status: "failed", completedAt: now }],
+      messages: [
+        prompt,
+        { ...prompt, id: MessageId.make("steer"), text: "Still broken, try again." },
+      ],
+      attempts: [attempt],
+      providerTurns: [
+        main,
+        { ...main, id: ProviderTurnId.make("child"), nodeId: NodeId.make("child") },
+      ],
+    } as const;
+    const next = {
+      ...run("another", 2, "completed"),
+      modelSelection: {
+        ...task.modelSelection,
+        options: [{ id: "reasoningEffort", value: "low" }],
+      },
+      completedAt: now,
+    };
+    const after = { ...attempt, id: RunAttemptId.make("second"), runId: next.id };
+    const check = (cached: number, start = now, model = next.modelSelection.model) =>
+      promptEfforts({
+        runs: [
+          { ...task, status: "completed", completedAt: now },
+          { ...next, modelSelection: { ...next.modelSelection, model } },
+        ],
+        attempts: [attempt, after],
+        providerTurns: [
+          {
+            ...main,
+            turnTokenUsage: {
+              ...main.turnTokenUsage,
+              requestCache: {
+                firstInputTokens: 8000,
+                firstCachedInputTokens: 7990,
+                lastInputTokens: 16000,
+              },
+            },
+          },
+          {
+            ...main,
+            id: ProviderTurnId.make("next"),
+            runAttemptId: after.id,
+            ordinal: 2,
+            startedAt: start,
+            turnTokenUsage: {
+              ...main.turnTokenUsage,
+              requestCache: {
+                firstInputTokens: 40000,
+                firstCachedInputTokens: cached,
+                lastInputTokens: 52000,
+              },
+            },
+          },
+        ],
+      })(next.id)?.cache;
+    expect(check(0)).toEqual({ input: 40000, cached: 0, outcome: "low" });
+    expect(check(15500)?.outcome).toBe("reused");
+    expect(check(9000)?.outcome).toBeUndefined();
+    expect(check(0, DateTime.add(now, { minutes: 10 }))?.outcome).toBeUndefined();
+    expect(check(0, now, "another-model")?.outcome).toBe("changed");
+    const finished = observeShadow(original, result, 1);
+    expect(finished).toMatchObject([
+      {
+        state: "failed",
+        response: "retry",
+        suggested: "low",
+        usage: { input: 800000, cached: 799000, written: 800, output: 30, reasoning: 20 },
+      },
+    ]);
+    expect(observeShadow(finished, result, 1)).toBe(finished);
+    const byPrompt = promptEfforts({
+      ...result,
+      runs: [
+        {
+          ...task,
+          status: "completed",
+          modelSelection: {
+            ...task.modelSelection,
+            options: [{ id: "reasoningEffort", value: "medium" }],
+          },
+          autoEffort: { id: "reasoningEffort", manual: "xhigh" },
+        },
+      ],
+      providerTurns: [{ ...main, model: "reported" }],
+    });
+    expect(byPrompt(task.id)).toMatchObject({
+      applied: "medium",
+      selected: "xhigh",
+      reportedModel: "reported",
+      usage: { output: 30, reasoning: 20 },
+    });
+    const steered = {
+      ...result,
+      runs: [
+        { ...result.runs[0], userMessageId: result.messages[1].id },
+        {
+          ...run("queued-steer", 2, "cancelled"),
+          userMessageId: result.messages[1].id,
+          steerWhenReadyRunId: task.id,
+        },
+      ],
+    };
+    expect(observeShadow(original, steered, 1)).toEqual(finished);
+    expect(
+      promptEfforts({ ...result, providerTurns: [{ ...main, promptDropped: true }] })(task.id)
+        ?.usage,
+    ).toBeUndefined();
+  });
+});
 
 describe("thread execution presentation", () => {
   it("derives the current root failure without inheriting errors from children or previous runs", () => {

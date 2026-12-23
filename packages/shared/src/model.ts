@@ -3,6 +3,7 @@ import {
   MODEL_SLUG_ALIASES_BY_PROVIDER,
   ModelCapabilities,
   type ModelSelection,
+  type OrchestrationV2Run,
   ProviderDriverKind,
   ProviderInstanceId,
   type ProviderOptionDescriptor,
@@ -124,6 +125,20 @@ export function draftModelPickMatchesThread(pick: ModelSelection, thread: ModelS
     ]);
   };
   return modelSelectionsEqual(withoutFastModeOff(pick), withoutFastModeOff(thread));
+}
+
+/** A one-turn reduction leaves the chat picker at its working level. */
+export function autoChatSelection(run: Pick<OrchestrationV2Run, "autoEffort" | "modelSelection">) {
+  const { autoEffort, modelSelection } = run;
+  if (!autoEffort?.singleTurn || !autoEffort.manual) return modelSelection;
+  const value = autoEffort.manual;
+  return createModelSelection(
+    modelSelection.instanceId,
+    modelSelection.model,
+    modelSelection.options?.map((option) =>
+      option.id === autoEffort.id ? { id: option.id, value } : option,
+    ),
+  );
 }
 
 /** Cursor ACP can default Fast to true; T3 requires a user selection. */

@@ -1,0 +1,626 @@
+diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
+index 39bfc821809ac2fb9dbb2784ed915c6db7914536..b2ccc11da931b3dd193bfe6b9b1d3459d7566b68 100644
+--- a/apps/server/src/orchestration-v2/Orchestrator.ts
++++ b/apps/server/src/orchestration-v2/Orchestrator.ts
+@@ -102,6 +102,7 @@ import * as KeyedLock from "@t3tools/shared/KeyedLock";
+ import { threadToolOverridesEqual } from "@t3tools/shared/agentTools";
+ import {
+   createModelSelection,
++  autoChatSelection,
+   draftModelPickMatchesThread,
+   modelSelectionsEqual,
+   getModelSelectionStringOptionValue,
+@@ -1268,7 +1269,7 @@ function followUpEffort(
+     !previous ||
+     !auto ||
+     previous.status === "rolled_back" ||
+-    !draftModelPickMatchesThread(previous.modelSelection, thread) ||
++    !draftModelPickMatchesThread(autoChatSelection(previous), thread) ||
+     !draftModelPickMatchesThread(selection, thread)
+   )
+     return { modelSelection: selection };
+@@ -1279,7 +1280,14 @@ function followUpEffort(
+     (((current === "low" || current === "medium") &&
+       (request.value === "high" || request.value === "xhigh")) ||
+       (current === "high" && request.value === "xhigh"));
+-  if (!canRaise) return { modelSelection: selection, autoEffort: { ...auto, inherited: true } };
++  if (!canRaise)
++    return {
++      modelSelection: selection,
++      autoEffort: {
++        ...(auto.singleTurn ? { id: auto.id, manual: auto.manual } : auto),
++        inherited: true,
++      },
++    };
+   const primary =
+     current === "low" && auto.manualModel && request.model === auto.manualModel
+       ? auto.manualModel
+@@ -9332,6 +9340,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+     const upgrade =
+       sentByUserFromClient &&
+       command.turnEffort?.upgrade &&
++      !command.turnEffort.singleTurn &&
+       !command.senderThreadId &&
+       !command.idleCompaction &&
+       !continuedRunId &&
+@@ -9755,6 +9764,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+     const choice =
+       command.turnEffort &&
+       !command.turnEffort.upgrade &&
++      !command.turnEffort.singleTurn &&
+       ordinal === 1 &&
+       activeProviderThread === undefined &&
+       projection.thread.lineage.parentThreadId === null &&
+@@ -9772,7 +9782,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         ? command.turnEffort
+         : undefined;
+     const quickModel = choice?.value === "low" ? choice.model : undefined;
+-    const autoEffort = choice
++    let autoEffort: OrchestrationV2Run["autoEffort"] = choice
+       ? {
+           id: choice.id,
+           manual: getModelSelectionStringOptionValue(modelSelection, choice.id) ?? null,
+@@ -9806,6 +9816,48 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         },
+       });
+     }
++    // A brief question borrows less effort for this run only. Keep the working
++    // selection for the next prompt, including other devices and queued work.
++    const brief = command.turnEffort;
++    if (
++      brief?.singleTurn &&
++      !brief.upgrade &&
++      !brief.model &&
++      followUp.autoEffort?.id === brief.id &&
++      (brief.value === "low" || brief.value === "medium") &&
++      sentByUserFromClient &&
++      latestRun?.status === "completed" &&
++      activeProviderThread?.id === latestRun.providerThreadId &&
++      dispatchMode.type === "start_immediately" &&
++      !freshContext &&
++      !continuedRunId &&
++      !command.senderThreadId &&
++      !command.sourcePlanRef &&
++      !command.idleCompaction &&
++      !pendingForkTransfer &&
++      !pendingMergeBackTransfer &&
++      !command.attachments.length &&
++      !command.context?.records.length &&
++      !isSlashCommand(command) &&
++      providerAdapters.getModel
++    ) {
++      const current = getModelSelectionStringOptionValue(modelSelection, brief.id);
++      const model = yield* providerAdapters.getModel(modelSelection);
++      const control = model?.capabilities?.optionDescriptors?.find((o) => o.id === brief.id);
++      if (
++        (current === "high" || current === "xhigh") &&
++        model?.supportsEffortUpdates &&
++        !model.isCustom &&
++        !model.isLegacy &&
++        control?.type === "select" &&
++        control.role !== "mode" &&
++        control.options.some((o) => o.id === brief.value) &&
++        !control.promptInjectedValues?.includes(brief.value)
++      ) {
++        autoEffort = { id: brief.id, manual: current, singleTurn: true };
++        modelSelection = replaceEffort(modelSelection, brief.id, brief.value);
++      }
++    }
+     if (
+       freshContext &&
+       (pendingForkTransfer !== undefined || pendingMergeBackTransfer !== undefined)
+diff --git a/apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts b/apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts
+index a32f81ac15141b0b23884d4fb970513b68d1cd3a..c51574e302a59921e028a234c68ee2f314180dcc 100644
+--- a/apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts
++++ b/apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts
+@@ -3,6 +3,8 @@ import {
+   ProviderSetupError,
+   type OrchestrationV2ProviderCapabilities,
+   type ServerProvider,
++  type ModelSelection,
++  type ServerProviderModel,
+ } from "@t3tools/contracts";
+ import * as Context from "effect/Context";
+ import * as Effect from "effect/Effect";
+@@ -49,6 +51,7 @@ export interface ProviderAdapterRegistryV2Shape {
+     instanceId: ProviderInstanceId,
+   ) => Effect.Effect<ProviderAdapter.ProviderAdapter["Service"], ProviderAdapterRegistryV2Error>;
+   readonly list: () => Effect.Effect<ReadonlyArray<ProviderInstanceId>>;
++  readonly getModel?: (selection: ModelSelection) => Effect.Effect<ServerProviderModel | undefined>;
+   readonly getMetadata?: (instanceId: ProviderInstanceId) => Effect.Effect<
+     {
+       readonly driver: ProviderAdapter.ProviderAdapter["Service"]["driver"];
+@@ -75,6 +78,12 @@ export const layerFromProviderInstanceRegistry: Layer.Layer<
+     const instances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
+     const manifest = yield* ModelManifest.ModelManifest;
+     return ProviderAdapterRegistryV2.of({
++      getModel: Effect.fn("ProviderAdapterRegistryV2.getModel")(function* (selection) {
++        const instance = yield* instances.getInstance(selection.instanceId);
++        if (!instance?.enabled) return undefined;
++        const snapshot = yield* instance.snapshot.getSnapshot;
++        return snapshot.models.find((model) => model.slug === selection.model);
++      }),
+       get: Effect.fn("ProviderAdapterRegistryV2.get")(function (instanceId) {
+         return instances.getInstance(instanceId).pipe(
+           Effect.flatMap((instance) => {
+@@ -220,11 +229,17 @@ function makeRegistry(
+ 
+ export function layerFromAdapters(
+   adapters: ReadonlyArray<ProviderAdapter.ProviderAdapter["Service"]>,
+-  options?: { readonly continuationKeys?: Readonly<Record<string, string>> },
++  options?: {
++    readonly continuationKeys?: Readonly<Record<string, string>>;
++    readonly getModel?: ProviderAdapterRegistryV2Shape["getModel"];
++  },
+ ): Layer.Layer<ProviderAdapterRegistryV2> {
+   return Layer.succeed(
+     ProviderAdapterRegistryV2,
+-    ProviderAdapterRegistryV2.of(makeRegistry(adapters, options?.continuationKeys)),
++    ProviderAdapterRegistryV2.of({
++      ...makeRegistry(adapters, options?.continuationKeys),
++      ...(options?.getModel ? { getModel: options.getModel } : {}),
++    }),
+   );
+ }
+ 
+diff --git a/apps/server/src/provider/CodexProvider.test.ts b/apps/server/src/provider/CodexProvider.test.ts
+index 453a2a40dea0ffac3ea277a110295b4b08253aaa..b2831eba41e12fac3490f015485222405cd4452a 100644
+--- a/apps/server/src/provider/CodexProvider.test.ts
++++ b/apps/server/src/provider/CodexProvider.test.ts
+@@ -18,6 +18,7 @@ import {
+   applyPreferredCodexDefaultModel,
+   checkCodexProviderStatus,
+   codexCustomEndpoint,
++  codexEffortUpdatesAvailable,
+   codexRoutesSpendNativeQuota,
+   codexSupportedRuntimeModes,
+   makeCodexSkillsProbe,
+@@ -348,6 +349,24 @@ it("marks the most preferred available model as default", () => {
+   );
+ });
+ 
++it("requires a verified CLI, native routing and active effort updates", () => {
++  assert.isTrue(codexEffortUpdatesAvailable("0.179.0", {}, true));
++  assert.isTrue(codexEffortUpdatesAvailable("0.179.0", { model_provider: "openai" }, true));
++  for (const config of [
++    undefined,
++    { model_provider: "custom" },
++    { openai_base_url: "https://proxy.example.com" },
++  ]) {
++    assert.isFalse(codexEffortUpdatesAvailable("0.179.0", config, true));
++  }
++  for (const version of [undefined, "unknown", "0.166.0"]) {
++    assert.isFalse(codexEffortUpdatesAvailable(version, {}, true));
++  }
++  for (const enabled of [false, undefined]) {
++    assert.isFalse(codexEffortUpdatesAvailable("0.179.0", {}, enabled));
++  }
++});
++
+ it("reports native quota only for an OpenAI login on a native route", () => {
+   const chatgpt = { type: "chatgpt", email: "a@example.com", planType: "pro" } as const;
+   const hub = {
+diff --git a/apps/server/src/provider/CodexProvider.ts b/apps/server/src/provider/CodexProvider.ts
+index 14d143994613008a2f1c9a1ee3fef5366d4d8c53..251edb426991f2b560739334ca07202c4308bd0e 100644
+--- a/apps/server/src/provider/CodexProvider.ts
++++ b/apps/server/src/provider/CodexProvider.ts
+@@ -38,6 +38,7 @@ import {
+ } from "@t3tools/contracts";
+ 
+ import { codexModelFamily, createModelCapabilities } from "@t3tools/shared/model";
++import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
+ import { resolveSpawnCommand } from "@t3tools/shared/shell";
+ import {
+   codexAppServerArgs,
+@@ -89,6 +90,35 @@ const CodexRoutingConfig = Schema.Struct({
+ });
+ const decodeCodexRoutingConfig = Schema.decodeUnknownOption(CodexRoutingConfig);
+ 
++// Codex pins request effort only for eligible native models. Even other GPT-6
++// variants (including the original Sol and Luna) may rewrite request effort.
++const effortUpdateModels = new Set([
++  "gpt-6-astra",
++  "gpt-6.1-terra",
++  "gpt-6.1-sol",
++  "gpt-6.2-sol",
++  "gpt-6.2-astra",
++  "gpt-6.3-astra",
++]);
++
++const canProbeEffortUpdates = (version: string | undefined) =>
++  !!version && parseSemver(version) !== null && compareSemverVersions(version, "0.179.0") >= 0;
++
++export function codexEffortUpdatesAvailable(
++  version: string | undefined,
++  config: unknown,
++  enabled: boolean | undefined,
++) {
++  const route = Option.getOrUndefined(decodeCodexRoutingConfig(config));
++  return (
++    enabled === true &&
++    route !== undefined &&
++    (route.model_provider ?? "openai") === "openai" &&
++    !route.openai_base_url &&
++    canProbeEffortUpdates(version)
++  );
++}
++
+ const CodexCyberAccessConfig = Schema.Struct({
+   daybreak: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
+   features: Schema.optionalKey(
+@@ -784,10 +814,25 @@ const probeCodexAppServerProvider = Effect.fn("probeCodexAppServerProvider")(fun
+           Effect.logDebug("Codex config requirements read failed.").pipe(Effect.as(undefined)),
+         ),
+       ),
++      canProbeEffortUpdates(version)
++        ? withCodexDiscoveryDeadline(
++            client.request("experimentalFeature/list", { limit: 500 }),
++            deadlineMs,
++            CODEX_CONFIG_PROBE_TIMEOUT_MS,
++          ).pipe(
++            Effect.map(
++              (result) =>
++                result?.data.find((feature) => feature.name === "reasoning_effort_override")
++                  ?.enabled,
++            ),
++            Effect.orElseSucceed(() => undefined),
++          )
++        : Effect.undefined,
+     ],
+     { concurrency: "unbounded" },
+   );
+-  const [skillsResponse, models, { config, nativeUsage, rateLimits }, requirements] = discovery;
++  const [skillsResponse, models, { config, nativeUsage, rateLimits }, requirements, effortUpdates] =
++    discovery;
+ 
+   const cyberAccess = Option.getOrUndefined(decodeCodexCyberAccessConfig(config));
+   return {
+@@ -796,7 +841,13 @@ const probeCodexAppServerProvider = Effect.fn("probeCodexAppServerProvider")(fun
+     nativeUsage,
+     ...(rateLimits ? { rateLimits } : {}),
+     version,
+-    models,
++    models: codexEffortUpdatesAvailable(version, config, effortUpdates)
++      ? models?.map((model) =>
++          effortUpdateModels.has(model.slug) && !model.isCustom
++            ? { ...model, supportsEffortUpdates: true as const }
++            : model,
++        )
++      : models,
+     serviceTier: config?.service_tier ?? undefined,
+     daybreakEnabled: config === undefined ? undefined : cyberAccess?.daybreak === true,
+     // An unread config cannot rule out an API key with the programs turned off.
+diff --git a/apps/server/stories/SelectionRestart.story.ts b/apps/server/stories/SelectionRestart.story.ts
+index 75e5b61641aab356e5d2ad98ba02073d27683956..3bb4c8e52f6c8b17e169f7ab4f6fbc395b075de5 100644
+--- a/apps/server/stories/SelectionRestart.story.ts
++++ b/apps/server/stories/SelectionRestart.story.ts
+@@ -130,6 +130,76 @@ describe("Spec: Selection Restart & Account Switches", () => {
+     },
+   );
+ 
++  it.effect(
++    "uses lower effort only for an eligible single turn and restores work across a queue",
++    () => {
++      const t = Thread.ref("one-turn-effort");
++      const id = "reasoningEffort";
++      const working = { ...modelA, options: [{ id, value: "xhigh" }] };
++      const lookup = { turnEffort: { id, value: "low", singleTurn: true } } as const;
++      const story = Story.make({
++        name: "one-turn-effort",
++        defaultModel: working,
++        providers: { codex_primary: { driver: "codex" } },
++        getModel: () =>
++          Effect.succeed({
++            slug: modelA.model,
++            name: "Primary",
++            isCustom: false,
++            supportsEffortUpdates: true,
++            capabilities: {
++              optionDescriptors: [
++                {
++                  id,
++                  type: "select",
++                  label: "Reasoning",
++                  options: ["low", "xhigh"].map((value) => ({ id: value, label: value })),
++                },
++              ],
++            },
++          }),
++      });
++      return story(
++        Story.when(Thread.create(t)),
++        Story.when(Thread.send(t, "implement", { turnEffort: { id, value: "xhigh" } })),
++        Story.turnStarts(t, "implement"),
++        Story.emit(Provider.turnCompleted(t)),
++        Story.when(Thread.send(t, "define DNS", lookup)),
++        Story.turnStarts(t, "define DNS"),
++        Story.projection(t, (p) => {
++          assert.deepEqual(p.thread.modelSelection, working);
++          assert.equal(p.runs[1]?.modelSelection.options?.[0]?.value, "low");
++          assert.isTrue(p.runs[1]?.autoEffort?.singleTurn);
++          assert.equal(p.runs[1]?.providerThreadId, p.runs[0]?.providerThreadId);
++        }),
++        Story.when(Thread.queue(t, "continue")),
++        Story.emit(Provider.turnCompleted(t)),
++        Story.turnStarts(t, "continue"),
++        Story.emit(Provider.turnCompleted(t)),
++        Story.when(
++          Thread.send(t, "unsupported", { turnEffort: { ...lookup.turnEffort, value: "medium" } }),
++        ),
++        Story.turnStarts(t, "unsupported"),
++        Story.emit(Provider.turnCompleted(t)),
++        Story.when(Thread.send(t, "what is a cache?", lookup)),
++        Story.turnStarts(t, "what is a cache?"),
++        Story.emit(Provider.turnCompleted(t)),
++        Story.when(Thread.send(t, "resume")),
++        Story.turnStarts(t, "resume"),
++        Story.emit(Provider.turnCompleted(t)),
++        Story.projection(t, (p) => {
++          assert.deepEqual(p.thread.modelSelection, working);
++          assert.deepEqual(
++            p.runs.map((r) => r.modelSelection.options?.[0]?.value),
++            ["xhigh", "low", "xhigh", "xhigh", "low", "xhigh"],
++          );
++          assert.isTrue(p.runs[5]?.autoEffort?.inherited);
++          assert.isUndefined(p.runs[5]?.autoEffort?.singleTurn);
++        }),
++      );
++    },
++  );
++
+   it.effect("retries a failed selection restart session open before completing", () => {
+     const story = Story.make({
+       name: "selection-restart-retry-open",
+diff --git a/apps/server/testkit/story/Runner.ts b/apps/server/testkit/story/Runner.ts
+index 6145b354b6d627f32b823b8a54b0e93e0e0508e7..3e85f1beb3e4ca34fb339829f108fe632aa42b77 100644
+--- a/apps/server/testkit/story/Runner.ts
++++ b/apps/server/testkit/story/Runner.ts
+@@ -56,6 +56,7 @@ export interface StoryOptions extends Pick<
+ > {
+   readonly name?: string;
+   readonly defaultModel?: ModelSelection;
++  readonly getModel?: ProviderAdapterRegistry.ProviderAdapterRegistryV2Shape["getModel"];
+   readonly settings?: { readonly backgroundCompactionEnabled?: boolean };
+ }
+ 
+@@ -78,6 +79,7 @@ const run = Effect.fn("Story.run")(function* (
+   {
+     name,
+     defaultModel,
++    getModel,
+     providers,
+     settings,
+     ...harnessOptions
+@@ -108,10 +110,10 @@ const run = Effect.fn("Story.run")(function* (
+       layerDatabase,
+       ProviderReplayHarness.layerWithRegistry(
+         { name: storyName },
+-        ProviderAdapterRegistry.layerFromAdapters(
+-          adapters,
+-          continuationKeys === undefined ? undefined : { continuationKeys },
+-        ),
++        ProviderAdapterRegistry.layerFromAdapters(adapters, {
++          ...(continuationKeys ? { continuationKeys } : {}),
++          getModel,
++        }),
+         // Stories drive the effect worker one claim at a time instead of running its daemon.
+         {
+           ...harnessOptions,
+diff --git a/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx b/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
+index 889aa4a91d826441a6fbbe05b1fc933cc3119634..5c6b87707f16e8ea52907e7980e49450223b0049 100644
+--- a/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
++++ b/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
+@@ -196,3 +196,61 @@ it("returns from the quick model to the original model for complex work after re
+     ),
+   );
+ });
++
++it("a quick question can use low effort again while the chat stays at extra high", async () => {
++  await import("~/index.css");
++  const viewport = { width: window.innerWidth, height: window.innerHeight };
++  await page.viewport(1280, 800);
++  await using _viewport = {
++    [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
++  };
++  const selection = {
++    instanceId: ProviderInstanceId.make(CODEX_PROVIDER.instanceId),
++    model: "gpt-5.4",
++    options: [{ id: "reasoningEffort", value: "xhigh" }],
++  };
++  const thread = threadWithHistory("temporary-effort", 2, selection);
++  await using _app = await openBootstrapThread(
++    {
++      ...reasoningProvider,
++      models: reasoningProvider.models.map((model) => ({ ...model, supportsEffortUpdates: true })),
++    },
++    {
++      ...thread,
++      runs: [
++        thread.runs[0]!,
++        {
++          ...thread.runs[1]!,
++          modelSelection: { ...selection, options: [{ id: "reasoningEffort", value: "low" }] },
++          autoEffort: { id: "reasoningEffort", manual: "xhigh", singleTurn: true },
++        },
++      ],
++    },
++  );
++  await page
++    .getByRole("button", { name: /Auto · Low/ })
++    .first()
++    .click();
++  await expect.element(page.getByText(/Lower effort for this answer only/)).toBeVisible();
++  await userEvent.keyboard("{Escape}");
++  await page.getByRole("button", { name: "Shadow Mode", exact: true }).first().click();
++  const toggle = page.getByRole("switch", { name: "Auto reasoning" });
++  await expect.element(toggle).toBeVisible();
++  if (toggle.element().getAttribute("aria-checked") !== "true") await toggle.click();
++  await expect.element(page.getByText(/Auto can lower effort/)).toBeVisible();
++  await userEvent.keyboard("{Escape}");
++  await userEvent.click(page.getByTestId("composer-editor"));
++  await userEvent.keyboard("What is a cache hit?{Enter}");
++  await vi.waitFor(() =>
++    expect(dispatchedCommands()).toContainEqual(
++      expect.objectContaining({
++        type: "message.dispatch",
++        modelSelection: expect.objectContaining({
++          model: "gpt-5.4",
++          options: expect.arrayContaining([{ id: "reasoningEffort", value: "xhigh" }]),
++        }),
++        turnEffort: { id: "reasoningEffort", value: "low", singleTurn: true },
++      }),
++    ),
++  );
++});
+diff --git a/docs/user/usage.md b/docs/user/usage.md
+index 085c3f424603980223d69ea3f23800f19bc3b202..5d50fa1cabf1bd611fa87c7bb48f8e3798d20fb2 100644
+--- a/docs/user/usage.md
++++ b/docs/user/usage.md
+@@ -21,13 +21,17 @@ Orbicient Code downloads no price table, so costs show only for models you give
+ 
+ On web and desktop, open **Shadow Mode** with the gauge in the chat toolbar and turn on **Auto reasoning**. Auto applies to new chats you start in this project on this device. A simple question can start on Low. Ask for implementation in the same chat and Auto can raise effort to High or Extra high, depending on the task, your original setting and the levels the model supports. It also watches for retries, short approvals like “go ahead” and follow-ups with attachments.
+ 
+-Auto changes effort only when a new run starts. A message steering a running task shares that run’s settings and report. Queue the message separately if you want Auto to evaluate it for a new run. Raising effort or switching models can require rebuilding the prompt cache. To limit repeated rebuilds, Auto keeps the higher setting even for simpler follow-ups. Other connected devices see the same chat setting.
++Auto changes effort only when a new run starts. A message steering a running task shares that run’s settings and report. Queue a harder task separately if you want Auto to evaluate it for a new run. Other connected devices see the same chat setting.
++
++On supported Codex models, Auto can use less effort for a short question such as “What is a cache hit?” or “Give me a quick summary.” The question stays in the same conversation. If the chat is at Extra high, the question can use Low and the next implementation request still gets Extra high. This applies to direct questions after a completed run. Queued prompts, attachments and ambiguous follow-ups keep the working level or can raise it.
++
++Look for the note about quick questions under **Auto reasoning**. Orbicient checks whether the configured provider can append an effort change while preserving earlier input. If support is unknown, Auto keeps the higher effort. Cache entries can still expire, and switching models can require rebuilding the cache. Choose **Current model** to avoid automatic model switches.
+ 
+ To try a **Quick model** for simple opening questions, select a compatible model on the same provider account. When the work gets harder, Auto tries to return to your original model. If it’s unavailable, Auto tries to raise effort on the current model. Leave **Current model** selected to adjust only effort.
+ 
+ A manual choice, an unclear opening, an attachment on the first prompt, a command or an unsupported model keeps your settings. Use the picker to take over at any time. Turning off Auto stops new automatic choices on this device and leaves the current chat setting in place.
+ 
+-Select the gauge below a prompt to inspect the run. **Auto** marks an automatic opening or an increase, **Manual** a manual opening and **Chat** a prompt using the existing setting. **Suggestion** shows what Shadow recommended. **Auto request** shows what Orbicient requested from the provider. **Default** means no explicit effort was requested.
++Select the gauge below a prompt to inspect the run. **Auto** marks an automatic choice, **Manual** a manual opening and **Chat** a prompt using the existing setting. **Suggestion** shows what Shadow recommended. **Auto request** shows what Orbicient requested from the provider. A temporary reduction also shows the level the chat kept. **Default** means no explicit effort was requested.
+ 
+ When the provider supplies token counts, **Cached** shows input read from cache. **Uncached** is the remaining input, including any **Cache writes**. Reasoning tokens are part of output. A dash means the count is unavailable. These totals cover the main agent’s entire run, so a cache hit later in a run can hide an initial miss. They cannot confirm the effort level or explain why a cache miss occurred.
+ 
+diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
+index 2d959457ff128531bb536c9dd19ad93544e96053..b579e9fdc511680ea2d7ff48d70052540fe74da8 100644
+--- a/packages/client-runtime/src/state/threadExecution.test.ts
++++ b/packages/client-runtime/src/state/threadExecution.test.ts
+@@ -172,6 +172,57 @@ describe("local effort observations", () => {
+       },
+     } as const;
+     const follow = { ...input, previousRun, selection: quick };
++    const eligible = {
++      ...input,
++      models: [{ ...model, supportsEffortUpdates: true }],
++      history: [],
++      previousRun: {
++        ...task,
++        status: "completed",
++        autoEffort: { id: "reasoningEffort", manual: "low" },
++      },
++    } as const;
++    const brief = { id: "reasoningEffort", value: "low", singleTurn: true } as const;
++    expect(chooseTurnEffort(eligible)).toEqual(brief);
++    expect(chooseTurnEffort({ ...eligible, history: input.history })).toEqual({
++      ...brief,
++      value: "medium",
++    });
++    expect(chooseTurnEffort({ ...eligible, text: "Give me a quick summary." })).toEqual(brief);
++    expect(chooseTurnEffort({ ...eligible, text: "Can you summarize that?" })).toEqual(brief);
++    expect(chooseTurnEffort({ ...eligible, models: input.models })).toBeUndefined();
++    expect(chooseTurnEffort({ ...eligible, attached: true })).toBeUndefined();
++    expect(
++      chooseTurnEffort({
++        ...eligible,
++        previousRun: { ...eligible.previousRun, status: "running" },
++      }),
++    ).toBeUndefined();
++    for (const text of [
++      "What is the best way to solve this?",
++      "What is DNS? Now implement it",
++      "Go ahead",
++      "Still failing",
++      "Summarize the security risks",
++    ]) {
++      expect(chooseTurnEffort({ ...eligible, text })).toBeUndefined();
++    }
++    const afterBrief = {
++      ...eligible,
++      previousRun: {
++        ...eligible.previousRun,
++        modelSelection: { ...task.modelSelection, options: [{ id: brief.id, value: "low" }] },
++        autoEffort: { id: brief.id, manual: "xhigh", singleTurn: true },
++      },
++    } as const;
++    expect(chooseTurnEffort(afterBrief)).toEqual(brief);
++    expect(chooseTurnEffort({ ...afterBrief, text: "Resume the implementation" })).toBeUndefined();
++    expect(
++      chooseTurnEffort({
++        ...afterBrief,
++        selection: { ...task.modelSelection, options: [{ id: brief.id, value: "high" }] },
++      }),
++    ).toBeUndefined();
+     expect(chooseTurnEffort(follow)).toBeUndefined();
+     expect(chooseTurnEffort({ ...follow, text: follow.text.padEnd(1500) })).toBeUndefined();
+     const standard = {
+diff --git a/packages/contracts/src/orchestrationV2.ts b/packages/contracts/src/orchestrationV2.ts
+index e8dfb3b2a22f4cd64b2ab4741d8fbe4833098637..d6bc85c79d6fb970124b9a5dc6f1ecb5bd543574 100644
+--- a/packages/contracts/src/orchestrationV2.ts
++++ b/packages/contracts/src/orchestrationV2.ts
+@@ -967,6 +967,7 @@ export const TurnEffort = Schema.Struct({
+   /** Use a Quick model at the start or return to the original model on an upgrade. */
+   model: Schema.optionalKey(TrimmedNonEmptyString),
+   upgrade: Schema.optionalKey(Schema.Literal(true)),
++  singleTurn: Schema.optionalKey(Schema.Literal(true)),
+ });
+ export type TurnEffort = typeof TurnEffort.Type;
+ 
+@@ -983,6 +984,7 @@ export const OrchestrationV2Run = Schema.Struct({
+       manual: Schema.NullOr(Schema.String),
+       manualModel: Schema.optionalKey(TrimmedNonEmptyString),
+       inherited: Schema.optionalKey(Schema.Literal(true)),
++      singleTurn: Schema.optionalKey(Schema.Literal(true)),
+     }),
+   ),
+   providerThreadId: Schema.NullOr(ProviderThreadId),
+diff --git a/packages/contracts/src/server.ts b/packages/contracts/src/server.ts
+index 8f7ee4bee214c4adbbbcc74b5d09061b3bbb82db..60457d6b20752660dcbcf52a345e856a29f068ad 100644
+--- a/packages/contracts/src/server.ts
++++ b/packages/contracts/src/server.ts
+@@ -103,6 +103,8 @@ export const ServerProviderModel = Schema.Struct({
+   // application text generation. Absent means supported.
+   supportsTextGeneration: Schema.optional(Schema.Boolean),
+   supportsAudioInput: Schema.optional(Schema.Boolean),
++  /** The provider can append a reasoning change without rewriting the cached prefix. */
++  supportsEffortUpdates: Schema.optionalKey(Schema.Literal(true)),
+   capabilities: Schema.NullOr(ModelCapabilities),
+ });
+ export type ServerProviderModel = typeof ServerProviderModel.Type;
+diff --git a/packages/shared/src/model.ts b/packages/shared/src/model.ts
+index 42fb4bdf2dd75915b287f945182579b7779abd2a..670d03136385334f61e4b04aa6f61384cc67b99b 100644
+--- a/packages/shared/src/model.ts
++++ b/packages/shared/src/model.ts
+@@ -3,6 +3,7 @@ import {
+   MODEL_SLUG_ALIASES_BY_PROVIDER,
+   ModelCapabilities,
+   type ModelSelection,
++  type OrchestrationV2Run,
+   ProviderDriverKind,
+   ProviderInstanceId,
+   type ProviderOptionDescriptor,
+@@ -126,6 +127,20 @@ export function draftModelPickMatchesThread(pick: ModelSelection, thread: ModelS
+   return modelSelectionsEqual(withoutFastModeOff(pick), withoutFastModeOff(thread));
+ }
+ 
++/** A one-turn reduction leaves the chat picker at its working level. */
++export function autoChatSelection(run: Pick<OrchestrationV2Run, "autoEffort" | "modelSelection">) {
++  const { autoEffort, modelSelection } = run;
++  if (!autoEffort?.singleTurn || !autoEffort.manual) return modelSelection;
++  const value = autoEffort.manual;
++  return createModelSelection(
++    modelSelection.instanceId,
++    modelSelection.model,
++    modelSelection.options?.map((option) =>
++      option.id === autoEffort.id ? { id: option.id, value } : option,
++    ),
++  );
++}
++
+ /** Cursor ACP can default Fast to true; T3 requires a user selection. */
+ export function withImplicitFastModeDefault(
+   caps: ModelCapabilities,

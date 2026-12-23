@@ -41,6 +41,7 @@ describe("billable native turn usage", () => {
       usageScope: "main_agent",
       hasSubagents: false,
       inputTokens: 30,
+      requestCache: { firstInputTokens: 10, firstCachedInputTokens: 5, lastInputTokens: 20 },
       cachedInputTokens: 15,
       outputTokens: 8,
       reasoningTokens: 0,

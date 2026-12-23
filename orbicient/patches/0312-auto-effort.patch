@@ -1,0 +1,631 @@
+diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
+index ec811fc596db60186616f9bdcf1791e1b4b3f3b8..ce5673a16ec1c895f4a439925448d54922308ebf 100644
+--- a/apps/server/src/orchestration-v2/Orchestrator.ts
++++ b/apps/server/src/orchestration-v2/Orchestrator.ts
+@@ -100,7 +100,11 @@ import {
+ } from "@t3tools/contracts";
+ import * as KeyedLock from "@t3tools/shared/KeyedLock";
+ import { threadToolOverridesEqual } from "@t3tools/shared/agentTools";
+-import { modelSelectionsEqual } from "@t3tools/shared/model";
++import {
++  createModelSelection,
++  modelSelectionsEqual,
++  getModelSelectionStringOptionValue,
++} from "@t3tools/shared/model";
+ import { countProjectMonogramGraphemes } from "@t3tools/shared/projectMonogram";
+ import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
+ import { modelSwitchSince } from "./modelSwitch.ts";
+@@ -1239,6 +1243,17 @@ function followsCurrentConversation(
+   );
+ }
+ 
++function replaceEffort(
++  selection: ModelSelection,
++  id: string,
++  value: string | null,
++  model = selection.model,
++) {
++  const options = selection.options?.filter((option) => option.id !== id) ?? [];
++  if (value !== null) options.push({ id, value });
++  return createModelSelection(selection.instanceId, model, options);
++}
++
+ function queuedRunModelSelection(
+   projection: Pick<OrchestrationV2ThreadProjection, "thread" | "messages">,
+   run: OrchestrationV2Run,
+@@ -7473,7 +7488,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+     },
+   );
+ 
+-  const dispatchSteerIntoRun = Effect.fn("Orchestrator.dispatchSteerIntoRun")(function* (input: {
++  const dispatchSteerIntoRun = Effect.fn("Orchestrator.dispatchSteerIntoRun")(function* (request: {
+     readonly command: Extract<
+       OrchestrationV2Command,
+       { readonly type: "message.dispatch" | "queued-message.promote-to-steer" }
+@@ -7510,14 +7525,27 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+     readonly notification?: OrchestrationV2ConversationMessage["notification"];
+     readonly forceRestart: boolean;
+   }) {
+-    const targetRun = input.projection.runs.find((candidate) => candidate.id === input.targetRunId);
++    const targetRun = request.projection.runs.find(
++      (candidate) => candidate.id === request.targetRunId,
++    );
+     if (targetRun === undefined) {
+       return yield* new OrchestratorDispatchError({
+-        commandId: input.command.commandId,
+-        commandType: input.command.type,
+-        cause: `Target run ${input.targetRunId} was not found.`,
+-      });
+-    }
++        commandId: request.command.commandId,
++        commandType: request.command.type,
++        cause: `Target run ${request.targetRunId} was not found.`,
++      });
++    }
++    // An untouched picker still shows the manual level. Steering must neither restart
++    // this turn to restore that level nor save the temporary selection on the thread.
++    const auto = targetRun.autoEffort;
++    const inherit =
++      auto !== undefined &&
++      !request.forceRestart &&
++      modelSelectionsEqual(
++        request.modelSelection,
++        replaceEffort(targetRun.modelSelection, auto.id, auto.manual, auto.manualModel),
++      );
++    const input = inherit ? { ...request, modelSelection: targetRun.modelSelection } : request;
+     yield* ensureSteeringMessage(input.command, input);
+     // An explicit restart already gives up the turn, so only steering holds commands back.
+     if (!input.forceRestart && isSlashCommand(input)) {
+@@ -7779,6 +7807,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         input.delegatedCompletion === undefined && input.notification === undefined;
+       if (
+         steerCarriesSelection &&
++        !inherit &&
+         (instanceChanged ||
+           !modelSelectionsEqual(input.projection.thread.modelSelection, input.modelSelection))
+       ) {
+@@ -8059,6 +8088,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+       );
+     const restartedRun: OrchestrationV2Run = {
+       ...targetRun,
++      ...(auto && selectionChanged ? { autoEffort: undefined } : {}),
+       providerInstanceId: input.modelSelection.instanceId,
+       modelSelection: input.modelSelection,
+       providerThreadId: restartProviderThread.id,
+@@ -9704,6 +9734,38 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+       });
+     }
+     const ordinal = nextRunOrdinal(projection);
++    // Apply only after the manual thread selection has been recorded and any queue or
++    // steer was resolved. An older server simply runs the ordinary selection.
++    const choice =
++      command.turnEffort &&
++      command.createdBy === "user" &&
++      (command.creationSource === "web" || command.creationSource === "mobile") &&
++      !command.scheduledTaskId &&
++      !command.senderThreadId &&
++      !command.idleCompaction &&
++      !command.sourcePlanRef &&
++      !continuedRunId &&
++      !isSlashCommand(command)
++        ? command.turnEffort
++        : undefined;
++    const quickModel =
++      ordinal === 1 &&
++      activeProviderThread === undefined &&
++      projection.thread.lineage.parentThreadId === null &&
++      !projection.thread.historyOrigin &&
++      !command.attachments.length &&
++      !command.context?.records.length &&
++      choice?.value === "low"
++        ? choice.model
++        : undefined;
++    const autoEffort = choice
++      ? {
++          id: choice.id,
++          manual: getModelSelectionStringOptionValue(modelSelection, choice.id) ?? null,
++          ...(quickModel ? { manualModel: modelSelection.model } : {}),
++        }
++      : undefined;
++    if (choice) modelSelection = replaceEffort(modelSelection, choice.id, choice.value, quickModel);
+     const runId = idAllocator.derive.run({ threadId: command.threadId, ordinal });
+     const attemptId = idAllocator.derive.runAttempt({ runId, attemptOrdinal: 1 });
+     const rootNodeId = idAllocator.derive.rootNode({ runId });
+@@ -9868,6 +9930,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         ordinal,
+         providerInstanceId: modelSelection.instanceId,
+         modelSelection,
++        ...(autoEffort ? { autoEffort } : {}),
+         providerThreadId,
+         userMessageId: command.messageId,
+         rootNodeId,
+@@ -10736,6 +10799,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+       ordinal,
+       providerInstanceId: modelSelection.instanceId,
+       modelSelection,
++      ...(autoEffort ? { autoEffort } : {}),
+       providerThreadId: providerThread.id,
+       userMessageId: command.messageId,
+       rootNodeId,
+diff --git a/apps/server/src/orchestration-v2/ThreadLaunchService.ts b/apps/server/src/orchestration-v2/ThreadLaunchService.ts
+index 728861f6b2e3e552f06cbc029215d89772ff1f0e..4537f32c19262da7f9aec7f60e3fc7595ce5aa9e 100644
+--- a/apps/server/src/orchestration-v2/ThreadLaunchService.ts
++++ b/apps/server/src/orchestration-v2/ThreadLaunchService.ts
+@@ -98,6 +98,7 @@ export type ThreadLaunchWorkspaceStrategy =
+     };
+ 
+ export interface ThreadLaunchInitialMessage {
++  readonly turnEffort?: import("@t3tools/contracts").TurnEffort;
+   readonly messageId?: MessageId;
+   readonly scheduledTaskId?: ScheduledTaskId;
+   readonly senderThreadId?: ThreadId;
+@@ -1652,6 +1653,9 @@ const make = Effect.gen(function* () {
+                 (yield* ids.allocate
+                   .message({ threadId: candidateThreadId, ordinal: 1 })
+                   .pipe(Effect.mapError(mapError(input, "dispatch-message", candidateThreadId)))),
++              ...(input.initialMessage.turnEffort
++                ? { turnEffort: input.initialMessage.turnEffort }
++                : {}),
+               text: input.initialMessage.text,
+               ...(input.initialMessage.scheduledTaskId === undefined
+                 ? {}
+diff --git a/apps/server/src/ws.ts b/apps/server/src/ws.ts
+index aaea080f7e84a8b84d7e3ed0a852221157775cb3..326267e385adc275a7f1daf599be6483c053561a 100644
+--- a/apps/server/src/ws.ts
++++ b/apps/server/src/ws.ts
+@@ -3771,6 +3771,9 @@ const layerWsRpc = (
+                                 ...(input.initialMessage.messageId === undefined
+                                   ? {}
+                                   : { messageId: input.initialMessage.messageId }),
++                                ...(input.initialMessage.turnEffort
++                                  ? { turnEffort: input.initialMessage.turnEffort }
++                                  : {}),
+                                 text: input.initialMessage.text,
+                                 attachments: input.initialMessage.attachments,
+                                 ...(input.initialMessage.context === undefined
+diff --git a/apps/server/stories/SelectionRestart.story.ts b/apps/server/stories/SelectionRestart.story.ts
+index a35d90cb810c2fd4685d3cf354de50963229ae4f..c5020a921f11e4d3a35210606637505d00078ebb 100644
+--- a/apps/server/stories/SelectionRestart.story.ts
++++ b/apps/server/stories/SelectionRestart.story.ts
+@@ -10,6 +10,56 @@ describe("Spec: Selection Restart & Account Switches", () => {
+   const modelA = { instanceId: primaryId, model: "restart-model-a" };
+   const modelB = { instanceId: primaryId, model: "restart-model-b" };
+ 
++  it.effect(
++    "uses a one-turn model and effort through steering without changing the next pick",
++    () => {
++      const manual = {
++        ...modelA,
++        options: [
++          { id: "reasoningEffort", value: "xhigh" },
++          { id: "fastMode", value: false },
++        ],
++      };
++      const t = Thread.ref("auto-effort");
++      const story = Story.make({
++        name: "auto-effort",
++        defaultModel: manual,
++        providers: { codex_primary: { driver: "codex" } },
++      });
++      return story(
++        Story.when(Thread.create(t)),
++        Story.when(
++          Thread.send(t, "first", {
++            modelSelection: manual,
++            turnEffort: { id: "reasoningEffort", value: "low", model: modelB.model },
++          }),
++        ),
++        Story.turnStarts(t, "first", { model: modelB.model }),
++        Story.when(Thread.steer(t, "clarification", { modelSelection: manual })),
++        Story.call(Provider.steerTurn, { threadId: t, text: "clarification" }),
++        Story.succeed(Provider.steerTurn),
++        Story.emit(Provider.turnCompleted(t)),
++        Story.when(Thread.send(t, "next")),
++        Story.turnStarts(t, "next", { model: modelA.model }),
++        Story.emit(Provider.turnCompleted(t)),
++        Story.projection(t, (p) => {
++          assert.deepEqual(p.thread.modelSelection, manual);
++          assert.deepEqual(p.runs[0]?.autoEffort, {
++            id: "reasoningEffort",
++            manual: "xhigh",
++            manualModel: modelA.model,
++          });
++          assert.deepEqual(p.runs[0]?.modelSelection.options, [
++            { id: "fastMode", value: false },
++            { id: "reasoningEffort", value: "low" },
++          ]);
++          assert.deepEqual(p.runs[1]?.modelSelection, manual);
++          assert.equal(p.attempts.length, 2);
++        }),
++      );
++    },
++  );
++
+   it.effect("retries a failed selection restart session open before completing", () => {
+     const story = Story.make({
+       name: "selection-restart-retry-open",
+diff --git a/apps/server/testkit/story/ThreadCommands.ts b/apps/server/testkit/story/ThreadCommands.ts
+index 7b31649d0664159b03a48518404afbbf1f066d0e..48e3cc1bafa9b8814871733f779b7ba55c7f518d 100644
+--- a/apps/server/testkit/story/ThreadCommands.ts
++++ b/apps/server/testkit/story/ThreadCommands.ts
+@@ -102,6 +102,7 @@ const delegatedTask = (
+   );
+ 
+ interface SendOptions {
++  readonly turnEffort?: import("@t3tools/contracts").TurnEffort;
+   readonly attachments?: ReadonlyArray<ChatAttachment>;
+   readonly modelSelection?: ModelSelection;
+   readonly createdBy?: "user" | "agent";
+@@ -132,6 +133,7 @@ const dispatchMessage = (
+   messageId: ctx.nextMessageId(prefix),
+   text,
+   attachments: [...(options.attachments ?? [])],
++  ...(options.turnEffort ? { turnEffort: options.turnEffort } : {}),
+   ...(options.modelSelection === undefined ? {} : { modelSelection: options.modelSelection }),
+   ...(options.senderThreadId === undefined ? {} : { senderThreadId: options.senderThreadId }),
+   ...(options.linkedSender === undefined ? {} : { linkedSender: options.linkedSender }),
+diff --git a/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx b/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
+index 25fe5ef36ee01fde6f6cded626379318191d42f9..8b0a8b382fca65e4813a2333f8219bdc5e7712f7 100644
+--- a/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
++++ b/apps/web/src/components/ChatView.bootstrapThreadModel.browser.test.tsx
+@@ -97,3 +97,53 @@ it("keeps Codex while it is still being checked", async () => {
+ 
+   await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
+ });
++
++it("auto reasoning sends the scoped one-turn request while preserving the manual selection and prompt", async () => {
++  await import("~/index.css");
++  const viewport = { width: window.innerWidth, height: window.innerHeight };
++  await page.viewport(1280, 800);
++  await using _viewport = {
++    [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
++  };
++  const reasoning = {
++    type: "select",
++    id: "reasoningEffort",
++    label: "Reasoning",
++    currentValue: "xhigh",
++    options: ["low", "medium", "high", "xhigh"].map((id) => ({ id, label: id })),
++  };
++  await using _app = await openBootstrapThread({
++    ...CODEX_PROVIDER,
++    models: CODEX_PROVIDER.models.map((model) => ({
++      ...model,
++      capabilities: { optionDescriptors: [reasoning] },
++    })),
++  });
++  await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
++  await page.getByRole("button", { name: "Shadow Mode", exact: true }).first().click();
++  const toggle = page.getByRole("switch", { name: "Auto reasoning" });
++  await expect.element(toggle).not.toBeChecked();
++  await toggle.click();
++  await expect.element(toggle).toBeChecked();
++  await page.getByRole("combobox", { name: "Quick model" }).click();
++  await page.getByRole("option", { name: "GPT-5.5" }).click();
++  await userEvent.keyboard("{Escape}");
++  await userEvent.click(page.getByTestId("composer-editor"));
++  await userEvent.keyboard("What is a cache hit?{Enter}");
++  await vi.waitFor(() =>
++    expect(dispatchedCommands()).toContainEqual(
++      expect.objectContaining({
++        type: "message.dispatch",
++        text: "What is a cache hit?",
++        modelSelection: expect.objectContaining({
++          model: "gpt-5.4",
++          instanceId: CODEX_PROVIDER.instanceId,
++        }),
++        turnEffort: { id: "reasoningEffort", value: "low", model: "gpt-5.5" },
++      }),
++    ),
++  );
++  expect(
++    dispatchedCommands().filter((command) => command.type === "thread.model-selection.set"),
++  ).toHaveLength(0);
++});
+diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
+index f9ef84b9f9b9837d591b83f0547318ea920853be..89c72ed8e3e6f29f0dfa828a6e68b5c7c63def22 100644
+--- a/apps/web/src/components/ChatView.tsx
++++ b/apps/web/src/components/ChatView.tsx
+@@ -4092,6 +4092,8 @@ export default function ChatView(props: ChatViewProps) {
+         <ShadowMode
+           key={JSON.stringify([environmentId, activeProject.id, threadId])}
+           scope={JSON.stringify([environmentId, activeProject.id])}
++          provider={selectedProviderEntry ?? null}
++          model={activeUsageModel}
+           threadRef={routeThreadRef}
+           projection={
+             serverProjection?.thread.projectId === activeProject.id &&
+diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
+index 9b84b2eb92214089f8ec24ae7fc303da9a7e4214..0877ef422c2facf283afc46902ce4c9e23798148 100644
+--- a/apps/web/src/components/chat/useComposerSend.ts
++++ b/apps/web/src/components/chat/useComposerSend.ts
+@@ -8,6 +8,7 @@ import {
+   parseSideChatCommand,
+ } from "@t3tools/shared/composerTrigger";
+ import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
++import { readAutoEffort } from "./autoEffort";
+ import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
+ import {
+   mergeDirectPreviewAnnotation,
+@@ -1718,6 +1719,23 @@ export function useComposerSend(input: ComposerSendInput) {
+         baseBranchForWorktree === undefined && !sendQueuesBehindSetup && isCurrentRouteThread()
+           ? beginWorktreeSetup({ environmentId, threadId: threadIdForSend }, true)
+           : undefined;
++      const turnEffort =
++        composerHoldsOnlyText &&
++        !shouldQueueBehindActiveRun &&
++        phase !== "running" &&
++        phase !== "connecting" &&
++        turnDispatchMode === "auto" &&
++        outgoingMessageText === messageTextForSend
++          ? readAutoEffort({
++              environmentId,
++              projectId: activeProject.id,
++              threadId: threadIdForSend,
++              selection: ctxSelectedModelSelection,
++              entries: providerInstanceEntries,
++              text: messageTextForSend,
++              first: isLocalDraftThread || activeMessageCount === 0,
++            })
++          : undefined;
+       const launch = startThreadTurn({
+         environmentId,
+         input: {
+@@ -1734,6 +1752,7 @@ export function useComposerSend(input: ComposerSendInput) {
+             }),
+           },
+           modelSelection: ctxSelectedModelSelection,
++          ...(turnEffort ? { turnEffort } : {}),
+           titleSeed: title,
+           runtimeMode,
+           interactionMode: DEFAULT_INTERACTION_MODE,
+diff --git a/docs/user/usage.md b/docs/user/usage.md
+index 2db03f7e21b39be45680597b135b0ca3177857ec..2bf364d7ab08e7b10682b6f489d03594f25e91c7 100644
+--- a/docs/user/usage.md
++++ b/docs/user/usage.md
+@@ -17,13 +17,17 @@ Orbicient Code downloads no price table, so costs show only for models you give
+ - **Custom data directories**: Honors `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `PI_CODING_AGENT_DIR` / `PI_CODING_AGENT_SESSION_DIR`, `OPENCODE_DATA_DIR`, `ANTIGRAVITY_DATA_DIR`, and `XDG_DATA_HOME` (Muse). Use absolute or `~/` paths. Set `T3CODE_HOST_ID` to pin a container's host identity.
+ - **Exclusions**: Codex and Claude Code 2.0.63+ text-generation runs (titles, commits, PR text, review guides) are not included.
+ 
+-## Compare reasoning effort in chat
++## Choose reasoning effort in chat
+ 
+-Open **Shadow Mode** with the gauge in the web or desktop chat toolbar. It starts on and compares the reasoning effort you selected with a local suggestion for each new prompt observed in the open chat. **Default** means you didn’t select an explicit level. Select a past turn to see the reason, outcome and main agent token counts when the provider reports them.
++Open **Shadow Mode** with the gauge in the web or desktop chat toolbar. It starts on and shows what it would suggest for new prompts in the open chat. Select an entry to see the reason, outcome and main agent token counts when available. **Default** means you didn’t pick a level.
+ 
+-Shadow Mode uses simple English language rules. It considers up to the first 2,048 characters of your message and a few signals from the previous turn. A short “go ahead” can continue a complex plan. It makes no model calls and leaves your prompt, model and reasoning effort unchanged.
++Turn on **Auto reasoning** to apply suggestions to new text prompts for this project on this device. Your manual selection stays in the picker. The gauge shows which level Auto requested for each turn. Turn Auto off to return to suggestions only. Unclear requests, attachments, commands, queued messages and models without compatible controls keep your settings. A follow-up during a running turn won’t switch its reasoning automatically.
+ 
+-Rate a suggestion **Too high**, **Just right** or **Too low**. Select the same rating again to remove it. Ratings are for review and don’t change future suggestions yet. Shadow Mode keeps the last 50 observations per project on this device. It shows excerpts from the open chat without saving prompt text in its history. Turning it off clears that project’s observations and ratings.
++If compatible models are available on the same provider account, you can choose a **Quick model** for simple first questions in new chats. Leave **Current model** selected to change only the effort. An existing conversation stays on your chosen model.
++
++Rate a suggestion **Too high**, **Just right** or **Too low**. For quick questions, explanations and implementation work, up to five recent ratings for similar prompts on the same model guide future suggestions. Select a rating again to remove it. A design preference alone doesn’t raise effort, and ratings don’t lower the recommendation for a high-risk task.
++
++Suggestions use local English-language rules, at most the first 2,048 characters of a prompt and a few signals from the previous turn. The selector makes no model calls. Shadow Mode keeps 50 observations per project on this device and shows excerpts from the open chat without saving a second copy of the prompt. Turning Shadow Mode off also disables Auto and clears local observations and ratings.
+ 
+ ## Read usage from the CLI
+ 
+diff --git a/packages/client-runtime/src/operations/commands.ts b/packages/client-runtime/src/operations/commands.ts
+index d04150d91a5fa05dbd811f5f02cf0f82930c7853..2d6577b2f79750eb965a68f300ace1772d422317 100644
+--- a/packages/client-runtime/src/operations/commands.ts
++++ b/packages/client-runtime/src/operations/commands.ts
+@@ -12,6 +12,7 @@ import {
+   type ChatAttachment,
+   MessageId,
+   type ModelSelection,
++  type TurnEffort,
+   type NodeId,
+   type OrchestrationV2Command,
+   type OrchestrationV2CreationSource,
+@@ -220,6 +221,7 @@ interface StartThreadBootstrap {
+ }
+ 
+ export interface StartThreadTurnInput extends ThreadCommandInput {
++  readonly turnEffort?: TurnEffort;
+   readonly manualContinuationOfRunId?: RunId;
+   readonly message: {
+     readonly messageId: MessageId;
+@@ -933,6 +935,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
+       workspaceStrategy,
+       ...(bootstrap?.group === undefined ? {} : { group: bootstrap.group }),
+       initialMessage: {
++        ...(input.turnEffort ? { turnEffort: input.turnEffort } : {}),
+         messageId: input.message.messageId,
+         text: input.message.text,
+         ...(context ? { context } : {}),
+@@ -968,6 +971,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
+         attachments,
+         ...(input.titleSeed === undefined ? {} : { titleSeed: input.titleSeed }),
+         ...(input.modelSelection === undefined ? {} : { modelSelection: input.modelSelection }),
++        ...(input.turnEffort ? { turnEffort: input.turnEffort } : {}),
+         ...(input.sourceProposedPlan === undefined
+           ? {}
+           : { sourcePlanRef: input.sourceProposedPlan }),
+@@ -999,6 +1003,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
+       attachments,
+       ...(input.titleSeed === undefined ? {} : { titleSeed: input.titleSeed }),
+       ...(input.modelSelection === undefined ? {} : { modelSelection: input.modelSelection }),
++      ...(input.turnEffort ? { turnEffort: input.turnEffort } : {}),
+       ...(input.sourceProposedPlan === undefined
+         ? {}
+         : { sourcePlanRef: input.sourceProposedPlan }),
+diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
+index 950f7c813fe9f128d42aa31606a38cef275d47b1..77f527f5ad3eb8d6c1a0b3211d9e7186173cf7da 100644
+--- a/packages/client-runtime/src/state/threadExecution.test.ts
++++ b/packages/client-runtime/src/state/threadExecution.test.ts
+@@ -20,7 +20,7 @@ import {
+ } from "@t3tools/shared/orchestrationV2ThreadError";
+ import { describe, expect, it } from "vite-plus/test";
+ 
+-import { observeShadow } from "../shadowEffort.ts";
++import { chooseTurnEffort, observeShadow } from "../shadowEffort.ts";
+ import { v2Projection } from "./orchestrationV2TestFixtures.ts";
+ import {
+   canResumeThread,
+@@ -111,6 +111,69 @@ describe("local effort observations", () => {
+     expect(observeShadow([], input, 1)).toEqual([]);
+   });
+ 
++  it("learns locally without leaking ratings across models or reducing critical work", () => {
++    const observed = observeShadow([], data, 0);
++    if (!observed || !observed[0]) throw new Error("Expected an observation");
++    const model = {
++      slug: task.modelSelection.model,
++      name: "Primary",
++      isCustom: false,
++      capabilities: {
++        optionDescriptors: [
++          {
++            id: "reasoningEffort",
++            type: "select",
++            label: "Reasoning",
++            options: ["low", "medium", "high", "xhigh"].map((id) => ({ id, label: id })),
++          },
++        ],
++      },
++    } as const;
++    const input = {
++      history: [{ ...observed[0], rating: "more" }],
++      selection: task.modelSelection,
++      models: [model, { ...model, slug: "quick" }],
++      threadId: task.threadId,
++      text: "What is a DNS record?",
++      attached: false,
++      quickModel: "quick",
++    } as const;
++    expect(chooseTurnEffort(input)).toEqual({ id: "reasoningEffort", value: "medium" });
++    expect(
++      chooseTurnEffort({ ...input, history: [{ ...input.history[0], instance: "unrelated" }] }),
++    ).toEqual({ id: "reasoningEffort", value: "low", model: "quick" });
++    expect(chooseTurnEffort({ ...input, text: "Review a production database migration" })).toEqual({
++      id: "reasoningEffort",
++      value: "xhigh",
++    });
++    expect(chooseTurnEffort({ ...input, text: "Go ahead" })).toMatchObject({ value: "xhigh" });
++    expect(chooseTurnEffort({ ...input, text: "/review" })).toBeUndefined();
++    expect(chooseTurnEffort({ ...input, attached: true })).toBeUndefined();
++    expect(chooseTurnEffort({ ...input, text: "What is a record?".padEnd(2049) })).toBeUndefined();
++    expect(
++      chooseTurnEffort({ ...input, models: [{ ...model, capabilities: null }] }),
++    ).toBeUndefined();
++    const control = model.capabilities.optionDescriptors[0];
++    expect(
++      chooseTurnEffort({
++        ...input,
++        models: [{ ...model, capabilities: { optionDescriptors: [{ ...control, role: "mode" }] } }],
++      }),
++    ).toBeUndefined();
++    expect(
++      chooseTurnEffort({
++        ...input,
++        models: [
++          {
++            ...model,
++            capabilities: { optionDescriptors: [{ ...control, promptInjectedValues: ["medium"] }] },
++          },
++        ],
++      }),
++    ).toMatchObject({ value: "high" });
++    expect(task.modelSelection.options).toEqual([{ id: "reasoningEffort", value: "xhigh" }]);
++  });
++
+   it("keeps the original prediction on a retry and counts only the root agent, once", () => {
+     const original = observeShadow([], data, 0);
+     const attempt = {
+diff --git a/packages/client-runtime/src/state/threadExecution.ts b/packages/client-runtime/src/state/threadExecution.ts
+index 336fbbb6983440da5918cd71d5d27c7b14d4f37f..5eb6dda6296a3883d5c6a24b2201a28b342b3afa 100644
+--- a/packages/client-runtime/src/state/threadExecution.ts
++++ b/packages/client-runtime/src/state/threadExecution.ts
+@@ -12,6 +12,7 @@ import {
+   isProviderNativeSubagentThread,
+   latestProviderTurnForAttempt,
+   PROVIDER_DISPLAY_NAMES,
++  TurnEffortId,
+   type ModelSelection,
+   type ProviderDriverKind,
+   type ProviderInstanceId,
+@@ -331,16 +332,7 @@ export function deriveReportedModelSelection(projection: ThreadStructure): Model
+   return providerThread?.nativeMetadata?.modelSelection ?? null;
+ }
+ 
+-export const REASONING_EFFORT_OPTION_IDS: ReadonlyArray<string> = [
+-  "reasoningEffort",
+-  "effort",
+-  "reasoning",
+-  "variant",
+-  "reasoning_effort",
+-  "thinking_level",
+-  "thought_level",
+-  "thinking",
+-];
++export const REASONING_EFFORT_OPTION_IDS: ReadonlyArray<string> = TurnEffortId.literals;
+ 
+ export function formatModelSelectionEffort(
+   selection: ModelSelection,
+diff --git a/packages/contracts/src/orchestrationV2.ts b/packages/contracts/src/orchestrationV2.ts
+index 5ccd79e2e9fff37056d28ae9663cb33f91775e84..728ffbe72d797be6cd2427d9d35a3e654e2a6bf3 100644
+--- a/packages/contracts/src/orchestrationV2.ts
++++ b/packages/contracts/src/orchestrationV2.ts
+@@ -951,12 +951,38 @@ export const OrchestrationV2RunOutput = Schema.Struct({
+ });
+ export type OrchestrationV2RunOutput = typeof OrchestrationV2RunOutput.Type;
+ 
++export const TurnEffortId = Schema.Literals([
++  "reasoningEffort",
++  "effort",
++  "reasoning",
++  "variant",
++  "reasoning_effort",
++  "thinking_level",
++  "thought_level",
++  "thinking",
++]);
++export const TurnEffort = Schema.Struct({
++  id: TurnEffortId,
++  value: Schema.Literals(["low", "medium", "high", "xhigh"]),
++  /** A quick model from the same instance, only on a new conversation. */
++  model: Schema.optionalKey(TrimmedNonEmptyString),
++});
++export type TurnEffort = typeof TurnEffort.Type;
++
+ export const OrchestrationV2Run = Schema.Struct({
+   id: RunId,
+   threadId: ThreadId,
+   ordinal: PositiveInt,
+   providerInstanceId: ProviderInstanceId,
+   modelSelection: ModelSelection,
++  /** The picker's values before this run's local suggestion was applied. */
++  autoEffort: Schema.optional(
++    Schema.Struct({
++      id: TurnEffortId,
++      manual: Schema.NullOr(Schema.String),
++      manualModel: Schema.optionalKey(TrimmedNonEmptyString),
++    }),
++  ),
+   providerThreadId: Schema.NullOr(ProviderThreadId),
+   userMessageId: MessageId,
+   rootNodeId: Schema.NullOr(NodeId),
+@@ -3595,6 +3621,7 @@ export const OrchestrationV2Command = Schema.Union([
+     initialMessage: Schema.optional(
+       Schema.Struct({
+         messageId: MessageId,
++        turnEffort: Schema.optionalKey(TurnEffort),
+         text: Schema.String,
+         attachments: Schema.Array(ChatAttachment),
+         context: Schema.optional(OrchestrationMessageContext),
+@@ -3895,6 +3922,7 @@ export const OrchestrationV2Command = Schema.Union([
+     attachments: Schema.Array(ChatAttachment),
+     titleSeed: Schema.optional(TrimmedNonEmptyString),
+     modelSelection: Schema.optional(ModelSelection),
++    turnEffort: Schema.optionalKey(TurnEffort),
+     sourcePlanRef: Schema.optional(Schema.Struct({ threadId: ThreadId, planId: PlanId })),
+     restartContinuationOfRunId: Schema.optional(RunId),
+     usageLimitContinuationOfRunId: Schema.optional(RunId),
+@@ -4549,6 +4577,7 @@ export const OrchestrationV2ThreadLaunchInput = Schema.Struct({
+   initialMessage: Schema.optional(
+     Schema.Struct({
+       messageId: Schema.optional(MessageId),
++      turnEffort: Schema.optionalKey(TurnEffort),
+       text: Schema.String,
+       context: Schema.optional(OrchestrationMessageContext),
+       attachments: Schema.Array(ChatAttachment),

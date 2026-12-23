@@ -52,7 +52,9 @@ it("distinguishes requests, real calls, errors, completed calls and historical t
   await screen.rerender(step("completed"));
   expect(screen.container.textContent).toBe("reviewSkill call completed");
   expect(historyReads()).toBe(initialReads);
-  expect(localStorage.getItem("orbicient:skill-history:" + props.scope)).toBeNull();
+  expect(
+    JSON.parse(localStorage.getItem("orbicient:skill-history:" + props.scope) ?? "null"),
+  ).toEqual([{ runId: props.run.id, requested: ["review"], invoked: ["review"] }]);
   using _timers = fakeTimers();
   await screen.rerender(
     <SkillActivity
@@ -69,9 +71,10 @@ it("distinguishes requests, real calls, errors, completed calls and historical t
   expect(screen.container.textContent).toBe("");
 });
 
-it("records only opted-in activity and clears it when turned off", async () => {
+it("records by default, clears history and remembers an opt-out after reopening", async () => {
   const { props, call } = fixture();
   const key = "orbicient:skill-history:" + props.scope;
+  localStorage.removeItem(key);
   const picker = (
     <SkillPicker
       scope={props.scope}
@@ -87,8 +90,7 @@ it("records only opted-in activity and clears it when turned off", async () => {
   await page.getByRole("button", { name: "Skills" }).click();
   await page.getByRole("button", { name: "Local skill history" }).click();
   const toggle = page.getByRole("switch");
-  await expect.element(toggle).not.toBeChecked();
-  await toggle.click();
+  await expect.element(toggle).toBeChecked();
   await screen.rerender(
     <div>
       {picker}
@@ -100,8 +102,16 @@ it("records only opted-in activity and clears it when turned off", async () => {
   ]);
   await page.getByRole("button", { name: "Clear history" }).click();
   expect(localStorage.getItem(key)).toBe("[]");
+  await expect.element(toggle).toBeChecked();
   await toggle.click();
-  expect(localStorage.getItem(key)).toBeNull();
+  expect(localStorage.getItem(key)).toBe("false");
+  await screen.rerender(<SkillActivity {...props} />);
+  await screen.rerender(picker);
+  await page.getByRole("button", { name: "Skills" }).click();
+  await page.getByRole("button", { name: "Local skill history" }).click();
+  await expect.element(toggle).not.toBeChecked();
+  await toggle.click();
+  expect(localStorage.getItem(key)).toBe("[]");
 });
 
 it("treats only a reported read of the exact skill path as an instruction read", async () => {

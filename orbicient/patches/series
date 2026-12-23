@@ -93,3 +93,13 @@
 0410-bundled-dev-test-resolves-carry-back.patch
 0179-registry-tests-without-claude-account-reads.patch
 0307-ignore-sync-state.patch
+0308-chat-colors.patch
+0309-journal-lens.patch
+0310-journal-focus.patch
+0311-shadow-mode.patch
+0312-auto-effort.patch
+0313-effort-usage.patch
+0314-stable-chat-effort.patch
+0315-adaptive-effort.patch
+0316-single-turn-effort.patch
+0317-balanced-effort.patch

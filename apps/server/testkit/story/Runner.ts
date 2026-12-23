@@ -56,6 +56,7 @@ export interface StoryOptions extends Pick<
 > {
   readonly name?: string;
   readonly defaultModel?: ModelSelection;
+  readonly getModel?: ProviderAdapterRegistry.ProviderAdapterRegistryV2Shape["getModel"];
   readonly settings?: { readonly backgroundCompactionEnabled?: boolean };
 }
 
@@ -78,6 +79,7 @@ const run = Effect.fn("Story.run")(function* (
   {
     name,
     defaultModel,
+    getModel,
     providers,
     settings,
     ...harnessOptions
@@ -108,10 +110,10 @@ const run = Effect.fn("Story.run")(function* (
       layerDatabase,
       ProviderReplayHarness.layerWithRegistry(
         { name: storyName },
-        ProviderAdapterRegistry.layerFromAdapters(
-          adapters,
-          continuationKeys === undefined ? undefined : { continuationKeys },
-        ),
+        ProviderAdapterRegistry.layerFromAdapters(adapters, {
+          ...(continuationKeys ? { continuationKeys } : {}),
+          getModel,
+        }),
         // Stories drive the effect worker one claim at a time instead of running its daemon.
         {
           ...harnessOptions,

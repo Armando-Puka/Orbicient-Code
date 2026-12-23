@@ -18,6 +18,7 @@ import {
   applyPreferredCodexDefaultModel,
   checkCodexProviderStatus,
   codexCustomEndpoint,
+  codexEffortUpdatesAvailable,
   codexRoutesSpendNativeQuota,
   codexSupportedRuntimeModes,
   makeCodexSkillsProbe,
@@ -346,6 +347,24 @@ it("marks the most preferred available model as default", () => {
       { slug: "gpt-5.4", isDefault: undefined },
     ],
   );
+});
+
+it("requires a verified CLI, native routing and active effort updates", () => {
+  assert.isTrue(codexEffortUpdatesAvailable("0.179.0", {}, true));
+  assert.isTrue(codexEffortUpdatesAvailable("0.179.0", { model_provider: "openai" }, true));
+  for (const config of [
+    undefined,
+    { model_provider: "custom" },
+    { openai_base_url: "https://proxy.example.com" },
+  ]) {
+    assert.isFalse(codexEffortUpdatesAvailable("0.179.0", config, true));
+  }
+  for (const version of [undefined, "unknown", "0.166.0"]) {
+    assert.isFalse(codexEffortUpdatesAvailable(version, {}, true));
+  }
+  for (const enabled of [false, undefined]) {
+    assert.isFalse(codexEffortUpdatesAvailable("0.179.0", {}, enabled));
+  }
 });
 
 it("reports native quota only for an OpenAI login on a native route", () => {

@@ -1212,7 +1212,7 @@ index bf6b5e2b0b75e98aeb9b457f31f0d06cd2c6c46d..68ca49c7a1439839ebba1366504fd74a
          Effect.provide(
            layerMockSpawner((args) => {
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index 0d248a52afcd48626e014a9fdc13085171866247..536f3ae51cfc48769a6ffe94c4ea637a61bc53fe 100644
+index 96a38d1a99142104b875c86ff75836402777a1ec..8b9e883a69d8f3920b460f53edd793a78f516b04 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
 @@ -173,7 +173,7 @@ If you stop the agent or the server restarts, queued messages pause in order. Cl

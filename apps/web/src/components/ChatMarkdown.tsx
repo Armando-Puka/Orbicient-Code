@@ -261,6 +261,7 @@ import { reportMarkdownActionFailure } from "./chat/markdownActionFailure";
 const isAssetNotFoundError = Schema.is(AssetWorkspaceAssetNotFoundError);
 
 interface ChatMarkdownProps {
+  assistantReply?: boolean;
   renderInsights?: boolean;
   speechOffsets?: boolean;
   previewMarkdownFences?: boolean;
@@ -2386,7 +2387,7 @@ function parseOptions(
 ): MarkdownParseOptions {
   let byFlags = markdownOptions.get(extensions);
   if (!byFlags) markdownOptions.set(extensions, (byFlags = new Map()));
-  const key = `${+flags.math}${+flags.breaks}${+flags.escapeHtml}${+flags.insights}${+flags.speechOffsets}`;
+  const key = `${+flags.math}${+flags.breaks}${+flags.escapeHtml}${+flags.insights}${+flags.speechOffsets}${+flags.assistantReply}`;
   let options = byFlags.get(key);
   if (!options) byFlags.set(key, (options = { ...flags, extensions }));
   return options;
@@ -2584,6 +2585,7 @@ function ChatMarkdown({
   lineBreaks = false,
   parseRawHtml = true,
   extensions = NO_EXTENSIONS,
+  assistantReply = false,
   renderInsights = false,
   speechOffsets = false,
   ...props
@@ -2620,6 +2622,7 @@ function ChatMarkdown({
     math: componentState.mathEnabled,
     breaks: lineBreaks,
     escapeHtml: !parseRawHtml,
+    assistantReply,
     speechOffsets,
     insights:
       renderInsights &&
@@ -2656,6 +2659,7 @@ function ChatMarkdown({
       ref={bindMarkdownRef}
       className={cn(
         "chat-markdown w-full min-w-0 [overflow-wrap:anywhere] [word-break:break-word]",
+        assistantReply && "assistant-reply",
         !inline &&
           "text-sm leading-relaxed text-foreground/[calc(90%+var(--appearance-contrast-boost)/10)]",
         className,

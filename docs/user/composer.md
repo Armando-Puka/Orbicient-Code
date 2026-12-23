@@ -111,7 +111,7 @@ On web and desktop, press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux) to stash t
 
 On web and desktop, select text and choose **Read**. In assistant replies, **Read** appears beside **Cite**. To hear a whole reply, choose **Read reply** on the right of its **Worked for** row. In narrow chats, look for the speaker icon. The waveform menu in the top right can also read the last reply loaded in the current chat.
 
-Use the player above the message box to pause, change speed, or stop. Turn on **Focus** to dim the text around the current sentence. In the waveform menu, you can change voices, skip to the previous or next sentence, and turn on **Follow along** to scroll the sentence into view. Outside a chat, the player floats in the top right.
+Use the player above the message box to change voices or speed, skip between sentences, pause, or stop. If you skip or change voices while paused, press **Resume** when you're ready to listen. Turn on **Focus** to dim the surrounding text and **Follow along** to scroll the current sentence into view. Outside a chat, the player floats in the top right.
 
 On Mac, the desktop app uses Along’s installed Kokoro voices and word timings. If timings are missing, word highlighting is approximate. Browsers use only local voices and highlight individual words when the voice reports them. Speech runs on the device displaying the chat, even when the server is remote.
 
@@ -183,7 +183,7 @@ On web and desktop, open **Skills** beside the send controls to search and pin s
 
 During a turn, **Requested** means the message mentioned a skill. Orbicient can also show when the provider reads an instruction file or reports a skill call. A check marks that operation's completion. Some providers only report the request.
 
-To move frequently used skills up the list, open **Local skill history** in the picker and turn it on. This is off by default. It keeps skill names and turn IDs for up to 50 turns observed on this device, separately for each environment, project and provider. **Clear history** resets the counts. Turning history off also erases them. Pins are independent.
+**Local skill history** is on by default and moves frequently used skills up the list. It keeps skill names and turn IDs for up to 50 turns observed on this device, separately for each environment, project and provider. In the picker, open **Local skill history** and choose **Clear history** to reset the counts, or turn it off to erase the counts and stop recording. Pins are independent.
 
 - Skills also appear in the `/` menu unless you disable **Settings → Chat → Show skills in slash menu** (under Advanced).
 - Provider commands must start the message. `/model` and `$` skills work on any line.

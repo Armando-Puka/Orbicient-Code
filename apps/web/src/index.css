@@ -269,6 +269,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --color-diff-deletion-foreground: var(--diff-deletion-foreground);
   --color-info-foreground: var(--info-foreground);
   --color-info: var(--info);
+  --color-chat-skill: var(--chat-skill);
+  --color-chat-decision: var(--chat-decision);
+  --color-chat-edit: var(--chat-edit);
+  --color-chat-lookup: var(--chat-lookup);
   --color-guest: var(--guest);
   --color-guest-foreground: var(--guest-foreground);
   --color-guest-surface: var(--guest-surface);
@@ -491,6 +495,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   );
 }
 
+:root {
+  --along-accent: #ff9f43;
+}
+
 :root[data-along-highlights] ::highlight(along-focus) {
   color: color-mix(in srgb, var(--foreground) 46%, var(--background));
 }
@@ -500,7 +508,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 }
 
 :root[data-along-highlights] ::highlight(along-word) {
-  background-color: #ff9f43;
+  background-color: var(--along-accent);
   color: #17110a;
 }
 
@@ -685,11 +693,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 }
 
 @utility live-tool-shine {
+  color: var(--info-foreground);
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     color: transparent;
     background-image:
       linear-gradient(to right, transparent, var(--contrast-foreground), transparent),
-      linear-gradient(var(--contrast-secondary-label), var(--contrast-secondary-label));
+      linear-gradient(var(--info-foreground), var(--info-foreground));
     background-size:
       4.5rem 100%,
       100% 100%;
@@ -1297,6 +1306,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --destructive-foreground: var(--error-foreground);
   --info: var(--color-blue-500);
   --info-foreground: var(--color-blue-700);
+  --chat-skill: var(--color-teal-700);
+  --chat-decision: var(--color-violet-700);
+  --chat-edit: var(--color-indigo-700);
+  --chat-lookup: var(--color-cyan-700);
   /* Read aloud: a soft wash on the block being read and a strong one on the spoken word. */
   --read-aloud-block: color-mix(in srgb, var(--info) 9%, transparent);
   --read-aloud-word: color-mix(in srgb, var(--info) 32%, transparent);
@@ -1357,6 +1370,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --border: --alpha(var(--color-white) / 8%);
     --input: --alpha(var(--color-white) / 11%);
     --info-foreground: var(--color-blue-400);
+    --chat-skill: var(--color-teal-300);
+    --chat-decision: var(--color-violet-300);
+    --chat-edit: var(--color-indigo-300);
+    --chat-lookup: var(--color-cyan-300);
     --read-aloud-block: color-mix(in srgb, var(--info) 22%, transparent);
     --read-aloud-word: color-mix(in srgb, var(--info) 55%, transparent);
     --guest-foreground: var(--color-fuchsia-300);
@@ -2395,6 +2412,43 @@ code {
 
 .chat-markdown strong {
   font-weight: 700;
+}
+
+.assistant-reply {
+  --reply-ink: var(--info-foreground);
+
+  & [data-reply-tone="verified"],
+  & > [data-reply-tone="verified"] + :is(p, ul, ol) {
+    --reply-ink: var(--success-foreground);
+  }
+  & [data-reply-tone="warning"],
+  & > [data-reply-tone="warning"] + :is(p, ul, ol) {
+    --reply-ink: var(--warning-foreground);
+  }
+  & [data-reply-tone="failure"],
+  & > [data-reply-tone="failure"] + :is(p, ul, ol) {
+    --reply-ink: var(--destructive-foreground);
+  }
+  & [data-reply-tone="decision"],
+  & > [data-reply-tone="decision"] + :is(p, ul, ol) {
+    --reply-ink: var(--chat-decision);
+  }
+
+  & > :is(h1, h2, h3, h4, h5, h6) {
+    color: color-mix(in srgb, var(--reply-ink) 82%, var(--contrast-foreground));
+  }
+
+  & > p > strong[data-reply-tone],
+  & > :is(ul, ol) > li > strong[data-reply-tone],
+  & > :is(ul, ol) > li > p > strong[data-reply-tone] {
+    color: color-mix(in srgb, var(--reply-ink) 82%, var(--contrast-foreground));
+    --reply-highlight: color-mix(in srgb, currentColor 9%, transparent);
+    background: var(--reply-highlight);
+    box-shadow: 0 0 0 1px var(--reply-highlight);
+    border-radius: 0.2em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
 }
 
 .chat-markdown pre {

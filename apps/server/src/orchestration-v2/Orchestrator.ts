@@ -100,7 +100,13 @@ import {
 } from "@t3tools/contracts";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { threadToolOverridesEqual } from "@t3tools/shared/agentTools";
-import { modelSelectionsEqual } from "@t3tools/shared/model";
+import {
+  createModelSelection,
+  autoChatSelection,
+  draftModelPickMatchesThread,
+  modelSelectionsEqual,
+  getModelSelectionStringOptionValue,
+} from "@t3tools/shared/model";
 import { countProjectMonogramGraphemes } from "@t3tools/shared/projectMonogram";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
 import { modelSwitchSince } from "./modelSwitch.ts";
@@ -1237,6 +1243,63 @@ function followsCurrentConversation(
     message?.followsThreadSelection === true ||
     (message?.notification?.source.kind === "monitor" && !isBufferedProviderNotification(message))
   );
+}
+
+function replaceEffort(
+  selection: ModelSelection,
+  id: string,
+  value: string,
+  model = selection.model,
+) {
+  const options = selection.options?.filter((option) => option.id !== id) ?? [];
+  options.push({ id, value });
+  return createModelSelection(selection.instanceId, model, options);
+}
+
+// Keep the origin through ordinary follow-ups, even after the opening run
+// leaves the projection window. A manual pick ends Auto's control of this chat.
+function followUpEffort(
+  previous: OrchestrationV2Run | null,
+  thread: ModelSelection,
+  selection: ModelSelection,
+  request: OrchestrationV2Run["queuedEffortUpgrade"],
+): { modelSelection: ModelSelection; autoEffort?: NonNullable<OrchestrationV2Run["autoEffort"]> } {
+  const auto = previous?.autoEffort;
+  if (
+    !previous ||
+    !auto ||
+    previous.status === "rolled_back" ||
+    !draftModelPickMatchesThread(autoChatSelection(previous), thread) ||
+    !draftModelPickMatchesThread(selection, thread)
+  )
+    return { modelSelection: selection };
+  const current = getModelSelectionStringOptionValue(selection, auto.id);
+  const canRaise =
+    request?.upgrade &&
+    request.id === auto.id &&
+    ((current === "low" && request.value === "medium" && !auto.manualModel && !request.model) ||
+      ((current === "low" || current === "medium") &&
+        (request.value === "high" || request.value === "xhigh")) ||
+      (current === "high" && request.value === "xhigh"));
+  if (!canRaise) {
+    const { singleTurn: _, ...continued } = auto;
+    return { modelSelection: selection, autoEffort: { ...continued, inherited: true } };
+  }
+  const primary =
+    current === "low" && auto.manualModel && request.model === auto.manualModel
+      ? auto.manualModel
+      : undefined;
+  return {
+    modelSelection: replaceEffort(selection, auto.id, request.value, primary),
+    autoEffort: {
+      id: auto.id,
+      manual: current,
+      ...(request.value === "medium" && auto.manual === "xhigh"
+        ? { restoreExtraHigh: true as const }
+        : {}),
+      ...(primary ? { manualModel: selection.model } : {}),
+    },
+  };
 }
 
 function queuedRunModelSelection(
@@ -2935,9 +2998,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const queuedMessage = projection.messages.find(
         (candidate) => candidate.id === storedQueuedRun.userMessageId,
       );
-      const modelSelection = queuedRunModelSelection(projection, storedQueuedRun);
+      const selected = queuedRunModelSelection(projection, storedQueuedRun);
+      const { modelSelection, autoEffort } = followUpEffort(
+        latestExecutedRun(projection.runs),
+        projection.thread.modelSelection,
+        selected,
+        storedQueuedRun.queuedEffortUpgrade,
+      );
       const queuedRun = {
         ...storedQueuedRun,
+        queuedEffortUpgrade: undefined,
+        autoEffort,
         modelSelection,
         providerInstanceId: modelSelection.instanceId,
       };
@@ -8059,6 +8130,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       );
     const restartedRun: OrchestrationV2Run = {
       ...targetRun,
+      ...(targetRun.autoEffort && selectionChanged ? { autoEffort: undefined } : {}),
       providerInstanceId: input.modelSelection.instanceId,
       modelSelection: input.modelSelection,
       providerThreadId: restartProviderThread.id,
@@ -9265,6 +9337,23 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       command.createdBy === "user" &&
       (command.creationSource === "web" || command.creationSource === "mobile") &&
       command.scheduledTaskId === undefined;
+    const upgrade =
+      sentByUserFromClient &&
+      command.turnEffort?.upgrade &&
+      !command.turnEffort.singleTurn &&
+      !command.senderThreadId &&
+      !command.idleCompaction &&
+      !continuedRunId &&
+      !steerWhenReadyRunId &&
+      !isSlashCommand(command)
+        ? command.turnEffort
+        : undefined;
+    const followUp = followUpEffort(
+      latestRun,
+      projection.thread.modelSelection,
+      modelSelection,
+      upgrade,
+    );
     const heldRunsToRelease =
       sentByUserFromClient && startsOrQueuesRun && !worktreeSetupUnresolved
         ? projection.runs.filter((run) => run.status === "queued" && run.queueHeld === true)
@@ -9435,6 +9524,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         rootNodeId,
         activeAttemptId: attemptId,
         status: "queued",
+        ...(upgrade && followUp.autoEffort ? { queuedEffortUpgrade: upgrade } : {}),
         ...(command.explicitQueue === true ? { explicitQueue: true as const } : {}),
         ...(steerWhenReadyRunId === undefined ? {} : { steerWhenReadyRunId }),
         // A restart cancels its run; nobody knows whether the provider read the steer, so a person decides.
@@ -9514,7 +9604,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ...(command.senderThreadId === undefined ? {} : { senderThreadId: command.senderThreadId }),
         ...(command.linkedSender === undefined ? {} : { linkedSender: command.linkedSender }),
         ...(command.idleCompaction === undefined ? {} : { idleCompaction: command.idleCompaction }),
-        ...(followsThreadSelection ? { followsThreadSelection: true as const } : {}),
+        ...(followsThreadSelection ||
+        (followUp.autoEffort && sentByUserFromClient && !steerWhenReadyRunId)
+          ? { followsThreadSelection: true as const }
+          : {}),
         id: command.messageId,
         threadId: command.threadId,
         runId,
@@ -9666,6 +9759,39 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const supersededMergeBackTransfers = pendingMergeBackTransfers.filter(
       (transfer) => transfer.id !== pendingMergeBackTransfer?.id,
     );
+    const ordinal = nextRunOrdinal(projection);
+    // An upgrade can cost a cache refresh. Persist it to avoid bouncing back.
+    const choice =
+      command.turnEffort &&
+      !command.turnEffort.upgrade &&
+      !command.turnEffort.singleTurn &&
+      ordinal === 1 &&
+      activeProviderThread === undefined &&
+      projection.thread.lineage.parentThreadId === null &&
+      !projection.thread.historyOrigin &&
+      !pendingForkTransfer &&
+      !pendingMergeBackTransfer &&
+      sentByUserFromClient &&
+      !command.senderThreadId &&
+      !command.idleCompaction &&
+      !command.sourcePlanRef &&
+      !continuedRunId &&
+      !command.attachments.length &&
+      !command.context?.records.length &&
+      !isSlashCommand(command)
+        ? command.turnEffort
+        : undefined;
+    const quickModel = choice?.value === "low" ? choice.model : undefined;
+    let autoEffort: OrchestrationV2Run["autoEffort"] = choice
+      ? {
+          id: choice.id,
+          manual: getModelSelectionStringOptionValue(modelSelection, choice.id) ?? null,
+          ...(quickModel ? { manualModel: modelSelection.model } : {}),
+        }
+      : followUp.autoEffort;
+    modelSelection = choice
+      ? replaceEffort(modelSelection, choice.id, choice.value, quickModel)
+      : followUp.modelSelection;
     const now = yield* DateTime.now;
     if (
       !modelSelectionsEqual(projection.thread.modelSelection, modelSelection) ||
@@ -9690,6 +9816,58 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         },
       });
     }
+    // A brief question borrows less effort for this run only. Keep the working
+    // selection for the next prompt, including other devices and queued work.
+    const brief = command.turnEffort;
+    if (
+      brief?.singleTurn &&
+      !brief.upgrade &&
+      !brief.model &&
+      followUp.autoEffort?.id === brief.id &&
+      (brief.value === "low" || brief.value === "medium") &&
+      sentByUserFromClient &&
+      latestRun?.status === "completed" &&
+      activeProviderThread?.id === latestRun.providerThreadId &&
+      dispatchMode.type === "start_immediately" &&
+      !freshContext &&
+      !continuedRunId &&
+      !command.senderThreadId &&
+      !command.sourcePlanRef &&
+      !command.idleCompaction &&
+      !pendingForkTransfer &&
+      !pendingMergeBackTransfer &&
+      !command.attachments.length &&
+      !command.context?.records.length &&
+      !isSlashCommand(command) &&
+      providerAdapters.getModel
+    ) {
+      const current = getModelSelectionStringOptionValue(modelSelection, brief.id);
+      const model = yield* providerAdapters.getModel(modelSelection);
+      const control = model?.capabilities?.optionDescriptors?.find((o) => o.id === brief.id);
+      if (
+        (current === "high" ||
+          current === "xhigh" ||
+          (current === "medium" && brief.value === "low")) &&
+        model?.supportsEffortUpdates &&
+        !model.isCustom &&
+        !model.isLegacy &&
+        control?.type === "select" &&
+        control.role !== "mode" &&
+        control.options.some((o) => o.id === brief.value) &&
+        !control.promptInjectedValues?.includes(brief.value)
+      ) {
+        autoEffort = {
+          id: brief.id,
+          manual: current,
+          singleTurn: true,
+          ...(current === "medium" &&
+          (followUp.autoEffort.restoreExtraHigh || followUp.autoEffort.manual === "xhigh")
+            ? { restoreExtraHigh: true as const }
+            : {}),
+        };
+        modelSelection = replaceEffort(modelSelection, brief.id, brief.value);
+      }
+    }
     if (
       freshContext &&
       (pendingForkTransfer !== undefined || pendingMergeBackTransfer !== undefined)
@@ -9703,7 +9881,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             : "A fresh session can't start while a fork or merge is still being applied.",
       });
     }
-    const ordinal = nextRunOrdinal(projection);
     const runId = idAllocator.derive.run({ threadId: command.threadId, ordinal });
     const attemptId = idAllocator.derive.runAttempt({ runId, attemptOrdinal: 1 });
     const rootNodeId = idAllocator.derive.rootNode({ runId });
@@ -9868,6 +10045,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ordinal,
         providerInstanceId: modelSelection.instanceId,
         modelSelection,
+        ...(autoEffort ? { autoEffort } : {}),
         providerThreadId,
         userMessageId: command.messageId,
         rootNodeId,
@@ -10736,6 +10914,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       ordinal,
       providerInstanceId: modelSelection.instanceId,
       modelSelection,
+      ...(autoEffort ? { autoEffort } : {}),
       providerThreadId: providerThread.id,
       userMessageId: command.messageId,
       rootNodeId,
@@ -14358,9 +14537,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const now = yield* DateTime.now;
     const emitEvent = emit(events, command);
     let updatedRun =
-      command.modelSelection === undefined
+      command.modelSelection === undefined && !queuedRun.queuedEffortUpgrade
         ? queuedRun
-        : { ...queuedRun, modelSelection, providerInstanceId: modelSelection.instanceId };
+        : {
+            ...queuedRun,
+            queuedEffortUpgrade: undefined,
+            modelSelection,
+            providerInstanceId: modelSelection.instanceId,
+          };
     if (
       updatedRun.steerWhenReadyRunId !== undefined &&
       (isSlashCommand({

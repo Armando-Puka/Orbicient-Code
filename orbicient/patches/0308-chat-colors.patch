@@ -1,0 +1,758 @@
+diff --git a/apps/mobile/src/features/threads/ThreadFeed.tsx b/apps/mobile/src/features/threads/ThreadFeed.tsx
+index 66ee1e47473664c50b9725945ac15fca32f3bb39..d0b260fc971b4d49b981018e10ea51363618adf1 100644
+--- a/apps/mobile/src/features/threads/ThreadFeed.tsx
++++ b/apps/mobile/src/features/threads/ThreadFeed.tsx
+@@ -1671,7 +1671,6 @@ function useMarkdownStyles(): MarkdownStyleSets {
+   const nativeMarkdownTypography = resolveNativeMarkdownTypography(appearance.baseFontSize);
+   const theme = useUniwindTheme();
+   const markdownBodyColor = theme["--color-md-body"];
+-  const markdownStrongColor = theme["--color-md-strong"];
+   const markdownLinkColor = theme["--color-md-link"];
+   const markdownBlockquoteBorder = theme["--color-md-blockquote-border"];
+   const markdownCodeBg = theme["--color-md-code-bg"];
+@@ -1718,7 +1717,7 @@ function useMarkdownStyles(): MarkdownStyleSets {
+     assistant: {
+       nativeTextStyle: {
+         color: markdownBodyColor,
+-        strongColor: markdownStrongColor,
++        strongColor: themeColorWithContrast(markdownLinkColor, theme["--color-screen"]),
+         mutedColor: markdownBodyColor,
+         linkColor: markdownLinkColor,
+         inlineCodeColor: markdownInlineCodeText,
+diff --git a/apps/mobile/src/features/threads/thread-work-log.tsx b/apps/mobile/src/features/threads/thread-work-log.tsx
+index b5586dbeba26fc8863c555d85bd42003bce3a427..f76dc925011966a67325ed65fa23c54e8908ff66 100644
+--- a/apps/mobile/src/features/threads/thread-work-log.tsx
++++ b/apps/mobile/src/features/threads/thread-work-log.tsx
+@@ -64,7 +64,7 @@ import { serverEnvironment } from "../../state/server";
+ import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
+ import { useAtomCommand } from "../../state/use-atom-command";
+ import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
+-import { commandNotificationLabel } from "@t3tools/shared/toolActivity";
++import { claudeSkillInvocation, commandNotificationLabel } from "@t3tools/shared/toolActivity";
+ import { toolActivityFaviconUrl } from "@t3tools/shared/favicon";
+ import { isAgentMcpServerOff } from "@t3tools/shared/agentTools";
+ import { useMarkdownCodeHighlight } from "./markdownCodeHighlightState";
+@@ -409,6 +409,20 @@ export function ShimmeringWorkContent(props: {
+   );
+ }
+ 
++function workIconTint(kind: ThreadFeedActivity["icon"] | ToolGroupSummaryKind | "skill") {
++  switch (kind) {
++    case "skill":
++      return "accent-adaptive-emerald-700-300";
++    case "edit":
++      return "accent-adaptive-indigo-700-300";
++    case "command":
++    case "code":
++      return "accent-md-link";
++    default:
++      return undefined;
++  }
++}
++
+ function workRowSymbolName(icon: ThreadFeedActivity["icon"]): WorkContentIcon {
+   switch (icon) {
+     case "agent":
+@@ -1326,6 +1340,8 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+   const iconIsDestructive =
+     !isSystemNotice && !isUsageLimit && (row.icon === "alert" || row.icon === "warning");
+   const failed = row.status === "failure";
++  const skill =
++    shownItem.type === "dynamic_tool" && claudeSkillInvocation(shownItem.toolName, shownItem.input);
+   const toolIcon = row.workEntry.toolIcon ?? row.workEntry.toolSource?.icon ?? serverIcon;
+   const icon = reasoning ? "brain" : (toolPresentation?.icon ?? workRowSymbolName(row.icon));
+ 
+@@ -1417,11 +1433,12 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+           })
+         }
+       >
+-        {row.live && !expanded ? (
++        {row.live && !expanded && !failed ? (
+           <ShimmeringWorkContent
+             environmentId={props.environmentId}
+             icon={icon}
+             iconSubtleColor={props.iconSubtleColor}
++            textClassName={skill ? "text-adaptive-emerald-700-300" : "text-md-link"}
+             label={displayText}
+             showIcon
+             themeAppearance={props.themeAppearance}
+@@ -1448,8 +1465,8 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+                       : iconIsDestructive
+                         ? "accent-adaptive-rose-600-400"
+                         : failed
+-                          ? "accent-danger-foreground/40"
+-                          : undefined
++                          ? "accent-danger-foreground"
++                          : workIconTint(skill ? "skill" : row.icon)
+                   }
+                 />
+               )}
+@@ -1480,7 +1497,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+               </View>
+             ) : (
+               <WorkLogLabel
+-                tone={isUsageLimit ? "warning" : iconIsDestructive ? "danger" : "default"}
++                tone={isUsageLimit ? "warning" : iconIsDestructive || failed ? "danger" : "default"}
+               >
+                 {displayText}
+               </WorkLogLabel>
+@@ -1507,7 +1524,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+               {mcpSignedIn ? <T>Signed in</T> : mcpTurnedOff ? <T>Turned off</T> : <T>Sign in</T>}
+             </Text>
+           ) : null}
+-          {failed && toolIcon !== undefined ? (
++          {failed && !iconIsDestructive && !isUsageLimit ? (
+             <View
+               className="h-4 w-4 items-center justify-center"
+               accessibilityElementsHidden
+@@ -1516,7 +1533,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+               <SymbolView
+                 name="xmark"
+                 size={11}
+-                tintColorClassName="accent-danger-foreground/40"
++                tintColorClassName="accent-danger-foreground"
+                 type="monochrome"
+               />
+             </View>
+@@ -1796,11 +1813,12 @@ export function ThreadWorkGroupToggle(props: {
+             }}
+             rowSizing={props.rowSizing}
+           >
+-            {props.shimmer ? (
++            {props.shimmer && !props.hasFailure ? (
+               <ShimmeringWorkContent
+                 environmentId={props.environmentId}
+                 icon={icon}
+                 iconSubtleColor={props.iconSubtleColor}
++                textClassName="text-md-link"
+                 label={props.summary}
+                 showIcon
+                 themeAppearance={props.themeAppearance}
+@@ -1814,10 +1832,17 @@ export function ThreadWorkGroupToggle(props: {
+                     icon={toolIcon}
+                     fallback={icon}
+                     fallbackColor={props.iconSubtleColor}
++                    fallbackColorClassName={
++                      props.hasFailure
++                        ? "accent-danger-foreground"
++                        : workIconTint(props.summaryKind)
++                    }
+                     themeAppearance={props.themeAppearance}
+                   />
+                 </WorkLogIconSlot>
+-                <WorkLogLabel>{props.summary}</WorkLogLabel>
++                <WorkLogLabel tone={props.hasFailure ? "danger" : "default"}>
++                  {props.summary}
++                </WorkLogLabel>
+               </>
+             )}
+             <ThreadDisclosureChevron
+@@ -1888,10 +1913,17 @@ function ToolActivityIconView(props: {
+   readonly icon?: ToolActivityIcon;
+   readonly fallback: WorkContentIcon;
+   readonly fallbackColor: ColorValue;
++  readonly fallbackColorClassName?: string | undefined;
+   readonly themeAppearance: "light" | "dark";
+ }) {
+   if (!props.icon) {
+-    return <WorkLogIcon icon={props.fallback} color={props.fallbackColor} />;
++    return (
++      <WorkLogIcon
++        icon={props.fallback}
++        color={props.fallbackColor}
++        colorClassName={props.fallbackColorClassName}
++      />
++    );
+   }
+   if (props.icon._tag === "website") {
+     const source = toolActivityFaviconUrl(props.icon, props.themeAppearance, 32);
+diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
+index bf17705333a1790de91746e9145601faef38e34d..4d5e686510882c3d6aa969ad42d0244903e4bd38 100644
+--- a/apps/web/src/components/ChatMarkdown.tsx
++++ b/apps/web/src/components/ChatMarkdown.tsx
+@@ -261,6 +261,7 @@ import { reportMarkdownActionFailure } from "./chat/markdownActionFailure";
+ const isAssetNotFoundError = Schema.is(AssetWorkspaceAssetNotFoundError);
+ 
+ interface ChatMarkdownProps {
++  assistantReply?: boolean;
+   renderInsights?: boolean;
+   speechOffsets?: boolean;
+   previewMarkdownFences?: boolean;
+@@ -2386,7 +2387,7 @@ function parseOptions(
+ ): MarkdownParseOptions {
+   let byFlags = markdownOptions.get(extensions);
+   if (!byFlags) markdownOptions.set(extensions, (byFlags = new Map()));
+-  const key = `${+flags.math}${+flags.breaks}${+flags.escapeHtml}${+flags.insights}${+flags.speechOffsets}`;
++  const key = `${+flags.math}${+flags.breaks}${+flags.escapeHtml}${+flags.insights}${+flags.speechOffsets}${+flags.assistantReply}`;
+   let options = byFlags.get(key);
+   if (!options) byFlags.set(key, (options = { ...flags, extensions }));
+   return options;
+@@ -2584,6 +2585,7 @@ function ChatMarkdown({
+   lineBreaks = false,
+   parseRawHtml = true,
+   extensions = NO_EXTENSIONS,
++  assistantReply = false,
+   renderInsights = false,
+   speechOffsets = false,
+   ...props
+@@ -2620,6 +2622,7 @@ function ChatMarkdown({
+     math: componentState.mathEnabled,
+     breaks: lineBreaks,
+     escapeHtml: !parseRawHtml,
++    assistantReply,
+     speechOffsets,
+     insights:
+       renderInsights &&
+@@ -2656,6 +2659,7 @@ function ChatMarkdown({
+       ref={bindMarkdownRef}
+       className={cn(
+         "chat-markdown w-full min-w-0 [overflow-wrap:anywhere] [word-break:break-word]",
++        assistantReply && "assistant-reply",
+         !inline &&
+           "text-sm leading-relaxed text-foreground/[calc(90%+var(--appearance-contrast-boost)/10)]",
+         className,
+diff --git a/apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx b/apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx
+index 8f4feb3aea71f963a1ca4457cc933ed42eda6e68..2e779c77b38f5704b833693ba4486b1006d4ddc1 100644
+--- a/apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx
++++ b/apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx
+@@ -261,7 +261,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
+         <ComposerBanner.Content>
+           <span
+             className={cn(
+-              "min-w-0 text-muted-foreground",
++              "min-w-0 font-medium text-chat-decision",
+               isCollapsed ? "max-w-1/2 truncate" : "wrap-anywhere",
+             )}
+             dir={textDirection(activeQuestion.header)}
+diff --git a/apps/web/src/components/chat/TimelineAssistantRows.tsx b/apps/web/src/components/chat/TimelineAssistantRows.tsx
+index d30ca7f7ce2ff52b3d0d988adc19ccbbe779e59d..1ba5bd0192fbdedccd30cc3f26190aff2c710f7e 100644
+--- a/apps/web/src/components/chat/TimelineAssistantRows.tsx
++++ b/apps/web/src/components/chat/TimelineAssistantRows.tsx
+@@ -71,6 +71,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
+             listRef={ctx.listRef}
+           >
+             <ChatMarkdown
++              assistantReply
+               text={messageText}
+               // Adding offsets only at completion replaces static list HTML and clears selections.
+               speechOffsets={ctx.readAloudEnabled && !emptyResponse}
+@@ -171,6 +172,7 @@ export function SentMessageTimelineRow({
+         listRef={ctx.listRef}
+       >
+         <ChatMarkdown
++          assistantReply
+           text={row.text}
+           previewMarkdownFences
+           cwd={ctx.markdownCwd}
+diff --git a/apps/web/src/components/chat/TimelinePendingApprovalRow.tsx b/apps/web/src/components/chat/TimelinePendingApprovalRow.tsx
+index 889c10a61d2fc801a6fccfe1044d4fb502d7fc8d..2db275019011323a344d97af5dadc1d9d25d28a9 100644
+--- a/apps/web/src/components/chat/TimelinePendingApprovalRow.tsx
++++ b/apps/web/src/components/chat/TimelinePendingApprovalRow.tsx
+@@ -7,6 +7,7 @@ import {
+ import { msg, T, useMessages, type Msg } from "gt-react";
+ import { ShieldIcon } from "lucide-react";
+ import { memo, use } from "react";
++import { cn } from "~/lib/utils";
+ import { type PendingApproval } from "../../session-logic";
+ import { InlineButton } from "../ui/button";
+ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+@@ -51,7 +52,12 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
+         <div className="flex min-w-0 flex-1 items-start gap-2">
+           <ShieldIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+-            <span className="min-w-0 text-sm font-medium text-foreground wrap-anywhere">
++            <span
++              className={cn(
++                "min-w-0 text-sm font-medium wrap-anywhere",
++                canRespond ? "text-chat-decision" : "text-warning-foreground",
++              )}
++            >
+               {m(label)}
+             </span>
+             {approval.appName ? (
+diff --git a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
+index bfe46c46a5f6fb75fcc17719c9ba17a099ceb78e..28b984d2a3e858f0589544f4313ca696cf5bb6f6 100644
+--- a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
++++ b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
+@@ -6,10 +6,12 @@ import { getProjectFaviconCacheKey } from "@t3tools/shared/projectFavicon";
+ import { use, useState } from "react";
+ import { OrbicientMark } from "../OrbicientBrand";
+ import {
++  BlocksIcon,
+   BotIcon,
+   BrainIcon,
+   CheckIcon,
+   CircleAlertIcon,
++  CircleXIcon,
+   EyeIcon,
+   GlobeIcon,
+   ListTodoIcon,
+@@ -28,10 +30,28 @@ import { useAssetUrlState } from "../../assets/assetUrls";
+ import { cn } from "~/lib/utils";
+ import { TimelineRowCtx } from "./timelineRowContext";
+ 
+-export const failedToolIconClassName = "text-tool-error-icon/40";
++export const failedToolIconClassName = "text-destructive-foreground";
+ 
+-export function toolIconAcceptsTint(toolIcon: ToolActivityIcon | undefined): boolean {
+-  return toolIcon === undefined;
++export function activityIconColor(name: WorkEntryIconName) {
++  switch (name) {
++    case "skill":
++      return "text-chat-skill";
++    case "terminal":
++    case "code":
++      return "text-info-foreground";
++    case "search":
++    case "globe":
++    case "eye":
++      return "text-chat-lookup";
++    case "square-pen":
++      return "text-chat-edit";
++    default:
++      return undefined;
++  }
++}
++
++export function FailedToolMark() {
++  return <CircleXIcon aria-hidden className="size-3.5 shrink-0 text-destructive-foreground" />;
+ }
+ 
+ function BrowserAppIcon({ className }: { className: string }) {
+@@ -239,6 +259,8 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
+       return <HammerIcon className={className} aria-hidden />;
+     case "search":
+       return <SearchIcon className={className} aria-hidden />;
++    case "skill":
++      return <BlocksIcon className={className} aria-hidden />;
+     case "message-circle":
+       return <MessageCircleIcon className={className} aria-hidden />;
+     case "square-pen":
+diff --git a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
+index 5d75e21515105e61de3f76ea2c038bdcc3720fbb..352896bce058e71aa9c2e24ace75796674be15db 100644
+--- a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
++++ b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
+@@ -44,13 +44,7 @@ import { McpSignInAction } from "./McpSignInAction";
+ import { useMcpServerIcon } from "./McpServerIconsContext";
+ import { McpSignInCard } from "./McpSignInCard";
+ import * as DateTime from "effect/DateTime";
+-import {
+-  ChevronRightIcon,
+-  CircleAlertIcon,
+-  ExternalLinkIcon,
+-  XIcon,
+-  RotateCcwIcon,
+-} from "lucide-react";
++import { ChevronRightIcon, CircleAlertIcon, ExternalLinkIcon, RotateCcwIcon } from "lucide-react";
+ import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
+ import { Button, InlineButton } from "../ui/button";
+ import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
+@@ -80,8 +74,9 @@ import {
+ } from "./timelineRowContext";
+ import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp } from "./TimelineRowParts";
+ import {
++  activityIconColor,
+   failedToolIconClassName,
+-  toolIconAcceptsTint,
++  FailedToolMark,
+   ToolActivityIconView,
+ } from "./TimelineToolActivityIcon";
+ import {
+@@ -677,6 +672,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+               workEntry.detail?.trim() || (item.type === "reasoning" && item.textOmitted === true),
+             )
+           : Boolean(viewedImage || workEntry.questionAnswer || inspectorHasDetail(item));
++  const iconColor = activityIconColor(entryIconName);
++  // A provider may finish a turn without closing its last tool call.
++  const activity =
++    workEntry.toolLifecycleStatus === "inProgress" ? use(TimelineRowActivityCtx) : null;
+   const iconWrapperClass = cn(
+     "flex size-4 items-center justify-center",
+     showWarningIndicator
+@@ -685,17 +684,19 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+         ? "text-destructive"
+         : showFailedIndicator
+           ? failedToolIconClassName
+-          : workEntry.tone === "tool"
+-            ? "text-icon-muted"
+-            : toneIconClassName,
++          : (iconColor ?? (workEntry.tone === "tool" ? "text-icon-muted" : toneIconClassName)),
+   );
+   const headingClass = showWarningIndicator
+     ? "font-medium text-warning-foreground"
+-    : showDestructiveRowStyle
++    : showFailedIndicator
+       ? "font-medium text-destructive-foreground"
+-      : workLogEntryIsToolLike(workEntry)
+-        ? "text-secondary-label"
+-        : "text-foreground/80";
++      : skill
++        ? "font-medium text-chat-skill"
++        : activity?.isWorking && activity.latestRunId === workEntry.runId
++          ? "text-info-foreground"
++          : workLogEntryIsToolLike(workEntry)
++            ? "text-secondary-label"
++            : "text-foreground/80";
+   const threadLabel = isReasoning ? null : threadReadLabel(previewText, workEntry, threadTarget, m);
+   const accessiblePreview = [threadLabel?.text ?? previewText, answerPreview]
+     .filter(Boolean)
+@@ -754,7 +755,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+             icon={entryToolIcon}
+             fallbackName={entryIconName}
+             className="block size-4 shrink-0 stroke-2"
+-            muted
++            muted={!iconColor && !showFailedIndicator && !showWarningIndicator}
+           />
+         </span>
+       }
+@@ -848,11 +849,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+               onKeyDown={stopRowToggle}
+             />
+           ) : null}
+-          {showFailedIndicator &&
+-          !showDestructiveRowStyle &&
+-          !toolIconAcceptsTint(entryToolIcon) ? (
+-            <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
+-          ) : null}
++          {showFailedIndicator && !showDestructiveRowStyle ? <FailedToolMark /> : null}
+           {canExpandProjectedItem ? (
+             <span
+               className={cn(
+diff --git a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
+index ae00d7156780ee69db7779ab1c1f01d977484014..4e28a7946655903906e37a3469458a4623f1920c 100644
+--- a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
++++ b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
+@@ -25,7 +25,7 @@ import { workEntryDisplayIndicatesToolFailure } from "../../session-logic";
+ import ChatMarkdown from "../ChatMarkdown";
+ import { escapeAsterisksOutsideMath } from "~/markdown/wordsHast";
+ import { assetMediaActionsSource } from "./ChatMarkdownMedia";
+-import { ChevronDownIcon, ChevronRightIcon, Minimize2Icon, XIcon } from "lucide-react";
++import { ChevronDownIcon, ChevronRightIcon, Minimize2Icon } from "lucide-react";
+ import { Button } from "../ui/button";
+ import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
+ import {
+@@ -51,8 +51,9 @@ import {
+ import { ProviderStartingIcon } from "./ProviderStartingIcon";
+ import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
+ import {
++  activityIconColor,
+   failedToolIconClassName,
+-  toolIconAcceptsTint,
++  FailedToolMark,
+   ToolActivityIconView,
+ } from "./TimelineToolActivityIcon";
+ import {
+@@ -617,8 +618,7 @@ function LiveActivityContent({
+   highlighted?: boolean;
+ }) {
+   const gt = useGT();
+-  const showTrailingFailureMark =
+-    failed && iconName !== undefined && !toolIconAcceptsTint(toolIcon);
++  const iconColor = iconName && activityIconColor(iconName);
+ 
+   return (
+     <WorkLogRow
+@@ -631,7 +631,7 @@ function LiveActivityContent({
+                 ? failedToolIconClassName
+                 : highlighted
+                   ? "text-foreground"
+-                  : "text-icon-muted",
++                  : (iconColor ?? "text-icon-muted"),
+             )}
+             role={announceFailure ? "img" : undefined}
+             aria-label={announceFailure ? gt`Tool call failed` : undefined}
+@@ -643,7 +643,7 @@ function LiveActivityContent({
+                 icon={toolIcon}
+                 fallbackName={iconName}
+                 className="block size-4 shrink-0 stroke-2"
+-                muted={!highlighted}
++                muted={!highlighted && !iconColor && !failed}
+               />
+             )}
+           </span>
+@@ -653,18 +653,16 @@ function LiveActivityContent({
+         <span
+           className={cn(
+             "block truncate",
++            failed && "text-destructive-foreground",
++            !failed && iconName === "skill" && "font-medium text-chat-skill",
+             highlighted && "text-foreground",
+-            active && "live-tool-shine",
++            active && iconName !== "skill" && "live-tool-shine",
+           )}
+         >
+           {label}
+         </span>
+       }
+-      trailing={
+-        showTrailingFailureMark ? (
+-          <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
+-        ) : null
+-      }
++      trailing={failed ? <FailedToolMark /> : null}
+     />
+   );
+ }
+@@ -806,6 +804,7 @@ function WorkGroupHeader(props: {
+   onToggle: () => void;
+ }) {
+   const gt = useGT();
++  const iconColor = props.failed ? failedToolIconClassName : activityIconColor(props.iconName);
+   return (
+     <WorkLogButton
+       aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
+@@ -815,13 +814,23 @@ function WorkGroupHeader(props: {
+         <ToolActivityIconView
+           icon={props.toolIcon}
+           fallbackName={props.iconName}
+-          className="size-4 shrink-0 stroke-2 text-icon-muted"
+-          muted
++          className={cn("size-4 shrink-0 stroke-2", iconColor ?? "text-icon-muted")}
++          muted={!iconColor}
+         />
+       }
+-      label={<span className="block truncate">{props.label}</span>}
++      label={
++        <span className={cn("block truncate", props.failed && "text-destructive-foreground")}>
++          {props.label}
++        </span>
++      }
+       trailing={
+-        <TimelineRowTimestamp createdAt={props.createdAt} timestampFormat={props.timestampFormat} />
++        <>
++          <TimelineRowTimestamp
++            createdAt={props.createdAt}
++            timestampFormat={props.timestampFormat}
++          />
++          {props.failed ? <FailedToolMark /> : null}
++        </>
+       }
+     />
+   );
+diff --git a/apps/web/src/components/chat/markdownRenderer.ts b/apps/web/src/components/chat/markdownRenderer.ts
+index 3ec5327fcc615ba23dd3d1d98cd75568f241374e..f09678dc786893554d5edd5f8cda81757ce0dfeb 100644
+--- a/apps/web/src/components/chat/markdownRenderer.ts
++++ b/apps/web/src/components/chat/markdownRenderer.ts
+@@ -6,10 +6,12 @@ import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+ 
+ import { wordsHast, type WordsHastOptions } from "../../markdown/wordsHast";
+ import { rehypeSpeechOffsets } from "../../speech/rehypeSpeechOffsets";
++import { hastPlainTextDeep, plainHastText } from "./markdownHast.logic";
+ 
+ export type MarkdownUrlTransform = (url: string, key: string, node: Element) => string;
+ 
+ export interface MarkdownParseOptions extends WordsHastOptions {
++  readonly assistantReply?: boolean;
+   readonly speechOffsets?: boolean;
+ }
+ 
+@@ -33,6 +35,40 @@ let cachedChars = 0;
+ let nextRendererId = 0;
+ const addSpeechOffsets = rehypeSpeechOffsets();
+ 
++// Match whole section labels. A topic like "Tests" says nothing about whether they passed.
++const replyLabels = {
++  verified:
++    /^(verified|checks passed|tests passed|verifiziert|verificado|vérifié|検証済み|검증됨|zweryfikowano|проверено|verifierat|已验证)$/iu,
++  warning:
++    /^(one limitation|limitations?|caveats?|risks?|warnings?|still open|unverified|not verified|einschränkungen|limitaciones|limites|制限|제한 사항|ograniczenia|limitações|ограничения|begränsningar|限制)$/iu,
++  failure:
++    /^(what failed|failed|errors?|failures?|blockers?|fehler|errores|échec|エラー|오류|błędy|erros|ошибки|fel|错误)$/iu,
++  decision:
++    /^(your call|your choice|decision needed|action required|deine entscheidung|tu decisión|votre décision|要確認|선택 필요|twoja decyzja|sua decisão|ваше решение|ditt beslut|需要你决定)$/iu,
++};
++const replyTones = Object.entries(replyLabels);
++function replyTone(label: string) {
++  const key = label
++    .trim()
++    .replace(/^\d+[.)]\s+/u, "")
++    .replace(/[:：]$/u, "");
++  return replyTones.find(([, pattern]) => pattern.test(key))?.[0];
++}
++
++function markReplyFocus(parent: Element, child: Element) {
++  const phrase = plainHastText(child);
++  if (!phrase || phrase.length > 100) return false;
++
++  const next = parent.children[1];
++  const isLabel =
++    parent.children[0] === child &&
++    (!next || /[:：]$/u.test(phrase) || (next.type === "text" && /^\s*[:：—–]/u.test(next.value)));
++  const tone = isLabel ? replyTone(phrase) : undefined;
++  child.properties.dataReplyTone = tone ?? "emphasis";
++  if (tone && !next && parent.tagName === "p") parent.properties.dataReplyTone = tone;
++  return true;
++}
++
+ // A short block still holds a whole element tree.
+ const ENTRY_OVERHEAD_CHARS = 200;
+ const entrySize = (key: string) => key.length + ENTRY_OVERHEAD_CHARS;
+@@ -57,12 +93,25 @@ export function createMarkdownRenderer({
+ }: MarkdownRendererOptions) {
+   const keyPrefix = `${nextRendererId++}\u0000`;
+ 
+-  // URL attributes, as react-markdown transformed them.
++  // Annotate the parsed tree once, before streaming blocks or completed messages enter the cache.
+   const prepare = (node: Nodes) => {
+     if (!("children" in node)) return;
++    let hasFocus = false;
+     for (const child of node.children) {
+       if (child.type !== "element") continue;
+       const { properties } = child;
++      if (markdown.assistantReply && node.type === "root" && /^h[1-6]$/u.test(child.tagName)) {
++        const tone = replyTone(hastPlainTextDeep(child));
++        if (tone) properties.dataReplyTone = tone;
++      } else if (
++        markdown.assistantReply &&
++        !hasFocus &&
++        child.tagName === "strong" &&
++        node.type === "element" &&
++        (node.tagName === "p" || node.tagName === "li")
++      ) {
++        hasFocus = markReplyFocus(node, child);
++      }
+       for (const key in properties) {
+         if (!Object.hasOwn(urlAttributes, key)) continue;
+         const tags = urlAttributes[key];
+diff --git a/apps/web/src/index.css b/apps/web/src/index.css
+index bb5ff66338f87962a1773d01f071873197abfd72..594c62f7a469373bd7c59e01b05fd90760e1e129 100644
+--- a/apps/web/src/index.css
++++ b/apps/web/src/index.css
+@@ -269,6 +269,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+   --color-diff-deletion-foreground: var(--diff-deletion-foreground);
+   --color-info-foreground: var(--info-foreground);
+   --color-info: var(--info);
++  --color-chat-skill: var(--chat-skill);
++  --color-chat-decision: var(--chat-decision);
++  --color-chat-edit: var(--chat-edit);
++  --color-chat-lookup: var(--chat-lookup);
+   --color-guest: var(--guest);
+   --color-guest-foreground: var(--guest-foreground);
+   --color-guest-surface: var(--guest-surface);
+@@ -689,11 +693,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+ }
+ 
+ @utility live-tool-shine {
++  color: var(--info-foreground);
+   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+     color: transparent;
+     background-image:
+       linear-gradient(to right, transparent, var(--contrast-foreground), transparent),
+-      linear-gradient(var(--contrast-secondary-label), var(--contrast-secondary-label));
++      linear-gradient(var(--info-foreground), var(--info-foreground));
+     background-size:
+       4.5rem 100%,
+       100% 100%;
+@@ -1301,6 +1306,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+   --destructive-foreground: var(--error-foreground);
+   --info: var(--color-blue-500);
+   --info-foreground: var(--color-blue-700);
++  --chat-skill: var(--color-teal-700);
++  --chat-decision: var(--color-violet-700);
++  --chat-edit: var(--color-indigo-700);
++  --chat-lookup: var(--color-cyan-700);
+   /* Read aloud: a soft wash on the block being read and a strong one on the spoken word. */
+   --read-aloud-block: color-mix(in srgb, var(--info) 9%, transparent);
+   --read-aloud-word: color-mix(in srgb, var(--info) 32%, transparent);
+@@ -1361,6 +1370,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+     --border: --alpha(var(--color-white) / 8%);
+     --input: --alpha(var(--color-white) / 11%);
+     --info-foreground: var(--color-blue-400);
++    --chat-skill: var(--color-teal-300);
++    --chat-decision: var(--color-violet-300);
++    --chat-edit: var(--color-indigo-300);
++    --chat-lookup: var(--color-cyan-300);
+     --read-aloud-block: color-mix(in srgb, var(--info) 22%, transparent);
+     --read-aloud-word: color-mix(in srgb, var(--info) 55%, transparent);
+     --guest-foreground: var(--color-fuchsia-300);
+@@ -2401,6 +2414,43 @@ code {
+   font-weight: 700;
+ }
+ 
++.assistant-reply {
++  --reply-ink: var(--info-foreground);
++
++  & [data-reply-tone="verified"],
++  & > [data-reply-tone="verified"] + :is(p, ul, ol) {
++    --reply-ink: var(--success-foreground);
++  }
++  & [data-reply-tone="warning"],
++  & > [data-reply-tone="warning"] + :is(p, ul, ol) {
++    --reply-ink: var(--warning-foreground);
++  }
++  & [data-reply-tone="failure"],
++  & > [data-reply-tone="failure"] + :is(p, ul, ol) {
++    --reply-ink: var(--destructive-foreground);
++  }
++  & [data-reply-tone="decision"],
++  & > [data-reply-tone="decision"] + :is(p, ul, ol) {
++    --reply-ink: var(--chat-decision);
++  }
++
++  & > :is(h1, h2, h3, h4, h5, h6) {
++    color: color-mix(in srgb, var(--reply-ink) 82%, var(--contrast-foreground));
++  }
++
++  & > p > strong[data-reply-tone],
++  & > :is(ul, ol) > li > strong[data-reply-tone],
++  & > :is(ul, ol) > li > p > strong[data-reply-tone] {
++    color: color-mix(in srgb, var(--reply-ink) 82%, var(--contrast-foreground));
++    --reply-highlight: color-mix(in srgb, currentColor 9%, transparent);
++    background: var(--reply-highlight);
++    box-shadow: 0 0 0 1px var(--reply-highlight);
++    border-radius: 0.2em;
++    box-decoration-break: clone;
++    -webkit-box-decoration-break: clone;
++  }
++}
++
+ .chat-markdown pre {
+   max-width: 100%;
+   overflow-x: auto;
+diff --git a/docs/user/activity-log.md b/docs/user/activity-log.md
+index b6f88e2073890618fcf86a3344eabac76fde0fd8..7d58cda4d1c45fb74352814b9c2ecd0789267ae7 100644
+--- a/docs/user/activity-log.md
++++ b/docs/user/activity-log.md
+@@ -2,6 +2,12 @@
+ 
+ The activity log shows what an agent is doing during a turn—shell commands, file edits, searches, and tool calls—as expandable summaries in the conversation.
+ 
++## Scan a conversation
++
++On web and desktop, start with the headings and highlighted phrases. Blue marks the main points. When an agent uses a heading such as **Verified**, **One limitation**, **What failed**, or **Your call**, look for green, amber, red, or violet respectively. These colors follow the agent’s wording. To confirm a result, expand the relevant tool call and check its output.
++
++While the agent works, look for teal skill names, blue running commands, and violet requests for your input. **Instructions read** means the agent opened a skill’s guide. **Running** means the provider reported a skill call in progress. A failed tool has a red failure icon, even if the agent goes on to fix the issue.
++
+ ## Inspect tool calls
+ 
+ - Expand a summary group on web and desktop to inspect commands, tool inputs, status, and exit codes.
+diff --git a/packages/client-runtime/src/work-log/entryIcon.ts b/packages/client-runtime/src/work-log/entryIcon.ts
+index e0a36e736f34ebcce7efd6e946fe69a6a4747dbb..d360a55f7d4107de7303134acc78f13300fcbfca 100644
+--- a/packages/client-runtime/src/work-log/entryIcon.ts
++++ b/packages/client-runtime/src/work-log/entryIcon.ts
+@@ -1,4 +1,4 @@
+-import { isJavaScriptReplTool } from "@t3tools/shared/toolActivity";
++import { claudeSkillInvocation, isJavaScriptReplTool } from "@t3tools/shared/toolActivity";
+ 
+ import {
+   resolveWorkEntryToolPresentation,
+@@ -23,6 +23,7 @@ export type WorkEntryIconName =
+   | "hammer"
+   | "message-circle"
+   | "search"
++  | "skill"
+   | "square-pen"
+   | "terminal"
+   | "pull-request"
+@@ -118,7 +119,10 @@ export function workEntryIconName(entry: WorkLogPresentationEntry): WorkEntryIco
+   }
+   if (entry.itemType === "todo_list") return "list-todo";
+   if (entry.toolSurface) return entry.toolSurface;
+-  if (payload?.type === "dynamic_tool" && isJavaScriptReplTool(payload.toolName)) return "code";
++  if (payload?.type === "dynamic_tool") {
++    if (claudeSkillInvocation(payload.toolName, payload.input)) return "skill";
++    if (isJavaScriptReplTool(payload.toolName)) return "code";
++  }
+   const toolPresentation = resolveWorkEntryToolPresentation(entry);
+   if (toolPresentation) return toolPresentation.icon;
+   const action = toolGroupAction(entry);

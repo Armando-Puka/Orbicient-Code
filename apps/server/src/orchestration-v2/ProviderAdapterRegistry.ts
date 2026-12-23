@@ -3,6 +3,8 @@ import {
   ProviderSetupError,
   type OrchestrationV2ProviderCapabilities,
   type ServerProvider,
+  type ModelSelection,
+  type ServerProviderModel,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -49,6 +51,7 @@ export interface ProviderAdapterRegistryV2Shape {
     instanceId: ProviderInstanceId,
   ) => Effect.Effect<ProviderAdapter.ProviderAdapter["Service"], ProviderAdapterRegistryV2Error>;
   readonly list: () => Effect.Effect<ReadonlyArray<ProviderInstanceId>>;
+  readonly getModel?: (selection: ModelSelection) => Effect.Effect<ServerProviderModel | undefined>;
   readonly getMetadata?: (instanceId: ProviderInstanceId) => Effect.Effect<
     {
       readonly driver: ProviderAdapter.ProviderAdapter["Service"]["driver"];
@@ -75,6 +78,12 @@ export const layerFromProviderInstanceRegistry: Layer.Layer<
     const instances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
     const manifest = yield* ModelManifest.ModelManifest;
     return ProviderAdapterRegistryV2.of({
+      getModel: Effect.fn("ProviderAdapterRegistryV2.getModel")(function* (selection) {
+        const instance = yield* instances.getInstance(selection.instanceId);
+        if (!instance?.enabled) return undefined;
+        const snapshot = yield* instance.snapshot.getSnapshot;
+        return snapshot.models.find((model) => model.slug === selection.model);
+      }),
       get: Effect.fn("ProviderAdapterRegistryV2.get")(function (instanceId) {
         return instances.getInstance(instanceId).pipe(
           Effect.flatMap((instance) => {
@@ -220,11 +229,17 @@ function makeRegistry(
 
 export function layerFromAdapters(
   adapters: ReadonlyArray<ProviderAdapter.ProviderAdapter["Service"]>,
-  options?: { readonly continuationKeys?: Readonly<Record<string, string>> },
+  options?: {
+    readonly continuationKeys?: Readonly<Record<string, string>>;
+    readonly getModel?: ProviderAdapterRegistryV2Shape["getModel"];
+  },
 ): Layer.Layer<ProviderAdapterRegistryV2> {
   return Layer.succeed(
     ProviderAdapterRegistryV2,
-    ProviderAdapterRegistryV2.of(makeRegistry(adapters, options?.continuationKeys)),
+    ProviderAdapterRegistryV2.of({
+      ...makeRegistry(adapters, options?.continuationKeys),
+      ...(options?.getModel ? { getModel: options.getModel } : {}),
+    }),
   );
 }
 

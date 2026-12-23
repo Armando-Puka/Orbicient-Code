@@ -63,7 +63,7 @@ function TurnSkills({
       <ComposerBanner.Root density="comfortable" role="status" aria-label={gt`Skills`}>
         <ComposerBanner.Row>
           <ComposerBanner.Icon>
-            <BlocksIcon />
+            <BlocksIcon className="text-chat-skill" />
           </ComposerBanner.Icon>
           <ComposerBanner.Content>
             <span className="flex max-h-20 flex-wrap items-center gap-x-4 gap-y-1 overflow-y-auto py-1 text-xs">
@@ -102,15 +102,19 @@ function ActivityLabel({
       };
     if (kind === "request") return { Icon: ClockIcon, label: gt`Requested` };
     if (status === "failed" || (!active && runStatus === "failed"))
-      return { Icon: CircleAlertIcon, label: gt`Failed` };
+      return { Icon: CircleAlertIcon, label: gt`Failed`, tone: "text-destructive-foreground" };
     if (status === "cancelled" || status === "interrupted" || !active)
-      return { Icon: CircleAlertIcon, label: gt`Stopped` };
+      return { Icon: CircleAlertIcon, label: gt`Stopped`, tone: "text-warning-foreground" };
     if (status !== "running") return { Icon: ClockIcon, label: gt`Pending` };
-    return { Icon: LoaderCircleIcon, label: kind === "read" ? gt`Reading` : gt`Running` };
+    return {
+      Icon: LoaderCircleIcon,
+      label: kind === "read" ? gt`Reading` : gt`Running`,
+      tone: "text-info-foreground",
+    };
   }
-  const { Icon, label } = indication();
+  const { Icon, label, tone = "text-muted-foreground" } = indication();
   return (
-    <span className="flex min-w-0 items-center gap-1.5">
+    <span className={`flex min-w-0 items-center gap-1.5 ${tone}`}>
       <Icon
         className={
           Icon === LoaderCircleIcon
@@ -119,8 +123,8 @@ function ActivityLabel({
         }
         style={{ animationIterationCount: 1, animationTimingFunction: "steps(6)" }}
       />
-      <span className="min-w-0 font-medium wrap-anywhere">{name}</span>
-      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span className="min-w-0 font-medium wrap-anywhere text-chat-skill">{name}</span>
+      <span className="shrink-0">{label}</span>
     </span>
   );
 }

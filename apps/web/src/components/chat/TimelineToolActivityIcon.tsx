@@ -6,10 +6,12 @@ import { getProjectFaviconCacheKey } from "@t3tools/shared/projectFavicon";
 import { use, useState } from "react";
 import { OrbicientMark } from "../OrbicientBrand";
 import {
+  BlocksIcon,
   BotIcon,
   BrainIcon,
   CheckIcon,
   CircleAlertIcon,
+  CircleXIcon,
   EyeIcon,
   GlobeIcon,
   ListTodoIcon,
@@ -28,10 +30,28 @@ import { useAssetUrlState } from "../../assets/assetUrls";
 import { cn } from "~/lib/utils";
 import { TimelineRowCtx } from "./timelineRowContext";
 
-export const failedToolIconClassName = "text-tool-error-icon/40";
+export const failedToolIconClassName = "text-destructive-foreground";
 
-export function toolIconAcceptsTint(toolIcon: ToolActivityIcon | undefined): boolean {
-  return toolIcon === undefined;
+export function activityIconColor(name: WorkEntryIconName) {
+  switch (name) {
+    case "skill":
+      return "text-chat-skill";
+    case "terminal":
+    case "code":
+      return "text-info-foreground";
+    case "search":
+    case "globe":
+    case "eye":
+      return "text-chat-lookup";
+    case "square-pen":
+      return "text-chat-edit";
+    default:
+      return undefined;
+  }
+}
+
+export function FailedToolMark() {
+  return <CircleXIcon aria-hidden className="size-3.5 shrink-0 text-destructive-foreground" />;
 }
 
 function BrowserAppIcon({ className }: { className: string }) {
@@ -239,6 +259,8 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
       return <HammerIcon className={className} aria-hidden />;
     case "search":
       return <SearchIcon className={className} aria-hidden />;
+    case "skill":
+      return <BlocksIcon className={className} aria-hidden />;
     case "message-circle":
       return <MessageCircleIcon className={className} aria-hidden />;
     case "square-pen":

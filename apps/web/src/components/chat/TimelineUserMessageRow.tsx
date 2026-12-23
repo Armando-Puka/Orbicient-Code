@@ -105,6 +105,7 @@ import {
 } from "./TimelineRowParts";
 import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
 import { SavedSecretChip } from "./SavedSecretChip";
+import { PromptEffortButton } from "./ShadowMode";
 import { UserMessageContextReferenceChip } from "./UserMessageContextChips";
 import {
   LONE_IMAGE_MIN_SIDE_PX,
@@ -1125,7 +1126,7 @@ function UserTimelineRow({
       <div
         className={cn(
           "flex justify-end",
-          note ? "max-w-full shrink-0" : "w-full max-w-[80%] pe-1",
+          "max-w-full shrink-0",
           floatActions && "@min-[37rem]:hidden",
           ACTIONS_REVEAL_CLASS_NAME,
         )}
@@ -1374,14 +1375,16 @@ function UserTimelineRow({
         ) : null}
       </div>
       <UserMessageProjectedStatus row={row} />
-      {note ? (
-        <div className="flex w-full max-w-[80%] min-w-0 flex-wrap-reverse items-center justify-end gap-x-2 pe-1">
-          {footerActions}
-          {note}
-        </div>
-      ) : (
-        footerActions
-      )}
+      <div className="flex w-full max-w-[80%] min-w-0 flex-wrap-reverse items-center justify-end gap-x-2 pe-1 empty:hidden">
+        {footerActions}
+        {note}
+        {userMessage.attribution === null &&
+          row.projectedItem?.item.runId &&
+          row.message.inputIntent !== "steer" &&
+          row.message.inputIntent !== "promoted_queued_to_steer" && (
+            <PromptEffortButton runId={row.projectedItem.item.runId} />
+          )}
+      </div>
     </div>
   );
 }

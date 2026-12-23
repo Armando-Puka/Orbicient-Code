@@ -141,6 +141,7 @@ export function addClaudeLedgerUsage(
 }
 
 export interface ClaudeTurnObservations {
+  readonly requestCache?: TurnTokenUsage["requestCache"] | null;
   // Models on the turn's root assistant messages.
   readonly rootModels?: ReadonlySet<string>;
   // Ledger growth across every result this turn consumed, including steered segments.
@@ -220,6 +221,7 @@ export function normalizeClaudeTurnTokenUsage(
       : undefined;
   const commonUsage = {
     ...observedFields,
+    ...(observed.requestCache ? { requestCache: observed.requestCache } : {}),
     ...(otherUsage === undefined ? {} : { otherUsage }),
     usageScope: "main_agent",
     ...(cachedInputTokens !== undefined ? { cachedInputTokens } : {}),

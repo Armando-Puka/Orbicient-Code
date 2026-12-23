@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index ca80004ac1d8ac3df5e86619f4ef27bb523e7606..2fd5c34421fa378329109c40170bd2a2f7dea11a 100644
+index 8eab42920a5e5b8cdac78c0b50a80e9780429b53..ed3905fd4be681e1ec81a58f0d4763bc3456dadc 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -165,6 +165,7 @@ import {
@@ -145,7 +145,7 @@ index 2748d4df4107dc715ddef1b96ea63aa020967953..bf34c106ae925309cb99c4a28700f4e2
                      // Stop state belongs to one thread; the composer stays mounted across threads.
                      key={`${environmentId}:${activeThreadId ?? "new"}`}
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index be0165ddff2c22a1839c8557fa98afa17d7fdade..0d248a52afcd48626e014a9fdc13085171866247 100644
+index fb8f1575444e6bd882d92c38fd241e6f37121aba..96a38d1a99142104b875c86ff75836402777a1ec 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
 @@ -177,6 +177,14 @@ Type `/` for commands or `$` for skills from the selected environment and provid
@@ -158,7 +158,7 @@ index be0165ddff2c22a1839c8557fa98afa17d7fdade..0d248a52afcd48626e014a9fdc130851
 +
 +During a turn, **Requested** means the message mentioned a skill. Orbicient can also show when the provider reads an instruction file or reports a skill call. A check marks that operation's completion. Some providers only report the request.
 +
-+To move frequently used skills up the list, open **Local skill history** in the picker and turn it on. This is off by default. It keeps skill names and turn IDs for up to 50 turns observed on this device, separately for each environment, project and provider. **Clear history** resets the counts. Turning history off also erases them. Pins are independent.
++**Local skill history** is on by default and moves frequently used skills up the list. It keeps skill names and turn IDs for up to 50 turns observed on this device, separately for each environment, project and provider. In the picker, open **Local skill history** and choose **Clear history** to reset the counts, or turn it off to erase the counts and stop recording. Pins are independent.
 +
  - Skills also appear in the `/` menu unless you disable **Settings → Chat → Show skills in slash menu** (under Advanced).
  - Provider commands must start the message. `/model` and `$` skills work on any line.

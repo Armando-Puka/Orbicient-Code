@@ -64,7 +64,7 @@ import { serverEnvironment } from "../../state/server";
 import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
-import { commandNotificationLabel } from "@t3tools/shared/toolActivity";
+import { claudeSkillInvocation, commandNotificationLabel } from "@t3tools/shared/toolActivity";
 import { toolActivityFaviconUrl } from "@t3tools/shared/favicon";
 import { isAgentMcpServerOff } from "@t3tools/shared/agentTools";
 import { useMarkdownCodeHighlight } from "./markdownCodeHighlightState";
@@ -407,6 +407,20 @@ export function ShimmeringWorkContent(props: {
       ) : null}
     </View>
   );
+}
+
+function workIconTint(kind: ThreadFeedActivity["icon"] | ToolGroupSummaryKind | "skill") {
+  switch (kind) {
+    case "skill":
+      return "accent-adaptive-emerald-700-300";
+    case "edit":
+      return "accent-adaptive-indigo-700-300";
+    case "command":
+    case "code":
+      return "accent-md-link";
+    default:
+      return undefined;
+  }
 }
 
 function workRowSymbolName(icon: ThreadFeedActivity["icon"]): WorkContentIcon {
@@ -1326,6 +1340,8 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
   const iconIsDestructive =
     !isSystemNotice && !isUsageLimit && (row.icon === "alert" || row.icon === "warning");
   const failed = row.status === "failure";
+  const skill =
+    shownItem.type === "dynamic_tool" && claudeSkillInvocation(shownItem.toolName, shownItem.input);
   const toolIcon = row.workEntry.toolIcon ?? row.workEntry.toolSource?.icon ?? serverIcon;
   const icon = reasoning ? "brain" : (toolPresentation?.icon ?? workRowSymbolName(row.icon));
 
@@ -1417,11 +1433,12 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
           })
         }
       >
-        {row.live && !expanded ? (
+        {row.live && !expanded && !failed ? (
           <ShimmeringWorkContent
             environmentId={props.environmentId}
             icon={icon}
             iconSubtleColor={props.iconSubtleColor}
+            textClassName={skill ? "text-adaptive-emerald-700-300" : "text-md-link"}
             label={displayText}
             showIcon
             themeAppearance={props.themeAppearance}
@@ -1448,8 +1465,8 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                       : iconIsDestructive
                         ? "accent-adaptive-rose-600-400"
                         : failed
-                          ? "accent-danger-foreground/40"
-                          : undefined
+                          ? "accent-danger-foreground"
+                          : workIconTint(skill ? "skill" : row.icon)
                   }
                 />
               )}
@@ -1480,7 +1497,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
               </View>
             ) : (
               <WorkLogLabel
-                tone={isUsageLimit ? "warning" : iconIsDestructive ? "danger" : "default"}
+                tone={isUsageLimit ? "warning" : iconIsDestructive || failed ? "danger" : "default"}
               >
                 {displayText}
               </WorkLogLabel>
@@ -1507,7 +1524,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
               {mcpSignedIn ? <T>Signed in</T> : mcpTurnedOff ? <T>Turned off</T> : <T>Sign in</T>}
             </Text>
           ) : null}
-          {failed && toolIcon !== undefined ? (
+          {failed && !iconIsDestructive && !isUsageLimit ? (
             <View
               className="h-4 w-4 items-center justify-center"
               accessibilityElementsHidden
@@ -1516,7 +1533,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
               <SymbolView
                 name="xmark"
                 size={11}
-                tintColorClassName="accent-danger-foreground/40"
+                tintColorClassName="accent-danger-foreground"
                 type="monochrome"
               />
             </View>
@@ -1796,11 +1813,12 @@ export function ThreadWorkGroupToggle(props: {
             }}
             rowSizing={props.rowSizing}
           >
-            {props.shimmer ? (
+            {props.shimmer && !props.hasFailure ? (
               <ShimmeringWorkContent
                 environmentId={props.environmentId}
                 icon={icon}
                 iconSubtleColor={props.iconSubtleColor}
+                textClassName="text-md-link"
                 label={props.summary}
                 showIcon
                 themeAppearance={props.themeAppearance}
@@ -1814,10 +1832,17 @@ export function ThreadWorkGroupToggle(props: {
                     icon={toolIcon}
                     fallback={icon}
                     fallbackColor={props.iconSubtleColor}
+                    fallbackColorClassName={
+                      props.hasFailure
+                        ? "accent-danger-foreground"
+                        : workIconTint(props.summaryKind)
+                    }
                     themeAppearance={props.themeAppearance}
                   />
                 </WorkLogIconSlot>
-                <WorkLogLabel>{props.summary}</WorkLogLabel>
+                <WorkLogLabel tone={props.hasFailure ? "danger" : "default"}>
+                  {props.summary}
+                </WorkLogLabel>
               </>
             )}
             <ThreadDisclosureChevron
@@ -1888,10 +1913,17 @@ function ToolActivityIconView(props: {
   readonly icon?: ToolActivityIcon;
   readonly fallback: WorkContentIcon;
   readonly fallbackColor: ColorValue;
+  readonly fallbackColorClassName?: string | undefined;
   readonly themeAppearance: "light" | "dark";
 }) {
   if (!props.icon) {
-    return <WorkLogIcon icon={props.fallback} color={props.fallbackColor} />;
+    return (
+      <WorkLogIcon
+        icon={props.fallback}
+        color={props.fallbackColor}
+        colorClassName={props.fallbackColorClassName}
+      />
+    );
   }
   if (props.icon._tag === "website") {
     const source = toolActivityFaviconUrl(props.icon, props.themeAppearance, 32);

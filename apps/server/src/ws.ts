@@ -273,6 +273,7 @@ import * as LayoutCommandApprovalWrites from "./workspace/LayoutCommandApprovalW
 import * as TaskFolders from "./workspace/TaskFolders.ts";
 import * as KnownWorkspaces from "./workspace/KnownWorkspaces.ts";
 import * as WorkspaceFileSystem from "./workspace/WorkspaceFileSystem.ts";
+import * as JournalLens from "./project/JournalLens.ts";
 import { readWorkflowScript } from "./orchestration-v2/workflowScriptQuery.ts";
 import * as WorkspacePaths from "./workspace/WorkspacePaths.ts";
 import * as VcsStatusBroadcaster from "./vcs/VcsStatusBroadcaster.ts";
@@ -3423,6 +3424,7 @@ const layerWsRpc = (
         const layoutCommandApprovalWrites =
           yield* LayoutCommandApprovalWrites.LayoutCommandApprovalWrites;
         const workspaceFileSystem = yield* WorkspaceFileSystem.WorkspaceFileSystem;
+        const journalLens = yield* JournalLens.JournalLens.pipe(Effect.provide(JournalLens.layer));
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
         const usageLimitSources = yield* UsageLimitSources.UsageLimitSources;
         const sourceControlDiscovery = yield* SourceControlDiscovery.SourceControlDiscovery;
@@ -3769,6 +3771,9 @@ const layerWsRpc = (
                                 ...(input.initialMessage.messageId === undefined
                                   ? {}
                                   : { messageId: input.initialMessage.messageId }),
+                                ...(input.initialMessage.turnEffort
+                                  ? { turnEffort: input.initialMessage.turnEffort }
+                                  : {}),
                                 text: input.initialMessage.text,
                                 attachments: input.initialMessage.attachments,
                                 ...(input.initialMessage.context === undefined
@@ -4538,6 +4543,8 @@ const layerWsRpc = (
           [WS_METHODS.projectCloneRetry]: (input) =>
             projectCloneTracker.retry(input.projectId).pipe(Effect.map((applied) => ({ applied }))),
           [WS_METHODS.subscribeProjectClones]: () => projectCloneTracker.stream,
+          [WS_METHODS.subscribeJournalLens]: ({ projectId, focus }) =>
+            journalLens.watch(projectId, focus),
           [WS_METHODS.sourceControlPublishRepository]: (input) =>
             sourceControlRepositories.publishRepository(input).pipe(
               // A failed push still leaves the new remote added.

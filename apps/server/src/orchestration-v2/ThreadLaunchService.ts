@@ -98,6 +98,7 @@ export type ThreadLaunchWorkspaceStrategy =
     };
 
 export interface ThreadLaunchInitialMessage {
+  readonly turnEffort?: import("@t3tools/contracts").TurnEffort;
   readonly messageId?: MessageId;
   readonly scheduledTaskId?: ScheduledTaskId;
   readonly senderThreadId?: ThreadId;
@@ -1652,6 +1653,9 @@ const make = Effect.gen(function* () {
                 (yield* ids.allocate
                   .message({ threadId: candidateThreadId, ordinal: 1 })
                   .pipe(Effect.mapError(mapError(input, "dispatch-message", candidateThreadId)))),
+              ...(input.initialMessage.turnEffort
+                ? { turnEffort: input.initialMessage.turnEffort }
+                : {}),
               text: input.initialMessage.text,
               ...(input.initialMessage.scheduledTaskId === undefined
                 ? {}

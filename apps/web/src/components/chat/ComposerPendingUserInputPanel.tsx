@@ -261,7 +261,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
         <ComposerBanner.Content>
           <span
             className={cn(
-              "min-w-0 text-muted-foreground",
+              "min-w-0 font-medium text-chat-decision",
               isCollapsed ? "max-w-1/2 truncate" : "wrap-anywhere",
             )}
             dir={textDirection(activeQuestion.header)}

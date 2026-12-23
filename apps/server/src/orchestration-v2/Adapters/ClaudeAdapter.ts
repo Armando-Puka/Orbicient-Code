@@ -138,6 +138,7 @@ import {
   type OrchestrationV2ProviderSession,
   type OrchestrationV2ProviderThread,
   type OrchestrationV2ProviderTurn,
+  type TurnTokenUsage,
   type OrchestrationV2RuntimeRequest,
   type OrchestrationV2UserInputQuestion,
   type OrchestrationV2Subagent,
@@ -5823,6 +5824,7 @@ interface ActiveClaudeTurnContext {
   // Snapshots repeat message_start input, sometimes as zeros, so only fill gaps in streamed usage.
   // Compaction clears usage without forgetting the root request.
   // `requestedAt` starts the request's prompt cache lifetime.
+  requestCache?: TurnTokenUsage["requestCache"] | null;
   streamUsage: {
     readonly messageId: string;
     requestedAt?: DateTime.Utc;
@@ -11319,6 +11321,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                     input.context.steeredSegmentUsage,
                     {
                       rootModels: input.context.rootModels,
+                      requestCache: input.context.requestCache,
                       ...(input.result === undefined
                         ? {}
                         : {
@@ -12705,6 +12708,23 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               reasoning.streamBlocks.clear();
               context.assistant.streamBlocks.clear();
               const usage: ClaudeMessageUsage = event.message.usage ?? {};
+              const total = claudeMessageInputTokens(usage);
+              const cached = optionalClaudeUsageTokenCount(usage.cache_read_input_tokens);
+              if (
+                cached === undefined ||
+                optionalClaudeUsageTokenCount(usage.input_tokens) === undefined ||
+                optionalClaudeUsageTokenCount(usage.cache_creation_input_tokens) === undefined ||
+                !total ||
+                (!context.requestCache && context.streamUsage)
+              ) {
+                context.requestCache = null;
+              } else if (context.requestCache !== null) {
+                context.requestCache = {
+                  firstInputTokens: context.requestCache?.firstInputTokens ?? total,
+                  firstCachedInputTokens: context.requestCache?.firstCachedInputTokens ?? cached,
+                  lastInputTokens: total,
+                };
+              }
               context.streamUsage = { messageId: event.message.id, usage };
               yield* emitContextUsage(context, usage, true);
             } else if (event.type === "message_delta") {

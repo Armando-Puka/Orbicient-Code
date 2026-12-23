@@ -1,4 +1,4 @@
-import { isJavaScriptReplTool } from "@t3tools/shared/toolActivity";
+import { claudeSkillInvocation, isJavaScriptReplTool } from "@t3tools/shared/toolActivity";
 
 import {
   resolveWorkEntryToolPresentation,
@@ -23,6 +23,7 @@ export type WorkEntryIconName =
   | "hammer"
   | "message-circle"
   | "search"
+  | "skill"
   | "square-pen"
   | "terminal"
   | "pull-request"
@@ -118,7 +119,10 @@ export function workEntryIconName(entry: WorkLogPresentationEntry): WorkEntryIco
   }
   if (entry.itemType === "todo_list") return "list-todo";
   if (entry.toolSurface) return entry.toolSurface;
-  if (payload?.type === "dynamic_tool" && isJavaScriptReplTool(payload.toolName)) return "code";
+  if (payload?.type === "dynamic_tool") {
+    if (claudeSkillInvocation(payload.toolName, payload.input)) return "skill";
+    if (isJavaScriptReplTool(payload.toolName)) return "code";
+  }
   const toolPresentation = resolveWorkEntryToolPresentation(entry);
   if (toolPresentation) return toolPresentation.icon;
   const action = toolGroupAction(entry);

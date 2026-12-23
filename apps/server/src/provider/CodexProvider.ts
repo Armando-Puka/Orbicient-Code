@@ -38,6 +38,7 @@ import {
 } from "@t3tools/contracts";
 
 import { codexModelFamily, createModelCapabilities } from "@t3tools/shared/model";
+import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import {
   codexAppServerArgs,
@@ -88,6 +89,35 @@ const CodexRoutingConfig = Schema.Struct({
   ),
 });
 const decodeCodexRoutingConfig = Schema.decodeUnknownOption(CodexRoutingConfig);
+
+// Codex pins request effort only for eligible native models. Even other GPT-6
+// variants (including the original Sol and Luna) may rewrite request effort.
+const effortUpdateModels = new Set([
+  "gpt-6-astra",
+  "gpt-6.1-terra",
+  "gpt-6.1-sol",
+  "gpt-6.2-sol",
+  "gpt-6.2-astra",
+  "gpt-6.3-astra",
+]);
+
+const canProbeEffortUpdates = (version: string | undefined) =>
+  !!version && parseSemver(version) !== null && compareSemverVersions(version, "0.179.0") >= 0;
+
+export function codexEffortUpdatesAvailable(
+  version: string | undefined,
+  config: unknown,
+  enabled: boolean | undefined,
+) {
+  const route = Option.getOrUndefined(decodeCodexRoutingConfig(config));
+  return (
+    enabled === true &&
+    route !== undefined &&
+    (route.model_provider ?? "openai") === "openai" &&
+    !route.openai_base_url &&
+    canProbeEffortUpdates(version)
+  );
+}
 
 const CodexCyberAccessConfig = Schema.Struct({
   daybreak: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
@@ -784,10 +814,25 @@ const probeCodexAppServerProvider = Effect.fn("probeCodexAppServerProvider")(fun
           Effect.logDebug("Codex config requirements read failed.").pipe(Effect.as(undefined)),
         ),
       ),
+      canProbeEffortUpdates(version)
+        ? withCodexDiscoveryDeadline(
+            client.request("experimentalFeature/list", { limit: 500 }),
+            deadlineMs,
+            CODEX_CONFIG_PROBE_TIMEOUT_MS,
+          ).pipe(
+            Effect.map(
+              (result) =>
+                result?.data.find((feature) => feature.name === "reasoning_effort_override")
+                  ?.enabled,
+            ),
+            Effect.orElseSucceed(() => undefined),
+          )
+        : Effect.undefined,
     ],
     { concurrency: "unbounded" },
   );
-  const [skillsResponse, models, { config, nativeUsage, rateLimits }, requirements] = discovery;
+  const [skillsResponse, models, { config, nativeUsage, rateLimits }, requirements, effortUpdates] =
+    discovery;
 
   const cyberAccess = Option.getOrUndefined(decodeCodexCyberAccessConfig(config));
   return {
@@ -796,7 +841,13 @@ const probeCodexAppServerProvider = Effect.fn("probeCodexAppServerProvider")(fun
     nativeUsage,
     ...(rateLimits ? { rateLimits } : {}),
     version,
-    models,
+    models: codexEffortUpdatesAvailable(version, config, effortUpdates)
+      ? models?.map((model) =>
+          effortUpdateModels.has(model.slug) && !model.isCustom
+            ? { ...model, supportsEffortUpdates: true as const }
+            : model,
+        )
+      : models,
     serviceTier: config?.service_tier ?? undefined,
     daybreakEnabled: config === undefined ? undefined : cyberAccess?.daybreak === true,
     // An unread config cannot rule out an API key with the programs turned off.

@@ -45,7 +45,7 @@ index afe276299759bd3dd0ad3e08fa7b05730671a3b0..f631b9df42d814fd059828b7a5536a33
      ipcRenderer.invoke(IpcChannels.WRITE_CLIPBOARD_PNG_CHANNEL, png),
    checkSystemPermission: (pane: string) =>
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index b5a97939dbd32d5818928a0740163ebbf401235d..ca80004ac1d8ac3df5e86619f4ef27bb523e7606 100644
+index b5a97939dbd32d5818928a0740163ebbf401235d..8eab42920a5e5b8cdac78c0b50a80e9780429b53 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -387,6 +387,7 @@ import { useSideChat } from "./chat/useSideChat";
@@ -64,13 +64,13 @@ index b5a97939dbd32d5818928a0740163ebbf401235d..ca80004ac1d8ac3df5e86619f4ef27bb
 -      {...panelToggleControlProps}
 -      showThreadPanelControl={!inlineRightPanelOwnsTitleBar}
 -    />
-+    <>
++    <div className="flex h-full shrink-0 items-center gap-1">
 +      <AlongControl threadRef={activeThreadRef} />
 +      <PanelLayoutControls
 +        {...panelToggleControlProps}
 +        showThreadPanelControl={!inlineRightPanelOwnsTitleBar}
 +      />
-+    </>
++    </div>
    );
    const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
    const panelLayoutControls = (
@@ -140,6 +140,19 @@ index 834b54424b92b42b422f9f19e339f9e52581e534..2748d4df4107dc715ddef1b96ea63aa0
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
                <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
+diff --git a/apps/web/src/components/chat/ChatHeader.tsx b/apps/web/src/components/chat/ChatHeader.tsx
+index 0cb6a7157c0d537770101b533b378a60d77262b1..ed268e78b84edb053aff6d6c551d14ff87753e06 100644
+--- a/apps/web/src/components/chat/ChatHeader.tsx
++++ b/apps/web/src/components/chat/ChatHeader.tsx
+@@ -293,7 +293,7 @@ export const ChatHeader = memo(function ChatHeader({
+       ref={breadcrumbContainerRef}
+       className={cn(
+         "flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
+-        rightPanelOpen ? "pr-10" : "pr-24",
++        rightPanelOpen ? "pr-10" : "pr-37 sm:pr-32",
+       )}
+       onContextMenu={handleHeaderContextMenu}
+     >
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 index b416cea58323ade7f5e63a5a793e449f9d1609fc..d673a57f3181479f019c44b78aa636496b5090e6 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
@@ -565,13 +578,17 @@ index 525f6b5825ea012bbeb1d7b6d068aa48084b74b5..35eea8ad90728870c701c26b4902fa21
      id: "voice-microphone",
      title: msg("Microphone"),
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 380e6e335a0fa5d5c4b55475bf13e66b114c7e38..c4f21bf9173a946212979b86e62fd2ddd55c25a4 100644
+index 380e6e335a0fa5d5c4b55475bf13e66b114c7e38..bb5ff66338f87962a1773d01f071873197abfd72 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
-@@ -491,6 +491,19 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -491,6 +491,23 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    );
  }
  
++:root {
++  --along-accent: #ff9f43;
++}
++
 +:root[data-along-highlights] ::highlight(along-focus) {
 +  color: color-mix(in srgb, var(--foreground) 46%, var(--background));
 +}
@@ -581,7 +598,7 @@ index 380e6e335a0fa5d5c4b55475bf13e66b114c7e38..c4f21bf9173a946212979b86e62fd2dd
 +}
 +
 +:root[data-along-highlights] ::highlight(along-word) {
-+  background-color: #ff9f43;
++  background-color: var(--along-accent);
 +  color: #17110a;
 +}
 +
@@ -721,7 +738,7 @@ index c23de6dd5ca4bc6f780407c1f8a03bd9d7d880a6..86a71da85752413535d744bc9b671773
  const isText = (node: Node): node is Text => node.nodeType === Node.TEXT_NODE;
  
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index 9d3ae5a68a3fe41d064a33f854f45915b85a0449..be0165ddff2c22a1839c8557fa98afa17d7fdade 100644
+index 9d3ae5a68a3fe41d064a33f854f45915b85a0449..fb8f1575444e6bd882d92c38fd241e6f37121aba 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
 @@ -107,9 +107,17 @@ On web and desktop, press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux) to stash t
@@ -734,7 +751,7 @@ index 9d3ae5a68a3fe41d064a33f854f45915b85a0449..be0165ddff2c22a1839c8557fa98afa1
 -Choose a speech provider in **Settings → Voice → Read aloud**, then use **Read aloud**
 +On web and desktop, select text and choose **Read**. In assistant replies, **Read** appears beside **Cite**. To hear a whole reply, choose **Read reply** on the right of its **Worked for** row. In narrow chats, look for the speaker icon. The waveform menu in the top right can also read the last reply loaded in the current chat.
 +
-+Use the player above the message box to pause, change speed, or stop. Turn on **Focus** to dim the text around the current sentence. In the waveform menu, you can change voices, skip to the previous or next sentence, and turn on **Follow along** to scroll the sentence into view. Outside a chat, the player floats in the top right.
++Use the player above the message box to change voices or speed, skip between sentences, pause, or stop. If you skip or change voices while paused, press **Resume** when you're ready to listen. Turn on **Focus** to dim the surrounding text and **Follow along** to scroll the current sentence into view. Outside a chat, the player floats in the top right.
 +
 +On Mac, the desktop app uses Along’s installed Kokoro voices and word timings. If timings are missing, word highlighting is approximate. Browsers use only local voices and highlight individual words when the voice reports them. Speech runs on the device displaying the chat, even when the server is remote.
 +

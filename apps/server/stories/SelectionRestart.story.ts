@@ -10,6 +10,221 @@ describe("Spec: Selection Restart & Account Switches", () => {
   const modelA = { instanceId: primaryId, model: "restart-model-a" };
   const modelB = { instanceId: primaryId, model: "restart-model-b" };
 
+  it.effect(
+    "raises Auto for harder work at a turn boundary, preserves the queue and respects a manual pick",
+    () => {
+      const manual = {
+        ...modelA,
+        options: [
+          { id: "reasoningEffort", value: "xhigh" },
+          { id: "fastMode", value: false },
+        ],
+      };
+      const t = Thread.ref("auto-effort");
+      const opening = {
+        ...modelB,
+        options: [
+          { id: "fastMode", value: false },
+          { id: "reasoningEffort", value: "low" },
+        ],
+      };
+      const story = Story.make({
+        name: "auto-effort",
+        defaultModel: manual,
+        providers: { codex_primary: { driver: "codex" } },
+      });
+      return story(
+        Story.when(Thread.create(t)),
+        Story.when(
+          Thread.send(t, "first", {
+            modelSelection: manual,
+            turnEffort: { id: "reasoningEffort", value: "low", model: modelB.model },
+          }),
+        ),
+        Story.turnStarts(t, "first", { model: modelB.model }),
+        Story.projection(t, (p) => assert.deepEqual(p.thread.modelSelection, opening)),
+        Story.when(Thread.steer(t, "clarification", { modelSelection: opening })),
+        Story.call(Provider.steerTurn, { threadId: t, text: "clarification" }),
+        Story.succeed(Provider.steerTurn),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.when(
+          Thread.send(t, "next", {
+            turnEffort: { id: "reasoningEffort", value: "xhigh", model: modelA.model },
+          }),
+        ),
+        Story.turnStarts(t, "next", { model: modelB.model }),
+        Story.when(
+          Thread.queue(t, "implement the feature", {
+            modelSelection: opening,
+            turnEffort: {
+              id: "reasoningEffort",
+              value: "high",
+              model: modelA.model,
+              upgrade: true,
+            },
+          }),
+        ),
+        Story.when(Thread.queue(t, "status", { modelSelection: opening })),
+        Story.projection(t, (p) => assert.deepEqual(p.thread.modelSelection, opening)),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.turnStarts(t, "implement the feature", { model: modelA.model }),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.turnStarts(t, "status", { model: modelA.model }),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.projection(t, (p) => {
+          assert.deepEqual(p.runs[1]?.modelSelection, opening);
+          assert.isTrue(p.runs[1]?.autoEffort?.inherited);
+          assert.deepEqual(p.runs[2]?.autoEffort, {
+            id: "reasoningEffort",
+            manual: "low",
+            manualModel: modelB.model,
+          });
+          assert.equal(p.runs[2]?.modelSelection.options?.at(-1)?.value, "high");
+          assert.deepEqual(p.thread.modelSelection, p.runs[2]?.modelSelection);
+          assert.deepEqual(p.runs[3]?.modelSelection, p.thread.modelSelection);
+        }),
+        Story.when(
+          Thread.send(t, "audit", {
+            turnEffort: {
+              id: "reasoningEffort",
+              value: "xhigh",
+              upgrade: true,
+              model: modelB.model,
+            },
+          }),
+        ),
+        Story.turnStarts(t, "audit", { model: modelA.model }),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.when(
+          Thread.send(t, "quick", {
+            turnEffort: { id: "reasoningEffort", value: "low", upgrade: true },
+          }),
+        ),
+        Story.turnStarts(t, "quick", { model: modelA.model }),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.when(Thread.send(t, "manual", { modelSelection: opening })),
+        Story.turnStarts(t, "manual", { model: modelB.model }),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.when(
+          Thread.send(t, "keep manual", {
+            turnEffort: { id: "reasoningEffort", value: "high", upgrade: true },
+          }),
+        ),
+        Story.turnStarts(t, "keep manual", { model: modelB.model }),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.projection(t, (p) => {
+          assert.deepEqual(p.thread.modelSelection, opening);
+          assert.deepEqual(p.runs[0]?.autoEffort, {
+            id: "reasoningEffort",
+            manual: "xhigh",
+            manualModel: modelA.model,
+          });
+          assert.deepEqual(p.runs[0]?.modelSelection, opening);
+          assert.equal(p.runs[4]?.modelSelection.options?.at(-1)?.value, "xhigh");
+          assert.deepEqual(p.runs[5]?.modelSelection, p.runs[4]?.modelSelection);
+          assert.isUndefined(p.runs[6]?.autoEffort);
+          assert.deepEqual(p.runs[7]?.modelSelection, opening);
+          assert.equal(p.attempts.length, 8);
+        }),
+      );
+    },
+  );
+
+  it.effect(
+    "uses lower effort only for an eligible single turn and restores work across a queue",
+    () => {
+      const t = Thread.ref("one-turn-effort");
+      const id = "reasoningEffort";
+      const working = { ...modelA, options: [{ id, value: "xhigh" }] };
+      const lookup = { turnEffort: { id, value: "low", singleTurn: true } } as const;
+      const story = Story.make({
+        name: "one-turn-effort",
+        defaultModel: working,
+        providers: { codex_primary: { driver: "codex" } },
+        getModel: () =>
+          Effect.succeed({
+            slug: modelA.model,
+            name: "Primary",
+            isCustom: false,
+            supportsEffortUpdates: true,
+            capabilities: {
+              optionDescriptors: [
+                {
+                  id,
+                  type: "select",
+                  label: "Reasoning",
+                  options: ["low", "xhigh"].map((value) => ({ id: value, label: value })),
+                },
+              ],
+            },
+          }),
+      });
+      return story(
+        Story.when(Thread.create(t)),
+        Story.when(Thread.send(t, "implement", { turnEffort: { id, value: "xhigh" } })),
+        Story.turnStarts(t, "implement"),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.when(Thread.send(t, "define DNS", lookup)),
+        Story.turnStarts(t, "define DNS"),
+        Story.projection(t, (p) => {
+          assert.deepEqual(p.thread.modelSelection, working);
+          assert.equal(p.runs[1]?.modelSelection.options?.[0]?.value, "low");
+          assert.isTrue(p.runs[1]?.autoEffort?.singleTurn);
+          assert.equal(p.runs[1]?.providerThreadId, p.runs[0]?.providerThreadId);
+        }),
+        Story.when(Thread.queue(t, "continue")),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.turnStarts(t, "continue"),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.when(
+          Thread.send(t, "unsupported", { turnEffort: { ...lookup.turnEffort, value: "medium" } }),
+        ),
+        Story.turnStarts(t, "unsupported"),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.when(Thread.send(t, "what is a cache?", lookup)),
+        Story.turnStarts(t, "what is a cache?"),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.when(Thread.send(t, "resume")),
+        Story.turnStarts(t, "resume"),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.projection(t, (p) => {
+          assert.deepEqual(p.thread.modelSelection, working);
+          assert.deepEqual(
+            p.runs.map((r) => r.modelSelection.options?.[0]?.value),
+            ["xhigh", "low", "xhigh", "xhigh", "low", "xhigh"],
+          );
+          assert.isTrue(p.runs[5]?.autoEffort?.inherited);
+          assert.isUndefined(p.runs[5]?.autoEffort?.singleTurn);
+        }),
+      );
+    },
+  );
+
+  it.effect("keeps the original work preference when Low steps up to Medium", () => {
+    const t = Thread.ref("step-up-effort");
+    const id = "reasoningEffort";
+    const story = Story.make({
+      name: "step-up-effort",
+      defaultModel: { ...modelA, options: [{ id, value: "xhigh" }] },
+      providers: { codex_primary: { driver: "codex" } },
+    });
+    return story(
+      Story.when(Thread.create(t)),
+      Story.when(Thread.send(t, "lookup", { turnEffort: { id, value: "low" } })),
+      Story.turnStarts(t, "lookup"),
+      Story.emit(Provider.turnCompleted(t)),
+      Story.when(Thread.send(t, "explain", { turnEffort: { id, value: "medium", upgrade: true } })),
+      Story.turnStarts(t, "explain"),
+      Story.emit(Provider.turnCompleted(t)),
+      Story.projection(t, (p) => {
+        assert.equal(p.thread.modelSelection.options?.[0]?.value, "medium");
+        assert.equal(p.runs[1]?.autoEffort?.manual, "low");
+        assert.isTrue(p.runs[1]?.autoEffort?.restoreExtraHigh);
+        assert.equal(p.runs[1]?.providerThreadId, p.runs[0]?.providerThreadId);
+      }),
+    );
+  });
+
   it.effect("retries a failed selection restart session open before completing", () => {
     const story = Story.make({
       name: "selection-restart-retry-open",

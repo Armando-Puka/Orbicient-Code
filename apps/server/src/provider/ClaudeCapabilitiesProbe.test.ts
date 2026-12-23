@@ -14,9 +14,22 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import {
   buildClaudeCapabilitiesProbeQueryOptions,
+  claudeEffortUpdatesAvailable,
   probeClaudeCapabilities,
   probeClaudeWorkspaceSnapshot,
 } from "./ClaudeProvider.ts";
+
+it("withholds effort updates when the Claude CLI cache policy is unavailable or disabled", () => {
+  assert.isTrue(claudeEffortUpdatesAvailable({}, { effective: {} }));
+  assert.isFalse(claudeEffortUpdatesAvailable({}, undefined));
+  assert.isFalse(claudeEffortUpdatesAvailable({ DISABLE_PROMPT_CACHING: "1" }, { effective: {} }));
+  assert.isFalse(
+    claudeEffortUpdatesAvailable(
+      {},
+      { effective: { env: { CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS: "1" } } },
+    ),
+  );
+});
 
 const hostPath = process.env.PATH;
 

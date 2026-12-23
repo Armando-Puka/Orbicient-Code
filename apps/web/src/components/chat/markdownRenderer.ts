@@ -6,10 +6,12 @@ import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 
 import { wordsHast, type WordsHastOptions } from "../../markdown/wordsHast";
 import { rehypeSpeechOffsets } from "../../speech/rehypeSpeechOffsets";
+import { hastPlainTextDeep, plainHastText } from "./markdownHast.logic";
 
 export type MarkdownUrlTransform = (url: string, key: string, node: Element) => string;
 
 export interface MarkdownParseOptions extends WordsHastOptions {
+  readonly assistantReply?: boolean;
   readonly speechOffsets?: boolean;
 }
 
@@ -32,6 +34,40 @@ const rendered = new Map<string, Rendered>();
 let cachedChars = 0;
 let nextRendererId = 0;
 const addSpeechOffsets = rehypeSpeechOffsets();
+
+// Match whole section labels. A topic like "Tests" says nothing about whether they passed.
+const replyLabels = {
+  verified:
+    /^(verified|checks passed|tests passed|verifiziert|verificado|vérifié|検証済み|검증됨|zweryfikowano|проверено|verifierat|已验证)$/iu,
+  warning:
+    /^(one limitation|limitations?|caveats?|risks?|warnings?|still open|unverified|not verified|einschränkungen|limitaciones|limites|制限|제한 사항|ograniczenia|limitações|ограничения|begränsningar|限制)$/iu,
+  failure:
+    /^(what failed|failed|errors?|failures?|blockers?|fehler|errores|échec|エラー|오류|błędy|erros|ошибки|fel|错误)$/iu,
+  decision:
+    /^(your call|your choice|decision needed|action required|deine entscheidung|tu decisión|votre décision|要確認|선택 필요|twoja decyzja|sua decisão|ваше решение|ditt beslut|需要你决定)$/iu,
+};
+const replyTones = Object.entries(replyLabels);
+function replyTone(label: string) {
+  const key = label
+    .trim()
+    .replace(/^\d+[.)]\s+/u, "")
+    .replace(/[:：]$/u, "");
+  return replyTones.find(([, pattern]) => pattern.test(key))?.[0];
+}
+
+function markReplyFocus(parent: Element, child: Element) {
+  const phrase = plainHastText(child);
+  if (!phrase || phrase.length > 100) return false;
+
+  const next = parent.children[1];
+  const isLabel =
+    parent.children[0] === child &&
+    (!next || /[:：]$/u.test(phrase) || (next.type === "text" && /^\s*[:：—–]/u.test(next.value)));
+  const tone = isLabel ? replyTone(phrase) : undefined;
+  child.properties.dataReplyTone = tone ?? "emphasis";
+  if (tone && !next && parent.tagName === "p") parent.properties.dataReplyTone = tone;
+  return true;
+}
 
 // A short block still holds a whole element tree.
 const ENTRY_OVERHEAD_CHARS = 200;
@@ -57,12 +93,25 @@ export function createMarkdownRenderer({
 }: MarkdownRendererOptions) {
   const keyPrefix = `${nextRendererId++}\u0000`;
 
-  // URL attributes, as react-markdown transformed them.
+  // Annotate the parsed tree once, before streaming blocks or completed messages enter the cache.
   const prepare = (node: Nodes) => {
     if (!("children" in node)) return;
+    let hasFocus = false;
     for (const child of node.children) {
       if (child.type !== "element") continue;
       const { properties } = child;
+      if (markdown.assistantReply && node.type === "root" && /^h[1-6]$/u.test(child.tagName)) {
+        const tone = replyTone(hastPlainTextDeep(child));
+        if (tone) properties.dataReplyTone = tone;
+      } else if (
+        markdown.assistantReply &&
+        !hasFocus &&
+        child.tagName === "strong" &&
+        node.type === "element" &&
+        (node.tagName === "p" || node.tagName === "li")
+      ) {
+        hasFocus = markReplyFocus(node, child);
+      }
       for (const key in properties) {
         if (!Object.hasOwn(urlAttributes, key)) continue;
         const tags = urlAttributes[key];

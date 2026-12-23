@@ -17,6 +17,34 @@ Orbicient Code downloads no price table, so costs show only for models you give 
 - **Custom data directories**: Honors `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `PI_CODING_AGENT_DIR` / `PI_CODING_AGENT_SESSION_DIR`, `OPENCODE_DATA_DIR`, `ANTIGRAVITY_DATA_DIR`, and `XDG_DATA_HOME` (Muse). Use absolute or `~/` paths. Set `T3CODE_HOST_ID` to pin a container's host identity.
 - **Exclusions**: Codex and Claude Code 2.0.63+ text-generation runs (titles, commits, PR text, review guides) are not included.
 
+## Choose reasoning effort in chat
+
+On web and desktop, open **Shadow Mode** with the gauge in the chat toolbar and turn on **Auto reasoning**. Auto applies to new chats you start in this project on this device. A simple question can start on Low. Ask for implementation in the same chat and Auto can raise effort to High or Extra high, depending on the task, your original setting and the levels the model supports. It also watches for retries, short approvals like “go ahead” and follow-ups with attachments.
+
+Auto changes effort only when a new run starts. A message steering a running task shares that run’s settings and report. Queue a harder task separately if you want Auto to evaluate it for a new run. Other connected devices see the same chat setting.
+
+With **Balanced** Auto, a direct question like “What is a cache hit?” can use Low and a short explanation can use Medium. If the chat is already at High or Extra high, a brief question can use less effort for just one answer. The next implementation request keeps the higher setting. Queued prompts, attachments and ambiguous follow-ups never trigger a temporary reduction.
+
+Leave **Current model** selected to change only reasoning effort. Orbicient checks whether the provider supports changing effort while preserving earlier input. Balanced is available on supported Codex setups and on Claude Opus 5.5 through supported first-party Claude Code setups. When Orbicient can’t verify support, new chats get suggestions only. A cache can still expire, and changing models may require rebuilding it.
+
+To try a **Quick model** for simple opening questions, select a compatible model on the same provider account. When the work gets harder, Auto tries to return to your original model. If it’s unavailable, Auto tries to raise effort on the current model.
+
+A manual choice, an unclear opening, an attachment on the first prompt, a command or an unsupported model keeps your settings. Use the picker to take over at any time. Turning off Auto stops new automatic choices on this device and leaves the current chat setting in place.
+
+Select the gauge below a prompt to inspect the run. **Auto** marks an automatic choice, **Manual** a manual opening and **Chat** a prompt using the existing setting. **Suggestion** shows what Shadow recommended. **Auto request** shows what Orbicient requested from the provider. A temporary reduction also shows the level the chat kept. **Default** means no explicit effort was requested.
+
+When the provider supplies token counts, **Cached** shows input read from cache. **Uncached** is the remaining input, including any **Cache writes**. Reasoning tokens are part of output. A dash means the count is unavailable. These totals cover the main agent’s entire run. They cannot confirm the effort level or explain why a cache miss occurred.
+
+**First request** shows how much input came from cache before any later tool calls could hide a miss. When comparable counts are available, Orbicient checks the first request after an effort change against the last request before the change. It skips comparisons across models, long gaps, small inputs and shortened conversations. Raw counts alone mean the result is inconclusive.
+
+Two low readings without a clear hit in between pause automatic reductions for that provider and model in this project on this device. Auto can still raise effort for harder work. Select **Resume automatic reductions** in Shadow Mode to try again. A low reading alone doesn’t tell you what caused it.
+
+In project history, **Estimated output change** compares a completed Auto opening with the median output of at least three similar manual openings in local history. They must have the same provider account, model, original effort and task type, with input counts within a factor of two. Quick model switches, follow-ups and incomplete counts are excluded. This estimate covers output tokens only. Actual costs can rise when more input must be processed or cached. Orbicient never sends an extra prompt to measure savings.
+
+Rate a suggestion **Too high**, **Just right** or **Too low**. For quick questions, explanations and implementation work, up to five recent ratings for similar prompts on the same model guide future suggestions. Select a rating again to remove it. A design preference alone doesn’t raise effort, and ratings don’t lower the recommendation for a high-risk task.
+
+Suggestions use local English-language rules, at most the first 2,048 characters of a prompt and a few signals from the previous turn. The selector makes no model calls. Shadow Mode keeps 50 observations per project on this device and shows excerpts from the open chat without saving a second copy of the prompt. Turning Shadow Mode off also disables Auto and clears local observations and ratings.
+
 ## Read usage from the CLI
 
 Run these commands on the machine hosting your Orbicient Code server. Each prints one JSON object for the running local environment. Use `--base-dir /path/to/orbicient-home` or `ORBICIENT_HOME` to select another local server.

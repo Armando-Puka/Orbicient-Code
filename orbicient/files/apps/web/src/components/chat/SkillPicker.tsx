@@ -145,14 +145,14 @@ function SkillLibrary({
             {gt`Local skill history`}
             <Switch
               size="sm"
-              checked={history !== null}
-              onCheckedChange={(enabled) => setHistory(enabled ? [] : null)}
+              checked={history !== false}
+              onCheckedChange={(enabled) => setHistory(enabled ? [] : false)}
             />
           </label>
           <p className="text-xs leading-relaxed text-muted-foreground">
             {gt`Keep skill names and turn IDs for up to 50 observed turns on this device, for this project and provider. Turning this off clears the history.`}
           </p>
-          {history ? (
+          {counts.size > 0 ? (
             <>
               <div className="max-h-52 overflow-auto">
                 {[...counts]
@@ -168,7 +168,7 @@ function SkillLibrary({
             </>
           ) : null}
           <div className="flex justify-end gap-2">
-            {history?.length ? (
+            {counts.size > 0 ? (
               <Button
                 size="sm"
                 variant="ghost"

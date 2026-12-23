@@ -103,6 +103,8 @@ export const ServerProviderModel = Schema.Struct({
   // application text generation. Absent means supported.
   supportsTextGeneration: Schema.optional(Schema.Boolean),
   supportsAudioInput: Schema.optional(Schema.Boolean),
+  /** The provider can append a reasoning change without rewriting the cached prefix. */
+  supportsEffortUpdates: Schema.optionalKey(Schema.Literal(true)),
   capabilities: Schema.NullOr(ModelCapabilities),
 });
 export type ServerProviderModel = typeof ServerProviderModel.Type;

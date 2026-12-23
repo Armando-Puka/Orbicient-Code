@@ -18,6 +18,13 @@ import type {
   DesktopAppActivationResponse,
 } from "./desktopAppActivation.ts";
 
+export const JOURNAL_LENS_WINDOW_PREFIX = "orbicient-journal-lens:";
+export const JournalLensWindowCommand = Schema.Struct({
+  name: Schema.String,
+  action: Schema.Literals(["left", "right", "pin", "unpin"]),
+});
+export type JournalLensWindowCommand = typeof JournalLensWindowCommand.Type;
+
 export interface ContextMenuItem<T extends string = string> {
   id: T;
   label: string;
@@ -1149,6 +1156,7 @@ export interface DesktopBridge {
    */
   allowThreadPopout: (name: string) => Promise<void>;
   revealThreadPopout: (name: string) => Promise<void>;
+  adjustJournalLens?: (command: JournalLensWindowCommand) => Promise<boolean>;
   /**
    * The OS locale as a BCP-47 tag, which the renderer cannot read for itself:
    * the packaged app ships only the `en-US` Chromium locale pak, so
