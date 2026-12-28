@@ -23,8 +23,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   autoUsage,
+  benchmarkHistory,
   cachePaused,
   chooseTurnEffort,
+  effortJudgePrompt,
   observeShadow,
   outputComparison,
   promptEfforts,
@@ -106,11 +108,11 @@ describe("local effort observations", () => {
   } as const;
   const data = { ...v2Projection, runs: [task], messages: [prompt] };
 
-  it("bounds inspection and never copies prompts into history or changes the selected effort", () => {
+  it("recognizes a late risk without copying the prompt into history or changing the selected effort", () => {
     const text = prompt.text.padEnd(2048) + "raise reasoning for the private migration";
     const input = { ...data, messages: [{ ...prompt, text }] };
     const observed = observeShadow([], input, 0);
-    expect(observed).toMatchObject([{ selected: "xhigh", suggested: "low" }]);
+    expect(observed).toMatchObject([{ selected: "xhigh", suggested: "xhigh", reason: "complex" }]);
     expect(JSON.stringify(observed)).not.toContain("cache hit");
     expect(JSON.stringify(observed)).not.toContain("private migration");
     expect(input.messages[0]?.text).toBe(text);
@@ -158,7 +160,34 @@ describe("local effort observations", () => {
     expect(chooseTurnEffort({ ...input, text: "Go ahead" })).toMatchObject({ value: "xhigh" });
     expect(chooseTurnEffort({ ...input, text: "/review" })).toBeUndefined();
     expect(chooseTurnEffort({ ...input, attached: true })).toBeUndefined();
-    expect(chooseTurnEffort({ ...input, text: "What is a record?".padEnd(2049) })).toBeUndefined();
+    expect(chooseTurnEffort({ ...input, text: input.text.padEnd(2049) })).toEqual(
+      chooseTurnEffort(input),
+    );
+    const ambiguous = { ...input, history: [], text: "Turn the sidebar purple" };
+    expect(effortJudgePrompt(ambiguous)).toBe(ambiguous.text);
+    expect(chooseTurnEffort(ambiguous)).toEqual({ id: "reasoningEffort", value: "high" });
+    expect(chooseTurnEffort(ambiguous, "work")).toMatchObject({ value: "high" });
+    expect(chooseTurnEffort(ambiguous, "lookup")).toEqual({ id: "reasoningEffort", value: "low" });
+    expect(effortJudgePrompt({ ...ambiguous, attached: true })).toBeUndefined();
+    for (const text of [
+      "/review",
+      "x".repeat(601),
+      "This <t3_context>",
+      "That <assistant_citations>",
+      "What is the checksum of batch 7?",
+      "What if two requests arrive at once?",
+    ]) {
+      expect(effortJudgePrompt({ ...ambiguous, text })).toBeUndefined();
+    }
+    const reviewed = observeShadow(
+      [],
+      { ...data, messages: [{ ...prompt, text: ambiguous.text }] },
+      0,
+      undefined,
+      new Map([[prompt.id, "work" as const]]),
+    );
+    expect(reviewed).toMatchObject([{ reason: "work", onDevice: true, suggested: "high" }]);
+    expect(JSON.stringify(reviewed)).not.toContain(ambiguous.text);
     const quick = {
       ...task.modelSelection,
       model: "quick",
@@ -187,9 +216,86 @@ describe("local effort observations", () => {
     } as const;
     const brief = { id: "reasoningEffort", value: "low", singleTurn: true } as const;
     expect(chooseTurnEffort(eligible)).toEqual(brief);
+    const manualChat = {
+      ...eligible,
+      previousRun: { ...task, status: "completed" as const },
+      resume: true,
+    };
+    expect(chooseTurnEffort(manualChat)).toEqual({ ...brief, resume: true });
+    const opus = {
+      ...model,
+      slug: "claude-opus-5-6",
+      capabilities: {
+        optionDescriptors: [
+          {
+            ...model.capabilities.optionDescriptors[0],
+            id: "effort",
+            options: ["default", "low", "medium", "high", "xhigh", "max"].map((id) => ({
+              id,
+              label: id,
+            })),
+          },
+        ],
+      },
+    } as const;
+    for (const value of ["max", "default", null]) {
+      const selection = {
+        ...task.modelSelection,
+        model: opus.slug,
+        options: value ? [{ id: "effort", value }] : [],
+      };
+      const claude = {
+        ...manualChat,
+        models: [opus],
+        selection,
+        previousRun: { ...manualChat.previousRun, modelSelection: selection },
+      };
+      expect(chooseTurnEffort(claude)).toEqual({ ...brief, id: "effort", resume: true });
+      const work = chooseTurnEffort({ ...claude, text: "Implement a complex feature" });
+      if (value === "max") {
+        expect(work).toBeUndefined();
+        const chat = { ...data, runs: [claude.previousRun] };
+        const text = "Implement a complex feature";
+        expect(observeShadow([], { ...chat, messages: [{ ...prompt, text }] }, 0)).toMatchObject([
+          { selected: "max", suggested: null },
+        ]);
+      } else expect(work).toMatchObject({ value: "xhigh", upgrade: true });
+    }
+    const manualTurn = {
+      ...manualChat,
+      previousRun: {
+        ...manualChat.previousRun,
+        modelSelection: { ...task.modelSelection, options: [{ id: brief.id, value: "low" }] },
+        autoEffort: { id: brief.id, manual: "high", overridden: "xhigh", inherited: true as const },
+      },
+    };
+    expect(chooseTurnEffort(manualTurn)).toEqual(brief);
+    expect(observeShadow([], { ...data, runs: [manualTurn.previousRun] }, 0)).toMatchObject([
+      { selected: "low", manualOverride: true, suggested: "low" },
+    ]);
     expect(chooseTurnEffort({ ...eligible, text: "Explain DNS caching" })).toEqual({
       ...brief,
       value: "medium",
+    });
+    for (const text of [
+      "Why are some stars brighter than others?",
+      "Explain how the two approaches differ. " + "Details about the project. ".repeat(100),
+    ]) {
+      expect(chooseTurnEffort({ ...manualChat, text })).toEqual({
+        ...brief,
+        value: "medium",
+        resume: true,
+      });
+    }
+    expect(
+      chooseTurnEffort({
+        ...manualChat,
+        text: "Explain caching. " + "Background. ".repeat(200) + "Fix the race condition.",
+      }),
+    ).toBeUndefined();
+    expect(chooseTurnEffort({ ...eligible, text: "Lower the effort" })).toEqual({
+      ...brief,
+      value: "high",
     });
     const miss = {
       ...observed[0],
@@ -210,10 +316,65 @@ describe("local effort observations", () => {
       previousRun: { ...eligible.previousRun, modelSelection: low },
       selection: low,
     };
+    expect(
+      chooseTurnEffort({ ...fromLow, text: "What if two requests arrive at once?" }, "lookup"),
+    ).toMatchObject({ value: "xhigh", upgrade: true });
+    expect(
+      chooseTurnEffort({ ...fromLow, text: "What is the checksum of batch 7?" }),
+    ).toMatchObject({ value: "high", upgrade: true });
+    expect(chooseTurnEffort({ ...fromLow, text: ambiguous.text }, "complex")).toMatchObject({
+      value: "high",
+      upgrade: true,
+    });
+    for (const text of ["Go!", "Done, you can go ahead", "You can start", "Commit and push"]) {
+      expect(effortJudgePrompt({ ...fromLow, text })).toBeUndefined();
+      expect(chooseTurnEffort({ ...fromLow, text })).toMatchObject({ upgrade: true });
+    }
+    for (const text of ["Turn the sidebar purple", "Can you turn the sidebar purple?"]) {
+      expect(chooseTurnEffort({ ...eligible, text }, "lookup")).toEqual({
+        ...brief,
+        value: "high",
+      });
+    }
+    const unclear = { ...eligible, text: ambiguous.text };
+    expect(chooseTurnEffort(unclear, "work")).toEqual({ ...brief, value: "high" });
+    expect(chooseTurnEffort(unclear, "complex")).toBeUndefined();
+    for (const status of ["running", "interrupted", "cancelled", "failed"] as const) {
+      const previousRun = { ...eligible.previousRun, status };
+      expect(chooseTurnEffort({ ...eligible, previousRun })).toEqual(brief);
+    }
+    const undone = { ...eligible.previousRun, status: "rolled_back" as const };
+    expect(chooseTurnEffort({ ...eligible, previousRun: undone })).toBeUndefined();
+    expect(chooseTurnEffort({ ...eligible, text: "Which one is active?" }, "lookup")).toEqual(
+      brief,
+    );
+    expect(chooseTurnEffort({ ...eligible, text: "How many are left?" })).toEqual(brief);
     expect(chooseTurnEffort({ ...fromLow, text: "Explain DNS caching" })).toEqual({
       id: brief.id,
       value: "medium",
       upgrade: true,
+    });
+    for (const text of [
+      "How does that work?",
+      "Can you explain this?",
+      "Explain how the two approaches differ. " + "Details about the project. ".repeat(100),
+    ]) {
+      expect(chooseTurnEffort({ ...fromLow, text })).toEqual({
+        id: brief.id,
+        value: "medium",
+        upgrade: true,
+      });
+    }
+    expect(chooseTurnEffort({ ...fromLow, text: "Why did it fail?" })).toMatchObject({
+      value: "high",
+      upgrade: true,
+    });
+    expect(
+      chooseTurnEffort({ ...eligible, text: "What is a unit test? One sentence please." }),
+    ).toEqual(brief);
+    expect(chooseTurnEffort({ ...eligible, text: "Explain how it works" })).toEqual({
+      ...brief,
+      value: "medium",
     });
     expect(
       chooseTurnEffort({ ...fromLow, text: "Implement a complex feature", history: misses }),
@@ -226,7 +387,18 @@ describe("local effort observations", () => {
     expect(chooseTurnEffort({ ...eligible, text: "Can you summarize that?" })).toEqual(brief);
     const { supportsEffortUpdates: _, ...unverified } = model;
     expect(chooseTurnEffort({ ...eligible, models: [unverified] })).toBeUndefined();
-    expect(chooseTurnEffort({ ...input, models: [unverified] })).toBeUndefined();
+    const generic = { ...input, history: [], models: [unverified, input.models[1]] };
+    expect(chooseTurnEffort(generic)).toEqual({ id: brief.id, value: "low" });
+    expect(
+      chooseTurnEffort({ ...fromLow, models: [unverified], text: "Implement a complex feature" }),
+    ).toEqual({
+      id: brief.id,
+      value: "xhigh",
+      upgrade: true,
+    });
+    expect(
+      chooseTurnEffort({ ...generic, models: [{ ...unverified, isCustom: true }] }),
+    ).toBeUndefined();
     expect(chooseTurnEffort({ ...input, history: misses })).toBeUndefined();
     const medium = { ...low, options: [{ id: brief.id, value: "medium" }] };
     const fromMedium = {
@@ -239,17 +411,21 @@ describe("local effort observations", () => {
       },
     } as const;
     expect(chooseTurnEffort(fromMedium)).toEqual(brief);
+    for (const text of [
+      "Turn the sidebar purple",
+      "A deleted item comes back after sync",
+      "Translate this Python module to Rust",
+    ]) {
+      expect(chooseTurnEffort({ ...fromMedium, text })).toMatchObject({
+        upgrade: true,
+        value: expect.stringMatching(/^(x)?high$/),
+      });
+    }
     expect(chooseTurnEffort({ ...fromMedium, text: "Implement a filter" })).toMatchObject({
       value: "xhigh",
       upgrade: true,
     });
     expect(chooseTurnEffort({ ...eligible, attached: true })).toBeUndefined();
-    expect(
-      chooseTurnEffort({
-        ...eligible,
-        previousRun: { ...eligible.previousRun, status: "running" },
-      }),
-    ).toBeUndefined();
     for (const text of [
       "What is the best way to solve this?",
       "What is DNS? Now implement it",
@@ -276,7 +452,9 @@ describe("local effort observations", () => {
       }),
     ).toBeUndefined();
     expect(chooseTurnEffort(follow)).toBeUndefined();
-    expect(chooseTurnEffort({ ...follow, text: follow.text.padEnd(1500) })).toBeUndefined();
+    expect(chooseTurnEffort({ ...follow, text: "The requirements ".repeat(190) })).toEqual(
+      chooseTurnEffort({ ...follow, text: "The requirements" }),
+    );
     const standard = {
       ...follow,
       previousRun: {
@@ -300,7 +478,7 @@ describe("local effort observations", () => {
       "Go ahead",
       "Debug the issue",
       "Still broken, try again.",
-      "The requirements ".repeat(190),
+      "Fix a race condition",
     ]) {
       expect(chooseTurnEffort({ ...follow, text })).toEqual({
         id: "reasoningEffort",
@@ -372,6 +550,16 @@ describe("local effort observations", () => {
       state: "completed" as const,
       usage: { input: 500, output, reasoning: 20 },
     });
+    const exported = benchmarkHistory([
+      manual(60),
+      { ...manual(90), usage: { input: 500, cached: 450, output: 90 } },
+    ]);
+    expect(exported).toMatchObject([
+      { chat: 1, newTokens: null },
+      { chat: 1, newTokens: 140 },
+    ]);
+    expect(exported[0]).not.toHaveProperty("thread");
+    expect(exported[0]).not.toHaveProperty("run");
     const auto = { ...manual(60), applied: "low" } as const;
     const history = [
       auto,

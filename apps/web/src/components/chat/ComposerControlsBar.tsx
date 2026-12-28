@@ -1,3 +1,4 @@
+import { useEffortPick, pickedOptions, useEffortLabel, usePlannedEffort } from "./EffortPicker";
 import type { ChatComposerProps } from "./ChatComposer";
 import type { PromptUltrathink } from "./TraitsPicker";
 import type { ProviderInstanceEntry } from "../../providerInstances";
@@ -166,7 +167,36 @@ export function ComposerControlsBar(props: {
     promptUltrathink,
     onPromptEdit,
   });
-  const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
+  const picker = useEffortPick(
+    selectedInstanceId,
+    selectedProviderModels.find((model) => model.slug === selectedModel),
+  );
+  const level = useEffortLabel();
+  const planned = usePlannedEffort(
+    providerInstanceEntries.find((entry) => entry.instanceId === selectedInstanceId),
+    selectedModel,
+    !!picker && !picker.active,
+  );
+  const badgeLevel =
+    planned === null && typeof picker?.current === "string" && picker.current !== "default"
+      ? picker.current
+      : planned;
+  const displayPick =
+    picker?.active ?? (planned && picker ? { id: picker.id, value: planned } : null);
+  const shownTraits =
+    traitsInput && displayPick
+      ? {
+          ...traitsInput,
+          modelOptions: pickedOptions(displayPick, traitsInput.modelOptions ?? undefined),
+        }
+      : traitsInput;
+  const effort = describeComposerEffort(
+    shownTraits,
+    picker?.active ? "label" : props.effortDisplay,
+    controlSize,
+    m,
+    !!badgeLevel,
+  );
   const restingBlockDefs = showModeBlock
     ? [
         {
@@ -221,7 +251,25 @@ export function ComposerControlsBar(props: {
         MODEL_TRIGGER_STATES,
         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
       )}
-      triggerSuffix={effort.suffix}
+      triggerSuffix={
+        picker ? (
+          <span className="flex items-center gap-1">
+            {effort.suffix}
+            <span className="text-xs font-medium text-info-foreground">
+              {picker.active
+                ? picker.active.pinned
+                  ? gt`Pinned`
+                  : gt`Next prompt`
+                : planned === null
+                  ? gt`Chat`
+                  : gt`Auto`}
+              {badgeLevel && <> · {level(badgeLevel)}</>}
+            </span>
+          </span>
+        ) : (
+          effort.suffix
+        )
+      }
       triggerDetail={effort.detail}
       triggerShortcuts={
         pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"

@@ -8,6 +8,8 @@ import {
   parseSideChatCommand,
 } from "@t3tools/shared/composerTrigger";
 import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
+import { isClaudeUltrathinkPrompt } from "@t3tools/shared/model";
+import { readEffortPick } from "./EffortPicker";
 import { readAutoEffort } from "./autoEffort";
 import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
 import {
@@ -1157,6 +1159,18 @@ export function useComposerSend(input: ComposerSendInput) {
       );
       return;
     }
+    const manualEffort =
+      (turnDispatchMode === "queue" ||
+        (turnDispatchMode === "auto" && phase !== "running" && phase !== "connecting")) &&
+      !trimmed.startsWith("/") &&
+      !isClaudeUltrathinkPrompt(trimmed)
+        ? readEffortPick(
+            routeThreadKey,
+            JSON.stringify([environmentId, activeProject.id]),
+            ctxSelectedModelSelection,
+            ctxSelectedProviderModels,
+          )
+        : undefined;
     const prepareWorktree = baseBranchForWorktree !== null;
     // A project may set its worktrees up with its own commands, which run only once a person
     // has approved their text. Asking takes as long as the user does, so the draft is compared
@@ -1726,17 +1740,24 @@ export function useComposerSend(input: ComposerSendInput) {
           : undefined;
       const opening = !previousEffortRun && (isLocalDraftThread || activeMessageCount === 0);
       const turnEffort =
-        !draftAtSend?.modelSelectionExplicit &&
-        (opening
-          ? composerHoldsOnlyText &&
-            !shouldQueueBehindActiveRun &&
-            phase !== "running" &&
-            phase !== "connecting" &&
-            turnDispatchMode === "auto" &&
-            outgoingMessageText === messageTextForSend
-          : previousEffortRun?.autoEffort &&
-            (turnDispatchMode === "auto" || turnDispatchMode === "queue"))
-          ? readAutoEffort({
+        manualEffort?.request ??
+        ((
+          opening
+            ? composerHoldsOnlyText &&
+              !shouldQueueBehindActiveRun &&
+              phase !== "running" &&
+              phase !== "connecting" &&
+              turnDispatchMode === "auto" &&
+              outgoingMessageText === messageTextForSend
+            : previousEffortRun && (turnDispatchMode === "auto" || turnDispatchMode === "queue")
+        )
+          ? await readAutoEffort({
+              messageId: messageIdForSend,
+              allowJudge:
+                turnDispatchMode === "auto" &&
+                phase !== "running" &&
+                phase !== "connecting" &&
+                !shouldQueueBehindActiveRun,
               environmentId,
               projectId: activeProject.id,
               threadId: threadIdForSend,
@@ -1746,7 +1767,7 @@ export function useComposerSend(input: ComposerSendInput) {
               previousRun: previousEffortRun ?? undefined,
               attached: !composerHoldsOnlyText,
             })
-          : undefined;
+          : undefined);
       const launch = startThreadTurn({
         environmentId,
         input: {
@@ -1804,6 +1825,7 @@ export function useComposerSend(input: ComposerSendInput) {
         failure = startResult;
       } else {
         turnStartSucceeded = true;
+        manualEffort?.consume();
         if (isSkillReloadCommand(trimmed)) {
           void refreshProviders({
             environmentId,

@@ -186,19 +186,141 @@ describe("Spec: Selection Restart & Account Switches", () => {
         Story.emit(Provider.turnCompleted(t)),
         Story.when(Thread.send(t, "resume")),
         Story.turnStarts(t, "resume"),
+        Story.when(Thread.queue(t, "queued question", lookup)),
+        Story.when(Thread.queue(t, "queued work")),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.turnStarts(t, "queued question"),
+        Story.projection(t, (p) => assert.deepEqual(p.thread.modelSelection, working)),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.turnStarts(t, "queued work"),
         Story.emit(Provider.turnCompleted(t)),
         Story.projection(t, (p) => {
           assert.deepEqual(p.thread.modelSelection, working);
           assert.deepEqual(
             p.runs.map((r) => r.modelSelection.options?.[0]?.value),
-            ["xhigh", "low", "xhigh", "xhigh", "low", "xhigh"],
+            ["xhigh", "low", "xhigh", "xhigh", "low", "xhigh", "low", "xhigh"],
           );
           assert.isTrue(p.runs[5]?.autoEffort?.inherited);
           assert.isUndefined(p.runs[5]?.autoEffort?.singleTurn);
+          assert.isTrue(p.runs[6]?.autoEffort?.singleTurn);
+          assert.isUndefined(p.runs[7]?.autoEffort?.singleTurn);
         }),
       );
     },
   );
+
+  it.effect(
+    "resumes Auto in manual chats and scopes manual effort to one immediate or queued turn",
+    () => {
+      const t = Thread.ref("override");
+      const id = "reasoningEffort";
+      const working = { ...modelA, options: [{ id, value: "high" }] };
+      const manual = { modelSelection: working, turnEffort: { id, manual: "low" } } as const;
+      const story = Story.make({
+        name: "override",
+        defaultModel: { ...modelA, options: [{ id, value: "low" }] },
+        providers: { codex_primary: { driver: "codex" } },
+      });
+      return story(
+        Story.when(Thread.create(t)),
+        Story.when(Thread.send(t, "manual chat")),
+        Story.turnStarts(t, "manual chat"),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.when(
+          Thread.send(t, "work", {
+            turnEffort: { id, value: "high", upgrade: true, resume: true },
+          }),
+        ),
+        Story.turnStarts(t, "work"),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.when(Thread.send(t, "one", manual)),
+        Story.turnStarts(t, "one"),
+        Story.projection(t, (p) => assert.deepEqual(p.thread.modelSelection, working)),
+        Story.when(Thread.queue(t, "two", manual)),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.turnStarts(t, "two"),
+        Story.projection(t, (p) => assert.deepEqual(p.thread.modelSelection, working)),
+        Story.emit(Provider.turnCompleted(t)),
+        Story.when(Thread.send(t, "normal")),
+        Story.turnStarts(t, "normal"),
+        Story.projection(t, (p) => {
+          assert.deepEqual(
+            p.runs.map((r) => r.modelSelection.options?.[0]?.value),
+            ["low", "high", "low", "low", "high"],
+          );
+          assert.equal(p.runs[2]?.autoEffort?.overridden, "high");
+          assert.equal(p.runs[3]?.autoEffort?.overridden, "high");
+          assert.isUndefined(p.runs[4]?.autoEffort?.overridden);
+        }),
+        Story.emit(Provider.turnCompleted(t)),
+      );
+    },
+  );
+
+  it.effect("borrows Low for a brief question in an existing Max conversation", () => {
+    const t = Thread.ref("max-effort");
+    const id = "effort";
+    const working = { ...modelA, options: [{ id, value: "max" }] };
+    const story = Story.make({
+      name: "max-effort",
+      defaultModel: working,
+      providers: { codex_primary: { driver: "codex" } },
+      getModel: () =>
+        Effect.succeed({
+          slug: modelA.model,
+          name: "Primary",
+          isCustom: false,
+          supportsEffortUpdates: true,
+          capabilities: {
+            optionDescriptors: [
+              {
+                id,
+                type: "select",
+                label: "Reasoning",
+                options: ["low", "medium", "high", "xhigh", "max"].map((value) => ({
+                  id: value,
+                  label: value,
+                })),
+              },
+            ],
+          },
+        }),
+    });
+    return story(
+      Story.when(Thread.create(t)),
+      Story.when(Thread.send(t, "prior manual turn")),
+      Story.turnStarts(t, "prior manual turn"),
+      Story.emit(Provider.turnCompleted(t)),
+      Story.when(
+        Thread.send(t, "define DNS", {
+          turnEffort: { id, value: "low", singleTurn: true, resume: true },
+        }),
+      ),
+      Story.turnStarts(t, "define DNS"),
+      Story.emit(Provider.turnCompleted(t)),
+      Story.when(
+        Thread.send(t, "explain", { turnEffort: { id, value: "medium", singleTurn: true } }),
+      ),
+      Story.turnStarts(t, "explain"),
+      Story.emit(Provider.turnCompleted(t)),
+      Story.when(
+        Thread.send(t, "lower the effort", { turnEffort: { id, value: "high", singleTurn: true } }),
+      ),
+      Story.turnStarts(t, "lower the effort"),
+      Story.emit(Provider.turnCompleted(t)),
+      Story.when(Thread.send(t, "resume")),
+      Story.turnStarts(t, "resume"),
+      Story.emit(Provider.turnCompleted(t)),
+      Story.projection(t, (p) => {
+        assert.deepEqual(
+          p.runs.map((r) => r.modelSelection.options?.[0]?.value),
+          ["max", "low", "medium", "high", "max"],
+        );
+        assert.equal(p.runs[1]?.autoEffort?.manual, "max");
+        assert.deepEqual(p.thread.modelSelection, working);
+      }),
+    );
+  });
 
   it.effect("keeps the original work preference when Low steps up to Medium", () => {
     const t = Thread.ref("step-up-effort");

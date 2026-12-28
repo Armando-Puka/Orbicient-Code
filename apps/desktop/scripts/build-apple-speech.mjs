@@ -23,7 +23,7 @@ if (hostPlatform !== "darwin") {
   ];
   if (targets === undefined) throw new Error(`Unsupported macOS architecture: ${values.arch}`);
   const root = NodeURL.fileURLToPath(new URL("../../../native/apple-speech/", import.meta.url));
-  const sources = ["AppleSpeech.swift", "AppleSpeechEngine.swift"].map((file) =>
+  const sources = ["AppleSpeech.swift", "AppleSpeechEngine.swift", "TaskIntent.swift"].map((file) =>
     NodePath.resolve(root, file),
   );
   const output = values.output ?? NodePath.resolve(root, "build", values.arch, "t3-apple-speech");

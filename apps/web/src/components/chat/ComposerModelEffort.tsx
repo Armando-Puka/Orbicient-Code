@@ -1,3 +1,4 @@
+import { DraftEffort } from "./EffortPicker";
 import {
   buildTraitsTriggerDisplay,
   getDescriptorStringValue,
@@ -89,6 +90,7 @@ export function describeComposerEffort(
   effortDisplay: EffortDisplay,
   size: ComposerControlSize,
   resolve: MessageResolver = mSource,
+  effortInBadge = false,
 ): { suffix: ReactNode; detail: string | null } {
   if (!traits) return { suffix: null, detail: null };
   const visibility = getTraitsSectionVisibility({ ...traits, resolve });
@@ -146,7 +148,12 @@ export function describeComposerEffort(
       modelSelection,
       traits.reportedModelSelection,
     );
-  if (!word && !glyph && !display.speedIcon && !display.ultracode && !contextWindow)
+  if (
+    (effortInBadge || (!word && !glyph)) &&
+    !display.speedIcon &&
+    !display.ultracode &&
+    !contextWindow
+  )
     return { suffix: null, detail: display.label };
   return {
     detail: display.label,
@@ -158,7 +165,7 @@ export function describeComposerEffort(
           size === "sm" && "-ms-0.5",
         )}
       >
-        {word ? (
+        {effortInBadge ? null : word ? (
           <span data-composer-control-label className="max-w-24 truncate">
             {word}
           </span>
@@ -298,6 +305,13 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
   return (
     <>
       {effort ? <EffortRows control={effort} traits={traits} locked={locked} /> : null}
+      {effort && !locked && !("onModelOptionsChange" in props.traits) && (
+        <DraftEffort
+          compact
+          instance={props.traits.instanceId}
+          model={props.traits.models.find((model) => model.slug === props.traits.model)}
+        />
+      )}
       {others.length > 0 ? (
         <div
           className={cn("flex flex-col gap-0.5", effort && "mt-1 border-t border-border/70 pt-1")}

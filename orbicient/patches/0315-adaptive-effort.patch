@@ -264,7 +264,7 @@ index c5ce56e3fb9a16866dc1e30f9bed0fe54d51f6ae..ac106ad94adb3877b4032c2d9367c1de
        );
      },
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 4a505cf3890b04ae7b983aef7c8d27892c2e87f2..81145416ebea526012574de72326b6268d3f5d5d 100644
+index 4a505cf3890b04ae7b983aef7c8d27892c2e87f2..938ed74565aa0471bc5665bc0912f50abce3a649 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -167,7 +167,10 @@ import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/mod
@@ -288,11 +288,36 @@ index 4a505cf3890b04ae7b983aef7c8d27892c2e87f2..81145416ebea526012574de72326b626
      activeMessageCount,
      isServerThread,
      isLocalDraftThread,
+@@ -4993,7 +4998,14 @@ export default function ChatView(props: ChatViewProps) {
+       checkpoints={serverProjection?.checkpoints}
+       checkpointScopes={serverProjection?.checkpointScopes}
+     >
+-      <EffortProvider scope={effortScope} projection={effortProjection}>
++      <EffortProvider
++        scope={effortScope}
++        projection={effortProjection}
++        thread={routeThreadKey}
++        threadId={threadId}
++        target={composerDraftTarget}
++        selection={pendingHandoffSelection ?? undefined}
++      >
+         {content}
+       </EffortProvider>
+     </FileMetadataThreadProvider>
 diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
-index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..a5015d6c0bda41bcccded0694a4742e803300c6e 100644
+index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..45c5aa6258ecbf2c5467935a567275439784ce37 100644
 --- a/apps/web/src/components/chat/useComposerSend.ts
 +++ b/apps/web/src/components/chat/useComposerSend.ts
-@@ -33,6 +33,7 @@ import {
+@@ -8,6 +8,8 @@ import {
+   parseSideChatCommand,
+ } from "@t3tools/shared/composerTrigger";
+ import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
++import { isClaudeUltrathinkPrompt } from "@t3tools/shared/model";
++import { readEffortPick } from "./EffortPicker";
+ import { readAutoEffort } from "./autoEffort";
+ import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
+ import {
+@@ -33,6 +35,7 @@ import {
    DEFAULT_MODEL,
    type EnvironmentId,
    type ModelSelection,
@@ -300,7 +325,7 @@ index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..a5015d6c0bda41bcccded0694a4742e8
    type PreviewAnnotationPayload,
    type ResponseContextRecord,
    type ScopedThreadRef,
-@@ -247,6 +248,7 @@ interface ComposerSendInput {
+@@ -247,6 +250,7 @@ interface ComposerSendInput {
    readonly activeProject: EnvironmentProject | null;
    readonly activeProjectIsScratch: boolean;
    readonly activeProjectDefaultModelSelection: ModelSelection | null;
@@ -308,7 +333,7 @@ index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..a5015d6c0bda41bcccded0694a4742e8
    readonly activeMessageCount: number;
    readonly isServerThread: boolean;
    readonly isLocalDraftThread: boolean;
-@@ -354,6 +356,7 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -354,6 +358,7 @@ export function useComposerSend(input: ComposerSendInput) {
      activeProject,
      activeProjectIsScratch,
      activeProjectDefaultModelSelection,
@@ -316,41 +341,80 @@ index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..a5015d6c0bda41bcccded0694a4742e8
      activeMessageCount,
      isServerThread,
      isLocalDraftThread,
-@@ -1721,15 +1724,18 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1154,6 +1159,18 @@ export function useComposerSend(input: ComposerSendInput) {
+       );
+       return;
+     }
++    const manualEffort =
++      (turnDispatchMode === "queue" ||
++        (turnDispatchMode === "auto" && phase !== "running" && phase !== "connecting")) &&
++      !trimmed.startsWith("/") &&
++      !isClaudeUltrathinkPrompt(trimmed)
++        ? readEffortPick(
++            routeThreadKey,
++            JSON.stringify([environmentId, activeProject.id]),
++            ctxSelectedModelSelection,
++            ctxSelectedProviderModels,
++          )
++        : undefined;
+     const prepareWorktree = baseBranchForWorktree !== null;
+     // A project may set its worktrees up with its own commands, which run only once a person
+     // has approved their text. Asking takes as long as the user does, so the draft is compared
+@@ -1721,24 +1738,36 @@ export function useComposerSend(input: ComposerSendInput) {
          baseBranchForWorktree === undefined && !sendQueuesBehindSetup && isCurrentRouteThread()
            ? beginWorktreeSetup({ environmentId, threadId: threadIdForSend }, true)
            : undefined;
 +      const opening = !previousEffortRun && (isLocalDraftThread || activeMessageCount === 0);
        const turnEffort =
 -        (isLocalDraftThread || activeMessageCount === 0) &&
-         !draftAtSend?.modelSelectionExplicit &&
+-        !draftAtSend?.modelSelectionExplicit &&
 -        composerHoldsOnlyText &&
 -        !shouldQueueBehindActiveRun &&
 -        phase !== "running" &&
 -        phase !== "connecting" &&
 -        turnDispatchMode === "auto" &&
 -        outgoingMessageText === messageTextForSend
-+        (opening
-+          ? composerHoldsOnlyText &&
-+            !shouldQueueBehindActiveRun &&
-+            phase !== "running" &&
-+            phase !== "connecting" &&
-+            turnDispatchMode === "auto" &&
-+            outgoingMessageText === messageTextForSend
-+          : previousEffortRun?.autoEffort &&
-+            (turnDispatchMode === "auto" || turnDispatchMode === "queue"))
-           ? readAutoEffort({
+-          ? readAutoEffort({
++        manualEffort?.request ??
++        ((
++          opening
++            ? composerHoldsOnlyText &&
++              !shouldQueueBehindActiveRun &&
++              phase !== "running" &&
++              phase !== "connecting" &&
++              turnDispatchMode === "auto" &&
++              outgoingMessageText === messageTextForSend
++            : previousEffortRun && (turnDispatchMode === "auto" || turnDispatchMode === "queue")
++        )
++          ? await readAutoEffort({
++              messageId: messageIdForSend,
++              allowJudge:
++                turnDispatchMode === "auto" &&
++                phase !== "running" &&
++                phase !== "connecting" &&
++                !shouldQueueBehindActiveRun,
                environmentId,
                projectId: activeProject.id,
-@@ -1737,6 +1743,8 @@ export function useComposerSend(input: ComposerSendInput) {
+               threadId: threadIdForSend,
                selection: ctxSelectedModelSelection,
                entries: providerInstanceEntries,
                text: messageTextForSend,
 +              previousRun: previousEffortRun ?? undefined,
 +              attached: !composerHoldsOnlyText,
              })
-           : undefined;
+-          : undefined;
++          : undefined);
        const launch = startThreadTurn({
+         environmentId,
+         input: {
+@@ -1796,6 +1825,7 @@ export function useComposerSend(input: ComposerSendInput) {
+         failure = startResult;
+       } else {
+         turnStartSucceeded = true;
++        manualEffort?.consume();
+         if (isSkillReloadCommand(trimmed)) {
+           void refreshProviders({
+             environmentId,
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
 index 2d392c060dfb877073f019ca393f73d6f0485d6a..8d704f5999effeb37c841ee8959f677b546d4d12 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts

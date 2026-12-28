@@ -1,0 +1,160 @@
+diff --git a/apps/desktop/scripts/build-apple-speech.mjs b/apps/desktop/scripts/build-apple-speech.mjs
+index 6334100ea386fc930942a460e325ae32969f7419..30e258f2cf1ed17d5978da77546e4057d4f0e00b 100644
+--- a/apps/desktop/scripts/build-apple-speech.mjs
++++ b/apps/desktop/scripts/build-apple-speech.mjs
+@@ -23,7 +23,7 @@ if (hostPlatform !== "darwin") {
+   ];
+   if (targets === undefined) throw new Error(`Unsupported macOS architecture: ${values.arch}`);
+   const root = NodeURL.fileURLToPath(new URL("../../../native/apple-speech/", import.meta.url));
+-  const sources = ["AppleSpeech.swift", "AppleSpeechEngine.swift"].map((file) =>
++  const sources = ["AppleSpeech.swift", "AppleSpeechEngine.swift", "TaskIntent.swift"].map((file) =>
+     NodePath.resolve(root, file),
+   );
+   const output = values.output ?? NodePath.resolve(root, "build", values.arch, "t3-apple-speech");
+diff --git a/apps/desktop/src/ipc/methods/appleSpeech.ts b/apps/desktop/src/ipc/methods/appleSpeech.ts
+index c2d631a00814e97387af67a21a91dc4f33e1e453..76711cb67cf56c304171f77cc9b176fa3a138318 100644
+--- a/apps/desktop/src/ipc/methods/appleSpeech.ts
++++ b/apps/desktop/src/ipc/methods/appleSpeech.ts
+@@ -1,6 +1,7 @@
+ import {
+   DesktopAppleSpeechResultSchema,
+   DesktopAppleSpeechTranscribeInputSchema,
++  TaskIntent,
+ } from "@t3tools/contracts";
+ import * as Effect from "effect/Effect";
+ import * as Schema from "effect/Schema";
+@@ -9,6 +10,15 @@ import * as AppleSpeech from "../../speech/AppleSpeech.ts";
+ import * as IpcChannels from "../channels.ts";
+ import * as DesktopIpc from "../DesktopIpc.ts";
+
++export const classifyTask = DesktopIpc.makeIpcMethod({
++  channel: IpcChannels.CLASSIFY_TASK_CHANNEL,
++  payload: Schema.NonEmptyString.check(Schema.isMaxLength(600)),
++  result: Schema.NullOr(TaskIntent),
++  handler: Effect.fn("desktop.ipc.classifyTask")(function* (request) {
++    return yield* (yield* AppleSpeech.AppleSpeech).classifyTask(request);
++  }),
++});
++
+ export const appleSpeechAvailable = DesktopIpc.makeIpcMethod({
+   channel: IpcChannels.APPLE_SPEECH_AVAILABLE_CHANNEL,
+   payload: Schema.Void,
+diff --git a/apps/desktop/src/speech/AppleSpeech.test.ts b/apps/desktop/src/speech/AppleSpeech.test.ts
+index 8e55adba99319c95e0a6bcbf52ebe1d01689f6df..ae29ceeea0fed708de243456a8e6a6b40565f7df 100644
+--- a/apps/desktop/src/speech/AppleSpeech.test.ts
++++ b/apps/desktop/src/speech/AppleSpeech.test.ts
+@@ -77,6 +77,21 @@ function setup(result: HelperOutput, kernelRelease = "25.0.0") {
+ }
+
+ describe("AppleSpeech", () => {
++  it.effect("keeps requests out of helper arguments and accepts only known intents", () => {
++    const output = { stdout: '{"value":"work"}', exitCode: 0 };
++    const { layer, commands, written } = setup(output);
++    return Effect.gen(function* () {
++      const speech = yield* AppleSpeech.AppleSpeech;
++      assert.equal(yield* speech.classifyTask("private prompt"), "work");
++      assert.deepEqual(commands, [["/app/Resources/apple-speech/t3-apple-speech", "classify"]]);
++      assert.lengthOf(written, 0);
++      output.stdout = '{"value":"unknown"}';
++      assert.isNull(yield* speech.classifyTask("private prompt"));
++      output.exitCode = 3;
++      assert.isNull(yield* speech.classifyTask("private prompt"));
++    }).pipe(Effect.provide(layer));
++  });
++
+   it.effect.each([
+     [
+       { stdout: '{"value":"en-US"}', exitCode: 0 },
+diff --git a/apps/desktop/src/speech/AppleSpeech.ts b/apps/desktop/src/speech/AppleSpeech.ts
+index 5e69efeed98395cfe2e0846abc09a03dda6d5319..3897941b8875baccb3846cd9f9aab79952aa5bc9 100644
+--- a/apps/desktop/src/speech/AppleSpeech.ts
++++ b/apps/desktop/src/speech/AppleSpeech.ts
+@@ -1,4 +1,4 @@
+-import type { DesktopAppleSpeechResult } from "@t3tools/contracts";
++import { TaskIntent, type DesktopAppleSpeechResult } from "@t3tools/contracts";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import * as Context from "effect/Context";
+ import * as Duration from "effect/Duration";
+@@ -13,6 +13,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
+ import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+
+ const SAMPLE_RATE = 16_000;
++const isTaskIntent = Schema.is(TaskIntent);
+ // Preparing a language for the first time downloads Apple's model.
+ const PREPARE_TIMEOUT = Duration.minutes(10);
+ // Transcription is faster than real time, so a recording never needs longer than it lasted.
+@@ -65,6 +66,7 @@ export class AppleSpeech extends Context.Service<
+   AppleSpeech,
+   {
+     readonly supportedLocales: Effect.Effect<readonly string[]>;
++    readonly classifyTask: (request: string) => Effect.Effect<TaskIntent | null>;
+     readonly prepare: (locale: string) => Effect.Effect<DesktopAppleSpeechResult>;
+     readonly transcribe: (
+       locale: string,
+@@ -102,12 +104,15 @@ export const layer = Layer.effect(
+         helper = candidate;
+     }
+
+-    const run = (args: readonly string[], timeout: Duration.Input) =>
++    const run = (args: readonly string[], timeout: Duration.Input, input?: string) =>
+       Effect.scoped(
+         Effect.gen(function* () {
+           if (helper === undefined) return unavailable;
+           const handle = yield* spawner.spawn(
+-            ChildProcess.make(helper, args, { stdin: "ignore", env: hostEnvironment }),
++            ChildProcess.make(helper, args, {
++              stdin: input === undefined ? "ignore" : Stream.encodeText(Stream.make(input)),
++              env: hostEnvironment,
++            }),
+           );
+           const [stdout, stderr, exitCode] = yield* Effect.all(
+             [
+@@ -125,7 +130,8 @@ export const layer = Layer.effect(
+             case 3:
+               return unavailable;
+             default:
+-              yield* Effect.logWarning("Apple Speech helper failed", { exitCode, stderr });
++              if (input === undefined)
++                yield* Effect.logWarning("Apple Speech helper failed", { exitCode, stderr });
+               return failed;
+           }
+         }),
+@@ -133,7 +139,11 @@ export const layer = Layer.effect(
+         // Leaving the scope kills a helper that outlives its timeout.
+         Effect.timeoutOrElse({ duration: timeout, orElse: () => Effect.succeed(failed) }),
+         Effect.catch((cause) =>
+-          Effect.logWarning("Apple Speech helper did not run", { cause }).pipe(Effect.as(failed)),
++          input !== undefined
++            ? Effect.succeed(failed)
++            : Effect.logWarning("Apple Speech helper did not run", { cause }).pipe(
++                Effect.as(failed),
++              ),
+         ),
+       );
+
+@@ -177,6 +187,10 @@ export const layer = Layer.effect(
+     }, preparePermit.withPermits(1));
+
+     return AppleSpeech.of({
++      classifyTask: Effect.fn("AppleSpeech.classifyTask")(function* (request) {
++        const result = yield* run(["classify"], Duration.millis(1400), request);
++        return result.ok && isTaskIntent(result.value) ? result.value : null;
++      }),
+       supportedLocales,
+       prepare: Effect.fn("AppleSpeech.prepare")(function* (locale) {
+         return yield* yield* getPendingPrepare(locale);
+diff --git a/native/apple-speech/AppleSpeech.swift b/native/apple-speech/AppleSpeech.swift
+index 25dce03560c57d9682357a8c3eb10e13ae718318..48e4d52b02133597ace7ddaa763ebae81c789363 100644
+--- a/native/apple-speech/AppleSpeech.swift
++++ b/native/apple-speech/AppleSpeech.swift
+@@ -18,6 +18,10 @@ struct AppleSpeech {
+     let arguments = Array(CommandLine.arguments.dropFirst())
+     do {
+       switch (arguments.first, arguments.count) {
++      case ("classify", 1):
++        // Never put prompt text in process arguments or error output.
++        guard let intent = try? await classifyTask() else { exit(ExitCode.unavailable.rawValue) }
++        try write(intent)
+       case ("available", 1):
+         try write(try await AppleSpeechEngine.supportedLocales().joined(separator: ","))
+       case ("prepare", 2):

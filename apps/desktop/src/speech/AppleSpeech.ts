@@ -1,4 +1,4 @@
-import type { DesktopAppleSpeechResult } from "@t3tools/contracts";
+import { TaskIntent, type DesktopAppleSpeechResult } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -13,6 +13,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 
 const SAMPLE_RATE = 16_000;
+const isTaskIntent = Schema.is(TaskIntent);
 // Preparing a language for the first time downloads Apple's model.
 const PREPARE_TIMEOUT = Duration.minutes(10);
 // Transcription is faster than real time, so a recording never needs longer than it lasted.
@@ -65,6 +66,7 @@ export class AppleSpeech extends Context.Service<
   AppleSpeech,
   {
     readonly supportedLocales: Effect.Effect<readonly string[]>;
+    readonly classifyTask: (request: string) => Effect.Effect<TaskIntent | null>;
     readonly prepare: (locale: string) => Effect.Effect<DesktopAppleSpeechResult>;
     readonly transcribe: (
       locale: string,
@@ -102,12 +104,15 @@ export const layer = Layer.effect(
         helper = candidate;
     }
 
-    const run = (args: readonly string[], timeout: Duration.Input) =>
+    const run = (args: readonly string[], timeout: Duration.Input, input?: string) =>
       Effect.scoped(
         Effect.gen(function* () {
           if (helper === undefined) return unavailable;
           const handle = yield* spawner.spawn(
-            ChildProcess.make(helper, args, { stdin: "ignore", env: hostEnvironment }),
+            ChildProcess.make(helper, args, {
+              stdin: input === undefined ? "ignore" : Stream.encodeText(Stream.make(input)),
+              env: hostEnvironment,
+            }),
           );
           const [stdout, stderr, exitCode] = yield* Effect.all(
             [
@@ -125,7 +130,8 @@ export const layer = Layer.effect(
             case 3:
               return unavailable;
             default:
-              yield* Effect.logWarning("Apple Speech helper failed", { exitCode, stderr });
+              if (input === undefined)
+                yield* Effect.logWarning("Apple Speech helper failed", { exitCode, stderr });
               return failed;
           }
         }),
@@ -133,7 +139,11 @@ export const layer = Layer.effect(
         // Leaving the scope kills a helper that outlives its timeout.
         Effect.timeoutOrElse({ duration: timeout, orElse: () => Effect.succeed(failed) }),
         Effect.catch((cause) =>
-          Effect.logWarning("Apple Speech helper did not run", { cause }).pipe(Effect.as(failed)),
+          input !== undefined
+            ? Effect.succeed(failed)
+            : Effect.logWarning("Apple Speech helper did not run", { cause }).pipe(
+                Effect.as(failed),
+              ),
         ),
       );
 
@@ -177,6 +187,10 @@ export const layer = Layer.effect(
     }, preparePermit.withPermits(1));
 
     return AppleSpeech.of({
+      classifyTask: Effect.fn("AppleSpeech.classifyTask")(function* (request) {
+        const result = yield* run(["classify"], Duration.millis(1400), request);
+        return result.ok && isTaskIntent(result.value) ? result.value : null;
+      }),
       supportedLocales,
       prepare: Effect.fn("AppleSpeech.prepare")(function* (locale) {
         return yield* yield* getPendingPrepare(locale);

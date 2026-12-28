@@ -1,31 +1,23 @@
 import {
-  chooseTurnEffort,
+  effortJudgePrompt,
   offersQuickEffort,
   ShadowHistory,
 } from "@t3tools/client-runtime/shadow-effort";
 import type {
+  DesktopBridge,
   EnvironmentId,
+  MessageId,
   ModelSelection,
   OrchestrationV2Run,
+  TaskIntent,
   ThreadId,
 } from "@t3tools/contracts";
-import * as Schema from "effect/Schema";
-import { readLocalStorageValue, useLocalStorage } from "../../hooks/useLocalStorage";
+import { readLocalStorageValue } from "../../hooks/useLocalStorage";
 import { readEnvironmentSettings } from "../../hooks/useSettings";
 import { getAppModelOptionsForInstance } from "../../modelSelection";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 
-const Auto = Schema.Struct({
-  enabled: Schema.Boolean,
-  quick: Schema.optionalKey(Schema.Struct({ instance: Schema.String, slug: Schema.String })),
-});
-const initial: typeof Auto.Type = { enabled: false };
-const autoKey = (scope: string) => "orbicient:auto-effort:v1:" + scope;
-export const historyKey = (scope: string) => "orbicient:shadow:v1:" + scope;
-
-export function useAutoEffort(scope: string) {
-  return useLocalStorage(autoKey(scope), initial, Auto);
-}
+import { planEffort, readAutoSettings, historyKey } from "./EffortPicker";
 
 export function quickChoices(
   environmentId: EnvironmentId,
@@ -41,7 +33,29 @@ export function quickChoices(
   );
 }
 
-export function readAutoEffort(input: {
+// Bridge the optimistic send and the first observed run without retaining any prompt text.
+const decisions = new Map<string, TaskIntent | null>();
+export const localIntents: ReadonlyMap<string, TaskIntent | null> = decisions;
+
+async function judgeIntent(classify: NonNullable<DesktopBridge["classifyTask"]>, prompt: string) {
+  let timer: number | undefined;
+  try {
+    return await Promise.race([
+      classify(prompt),
+      new Promise<null>((resolve) => {
+        timer = window.setTimeout(() => resolve(null), 1600);
+      }),
+    ]);
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+export async function readAutoEffort(input: {
+  messageId: MessageId;
+  allowJudge: boolean;
   environmentId: EnvironmentId;
   projectId: string;
   threadId: ThreadId;
@@ -52,7 +66,7 @@ export function readAutoEffort(input: {
   attached: boolean;
 }) {
   const scope = JSON.stringify([input.environmentId, input.projectId]);
-  const auto = readLocalStorageValue(autoKey(scope), initial, Auto);
+  const auto = readAutoSettings(scope);
   if (!auto.enabled) return;
   const history = readLocalStorageValue(historyKey(scope), [], ShadowHistory);
   const entry = input.entries.find(
@@ -67,16 +81,27 @@ export function readAutoEffort(input: {
           (option) => option.slug === auto.quick?.slug,
         )?.slug
       : undefined;
-  const choice = chooseTurnEffort({
+  const candidate = {
     history,
     selection: input.selection,
     models: entry.models,
     threadId: input.threadId,
     text: input.text,
     previousRun: input.previousRun,
+    resume: ready,
     attached: input.attached,
     quickModel,
-  });
-  if (!ready && (choice?.singleTurn || choice?.value === "medium")) return;
-  return choice;
+  };
+  const classify = ready && auto.judge && input.allowJudge && window.desktopBridge?.classifyTask;
+  const prompt = classify && effortJudgePrompt(candidate);
+  let intent: TaskIntent | null = null;
+  if (classify && prompt) {
+    intent = await judgeIntent(classify, prompt);
+    const current = readAutoSettings(scope);
+    if (!current.enabled || !readLocalStorageValue(historyKey(scope), [], ShadowHistory)) return;
+    if (!current.judge) intent = null;
+    decisions.set(input.messageId, intent);
+    if (decisions.size > 50) decisions.delete(decisions.keys().next().value!);
+  }
+  return planEffort(candidate, intent ?? undefined);
 }

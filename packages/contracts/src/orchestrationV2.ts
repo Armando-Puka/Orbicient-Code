@@ -978,14 +978,19 @@ export const TurnEffortId = Schema.Literals([
   "thought_level",
   "thinking",
 ]);
-export const TurnEffort = Schema.Struct({
+const AutoTurnEffort = Schema.Struct({
   id: TurnEffortId,
   value: Schema.Literals(["low", "medium", "high", "xhigh"]),
   /** Use a Quick model at the start or return to the original model on an upgrade. */
   model: Schema.optionalKey(TrimmedNonEmptyString),
   upgrade: Schema.optionalKey(Schema.Literal(true)),
+  resume: Schema.optionalKey(Schema.Literal(true)),
   singleTurn: Schema.optionalKey(Schema.Literal(true)),
 });
+export const TurnEffort = Schema.Union([
+  Schema.Struct({ id: TurnEffortId, manual: TrimmedNonEmptyString }),
+  AutoTurnEffort,
+]);
 export type TurnEffort = typeof TurnEffort.Type;
 
 export const OrchestrationV2Run = Schema.Struct({
@@ -1003,6 +1008,8 @@ export const OrchestrationV2Run = Schema.Struct({
       // Keep the opening preference when the chat steps through Low and Medium.
       restoreExtraHigh: Schema.optionalKey(Schema.Literal(true)),
       inherited: Schema.optionalKey(Schema.Literal(true)),
+      /** A manual run keeps the chat's working effort, including an unset default. */
+      overridden: Schema.optionalKey(Schema.NullOr(Schema.String)),
       singleTurn: Schema.optionalKey(Schema.Literal(true)),
     }),
   ),

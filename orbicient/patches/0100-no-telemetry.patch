@@ -4207,7 +4207,7 @@ index 0b4e472146442f189431750c2f203116c339b803..7a4e58ffd4d8e5e33cca673feb2a49d0
  
  /**
 diff --git a/apps/server/src/provider/ClaudeProvider.ts b/apps/server/src/provider/ClaudeProvider.ts
-index a18ee9841d64958686bc6e57b94074e9069053a8..2ffe25918d0cda5287aacc602c3e95a387fa9312 100644
+index a18ee9841d64958686bc6e57b94074e9069053a8..1ae74d7ebde20a53feb6e969ea248f963d35c4bf 100644
 --- a/apps/server/src/provider/ClaudeProvider.ts
 +++ b/apps/server/src/provider/ClaudeProvider.ts
 @@ -20,6 +20,7 @@ import * as Schema from "effect/Schema";
@@ -4329,7 +4329,7 @@ index a18ee9841d64958686bc6e57b94074e9069053a8..2ffe25918d0cda5287aacc602c3e95a3
      // With no answer from the workspace (a failed probe or a deleted worktree), the machine
      // probe's commands are the best known list.
      slashCommands: dedupeSlashCommands([
-@@ -996,11 +1022,24 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
+@@ -996,11 +1022,26 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
      parsedVersion
        ? yield* resolveResetCredits(parsedVersion)
        : undefined;
@@ -4347,7 +4347,9 @@ index a18ee9841d64958686bc6e57b94074e9069053a8..2ffe25918d0cda5287aacc602c3e95a3
 -    models,
 +    models: canChangeEffort
 +      ? models.map((model) =>
-+          model.slug === "claude-opus-5-5" && !model.isCustom && !model.isLegacy
++          (model.slug === "claude-opus-5-5" || model.slug === "claude-opus-5-6") &&
++          !model.isCustom &&
++          !model.isLegacy
 +            ? { ...model, supportsEffortUpdates: true as const }
 +            : model,
 +        )

@@ -40,7 +40,7 @@ index 9bda96d4df7b4f293fad56792cc232f6c7523305..7095aeef7244be19d6275c83654423e8
                                  forceExpandedOnMobile={
                                    forceExpandedMobileComposer && isDraftHeroState
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 812f74ddfd9881679c5c71d58ec8299726d2c473..5b901cfd65520a8d81d8cad5d07d48fcd5f4a6c9 100644
+index 812f74ddfd9881679c5c71d58ec8299726d2c473..86b43e2b32f836184085215fb11d033bcf1126cb 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
 @@ -171,6 +171,11 @@ import {
@@ -55,7 +55,15 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..5b901cfd65520a8d81d8cad5d07d48fc
  import { ComposerBanner } from "./ComposerBanner";
  import { composerMainSurfaceClassName } from "./ComposerSurface";
  import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
-@@ -533,6 +538,8 @@ export interface ChatComposerProps {
+@@ -297,6 +302,7 @@ import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
+ import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
+ import { getComposerPromptInjectionState, getComposerReasoningStep } from "./composerProviderState";
+ import { readPromptUltrathink } from "./TraitsPicker";
++import { useEffortPick, pickedOptions } from "./EffortPicker";
+ import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
+ import {
+   buildAttachmentVideoPreview,
+@@ -533,6 +539,8 @@ export interface ChatComposerProps {
    activeThreadId: ThreadId | null;
    activeThread: Thread | undefined;
    activeThreadRuns: ReadonlyArray<OrchestrationV2Run>;
@@ -64,7 +72,7 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..5b901cfd65520a8d81d8cad5d07d48fc
    readPromptHistory: () => ComposerPromptHistory;
    forceExpandedOnMobile: boolean;
    projectSelectionRequired: boolean;
-@@ -1391,6 +1398,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1391,6 +1399,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        instanceId: selectedProviderEntry?.instanceId,
      });
  
@@ -78,10 +86,14 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..5b901cfd65520a8d81d8cad5d07d48fc
 +    : providerLibrary;
 +  const libraryScope = skillScope(environmentId, activeProjectId, selectedInstanceId);
 +
++  const effortPick = useEffortPick(
++    selectedInstanceId,
++    selectedProviderModels.find((candidate) => candidate.slug === selectedModel),
++  );
    const selectedPromptEffort = composerProviderState.promptEffort;
    const selectedModelOptionsForDispatch = composerProviderState.modelOptionsForDispatch;
    const selectedModelSelection: ModelSelection = createModelSelection(
-@@ -2331,6 +2348,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -2331,6 +2353,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
      return true;
    };
    const applyPromptReplacementStable = useStableCallback(applyPromptReplacement);
@@ -99,7 +111,49 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..5b901cfd65520a8d81d8cad5d07d48fc
  
    const readComposerSnapshot = (): {
      value: string;
-@@ -5061,6 +5089,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4661,7 +4694,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+             instanceId: selectedInstanceId,
+             model: selectedModel,
+             models: selectedProviderModels,
+-            modelOptions: composerModelOptions?.[selectedInstanceId],
++            modelOptions: pickedOptions(
++              effortPick?.active,
++              composerModelOptions?.[selectedInstanceId],
++            ),
+             reportedModelSelection,
+             prompt: promptRef.current,
+             cursor: readComposerSnapshotStable().expandedCursor,
+@@ -4670,14 +4706,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+           m,
+         );
+         if (!change) return;
+-        useComposerDraftStore
+-          .getState()
+-          .setProviderModelOptions(composerDraftTarget, selectedProvider, change.modelOptions, {
+-            instanceId: selectedInstanceId,
+-            model: selectedModel,
+-            persistSticky: true,
+-          });
+-        applyThreadModelPick(composerDraftTarget);
++        const picked = change.modelOptions.find((option) => option.id === effortPick?.id);
++        if (
++          !picked ||
++          typeof picked.value !== "string" ||
++          !effortPick?.select(picked.id, picked.value)
++        ) {
++          useComposerDraftStore
++            .getState()
++            .setProviderModelOptions(composerDraftTarget, selectedProvider, change.modelOptions, {
++              instanceId: selectedInstanceId,
++              model: selectedModel,
++              persistSticky: true,
++            });
++          applyThreadModelPick(composerDraftTarget);
++        }
+         if (change.prompt !== promptRef.current) {
+           applyPromptReplacementStable(0, promptRef.current.length, change.prompt, {
+             expandedCursorAfterReplace: change.cursor,
+@@ -5061,6 +5104,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        )}
        <ComposerBanner.Dock>
          <ComposerBanner.Column ref={registerAlongDock}>
@@ -116,7 +170,7 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..5b901cfd65520a8d81d8cad5d07d48fc
            <ComposerBannerStack items={shelfItems} />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -5481,6 +5519,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5481,6 +5534,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                    >
                      {composerControls}
                    </div>

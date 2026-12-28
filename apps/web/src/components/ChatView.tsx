@@ -4998,7 +4998,14 @@ export default function ChatView(props: ChatViewProps) {
       checkpoints={serverProjection?.checkpoints}
       checkpointScopes={serverProjection?.checkpointScopes}
     >
-      <EffortProvider scope={effortScope} projection={effortProjection}>
+      <EffortProvider
+        scope={effortScope}
+        projection={effortProjection}
+        thread={routeThreadKey}
+        threadId={threadId}
+        target={composerDraftTarget}
+        selection={pendingHandoffSelection ?? undefined}
+      >
         {content}
       </EffortProvider>
     </FileMetadataThreadProvider>

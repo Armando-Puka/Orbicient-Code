@@ -1035,7 +1035,9 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
     checkedAt,
     models: canChangeEffort
       ? models.map((model) =>
-          model.slug === "claude-opus-5-5" && !model.isCustom && !model.isLegacy
+          (model.slug === "claude-opus-5-5" || model.slug === "claude-opus-5-6") &&
+          !model.isCustom &&
+          !model.isLegacy
             ? { ...model, supportsEffortUpdates: true as const }
             : model,
         )

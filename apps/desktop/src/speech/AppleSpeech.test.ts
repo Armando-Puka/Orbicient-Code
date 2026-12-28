@@ -77,6 +77,21 @@ function setup(result: HelperOutput, kernelRelease = "25.0.0") {
 }
 
 describe("AppleSpeech", () => {
+  it.effect("keeps requests out of helper arguments and accepts only known intents", () => {
+    const output = { stdout: '{"value":"work"}', exitCode: 0 };
+    const { layer, commands, written } = setup(output);
+    return Effect.gen(function* () {
+      const speech = yield* AppleSpeech.AppleSpeech;
+      assert.equal(yield* speech.classifyTask("private prompt"), "work");
+      assert.deepEqual(commands, [["/app/Resources/apple-speech/t3-apple-speech", "classify"]]);
+      assert.lengthOf(written, 0);
+      output.stdout = '{"value":"unknown"}';
+      assert.isNull(yield* speech.classifyTask("private prompt"));
+      output.exitCode = 3;
+      assert.isNull(yield* speech.classifyTask("private prompt"));
+    }).pipe(Effect.provide(layer));
+  });
+
   it.effect.each([
     [
       { stdout: '{"value":"en-US"}', exitCode: 0 },

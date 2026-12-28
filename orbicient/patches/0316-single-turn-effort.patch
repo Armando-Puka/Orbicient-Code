@@ -399,7 +399,7 @@ index dc78d15c3de79ca3c5d78ea3b74eaeab118d2fac..31dcd7bd3cec841da6ac5caecfac5633
    ),
    providerThreadId: Schema.NullOr(ProviderThreadId),
 diff --git a/packages/shared/src/model.ts b/packages/shared/src/model.ts
-index 2ef536f5d81f48a842fcbc0dc88dee2908f9445e..289ce49e53efacbf80074b22e616101e0a9819c7 100644
+index 2ef536f5d81f48a842fcbc0dc88dee2908f9445e..c927169923c6e62de44cc296465c1f236bf85e3a 100644
 --- a/packages/shared/src/model.ts
 +++ b/packages/shared/src/model.ts
 @@ -3,6 +3,7 @@ import {
@@ -410,21 +410,29 @@ index 2ef536f5d81f48a842fcbc0dc88dee2908f9445e..289ce49e53efacbf80074b22e616101e
    ProviderDriverKind,
    ProviderInstanceId,
    type ProviderOptionDescriptor,
-@@ -126,6 +127,20 @@ export function draftModelPickMatchesThread(pick: ModelSelection, thread: ModelS
+@@ -126,6 +127,28 @@ export function draftModelPickMatchesThread(pick: ModelSelection, thread: ModelS
    return modelSelectionsEqual(withoutFastModeOff(pick), withoutFastModeOff(thread));
  }
  
-+/** A one-turn reduction leaves the chat picker at its working level. */
++/** A one-turn effort leaves the chat picker at its working level. */
 +export function autoChatSelection(run: Pick<OrchestrationV2Run, "autoEffort" | "modelSelection">) {
 +  const { autoEffort, modelSelection } = run;
-+  if (!autoEffort?.singleTurn || !autoEffort.manual) return modelSelection;
-+  const value = autoEffort.manual;
++  if (!autoEffort) return modelSelection;
++  const value =
++    autoEffort.overridden !== undefined
++      ? autoEffort.overridden
++      : autoEffort.singleTurn
++        ? autoEffort.manual
++        : undefined;
++  if (value === undefined) return modelSelection;
 +  return createModelSelection(
 +    modelSelection.instanceId,
 +    modelSelection.model,
-+    modelSelection.options?.map((option) =>
-+      option.id === autoEffort.id ? { id: option.id, value } : option,
-+    ),
++    value === null
++      ? modelSelection.options?.filter((option) => option.id !== autoEffort.id)
++      : modelSelection.options?.map((option) =>
++          option.id === autoEffort.id ? { id: option.id, value } : option,
++        ),
 +  );
 +}
 +

@@ -1,11 +1,14 @@
+import { latestExecutedRun } from "@t3tools/shared/orchestrationV2ThreadError";
 import {
   cachePaused,
   observeShadow,
   autoUsage,
+  benchmarkHistory,
   outputComparison,
   promptEfforts,
   type PromptEffort,
   supportsAutoEffort,
+  supportsBalancedEffort,
   ShadowHistory,
   type ShadowObservation,
   type ShadowRating,
@@ -33,7 +36,16 @@ import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popov
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Switch } from "../ui/switch";
 import { Select, SelectTrigger, SelectItem, SelectPopup, SelectValue } from "../ui/select";
-import { historyKey, useAutoEffort, quickChoices } from "./autoEffort";
+import {
+  EffortPickerContext,
+  useEffortPicker,
+  historyKey,
+  useAutoEffort,
+  DraftEffort,
+  useLabels,
+  useEffortLabel,
+} from "./EffortPicker";
+import { localIntents, quickChoices } from "./autoEffort";
 
 const empty: ShadowHistory = [];
 
@@ -66,6 +78,7 @@ function useObservations(scope: string, projection: ThreadStructure | null) {
       { runs, messages, attempts, providerTurns },
       cursor.current.after,
       lookup,
+      localIntents,
     );
     if (last.completedAt) cursor.current.after = Math.max(cursor.current.after, last.ordinal);
     if (next !== history) save(next);
@@ -107,54 +120,35 @@ const EffortContext = createContext<ReturnType<typeof useObservations> | null>(n
 export function EffortProvider({
   scope,
   projection,
+  thread,
+  threadId,
+  target,
+  selection,
   children,
 }: {
   scope: string;
   projection: ThreadStructure | null;
   children: ReactNode;
+  thread: string;
+  threadId: ScopedThreadRef["threadId"];
+  target: import("../../composerDraftStore").ComposerThreadTarget;
+  selection: import("@t3tools/contracts").ModelSelection | undefined;
 }) {
   const observations = useObservations(scope, projection);
-  return <EffortContext value={observations}>{children}</EffortContext>;
-}
-
-function useLabels() {
-  const gt = useGT();
-  return {
-    effort: { low: gt`Low`, medium: gt`Medium`, high: gt`High`, xhigh: gt`Extra high` },
-    state: {
-      active: gt`Running`,
-      completed: gt`Completed`,
-      failed: gt`Failed`,
-      cancelled: gt`Cancelled`,
-      interrupted: gt`Interrupted`,
-      rolled_back: gt`Rolled back`,
-    },
-    why: {
-      lookup: gt`This looks like a quick question with a direct answer.`,
-      explain: gt`Exploring an idea or explanation calls for moderate reasoning.`,
-      work: gt`Implementation or investigation may involve several steps.`,
-      complex: gt`A potentially costly mistake warrants deeper reasoning.`,
-      continue: gt`A short approval can continue a complex plan.`,
-      taste: gt`A design preference alone doesn’t call for more reasoning.`,
-      retry: gt`A reported problem calls for another look at the cause.`,
-      raise: gt`You asked for more reasoning.`,
-      lower: gt`You asked for less reasoning.`,
-      uncertain: gt`Too little evidence to change the current effort.`,
-    },
-    response: {
-      taste: gt`Design feedback`,
-      retry: gt`Problem reported`,
-      raise: gt`More effort requested`,
-      lower: gt`Less effort requested`,
-    },
-  };
-}
-
-function useEffortLabel() {
-  const gt = useGT();
-  const { effort } = useLabels();
-  return (level: string | null) =>
-    Object.entries(effort).find(([id]) => id === level)?.[1] ?? level ?? gt`Default`;
+  const picker = useEffortPicker(
+    scope,
+    thread,
+    threadId,
+    target,
+    observations.history,
+    projection ? (latestExecutedRun(projection.runs) ?? undefined) : undefined,
+    selection,
+  );
+  return (
+    <EffortContext value={observations}>
+      <EffortPickerContext value={picker}>{children}</EffortPickerContext>
+    </EffortContext>
+  );
 }
 
 function Choice({ row }: { row: PromptEffort | ShadowObservation }) {
@@ -169,7 +163,7 @@ function Choice({ row }: { row: PromptEffort | ShadowObservation }) {
     >
       <GaugeIcon aria-hidden className="size-3.5 shrink-0" />
       <span className="truncate">
-        {row.applied ? gt`Auto` : row.ordinal > 1 ? gt`Chat` : gt`Manual`} ·{" "}
+        {row.applied ? gt`Auto` : !row.manualOverride && row.ordinal > 1 ? gt`Chat` : gt`Manual`} ·{" "}
         {level(row.applied ?? row.selected)}
       </span>
     </span>
@@ -238,11 +232,40 @@ function Difference({ difference }: { difference: number }) {
   );
 }
 
+function exportBenchmarks(history: readonly ShadowObservation[]) {
+  const blob = new Blob([JSON.stringify(benchmarkHistory(history), null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.download = "orbicient-reasoning.json";
+  link.href = url;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 function Summary({ history }: { history: readonly ShadowObservation[] }) {
   const gt = useGT();
   const { auto, changed, matched, difference } = autoUsage(history);
+  const measured = benchmarkHistory(history).filter(
+    (row) => row.state === "completed" && row.newTokens !== null,
+  );
+  const locale = useFormattingLocale();
+  const retries = history.filter((row) => row.response === "retry").length;
   return (
     <div className="space-y-1 border-b bg-muted/30 px-3.5 py-2.5 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium">
+          {gt`New tokens`} ·{" "}
+          {measured.length
+            ? measured.reduce((sum, row) => sum + (row.newTokens ?? 0), 0).toLocaleString(locale)
+            : "–"}{" "}
+          ({measured.length})
+        </span>
+        <span>
+          {gt`Retry signals`} · {retries}
+        </span>
+      </div>
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium">{gt`Estimated output change`}</span>
         <span className="tabular-nums text-muted-foreground">
@@ -377,7 +400,7 @@ function Report({
               [
                 row.applied
                   ? gt`Auto request`
-                  : row.ordinal > 1
+                  : !row.manualOverride && row.ordinal > 1
                     ? gt`Chat setting`
                     : gt`Manual request`,
                 level(row.applied ?? row.selected),
@@ -398,6 +421,13 @@ function Report({
           ))}
         </dl>
         {observed && <p className="text-xs leading-relaxed">{labels.why[observed.reason]}</p>}
+        {observed?.onDevice !== undefined && (
+          <p className="text-xs text-muted-foreground">
+            {observed.onDevice
+              ? gt`Classified on this Mac.`
+              : gt`No local verdict. Auto used the rules.`}
+          </p>
+        )}
         {raised && (
           <p className="text-xs text-info-foreground">{gt`Auto raised the chat’s effort for harder work.`}</p>
         )}
@@ -405,6 +435,7 @@ function Report({
           <p className="text-xs text-info-foreground">{gt`Lower effort for this answer only. The chat stays at ${{ level: level(row.selected) }}.`}</p>
         )}
         {!row.applied &&
+          !row.manualOverride &&
           row.ordinal > 1 &&
           observed?.suggested &&
           observed.suggested !== row.selected && (
@@ -548,10 +579,15 @@ function Reports({
         <div className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-muted-foreground">
           <HistoryIcon className="size-3.5" />
           {gt`Project history`}
-          <span className="ms-auto tabular-nums">{history.length} / 50</span>
+          <span className="ms-auto tabular-nums">{history.length} / 500</span>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => exportBenchmarks(history)}
+          >{gt`Export JSON`}</Button>
         </div>
         <div className="max-h-40 overflow-y-auto overscroll-contain px-2 pb-2">
-          {history.map((row) => (
+          {history.slice(0, 50).map((row) => (
             <button
               key={row.run}
               type="button"
@@ -614,6 +650,7 @@ export function ShadowMode({
   const [open, setOpen] = useState(false);
   const { history, rate, enable, resetCache } = use(EffortContext)!;
   const [auto, setAuto] = useAutoEffort(scope);
+  const picker = use(EffortPickerContext);
   const label = gt`Shadow Mode`;
   const enabled = !!history && auto.enabled;
   const selectedModel =
@@ -625,13 +662,14 @@ export function ShadowMode({
     provider?.status === "ready" &&
     !provider.snapshot.modelsRetained &&
     supportsAutoEffort(selectedModel);
+  const balanced = available && supportsBalancedEffort(selectedModel);
   const paused =
     enabled &&
     provider &&
     selectedModel &&
     cachePaused(history, provider.instanceId, selectedModel.slug);
   const choices =
-    enabled && open && available && provider
+    enabled && open && balanced && provider
       ? quickChoices(threadRef.environmentId, provider, model)
       : [];
   const items = [
@@ -684,7 +722,10 @@ export function ShadowMode({
                   aria-label={label}
                   size="sm"
                   onCheckedChange={(checked) => {
-                    if (!checked) setAuto({ enabled: false });
+                    if (!checked) {
+                      setAuto({ enabled: false });
+                      picker?.save(null);
+                    }
                     enable(checked);
                   }}
                 />
@@ -692,7 +733,7 @@ export function ShadowMode({
             </div>
             <p className="text-xs text-muted-foreground">
               {enabled
-                ? gt`Local suggestions stay on. No extra model calls.`
+                ? gt`Local suggestions stay on. No extra subscription usage for routing.`
                 : gt`Local suggestions only. No model changes or extra tokens.`}
             </p>
             {history && (
@@ -700,7 +741,7 @@ export function ShadowMode({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium">
                     {gt`Auto reasoning`}{" "}
-                    {enabled && available && (
+                    {enabled && balanced && (
                       <span className="text-xs text-muted-foreground">· {gt`Balanced`}</span>
                     )}
                   </span>
@@ -708,16 +749,38 @@ export function ShadowMode({
                     checked={enabled}
                     size="sm"
                     aria-label={gt`Auto reasoning`}
-                    onCheckedChange={(checked) => setAuto({ ...auto, enabled: checked })}
+                    onCheckedChange={(checked) => {
+                      setAuto({ ...auto, enabled: checked });
+                      if (!checked) picker?.save(null);
+                    }}
                   />
                 </div>
+                {open && <DraftEffort instance={provider?.instanceId} model={selectedModel} />}
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {paused
                     ? gt`Low cache reuse twice. Automatic reductions are paused for this model.`
-                    : available
+                    : balanced
                       ? gt`Auto can lower effort for quick questions and explanations, then restore it for harder work.`
-                      : gt`Cache behavior is unverified. Suggestions only for new chats.`}
+                      : available
+                        ? gt`Auto picks the starting effort and only raises it for harder work. Changes may rebuild the cache.`
+                        : gt`No compatible effort control is available. Suggestions only.`}
                 </p>
+                {enabled && available && window.desktopBridge?.classifyTask && (
+                  <div className="mt-3 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium">{gt`On-device review`}</span>
+                      <Switch
+                        size="sm"
+                        checked={auto.judge === true}
+                        aria-label={gt`On-device review`}
+                        onCheckedChange={(judge) => setAuto({ ...auto, judge })}
+                      />
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {gt`When the rules are unsure, Apple Intelligence can check the current prompt. Chat history stays out.`}
+                    </p>
+                  </div>
+                )}
                 {paused && provider && selectedModel && (
                   <Button
                     variant="outline"
@@ -737,10 +800,11 @@ export function ShadowMode({
                           setAuto(
                             value
                               ? {
+                                  ...auto,
                                   enabled: true,
                                   quick: { instance: provider.instanceId, slug: value },
                                 }
-                              : { enabled: true },
+                              : { enabled: true, ...(auto.judge ? { judge: true } : {}) },
                           );
                         }}
                       >
@@ -774,7 +838,7 @@ export function ShadowMode({
           )}
           <p className="border-t px-3.5 py-2.5 text-2xs leading-relaxed text-muted-foreground">
             {history
-              ? gt`Keeps the last 50 observations for this project on this device. Turning it off clears them.`
+              ? gt`Shows 50 recent turns. Up to 500 are saved locally per project without prompt text. Turning Shadow Mode off clears them.`
               : gt`Shadow Mode is off for this project.`}
           </p>
         </div>

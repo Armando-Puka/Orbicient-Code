@@ -328,6 +328,7 @@ type TestClaudeCapabilities = {
   readonly tokenSource: string | undefined;
   readonly apiKeySource: string | undefined;
   readonly apiProvider: string | undefined;
+  readonly effortUpdates?: boolean;
   readonly slashCommands: ReadonlyArray<ServerProviderSlashCommand>;
   readonly models?: ReadonlyArray<ModelInfo>;
 };
@@ -3472,6 +3473,38 @@ it.layer(
   });
 
   describe("checkClaudeProviderStatus", () => {
+    it.effect("offers per-turn effort only on verified first-party Opus models and setups", () =>
+      Effect.gen(function* () {
+        const eligible = (version: string, effortUpdates: boolean, baseUrl = "") =>
+          checkClaudeProviderStatus(
+            defaultClaudeSettings,
+            claudeCapabilities({
+              subscriptionType: "max",
+              apiProvider: "firstParty",
+              effortUpdates,
+            }),
+            { ANTHROPIC_BASE_URL: baseUrl },
+          ).pipe(
+            Effect.provide(
+              layerMockSpawner(() => ({ stdout: `${version}\n`, stderr: "", code: 0 })),
+            ),
+            Effect.map(({ models }) =>
+              models
+                .filter((model) => model.supportsEffortUpdates)
+                .map((model) => model.slug)
+                .sort(),
+            ),
+          );
+        assert.deepStrictEqual(yield* eligible("2.1.354", true), [
+          "claude-opus-5-5",
+          "claude-opus-5-6",
+        ]);
+        assert.deepStrictEqual(yield* eligible("2.1.353", true), []);
+        assert.deepStrictEqual(yield* eligible("2.1.354", false), []);
+        assert.deepStrictEqual(yield* eligible("2.1.354", true, "https://proxy.example/api"), []);
+      }),
+    );
+
     it.effect("runs the Claude version and capabilities checks concurrently (#40141)", () =>
       Effect.gen(function* () {
         const versionStarted = yield* Deferred.make<void>();

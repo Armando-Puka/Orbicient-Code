@@ -1131,6 +1131,9 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export const TaskIntent = Schema.Literals(["complex", "work", "explain", "lookup"]);
+export type TaskIntent = typeof TaskIntent.Type;
+
 export interface DesktopBridge {
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
@@ -1294,6 +1297,7 @@ export interface DesktopBridge {
   };
   preview: DesktopPreviewBridge;
   along?: (input: AlongRequest) => Promise<AlongAudio | null>;
+  classifyTask?: (request: string) => Promise<TaskIntent | null>;
   /** On-device dictation through macOS 26 SpeechAnalyzer; absent in older desktop builds. */
   appleSpeech?: {
     supportedLocales: () => Promise<readonly string[]>;

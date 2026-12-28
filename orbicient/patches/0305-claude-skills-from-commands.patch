@@ -975,10 +975,57 @@ index c75a0cac07e62e20a71edae09510a473866bd736..d86b46cae06f75e1e70bf030f5727844
 -  return [...skillsByName.values()].sort((left, right) => left.name.localeCompare(right.name));
 -});
 diff --git a/apps/server/src/provider/ProviderRegistry.test.ts b/apps/server/src/provider/ProviderRegistry.test.ts
-index ca76c443652eeaac4634e7deb43dae1c72a92c82..e97ea2ebdb2d43553f846318941ef074cb5ebb26 100644
+index ca76c443652eeaac4634e7deb43dae1c72a92c82..c551c451dcaef71764b7dc66f039980ebf8b1d5a 100644
 --- a/apps/server/src/provider/ProviderRegistry.test.ts
 +++ b/apps/server/src/provider/ProviderRegistry.test.ts
-@@ -3568,7 +3568,7 @@ it.layer(
+@@ -328,6 +328,7 @@ type TestClaudeCapabilities = {
+   readonly tokenSource: string | undefined;
+   readonly apiKeySource: string | undefined;
+   readonly apiProvider: string | undefined;
++  readonly effortUpdates?: boolean;
+   readonly slashCommands: ReadonlyArray<ServerProviderSlashCommand>;
+   readonly models?: ReadonlyArray<ModelInfo>;
+ };
+@@ -3472,6 +3473,38 @@ it.layer(
+   });
+
+   describe("checkClaudeProviderStatus", () => {
++    it.effect("offers per-turn effort only on verified first-party Opus models and setups", () =>
++      Effect.gen(function* () {
++        const eligible = (version: string, effortUpdates: boolean, baseUrl = "") =>
++          checkClaudeProviderStatus(
++            defaultClaudeSettings,
++            claudeCapabilities({
++              subscriptionType: "max",
++              apiProvider: "firstParty",
++              effortUpdates,
++            }),
++            { ANTHROPIC_BASE_URL: baseUrl },
++          ).pipe(
++            Effect.provide(
++              layerMockSpawner(() => ({ stdout: `${version}\n`, stderr: "", code: 0 })),
++            ),
++            Effect.map(({ models }) =>
++              models
++                .filter((model) => model.supportsEffortUpdates)
++                .map((model) => model.slug)
++                .sort(),
++            ),
++          );
++        assert.deepStrictEqual(yield* eligible("2.1.354", true), [
++          "claude-opus-5-5",
++          "claude-opus-5-6",
++        ]);
++        assert.deepStrictEqual(yield* eligible("2.1.353", true), []);
++        assert.deepStrictEqual(yield* eligible("2.1.354", false), []);
++        assert.deepStrictEqual(yield* eligible("2.1.354", true, "https://proxy.example/api"), []);
++      }),
++    );
++
+     it.effect("runs the Claude version and capabilities checks concurrently (#40141)", () =>
+       Effect.gen(function* () {
+         const versionStarted = yield* Deferred.make<void>();
+@@ -3568,7 +3601,7 @@ it.layer(
        ),
      );
  
@@ -987,7 +1034,7 @@ index ca76c443652eeaac4634e7deb43dae1c72a92c82..e97ea2ebdb2d43553f846318941ef074
        Effect.gen(function* () {
          const fs = yield* FileSystem.FileSystem;
          const path = yield* Path.Path;
-@@ -3591,10 +3591,7 @@ it.layer(
+@@ -3591,10 +3624,7 @@ it.layer(
            path.join(homePath, "missing-project"),
            { ANTHROPIC_BASE_URL: "" },
          );

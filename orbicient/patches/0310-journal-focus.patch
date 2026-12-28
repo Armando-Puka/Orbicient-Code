@@ -1,8 +1,16 @@
 diff --git a/apps/desktop/src/ipc/DesktopIpcHandlers.ts b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-index ed7cf8299049f6e4421309e4e12a52c6c1535c73..51e8c38f1030e008ccb53add22ac85b01e5d1ef1 100644
+index ed7cf8299049f6e4421309e4e12a52c6c1535c73..ab28c6da2c22a1fae54c5aca69dc8390710a7f0f 100644
 --- a/apps/desktop/src/ipc/DesktopIpcHandlers.ts
 +++ b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-@@ -63,6 +63,7 @@ import {
+@@ -6,6 +6,7 @@ import {
+   appleSpeechAvailable,
+   appleSpeechPrepare,
+   appleSpeechTranscribe,
++  classifyTask,
+ } from "./methods/appleSpeech.ts";
+ import * as DesktopIpc from "./DesktopIpc.ts";
+ import { installNotificationBadge } from "./methods/notificationBadge.ts";
+@@ -63,6 +64,7 @@ import {
    pasteAsText,
    probeRemoteEditors,
    revealWindow,
@@ -10,8 +18,11 @@ index ed7cf8299049f6e4421309e4e12a52c6c1535c73..51e8c38f1030e008ccb53add22ac85b0
    allowThreadPopout,
    revealThreadPopout,
    pickFolder,
-@@ -187,6 +188,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
+@@ -185,8 +187,10 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
+   yield* ipc.handle(appleSpeechAvailable);
+   yield* ipc.handle(appleSpeechPrepare);
    yield* ipc.handle(appleSpeechTranscribe);
++  yield* ipc.handle(classifyTask);
    yield* ipc.handle(pasteAsText);
    yield* ipc.handle(revealWindow);
 +  yield* ipc.handle(adjustJournalLens);
@@ -19,7 +30,7 @@ index ed7cf8299049f6e4421309e4e12a52c6c1535c73..51e8c38f1030e008ccb53add22ac85b0
    yield* ipc.handle(revealThreadPopout);
    yield* ipc.handle(syncHtmlFullscreen);
 diff --git a/apps/desktop/src/ipc/channels.ts b/apps/desktop/src/ipc/channels.ts
-index 2afe6b6cfc0bd7677b8653657e97061a7c653e99..07dda87b7bce7a9934399e8ac875710f19261427 100644
+index 2afe6b6cfc0bd7677b8653657e97061a7c653e99..8f3ce3e9e81c89f7143b18c692955ab9e9f6b1fc 100644
 --- a/apps/desktop/src/ipc/channels.ts
 +++ b/apps/desktop/src/ipc/channels.ts
 @@ -14,6 +14,7 @@ export const PROBE_REMOTE_EDITORS_CHANNEL = "desktop:probe-remote-editors";
@@ -30,6 +41,14 @@ index 2afe6b6cfc0bd7677b8653657e97061a7c653e99..07dda87b7bce7a9934399e8ac875710f
  export const ALLOW_THREAD_POPOUT_CHANNEL = "desktop:allow-thread-popout";
  export const REVEAL_THREAD_POPOUT_CHANNEL = "desktop:reveal-thread-popout";
  export const SNAP_SHOT_EVENT_CHANNEL = "desktop:snap-shot-event";
+@@ -145,6 +146,7 @@ export const ALONG_SPEAK_CHANNEL = "desktop:along-speak";
+
+ export const CHECK_SYSTEM_PERMISSION_CHANNEL = "desktop:check-system-permission";
+ export const APPLE_SPEECH_AVAILABLE_CHANNEL = "desktop:apple-speech-available";
++export const CLASSIFY_TASK_CHANNEL = "desktop:classify-task";
+ export const APPLE_SPEECH_PREPARE_CHANNEL = "desktop:apple-speech-prepare";
+ export const APPLE_SPEECH_TRANSCRIBE_CHANNEL = "desktop:apple-speech-transcribe";
+
 diff --git a/apps/desktop/src/ipc/methods/window.ts b/apps/desktop/src/ipc/methods/window.ts
 index a72dcc506ef6a677632ebb31b02405702d603882..a89c3e5db57b822e630dc86029ff7d171e3ac2aa 100644
 --- a/apps/desktop/src/ipc/methods/window.ts
@@ -56,7 +75,7 @@ index a72dcc506ef6a677632ebb31b02405702d603882..a89c3e5db57b822e630dc86029ff7d17
    channel: IpcChannels.ALLOW_THREAD_POPOUT_CHANNEL,
    payload: Schema.String,
 diff --git a/apps/desktop/src/preload.ts b/apps/desktop/src/preload.ts
-index 31b3fbee90dd98d26f8f6bd8b1ca0b42218c9321..d3b697f7e14852b2b52bd71faaa92efd79fb14fe 100644
+index 31b3fbee90dd98d26f8f6bd8b1ca0b42218c9321..af7f169ae3415cf24d1cce984e1830a3d2d07c02 100644
 --- a/apps/desktop/src/preload.ts
 +++ b/apps/desktop/src/preload.ts
 @@ -142,6 +142,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
@@ -68,6 +87,18 @@ index 31b3fbee90dd98d26f8f6bd8b1ca0b42218c9321..d3b697f7e14852b2b52bd71faaa92efd
    allowThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.ALLOW_THREAD_POPOUT_CHANNEL, name),
    revealThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.REVEAL_THREAD_POPOUT_CHANNEL, name),
    getPrimaryPasteEnabled: () => primaryPasteEnabled,
+@@ -282,7 +284,10 @@ contextBridge.exposeInMainWorld("desktopBridge", {
+     ? { takeWslImagePaste: () => ipcRenderer.invoke(IpcChannels.TAKE_WSL_IMAGE_PASTE_CHANNEL) }
+     : {}),
+   ...(clientPlatform === "darwin"
+-    ? { along: (input) => ipcRenderer.invoke(IpcChannels.ALONG_SPEAK_CHANNEL, input) }
++    ? {
++        along: (input) => ipcRenderer.invoke(IpcChannels.ALONG_SPEAK_CHANNEL, input),
++        classifyTask: (request) => ipcRenderer.invoke(IpcChannels.CLASSIFY_TASK_CHANNEL, request),
++      }
+     : {}),
+   writeClipboardPng: (png: Uint8Array) =>
+     ipcRenderer.invoke(IpcChannels.WRITE_CLIPBOARD_PNG_CHANNEL, png),
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
 index f8014961cc95a63ce1fca1a0533a3e6984770d21..ba3ba8747e977b254cc9ccb64564ddff48ad3a18 100644
 --- a/apps/web/src/components/ChatView.tsx
@@ -154,7 +185,7 @@ index af3528deb6805147b616ea870b54e61dca154aa6..eb223d54f7b80576414e32c881f06fee
  ## Inspect tool calls
  
 diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
-index edc54c1467c978ef1fb9b03408c5c155175788d6..728ba1c372f7da7f23a6ded023407f95c20c2502 100644
+index edc54c1467c978ef1fb9b03408c5c155175788d6..d39265c6ae9a87c1c6b565f84cef11137da9a79d 100644
 --- a/packages/contracts/src/ipc.ts
 +++ b/packages/contracts/src/ipc.ts
 @@ -18,6 +18,13 @@ import type {
@@ -171,7 +202,17 @@ index edc54c1467c978ef1fb9b03408c5c155175788d6..728ba1c372f7da7f23a6ded023407f95
  export interface ContextMenuItem<T extends string = string> {
    id: T;
    label: string;
-@@ -1149,6 +1156,7 @@ export interface DesktopBridge {
+@@ -1124,6 +1131,9 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
+ export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
+ export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
+
++export const TaskIntent = Schema.Literals(["complex", "work", "explain", "lookup"]);
++export type TaskIntent = typeof TaskIntent.Type;
++
+ export interface DesktopBridge {
+   isCustomFrontend?: () => boolean;
+   restoreBundledFrontend?: () => Promise<void>;
+@@ -1149,6 +1159,7 @@ export interface DesktopBridge {
     */
    allowThreadPopout: (name: string) => Promise<void>;
    revealThreadPopout: (name: string) => Promise<void>;
@@ -179,3 +220,11 @@ index edc54c1467c978ef1fb9b03408c5c155175788d6..728ba1c372f7da7f23a6ded023407f95
    /**
     * The OS locale as a BCP-47 tag, which the renderer cannot read for itself:
     * the packaged app ships only the `en-US` Chromium locale pak, so
+@@ -1286,6 +1297,7 @@ export interface DesktopBridge {
+   };
+   preview: DesktopPreviewBridge;
+   along?: (input: AlongRequest) => Promise<AlongAudio | null>;
++  classifyTask?: (request: string) => Promise<TaskIntent | null>;
+   /** On-device dictation through macOS 26 SpeechAnalyzer; absent in older desktop builds. */
+   appleSpeech?: {
+     supportedLocales: () => Promise<readonly string[]>;

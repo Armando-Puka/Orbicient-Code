@@ -18,6 +18,10 @@ struct AppleSpeech {
     let arguments = Array(CommandLine.arguments.dropFirst())
     do {
       switch (arguments.first, arguments.count) {
+      case ("classify", 1):
+        // Never put prompt text in process arguments or error output.
+        guard let intent = try? await classifyTask() else { exit(ExitCode.unavailable.rawValue) }
+        try write(intent)
       case ("available", 1):
         try write(try await AppleSpeechEngine.supportedLocales().joined(separator: ","))
       case ("prepare", 2):

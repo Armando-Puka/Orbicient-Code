@@ -284,7 +284,10 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ? { takeWslImagePaste: () => ipcRenderer.invoke(IpcChannels.TAKE_WSL_IMAGE_PASTE_CHANNEL) }
     : {}),
   ...(clientPlatform === "darwin"
-    ? { along: (input) => ipcRenderer.invoke(IpcChannels.ALONG_SPEAK_CHANNEL, input) }
+    ? {
+        along: (input) => ipcRenderer.invoke(IpcChannels.ALONG_SPEAK_CHANNEL, input),
+        classifyTask: (request) => ipcRenderer.invoke(IpcChannels.CLASSIFY_TASK_CHANNEL, request),
+      }
     : {}),
   writeClipboardPng: (png: Uint8Array) =>
     ipcRenderer.invoke(IpcChannels.WRITE_CLIPBOARD_PNG_CHANNEL, png),

@@ -1517,6 +1517,8 @@ it("auto reasoning sends the opening choice together with the original selection
   await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Shadow Mode", exact: true }).first().click();
   const toggle = page.getByRole("switch", { name: "Auto reasoning" });
+  await expect.element(toggle).toBeChecked();
+  await toggle.click();
   await expect.element(toggle).not.toBeChecked();
   await toggle.click();
   await expect.element(toggle).toBeChecked();
@@ -1666,4 +1668,105 @@ it("resuming after low cache reuse lets a quick question use Low while the chat 
       }),
     ),
   );
+});
+
+it("resumes auto reasoning after picking, pinning, changing or clearing a manual effort", async () => {
+  await import("~/index.css");
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(1280, 800);
+  await using _viewport = {
+    [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
+  };
+  const thread = threadWithHistory("manual-effort", 1, {
+    instanceId: ProviderInstanceId.make(CODEX_PROVIDER.instanceId),
+    model: "gpt-5.4",
+    options: [{ id: "reasoningEffort", value: "xhigh" }],
+  });
+  await using _app = await openBootstrapThread(reasoningProvider, thread);
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await userEvent.keyboard("What is a cache hit?");
+  await expect.element(page.getByText("Auto · Low", { exact: true }).first()).toBeVisible();
+  const model = page.getByRole("button", { name: /^GPT-5\.4/ });
+  await model.click();
+  await expect.element(page.getByText("Suggestion · Low")).toBeVisible();
+  await page.getByRole("radio", { name: "high", exact: true }).click();
+  const pin = page.getByRole("switch", { name: "Keep for this chat" });
+  await pin.click();
+  await page.getByRole("radio", { name: "medium", exact: true }).click();
+  await expect.element(pin).toBeChecked();
+  await userEvent.keyboard("{Escape}");
+  await userEvent.click(editor);
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() =>
+    expect(dispatchedCommands()).toContainEqual(
+      expect.objectContaining({
+        type: "message.dispatch",
+        text: "What is a cache hit?",
+        turnEffort: { id: "reasoningEffort", manual: "medium" },
+      }),
+    ),
+  );
+  await userEvent.click(editor);
+  await userEvent.keyboard("Explain caching");
+  await model.click();
+  await expect.element(pin).toBeChecked();
+  await page.getByRole("button", { name: "Use Auto" }).click();
+  await expect.element(pin).not.toBeInTheDocument();
+  await page.getByRole("radio", { name: "high", exact: true }).click();
+  await userEvent.keyboard("{Escape}");
+  await userEvent.click(editor);
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() =>
+    expect(dispatchedCommands()).toContainEqual(
+      expect.objectContaining({
+        type: "message.dispatch",
+        turnEffort: { id: "reasoningEffort", manual: "high" },
+      }),
+    ),
+  );
+  await expect.element(page.getByText("Next prompt", { exact: true })).not.toBeInTheDocument();
+  await userEvent.click(editor);
+  await userEvent.keyboard("Why are some stars brighter than others?");
+  await expect.element(page.getByText("Auto · Medium", { exact: true }).first()).toBeVisible();
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() =>
+    expect(dispatchedCommands()).toContainEqual(
+      expect.objectContaining({
+        type: "message.dispatch",
+        text: "Why are some stars brighter than others?",
+        turnEffort: { id: "reasoningEffort", value: "medium", singleTurn: true, resume: true },
+      }),
+    ),
+  );
+  expect(dispatchedCommands().filter((c) => c.type === "thread.model-selection.set")).toHaveLength(
+    0,
+  );
+});
+
+it("keeps the next manual effort when the send is rejected", async () => {
+  const thread = threadWithHistory("effort-send-rejection", 1);
+  using _environment = installFakeEnvironment([thread], {
+    providers: [reasoningProvider, CLAUDE_PROVIDER],
+    acceptCommands: true,
+    holdCommand: (c) => c.type === "message.dispatch",
+  });
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await userEvent.keyboard("What is a cache hit?");
+  await page.getByRole("button", { name: /^GPT-5\.4/ }).click();
+  await page.getByRole("radio", { name: "low", exact: true }).click();
+  await userEvent.keyboard("{Escape}");
+  await userEvent.click(editor);
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() =>
+    expect(dispatchedCommands().map((c) => c.type)).toContain("message.dispatch"),
+  );
+  await rejectPendingCommand("Test send failed.");
+  await expect.element(page.getByText("Test send failed.")).toBeVisible();
+  await page.getByRole("button", { name: "Shadow Mode", exact: true }).first().click();
+  await expect.element(page.getByText("Next prompt · Low")).toBeVisible();
+  await page.getByRole("button", { name: "Use Auto" }).click();
+  await expect.element(page.getByText("Next prompt · Low")).not.toBeInTheDocument();
 });

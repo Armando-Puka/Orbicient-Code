@@ -302,6 +302,7 @@ import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
 import { getComposerPromptInjectionState, getComposerReasoningStep } from "./composerProviderState";
 import { readPromptUltrathink } from "./TraitsPicker";
+import { useEffortPick, pickedOptions } from "./EffortPicker";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
 import {
   buildAttachmentVideoPreview,
@@ -1408,6 +1409,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : providerLibrary;
   const libraryScope = skillScope(environmentId, activeProjectId, selectedInstanceId);
 
+  const effortPick = useEffortPick(
+    selectedInstanceId,
+    selectedProviderModels.find((candidate) => candidate.slug === selectedModel),
+  );
   const selectedPromptEffort = composerProviderState.promptEffort;
   const selectedModelOptionsForDispatch = composerProviderState.modelOptionsForDispatch;
   const selectedModelSelection: ModelSelection = createModelSelection(
@@ -4689,7 +4694,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             instanceId: selectedInstanceId,
             model: selectedModel,
             models: selectedProviderModels,
-            modelOptions: composerModelOptions?.[selectedInstanceId],
+            modelOptions: pickedOptions(
+              effortPick?.active,
+              composerModelOptions?.[selectedInstanceId],
+            ),
             reportedModelSelection,
             prompt: promptRef.current,
             cursor: readComposerSnapshotStable().expandedCursor,
@@ -4698,14 +4706,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           m,
         );
         if (!change) return;
-        useComposerDraftStore
-          .getState()
-          .setProviderModelOptions(composerDraftTarget, selectedProvider, change.modelOptions, {
-            instanceId: selectedInstanceId,
-            model: selectedModel,
-            persistSticky: true,
-          });
-        applyThreadModelPick(composerDraftTarget);
+        const picked = change.modelOptions.find((option) => option.id === effortPick?.id);
+        if (
+          !picked ||
+          typeof picked.value !== "string" ||
+          !effortPick?.select(picked.id, picked.value)
+        ) {
+          useComposerDraftStore
+            .getState()
+            .setProviderModelOptions(composerDraftTarget, selectedProvider, change.modelOptions, {
+              instanceId: selectedInstanceId,
+              model: selectedModel,
+              persistSticky: true,
+            });
+          applyThreadModelPick(composerDraftTarget);
+        }
         if (change.prompt !== promptRef.current) {
           applyPromptReplacementStable(0, promptRef.current.length, change.prompt, {
             expandedCursorAfterReplace: change.cursor,

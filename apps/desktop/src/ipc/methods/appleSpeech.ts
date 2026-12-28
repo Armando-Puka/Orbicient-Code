@@ -1,6 +1,7 @@
 import {
   DesktopAppleSpeechResultSchema,
   DesktopAppleSpeechTranscribeInputSchema,
+  TaskIntent,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -8,6 +9,15 @@ import * as Schema from "effect/Schema";
 import * as AppleSpeech from "../../speech/AppleSpeech.ts";
 import * as IpcChannels from "../channels.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
+
+export const classifyTask = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.CLASSIFY_TASK_CHANNEL,
+  payload: Schema.NonEmptyString.check(Schema.isMaxLength(600)),
+  result: Schema.NullOr(TaskIntent),
+  handler: Effect.fn("desktop.ipc.classifyTask")(function* (request) {
+    return yield* (yield* AppleSpeech.AppleSpeech).classifyTask(request);
+  }),
+});
 
 export const appleSpeechAvailable = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.APPLE_SPEECH_AVAILABLE_CHANNEL,

@@ -1,6 +1,7 @@
 import {
   ThreadId,
   TurnEffortId,
+  TaskIntent,
   type ModelSelection,
   type OrchestrationV2Run,
   type TurnEffort,
@@ -20,8 +21,11 @@ import * as Schema from "effect/Schema";
 import type { ThreadStructure } from "./state/models.ts";
 import { formatSelectedEffort } from "./state/threadExecution.ts";
 
+type AutoChoice = Exclude<TurnEffort, { manual: string }>;
 const Effort = Schema.Literals(["low", "medium", "high", "xhigh"]);
 const isEffort = Schema.is(Effort);
+const isWorkingLevel = (level: unknown) => level === "max" || isEffort(level);
+const isTaskIntent = Schema.is(TaskIntent);
 const Reason = Schema.Literals([
   "lookup",
   "explain",
@@ -52,6 +56,10 @@ const Observation = Schema.Struct({
   thread: ThreadId,
   ordinal: Schema.Number,
   at: Schema.Number,
+  elapsedMs: Schema.optionalKey(Schema.Number),
+  policy: Schema.optionalKey(Schema.String),
+  inherited: Schema.optionalKey(Schema.Boolean),
+  manualOverride: Schema.optionalKey(Schema.Literal(true)),
   model: Schema.String,
   reportedModel: Schema.optionalKey(Schema.String),
   selected: Schema.NullOr(Schema.String),
@@ -62,6 +70,7 @@ const Observation = Schema.Struct({
   baseline: Schema.optionalKey(Effort),
   suggested: Schema.NullOr(Effort),
   reason: Reason,
+  onDevice: Schema.optionalKey(Schema.Boolean),
   state: Schema.Literals([
     "active",
     "completed",
@@ -91,7 +100,7 @@ function feedback(text: string): ShadowObservation["response"] {
   if (/\b(decrease|reduce|lower|turn down|less) (?:the |your )?(?:reasoning|effort)\b/.test(text))
     return "lower";
   if (
-    /\bstill (?:doesn't|does not|won't|not working|fails?|failing|broken|crash\w*)\b|\b(?:same (?:bug|error|failure)|didn't (?:work|fix)|try again|broke again)\b/.test(
+    /\bstill (?:doesn't|does not|won't|not working|fails?|failing|broken|\w+ twice|happens?|crash\w*)\b|\b(?:same (?:bug|error|failure)|didn't (?:work|fix)|try again|broke again)\b/.test(
       text,
     )
   )
@@ -104,48 +113,127 @@ function feedback(text: string): ShadowObservation["response"] {
     return "taste";
 }
 
+const codeRequest =
+  /\b(?:stack trace|typeerror|syntaxerror|referenceerror|segmentation fault|send me (?:a|the) (?:merge|patch|function)|(?:deleted|removed) (?:item|record|file) (?:comes back|reappears))\b/;
 const shortSummary =
   /^(?:(?:can|could) you )?(?:please )?(?:(?:give me )?a (?:quick|short|brief) summary|summarize (?:that|this|it|the (?:above|last answer))|tl;?dr)[.!?]?$/;
 
-function classify(text: string, attached: boolean, followUp: boolean): ShadowObservation["reason"] {
+const statusQuestion =
+  /^(?:how (?:(?:much|many) (?:(?:is|are) )?left|far (?:along )?are (?:we|you)|(?:is it|are things) going)|(?:any )?(?:progress|updates?|news)|(?:what's|what is) the (?:current )?(?:progress|status)|(?:are (?:we|you) )?done\?)[?!.]*$/;
+const acknowledgment =
+  /^(?:(?:i (?:have )?)?committed (?:and|&) pushed|done|installed|thanks|thank you)[!.]*$/;
+const approval =
+  /^(?:(?:done|alright|good|now|and|so|also|okay|yeah|yep)[\s,.!]+){0,3}(?:(?:you|we) (?:can|will) (?:now )?)?(?:go (?:right )?ahead\b|go (?:for|with)\b|keep going\b|carry on\b|continue\b|proceed\b|(?:i )?approve(?:d)?\b|(?:go|start(?: it| now| again)?|next|looks good(?: to me)?)[!.]*$)/;
+
+// A context-free classification can miss that a short reply authorizes a plan.
+function questionForReview(text: string) {
+  if (/^(?:can|could|would|will) (?:you|we)\b/.test(text))
+    return /^(?:can|could|would|will) (?:you|we) (?:please )?(?:explain|tell|show|summarize|describe|compare)\b/.test(
+      text,
+    );
+  return /[?？]$|^(?:what|when|which|where|why|who|how|is|are|did|does|do|has|have)\b/.test(text);
+}
+
+// A local verdict only fills in for rules that could not decide, and it cannot
+// turn a follow-up instruction into a question.
+function settle(
+  rule: ShadowObservation["reason"],
+  intent: TaskIntent | null | undefined,
+  request: string,
+  followUp: boolean,
+): { reason: ShadowObservation["reason"]; judged: boolean } {
   if (
-    /\b(?:data loss|race condition|deadlock|corrupt\w*|rollback|production database|privilege escalation|migrat\w*|security audit|complex (?:new )?(?:feature|implementation|refactor|system|project)|distributed system|backward[s]? compatibilit\w*|across (?:multiple|all) (?:files|services|packages|platforms)|end[- ]to[- ]end implementation)\b/.test(
+    rule !== "uncertain" ||
+    !isTaskIntent(intent) ||
+    (followUp && (intent === "lookup" || intent === "explain") && !questionForReview(request))
+  )
+    return { reason: rule, judged: false };
+  return { reason: intent, judged: true };
+}
+
+const repositoryAction =
+  /^(?:(?:can|could|would) (?:you|we) |you can |let's )?(?:please )?(?:git )?(?:commit|push|merge|rebase|cherry-pick)\b|\b(?:commit (?:and|&) push|merge (?:the |this )?(?:branch|pr|pull request))\b/;
+
+const directExplanation =
+  /^(?:(?:can|could) you )?(?:please )?(?:explain|walk me through|compare|what is the difference between|brainstorm|how (?:does|do|did) .+ work)\b/;
+const diagnosis =
+  /\b(?:root cause|diagnos\w*|crash(?:es|ed|ing)?|fail(?:s|ed|ures?|ing)?|broken|regressions?|intermittent|flaky|time[sd]? out|timeouts?|memory leaks?|slow(?:er|down)?|unresponsive|bottlenecks?|freez(?:es|ing)|faulty|incorrect|unexpected|wrong (?:value|result|answer|total|output|count)s?|off[- ]by[- ]one)\b/;
+const derivedAnswer =
+  /\b(?:calculat\w*|comput(?:e|ing)|derive|enumerate|prove|shortest|earliest|minimum|maximum|fewest|optimal|(?:final|remaining|closing|net) (?:amount|balance|total|count|value|cost|state|order)s?|(?:checksum|product|sum|average|median|total|probability) (?:of|for)|all possible|every (?:pair|outcome|ordering|combination|permutation)|in what order)\b/;
+const actors = /\b(?:requests?|workers?|threads?|transactions?|processes?|writers?|clients?)\b/;
+const concurrent =
+  /\b(?:at once|at the same time|parallel|simultaneously|concurrently|interleav\w*|overlap\w*)\b/;
+const integrityRisk =
+  /\b(?:data loss|(?:los(?:e|ing|t)|dropped) (?:data|changes|updates?|writes?)|concurrent (?:writes?|updates?|edits?)|race conditions?|deadlocks?|corrupt\w*|rollback|zero[- ]downtime|production database|privilege escalation|migrat\w*|security audit)\b/;
+
+function classify(text: string, attached: boolean, followUp: boolean): ShadowObservation["reason"] {
+  // Recognize a stand-alone definition before interpreting a term as an operation.
+  if (
+    !attached &&
+    /^(?:(?:what is|what's) (?:a|an)|define) [a-z-]+(?: [a-z-]+){0,2}[?.]?$/.test(text) &&
+    !/\b(?:best|good|safe|better|way|strategy|plan|and|or|for|to|with|if)\b/.test(text)
+  )
+    return "lookup";
+  if (
+    integrityRisk.test(text) ||
+    (actors.test(text) && concurrent.test(text)) ||
+    /\b(?:complex (?:new )?(?:feature|implementation|refactor|system|project)|distributed systems?|backward[s]? compatibilit\w*|across (?:multiple|all) (?:files|services|packages|platforms)|end[- ]to[- ]end implementation)\b/.test(
       text,
     )
   )
     return "complex";
   const signal = feedback(text);
   if (signal === "raise" || signal === "retry") return signal;
-  const substantial = attached || text.length > 1200;
-  if (followUp && substantial) return "work";
+  if (followUp && attached) return "work";
   if (signal) return signal;
   if (
-    /^(?:sounds good|that sounds (?:really )?(?:good|great)|yes|ok(?:ay)?|sure|please (?:do|proceed|continue)|great|perfect|i approve|let's|go ahead|proceed|keep going|carry on|continue|do (?:it|that|those)|we (?:can )?go (?:for|with)|start (?:it|with))\b/.test(
-      text,
-    ) &&
-    text.length < 160
+    diagnosis.test(text) ||
+    derivedAnswer.test(text) ||
+    codeRequest.test(text) ||
+    (/\bhow many\b/.test(text) && /\b(?:and|where|if|above|below)\b/.test(text)) ||
+    (/\b(?:translate|convert|rewrite|port)\b/.test(text) &&
+      /\b(?:module|code|function|class|script|python|rust|typescript|javascript)\b/.test(text))
   )
-    return "continue";
+    return "work";
   if (
-    /\b(?:implement\w*|build|develop|integrate|debug|troubleshoot|optimize|prototype|set up|new feature|make (?:a|an|the|me)|come up with (?:a|an|the) (?:plan|solution)|investigate|deploy|refactor|redesign|release|delete|fix|update|install|review|add|write|remove|create|run|test|change|modify|ship|port|rewrite the (?:app|module|code)|make (?:it|this|that) work|do (?:it|that|this)|apply (?:it|the plan)|design|architect\w*)\b/.test(
+    shortSummary.test(text) ||
+    statusQuestion.test(text) ||
+    /^(?:which|what) port does [a-z0-9 -]+ use[?.]?$/.test(text) ||
+    /^(?:(?:what|which) (?:port|version|branch|model|file|release|build)(?: (?:is|are|was) (?:it|active|current|we using|in use))?|(?:when|where|what) (?:is|was) (?:the )?(?:(?:next|latest|current|last) )?(?:port|version|branch|release|build|commit|update))(?: number)?[?.]?$/.test(
+      text,
+    )
+  )
+    return "lookup";
+  if (
+    repositoryAction.test(text) ||
+    /\b(?:risks?|evaluate|analy[sz]e|root cause|best (?:way|approach)|safer|solution|wrong|plan|recommend\w*)\b/.test(
       text,
     )
   )
     return "work";
   if (
-    /\b(?:production|authentication|permissions?|credentials|payments?|database|data integrity|privacy|security|decrypt|deployment|dependencies|multi[- ]?step|across|trade-?offs?)\b/.test(
+    approval.test(text) ||
+    /^(?:sounds good|that sounds (?:really )?(?:good|great)|yes|ok(?:ay)?|sure|please (?:do|proceed|continue)|great|perfect|let's|do (?:it|that|those)|we (?:can )?go (?:for|with)|start (?:it|with))\b/.test(
       text,
     )
   )
-    return followUp ? "work" : "uncertain";
-  if (followUp && shortSummary.test(text)) return "lookup";
+    return "continue";
   if (
-    substantial ||
-    (/\b(?:this|that|it|these|those|previous|above|our|my|here)\b/.test(text) && text.length < 180)
+    /\b(?:implement\w*|benchmark\w*|verify|research|check (?:the|this|that|if|whether|why)|build|develop|integrate|debug|troubleshoot|optimize|prototype|set up|new feature|make (?:a|an|the|me)|come up with (?:a|an|the) (?:plan|solution)|investigate|deploy|refactor|redesign|release|delete|fix|update|install|review|add|write|remove|create|run|test|change|modify|ship|port|rewrite the (?:app|module|code)|make (?:it|this|that) work|do (?:it|that|this)|apply (?:it|the plan)|design|architect\w*)\b/.test(
+      text,
+    )
   )
+    return "work";
+  if (
+    /\b(?:production|authentication|permissions?|credentials|payments?|database|data integrity|privacy|security|decrypt|deployment|dependencies|multi[- ]?step|across|trade-?offs?|accessibility (?:problems?|issues?|audit))\b/.test(
+      text,
+    )
+  )
+    return "work";
+  if (!attached && directExplanation.test(text)) return "explain";
+  if (attached || /\b(?:this|that|it|these|those|previous|above|our|my|here)\b/.test(text))
     return "uncertain";
   if (
-    text.length < 180 &&
     !/\b(?:why|compare|explain|strategy|design|best way)\b/.test(text) &&
     /^(?:what (?:is|does|are)|where (?:is|are)|when (?:is|was)|define|translate|rephrase|rewrite|summarize|how (?:do i|to)|did you|is (?:it|the))\b/.test(
       text,
@@ -166,20 +254,26 @@ function suggest(
   selected: string | null,
   previous?: ShadowObservation,
 ): ShadowObservation["suggested"] {
-  const current = isEffort(selected) ? selected : null;
+  const current = selected === "max" ? "xhigh" : isEffort(selected) ? selected : null;
   switch (reason) {
     case "lookup":
       return "low";
     case "explain":
       return "medium";
+    case "lower":
+      return current === "xhigh" ? "high" : current === "high" ? "medium" : current ? "low" : null;
+    case "uncertain":
+      return "high";
+  }
+  // Auto never lowers Max for real work, so it has nothing to suggest there.
+  if (selected === "max") return null;
+  switch (reason) {
     case "work":
       return current === "xhigh" ? "xhigh" : "high";
     case "complex":
       return "xhigh";
     case "raise":
       return current === "low" ? "medium" : current === "medium" ? "high" : "xhigh";
-    case "lower":
-      return current === "xhigh" ? "high" : current === "high" ? "medium" : current ? "low" : null;
     case "retry":
       return previous?.reason === "retry" || previous?.state === "failed" || current === "xhigh"
         ? "xhigh"
@@ -187,7 +281,6 @@ function suggest(
     case "continue":
       return previous?.suggested === "xhigh" || current === "xhigh" ? "xhigh" : "high";
     case "taste":
-    case "uncertain":
       return current;
   }
 }
@@ -202,8 +295,14 @@ function predict(
   history: readonly ShadowObservation[],
   instance: string,
   model: string,
+  judged = false,
 ): Pick<ShadowObservation, "suggested" | "baseline"> {
-  const baseline = suggest(reason, selected, previous);
+  // A classification without the conversation is weaker evidence than a known risk or retry.
+  const baseline =
+    judged &&
+    (reason === "work" || (reason === "complex" && selected !== "xhigh" && selected !== "max"))
+      ? "high"
+      : suggest(reason, selected, previous);
   if (!baseline || (reason !== "lookup" && reason !== "explain" && reason !== "work")) {
     return { suggested: baseline };
   }
@@ -231,7 +330,7 @@ function predict(
   return suggested === baseline ? { suggested } : { baseline, suggested };
 }
 
-function control(model: ServerProviderModel | undefined) {
+export function effortControl(model: ServerProviderModel | undefined) {
   const controls = model?.capabilities?.optionDescriptors?.filter(isReasoningSelect);
   if (controls?.length !== 1 || controls[0]?.role === "mode") return;
   const descriptor = controls[0];
@@ -240,28 +339,38 @@ function control(model: ServerProviderModel | undefined) {
   return {
     id: descriptor.id,
     choices,
+    current: descriptor.currentValue,
     canRaise: choices.includes("high") || choices.includes("xhigh"),
   };
 }
 
 export function supportsAutoEffort(model: ServerProviderModel | undefined) {
+  // Custom slugs can inherit another model's controls even when the provider
+  // has never advertised those levels for them.
+  if (!model || model.isCustom || model.isLegacy) return false;
+  const descriptor = effortControl(model);
   return (
-    model?.supportsEffortUpdates === true &&
-    !model.isLegacy &&
-    !model.isCustom &&
-    control(model)?.canRaise === true
+    !!descriptor?.canRaise &&
+    levels.filter((level) => descriptor.choices.includes(level)).length > 1
   );
+}
+
+// Choosing the first effort needs only a native picker. Temporary reductions
+// also require a provider that can preserve the cached prefix on both switches.
+export function supportsBalancedEffort(model: ServerProviderModel | undefined) {
+  return model?.supportsEffortUpdates === true && supportsAutoEffort(model);
 }
 
 export function offersQuickEffort(
   model: ServerProviderModel,
   primary: ServerProviderModel | undefined,
 ) {
-  const target = control(model);
-  const source = control(primary);
+  const target = effortControl(model);
+  const source = effortControl(primary);
   return (
-    supportsAutoEffort(model) &&
+    supportsBalancedEffort(model) &&
     primary &&
+    supportsBalancedEffort(primary) &&
     model.slug !== primary.slug &&
     model.subProvider === primary.subProvider &&
     target?.choices.includes("low") &&
@@ -301,32 +410,33 @@ function followUpEffort(
   models: readonly ServerProviderModel[],
   reason: ShadowObservation["reason"],
   history: readonly ShadowObservation[],
-  text: string,
-): TurnEffort | undefined {
+  judged: boolean,
+): AutoChoice | undefined {
   const origin = previous.autoEffort;
-  if (!origin || !draftModelPickMatchesThread(selection, autoChatSelection(previous))) return;
-  const current = getModelSelectionStringOptionValue(selection, origin.id);
-  if (!isEffort(current)) return;
-  const active = models.find((model) => model.slug === selection.model);
-  const simpleExplanation =
-    reason === "explain" &&
-    /^(?:(?:can|could) you )?(?:please )?(?:explain|compare|what is the difference between|brainstorm)\b/.test(
-      text,
-    );
   if (
-    (reason === "lookup" || simpleExplanation) &&
+    !origin ||
+    previous.status === "rolled_back" ||
+    !draftModelPickMatchesThread(selection, autoChatSelection(previous))
+  )
+    return;
+  const active = models.find((model) => model.slug === selection.model);
+  const current =
+    getModelSelectionStringOptionValue(selection, origin.id) ??
+    effortControl(active)?.current ??
+    "default";
+  if (current !== "default" && !isWorkingLevel(current)) return;
+  const question = reason === "lookup" || reason === "explain";
+  const fallback =
+    (reason === "uncertain" || (judged && reason === "work")) &&
+    (current === "xhigh" || current === "max");
+  if (
+    (question || fallback || reason === "lower") &&
     current !== "low" &&
-    previous.status === "completed" &&
-    supportsAutoEffort(active) &&
-    !cachePaused(history, selection.instanceId, selection.model) &&
-    (shortSummary.test(text) ||
-      ((simpleExplanation ||
-        /^(?:what (?:is|does|are)|define|translate|rephrase|summarize)\b/.test(text)) &&
-        !/\b(?:should|could|would|best|safer?|risk\w*|evaluate|analy[sz]e|prove|plan|and then|how|cause|root|solution|wrong)\b|[?].*\w/.test(
-          text,
-        )))
+    supportsBalancedEffort(active) &&
+    !cachePaused(history, selection.instanceId, selection.model)
   ) {
-    const capability = control(active);
+    const capability = effortControl(active);
+    if (!capability || capability.id !== origin.id) return;
     const { suggested } = predict(
       reason,
       current,
@@ -334,37 +444,58 @@ function followUpEffort(
       history,
       selection.instanceId,
       selection.model,
+      judged,
     );
-    if (!capability || capability.id !== origin.id || !capability.canRaise) return;
-    const value =
-      suggested === "low" && capability.choices.includes("low")
-        ? "low"
-        : (suggested === "low" || suggested === "medium") && capability.choices.includes("medium")
-          ? "medium"
-          : undefined;
-    return value && value !== current ? { id: origin.id, value, singleTurn: true } : undefined;
+    if (!suggested) return;
+    const value = levels.find(
+      (level) =>
+        levels.indexOf(level) >= levels.indexOf(suggested) && capability.choices.includes(level),
+    );
+    if (!value || value === "xhigh" || value === current) return;
+    if (value === "high" && current !== "xhigh" && current !== "max") return;
+    return { id: origin.id, value, singleTurn: true };
   }
   if (
     current === "low" &&
     reason === "explain" &&
     !origin.manualModel &&
-    supportsAutoEffort(active) &&
-    control(active)?.choices.includes("medium")
+    supportsAutoEffort(active)
   ) {
-    return { id: origin.id, value: "medium", upgrade: true };
+    const capability = effortControl(active);
+    if (capability?.id !== origin.id) return;
+    const value = levels.find((level) => level !== "low" && capability.choices.includes(level));
+    if (value) return { id: origin.id, value, upgrade: true };
   }
-  if (current === "xhigh") return;
+  if (current === "xhigh" || current === "max") return;
   const demanding = reason === "complex" || reason === "raise" || reason === "retry";
-  if (!demanding && reason !== "work" && reason !== "continue") return;
-  const top = demanding || origin.manual === "xhigh" || origin.restoreExtraHigh;
+  const outgrewQuickModel =
+    current === "low" && origin.manualModel && (reason === "uncertain" || reason === "explain");
+  if (
+    !demanding &&
+    reason !== "work" &&
+    reason !== "continue" &&
+    reason !== "uncertain" &&
+    !outgrewQuickModel
+  )
+    return;
+  const top =
+    reason !== "uncertain" &&
+    !judged &&
+    (demanding || origin.manual === "xhigh" || origin.manual === "max" || origin.restoreExtraHigh);
   if (current === "high" && !top) return;
   const original =
     current === "low" && origin.manualModel
       ? models.find((model) => model.slug === origin.manualModel && !model.isLegacy)
       : undefined;
   for (const model of [original, active]) {
-    if (!model || (model === original && !compatibleOptions(selection, model, origin.id))) continue;
-    const capability = control(model);
+    if (
+      !model ||
+      model.isCustom ||
+      model.isLegacy ||
+      (model === original && !compatibleOptions(selection, model, origin.id))
+    )
+      continue;
+    const capability = effortControl(model);
     if (!capability || capability.id !== origin.id) continue;
     const value =
       top && capability.choices.includes("xhigh")
@@ -382,7 +513,7 @@ function followUpEffort(
   }
 }
 
-export function chooseTurnEffort(input: {
+type EffortInput = {
   history: ShadowHistory;
   selection: ModelSelection;
   models: readonly ServerProviderModel[];
@@ -391,34 +522,134 @@ export function chooseTurnEffort(input: {
   attached: boolean;
   previousRun?: OrchestrationV2Run | undefined;
   quickModel?: string | undefined;
-}): TurnEffort | undefined {
+  resume?: boolean;
+};
+
+export function draftSuggestion(
+  input: Pick<EffortInput, "history" | "threadId" | "text" | "attached" | "selection"> & {
+    followUp: boolean;
+  },
+) {
+  const { history, threadId, text, attached, selection } = input;
+  const request = requestText(text);
+  if (!history || !request || request.startsWith("/") || isClaudeUltrathinkPrompt(request)) return;
+  const reason = classify(request, attached, input.followUp);
+  const selected = formatSelectedEffort(selection) ?? null;
+  const previous = history.find((row) => row.thread === threadId);
+  return {
+    reason,
+    ...predict(reason, selected, previous, history, selection.instanceId, selection.model),
+  };
+}
+
+// Only send a short, complete request to the local classifier. The thread,
+// ratings and prior effort never enter its context.
+export function effortJudgePrompt(input: EffortInput): string | undefined {
+  const { history, text, selection, models, previousRun } = input;
+  if (
+    !history ||
+    input.attached ||
+    text.length > 600 ||
+    /<t3_context\b|<assistant_citations>|<assistant-quote-/i.test(text)
+  )
+    return;
+  const request = text.trim();
+  if (
+    !request ||
+    request.startsWith("/") ||
+    isClaudeUltrathinkPrompt(request) ||
+    acknowledgment.test(requestText(request))
+  )
+    return;
+  if (
+    previousRun &&
+    (previousRun.threadId !== input.threadId ||
+      (!input.resume &&
+        (!previousRun.autoEffort ||
+          !draftModelPickMatchesThread(selection, autoChatSelection(previousRun)))))
+  )
+    return;
+  const primary = models.find((model) => model.slug === selection.model);
+  if (!supportsAutoEffort(primary)) return;
+  const descriptor = effortControl(primary);
+  if (!descriptor) return;
+  const selected = getModelSelectionStringOptionValue(selection, descriptor.id);
+  if (
+    selected != null &&
+    selected !== "default" &&
+    (!isWorkingLevel(selected) || !descriptor.choices.includes(selected))
+  )
+    return;
+  return classify(requestText(text), false, !!previousRun) === "uncertain" ? request : undefined;
+}
+
+export function chooseTurnEffort(input: EffortInput, intent?: TaskIntent): AutoChoice | undefined {
   const { history, selection, models, text, threadId, attached } = input;
   if (!history) return;
-  const trimmed = prefix(text);
+  const trimmed = requestText(text);
   if ((!trimmed && !attached) || trimmed.startsWith("/") || isClaudeUltrathinkPrompt(trimmed))
     return;
-  const reason = classify(trimmed, attached, !!input.previousRun);
+  const rule = classify(trimmed, attached, !!input.previousRun);
+  const { reason, judged } = settle(
+    rule,
+    effortJudgePrompt(input) ? intent : undefined,
+    trimmed,
+    !!input.previousRun,
+  );
   if (input.previousRun) {
     if (input.previousRun.threadId !== threadId) return;
     if (
-      (reason === "lookup" || reason === "explain") &&
+      (reason === "lookup" || reason === "explain" || reason === "uncertain") &&
       (attached ||
-        text.length > 180 ||
         text.includes("<t3_context") ||
-        text.includes("<assistant_citations>"))
+        text.includes("<assistant_citations>") ||
+        text.includes("<assistant-quote-"))
     )
       return;
-    return followUpEffort(input.previousRun, selection, models, reason, history, trimmed);
+    const previous = input.previousRun;
+    const resume =
+      input.resume &&
+      (!previous.autoEffort ||
+        !draftModelPickMatchesThread(selection, autoChatSelection(previous)));
+    const active = models.find((model) => model.slug === selection.model);
+    const descriptor = effortControl(active);
+    if (resume && (!supportsAutoEffort(active) || !descriptor || previous.status === "rolled_back"))
+      return;
+    const choice = followUpEffort(
+      resume && descriptor
+        ? {
+            ...previous,
+            modelSelection: selection,
+            autoEffort: {
+              id: descriptor.id,
+              manual: getModelSelectionStringOptionValue(selection, descriptor.id) ?? null,
+            },
+          }
+        : previous,
+      selection,
+      models,
+      reason,
+      history,
+      judged,
+    );
+    return resume && choice ? { ...choice, resume: true } : choice;
   }
-  if (attached || text.length > 2048) return;
-  if (reason === "uncertain" || reason === "taste") return;
+  if (attached) return;
+  if (reason === "taste") return;
   const primary = models.find((m) => m.slug === selection.model);
   if (!supportsAutoEffort(primary)) return;
-  const descriptor = control(primary);
+  const descriptor = effortControl(primary);
   if (!descriptor) return;
   const { id, choices } = descriptor;
   const selected = getModelSelectionStringOptionValue(selection, id) ?? null;
-  if (selected !== null && (!isEffort(selected) || !choices.includes(selected))) return;
+  if (
+    selected !== null &&
+    selected !== "default" &&
+    (!isWorkingLevel(selected) || !choices.includes(selected))
+  )
+    return;
+  if (selected === "max" && reason !== "lookup" && reason !== "explain" && reason !== "lower")
+    return;
   const previous = history.find((o) => o.thread === threadId);
   const { suggested } = predict(
     reason,
@@ -427,6 +658,7 @@ export function chooseTurnEffort(input: {
     history,
     selection.instanceId,
     selection.model,
+    judged,
   );
   if (!suggested) return;
   // Choose the nearest supported level above the request before stepping down.
@@ -446,6 +678,7 @@ export function chooseTurnEffort(input: {
   )
     return;
   const quick =
+    !judged &&
     reason === "lookup" &&
     value === "low" &&
     input.quickModel &&
@@ -591,7 +824,7 @@ export function promptEfforts(data: Pick<WindowData, "runs" | "attempts" | "prov
     if (!matches(previous) || !matches(current)) return sample;
     const from = formatSelectedEffort(a);
     const to = formatSelectedEffort(b);
-    if (!isEffort(from) || !isEffort(to) || from === to) return sample;
+    if (!isWorkingLevel(from) || !isWorkingLevel(to) || from === to) return sample;
     const effortId = a.options?.find((o) => isTurnId(o.id) && o.value === from)?.id;
     if (!effortId || getModelSelectionStringOptionValue(b, effortId) !== to) return sample;
     const withoutEffort = (s: ModelSelection) => ({
@@ -627,6 +860,7 @@ export function promptEfforts(data: Pick<WindowData, "runs" | "attempts" | "prov
       ...(manualModel ? { manualModel } : {}),
       ...(isEffort(applied) ? { applied } : {}),
       ...(auto?.singleTurn ? { singleTurn: true as const } : {}),
+      ...(run.autoEffort?.overridden !== undefined ? { manualOverride: true as const } : {}),
       selected,
       state,
       ...(state === "active" ? {} : turnFacts(attempts.get(run.id) ?? [], roots)),
@@ -642,6 +876,7 @@ export type PromptEffort = Pick<
   | "selected"
   | "applied"
   | "singleTurn"
+  | "manualOverride"
   | "model"
   | "manualModel"
   | "reportedModel"
@@ -678,23 +913,23 @@ function isPrompt(message: WindowData["messages"][number]) {
   );
 }
 
-function prefix(text: string) {
+function requestText(text: string) {
   return text
-    .slice(0, 2048)
     .split(/<assistant_citations>|<t3_context\b/, 1)[0]!
     .trim()
     .toLowerCase()
     .replaceAll("’", "'")
-    .replace(/\s+/g, " ");
+    .replace(/\s+/g, " ")
+    .replace(/\? (?:please )?(?:in )?(?:one sentence|briefly|short answer)(?: please)?[.!]?$/, "?");
 }
 
-// Only metadata from the live chat and a bounded prefix of a new user message enter the
-// classifier. The verdict is frozen before attaching outcomes, including on reconnect.
+// Freeze the verdict before attaching outcomes, including on reconnect.
 export function observeShadow(
   history: ShadowHistory,
   data: WindowData,
   after: number,
   lookup = promptEfforts(data),
+  decisions?: ReadonlyMap<string, TaskIntent | null>,
 ): ShadowHistory {
   if (!history) return false;
   let next = history;
@@ -704,12 +939,19 @@ export function observeShadow(
     const receipt = lookup(run.id);
     if (!receipt) continue;
     const { state, selected, instance, manualModel, model, usage, reportedModel, cache } = receipt;
+    const elapsedMs =
+      run.completedAt && run.startedAt
+        ? Math.max(
+            0,
+            DateTime.toEpochMillis(run.completedAt) - DateTime.toEpochMillis(run.startedAt),
+          )
+        : undefined;
     const existing = next.find((o) => o.run === run.id);
     if (existing) {
       const steer =
         latest?.runId === run.id &&
         latest !== messages.find((m) => m.runId === run.id && isPrompt(m))
-          ? feedback(prefix(latest.text))
+          ? feedback(requestText(latest.text))
           : undefined;
       const changed =
         usage &&
@@ -721,6 +963,7 @@ export function observeShadow(
           usage.reasoning !== existing.usage.reasoning);
       if (
         existing.state === state &&
+        (elapsedMs === undefined || elapsedMs === existing.elapsedMs) &&
         !changed &&
         (!cache ||
           (existing.cache?.input === cache.input &&
@@ -735,6 +978,7 @@ export function observeShadow(
           ? {
               ...o,
               state,
+              ...(elapsedMs === undefined ? {} : { elapsedMs }),
               ...(usage ? { usage } : {}),
               ...(cache && (!existing.cache?.outcome || cache.outcome) ? { cache } : {}),
               ...(reportedModel ? { reportedModel } : {}),
@@ -753,16 +997,18 @@ export function observeShadow(
       continue;
     const message = messages.find((m) => m.runId === run.id && isPrompt(m));
     if (!message) continue;
-    const text = prefix(message.text);
+    const text = requestText(message.text);
     if (text.startsWith("/") || (!text && !message.attachments.length)) continue;
     const previous = next.find((o) => o.thread === run.threadId && o.ordinal === run.ordinal - 1);
-    const reason = run.sourcePlanRef
+    const rule = run.sourcePlanRef
       ? "continue"
       : classify(
           text,
           message.attachments.length > 0 || !!message.context?.records.length,
           run.ordinal > 1,
         );
+    const intent = rule === "uncertain" ? decisions?.get(message.id) : undefined;
+    const { reason, judged } = settle(rule, intent, text, run.ordinal > 1);
     if (
       previous &&
       (reason === "taste" || reason === "retry" || reason === "raise" || reason === "lower")
@@ -771,12 +1017,16 @@ export function observeShadow(
     }
     const observation: ShadowObservation = {
       ...receipt,
+      policy: "auto-4",
+      ...(run.autoEffort?.inherited && !receipt.manualOverride ? { inherited: true } : {}),
+      ...(elapsedMs === undefined ? {} : { elapsedMs }),
       thread: run.threadId,
       at: DateTime.toEpochMillis(run.requestedAt),
       reason,
-      ...predict(reason, selected, previous, next, instance, manualModel ?? model),
+      ...(intent === undefined ? {} : { onDevice: intent !== null }),
+      ...predict(reason, selected, previous, next, instance, manualModel ?? model, judged),
     };
-    next = [observation, ...next].slice(0, 50);
+    next = [observation, ...next].slice(0, 500);
   }
   return next;
 }
@@ -788,7 +1038,7 @@ export function outputComparison(row: ShadowObservation, history: readonly Shado
   if (
     !row.applied ||
     row.ordinal !== 1 ||
-    !isEffort(row.selected) ||
+    !isWorkingLevel(row.selected) ||
     row.applied === row.selected ||
     row.manualModel ||
     !row.instance ||
@@ -822,6 +1072,19 @@ export function outputComparison(row: ShadowObservation, history: readonly Shado
     (samples[middle]! + samples[Math.floor((samples.length - 1) / 2)]!) / 2,
   );
   return { median, count: samples.length, difference: median - usage.output };
+}
+
+export function benchmarkHistory(history: readonly ShadowObservation[]) {
+  const chats = new Map<string, number>();
+  return history.map(({ thread, run: _run, ...row }) => {
+    if (!chats.has(thread)) chats.set(thread, chats.size + 1);
+    const counts = row.usage;
+    const newTokens =
+      counts && counts.cached !== undefined && counts.cached <= counts.input
+        ? counts.input - counts.cached + counts.output
+        : null;
+    return { ...row, chat: chats.get(thread), newTokens };
+  });
 }
 
 export function autoUsage(history: readonly ShadowObservation[]) {

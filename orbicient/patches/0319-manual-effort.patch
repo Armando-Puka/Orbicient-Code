@@ -1,0 +1,169 @@
+diff --git a/apps/web/src/components/chat/ComposerControlsBar.tsx b/apps/web/src/components/chat/ComposerControlsBar.tsx
+index a155da887a84a539f6b941033a884c82ad24a8e7..33790d105e43b716b86fdee109b53c681bccc9f9 100644
+--- a/apps/web/src/components/chat/ComposerControlsBar.tsx
++++ b/apps/web/src/components/chat/ComposerControlsBar.tsx
+@@ -1,3 +1,4 @@
++import { useEffortPick, pickedOptions, useEffortLabel, usePlannedEffort } from "./EffortPicker";
+ import type { ChatComposerProps } from "./ChatComposer";
+ import type { PromptUltrathink } from "./TraitsPicker";
+ import type { ProviderInstanceEntry } from "../../providerInstances";
+@@ -166,7 +167,36 @@ export function ComposerControlsBar(props: {
+     promptUltrathink,
+     onPromptEdit,
+   });
+-  const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
++  const picker = useEffortPick(
++    selectedInstanceId,
++    selectedProviderModels.find((model) => model.slug === selectedModel),
++  );
++  const level = useEffortLabel();
++  const planned = usePlannedEffort(
++    providerInstanceEntries.find((entry) => entry.instanceId === selectedInstanceId),
++    selectedModel,
++    !!picker && !picker.active,
++  );
++  const badgeLevel =
++    planned === null && typeof picker?.current === "string" && picker.current !== "default"
++      ? picker.current
++      : planned;
++  const displayPick =
++    picker?.active ?? (planned && picker ? { id: picker.id, value: planned } : null);
++  const shownTraits =
++    traitsInput && displayPick
++      ? {
++          ...traitsInput,
++          modelOptions: pickedOptions(displayPick, traitsInput.modelOptions ?? undefined),
++        }
++      : traitsInput;
++  const effort = describeComposerEffort(
++    shownTraits,
++    picker?.active ? "label" : props.effortDisplay,
++    controlSize,
++    m,
++    !!badgeLevel,
++  );
+   const restingBlockDefs = showModeBlock
+     ? [
+         {
+@@ -221,7 +251,25 @@ export function ComposerControlsBar(props: {
+         MODEL_TRIGGER_STATES,
+         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
+       )}
+-      triggerSuffix={effort.suffix}
++      triggerSuffix={
++        picker ? (
++          <span className="flex items-center gap-1">
++            {effort.suffix}
++            <span className="text-xs font-medium text-info-foreground">
++              {picker.active
++                ? picker.active.pinned
++                  ? gt`Pinned`
++                  : gt`Next prompt`
++                : planned === null
++                  ? gt`Chat`
++                  : gt`Auto`}
++              {badgeLevel && <> · {level(badgeLevel)}</>}
++            </span>
++          </span>
++        ) : (
++          effort.suffix
++        )
++      }
+       triggerDetail={effort.detail}
+       triggerShortcuts={
+         pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
+diff --git a/apps/web/src/components/chat/ComposerModelEffort.tsx b/apps/web/src/components/chat/ComposerModelEffort.tsx
+index 50b3a069d7c75052b0ab7bae51178afc3ac1360e..8a80dd7cf139e1da63155d2850715394a5fd2651 100644
+--- a/apps/web/src/components/chat/ComposerModelEffort.tsx
++++ b/apps/web/src/components/chat/ComposerModelEffort.tsx
+@@ -1,3 +1,4 @@
++import { DraftEffort } from "./EffortPicker";
+ import {
+   buildTraitsTriggerDisplay,
+   getDescriptorStringValue,
+@@ -89,6 +90,7 @@ export function describeComposerEffort(
+   effortDisplay: EffortDisplay,
+   size: ComposerControlSize,
+   resolve: MessageResolver = mSource,
++  effortInBadge = false,
+ ): { suffix: ReactNode; detail: string | null } {
+   if (!traits) return { suffix: null, detail: null };
+   const visibility = getTraitsSectionVisibility({ ...traits, resolve });
+@@ -146,7 +148,12 @@ export function describeComposerEffort(
+       modelSelection,
+       traits.reportedModelSelection,
+     );
+-  if (!word && !glyph && !display.speedIcon && !display.ultracode && !contextWindow)
++  if (
++    (effortInBadge || (!word && !glyph)) &&
++    !display.speedIcon &&
++    !display.ultracode &&
++    !contextWindow
++  )
+     return { suffix: null, detail: display.label };
+   return {
+     detail: display.label,
+@@ -158,7 +165,7 @@ export function describeComposerEffort(
+           size === "sm" && "-ms-0.5",
+         )}
+       >
+-        {word ? (
++        {effortInBadge ? null : word ? (
+           <span data-composer-control-label className="max-w-24 truncate">
+             {word}
+           </span>
+@@ -298,6 +305,13 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
+   return (
+     <>
+       {effort ? <EffortRows control={effort} traits={traits} locked={locked} /> : null}
++      {effort && !locked && !("onModelOptionsChange" in props.traits) && (
++        <DraftEffort
++          compact
++          instance={props.traits.instanceId}
++          model={props.traits.models.find((model) => model.slug === props.traits.model)}
++        />
++      )}
+       {others.length > 0 ? (
+         <div
+           className={cn("flex flex-col gap-0.5", effort && "mt-1 border-t border-border/70 pt-1")}
+diff --git a/apps/web/src/components/chat/TraitsPicker.tsx b/apps/web/src/components/chat/TraitsPicker.tsx
+index e25ed20f3de03642c45d04bdf0353366df87aaf4..40ce9d33e42ce4c4cd9707350c3d800193dfbb0d 100644
+--- a/apps/web/src/components/chat/TraitsPicker.tsx
++++ b/apps/web/src/components/chat/TraitsPicker.tsx
+@@ -1,3 +1,4 @@
++import { useEffortPick } from "./EffortPicker";
+ import {
+   buildTraitsTriggerDisplay,
+   getDescriptorStringValue,
+@@ -327,6 +328,11 @@ export function useTraitsSelection({
+   triggerClassName: _triggerClassName,
+   ...persistence
+ }: TraitsSelectionInput) {
++  const picker = useEffortPick(
++    instanceId,
++    models.find((candidate) => candidate.slug === model),
++  );
++  const manual = "onModelOptionsChange" in persistence ? undefined : picker;
+   const modelSelection =
+     instanceId && model ? { instanceId, model, options: modelOptions ?? [] } : null;
+   const setProviderModelOptions = useComposerDraftStore((store) => store.setProviderModelOptions);
+@@ -363,7 +369,9 @@ export function useTraitsSelection({
+     selectValue: (descriptor: Extract<ProviderOptionDescriptor, { type: "select" }>) =>
+       selected.ultrathinkPromptControlled && descriptor.id === selected.primarySelectDescriptor?.id
+         ? "ultrathink"
+-        : (getDescriptorStringValue(descriptor, modelSelection, reportedModelSelection) ?? ""),
++        : manual?.active?.id === descriptor.id
++          ? manual.active.value
++          : (getDescriptorStringValue(descriptor, modelSelection, reportedModelSelection) ?? ""),
+     currentLabel: (descriptor: ProviderOptionDescriptor) =>
+       getProviderOptionCurrentLabel(descriptor, modelSelection, reportedModelSelection),
+     changeSelect: (
+@@ -376,7 +384,7 @@ export function useTraitsSelection({
+       onPromptEdit?.(
+         (prompt) => getTraitSelectChange(selected, descriptor, prompt, value)?.prompt ?? prompt,
+       );
+-      updateModelOptions(change.modelOptions);
++      if (!manual?.select(descriptor.id, value)) updateModelOptions(change.modelOptions);
+     },
+     changeBoolean: (descriptorId: string, value: boolean) => {
+       updateModelOptions(

@@ -1,3 +1,4 @@
+import { useEffortPick } from "./EffortPicker";
 import {
   buildTraitsTriggerDisplay,
   getDescriptorStringValue,
@@ -327,6 +328,11 @@ export function useTraitsSelection({
   triggerClassName: _triggerClassName,
   ...persistence
 }: TraitsSelectionInput) {
+  const picker = useEffortPick(
+    instanceId,
+    models.find((candidate) => candidate.slug === model),
+  );
+  const manual = "onModelOptionsChange" in persistence ? undefined : picker;
   const modelSelection =
     instanceId && model ? { instanceId, model, options: modelOptions ?? [] } : null;
   const setProviderModelOptions = useComposerDraftStore((store) => store.setProviderModelOptions);
@@ -363,7 +369,9 @@ export function useTraitsSelection({
     selectValue: (descriptor: Extract<ProviderOptionDescriptor, { type: "select" }>) =>
       selected.ultrathinkPromptControlled && descriptor.id === selected.primarySelectDescriptor?.id
         ? "ultrathink"
-        : (getDescriptorStringValue(descriptor, modelSelection, reportedModelSelection) ?? ""),
+        : manual?.active?.id === descriptor.id
+          ? manual.active.value
+          : (getDescriptorStringValue(descriptor, modelSelection, reportedModelSelection) ?? ""),
     currentLabel: (descriptor: ProviderOptionDescriptor) =>
       getProviderOptionCurrentLabel(descriptor, modelSelection, reportedModelSelection),
     changeSelect: (
@@ -376,7 +384,7 @@ export function useTraitsSelection({
       onPromptEdit?.(
         (prompt) => getTraitSelectChange(selected, descriptor, prompt, value)?.prompt ?? prompt,
       );
-      updateModelOptions(change.modelOptions);
+      if (!manual?.select(descriptor.id, value)) updateModelOptions(change.modelOptions);
     },
     changeBoolean: (descriptorId: string, value: boolean) => {
       updateModelOptions(
