@@ -69,7 +69,7 @@ Building by hand is the fallback, for a failed build or a manual sync. Use the c
 vp run orbicient:nightly -- <commit> --label quick-checked   # or fully-tested
 ```
 
-Builds go to `~/Library/Application Support/Orbicient Upgrades/`; the last three are kept. A manual `orbicient:sync` builds no Nightly. To get a `fully tested` build now, run the scheduled job's full run by hand; it syncs from the sync checkout and builds the Nightly when the run ships:
+Builds go to `~/Library/Application Support/Orbicient Upgrades/`; the builder keeps the last three plus the installed version between installs. A manual `orbicient:sync` builds no Nightly. To get a `fully tested` build now, run the scheduled job's full run by hand; it syncs from the sync checkout and builds the Nightly when the run ships:
 
 ```sh
 vp run orbicient:schedule -- run --full
@@ -83,7 +83,7 @@ vp run orbicient:install-nightly
 
 It installs only a `fully tested` build. To install a `quick-checked` build (or one with no recorded label), pass `--allow-quick-checked`. The confirmation asks you to type the version and the label.
 
-It waits for Orbicient Code to quit, backs up the data folder and the app profile, swaps the app, relaunches it and verifies the data. If the launch fails, it puts the backups back and reopens the previous app. It refuses to run from an agent's shell.
+It waits for Orbicient Code to quit, backs up the data folder and the app profile, swaps the app, relaunches it and verifies the data. Once verification succeeds, the installer keeps the new rollback backup (including the previous app) and removes older verified backups and older staged builds. It leaves running bundles, newer builds and failed or interrupted recovery folders alone. If the launch fails, it puts the backups back and reopens the previous app without cleaning up. It refuses to run from an agent's shell.
 
 ## The schedule
 

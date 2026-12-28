@@ -81,6 +81,12 @@ const fakeHost = (t: Fixture, behaviour: Behaviour) => {
   let checks = 0;
   let launched = 0;
   const host: InstallHost = {
+    freeBytes: () => Effect.succeed(100 * 1024 ** 3),
+    cloneFile: (from, to) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        yield* fs.copyFile(from, to);
+      }).pipe(Effect.orDie),
     // The running app quits after a few checks; a launched app that never starts exits by itself.
     runningPids: () =>
       Effect.sync(() => {
@@ -247,6 +253,97 @@ it.layer(NodeServices.layer)("install nightly", (it) => {
       expect(result.version).toBe(VERSION);
       expect(yield* t.marker(t.target)).toBe("new\n");
     }),
+  );
+
+  it.effect.each([true, false])(
+    "rotates only verified older backups and idle builds after a successful launch (started %s)",
+    (starts) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const t = yield* installFixture();
+        const root = path.dirname(t.backupsDir);
+        const { host } = fakeHost(t, { quitsAfterChecks: 0, starts });
+        const backup = Effect.fn("test.backup")(function* (day: string, verified: boolean) {
+          const dir = path.join(t.backupsDir, day + "T10-00-00.000Z");
+          yield* t.write(
+            path.join(dir, "install.log"),
+            verified
+              ? "time  VERIFIED. Orbicient Code " +
+                  VERSION +
+                  " is running. The backup and the previous app are in " +
+                  dir +
+                  ".\n"
+              : "failed\n",
+          );
+          yield* t.write(
+            path.join(dir, "previous", NIGHTLY_APP_NAME, "Contents/marker"),
+            "previous",
+          );
+          yield* t.write(path.join(dir, "userdata/settings.json"), "{}");
+          return dir;
+        });
+        const old = yield* backup("1969-10-01", true);
+        const failed = yield* backup("1969-10-02", false);
+        const future = yield* backup("2099-10-02", true);
+        const build = Effect.fn("test.build")(function* (stamp: string) {
+          const version = "0.1.13-nightly." + stamp;
+          const dir = path.join(root, "Orbicient-Nightly-" + stamp);
+          yield* t.write(
+            path.join(dir, "nightly.json"),
+            JSON.stringify({
+              version,
+              commit: "abc",
+              label: "quick-checked",
+              app: NIGHTLY_APP_NAME,
+            }),
+          );
+          yield* t.write(
+            path.join(dir, "app", NIGHTLY_APP_NAME, "Contents/Info.plist"),
+            plist(version),
+          );
+          return dir;
+        });
+        const older = yield* build("20261218.10");
+        const running = yield* build("20261218.11");
+        const newer = yield* build("20261219.10");
+        const other = yield* build("20261218.12");
+        yield* t.write(path.join(other, "notes.txt"), "keep");
+        const options = ownerRun(t, {
+          ...host,
+          runningPids: (app) =>
+            app.startsWith(running + "/") ? Effect.succeed([99]) : host.runningPids(app),
+        });
+        const install = installNightly(t.incoming, options);
+        if (starts) {
+          const result = yield* install;
+          expect(yield* fs.exists(path.join(result.backupDir, "userdata/statev2.sqlite"))).toBe(
+            true,
+          );
+        } else {
+          expect((yield* install.pipe(Effect.flip)).message).toContain("restored");
+        }
+        for (const dir of [old, older]) expect(yield* fs.exists(dir)).toBe(!starts);
+        for (const dir of [failed, future, running, newer, other, t.incoming, t.target])
+          expect(yield* fs.exists(dir)).toBe(true);
+      }),
+  );
+
+  it.effect(
+    "verifies an independent copy of the closed database when a full backup would not fit",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const t = yield* installFixture();
+        const { host } = fakeHost(t, { quitsAfterChecks: 0, starts: true, migrates: true });
+        const db = path.join(t.dataDir, "statev2.sqlite");
+        const { size } = yield* fs.stat(db);
+        const freeBytes = () => Effect.succeed(1024 ** 3 + Number(size));
+        const result = yield* installNightly(t.incoming, ownerRun(t, { ...host, freeBytes }));
+        expect(readThreads(path.join(result.backupDir, "userdata/statev2.sqlite")).rows).toBe(50);
+        expect(readThreads(db).rows).toBe(51);
+      }),
   );
 
   it.effect("install verifies the database after a good launch", () =>

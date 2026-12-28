@@ -66,7 +66,19 @@ const stampOf = (version: string) => {
   return match ? { date: match[1]!, n: Number(match[2]) } : undefined;
 };
 
-const newestFirst = (a: NightlyRecord, b: NightlyRecord) => {
+export const olderNightlyBuild = (record: NightlyRecord, folder: string, installed: string) => {
+  const stamp = stampOf(record.version);
+  const current = stampOf(installed);
+  return (
+    !!stamp &&
+    !!current &&
+    record.app === NIGHTLY_APP_NAME &&
+    folder === `${BUILD_PREFIX}${stamp.date}.${stamp.n}` &&
+    newestFirst(record, { version: installed }) > 0
+  );
+};
+
+const newestFirst = (a: { version: string }, b: { version: string }) => {
   const x = stampOf(a.version)!;
   const y = stampOf(b.version)!;
   return x.date === y.date ? y.n - x.n : y.date.localeCompare(x.date);

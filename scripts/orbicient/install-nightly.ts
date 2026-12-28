@@ -29,6 +29,7 @@ import {
   appVersion,
   defaultInstallTarget,
   listNightlies,
+  olderNightlyBuild,
   upgradesRoot,
 } from "./nightly.ts";
 
@@ -54,6 +55,8 @@ type HostServices = FileSystem.FileSystem | Path.Path | ChildProcessSpawner.Chil
 
 /** What the install needs from the machine; tests stand in for every part. Nothing here signals a process. */
 export type InstallHost = {
+  freeBytes: (dir: string) => Effect.Effect<number, InstallError>;
+  cloneFile: (from: string, to: string) => Effect.Effect<void, InstallError, HostServices>;
   /** Processes running from inside the app bundle at `app`. */
   runningPids: (app: string) => Effect.Effect<ReadonlyArray<number>, InstallError, HostServices>;
   fileInUse: (file: string) => Effect.Effect<boolean, InstallError, HostServices>;
@@ -113,12 +116,19 @@ const inspectDatabase = (file: string): TableCounts => {
 
 type BackupEntry = { relative: string; database?: TableCounts };
 
+const checkpointed = async (file: string) => {
+  for (const suffix of ["-wal", "-journal"]) {
+    const sidecar = file + suffix;
+    if (NodeFS.existsSync(sidecar) && (await NodeFSP.lstat(sidecar)).size !== 0) return false;
+  }
+  return true;
+};
+
 /**
- * Copies `source` into `destination` and proves the copy: SQLite files go through SQLite's backup
- * API (their -wal/-shm/-journal files are folded in) and must pass an integrity check with the same
- * row counts; every other file must hash the same. Sockets and other special files are skipped.
+ * SQLite's backup API includes pending writes. A pre-cloned database must also match
+ * byte for byte. Every database passes the same integrity and row count checks.
  */
-const copyVerified = async (source: string, destination: string) => {
+const copyVerified = async (source: string, destination: string, cloned?: string) => {
   const entries: BackupEntry[] = [];
   const walk = async (relative: string) => {
     const from = relative ? `${source}/${relative}` : source;
@@ -140,11 +150,19 @@ const copyVerified = async (source: string, destination: string) => {
         await NodeFSP.symlink(await NodeFSP.readlink(fromChild), toChild);
         entries.push({ relative: child });
       } else if (stat.isFile() && (await isSqlite(fromChild))) {
-        const db = new NodeSqlite.DatabaseSync(fromChild, { readOnly: true, timeout: 10_000 });
-        try {
-          await NodeSqlite.backup(db, toChild);
-        } finally {
-          db.close();
+        if (fromChild === cloned) {
+          if (
+            (await sha256(fromChild)) !== (await sha256(toChild)) ||
+            !(await checkpointed(fromChild))
+          )
+            throw new Error("The main database changed during the backup");
+        } else {
+          const db = new NodeSqlite.DatabaseSync(fromChild, { readOnly: true, timeout: 10_000 });
+          try {
+            await NodeSqlite.backup(db, toChild);
+          } finally {
+            db.close();
+          }
         }
         entries.push({ relative: child, database: inspectDatabase(fromChild) });
       } else if (stat.isFile()) {
@@ -242,6 +260,12 @@ export const macHost = (dataDir: string): InstallHost => {
       Effect.map((result) => (result.exit === 0 ? result.stdout : undefined)),
     );
   return {
+    freeBytes: (dir) =>
+      attempt("Cannot measure free space", async () => {
+        const space = await NodeFSP.statfs(dir);
+        return space.bavail * space.bsize;
+      }),
+    cloneFile: (from, to) => runOk("/bin/cp", ["-c", from, to]).pipe(Effect.asVoid),
     runningPids: (app) =>
       runOk("/bin/ps", ["-axo", "pid=,comm="]).pipe(
         Effect.map((out) =>
@@ -312,6 +336,81 @@ export const macHost = (dataDir: string): InstallHost => {
     wait: (ms) => Effect.sleep(Duration.millis(ms)),
   };
 };
+
+const cleanOlderInstalls = Effect.fn("installNightly.cleanOlderInstalls")(function* (
+  backupDir: string,
+  version: string,
+  protectedPaths: readonly string[],
+  host: InstallHost,
+  status: (message: string) => Effect.Effect<void, never, FileSystem.FileSystem>,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const backups = path.dirname(backupDir);
+  const root = path.dirname(backups);
+  const keep = yield* Effect.forEach([backupDir, ...protectedPaths], (p) => fs.realPath(p));
+  const remove = Effect.fn("installNightly.removeOld")(function* (dir: string, bundle: string) {
+    const real = yield* fs.realPath(dir);
+    if (keep.some((item) => item === real || item.startsWith(real + path.sep))) return;
+    if ((yield* host.runningPids(bundle)).length > 0) return;
+    yield* fs.remove(dir, { recursive: true });
+    yield* status("Removed " + dir);
+  });
+  const entries = (dir: string) =>
+    attempt("Cannot inspect " + dir, () => NodeFSP.readdir(dir, { withFileTypes: true }));
+  for (const item of yield* entries(backups)) {
+    if (
+      !item.isDirectory() ||
+      item.name >= path.basename(backupDir) ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/.test(item.name)
+    )
+      continue;
+    const dir = path.join(backups, item.name);
+    const contents = yield* entries(dir);
+    if (
+      contents.some((e) =>
+        e.name === "install.log"
+          ? !e.isFile()
+          : !e.isDirectory() || !["profile", "previous", "userdata"].includes(e.name),
+      ) ||
+      !["install.log", "previous", "userdata"].every((name) =>
+        contents.some((e) => e.name === name),
+      )
+    )
+      continue;
+    const previous = path.join(dir, "previous", NIGHTLY_APP_NAME);
+    const log = yield* fs.readFileString(path.join(dir, "install.log"));
+    if (
+      !log
+        .split("\n")
+        .some(
+          (line) =>
+            line.includes("  VERIFIED. Orbicient Code ") &&
+            line.endsWith(" is running. The backup and the previous app are in " + dir + "."),
+        )
+    )
+      continue;
+    if (!(yield* fs.exists(previous))) continue;
+    yield* remove(dir, previous);
+  }
+  if (path.basename(backups) !== "backups") return;
+  for (const build of yield* listNightlies(root)) {
+    if (!olderNightlyBuild(build, path.basename(build.dir), version)) continue;
+    if (!(yield* attempt("Cannot inspect build", () => NodeFSP.lstat(build.dir))).isDirectory())
+      continue;
+    const files = yield* entries(build.dir);
+    if (
+      files.length !== 2 ||
+      !files.some((f) => f.name === "app" && f.isDirectory()) ||
+      !files.some((f) => f.name === "nightly.json" && f.isFile())
+    )
+      continue;
+    const apps = yield* entries(path.join(build.dir, "app"));
+    if (apps.length !== 1 || !apps[0]?.isDirectory() || apps[0].name !== NIGHTLY_APP_NAME) continue;
+    const bundle = path.join(build.dir, "app", NIGHTLY_APP_NAME);
+    if ((yield* appVersion(bundle)) === build.version) yield* remove(build.dir, bundle);
+  }
+});
 
 export type InstallOptions = {
   /** Passed explicitly by the owner; otherwise an interactive terminal stands for the owner. */
@@ -411,14 +510,15 @@ export const installNightly = Effect.fn("installNightly")(function* (
     );
   const expected = `${version} ${label}`;
   const typed = yield* confirm(
-    `This installs Orbicient Code ${version} (${label}) over ${target}.\nType ${expected} to go on: `,
+    `This installs Orbicient Code ${version} (${label}) over ${target}.\nAfter verification, older successful backups and older Nightly builds are removed.\nType ${expected} to go on: `,
   );
   if (typed.trim() !== expected)
     return yield* fail("The install was not confirmed; nothing was changed.");
 
   const stamp = (yield* isoNow).replaceAll(":", "-");
   const backupDir = path.join(backupsDir, stamp);
-  yield* tryFs("Cannot make the backup folder", fs.makeDirectory(backupDir, { recursive: true }));
+  yield* tryFs("Cannot make the backups folder", fs.makeDirectory(backupsDir, { recursive: true }));
+  yield* tryFs("Cannot make the backup folder", fs.makeDirectory(backupDir, { mode: 0o700 }));
   const logFile = path.join(backupDir, "install.log");
   const status = (message: string) =>
     Console.log(message).pipe(
@@ -467,20 +567,37 @@ export const installNightly = Effect.fn("installNightly")(function* (
       while (!(yield* idle)) yield* host.wait(pollMs);
     }
 
+    const dataBackup = path.join(backupDir, "userdata");
+    const main = path.join(dataDir, "statev2.sqlite");
+    const reserve = 1024 ** 3;
+    const available = host.freeBytes(backupDir).pipe(Effect.map((bytes) => bytes - reserve));
     const needed = yield* attempt("Cannot measure the backup", async () => {
       const data = await sizeOf(dataDir);
       const profile = NodeFS.existsSync(profileDir) ? await sizeOf(profileDir) : 0;
-      const space = await NodeFSP.statfs(backupDir);
-      return { needed: data + profile + 1024 ** 3, free: space.bavail * space.bsize };
+      const cloneable =
+        databases.includes(main) && (await checkpointed(main))
+          ? (await NodeFSP.stat(main)).size
+          : 0;
+      return { total: data + profile, cloneable };
     });
-    if (needed.free < needed.needed)
-      return yield* fail(`Not enough disk space to back up Orbicient in ${backupDir}`);
+    const free = yield* available;
+    const noSpace = fail("Not enough disk space to back up Orbicient in " + backupDir);
+    let cloned: string | undefined;
+    if (free < needed.total) {
+      // cp -c can fall back to a physical copy. Budget for that and recheck before continuing.
+      if (!needed.cloneable || free < Math.max(needed.cloneable, needed.total - needed.cloneable))
+        return yield* noSpace;
+      yield* status("Using a copy-on-write backup of the closed database to save disk space.");
+      yield* tryFs("Cannot prepare the backup", fs.makeDirectory(dataBackup, { mode: 0o700 }));
+      yield* host.cloneFile(main, path.join(dataBackup, "statev2.sqlite"));
+      if ((yield* available) < needed.total - needed.cloneable) return yield* noSpace;
+      cloned = main;
+    }
 
-    const dataBackup = path.join(backupDir, "userdata");
     const profileBackup = path.join(backupDir, "profile");
     yield* status("Backing up the data folder. This can take several minutes.");
     yield* attempt("The data folder backup failed; nothing was installed", () =>
-      copyVerified(dataDir, dataBackup),
+      copyVerified(dataDir, dataBackup, cloned),
     );
     const profileBackedUp = yield* tryFs("Cannot read the app profile", fs.exists(profileDir));
     if (profileBackedUp) {
@@ -609,6 +726,12 @@ export const installNightly = Effect.fn("installNightly")(function* (
     yield* launchAndVerify.pipe(Effect.catch(restore));
     yield* status(
       `VERIFIED. Orbicient Code ${version} is running. The backup and the previous app are in ${backupDir}.`,
+    );
+    const keep = [target, appPath, dataDir, ...(profileBackedUp ? [profileDir] : [])];
+    yield* cleanOlderInstalls(backupDir, version, keep, host, status).pipe(
+      Effect.catch((error) =>
+        status("The install succeeded. Cleanup was incomplete. " + error.message),
+      ),
     );
     return { version, backupDir };
   }).pipe(
