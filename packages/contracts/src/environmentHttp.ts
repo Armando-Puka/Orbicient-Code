@@ -135,6 +135,7 @@ export const EnvironmentRequestInvalidReason = Schema.Literals([
   "invalid_audio",
   "speech_unavailable",
   "speech_busy",
+  "speech_model_unmatched",
   "session_key_required",
 ]);
 export type EnvironmentRequestInvalidReason = typeof EnvironmentRequestInvalidReason.Type;
@@ -191,6 +192,8 @@ export class EnvironmentRequestInvalidError extends Schema.TaggedError<Environme
   {
     code: Schema.Literal("invalid_request"),
     reason: EnvironmentRequestInvalidReason,
+    /** A reason safe to show the user, when the request failed validation with one. */
+    detail: Schema.optionalKey(Schema.String),
     traceId: TrimmedNonEmptyString,
   },
   { httpApiStatus: 400 },
@@ -638,6 +641,8 @@ export const EnvironmentOrchestrationShellSnapshotQuery = Schema.Struct({
    * `resumable` instead of a snapshot when the socket can replay from it.
    */
   resumeFrom: Schema.optionalKey(Schema.String),
+  /** The `eventLogId` that came with the `resumeFrom` cursor. */
+  eventLogId: Schema.optionalKey(Schema.String),
   compactShell: Schema.optionalKey(Schema.String),
   compactIds: Schema.optionalKey(Schema.String),
 });

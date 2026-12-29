@@ -20,7 +20,7 @@ index 5684d994e20635aa6fed88213d6dddccdf064f65..4cad0aab8c46107ea353d806bf9959d6
            <button type="submit" form="cancel">__cancel__</button>
            <button class="primary" type="submit">__confirm__</button>
 diff --git a/apps/server/src/cli/install.test.ts b/apps/server/src/cli/install.test.ts
-index 3c942aac26817cc7fd32e92ddaf2a1a93c24a5dc..8ecbc1a577995e2ec8b557d9c48004ada011ccc1 100644
+index 32c55c9a47a9fe3142206daf6033bd5327bf9f85..44451d5cdf18142d3b5c44eb303f4e713ba205d1 100644
 --- a/apps/server/src/cli/install.test.ts
 +++ b/apps/server/src/cli/install.test.ts
 @@ -55,7 +55,7 @@ const setup = Effect.gen(function* () {
@@ -51,8 +51,8 @@ index 3c942aac26817cc7fd32e92ddaf2a1a93c24a5dc..8ecbc1a577995e2ec8b557d9c48004ad
        yield* fs.symlink(path.join(root, "bin"), binJunction);
        const otherWinBin = path.join(root, "other-win-bin");
        yield* fs.makeDirectory(otherWinBin);
--      yield* fs.writeFileString(path.join(otherWinBin, "t3.exe"), "");
-+      yield* fs.writeFileString(path.join(otherWinBin, "orbicient.exe"), "");
+-      yield* fs.writeFileString(path.join(otherWinBin, "t3.EXE"), "");
++      yield* fs.writeFileString(path.join(otherWinBin, "orbicient.EXE"), "");
        const windowsOnPath = (PATH: string) =>
          provide(installCli().pipe(Effect.provideService(HostProcess.Platform, "win32")), { PATH });
        const viaJunction = yield* windowsOnPath(`${binJunction};${otherWinBin}`);
@@ -65,33 +65,27 @@ index 3c942aac26817cc7fd32e92ddaf2a1a93c24a5dc..8ecbc1a577995e2ec8b557d9c48004ad
                  ? fs.realPath(target).pipe(Effect.map((real) => real.toUpperCase()))
                  : fs.realPath(target),
            }),
-@@ -234,15 +234,21 @@ it.layer(NodeServices.layer)("orbicient install", (it) => {
+@@ -234,15 +234,15 @@ it.layer(NodeServices.layer)("orbicient install", (it) => {
        assert.isUndefined(viaJunctionCased.shadowedBy);
        const shadowedWin = yield* windowsOnPath(`${otherWinBin};${binJunction}`);
        assert.isFalse(shadowedWin.onPath);
--      assert.equal(shadowedWin.shadowedBy, path.join(otherWinBin, "t3.exe"));
+-      assert.equal(shadowedWin.shadowedBy, path.join(otherWinBin, "t3.EXE"));
 -      // A higher-precedence t3.exe in binDir (direct or junctioned) still shadows t3.cmd.
-+      assert.equal(
-+        shadowedWin.shadowedBy?.toLowerCase(),
-+        path.join(otherWinBin, "orbicient.exe").toLowerCase(),
-+      );
++      assert.equal(shadowedWin.shadowedBy, path.join(otherWinBin, "orbicient.EXE"));
 +      // A higher-precedence orbicient.exe in binDir (direct or junctioned) still shadows orbicient.cmd.
        const directBinDir = path.join(root, "bin");
--      const sameDirExe = path.join(directBinDir, "t3.exe");
-+      const sameDirExe = path.join(directBinDir, "orbicient.exe");
+-      const sameDirExe = path.join(directBinDir, "t3.EXE");
++      const sameDirExe = path.join(directBinDir, "orbicient.EXE");
        yield* fs.writeFileString(sameDirExe, "");
        for (const candidateDir of [binJunction, directBinDir]) {
          const shadowedSameDir = yield* windowsOnPath(`${candidateDir};${otherWinBin}`);
          assert.isFalse(shadowedSameDir.onPath);
--        assert.equal(shadowedSameDir.shadowedBy, path.join(candidateDir, "t3.exe"));
-+        assert.equal(
-+          shadowedSameDir.shadowedBy?.toLowerCase(),
-+          path.join(candidateDir, "orbicient.exe").toLowerCase(),
-+        );
+-        assert.equal(shadowedSameDir.shadowedBy, path.join(candidateDir, "t3.EXE"));
++        assert.equal(shadowedSameDir.shadowedBy, path.join(candidateDir, "orbicient.EXE"));
          const cmdFirst = yield* provide(
            installCli().pipe(Effect.provideService(HostProcess.Platform, "win32")),
            { PATH: `${candidateDir};${otherWinBin}`, PATHEXT: ".CMD;.EXE" },
-@@ -276,14 +282,14 @@ it.layer(NodeServices.layer)("orbicient install", (it) => {
+@@ -276,14 +276,14 @@ it.layer(NodeServices.layer)("orbicient install", (it) => {
          const alias = path.join(root, "alias");
          const binDir = path.dirname(link);
          const pruned = path.join(alias, "runtime/versions/0.0.1/t3");
@@ -108,7 +102,7 @@ index 3c942aac26817cc7fd32e92ddaf2a1a93c24a5dc..8ecbc1a577995e2ec8b557d9c48004ad
          yield* fs.symlink(path.join(outside, "d0/d1/d2"), path.join(runtimeDir, "versions/evil"));
          yield* fs.makeDirectory(path.join(runtimeDir, "versions/0.0.1\\tools"));
          yield* fs.writeFileString(path.join(runtimeDir, "versions/0.0.1\\tools/t3"), "", {
-@@ -319,7 +325,7 @@ it.layer(NodeServices.layer)("orbicient install", (it) => {
+@@ -319,7 +319,7 @@ it.layer(NodeServices.layer)("orbicient install", (it) => {
            // `..` after a symlinked directory leaves it in the kernel's walk, not the lexical one.
            `${alias}/runtime/versions/evil/../0.0.1/t3`,
            `${alias}/runtime/versions/evil/../${VERSION}/t3`,
@@ -117,35 +111,11 @@ index 3c942aac26817cc7fd32e92ddaf2a1a93c24a5dc..8ecbc1a577995e2ec8b557d9c48004ad
            `${alias}/runtime/versions/missing/../0.0.1/t3`,
            // On POSIX this is one literal filename in binDir, not a path up to the runtime.
            "..\\.t3\\runtime\\versions\\0.0.1\\t3",
-diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterSupport.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterSupport.ts
-index 70e7125a7782cfaea919c7c31f3135f44f8e5bbc..90bfd228ddc4d2217f5c9141710a5c47dcdad835 100644
---- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterSupport.ts
-+++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterSupport.ts
-@@ -352,9 +352,6 @@ export type ClaudeAdapterDriverEnv =
- // Claude Code’s MCP_DISCOVERY_CACHE_MAX_STALE_S default.
- export const catalogMaxAgeMs = 4 * 60 * 60_000;
- 
--// Session settings may outlive the catalog TTL. Another server may share this directory.
--export const liveClaudeSettings = new Set<string>();
--
- const cleanClaudeCatalogs = Effect.fn("ClaudeAdapter.cleanCatalogs")(
-   function* (directory: string) {
-     const fs = yield* FileSystem.FileSystem;
-@@ -365,8 +362,7 @@ const cleanClaudeCatalogs = Effect.fn("ClaudeAdapter.cleanCatalogs")(
-       const owner = /^settings-(\d+)-[a-f0-9-]{36}\.json$/.exec(name);
-       if (owner) {
-         const pid = Number(owner[1]);
--        if (pid === process.pid ? !liveClaudeSettings.has(file) : !isProcessAlive(pid))
--          yield* fs.remove(file).pipe(Effect.ignore);
-+        if (!isProcessAlive(pid)) yield* fs.remove(file).pipe(Effect.ignore);
-         continue;
-       }
-       if (!/^[a-f0-9]{64}(?:\.(?:stale|[a-f0-9-]{36}))?$/.test(name)) continue;
 diff --git a/apps/server/src/orchestration-v2/ThreadLaunchService.test.ts b/apps/server/src/orchestration-v2/ThreadLaunchService.test.ts
-index cb4a2cb0a3de05858d8eac26595513728f7f0711..e03fca4c7ae2328b3e59ec431e19661a399838b8 100644
+index ec10ce34828fee4da664a071759ade98fe091093..d3d0b9427506b18e6c59c13f7b2dbef9e08e6236 100644
 --- a/apps/server/src/orchestration-v2/ThreadLaunchService.test.ts
 +++ b/apps/server/src/orchestration-v2/ThreadLaunchService.test.ts
-@@ -690,7 +690,7 @@ const launchInExistingTaskFolder = <E>(
+@@ -769,7 +769,7 @@ const launchInExistingTaskFolder = <E>(
        const fixture = makeLaunchFixture({ workspaceRoot: repo });
        yield* Effect.gen(function* () {
          const folders = yield* TaskFolders.TaskFolders;
@@ -154,7 +124,7 @@ index cb4a2cb0a3de05858d8eac26595513728f7f0711..e03fca4c7ae2328b3e59ec431e19661a
          const plan = yield* folders.plan({ projectId });
          assert(plan !== null);
          const { taskFolder } = yield* folders.create({
-@@ -793,10 +793,10 @@ it.live("a chosen thread or task title names the branch without asking a model",
+@@ -872,10 +872,10 @@ it.live("a chosen thread or task title names the branch without asking a model",
          return yield* preparationSettled(launched.threadId);
        });
        const parent = yield* launch("first", "Expired sessions");
@@ -167,7 +137,7 @@ index cb4a2cb0a3de05858d8eac26595513728f7f0711..e03fca4c7ae2328b3e59ec431e19661a
        );
        // The start of the prompt was not chosen, so the model still names it.
        assert.equal((yield* launch("prompt", "Fix the login")).thread.branch, "generated-branch");
-@@ -825,7 +825,7 @@ it.live("a chosen thread or task title names the branch without asking a model",
+@@ -904,7 +904,7 @@ it.live("a chosen thread or task title names the branch without asking a model",
          yield* launches.prepareRun({ commandId, threadId: child.threadId, runId: child.id });
          return (yield* preparationSettled(child.threadId)).thread.branch;
        });
@@ -206,10 +176,10 @@ index eeefeb1b60ce513afd61ddd89d89952ff4170cbf..4789d1fff36c32d3fc51f5c8d84ffd52
 -  );
 -}
 diff --git a/apps/server/src/resourceTelemetry/Model.ts b/apps/server/src/resourceTelemetry/Model.ts
-index f3f89af3a63c2a16d74aeb57b5ae0413deb2cc4c..f5b0b69239985fb85a21a255f46ebc27aab6a6ce 100644
+index f87f39561166dd58ac725e1afba1a3ba6bf91ad3..13c148d2b9c3b2f7876ed1ee05503c29b1b50f6e 100644
 --- a/apps/server/src/resourceTelemetry/Model.ts
 +++ b/apps/server/src/resourceTelemetry/Model.ts
-@@ -30,13 +30,6 @@ function matchProviderGroup(label: string) {
+@@ -31,13 +31,6 @@ function matchProviderGroup(label: string) {
    return PROVIDER_GROUPS.find(([pattern]) => pattern.test(label))?.[1];
  }
  
@@ -224,31 +194,22 @@ index f3f89af3a63c2a16d74aeb57b5ae0413deb2cc4c..f5b0b69239985fb85a21a255f46ebc27
    roots: ReadonlyMap<number, AgentProcess>,
    processes: ReadonlyArray<ResourceMonitorProcessTableEntry>,
 diff --git a/apps/server/src/vcs/GitVcsDriverCore.test.ts b/apps/server/src/vcs/GitVcsDriverCore.test.ts
-index 61d79bfa2bcb80019dbc969376c6273e33c31cd6..f9a96b6598824138a198e76b2ff73aa1ec578db5 100644
+index df8de9fbec6f9d89cba2a5238c49b4ebeaa2ffc4..3a4554c1262ece8cbeedd2db3b9158cdbad44a54 100644
 --- a/apps/server/src/vcs/GitVcsDriverCore.test.ts
 +++ b/apps/server/src/vcs/GitVcsDriverCore.test.ts
-@@ -2112,13 +2112,14 @@ it.effect("matches an ASCII query against accented and differently cased branche
+@@ -2229,6 +2229,7 @@ it.effect("matches an ASCII query against accented and differently cased branche
      const cwd = yield* makeTmpDir();
      yield* initRepoWithCommit(cwd);
      yield* git(cwd, ["branch", "Feature/Cafe-menu"]);
--    yield* git(cwd, ["branch", "feature/café"]);
 +    // Case-insensitive filesystems share the Feature directory for loose refs.
-+    yield* git(cwd, ["branch", "Feature/café"]);
+     yield* git(cwd, ["branch", "Feature/café"]);
      yield* git(cwd, ["branch", "other"]);
      const driver = yield* GitVcsDriver.GitVcsDriver;
-     const list = yield* driver.listRefs({ cwd, refresh: true, query: "FEATURE/CAFE" });
-     assert.sameMembers(
-       list.refs.map((ref) => ref.name),
--      ["Feature/Cafe-menu", "feature/café"],
-+      ["Feature/Cafe-menu", "Feature/café"],
-     );
-   }).pipe(Effect.provide(layerTest), Effect.scoped),
- );
 diff --git a/apps/server/src/workflows/WorkflowRuntime.test.ts b/apps/server/src/workflows/WorkflowRuntime.test.ts
-index e4a7373891a823bffacd44d02e9a0b3903580bab..9b8840b9881eb6d86c85d0f364f19e6202299b8f 100644
+index 778f271f89ac82942eb9d92f789571c6eceea619..c51087cc4c15b13371b4bec52a9673f681b9d199 100644
 --- a/apps/server/src/workflows/WorkflowRuntime.test.ts
 +++ b/apps/server/src/workflows/WorkflowRuntime.test.ts
-@@ -92,7 +92,9 @@ const waitForProblem = (
+@@ -94,7 +94,9 @@ const waitForProblem = (
  const makeFolder = Effect.fn("makeFolder")(function* () {
    const fileSystem = yield* FileSystem.FileSystem;
    const path = yield* Path.Path;
@@ -260,10 +221,10 @@ index e4a7373891a823bffacd44d02e9a0b3903580bab..9b8840b9881eb6d86c85d0f364f19e62
    const at = (name: string) => path.join(directory, name);
    yield* fileSystem.makeDirectory(directory);
 diff --git a/apps/server/src/workflows/WorkflowStore.ts b/apps/server/src/workflows/WorkflowStore.ts
-index 4d5cb4357d0521db8dc012c54d2e6a0573590e17..73609bf37193f2771112bddfe1fd591330d94b23 100644
+index a3adaf25f749e0a6f1602c1a254f207e5bb52605..0dbfb47ecd3c7c6e615f3b2788c6bf31ae640a19 100644
 --- a/apps/server/src/workflows/WorkflowStore.ts
 +++ b/apps/server/src/workflows/WorkflowStore.ts
-@@ -1167,7 +1167,7 @@ export const make = Effect.gen(function* () {
+@@ -1199,7 +1199,7 @@ export const make = Effect.gen(function* () {
                  sql`
                    UPDATE workflow_runs SET pauses = 0
                    WHERE run_id = ${runId} AND ended_at IS NULL AND status != 'paused'
@@ -273,11 +234,11 @@ index 4d5cb4357d0521db8dc012c54d2e6a0573590e17..73609bf37193f2771112bddfe1fd5913
            ),
          ),
 diff --git a/apps/web/src/components/ChatView.browser.test.tsx b/apps/web/src/components/ChatView.browser.test.tsx
-index 3090b9d371e244c5a50d1d7c605ffca8e454ceac..cca81916567611c4237d5b2d91edc29de472dcc9 100644
+index b91589c980d8cdbb662200675321ac3ef96fcaf8..00afe150c26437beaf6fc250e829198bd42db6e9 100644
 --- a/apps/web/src/components/ChatView.browser.test.tsx
 +++ b/apps/web/src/components/ChatView.browser.test.tsx
-@@ -1428,8 +1428,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
-   expect(messages()).toEqual([sent]);
+@@ -1714,8 +1714,10 @@ it("the context meter drops Claude's limit when Codex is picked, before any mess
+   await expect.element(claudeContext).not.toBeInTheDocument();
  });
  
 -async function openBootstrapThread(codex: Record<string, unknown>) {
@@ -289,9 +250,9 @@ index 3090b9d371e244c5a50d1d7c605ffca8e454ceac..cca81916567611c4237d5b2d91edc29d
    await using stack = new AsyncDisposableStack();
    stack.use(
      installFakeEnvironment([thread], { providers: [codex, CLAUDE_PROVIDER], acceptCommands: true }),
-@@ -1484,3 +1486,287 @@ it("keeps Codex while it is still being checked", async () => {
- 
-   await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
+@@ -2003,3 +2005,287 @@ it("the Cite shortcut quotes HTML preview text when the last input in the chat w
+   // regression: #67468
+   await expect.element(page.getByPlaceholder("Add an optional comment...")).toBeVisible();
  });
 +
 +const reasoningProvider = {
@@ -577,32 +538,6 @@ index 3090b9d371e244c5a50d1d7c605ffca8e454ceac..cca81916567611c4237d5b2d91edc29d
 +  await page.getByRole("button", { name: "Use Auto" }).click();
 +  await expect.element(page.getByText("Next prompt · Low")).not.toBeInTheDocument();
 +});
-diff --git a/docs/user/tools.md b/docs/user/tools.md
-index d3906c2aca1175bf1440d9e76023e55ac3201737..e7f0a8ca603ba65c90319c50b93e01fa3531844e 100644
---- a/docs/user/tools.md
-+++ b/docs/user/tools.md
-@@ -85,16 +85,11 @@ to get a new list. Each session has its own process, so the server can ask for c
- when it starts. If a connected server exits, the next call starts a new process. If startup
- fails, open the command palette and select **Restart agent session**, or start a new thread.
- 
--This applies to servers in Settings → Tools and your user `~/.claude.json`. If an administrator
--manages MCP servers, your settings allow or deny specific servers, or your project sets `env`
--in Claude settings, Claude handles startup. The same applies when launch flags change which
--servers or settings Claude loads. Claude starts user commands with variable references so
--expanded values stay off disk. For other user commands, Orbicient Code keeps Claude's startup rules
--in a private settings file until Claude exits.
--
--Project and plugin servers stay with Claude. A subagent that uses the exact same command and
--arguments as a user server can lose access to that command.
--For these servers, or for one that must start right away to watch files or open a port, turn on
-+This applies only to servers you add in Settings → Tools. Claude handles its own user,
-+project and plugin servers. If managed settings, project environment variables or launch
-+flags affect startup, Claude handles it as well.
-+
-+For a server that must start right away to watch files or open a port, turn on
- **Start with every Claude session** in Settings → Tools. This applies to every server with the
- same name across all projects in the environment.
- 
 diff --git a/evals/thread-search/README.md b/evals/thread-search/README.md
 index 232845282f9bca09beb8bfce8470c20e34614598..287de55c778964e1c01b711e0ecd364df043966b 100644
 --- a/evals/thread-search/README.md
@@ -616,7 +551,7 @@ index 232845282f9bca09beb8bfce8470c20e34614598..287de55c778964e1c01b711e0ecd364d
  ## Run
  
 diff --git a/evals/thread-search/search.ts b/evals/thread-search/search.ts
-index 80b17628238520525565fe3ebd94a185cb37f963..d4fbcb22fa59c507a0dd965e8955a9bf42c5b8af 100644
+index c03f363c7fd7dc39ddc8f8ef6e688fcc4fef6ce6..289d19955e738fc9475b67610c547d0da8a652a9 100644
 --- a/evals/thread-search/search.ts
 +++ b/evals/thread-search/search.ts
 @@ -22,7 +22,6 @@ import * as Layer from "effect/Layer";
@@ -647,7 +582,7 @@ index 80b17628238520525565fe3ebd94a185cb37f963..d4fbcb22fa59c507a0dd965e8955a9bf
  }, Effect.provide(layer));
  
 diff --git a/packages/client-runtime/src/issuePresentation.ts b/packages/client-runtime/src/issuePresentation.ts
-index 0dcdc931df05d9579078a42a169de36c55995c7a..76ff04045e0dbd09a992f1dab391adee59f08786 100644
+index f61d971177d4c5e00321577357e9b3b3fad07c48..77deb7bc8cbc08eadc0b46d18182c2961d321fe0 100644
 --- a/packages/client-runtime/src/issuePresentation.ts
 +++ b/packages/client-runtime/src/issuePresentation.ts
 @@ -5,7 +5,7 @@ import type { M } from "gt-i18n";
@@ -660,7 +595,7 @@ index 0dcdc931df05d9579078a42a169de36c55995c7a..76ff04045e0dbd09a992f1dab391adee
  }
  
 diff --git a/packages/client-runtime/src/relativeTime.ts b/packages/client-runtime/src/relativeTime.ts
-index feef30a8721b7413c1ddb9b88f8b5f4b3e734ab1..152c0277c1929980f6d7407e06464c681f0a1ab8 100644
+index b7520802ec6c0ce137bf738f0e0105502be0e6b1..6984e32f748c5e5e28e6736bac571c32e585f6a1 100644
 --- a/packages/client-runtime/src/relativeTime.ts
 +++ b/packages/client-runtime/src/relativeTime.ts
 @@ -163,17 +163,6 @@ export const updatedAgo = ({ unit, count }: ElapsedUnit): string | Msg =>
@@ -682,10 +617,10 @@ index feef30a8721b7413c1ddb9b88f8b5f4b3e734ab1..152c0277c1929980f6d7407e06464c68
    msg`asked ${select(
      { unit },
 diff --git a/packages/client-runtime/src/state/attachments.ts b/packages/client-runtime/src/state/attachments.ts
-index e8e87ffe1a3aa6dc29aee19b6ac0c2846caaf029..8725eeaee72a0a2ba412cc7108d6764be6ef98b3 100644
+index 526526bb80607abd2b6fb2447633f67774f8bc5d..b2ee605305965b330064f27c9d429a3d3ee0b466 100644
 --- a/packages/client-runtime/src/state/attachments.ts
 +++ b/packages/client-runtime/src/state/attachments.ts
-@@ -301,13 +301,9 @@ export function uploadTooLargeMessage(
+@@ -310,13 +310,9 @@ export function uploadTooLargeMessage(
    const { name } = file;
    const limit = maxUploadBytes / (1024 * 1024);
    const directLimit = PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES / (1024 * 1024 * 1024);
@@ -703,10 +638,10 @@ index e8e87ffe1a3aa6dc29aee19b6ac0c2846caaf029..8725eeaee72a0a2ba412cc7108d6764b
  
  /**
 diff --git a/packages/provider-cursor/src/server/status.ts b/packages/provider-cursor/src/server/status.ts
-index 5fc7fe2f0aea6af2ef8f4ab8e5a2663f24120182..795113486f1c2d0f6519c75e936359a996379658 100644
+index e6ffd1543ea0295d1e0ef92e587c9360b3ddf830..b4843faa6abbc6aceace22c2abfcbc1becd6a973 100644
 --- a/packages/provider-cursor/src/server/status.ts
 +++ b/packages/provider-cursor/src/server/status.ts
-@@ -325,10 +325,7 @@ export const checkCursorProviderStatus = Effect.fn("checkCursorProviderStatus")(
+@@ -321,10 +321,7 @@ export const checkCursorProviderStatus = Effect.fn("checkCursorProviderStatus")(
        installed: true,
        version: CURSOR_SDK_VERSION,
        status: hasNoModels ? "warning" : "ready",
@@ -732,7 +667,7 @@ index 6bd1f41ad25c5b09d3e1492dff819657ce0975a3..eddc72ee7097cde9ed54ff8ee30d8104
    " !∀#∃%&∋()∗+,−./",
    "0123456789:;<=>?",
 diff --git a/packages/source-control-tanstack-source/src/server/TanStackSourcePullRequestProvider.ts b/packages/source-control-tanstack-source/src/server/TanStackSourcePullRequestProvider.ts
-index e10edc2239ac1912775047402db65be329388af5..306cc8302263cf81cfc89425fcf9d7de40568841 100644
+index d9ed7493ee3f254990eb577b9c23c31b9ba1451b..278545002844d3d5998b1198dc68bfd234f49a3c 100644
 --- a/packages/source-control-tanstack-source/src/server/TanStackSourcePullRequestProvider.ts
 +++ b/packages/source-control-tanstack-source/src/server/TanStackSourcePullRequestProvider.ts
 @@ -344,7 +344,7 @@ export const make = Effect.gen(function* () {
@@ -745,7 +680,7 @@ index e10edc2239ac1912775047402db65be329388af5..306cc8302263cf81cfc89425fcf9d7de
    });
  
 diff --git a/packages/source-control-tanstack-source/src/server/tanStackSourceJson.ts b/packages/source-control-tanstack-source/src/server/tanStackSourceJson.ts
-index 35f48c96b1409c84d13c4b7d34710329e0718253..fdfbc5718f524f73c4a14f6f04bb58d7e3a8383c 100644
+index 2b5b400e527f25aa1b246d231464e4cbf5fcc33b..d810bbaa440f04dda5fa8c76f2189f4eb6ac7f20 100644
 --- a/packages/source-control-tanstack-source/src/server/tanStackSourceJson.ts
 +++ b/packages/source-control-tanstack-source/src/server/tanStackSourceJson.ts
 @@ -255,7 +255,7 @@ export const headBranchName = (head: string) =>

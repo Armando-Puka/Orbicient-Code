@@ -1,5 +1,5 @@
 diff --git a/evals/mcp-tool-use/README.md b/evals/mcp-tool-use/README.md
-index cb1e74ab743d58a9756c04f5c3c06e7aef9aa25f..9723b17b5fe6bdd9051b55df887fe95a119b0162 100644
+index 60be0e1e5a4094b0ba0133d53122e68c9c473dd3..90d95a642b831ec694e582d19ff1726f2c4f053c 100644
 --- a/evals/mcp-tool-use/README.md
 +++ b/evals/mcp-tool-use/README.md
 @@ -14,11 +14,11 @@ pnpm mcp-tool-use --model claude-opus-5-5 --out runs/opus
@@ -17,7 +17,7 @@ index cb1e74ab743d58a9756c04f5c3c06e7aef9aa25f..9723b17b5fe6bdd9051b55df887fe95a
  - A rate limit or overload (429, 529 or another 5xx) is retried with backoff for up to about 4 minutes. A sample that still fails gets an `error` in `results.jsonl`, is left out of every pass rate, and is listed in the summary; the tokens it spent still count toward the cost.
  
  ## Add a case
-@@ -241,7 +241,7 @@ From `evals/`:
+@@ -255,7 +255,7 @@ From `evals/`:
  pnpm mcp-tool-use --cases mcp-tool-use/cases/secrets.ndjson --model claude-sonnet-5-5 --shell-model gpt-6.1-terra --samples 3 --out runs/secrets
  ```
  
@@ -26,7 +26,7 @@ index cb1e74ab743d58a9756c04f5c3c06e7aef9aa25f..9723b17b5fe6bdd9051b55df887fe95a
  
  The two older secret cases in `cases/pull-requests.ndjson` (`secret-webhook-how-to-send`, `secret-shell-token-how-to-send`) keep their own checks.
  
-@@ -433,7 +433,7 @@ Limits: the shell is simulated, so a CLI's output is the simulator's reading of
+@@ -447,7 +447,7 @@ Limits: the shell is simulated, so a CLI's output is the simulator's reading of
  
  `templates/` holds one trimmed capture per harness. Refresh them when a harness changes its prompt or native tools:
  
@@ -172,19 +172,19 @@ index 8e07154f5b380c6c860730ce2b63c94ac4c7fb84..ca8ad789b5cd7ee4b6a46c67599d4f0b
  ## Add a case
  
 diff --git a/evals/test-signal/run.ts b/evals/test-signal/run.ts
-index b9ba425f8c73790ebdc265c8a6a77c584d31c5fc..abab936fbdec638f6d0680b5172a5ff412c8c507 100644
+index 51517718d1a418ae95f95ec167de05bef6ba13f2..03c2a9fd4e565c031e4be9b8df89954a2ac3db81 100644
 --- a/evals/test-signal/run.ts
 +++ b/evals/test-signal/run.ts
-@@ -11,7 +11,7 @@ import * as Effect from "effect/Effect";
- import * as Schedule from "effect/Schedule";
- import * as Schema from "effect/Schema";
- import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+@@ -13,7 +13,7 @@ import * as Schema from "effect/Schema";
+ import * as FetchHttpClient from "effect/http/FetchHttpClient";
+ import * as HttpClient from "effect/http/HttpClient";
+ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 -import { proxyConfig } from "../shared/proxy.ts";
 +import { openaiConfig } from "../shared/openai.ts";
  import { cases, type Case } from "./cases.ts";
  import { grade, testRange, type Comment } from "./grade.ts";
  
-@@ -43,7 +43,7 @@ const instructions = rawCheck.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim
+@@ -45,7 +45,7 @@ const instructions = rawCheck.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim
  const words = instructions.split(/\s+/).length;
  const promptHash = NodeCrypto.createHash("sha256").update(instructions).digest("hex").slice(0, 12);
  const selected = values.case ? cases.filter((entry) => values.case!.includes(entry.id)) : cases;
@@ -193,7 +193,7 @@ index b9ba425f8c73790ebdc265c8a6a77c584d31c5fc..abab936fbdec638f6d0680b5172a5ff4
  
  const git = (args: ReadonlyArray<string>) => {
    const result = NodeChildProcess.spawnSync("git", args, {
-@@ -192,8 +192,8 @@ const post = Effect.fn("evaluateTestSignal.post")(function* (body: unknown) {
+@@ -194,8 +194,8 @@ const post = Effect.fn("evaluateTestSignal.post")(function* (body: unknown) {
        times: 4,
      }),
    );
@@ -225,19 +225,19 @@ index 38c7cc2128e1afefb9c4e9cd1da16db25667411e..9cbbbf6fdbbcc7eab193e98450dd02cf
  The answers are code the grader runs. They come from a model that saw only the skill and the task,
  but run this on a machine where that is acceptable.
 diff --git a/evals/workflow-authoring/run.ts b/evals/workflow-authoring/run.ts
-index 73b7e84b1f012177607a87874f2f8317a31c30e0..5b87cf17cc70a393ccb54bc05f19db750f8a6b0e 100644
+index d002ab146cfc6c677fa833c0d2d45ce0661bb0f6..6d5af5239a9b36726ce19fa3fb6c6b6ffd383885 100644
 --- a/evals/workflow-authoring/run.ts
 +++ b/evals/workflow-authoring/run.ts
-@@ -9,7 +9,7 @@ import * as Schedule from "effect/Schedule";
- import * as Schema from "effect/Schema";
- import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+@@ -11,7 +11,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
+ import * as HttpClient from "effect/http/HttpClient";
+ import * as HttpClientRequest from "effect/http/HttpClientRequest";
  
 -import { proxyConfig } from "../shared/proxy.ts";
 +import { openaiConfig } from "../shared/openai.ts";
  import { cases } from "./cases.ts";
  import { type Case, grade } from "./grade.ts";
  
-@@ -35,7 +35,7 @@ const skill = NodeFS.readFileSync(skillFile, "utf8")
+@@ -37,7 +37,7 @@ const skill = NodeFS.readFileSync(skillFile, "utf8")
    .replace(/^---\n[\s\S]*?\n---\n/, "")
    .trim();
  const selected = values.case ? cases.filter((entry) => values.case!.includes(entry.id)) : cases;
@@ -246,7 +246,7 @@ index 73b7e84b1f012177607a87874f2f8317a31c30e0..5b87cf17cc70a393ccb54bc05f19db75
  
  const Row = Schema.Struct({
    model: Schema.String,
-@@ -77,8 +77,8 @@ const sample = Effect.fn("evaluateWorkflowAuthoring.sample")(function* (
+@@ -79,8 +79,8 @@ const sample = Effect.fn("evaluateWorkflowAuthoring.sample")(function* (
        times: 4,
      }),
    );

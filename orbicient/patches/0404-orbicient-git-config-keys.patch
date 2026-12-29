@@ -1,16 +1,25 @@
 diff --git a/apps/server/src/vcs/GitVcsDriverCore.ts b/apps/server/src/vcs/GitVcsDriverCore.ts
-index 1bf65a5bd5b806e42427cf20013cc95bfcb0bbff..77c22d67175869b4825a72fd0342309104f0cbec 100644
+index dc92eb0dbdb39c6f443a60195ac2a2e00fce94a4..3fae85ce7a7ea380caf183fb64cdcf8418f32f16 100644
 --- a/apps/server/src/vcs/GitVcsDriverCore.ts
 +++ b/apps/server/src/vcs/GitVcsDriverCore.ts
-@@ -84,6 +84,7 @@ import * as ServerConfig from "../config.ts";
+@@ -50,7 +50,6 @@ import type {
+   ReviewDiffFileStat,
+   ReviewDiffPreviewSource,
+ } from "@t3tools/contracts/review";
+-import { T3_PROJECT_FILE_NAME } from "@t3tools/contracts/t3ProjectFile";
+ import { createLegacyTextEncodingDetector } from "@t3tools/shared/filePreview";
+ import { isOriginRefShadowedByLocal, refSearchMatcher } from "@t3tools/shared/git";
+ import { unquoteGitPatchPath } from "@t3tools/shared/gitPatchPath";
+@@ -96,6 +95,8 @@ import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";
+ import * as ServerConfig from "../config.ts";
  import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
  import { windowsMountFor } from "../workspace/windowsDriveMount.ts";
- import { showProjectFile } from "../project/orbicientProjectFile.ts";
++import { showProjectFile } from "../project/orbicientProjectFile.ts";
 +import { orbicientConfigKey, withOrbicientConfigKeys } from "./orbicientGitConfigKeys.ts";
  
  const CHECKPOINT_REFS_PREFIX_SLASH = `${CHECKPOINT_REFS_PREFIX}/`;
  
-@@ -4475,7 +4476,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
+@@ -4717,7 +4718,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
          Buffer.compare(Buffer.from(left), Buffer.from(right)),
        );
        const branchConfig = new Map(configRows.filter(([key]) => isCurrentBranchKey(key)));
@@ -22,7 +31,7 @@ index 1bf65a5bd5b806e42427cf20013cc95bfcb0bbff..77c22d67175869b4825a72fd03423091
        const configuredBaseRef = configValue(`${branchPrefix}t3-merge-base-ref`);
        const configuredBase =
          configValue(branchBaseConfigKey(branch ?? "")) ||
-@@ -9761,10 +9765,12 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
+@@ -10332,10 +10336,12 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
      return { oldContents, newContents };
    });
  
@@ -39,3 +48,38 @@ index 1bf65a5bd5b806e42427cf20013cc95bfcb0bbff..77c22d67175869b4825a72fd03423091
      );
  
    // Git never waits for .git/config.lock, and git run outside T3, such as an agent's, can hold it.
+@@ -10900,11 +10906,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
+   ) {
+     // `git show` does not read a lone - as the previous checkout either.
+     const ref = refName === "-" ? "@{-1}" : refName;
+-    const projectFile = yield* executeGit(
+-      "GitVcsDriver.createWorktree.readProjectFile",
+-      cwd,
+-      ["show", `${ref}:${T3_PROJECT_FILE_NAME}`],
+-      { allowNonZeroExit: true },
++    const projectFile = yield* showProjectFile(ref, (spec) =>
++      executeGit("GitVcsDriver.createWorktree.readProjectFile", cwd, ["show", spec], {
++        allowNonZeroExit: true,
++      }),
+     );
+     if (projectFile.exitCode !== 0) return null;
+     const file = parseT3ProjectFile(projectFile.stdout);
+@@ -11114,11 +11119,13 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
+           options?.submodules != null
+             ? null
+             : // Read HEAD for the same reason: sparse patterns can leave t3.json out too.
+-              yield* executeGit(
+-                "GitVcsDriver.createWorktree.readProjectFile",
+-                worktreePath,
+-                ["show", `HEAD:${T3_PROJECT_FILE_NAME}`],
+-                { allowNonZeroExit: true },
++              yield* showProjectFile("HEAD", (spec) =>
++                executeGit(
++                  "GitVcsDriver.createWorktree.readProjectFile",
++                  worktreePath,
++                  ["show", spec],
++                  { allowNonZeroExit: true },
++                ),
+               ).pipe(
+                 Effect.flatMap((result) => {
+                   if (result.exitCode !== 0) return Effect.succeed(null);

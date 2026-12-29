@@ -1,4 +1,4 @@
-import type { ServerProviderSkill, ServerProviderSlashCommand } from "@t3tools/contracts";
+import type { ServerProviderSkill, ServerProviderSlashCommand } from "@t3tools/contracts/server";
 import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
 import { searchProviderSkills } from "../../providerSkillSearch";
 

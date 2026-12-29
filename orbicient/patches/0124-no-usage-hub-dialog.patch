@@ -1,186 +1,155 @@
-diff --git a/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.test.ts b/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.test.ts
-index c2d00c6e58045e555eb6b7e8d8197c813ce4ef21..78c6d60931e4a66b57cbbcf1deda733343dc7446 100644
---- a/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.test.ts
-+++ b/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.test.ts
-@@ -16,15 +16,16 @@ describe("adding usage limit sources", () => {
-       ] as const;
-       for (const [url, label, managementKey] of sources) {
-         const id = sourceIdFromUrl(url, settings.usageLimitSources);
-+        expect(id.startsWith("http-")).toBe(true);
-         settings = applyServerSettingsPatch(settings, {
-           usageLimitSources: {
--            [id]: { kind: "cliproxy", url, label, managementKey, enabled: true },
-+            [id]: { kind: "http", url, label, managementKey, enabled: true },
-           },
-         });
-       }
-       expect(Object.values(settings.usageLimitSources)).toEqual(
-         sources.map(([url, label, managementKey]) => ({
--          kind: "cliproxy",
-+          kind: "http",
-           url,
-           label,
-           managementKey,
-diff --git a/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.ts b/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.ts
-index 028e9f56b6dae68be377fbcd135d535520ed0144..d07ba57bb9b00f14840610278b8cbda18ba712ea 100644
---- a/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.ts
-+++ b/apps/web/src/components/settings/AddUsageLimitSourceDialog.logic.ts
-@@ -3,10 +3,9 @@ import { type UnifiedSettings, UsageLimitSourceId } from "@t3tools/contracts";
- export function sourceIdFromUrl(
-   url: string,
-   sources: UnifiedSettings["usageLimitSources"],
--  kind: "http" | "cliproxy" = "cliproxy",
- ): UsageLimitSourceId {
-   const saved = Object.entries(sources).find(
--    ([, source]) => source.kind === kind && source.url === url,
-+    ([, source]) => source.kind === "http" && source.url === url,
-   );
-   if (saved) return UsageLimitSourceId.make(saved[0]);
-   let host = url;
-@@ -18,7 +17,7 @@ export function sourceIdFromUrl(
-     .replace(/[^a-z0-9.-]+/g, "-")
-     .replace(/^-+|-+$/g, "");
-   // Settings merge by ID, so adding a different hub must not replace an existing entry.
--  const base = `${kind}-${slug || "source"}`;
-+  const base = `http-${slug || "source"}`;
-   let id = base;
-   for (let suffix = 2; id in sources; suffix += 1) {
-     id = `${base}-${suffix}`;
 diff --git a/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx b/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx
-index d2cfa18b879a1e07952a9000ae9d9fde89a7ba5f..ec21e8cdecd70c4a948d9bf189e74b4d38e09330 100644
+index 0c0fcf9612801135f67702ae450812acf4c32ec3..4194b85ec0251077f03cacef164067ff880db918 100644
 --- a/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx
 +++ b/apps/web/src/components/settings/AddUsageLimitSourceDialog.tsx
-@@ -19,20 +19,18 @@ import { sourceIdFromUrl } from "./AddUsageLimitSourceDialog.logic";
- import { SecretSourceInput, useSecretSources } from "./SecretSourceInput";
- import { Label } from "../ui/label";
+@@ -74,7 +74,6 @@ export function UsageLimitSourceDialog({
+   const [attempted, setAttempted] = useState(false);
+   const [saving, setSaving] = useState(false);
  
--/** Send the management key once to server secret storage; settings retain only a redaction marker. */
-+/** Send the bearer token once to server secret storage; settings retain only a redaction marker. */
- export function AddUsageLimitSourceDialog({
-   open,
-   onOpenChange,
-   environmentId,
-   environmentLabel,
-   sources,
--  kind = "cliproxy",
- }: {
-   readonly open: boolean;
-   readonly onOpenChange: (open: boolean) => void;
-   readonly environmentId: EnvironmentId;
-   readonly environmentLabel: string;
--  readonly kind?: "cliproxy" | "http";
-   readonly sources: UnifiedSettings["usageLimitSources"];
- }) {
-   const gt = useGT();
-@@ -45,16 +43,13 @@ export function AddUsageLimitSourceDialog({
-   const [keyValid, setKeyValid] = useState(true);
-   const managementKey = typeof keyDraft === "string" ? keyDraft.trim() : keyDraft;
-   const trimmedUrl = url.trim();
 -  const http = kind === "http";
-   const endpoint = parseUrl(trimmedUrl);
-   const canSave =
-     keyValid &&
--    (http
--      ? endpoint !== null &&
--        /^https?:$/.test(endpoint.protocol) &&
--        !endpoint.username &&
--        !endpoint.password
--      : trimmedUrl.length > 0 && managementKey !== "");
-+    endpoint !== null &&
-+    /^https?:$/.test(endpoint.protocol) &&
-+    !endpoint.username &&
-+    !endpoint.password;
+   const url = urlDraft.trim();
+   // The live entry: another client can change or remove it while this is open.
+   const current =
+@@ -117,7 +116,7 @@ export function UsageLimitSourceDialog({
+     });
+   };
  
-   const reset = () => {
-     setLabel("");
-@@ -65,11 +60,11 @@ export function AddUsageLimitSourceDialog({
- 
-   const save = () => {
-     if (!canSave) return;
--    const id = sourceIdFromUrl(trimmedUrl, sources, kind);
-+    const id = sourceIdFromUrl(trimmedUrl, sources);
-     updateSettings({
-       usageLimitSources: {
-         [id]: {
--          kind,
-+          kind: "http",
-           ...(label.trim() ? { label: label.trim() } : {}),
-           url: trimmedUrl,
-           managementKey,
-@@ -92,19 +87,12 @@ export function AddUsageLimitSourceDialog({
-       <DialogPopup className="max-w-md">
-         <DialogHeader>
+-  const keyLabel = http ? gt`Bearer token (optional)` : gt`Management key`;
++  const keyLabel = gt`Bearer token (optional)`;
+   return (
+     <Dialog
+       open
+@@ -130,22 +129,13 @@ export function UsageLimitSourceDialog({
            <DialogTitle>
--            {http ? <T>Add an HTTP quota source</T> : <T>Add a CLIProxyAPI hub</T>}
-+            <T>Add an HTTP quota source</T>
+             {saved !== null
+               ? gt`Edit ${{ name: usageSourceName(saved.source) }}`
+-              : http
+-                ? gt`Add an HTTP quota source`
+-                : gt`Add a CLIProxyAPI hub`}
++              : gt`Add an HTTP quota source`}
            </DialogTitle>
            <DialogDescription>
 -            {http ? (
 -              <T>
--                Read quotas from an endpoint on <Var>{environmentLabel}</Var>.
+-                Shows the limits an endpoint reports. <Var>{environmentLabel}</Var> reads it and
+-                stores the token.
 -              </T>
 -            ) : (
 -              <T>
--                Show the quota of every Codex, Claude, and Grok account the hub pools, next to the
--                providers on <Var>{environmentLabel}</Var>. The key stays on that server.
+-                Shows the limits of every Codex, Claude, and Grok account the hub pools.{" "}
+-                <Var>{environmentLabel}</Var> reads it and stores the key.
 -              </T>
 -            )}
 +            <T>
-+              Read quotas from an endpoint on <Var>{environmentLabel}</Var>.
++              Shows the limits an endpoint reports. <Var>{environmentLabel}</Var> reads it and
++              stores the token.
 +            </T>
            </DialogDescription>
          </DialogHeader>
          <DialogPanel>
-@@ -118,7 +106,7 @@ export function AddUsageLimitSourceDialog({
-           >
-             <div className="grid gap-1.5">
-               <Label htmlFor="usage-source-url">
--                {http ? <T>Endpoint URL</T> : <T>Hub URL</T>}
-+                <T>Endpoint URL</T>
-               </Label>
-               <Input
-                 id="usage-source-url"
-@@ -130,11 +118,11 @@ export function AddUsageLimitSourceDialog({
-             </div>
-             <div className="grid gap-1.5">
-               <Label htmlFor="usage-source-key">
--                {http ? <T>Bearer token (optional)</T> : <T>Management key</T>}
-+                <T>Bearer token (optional)</T>
-               </Label>
-               <SecretSourceInput
-                 id="usage-source-key"
--                aria-label={http ? gt`Bearer token (optional)` : gt`Management key`}
-+                aria-label={gt`Bearer token (optional)`}
-                 value={keyDraft}
-                 sources={secretSources}
-                 environmentId={environmentId}
-@@ -167,7 +155,7 @@ export function AddUsageLimitSourceDialog({
-             <T>Cancel</T>
-           </Button>
-           <Button type="submit" form={formId} disabled={!canSave}>
--            {http ? <T>Add source</T> : <T>Add hub</T>}
-+            <T>Add source</T>
-           </Button>
-         </DialogFooter>
-       </DialogPopup>
+@@ -161,7 +151,7 @@ export function UsageLimitSourceDialog({
+             <fieldset disabled={saving} className="contents">
+               <div className="grid gap-1.5">
+                 <Label htmlFor="usage-source-url">
+-                  {http ? <T>Endpoint URL</T> : <T>Hub URL</T>}
++                  <T>Endpoint URL</T>
+                 </Label>
+                 <Input
+                   id="usage-source-url"
+@@ -169,9 +159,7 @@ export function UsageLimitSourceDialog({
+                   inputMode="url"
+                   autoComplete="off"
+                   spellCheck={false}
+-                  placeholder={
+-                    http ? "https://example.com/quota.json" : "https://hub.example.ts.net:8318"
+-                  }
++                  placeholder="https://example.com/quota.json"
+                   value={urlDraft}
+                   aria-invalid={attempted && urlProblem !== null}
+                   onChange={(event) => setUrlDraft(event.target.value)}
 diff --git a/apps/web/src/components/settings/UsageProviderSettings.tsx b/apps/web/src/components/settings/UsageProviderSettings.tsx
-index fde0d3915898dde4312b397dd2a13f307b5c8b82..d8b838e19d9c7a927c7098b42eafd21ad1d3b9c2 100644
+index bdf0f6eea4201e3364dbc1a563e6f05aae4286f0..f045b4a553e446f4e22f75ed2957c21800f251af 100644
 --- a/apps/web/src/components/settings/UsageProviderSettings.tsx
 +++ b/apps/web/src/components/settings/UsageProviderSettings.tsx
-@@ -35,7 +35,7 @@ export function UsageProviderSettings({
-   const gt = useGT();
-   const searchableSetting = useSearchableSetting();
-   const updateSettings = useUpdateEnvironmentSettings(environmentId);
--  const [adding, setAdding] = useState<"cliproxy" | "http" | null>(null);
-+  const [adding, setAdding] = useState<"http" | null>(null);
-   const entries = Object.entries(sources);
+@@ -1,8 +1,4 @@
+-import {
+-  type UsageSourceKind,
+-  usageSourceKindLabel,
+-  usageSourceName,
+-} from "@t3tools/client-runtime/usage-sources";
++import { usageSourceKindLabel, usageSourceName } from "@t3tools/client-runtime/usage-sources";
+ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+ import type { UnifiedSettings } from "@t3tools/contracts/settings";
+ import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
+@@ -13,7 +9,6 @@ import { useState } from "react";
+ import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";
+ import { useServerConfigs } from "../../state/entities";
+ import { Button } from "../ui/button";
+-import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
+ import { UsageLimitSourceDialog, type UsageSourceTarget } from "./AddUsageLimitSourceDialog";
+ import {
+   RemoveSettingsItemDialog,
+@@ -23,8 +18,6 @@ import {
+ import { useSearchableSetting } from "./settingsSearch";
+ import { SettingsRow, SettingsSection } from "./settingsLayout";
+ 
+-const KIND_ICONS = { cliproxy: NetworkIcon, http: LinkIcon };
+-
+ /** Rows that list, add, edit, and remove the places one environment reads usage limits from. */
+ export function UsageProviderSettings({
+   environmentId,
+@@ -48,10 +41,6 @@ export function UsageProviderSettings({
+     readonly id: UsageLimitSourceId;
+     readonly name: string;
+   } | null>(null);
+-  const kinds: ReadonlyArray<{ readonly kind: UsageSourceKind; readonly description: string }> = [
+-    { kind: "cliproxy", description: gt`Limits of every account a hub pools` },
+-    { kind: "http", description: gt`Limits your own endpoint reports as JSON` },
+-  ];
  
    return (
-@@ -87,7 +87,6 @@ export function UsageProviderSettings({
-       {adding && !readOnly ? (
-         <AddUsageLimitSourceDialog
-           open
--          kind={adding}
-           onOpenChange={(open) => {
-             if (!open) setAdding(null);
-           }}
+     <>
+@@ -60,26 +49,14 @@ export function UsageProviderSettings({
+         description={gt`Other places to read subscription limits from. They show in Usage → Limits.`}
+         headerAction={
+           !readOnly ? (
+-            <Menu>
+-              <MenuTrigger render={<Button size="xs" variant="outline" />}>
+-                <PlusIcon className="size-3" aria-hidden />
+-                <T>Add source</T>
+-              </MenuTrigger>
+-              <MenuPopup align="end">
+-                {kinds.map(({ kind, description }) => {
+-                  const Icon = KIND_ICONS[kind];
+-                  return (
+-                    <MenuItem key={kind} onClick={() => setEditing({ kind, saved: null })}>
+-                      <Icon aria-hidden />
+-                      <span className="grid py-0.5">
+-                        <span>{usageSourceKindLabel(kind, m)}</span>
+-                        <span className="text-xs text-muted-foreground">{description}</span>
+-                      </span>
+-                    </MenuItem>
+-                  );
+-                })}
+-              </MenuPopup>
+-            </Menu>
++            <Button
++              size="xs"
++              variant="outline"
++              onClick={() => setEditing({ kind: "http", saved: null })}
++            >
++              <PlusIcon className="size-3" aria-hidden />
++              <T>Add HTTP source</T>
++            </Button>
+           ) : null
+         }
+       >
+@@ -89,7 +66,7 @@ export function UsageProviderSettings({
+         {Object.entries(sources).map(([key, source]) => {
+           const id = UsageLimitSourceId.make(key);
+           const name = usageSourceName(source);
+-          const Icon = KIND_ICONS[source.kind];
++          const Icon = source.kind === "http" ? LinkIcon : NetworkIcon;
+           return (
+             <SettingsItemRow
+               key={id}

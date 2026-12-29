@@ -13,8 +13,8 @@ import {
   type ShadowObservation,
   type ShadowRating,
 } from "@t3tools/client-runtime/shadow-effort";
-import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ThreadOutline } from "@t3tools/client-runtime/state/models";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import {
   CheckIcon,
@@ -49,7 +49,7 @@ import { localIntents, quickChoices } from "./autoEffort";
 
 const empty: ShadowHistory = [];
 
-function useObservations(scope: string, projection: ThreadStructure | null) {
+function useObservations(scope: string, projection: ThreadOutline | null) {
   const [history, save] = useLocalStorage(historyKey(scope), empty, ShadowHistory);
   const cursor = useRef<{ thread: string; after: number } | null>(null);
   const thread = projection?.thread.id;
@@ -127,12 +127,12 @@ export function EffortProvider({
   children,
 }: {
   scope: string;
-  projection: ThreadStructure | null;
+  projection: ThreadOutline | null;
   children: ReactNode;
   thread: string;
   threadId: ScopedThreadRef["threadId"];
   target: import("../../composerDraftStore").ComposerThreadTarget;
-  selection: import("@t3tools/contracts").ModelSelection | undefined;
+  selection: import("@t3tools/contracts/modelSelection").ModelSelection | undefined;
 }) {
   const observations = useObservations(scope, projection);
   const picker = useEffortPicker(
@@ -544,7 +544,7 @@ function Reports({
 }: {
   history: readonly ShadowObservation[];
   threadRef: ScopedThreadRef;
-  projection: ThreadStructure | null;
+  projection: ThreadOutline | null;
   rate: (id: string, rating: ShadowRating) => void;
 }) {
   const gt = useGT();
@@ -644,7 +644,7 @@ export function ShadowMode({
   provider: ProviderInstanceEntry | null;
   model: string | null;
   threadRef: ScopedThreadRef;
-  projection: ThreadStructure | null;
+  projection: ThreadOutline | null;
 }) {
   const gt = useGT();
   const [open, setOpen] = useState(false);

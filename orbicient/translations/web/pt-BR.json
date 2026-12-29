@@ -14,7 +14,6 @@
   ],
   "04a6b4894a7cb84d": "Frequente",
   "04bd5947e3a34d12": "Avaliar a sugestão",
-  "0a434c9aa5651eb9": "fontes de uso HTTP cota assinatura limites adicionar remover",
   "0ac106ada165637d": "Usar Auto",
   "0ce145b0aceaf9f5": "Pouco cache foi reutilizado após a mudança no nível de raciocínio. A causa é desconhecida.",
   "0f2a2fcff44ee366": "Ler seleção",
@@ -43,6 +42,7 @@
   "347b17d2b39a6d94": "O modo automático escolhe o esforço inicial e só o aumenta para tarefas mais difíceis. Alterações podem exigir a reconstrução do cache.",
   "35275d5cfe256c43": "Manter atual",
   "37b2905f4c97618b": "Combina com o rascunho",
+  "37c44c4a7d92c39f": "Funciona onde o endereço deste ambiente for acessível, por exemplo pelo Tailscale ou pelo seu próprio proxy.",
   "39bdfbdf6e621918": "Não foi possível reproduzir a voz local",
   "3ca95f1297c90c4e": "Remova primeiro o comando atual.",
   "3cb774f37ecb36a9": "Este projeto não tem um diário vinculado.",
@@ -94,6 +94,7 @@
   "7c822b492c944bde": "Sem diferença estimada",
   "7e76d83eead00012": "Não há um controle de esforço compatível. Apenas sugestões.",
   "7e95910c944a39e1": "Tokens do agente principal",
+  "7f0e9cdaa3da0311": "Só este computador pode acessar este endereço.",
   "8010ff2285e9b64c": "Classificado neste Mac.",
   "8291edd601f8134e": "Projeto indisponível",
   "847d9ad0d83edb07": "Mais esforço solicitado",
@@ -101,6 +102,7 @@
   "855696e02ad51ad7": "Um erro com alto custo potencial justifica um raciocínio mais profundo.",
   "864a3c4e018e6a72": "Baixo",
   "876323250e02b4cf": "Escolher roteiro",
+  "8805bba3774e85f9": "Proxy de CLI",
   "887863c72cc6d178": "Você pediu menos raciocínio.",
   "899ec7e2d510a5e7": "Parece uma pergunta simples com resposta direta.",
   "8a13e884e31c0d80": "Manter em primeiro plano",
@@ -132,6 +134,7 @@
   "9e1415a48e9219de": "Quando você pede, os agentes mostram um breve relatório sobre o Orbicient Code e o salvam nesta máquina se você aprovar.",
   "9e925dae203efaa3": "Na medida",
   "a218dbc0d97e891b": "O problema relatado merece outra análise da causa.",
+  "a2bef6faf43986da": "provedores fontes de uso HTTP cota assinatura limites token bearer adicionar editar remover",
   "a2e9cdb299fde163": "As gravações no cache contam como entrada sem cache. O raciocínio faz parte da saída.",
   "a30f97d7f85ecb99": "Seleção",
   "a3ddbb30825c67e8": "Mostra os últimos 50 turnos. Até 500 são salvos localmente por projeto sem o texto dos pedidos. Desativar o modo sombra apaga esses dados.",
@@ -145,14 +148,6 @@
   "b1edca55ac9cf79a": "Buscar recursos e roteiros",
   "b3b87fb870e58948": "Desafixar",
   "b69da94e7f920e73": "Próxima mensagem",
-  "b72dc74a79dbc1f8": [
-    "Não recomendamos gerenciar várias contas ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " no Orbicient Code."
-  ],
   "b7ac2bfedb443f73": "Último relatório",
   "b8a476b047eed214": "Alto",
   "b8d32c0a505e7aea": "O modo automático aumentou o esforço do chat para tarefas mais difíceis.",
@@ -171,6 +166,7 @@
     " tokens."
   ],
   "c748d716efa74c00": [["done"], " de ", ["total"], " concluídos"],
+  "c792e744936dbe1b": "Adicionar fonte HTTP",
   "cb9621a01c02c3e1": "Adiciona menções apenas a este rascunho.",
   "d24fa281785d9b8f": "Essas revisões podem repetir trabalho. Dê um escopo diferente a cada uma ou peça uma segunda opinião em uma nova conversa.",
   "d2614b71329e1781": "As regras de design podem entrar em conflito. Escolha uma skill principal e indique às demais quais detalhes refinar.",

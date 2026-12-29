@@ -1,8 +1,6 @@
-import type {
-  ModelSelection,
-  OrchestrationV2ThreadShell,
-  ServerProvider,
-} from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import type { ServerProvider } from "@t3tools/contracts/server";
 
 import { BUNDLED_MODEL_MANIFEST } from "../provider/ModelManifest.ts";
 
@@ -53,7 +51,7 @@ const VENDOR_CATALOG_DRIVERS: ReadonlySet<string> = new Set([
 ]);
 
 // A custom endpoint, gateway, or Bedrock serves whatever names its owner chose.
-const listsVendorModels = ({ driver, auth }: ServerProvider) =>
+export const listsVendorModels = ({ driver, auth }: ServerProvider) =>
   VENDOR_CATALOG_DRIVERS.has(driver) &&
   auth.endpoint === undefined &&
   auth.type !== "customEndpoint" &&
@@ -73,14 +71,14 @@ export function modelLabel(
   return catalogSlug(providers, model) ?? `custom:${driver}`;
 }
 
-function catalogSlug(providers: ReadonlyArray<ServerProvider>, model: string) {
+/** The ids a catalog can list a reported model under: without its vendor, date or effort. */
+export function modelIdCandidates(model: string): ReadonlyArray<string> {
   const leaf = model.slice(model.lastIndexOf("/") + 1);
-  const candidates = [
-    model,
-    leaf,
-    leaf.replace(DATED_SNAPSHOT, ""),
-    leaf.replace(EFFORT_SUFFIX, ""),
-  ];
+  return [model, leaf, leaf.replace(DATED_SNAPSHOT, ""), leaf.replace(EFFORT_SUFFIX, "")];
+}
+
+function catalogSlug(providers: ReadonlyArray<ServerProvider>, model: string) {
+  const candidates = modelIdCandidates(model);
   for (const candidate of candidates) {
     const label = MANIFEST_LABELS.get(candidate);
     if (label !== undefined) return label;

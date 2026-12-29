@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/provider/ModelManifest.test.ts b/apps/server/src/provider/ModelManifest.test.ts
-index 68e11b56dd892d2fe85e689911f906c24c846cea..6cd7bed6d5a7048e5ef82cd4c3908889fdebfa5a 100644
+index 6c16a5f970118479cbb299268e1295bda9e7f6d5..c712bb95aea183a874366cbc1d376dbe7bed7a05 100644
 --- a/apps/server/src/provider/ModelManifest.test.ts
 +++ b/apps/server/src/provider/ModelManifest.test.ts
-@@ -1,275 +1,46 @@
+@@ -1,10 +1,7 @@
  import { assert, describe, it } from "@effect/vitest";
  import * as NodeServices from "@effect/platform-node/NodeServices";
  import * as Effect from "effect/Effect";
@@ -10,9 +10,10 @@ index 68e11b56dd892d2fe85e689911f906c24c846cea..6cd7bed6d5a7048e5ef82cd4c3908889
  import * as Layer from "effect/Layer";
 -import * as Path from "effect/Path";
 -import * as TestClock from "effect/testing/TestClock";
- import { HttpClient, HttpClientResponse } from "effect/http";
+ import * as HttpClient from "effect/http/HttpClient";
+ import * as HttpClientResponse from "effect/http/HttpClientResponse";
  
- import * as ServerConfig from "../config.ts";
+@@ -12,265 +9,39 @@ import * as ServerConfig from "../config.ts";
  import * as ServerSettings from "../serverSettings.ts";
  import * as ModelManifest from "./ModelManifest.ts";
  
@@ -300,10 +301,10 @@ index 68e11b56dd892d2fe85e689911f906c24c846cea..6cd7bed6d5a7048e5ef82cd4c3908889
 +  });
  });
 diff --git a/apps/server/src/provider/ModelManifest.ts b/apps/server/src/provider/ModelManifest.ts
-index 7d790b472f6aaba637ef380f1d11e561049b7b85..88dee741a01a6eaefeb433de57644e7963115c9a 100644
+index 4b1824605ac6b23b8fdd460a4b08bc0fa4bfd735..28daa02e84079a76f5e929e53c8a845a252c2ed9 100644
 --- a/apps/server/src/provider/ModelManifest.ts
 +++ b/apps/server/src/provider/ModelManifest.ts
-@@ -7,16 +7,9 @@ import * as Clock from "effect/Clock";
+@@ -5,17 +5,9 @@ import * as Clock from "effect/Clock";
  import * as Context from "effect/Context";
  import * as DateTime from "effect/DateTime";
  import * as Effect from "effect/Effect";
@@ -312,7 +313,8 @@ index 7d790b472f6aaba637ef380f1d11e561049b7b85..88dee741a01a6eaefeb433de57644e79
 -import * as Path from "effect/Path";
  import * as Schema from "effect/Schema";
 -import * as Semaphore from "effect/Semaphore";
--import { HttpClient, HttpClientResponse } from "effect/http";
+-import * as HttpClient from "effect/http/HttpClient";
+-import * as HttpClientResponse from "effect/http/HttpClientResponse";
  
 -import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 -import { ServerConfig } from "../config.ts";
@@ -320,7 +322,7 @@ index 7d790b472f6aaba637ef380f1d11e561049b7b85..88dee741a01a6eaefeb433de57644e79
  import { hasValidClaudeManifestAdapters } from "./ClaudeModelManifest.ts";
  import bundledManifestJson from "./model-manifest.json" with { type: "json" };
  import {
-@@ -25,18 +18,6 @@ import {
+@@ -24,18 +16,6 @@ import {
  } from "./providerCompatibility.ts";
  import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
  
@@ -339,7 +341,7 @@ index 7d790b472f6aaba637ef380f1d11e561049b7b85..88dee741a01a6eaefeb433de57644e79
  const MODEL_NEW_BADGE_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
  
  const ManifestModelStatus = Schema.Literals(["current", "legacy"]);
-@@ -105,8 +86,6 @@ const ModelManifestSchema = ModelManifestEnvelopeSchema.pipe(
+@@ -104,8 +84,6 @@ const ModelManifestSchema = ModelManifestEnvelopeSchema.pipe(
  );
  export type ModelManifestData = typeof ModelManifestSchema.Type;
  
@@ -348,7 +350,7 @@ index 7d790b472f6aaba637ef380f1d11e561049b7b85..88dee741a01a6eaefeb433de57644e79
  export const BUNDLED_MODEL_MANIFEST: ModelManifestData =
    Schema.decodeUnknownSync(ModelManifestSchema)(bundledManifestJson);
  
-@@ -119,12 +98,6 @@ export const providerCompatibility = (
+@@ -118,12 +96,6 @@ export const providerCompatibility = (
    resolveProviderCompatibility(manifest.compatibility, driver, version) ??
    resolveProviderCompatibility(BUNDLED_MODEL_MANIFEST.compatibility, driver, version);
  
@@ -361,7 +363,7 @@ index 7d790b472f6aaba637ef380f1d11e561049b7b85..88dee741a01a6eaefeb433de57644e79
  export function resolveProviderCatalog(
    manifest: ModelManifestData,
    driverKind: ProviderDriverKind,
-@@ -167,21 +140,6 @@ export function resolveProviderCatalog(
+@@ -166,21 +138,6 @@ export function resolveProviderCatalog(
    return { models, defaultChatModel: catalog.defaults?.chat };
  }
  
@@ -383,7 +385,7 @@ index 7d790b472f6aaba637ef380f1d11e561049b7b85..88dee741a01a6eaefeb433de57644e79
  export class ModelManifest extends Context.Service<
    ModelManifest,
    {
-@@ -206,89 +164,8 @@ const BundledOnlyModelManifest: ModelManifest["Service"] = {
+@@ -205,89 +162,8 @@ const BundledOnlyModelManifest: ModelManifest["Service"] = {
  
  const layerBundledOnly = Layer.succeed(ModelManifest, BundledOnlyModelManifest);
  

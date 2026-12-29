@@ -11,12 +11,12 @@ index a7dc9363b62b7e4f942d18c8ac49e995a3c58c8d..5b6c64e67b6169c9417b6d71707ebd21
 +  "version": 3
  }
 diff --git a/apps/server/package.json b/apps/server/package.json
-index 16eb108cd5e019d5f0aab3a2cfafdbac16e8cba5..5350281adda8e217ff78af5111be56fe3d696f7d 100644
+index f28a3ac45c083ada7a5db522d48ffa2a6f98a449..1e7428ed31fb499b3a7483779ae5ea02587f051f 100644
 --- a/apps/server/package.json
 +++ b/apps/server/package.json
 @@ -2,11 +2,6 @@
    "name": "t3",
-   "version": "0.1.17",
+   "version": "0.1.18",
    "license": "MIT",
 -  "repository": {
 -    "type": "git",
@@ -27,10 +27,10 @@ index 16eb108cd5e019d5f0aab3a2cfafdbac16e8cba5..5350281adda8e217ff78af5111be56fe
      "t3": "./dist/bin.mjs"
    },
 diff --git a/apps/server/stories/ThreadLifecycle.story.ts b/apps/server/stories/ThreadLifecycle.story.ts
-index 4926e6fcd4c65842df604eeda7ee4ea4dfc8341e..dff5f6cb9d679b010f8b710c9e628a952774b8e0 100644
+index 028bf5ce816a084c81f02a9282c01872bb8be33c..79449ae571726dfa6e5eda6749d83b287837f0ec 100644
 --- a/apps/server/stories/ThreadLifecycle.story.ts
 +++ b/apps/server/stories/ThreadLifecycle.story.ts
-@@ -281,7 +281,7 @@ describe("Spec: Thread Lifecycle (Settle and Archive)", () => {
+@@ -371,7 +371,7 @@ describe("Spec: Thread Lifecycle (Settle and Archive)", () => {
        Story.shell(t1, (shell) => {
          assert.deepEqual(shell.pendingBackgroundTasks, [
            {
@@ -40,10 +40,10 @@ index 4926e6fcd4c65842df604eeda7ee4ea4dfc8341e..dff5f6cb9d679b010f8b710c9e628a95
              kind: "monitor",
              awaited: true,
 diff --git a/apps/server/testkit/story/ThreadCommands.ts b/apps/server/testkit/story/ThreadCommands.ts
-index c117a3f8d1243c39169d6a9829d3be5cd74fb84a..f285bae76fc9efbbe98c0f8b5eb327f4740d5ab7 100644
+index 9bc2b003776c690006dfce1831cc8a7b3c7d21ee..e92966fbf7b2ec2334148a0bf7b05500e23b446b 100644
 --- a/apps/server/testkit/story/ThreadCommands.ts
 +++ b/apps/server/testkit/story/ThreadCommands.ts
-@@ -645,10 +645,10 @@ export const Thread = {
+@@ -695,10 +695,10 @@ export const Thread = {
          commandId: ctx.nextCommandId("watch-pr"),
          threadId: tid,
          host: "github.com",
@@ -56,7 +56,7 @@ index c117a3f8d1243c39169d6a9829d3be5cd74fb84a..f285bae76fc9efbbe98c0f8b5eb327f4
        }),
    }),
  
-@@ -662,10 +662,10 @@ export const Thread = {
+@@ -712,10 +712,10 @@ export const Thread = {
          commandId: ctx.nextCommandId("unwatch-pr"),
          threadId: tid,
          host: "github.com",
@@ -70,7 +70,7 @@ index c117a3f8d1243c39169d6a9829d3be5cd74fb84a..f285bae76fc9efbbe98c0f8b5eb327f4
    }),
  
 diff --git a/apps/web/src/branding.ts b/apps/web/src/branding.ts
-index 6aaa9e9a7c65c9ce939fbced0c4cf4c421d71239..730797113420cf985da7d6799cfe319211fdd266 100644
+index b85dd2e1f716cfffc4d01d3efe4dd9a5e2ea9be7..c20cc966df2becc0c0fc20cc805a4e9105cb1230 100644
 --- a/apps/web/src/branding.ts
 +++ b/apps/web/src/branding.ts
 @@ -30,6 +30,3 @@ export const APP_DISPLAY_NAME =
@@ -81,10 +81,10 @@ index 6aaa9e9a7c65c9ce939fbced0c4cf4c421d71239..730797113420cf985da7d6799cfe3192
 -// Redirects to the App Store or Google Play to match the phone that opens it.
 -export const MOBILE_APP_URL = "https://t3.codes/mobile";
 diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
-index bd910012f5737e161a277a601398a7629a8a90de..f502d40e1c2ca5e8496608885785a8c7a98b89ca 100644
+index 59af63d6e4e1db09726b30b0f269c9ca2cb9be1e..3c76200e157656505a59730662f6a393830d4368 100644
 --- a/apps/web/src/components/chat/useComposerSend.ts
 +++ b/apps/web/src/components/chat/useComposerSend.ts
-@@ -69,7 +69,6 @@ import {
+@@ -67,7 +67,6 @@ import {
    collapseExpandedComposerCursor,
  } from "../../composer-logic";
  import { type ChatMessage, DEFAULT_INTERACTION_MODE } from "../../types";
@@ -92,7 +92,7 @@ index bd910012f5737e161a277a601398a7629a8a90de..f502d40e1c2ca5e8496608885785a8c7
  import { stackedThreadToast, toastManager } from "../ui/toast";
  import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
  import { rememberCopiedComposerAttachments } from "~/lib/copiedComposerAttachments";
-@@ -1830,7 +1829,6 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1842,7 +1841,6 @@ export function useComposerSend(input: ComposerSendInput) {
            if (submissionIntent === "background") handleNewThreadInActiveProject();
            else advanceToNextThread?.();
          }
@@ -101,7 +101,7 @@ index bd910012f5737e161a277a601398a7629a8a90de..f502d40e1c2ca5e8496608885785a8c7
      }
  
 diff --git a/apps/web/src/components/onboarding/FirstRunGate.tsx b/apps/web/src/components/onboarding/FirstRunGate.tsx
-index 783a7a47a80f494ed39dc190d6a6f9345270d4f9..cb557a078f2f76c007f147fd21faf51531defb0f 100644
+index 47409a19a368cd95ade570bb292b884a1cd16521..ce4b2580ad6c9f5dc7072649d870ae6086d37abe 100644
 --- a/apps/web/src/components/onboarding/FirstRunGate.tsx
 +++ b/apps/web/src/components/onboarding/FirstRunGate.tsx
 @@ -149,7 +149,7 @@ export function FirstRunGate({
@@ -113,42 +113,11 @@ index 783a7a47a80f494ed39dc190d6a6f9345270d4f9..cb557a078f2f76c007f147fd21faf515
    const serverCwd = serverConfig?.cwd ?? null;
    const primaryEnvironmentId = serverConfig?.environment.environmentId ?? null;
    const workspaceFresh =
-diff --git a/apps/web/src/components/settings/MultipleAccountsNote.tsx b/apps/web/src/components/settings/MultipleAccountsNote.tsx
-index 2d5bfe432f5ca42f93484162b0f78da9e8b2ea09..5664651a42a5326963566acb7c45406925add155 100644
---- a/apps/web/src/components/settings/MultipleAccountsNote.tsx
-+++ b/apps/web/src/components/settings/MultipleAccountsNote.tsx
-@@ -6,9 +6,6 @@ import { InfoIcon } from "lucide-react";
- import { providersIgnoringCheckedAtAtom } from "../../state/server";
- import { Alert, AlertDescription } from "../ui/alert";
- 
--const MULTIPLE_ACCOUNTS_FAQ_URL =
--  "https://github.com/pingdotgg/t3code/blob/main/docs/user/faq.md#can-i-add-a-bunch-of-accounts-for-one-provider";
--
- const PROVIDER_NAMES = new Map<string, string>([
-   ["codex", "Codex"],
-   ["claudeAgent", "Claude"],
-@@ -39,15 +36,7 @@ export function MultipleAccountsNote({
-         <p>
-           <T>
-             We do not recommend managing multiple <Var>{providerName}</Var> accounts in Orbicient
--            Code.{" "}
--            <a
--              href={MULTIPLE_ACCOUNTS_FAQ_URL}
--              target="_blank"
--              rel="noreferrer"
--              className="underline underline-offset-2 hover:text-foreground"
--            >
--              More info
--            </a>
-+            Code.
-           </T>
-         </p>
-       </AlertDescription>
 diff --git a/apps/web/src/components/workflows/WorkflowInbox.tsx b/apps/web/src/components/workflows/WorkflowInbox.tsx
-index 4ab5e1a3c8d0160d2f6524e5dc6ea4e9d151e015..3b27c7f7a27717e672b01ac15cbbd8d56cc6973c 100644
+index cc08f514f637dd0d50da5c00f5a5d9b2930b87c4..6c074eda522e9709c7c5bd7d4b79b93879d40f3f 100644
 --- a/apps/web/src/components/workflows/WorkflowInbox.tsx
 +++ b/apps/web/src/components/workflows/WorkflowInbox.tsx
-@@ -101,7 +101,6 @@ const workflowReasonsAtom = Atom.family((_environmentId: EnvironmentId) =>
+@@ -100,7 +100,6 @@ const workflowReasonsAtom = Atom.family((_environmentId: EnvironmentId) =>
  const EVERY_KIND = "*";
  const EVERY_WORKFLOW = "";
  const SKELETON_ROWS = Array.from({ length: 14 }, (_, index) => index);
@@ -156,7 +125,7 @@ index 4ab5e1a3c8d0160d2f6524e5dc6ea4e9d151e015..3b27c7f7a27717e672b01ac15cbbd8d5
  
  const isEditable = (target: EventTarget | null) =>
    target instanceof HTMLElement &&
-@@ -1081,15 +1080,7 @@ export function WorkflowInbox({
+@@ -1080,15 +1079,7 @@ export function WorkflowInbox({
                >
                  Definitions
                </button>
@@ -174,11 +143,11 @@ index 4ab5e1a3c8d0160d2f6524e5dc6ea4e9d151e015..3b27c7f7a27717e672b01ac15cbbd8d5
            }
          />
 diff --git a/apps/web/src/lib/bootError.test.ts b/apps/web/src/lib/bootError.test.ts
-index 9bd978074e160469d750644582242047243adf6b..4776fbfec6d66eca979f51c5e623ab99b136fc44 100644
+index 0ebb3e4f011164c4e26e35023baeb2ef8a62ac84..4776fbfec6d66eca979f51c5e623ab99b136fc44 100644
 --- a/apps/web/src/lib/bootError.test.ts
 +++ b/apps/web/src/lib/bootError.test.ts
 @@ -1,37 +1,6 @@
--import type { DesktopBridge, DesktopCliCommandState } from "@t3tools/contracts";
+-import type { DesktopBridge, DesktopCliCommandState } from "@t3tools/contracts/ipc";
  import { describe, expect, it } from "vite-plus/test";
  
 -import { type BootErrorEnvironment, buildErrorReport, resolveTriageCommand } from "./bootError";
@@ -217,11 +186,11 @@ index 9bd978074e160469d750644582242047243adf6b..4776fbfec6d66eca979f51c5e623ab99
  const environment: BootErrorEnvironment = {
    version: "0.1.3-nightly.20261026.3707",
 diff --git a/apps/web/src/lib/bootError.ts b/apps/web/src/lib/bootError.ts
-index d3088a7d6c05021d3cf8c7e73beab030b7f66f39..9f7f64e93872b768cca65a6555c490da3df3a7c9 100644
+index d8e290f18418c7d1a6e1841793fb739fa863848c..e06cd60471091b8fca106c78324349c57a4f3d71 100644
 --- a/apps/web/src/lib/bootError.ts
 +++ b/apps/web/src/lib/bootError.ts
 @@ -1,8 +1,5 @@
- import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
+ import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
  
 -const FALLBACK_TRIAGE_COMMAND = "npx t3 triage";
 -const DOWNLOAD_URL = "https://t3.codes/download";
@@ -364,7 +333,7 @@ index d3088a7d6c05021d3cf8c7e73beab030b7f66f39..9f7f64e93872b768cca65a6555c490da
    ]);
  
 diff --git a/packages/client-runtime/src/threadRowPreviewThreads.ts b/packages/client-runtime/src/threadRowPreviewThreads.ts
-index 7c1759ece8e83477668beca49b6106f56433721a..6406d28caf3d2412d01b11aa301ca33d8effe421 100644
+index cd3437ab75ed347498db2ef411dda6981669fd98..a01153c6d1791f163ff0e874af357ac650aa45f9 100644
 --- a/packages/client-runtime/src/threadRowPreviewThreads.ts
 +++ b/packages/client-runtime/src/threadRowPreviewThreads.ts
 @@ -325,9 +325,9 @@ function previewThread(
@@ -424,15 +393,15 @@ index ea35dd68519df414175b33b707c0b514b0468655..954c67fd03f862b7ca95e87e4ad51ef3
  export type T3ProjectFile = typeof T3ProjectFile.Type;
  
 diff --git a/packages/shared/src/t3ProjectFile.ts b/packages/shared/src/t3ProjectFile.ts
-index 910e78420f46d1656291fd35d726c14381c46582..53ec17754858f7d86f72de731702b4872cb3698b 100644
+index 580a5c8964475e1a74ecedfeacbcee314a6d7d7b..abdf4c3945424d8ffac81ae1850a444462641392 100644
 --- a/packages/shared/src/t3ProjectFile.ts
 +++ b/packages/shared/src/t3ProjectFile.ts
 @@ -1,7 +1,7 @@
  import * as Exit from "effect/Exit";
  import * as Schema from "effect/Schema";
  
--import { T3ProjectFile, T3_PROJECT_FILE_SCHEMA_URL } from "@t3tools/contracts";
-+import { T3ProjectFile } from "@t3tools/contracts";
+-import { T3ProjectFile, T3_PROJECT_FILE_SCHEMA_URL } from "@t3tools/contracts/t3ProjectFile";
++import { T3ProjectFile } from "@t3tools/contracts/t3ProjectFile";
  
  import { fromLenientJson } from "./schemaJson.ts";
  

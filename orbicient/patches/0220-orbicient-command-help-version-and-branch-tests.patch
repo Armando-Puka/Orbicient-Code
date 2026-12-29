@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/binCli.test.ts b/apps/server/src/binCli.test.ts
-index 0d5e804f90832a9041f728a42b5f611454f4c685..cfbfe1d96b7de0d9623ffd6e664f0d59e4bd0a48 100644
+index 66c5193f47dfeb47b690c029df8181e755f26f57..daab17ccc23fd9bbb0b281017c30d8cb7a19c1e8 100644
 --- a/apps/server/src/binCli.test.ts
 +++ b/apps/server/src/binCli.test.ts
 @@ -58,3 +58,14 @@ it.effect("runCliWith renders full subcommand help for `orbicient --help true se

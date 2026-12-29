@@ -1,4 +1,4 @@
-import { ALONG_VOICES, type AlongAudio, type AlongRequest } from "@t3tools/contracts";
+import { ALONG_VOICES, type AlongAudio, type AlongRequest } from "@t3tools/contracts/along";
 import * as Schema from "effect/Schema";
 import { useSyncExternalStore } from "react";
 import { readLocalStorageValue, writeLocalStorageValue } from "../hooks/useLocalStorage";

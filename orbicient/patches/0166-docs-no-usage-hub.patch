@@ -1,8 +1,8 @@
 diff --git a/docs/user/README.md b/docs/user/README.md
-index 5740699d7a501b2bebb1e6a0d696615704cfbf77..3a4a7252ec046345007f48b473d9e8cf53f5986a 100644
+index 3d56b062fb9319282a789e849f3ef5c98ecce57f..0756eab1487c34682e323fb1aa9aa501e0775869 100644
 --- a/docs/user/README.md
 +++ b/docs/user/README.md
-@@ -111,7 +111,7 @@ Orbicient Code is an open-source control plane for coding agents. It gives the c
+@@ -112,7 +112,7 @@ Orbicient Code is an open-source control plane for coding agents. It gives the c
  
  - [Running Orbicient Code in the background](./background-service.md) — Background user service, `service.env`, Linux OOM protection, and `orbicient doctor`.
  - [Updating Orbicient Code](./updating.md) — Updating desktop, servers, providers, Stable/Nightly tracks, and restart continuation.
@@ -12,19 +12,29 @@ index 5740699d7a501b2bebb1e6a0d696615704cfbf77..3a4a7252ec046345007f48b473d9e8cf
  - [CLI reference (`orbicient`)](./cli.md) — Complete overview of `orbicient` subcommands.
  - [Managed policy](./managed-policy.md) — Machine-wide enterprise configuration via JSON, macOS profiles, and Windows GPO/registry.
 diff --git a/docs/user/usage.md b/docs/user/usage.md
-index 244cee3b2de589c5feb5cf121ba415b9dc4b7935..77919ef74020a49cf8cffb10e698348c20565cc8 100644
+index ae2ee5aadf59190f74f74a3fc235d6e093345f34..dd2d2bbf9c2d567830066c7737eb890a3f96fdbc 100644
 --- a/docs/user/usage.md
 +++ b/docs/user/usage.md
-@@ -10,12 +10,51 @@ Track token usage, cache hit rates, estimated API-equivalent costs, and pooled s
- Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigravity, Pi, and Muse Code from your selected environments. Estimates reflect API-equivalent rates (not your subscription bill); **Premium** shows Fast/Ultrafast surcharge, and **Other** shows unsplit provider-reported costs.
+@@ -7,13 +7,14 @@ Track token usage, cache hit rates, estimated API-equivalent costs, and pooled s
+ 
+ ## Understand your usage
+ 
+-Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigravity, GitHub Copilot, Pi, and Muse Code from your selected environments. Estimates reflect API-equivalent rates (not your subscription bill); **Premium** shows Fast/Ultrafast surcharge, and **Other** shows unsplit provider-reported costs.
++Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigravity, Pi, and Muse Code from your selected environments. Estimates reflect API-equivalent rates (not your subscription bill); **Premium** shows Fast/Ultrafast surcharge, and **Other** shows unsplit provider-reported costs.
  
  - **Cache savings** compare the price of cached input with the full input price. A provider can report the total charge even when those rates are missing. Usage then shows **Unavailable** for savings. A partial amount covers only the cached input with known rates.
 +- **Model prices** come from the rates you set under **Usage → Model prices**. Models without rates appear as unpriced. Orbicient Code downloads no price table.
- - **Usage access**: Orbicient Code reads an agent's local history only for agents you have turned on and allowed. The first time you open Usage, it asks which agents to include; change your answer per agent in **Settings → Providers → Usage access** (web/desktop). Grok Build, OpenCode Go, and Antigravity limits, Claude reset credits, and matching Claude limits to your account read the agent's sign-in, so they also wait for this permission.
+ - **Show in Usage**: Orbicient Code reads an agent's local history only for agents you have turned on and allowed. The first time you open Usage, it asks which agents to include; change your answer per agent with **Show in Usage** in **Settings → Providers**. Grok Build, OpenCode Go, and Antigravity limits, Claude reset credits, and matching Claude limits to your account read the agent's sign-in, so they also wait for this permission.
  - **Retention**: Servers keep scanned usage history for **92 days** by default (preserving Claude history after Claude's 30-day cleanup). Change `usageHistoryRetentionDays` in `<orbicient-home>/userdata/settings.json` (e.g. `365` or `"unlimited"`; views show up to 90 days).
  - **Legacy Grok Build ACP**: Usage history stays visible for instances previously granted usage access.
- - **Custom data directories**: Honors `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `PI_CODING_AGENT_DIR` / `PI_CODING_AGENT_SESSION_DIR`, `OPENCODE_DATA_DIR`, `ANTIGRAVITY_DATA_DIR`, and `XDG_DATA_HOME` (Muse). Use absolute or `~/` paths. Set `T3CODE_HOST_ID` to pin a container's host identity.
+-- **Custom data directories**: Honors `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `COPILOT_HOME`, `PI_CODING_AGENT_DIR` / `PI_CODING_AGENT_SESSION_DIR`, `OPENCODE_DATA_DIR`, `ANTIGRAVITY_DATA_DIR`, and `XDG_DATA_HOME` (Muse). Use absolute or `~/` paths. Set `T3CODE_HOST_ID` to pin a container's host identity.
++- **Custom data directories**: Honors `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `PI_CODING_AGENT_DIR` / `PI_CODING_AGENT_SESSION_DIR`, `OPENCODE_DATA_DIR`, `ANTIGRAVITY_DATA_DIR`, and `XDG_DATA_HOME` (Muse). Use absolute or `~/` paths. Set `T3CODE_HOST_ID` to pin a container's host identity.
  - **Exclusions**: Codex and Claude Code 2.0.63+ text-generation runs (titles, commits, PR text, review guides) are not included.
+ 
+ ## See your year in Wrapped
+@@ -26,6 +27,44 @@ Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigr
+ - **Prices** are API-equivalent estimates, not what you paid, and start when Orbicient Code began storing token counts.
+ - **Privacy**: Rankings are looked up on your device, so Wrapped itself sends no numbers anywhere. The card has no project names, computer names, or prices.
  
 +## Choose reasoning effort in chat
 +
@@ -67,7 +77,7 @@ index 244cee3b2de589c5feb5cf121ba415b9dc4b7935..77919ef74020a49cf8cffb10e698348c
  ## Read usage from the CLI
  
  Run these commands on the machine hosting your Orbicient Code server. Each prints one JSON object for the running local environment. Use `--base-dir /path/to/orbicient-home` or `ORBICIENT_HOME` to select another local server.
-@@ -46,7 +85,7 @@ orbicient usage cost --since 2026-09-01 --until 2026-09-26
+@@ -56,7 +95,7 @@ orbicient usage cost --since 2026-09-01 --until 2026-09-26
  
  ## Subscription limits
  
@@ -76,14 +86,16 @@ index 244cee3b2de589c5feb5cf121ba415b9dc4b7935..77919ef74020a49cf8cffb10e698348c
  
  - **In chat**: Run `/usage-limits` in the composer to view the current model's snapshot without running the agent, or enable **Settings → Appearance → Thread details → Usage limits** (web/desktop). Drag the grip at an item's left edge to move it on the thread details card.
  - **Reset credits**: Click an account segment/row to inspect plan details and redeem banked Codex/Claude reset credits via **Use reset** (Claude resets unavailable on macOS Keychain logins).
-@@ -58,10 +97,6 @@ orbicient usage cost --since 2026-09-01 --until 2026-09-26
+@@ -68,12 +107,6 @@ orbicient usage cost --since 2026-09-01 --until 2026-09-26
    - Pure API-key accounts generally do not report subscription limits.
  - **Mobile widget**: Add the **Subscription usage** widget on iOS or Android to monitor Codex and Claude quotas from your home screen.
  
 -## Connect a CLIProxyAPI hub
 -
--Open **Settings → Providers → Usage providers → Add hub**, choose the environment, and enter the hub URL and management key. Pools Codex, Claude, and Grok accounts under **Usage → Limits** (including Codex **Use reset**). Configure the provider's endpoint to the same URL if you want threads to display that hub's limits.
+-Open **Settings → Providers → Usage sources → Add source → CLIProxyAPI hub** (**Add usage source** on mobile), choose the environment, and enter the hub URL and management key. Pools Codex, Claude, and Grok accounts under **Usage → Limits** (including Codex **Use reset**). Configure the provider's endpoint to the same URL if you want threads to display that hub's limits.
+-
+-If Claude threads run through the hub, also [set it up to keep Claude's prompt cache](./providers-claude.md#openrouter-and-local-routers).
 -
  ## Connect an HTTP quota source
  
- Open **Settings → Providers → Usage providers → Add HTTP source** with a GET endpoint (and optional bearer token) returning:
+ Open **Settings → Providers → Usage sources → Add source → HTTP quota source** (**Add usage source** on mobile) with a GET endpoint (and optional bearer token) returning:

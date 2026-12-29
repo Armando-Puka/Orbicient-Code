@@ -15,10 +15,10 @@ index c35f308d0452c5930125aa3ccdf61229336d633f..9852934b81cd1b208249ab94aee8e71b
      files: "SECURITY.md",
      applyTo:
 diff --git a/.devcontainer/on-create.sh b/.devcontainer/on-create.sh
-index 73a69e9f718f0adbdf0675e3b59afcad85d8e6cd..aa5e2f13d0cbc494533526ab19b488ded606ec93 100755
+index 5f50630c174d0654da4381a97600d0fb0685f314..c9f8c593b5553a91d70708e060615e9371b22b68 100755
 --- a/.devcontainer/on-create.sh
 +++ b/.devcontainer/on-create.sh
-@@ -31,8 +31,6 @@ Orbicient Code devcontainer
+@@ -34,8 +34,6 @@ Orbicient Code devcontainer
  
    vp run dev            start server + web, then open the pairing URL it
                          prints (the bare forwarded port will not authenticate)
@@ -28,7 +28,7 @@ index 73a69e9f718f0adbdf0675e3b59afcad85d8e6cd..aa5e2f13d0cbc494533526ab19b488de
  Details: docs/operations/01_devcontainer.md
  EOF
 diff --git a/.github/scripts/ci-changes.cjs b/.github/scripts/ci-changes.cjs
-index 3806ca1822b41f455a1b446a1a424a20fbfc6cf1..6b1781f76197c745846ea00cc441720f0c6ff97b 100644
+index 6adcf57c61261421f83947c53440a93922ce4d0e..0e49e1acee45ee7182fba4a76732f2626fa3fcc6 100644
 --- a/.github/scripts/ci-changes.cjs
 +++ b/.github/scripts/ci-changes.cjs
 @@ -26,22 +26,7 @@ const EXTRA_OWNERS = [
@@ -56,7 +56,7 @@ index 3806ca1822b41f455a1b446a1a424a20fbfc6cf1..6b1781f76197c745846ea00cc441720f
  const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
  
 diff --git a/.macroscope/check-run-agents/effect-service-conventions.md b/.macroscope/check-run-agents/effect-service-conventions.md
-index 1d95f167460c0805aea555e38098cc747e696723..406619e6d9ff8dcb9ac5a057284b1705c3fd8798 100644
+index b36f23a9ddb34480bca82721bc7994541ab5365b..cf2dfe520907db835e63c7aea7f3b061e592dfbd 100644
 --- a/.macroscope/check-run-agents/effect-service-conventions.md
 +++ b/.macroscope/check-run-agents/effect-service-conventions.md
 @@ -41,7 +41,7 @@ Review changed TypeScript for the conventions below. They apply when a pull requ
@@ -186,20 +186,21 @@ index 1ac22429649e3b41916e3bc9ef3302115b401139..1629c60fee1379ecb3867400cec8e338
      "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist apps/*/dist-electron packages/*/dist .vite-plus apps/*/.vite-plus packages/*/.vite-plus",
      "sync:repos": "node scripts/sync-reference-repos.ts"
 diff --git a/scripts/build-desktop-artifact.test.ts b/scripts/build-desktop-artifact.test.ts
-index ae77aac167ac0397507f29823a4b1e8120fb4583..992d161b880366ccf3c613ecf564649edf58eebe 100644
+index 668629a7494bfb149a6fdb7948a81e82889b8d4c..a4fbac31d32222addeaa862802f4ee904848ddc3 100644
 --- a/scripts/build-desktop-artifact.test.ts
 +++ b/scripts/build-desktop-artifact.test.ts
-@@ -12,9 +12,7 @@ import * as Cause from "effect/Cause";
+@@ -12,10 +12,8 @@ import * as Cause from "effect/Cause";
  import * as Effect from "effect/Effect";
  import * as Exit from "effect/Exit";
  import * as Path from "effect/Path";
 -import * as Schema from "effect/Schema";
- import { ChildProcess, ChildProcessSpawner } from "effect/process";
+ import * as ChildProcess from "effect/process/ChildProcess";
+ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 -import { fromYaml } from "@t3tools/shared/schemaYaml";
  
  import {
    buildDesktopBundles,
-@@ -895,36 +893,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+@@ -939,36 +937,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
      ),
    );
  
@@ -237,10 +238,10 @@ index ae77aac167ac0397507f29823a4b1e8120fb4583..992d161b880366ccf3c613ecf564649e
      const configuration = resolveMacPasskeySigningConfiguration({
        T3CODE_APPLE_TEAM_ID: "ABC1234567",
 diff --git a/scripts/check-changed.ts b/scripts/check-changed.ts
-index c458c9af21789727586270a7fc49e8fe02cf4f45..03ba1c0d5c6f59166f6d31eb2e0415ff37090f59 100644
+index 62e19208f17f6800e719ed46401e1ab965ab8bb6..a7b1e900a7aa38bc1ea7efe0afd46246db963f0b 100644
 --- a/scripts/check-changed.ts
 +++ b/scripts/check-changed.ts
-@@ -332,12 +332,6 @@ const override = Effect.fn("checkChanged.override")(function* (
+@@ -342,12 +342,6 @@ const override = Effect.fn("checkChanged.override")(function* (
    return value;
  });
  
@@ -253,7 +254,7 @@ index c458c9af21789727586270a7fc49e8fe02cf4f45..03ba1c0d5c6f59166f6d31eb2e0415ff
  const checkChanged = Effect.fn("checkChanged")(function* (input: {
    readonly ref: Option.Option<string>;
    readonly concurrency: Option.Option<number>;
-@@ -541,7 +535,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
+@@ -555,7 +549,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
        }
      }
    }
@@ -262,10 +263,10 @@ index c458c9af21789727586270a7fc49e8fe02cf4f45..03ba1c0d5c6f59166f6d31eb2e0415ff
    if (affected.includes("t3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
    const { vitestTests, nodeTests } = splitTests(tests, platform);
 diff --git a/scripts/mobile-native-client.ts b/scripts/mobile-native-client.ts
-index 18460f2e14e64c10c509cf47b604ea29f30080cf..0ef461de963849bd0469c1c441f9982f6265a80d 100644
+index 43a38cddf811db1f6dce3052b64176d984393b8c..e665f26a9423b1b2d7f013f212b8891ced446bfe 100644
 --- a/scripts/mobile-native-client.ts
 +++ b/scripts/mobile-native-client.ts
-@@ -956,7 +956,7 @@ export const nativeBuildMode = Effect.fn("nativeClient.buildMode")(function* (ho
+@@ -962,7 +962,7 @@ export const nativeBuildMode = Effect.fn("nativeClient.buildMode")(function* (ho
      };
    const requested = (yield* HostProcess.Environment).T3_NATIVE_CLIENT_BUILD;
    if (requested === "local" || requested === "remote")
@@ -274,7 +275,7 @@ index 18460f2e14e64c10c509cf47b604ea29f30080cf..0ef461de963849bd0469c1c441f9982f
    return { mode: "default" as const, reason: "" };
  });
  
-@@ -1024,7 +1024,11 @@ const buildOnBlacksmith = Effect.fn("nativeClient.buildOnBlacksmith")(
+@@ -1030,7 +1030,11 @@ const buildOnBlacksmith = Effect.fn("nativeClient.buildOnBlacksmith")(
        yield* Console.error("gh is not installed, so Blacksmith cannot build this client.");
        return false;
      }
@@ -288,17 +289,18 @@ index 18460f2e14e64c10c509cf47b604ea29f30080cf..0ef461de963849bd0469c1c441f9982f
      const sha = yield* command("git", ["rev-parse", "HEAD"], false, repo);
      const pushed = yield* command(
 diff --git a/vite.config.ts b/vite.config.ts
-index 7df555ea6f1a52b541605343a8bf9032477d0668..1183683bf439fbcdcd111be6b44caef2ee55f8d0 100644
+index af47b26e7ca09b3aecf41c63e6cc9ecd3e7165aa..856477243a4c3009bcefb94322a53e08fc5a6be1 100644
 --- a/vite.config.ts
 +++ b/vite.config.ts
-@@ -1,13 +1,14 @@
+@@ -1,7 +1,6 @@
  import "vite-plus/test/config";
  import { defineConfig } from "vite-plus";
  import * as NodeURL from "node:url";
 -import { remoteCacheUrl } from "./infra/task-cache/src/remoteCache.ts";
  import { cachedTestInclude, cachedTestTasks } from "./scripts/lib/cached-tests.ts";
  import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
- import legacyMockSoupAllowlist from "./oxlint-plugin-t3code/legacy-mock-soup-allowlist.json" with { type: "json" };
+ import { testWorkerLimit } from "./packages/shared/src/testing/workerLimit.ts";
+@@ -9,6 +8,8 @@ import legacyMockSoupAllowlist from "./oxlint-plugin-t3code/legacy-mock-soup-all
  
  const TEST_EXCLUDE = [
    "**/.repos/**",
@@ -307,7 +309,7 @@ index 7df555ea6f1a52b541605343a8bf9032477d0668..1183683bf439fbcdcd111be6b44caef2
    "**/.t3/**",
    "**/node_modules/**",
    "**/dist/**",
-@@ -20,7 +21,6 @@ const TEST_EXCLUDE = [
+@@ -21,7 +22,6 @@ const TEST_EXCLUDE = [
  const TEST_CONFIG_PACKAGES = [
    "apps/desktop",
    "apps/mobile",
@@ -315,7 +317,7 @@ index 7df555ea6f1a52b541605343a8bf9032477d0668..1183683bf439fbcdcd111be6b44caef2
    "apps/server",
    "apps/web",
    "packages/client-runtime",
-@@ -107,13 +107,6 @@ const RESTRICTED_PULL_REQUEST_GLYPH_IMPORTS = {
+@@ -113,13 +113,6 @@ const RESTRICTED_PULL_REQUEST_GLYPH_IMPORTS = {
      "Pick a glyph by meaning from PullRequestGlyph in apps/web/src/components/pullRequest/pullRequestIcons.tsx so every surface draws the same pull request the same way.",
  };
  
@@ -329,7 +331,7 @@ index 7df555ea6f1a52b541605343a8bf9032477d0668..1183683bf439fbcdcd111be6b44caef2
  // Every Effect diagnostic is listed: an unlisted one runs at its upstream default.
  const EFFECT_RULES = {
    "effecttsgo/abort-controller-in-effect": "error",
-@@ -277,6 +270,8 @@ const EFFECT_RULES = {
+@@ -283,6 +276,8 @@ const EFFECT_RULES = {
  export const lintIgnorePatterns = [
    ".repos",
    ".repos/**",
@@ -338,7 +340,7 @@ index 7df555ea6f1a52b541605343a8bf9032477d0668..1183683bf439fbcdcd111be6b44caef2
    "infra/task-cache/vendor/**",
    "dist",
    "dist-electron",
-@@ -316,7 +311,7 @@ export const untranslatedCopy = {
+@@ -322,7 +317,7 @@ export const untranslatedCopy = {
  
  export default defineConfig({
    run: {
@@ -347,30 +349,3 @@ index 7df555ea6f1a52b541605343a8bf9032477d0668..1183683bf439fbcdcd111be6b44caef2
      tasks: {
        ...cachedTestTasks(process.env.T3_CACHED_TESTS_FILE),
      },
-@@ -747,26 +742,6 @@ export default defineConfig({
-           ],
-         },
-       },
--      {
--        // The Worker evaluates everything it imports at startup, under Cloudflare's CPU limit.
--        files: ["infra/relay/src/**"],
--        rules: {
--          "eslint/no-restricted-imports": [
--            "error",
--            {
--              paths: [
--                ...RESTRICTED_IMPORT_PATHS,
--                RESTRICTED_PULL_REQUEST_GLYPH_IMPORTS,
--                {
--                  name: "@t3tools/contracts",
--                  message:
--                    "The full contracts package slows Worker startup; import a subpath such as @t3tools/contracts/relay.",
--                },
--              ],
--            },
--          ],
--        },
--      },
-       {
-         files: ["apps/server/src/**", "packages/source-control-*/src/server/**"],
-         rules: {

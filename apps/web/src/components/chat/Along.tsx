@@ -1,4 +1,5 @@
-import { ALONG_VOICES, type ScopedThreadRef } from "@t3tools/contracts";
+import { ALONG_VOICES } from "@t3tools/contracts/along";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import {
   AudioLinesIcon,

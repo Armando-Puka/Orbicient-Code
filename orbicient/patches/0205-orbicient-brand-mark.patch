@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
-index 791a5f14a813221b419507d458d5ea08c3b15483..bfe46c46a5f6fb75fcc17719c9ba17a099ceb78e 100644
+index b3c8fa04e2647121f4440362d973e3731d883f17..a69f07a19dc90783ede97bca5d3224b1936bc81f 100644
 --- a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
 +++ b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
-@@ -4,7 +4,7 @@ import { type ToolActivityIcon } from "@t3tools/contracts";
+@@ -4,7 +4,7 @@ import type { ToolActivityIcon } from "@t3tools/contracts/providerRuntime";
  import { toolActivityFaviconUrl } from "@t3tools/shared/favicon";
  import { getProjectFaviconCacheKey } from "@t3tools/shared/projectFavicon";
  import { use, useState } from "react";
@@ -21,19 +21,19 @@ index 791a5f14a813221b419507d458d5ea08c3b15483..bfe46c46a5f6fb75fcc17719c9ba17a0
        return <CheckIcon className={className} aria-hidden />;
      case "list-todo":
 diff --git a/apps/web/src/components/chat/V2LifecycleRow.tsx b/apps/web/src/components/chat/V2LifecycleRow.tsx
-index 31cace6ec46ca45c9ef2a085ab7123319157b430..c172fb133c1dd9b69dfca11cc826993ac3539e21 100644
+index 68714592d461edece3a30c4fc8faf3a4a7703d2c..b108ac34d15f26d2078f9865a2c8bdefe7836b55 100644
 --- a/apps/web/src/components/chat/V2LifecycleRow.tsx
 +++ b/apps/web/src/components/chat/V2LifecycleRow.tsx
-@@ -84,7 +84,7 @@ import { ThreadNameLink } from "./ThreadNameLink";
- import { TimelineSystemDivider } from "./TimelineSystemDivider";
+@@ -82,7 +82,7 @@ import { TimelineSystemDivider } from "./TimelineSystemDivider";
  import { subagentResumedSince } from "./V2LifecycleRow.logic";
  import { Button, InlineButton } from "../ui/button";
+ import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 -import { T3Wordmark } from "../T3Wordmark";
 +import { OrbicientMark } from "../OrbicientBrand";
  
  export type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
  
-@@ -193,7 +193,7 @@ export function V2LifecycleRow(props: {
+@@ -191,7 +191,7 @@ export function V2LifecycleRow(props: {
      return (
        <WorkLogRow
          data-v2-item-type={item.type}
@@ -43,11 +43,11 @@ index 31cace6ec46ca45c9ef2a085ab7123319157b430..c172fb133c1dd9b69dfca11cc826993a
            item.title ? (
              <T>
 diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
-index 1a0b504a67b2845dbbb1fae1003d7ca4628825e6..2ffee54dbae50a7e646c237d80b751ad08439dcd 100644
+index 5966f5baf739937ce8d7d9c0281e4bbba3ad099c..02e7d44ad85142a8c9e9b62acc8c052ddbb4eea8 100644
 --- a/apps/web/src/components/sidebar/SidebarChrome.tsx
 +++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
-@@ -18,7 +18,7 @@ import { hasMcpFailuresAtom } from "../../state/presentation";
- import { primaryServerKeybindingsAtom } from "../../state/server";
+@@ -25,7 +25,7 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
+ import { useWrappedUnopened } from "../../state/wrappedNotice";
  import { cn } from "../../lib/utils";
  import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 -import { T3Wordmark } from "../T3Wordmark";
@@ -55,7 +55,7 @@ index 1a0b504a67b2845dbbb1fae1003d7ca4628825e6..2ffee54dbae50a7e646c237d80b751ad
  import {
    resolveEnvironmentIdentificationPillLabel,
    resolveSidebarStageBackdropVariant,
-@@ -198,7 +198,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+@@ -205,7 +205,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
  function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
    return (
      <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">

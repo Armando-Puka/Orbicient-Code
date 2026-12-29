@@ -1,8 +1,8 @@
 diff --git a/apps/desktop/src/ipc/DesktopIpcHandlers.ts b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-index ed7cf8299049f6e4421309e4e12a52c6c1535c73..ab28c6da2c22a1fae54c5aca69dc8390710a7f0f 100644
+index 20bd7b42579ad4b0853098f8b1d11aa6c750f48c..372e478d287a14520128c96e736a6ef97c976422 100644
 --- a/apps/desktop/src/ipc/DesktopIpcHandlers.ts
 +++ b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-@@ -6,6 +6,7 @@ import {
+@@ -7,6 +7,7 @@ import {
    appleSpeechAvailable,
    appleSpeechPrepare,
    appleSpeechTranscribe,
@@ -10,27 +10,28 @@ index ed7cf8299049f6e4421309e4e12a52c6c1535c73..ab28c6da2c22a1fae54c5aca69dc8390
  } from "./methods/appleSpeech.ts";
  import * as DesktopIpc from "./DesktopIpc.ts";
  import { installNotificationBadge } from "./methods/notificationBadge.ts";
-@@ -63,6 +64,7 @@ import {
-   pasteAsText,
+@@ -65,6 +66,7 @@ import {
    probeRemoteEditors,
+   flushLocalStorage,
    revealWindow,
 +  adjustJournalLens,
    allowThreadPopout,
    revealThreadPopout,
    pickFolder,
-@@ -185,8 +187,10 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
+@@ -187,9 +189,11 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
    yield* ipc.handle(appleSpeechAvailable);
    yield* ipc.handle(appleSpeechPrepare);
    yield* ipc.handle(appleSpeechTranscribe);
 +  yield* ipc.handle(classifyTask);
    yield* ipc.handle(pasteAsText);
+   yield* ipc.handle(flushLocalStorage);
    yield* ipc.handle(revealWindow);
 +  yield* ipc.handle(adjustJournalLens);
    yield* ipc.handle(allowThreadPopout);
    yield* ipc.handle(revealThreadPopout);
    yield* ipc.handle(syncHtmlFullscreen);
 diff --git a/apps/desktop/src/ipc/channels.ts b/apps/desktop/src/ipc/channels.ts
-index 2afe6b6cfc0bd7677b8653657e97061a7c653e99..8f3ce3e9e81c89f7143b18c692955ab9e9f6b1fc 100644
+index d8580dfbdd29cfb91c083e31942e3a91d2d78ef1..983c74a4218c6010d101d9e69487b15f5f0ae1c1 100644
 --- a/apps/desktop/src/ipc/channels.ts
 +++ b/apps/desktop/src/ipc/channels.ts
 @@ -14,6 +14,7 @@ export const PROBE_REMOTE_EDITORS_CHANNEL = "desktop:probe-remote-editors";
@@ -41,26 +42,26 @@ index 2afe6b6cfc0bd7677b8653657e97061a7c653e99..8f3ce3e9e81c89f7143b18c692955ab9
  export const ALLOW_THREAD_POPOUT_CHANNEL = "desktop:allow-thread-popout";
  export const REVEAL_THREAD_POPOUT_CHANNEL = "desktop:reveal-thread-popout";
  export const SNAP_SHOT_EVENT_CHANNEL = "desktop:snap-shot-event";
-@@ -145,6 +146,7 @@ export const ALONG_SPEAK_CHANNEL = "desktop:along-speak";
-
+@@ -146,6 +147,7 @@ export const ALONG_SPEAK_CHANNEL = "desktop:along-speak";
+ 
  export const CHECK_SYSTEM_PERMISSION_CHANNEL = "desktop:check-system-permission";
  export const APPLE_SPEECH_AVAILABLE_CHANNEL = "desktop:apple-speech-available";
 +export const CLASSIFY_TASK_CHANNEL = "desktop:classify-task";
  export const APPLE_SPEECH_PREPARE_CHANNEL = "desktop:apple-speech-prepare";
  export const APPLE_SPEECH_TRANSCRIBE_CHANNEL = "desktop:apple-speech-transcribe";
-
+ 
 diff --git a/apps/desktop/src/ipc/methods/window.ts b/apps/desktop/src/ipc/methods/window.ts
-index a72dcc506ef6a677632ebb31b02405702d603882..a89c3e5db57b822e630dc86029ff7d171e3ac2aa 100644
+index 13daae7161aa8483e80d71bfbd814c62bdacb9be..d31e970cc73a2fe1b1d51006acaf17e7f6d92346 100644
 --- a/apps/desktop/src/ipc/methods/window.ts
 +++ b/apps/desktop/src/ipc/methods/window.ts
 @@ -1,5 +1,6 @@
+ import { EDITORS, EditorId, REMOTE_CAPABLE_EDITOR_IDS } from "@t3tools/contracts/editor";
  import {
-   ContextMenuItemSchema,
 +  JournalLensWindowCommand,
-   ContextMenuSource,
    DesktopAppBrandingSchema,
-   DatabaseMigrationProgress,
-@@ -615,6 +616,13 @@ export const revealWindow = DesktopIpc.makeIpcMethod({
+   DesktopEnvironmentBootstrapSchema,
+   DesktopMediaReadSchema,
+@@ -586,6 +587,13 @@ export const flushLocalStorage = DesktopIpc.makeIpcMethod({
    }),
  });
  
@@ -75,19 +76,62 @@ index a72dcc506ef6a677632ebb31b02405702d603882..a89c3e5db57b822e630dc86029ff7d17
    channel: IpcChannels.ALLOW_THREAD_POPOUT_CHANNEL,
    payload: Schema.String,
 diff --git a/apps/desktop/src/preload.ts b/apps/desktop/src/preload.ts
-index 31b3fbee90dd98d26f8f6bd8b1ca0b42218c9321..af7f169ae3415cf24d1cce984e1830a3d2d07c02 100644
+index da011db03d51bd16ff04b7af04778122a748125c..54f3471cc5dac38f11e9452c9b134f382e18e757 100644
 --- a/apps/desktop/src/preload.ts
 +++ b/apps/desktop/src/preload.ts
-@@ -142,6 +142,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
-     return () => ipcRenderer.removeListener(IpcChannels.TRACKPAD_SCROLL_END_CHANNEL, handler);
+@@ -8,14 +8,11 @@ import type {
+   DesktopPreviewTabState,
+   DesktopSnapShotEvent,
+ } from "@t3tools/contracts/ipc";
+-import { exposeClerkBridge } from "@clerk/electron/preload";
+ import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
+ 
+ import * as IpcChannels from "./ipc/channels.ts";
+ import { mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
+ 
+-declare const __T3CODE_BUILD_CONNECT_CONFIG__: NonNullable<DesktopBridge["connectConfig"]> | null;
+-
+ const SNAP_SHOT_EVENT_TYPES = new Set([
+   "requested",
+   "started",
+@@ -33,8 +30,6 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
+   );
+ }
+ 
+-exposeClerkBridge({ passkeys: true });
+-
+ // Runs before any app script reads localStorage. See DesktopLegacyLocalStorage.
+ try {
+   const legacyItems: unknown = ipcRenderer.sendSync(IpcChannels.TAKE_LEGACY_LOCAL_STORAGE_CHANNEL);
+@@ -109,7 +104,6 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
+ let cachedLocalEnvironmentEnabled: boolean | undefined;
+ 
+ contextBridge.exposeInMainWorld("desktopBridge", {
+-  connectConfig: __T3CODE_BUILD_CONNECT_CONFIG__,
+   isCustomFrontend: () => ipcRenderer.sendSync(IpcChannels.IS_CUSTOM_FRONTEND_CHANNEL) === true,
+   restoreBundledFrontend: () => ipcRenderer.invoke(IpcChannels.RESTORE_BUNDLED_FRONTEND_CHANNEL),
+   chooseCustomFrontend: () => ipcRenderer.invoke(IpcChannels.CHOOSE_CUSTOM_FRONTEND_CHANNEL),
+@@ -122,10 +116,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
+     }
+     return result as ReturnType<DesktopBridge["getAppBranding"]>;
    },
+-  getRelayTelemetryEnabled: () => {
+-    const enabled = ipcRenderer.sendSync(IpcChannels.GET_RELAY_TELEMETRY_ENABLED_CHANNEL);
+-    return enabled === null ? null : enabled === true;
+-  },
+   getPathForFile: (file: File) => webUtils.getPathForFile(file),
+   getClientPlatform: () => clientPlatform,
+   restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
+@@ -153,6 +143,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
+   },
+   flushLocalStorage: () => ipcRenderer.invoke(IpcChannels.FLUSH_LOCAL_STORAGE_CHANNEL),
    revealWindow: () => ipcRenderer.invoke(IpcChannels.REVEAL_WINDOW_CHANNEL),
 +  adjustJournalLens: (command) =>
 +    ipcRenderer.invoke(IpcChannels.ADJUST_JOURNAL_LENS_CHANNEL, command),
    allowThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.ALLOW_THREAD_POPOUT_CHANNEL, name),
    revealThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.REVEAL_THREAD_POPOUT_CHANNEL, name),
    getPrimaryPasteEnabled: () => primaryPasteEnabled,
-@@ -282,7 +284,10 @@ contextBridge.exposeInMainWorld("desktopBridge", {
+@@ -287,7 +279,10 @@ contextBridge.exposeInMainWorld("desktopBridge", {
      ? { takeWslImagePaste: () => ipcRenderer.invoke(IpcChannels.TAKE_WSL_IMAGE_PASTE_CHANNEL) }
      : {}),
    ...(clientPlatform === "darwin"
@@ -99,11 +143,21 @@ index 31b3fbee90dd98d26f8f6bd8b1ca0b42218c9321..af7f169ae3415cf24d1cce984e1830a3
      : {}),
    writeClipboardPng: (png: Uint8Array) =>
      ipcRenderer.invoke(IpcChannels.WRITE_CLIPBOARD_PNG_CHANNEL, png),
+@@ -479,9 +474,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
+       ipcRenderer.invoke(IpcChannels.PREVIEW_OPEN_DEVTOOLS_CHANNEL, { tabId }),
+     closeDevTools: (tabId) =>
+       ipcRenderer.invoke(IpcChannels.PREVIEW_CLOSE_DEVTOOLS_CHANNEL, { tabId }),
+-    listBrowserImportSources: () => ipcRenderer.invoke(IpcChannels.PREVIEW_IMPORT_SOURCES_CHANNEL),
+-    importBrowserCookies: (input) =>
+-      ipcRenderer.invoke(IpcChannels.PREVIEW_IMPORT_COOKIES_CHANNEL, input),
+     clearCookies: (environmentId, profileId) =>
+       ipcRenderer.invoke(IpcChannels.PREVIEW_CLEAR_COOKIES_CHANNEL, { environmentId, profileId }),
+     clearCache: (environmentId, profileId) =>
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index f8014961cc95a63ce1fca1a0533a3e6984770d21..ba3ba8747e977b254cc9ccb64564ddff48ad3a18 100644
+index a56f5a86899b87a987a9f2324075ea0db0c5963d..7c926b368d40e0763cca21ed9f489aeb5864b064 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -390,7 +390,7 @@ import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/si
+@@ -404,7 +404,7 @@ import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/si
  import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
  import { useRemoteOpenState } from "~/remoteOpen";
  import { AlongControl } from "./chat/Along";
@@ -112,7 +166,7 @@ index f8014961cc95a63ce1fca1a0533a3e6984770d21..ba3ba8747e977b254cc9ccb64564ddff
  import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
  import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
  import {
-@@ -4060,7 +4060,12 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4168,7 +4168,12 @@ export default function ChatView(props: ChatViewProps) {
    );
    const panelToggleControls = (
      <div className="flex h-full shrink-0 items-center gap-1">
@@ -127,10 +181,10 @@ index f8014961cc95a63ce1fca1a0533a3e6984770d21..ba3ba8747e977b254cc9ccb64564ddff
        <PanelLayoutControls
          {...panelToggleControlProps}
 diff --git a/apps/web/src/threadPopoutStore.ts b/apps/web/src/threadPopoutStore.ts
-index 314944d7057f44f7045dda5e1a8a74e189e0832b..49b8e59de04f514be9ec1ebde01d6444a35a53d1 100644
+index d99bf02033492a76d0702afcbb972a8c5da2fee8..92046078edd1d0b66841226aaa8d53d206325537 100644
 --- a/apps/web/src/threadPopoutStore.ts
 +++ b/apps/web/src/threadPopoutStore.ts
-@@ -252,6 +252,19 @@ function stylesLoaded(child: Document): Promise<unknown> {
+@@ -253,6 +253,19 @@ function stylesLoaded(child: Document): Promise<unknown> {
    );
  }
  
@@ -150,7 +204,7 @@ index 314944d7057f44f7045dda5e1a8a74e189e0832b..49b8e59de04f514be9ec1ebde01d6444
  const opening = new Set<string>();
  // One entry for each open that is still waiting. `closeAllThreadPopouts` calls them.
  const cancelPendingOpens = new Set<() => void>();
-@@ -288,14 +301,7 @@ export async function openThreadPopout(
+@@ -289,14 +302,7 @@ export async function openThreadPopout(
      if (cancelled) return true;
      const child = window.open("about:blank", name, "popup");
      if (child === null) return false;
@@ -185,7 +239,7 @@ index af3528deb6805147b616ea870b54e61dca154aa6..eb223d54f7b80576414e32c881f06fee
  ## Inspect tool calls
  
 diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
-index edc54c1467c978ef1fb9b03408c5c155175788d6..d39265c6ae9a87c1c6b565f84cef11137da9a79d 100644
+index ee289dc0171bbd760a845902de18ff54945faaca..70035f109da6048a6f6296d170a858e0823b9cb0 100644
 --- a/packages/contracts/src/ipc.ts
 +++ b/packages/contracts/src/ipc.ts
 @@ -18,6 +18,13 @@ import type {
@@ -202,17 +256,17 @@ index edc54c1467c978ef1fb9b03408c5c155175788d6..d39265c6ae9a87c1c6b565f84cef1113
  export interface ContextMenuItem<T extends string = string> {
    id: T;
    label: string;
-@@ -1124,6 +1131,9 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
+@@ -1111,6 +1118,9 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
  export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
  export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
-
+ 
 +export const TaskIntent = Schema.Literals(["complex", "work", "explain", "lookup"]);
 +export type TaskIntent = typeof TaskIntent.Type;
 +
  export interface DesktopBridge {
    isCustomFrontend?: () => boolean;
    restoreBundledFrontend?: () => Promise<void>;
-@@ -1149,6 +1159,7 @@ export interface DesktopBridge {
+@@ -1138,6 +1148,7 @@ export interface DesktopBridge {
     */
    allowThreadPopout: (name: string) => Promise<void>;
    revealThreadPopout: (name: string) => Promise<void>;
@@ -220,7 +274,7 @@ index edc54c1467c978ef1fb9b03408c5c155175788d6..d39265c6ae9a87c1c6b565f84cef1113
    /**
     * The OS locale as a BCP-47 tag, which the renderer cannot read for itself:
     * the packaged app ships only the `en-US` Chromium locale pak, so
-@@ -1286,6 +1297,7 @@ export interface DesktopBridge {
+@@ -1276,6 +1287,7 @@ export interface DesktopBridge {
    };
    preview: DesktopPreviewBridge;
    along?: (input: AlongRequest) => Promise<AlongAudio | null>;

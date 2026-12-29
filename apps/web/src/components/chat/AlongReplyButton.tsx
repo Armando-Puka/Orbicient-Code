@@ -1,4 +1,4 @@
-import type { MessageId } from "@t3tools/contracts";
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import type { LegendListRef } from "@legendapp/list/react";
 import { useGT } from "gt-react";
 import { Volume2Icon } from "lucide-react";

@@ -1,0 +1,39 @@
+diff --git a/apps/web/src/components/chat/AssistantSelectionMenu.tsx b/apps/web/src/components/chat/AssistantSelectionMenu.tsx
+index 8ed8238f79633907aed64bb7912cfb69d06f04bc..bfaf7edc913b216aae5bd8662a78be82464d8759 100644
+--- a/apps/web/src/components/chat/AssistantSelectionMenu.tsx
++++ b/apps/web/src/components/chat/AssistantSelectionMenu.tsx
+@@ -12,6 +12,7 @@ export function AssistantSelectionMenu({
+   citeButtonRef,
+   tooLong,
+   onCite,
++  onReadAlong,
+   onAskInSideChat,
+   onRead,
+   dismiss,
+@@ -19,6 +20,7 @@ export function AssistantSelectionMenu({
+   citeButtonRef?: Ref<HTMLButtonElement>;
+   tooLong: boolean;
+   onCite: MouseEventHandler<HTMLButtonElement> | undefined;
++  onReadAlong?: (() => void) | undefined;
+   onAskInSideChat: (() => void) | undefined;
+   onRead?: (() => void) | undefined;
+   dismiss: () => void;
+@@ -61,6 +63,18 @@ export function AssistantSelectionMenu({
+             : gt({ context: "verb, button that quotes the selected text" })`Cite`}
+         </Button>
+       ) : null}
++      {onReadAlong ? (
++        <Button
++          type="button"
++          size="sm"
++          variant="ghost"
++          aria-label={gt`Read selection`}
++          onClick={onReadAlong}
++        >
++          <Volume2Icon aria-hidden="true" />
++          {gt`Read`}
++        </Button>
++      ) : null}
+       {onAskInSideChat ? (
+         <Button
+           type="button"

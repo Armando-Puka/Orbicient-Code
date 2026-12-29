@@ -1,8 +1,8 @@
 diff --git a/packages/provider-core/src/server/maintenanceResolver.ts b/packages/provider-core/src/server/maintenanceResolver.ts
-index 7be611af1b821482cdf684346605a54062ebfc49..7d9fadd95c613f14992a8c6af850751f75cbf6fa 100644
+index 6d4708f076b7160f125cbbabcb0e44f1a2ee7051..964f5198a940b510874db6b87a3e0525de2c8f02 100644
 --- a/packages/provider-core/src/server/maintenanceResolver.ts
 +++ b/packages/provider-core/src/server/maintenanceResolver.ts
-@@ -843,38 +843,6 @@ export const resolveMiseProviderMaintenance = Effect.fn("resolveMiseProviderMain
+@@ -842,38 +842,6 @@ export const resolveMiseProviderMaintenance = Effect.fn("resolveMiseProviderMain
    },
  );
  
@@ -41,7 +41,7 @@ index 7be611af1b821482cdf684346605a54062ebfc49..7d9fadd95c613f14992a8c6af850751f
  /** Omarchy's per-account dispatcher is a plain script that drops its folder from PATH and execs the next same-named command. */
  const followOmarchyAccountDispatcher = Effect.fn("followOmarchyAccountDispatcher")(function* (
    context: ProviderMaintenanceResolutionContext,
-@@ -928,9 +896,7 @@ export const resolvePackageManagedProviderMaintenance = Effect.fn(
+@@ -927,9 +895,7 @@ export const resolvePackageManagedProviderMaintenance = Effect.fn(
        packageName: definition.npmPackageName,
      });
    }
@@ -52,7 +52,7 @@ index 7be611af1b821482cdf684346605a54062ebfc49..7d9fadd95c613f14992a8c6af850751f
    const manual = makeManualOnlyProviderMaintenanceCapabilities({
      provider: definition.provider,
      packageName: definition.npmPackageName,
-@@ -1476,9 +1442,7 @@ const installationName = Effect.fn("installationName")(function* (
+@@ -1484,9 +1450,7 @@ const installationName = Effect.fn("installationName")(function* (
    packageName: string | null,
    configuredContext: ProviderMaintenanceResolutionContext,
  ) {
@@ -64,10 +64,10 @@ index 7be611af1b821482cdf684346605a54062ebfc49..7d9fadd95c613f14992a8c6af850751f
    return packageName && npmGlobalPrefixFromCommandPath(context.realCommandPath, packageName)
      ? commandPath
 diff --git a/packages/provider-opencode/src/server/driver.test.ts b/packages/provider-opencode/src/server/driver.test.ts
-index a0812a81439691aea92583fc6c398c171416099d..b050b044644279831d088ee5bc519dfab0edc04f 100644
+index 83094d9c16885332082e47741dc388dbf2a33e87..608a3e2000ee4fd55574feeee7acc7901b50a911 100644
 --- a/packages/provider-opencode/src/server/driver.test.ts
 +++ b/packages/provider-opencode/src/server/driver.test.ts
-@@ -195,6 +195,14 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
+@@ -191,6 +191,14 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
      }),
    );
  
@@ -83,10 +83,10 @@ index a0812a81439691aea92583fc6c398c171416099d..b050b044644279831d088ee5bc519dfa
      { version: "2.3.0", enabled: false, config: '{"compaction":{"auto":true}}' },
      { version: "2.3.1", enabled: true, config: '{"compaction":{"background":false}}' },
 diff --git a/packages/provider-opencode/src/server/driver.ts b/packages/provider-opencode/src/server/driver.ts
-index 9d1477e9d80b89a40a73c0dff4a83b2c755bd0aa..b32e2ffaff7ec9ed4528f2b2a2020ae2ad34d998 100644
+index 6da33b71e9c01aa1ed528630575c1efe60f331c8..fe9c99bd04c59f4f935b6da0743a98746654e982 100644
 --- a/packages/provider-opencode/src/server/driver.ts
 +++ b/packages/provider-opencode/src/server/driver.ts
-@@ -25,7 +25,6 @@ import * as HttpClient from "effect/http/HttpClient";
+@@ -23,7 +23,6 @@ import * as HttpClient from "effect/http/HttpClient";
  import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
  
  import {
@@ -94,7 +94,7 @@ index 9d1477e9d80b89a40a73c0dff4a83b2c755bd0aa..b32e2ffaff7ec9ed4528f2b2a2020ae2
    makeLazyProviderAdapter,
    makeLazyProviderTextGeneration,
  } from "@t3tools/provider-core/server/lazyAdapter";
-@@ -33,7 +32,6 @@ import { turnScopedSelectionTransition } from "@t3tools/provider-core/server/sel
+@@ -31,7 +30,6 @@ import { turnScopedSelectionTransition } from "@t3tools/provider-core/server/sel
  import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
  import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
  import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
@@ -102,7 +102,7 @@ index 9d1477e9d80b89a40a73c0dff4a83b2c755bd0aa..b32e2ffaff7ec9ed4528f2b2a2020ae2
  import * as HostProcess from "@t3tools/shared/HostProcess";
  import { compareSemverVersions } from "@t3tools/shared/semver";
  import type * as OpenCodeAdapter from "./adapter.ts";
-@@ -282,7 +280,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
+@@ -280,7 +278,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
      const fileSystem = yield* FileSystem.FileSystem;
      const pathService = yield* Path.Path;
      const openCodeRuntime = yield* OpenCodeRuntime.OpenCodeRuntime;
@@ -110,7 +110,7 @@ index 9d1477e9d80b89a40a73c0dff4a83b2c755bd0aa..b32e2ffaff7ec9ed4528f2b2a2020ae2
      const httpClient = yield* HttpClient.HttpClient;
      const latestVersions = yield* ProviderLatestVersions.ProviderLatestVersions;
      const host = yield* ProviderHost.ProviderHost;
-@@ -736,34 +733,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
+@@ -734,34 +731,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
                .pipe(Effect.flatMap(loadWorkspaceInventory)),
            );
  
@@ -145,7 +145,7 @@ index 9d1477e9d80b89a40a73c0dff4a83b2c755bd0aa..b32e2ffaff7ec9ed4528f2b2a2020ae2
      const snapshotSettings = yield* makeProviderSnapshotSettingsSource(effectiveConfig);
      const snapshot = yield* makeManagedServerProvider<ProviderSnapshotSettings<OpenCodeSettings>>({
        resolveMaintenance,
-@@ -981,7 +950,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
+@@ -979,7 +948,6 @@ export const OpenCodeDriver: ProviderDriver<OpenCodeSettings, OpenCodeDriverEnv>
          concurrency: "unbounded",
          discard: true,
        }),

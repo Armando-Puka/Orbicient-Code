@@ -1,8 +1,8 @@
 diff --git a/apps/mobile/src/features/threads/FeedbackRequestCard.tsx b/apps/mobile/src/features/threads/FeedbackRequestCard.tsx
-index f99086b8af4c92606277234df6f3bf8318ddb641..f8bfbf5493c2b2316fa67116ee80cd96ee81204a 100644
+index fad507d76063ab3a42b8be235821f77079799f9e..15f490adbc39281eaa5feb8a40ae16bd50f22294 100644
 --- a/apps/mobile/src/features/threads/FeedbackRequestCard.tsx
 +++ b/apps/mobile/src/features/threads/FeedbackRequestCard.tsx
-@@ -30,7 +30,7 @@ import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
+@@ -28,7 +28,7 @@ import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
  import { serverEnvironment } from "../../state/server";
  import { useAtomCommand } from "../../state/use-atom-command";
  
@@ -11,7 +11,7 @@ index f99086b8af4c92606277234df6f3bf8318ddb641..f8bfbf5493c2b2316fa67116ee80cd96
  const LOCK_SYMBOL: AppSymbolName = { ios: "lock", android: "lock" };
  
  export function FeedbackRequestCard(props: {
-@@ -118,7 +118,7 @@ function PendingFeedbackRequest(props: {
+@@ -116,7 +116,7 @@ function PendingFeedbackRequest(props: {
      <View className="mb-3 gap-3 rounded-[20px] border border-border bg-card-alt p-4">
        <View className="gap-1">
          <Text className="font-t3-bold text-base text-foreground">
@@ -21,10 +21,10 @@ index f99086b8af4c92606277234df6f3bf8318ddb641..f8bfbf5493c2b2316fa67116ee80cd96
          <Text className="font-sans text-xs text-foreground-muted">
            <T>This is everything that leaves your machine. Nothing is sent unless you tap Send.</T>
 diff --git a/apps/server/src/mcp/OrchestratorMcpService.ts b/apps/server/src/mcp/OrchestratorMcpService.ts
-index 1cc391843536d76cd4884ba8c5ec398a2c8d01b6..7f1a3258c0dfdd0e394074ebed9ce18f94e97930 100644
+index 76800861000d2e7bf2dec81995e03c3f027eec85..7b2e3aeb9aa058529ea52ce4dea8eda878e40b8e 100644
 --- a/apps/server/src/mcp/OrchestratorMcpService.ts
 +++ b/apps/server/src/mcp/OrchestratorMcpService.ts
-@@ -1373,7 +1373,7 @@ function turnItemText(item: OrchestrationV2TurnItem): string | null {
+@@ -1569,7 +1569,7 @@ function turnItemText(item: OrchestrationV2TurnItem): string | null {
      case "secret_request":
        return `Asked the user for ${item.label}: ${item.secretStatus}.`;
      case "feedback_request":
@@ -34,10 +34,10 @@ index 1cc391843536d76cd4884ba8c5ec398a2c8d01b6..7f1a3258c0dfdd0e394074ebed9ce18f
        return `Asked the user to move this thread${item.label === undefined ? "" : ` to ${item.label}`}: ${
          item.failure === undefined
 diff --git a/apps/server/src/mcp/toolkits/feedback/tools.ts b/apps/server/src/mcp/toolkits/feedback/tools.ts
-index e0e6ee4c96305934abc6393d22855b6955fe5005..3413418e0eba5da32baa4c2396cef80e88996d7d 100644
+index 266916edd6939dae260c5936d4a3df57a843c130..8a304e965f99a361f868f183ec951715bcc9db3a 100644
 --- a/apps/server/src/mcp/toolkits/feedback/tools.ts
 +++ b/apps/server/src/mcp/toolkits/feedback/tools.ts
-@@ -25,7 +25,7 @@ export const FeedbackToolkit = Toolkit.make(
+@@ -27,7 +27,7 @@ export const FeedbackToolkit = Toolkit.make(
    Tool.make("orbicient_feedback", {
      ...shared,
      description:
@@ -47,10 +47,10 @@ index e0e6ee4c96305934abc6393d22855b6955fe5005..3413418e0eba5da32baa4c2396cef80e
      success: Schema.Union([FeedbackSubmitResult, FeedbackAwaitingApproval]),
    })
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index 541298208b339068ca11e5f84963f9ef566499f7..a355cc02744f265899712d973d11cd2dad3b1cf3 100644
+index 6da8e88611790fce41757946f8f9089f12149e75..6e07c0fe37ccb04b63dcf24e6a1b384bbe26f3e4 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
-@@ -13279,7 +13279,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -13902,7 +13902,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
              : command.feedbackStatus === "sent"
                ? "completed"
                : "cancelled",
@@ -60,10 +60,10 @@ index 541298208b339068ca11e5f84963f9ef566499f7..a355cc02744f265899712d973d11cd2d
            completedAt: pending ? null : now,
            updatedAt: now,
 diff --git a/apps/web/src/components/chat/FeedbackRequestCard.tsx b/apps/web/src/components/chat/FeedbackRequestCard.tsx
-index 4e67827a61437e9ee4e8b7d4810da091a94c7036..ca6cb1d845b3b53a85ae4cece810bc71ee7909d1 100644
+index 4c9fc7a0edbfe18d8125a75012df6b0e4e932197..f99924c98d60a2c6fee95953eb1d61aa9b95316b 100644
 --- a/apps/web/src/components/chat/FeedbackRequestCard.tsx
 +++ b/apps/web/src/components/chat/FeedbackRequestCard.tsx
-@@ -30,7 +30,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
+@@ -28,7 +28,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
  import { Switch } from "../ui/switch";
  import { WorkLogButton } from "./WorkLog";
  
@@ -72,7 +72,7 @@ index 4e67827a61437e9ee4e8b7d4810da091a94c7036..ca6cb1d845b3b53a85ae4cece810bc71
  
  export function FeedbackRequestCard(props: {
    readonly environmentId: EnvironmentId;
-@@ -126,7 +126,7 @@ function PendingFeedbackRequest(props: {
+@@ -124,7 +124,7 @@ function PendingFeedbackRequest(props: {
        <div className="flex min-h-9 min-w-0 items-center gap-2 px-2.5 pb-1">
          <MessageSquareIcon aria-hidden className="size-4 shrink-0 text-icon-muted" />
          <h3 className="min-w-0 flex-1 text-sm font-medium text-foreground">
@@ -82,10 +82,10 @@ index 4e67827a61437e9ee4e8b7d4810da091a94c7036..ca6cb1d845b3b53a85ae4cece810bc71
        </div>
        <div className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-background px-2.5 pt-2 pb-2.5">
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 078e4c7ec03511332750f8248d8f0cb3951ea32d..7ec019c1d606795428a1e1e02d6f950d5128a2fe 100644
+index 6b843e3fe86fa85b8b6886f5f206e74ad3bbe997..f32cf02441496efe5a751a7c09e8e2a7f23770ba 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-@@ -957,7 +957,7 @@ describe("MessagesTimeline work rows", () => {
+@@ -1041,7 +1041,7 @@ describe("MessagesTimeline work rows", () => {
          optimisticMessages: [],
        }),
      );
@@ -95,10 +95,10 @@ index 078e4c7ec03511332750f8248d8f0cb3951ea32d..7ec019c1d606795428a1e1e02d6f950d
      await userEvent.keyboard("{Enter}");
      await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
 diff --git a/packages/client-runtime/src/work-log/threadFeed.ts b/packages/client-runtime/src/work-log/threadFeed.ts
-index 743569da9380836cabc5d146757d163d5ebf4eb7..8a75d686747ffcc6333150b4befcf7759dfbd4be 100644
+index e3138a74fcc50310e022482b46f4a0b9620f2189..9c12d08597cbfdcace2b16291efe330ed631487c 100644
 --- a/packages/client-runtime/src/work-log/threadFeed.ts
 +++ b/packages/client-runtime/src/work-log/threadFeed.ts
-@@ -785,7 +785,7 @@ function itemSummary(
+@@ -798,7 +798,7 @@ function itemSummary(
      case "secret_request":
        return item.label;
      case "feedback_request":

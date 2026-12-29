@@ -1,9 +1,9 @@
 diff --git a/packages/client-runtime/src/authorization/tokenStore.ts b/packages/client-runtime/src/authorization/tokenStore.ts
-index d496993c985199ac0ffa00029867e5e3fcef51c3..58374c10b294428127459bcd1cab9df8b5ce35ff 100644
+index b571e69e117ddf7dbb32e554d55e14effd1903d0..7a7e6afe9f7465147dc47355077bf23e009efcd4 100644
 --- a/packages/client-runtime/src/authorization/tokenStore.ts
 +++ b/packages/client-runtime/src/authorization/tokenStore.ts
 @@ -1,5 +1,4 @@
- import { EnvironmentId } from "@t3tools/contracts";
+ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 -import { RelayManagedEndpoint } from "@t3tools/contracts/relay";
  import * as Context from "effect/Context";
  import type * as Effect from "effect/Effect";
@@ -22,11 +22,16 @@ index d496993c985199ac0ffa00029867e5e3fcef51c3..58374c10b294428127459bcd1cab9df8
    expiresAtEpochMs: Schema.Number,
    dpopThumbprint: Schema.String,
 diff --git a/packages/client-runtime/src/connection/diagnosis.test.ts b/packages/client-runtime/src/connection/diagnosis.test.ts
-index 7f6997b76308d4c19a3c334b79e8177187a6f749..bdee9ec97389579daa8313bf5747ecd2a664183a 100644
+index a3164f20f7d17d05228be6efe69a984a25957461..f7bd0354925959ad4873f7964164f96e2915ec43 100644
 --- a/packages/client-runtime/src/connection/diagnosis.test.ts
 +++ b/packages/client-runtime/src/connection/diagnosis.test.ts
-@@ -1,22 +1,13 @@
- import { EnvironmentAuthInvalidError, EnvironmentScopeRequiredError } from "@t3tools/contracts";
+@@ -1,26 +1,17 @@
+-import { EnvironmentScopeRequiredError } from "@t3tools/contracts/environmentConnectHttp";
+ import {
+   EnvironmentAuthInvalidError,
+   EnvironmentInternalError,
++  EnvironmentScopeRequiredError,
+ } from "@t3tools/contracts/environmentHttp";
 -import {
 -  RelayEnvironmentEndpointUnavailableError,
 -  type RelayProtectedError,
@@ -49,7 +54,7 @@ index 7f6997b76308d4c19a3c334b79e8177187a6f749..bdee9ec97389579daa8313bf5747ecd2
  
  const backoff = (lastFailure: ConnectionAttemptError): SupervisorConnectionState => ({
    ...AVAILABLE_CONNECTION_STATE,
-@@ -28,85 +19,10 @@ const backoff = (lastFailure: ConnectionAttemptError): SupervisorConnectionState
+@@ -32,45 +23,10 @@ const backoff = (lastFailure: ConnectionAttemptError): SupervisorConnectionState
    retryAt: Date.UTC(2026, 9, 19, 12, 0, 30),
  });
  
@@ -92,6 +97,13 @@ index 7f6997b76308d4c19a3c334b79e8177187a6f749..bdee9ec97389579daa8313bf5747ecd2
 -    ]);
 -  });
 -
+   it("says the host returned an error when it answered with an internal error", () => {
+     const failure = mapRemoteDpopEnvironmentError(
+       new EnvironmentInternalError({
+@@ -85,46 +41,6 @@ describe("presentConnectionDiagnosis", () => {
+     expect(diagnosis?.facts).toContainEqual(["HTTP status", "500"]);
+   });
+ 
 -  it("stops at Connect when this device cannot reach the relay", () => {
 -    const failure = mapManagedRelayError(
 -      new ManagedRelayRequestFailedError({
@@ -136,28 +148,36 @@ index 7f6997b76308d4c19a3c334b79e8177187a6f749..bdee9ec97389579daa8313bf5747ecd2
      const expired = diagnose(
        {
 diff --git a/packages/client-runtime/src/connection/diagnosis.ts b/packages/client-runtime/src/connection/diagnosis.ts
-index 8528603d606d84899b8b299aedd28e9407e75473..85fb9c3359da80d81b0dd5e466da4affbe308707 100644
+index ea79a3f4eb7699047b4d6087def2ab927fedd3df..45c9eb3ad9e705702d925a750e95c47968a822de 100644
 --- a/packages/client-runtime/src/connection/diagnosis.ts
 +++ b/packages/client-runtime/src/connection/diagnosis.ts
 @@ -1,8 +1,3 @@
 -import {
 -  t3ConnectTroubleshootingUrl,
 -  type T3ConnectTroubleshootingSection,
--} from "@t3tools/contracts";
+-} from "@t3tools/contracts/environmentHttp";
 -import type { RelayEnvironmentStatusResponse } from "@t3tools/contracts/relay";
  import * as DateTime from "effect/DateTime";
  
  import type {
-@@ -30,7 +25,7 @@ export interface ConnectionDiagnosis {
+@@ -12,6 +7,7 @@ import type {
+   SupervisorConnectionState,
+ } from "./model.ts";
+ import { presentConnectionState } from "./presentation.ts";
++import { T3_CONNECT_NAME } from "./routes.ts";
+ import { mSource, msg } from "gt-i18n";
+ import type { M } from "gt-i18n";
+ 
+@@ -30,7 +26,7 @@ export interface ConnectionDiagnosis {
    readonly hops: ReadonlyArray<ConnectionDiagnosisHop>;
    readonly steps: ReadonlyArray<string>;
    readonly facts: ReadonlyArray<readonly [label: string, value: string]>;
--  /** The troubleshooting guide section for this failure. Null for direct routes, except a pending Connect sign-in. */
+-  /** The troubleshooting guide section for this failure. Null for direct routes, except a missing Connect sign-in. */
 +  /** A troubleshooting guide for this failure; T3's guide covers only its hosted relay. */
    readonly moreInfoUrl: string | null;
  }
  
-@@ -40,10 +35,12 @@ export interface ConnectionDiagnosisInput {
+@@ -40,10 +36,12 @@ export interface ConnectionDiagnosisInput {
    /** The environment's usual route, used when the failure does not name one. */
    readonly via: "relay" | "direct";
    /** The relay's last health check, which can name a cause before any connect attempt. */
@@ -172,9 +192,9 @@ index 8528603d606d84899b8b299aedd28e9407e75473..85fb9c3359da80d81b0dd5e466da4aff
 +    readonly offlineReason?: "tunnel_released";
 +  } | null;
    readonly clientVersion?: string | undefined;
+   /** From the last connection; the host may have been updated since. */
    readonly serverVersion?: string | null | undefined;
- }
-@@ -346,65 +343,7 @@ function steps(
+@@ -373,68 +371,7 @@ function steps(
    }
  }
  
@@ -190,6 +210,7 @@ index 8528603d606d84899b8b299aedd28e9407e75473..85fb9c3359da80d81b0dd5e466da4aff
 -    case "clock_skew":
 -      return "the-clock-is-off";
 -    case "session_pending":
+-    case "sign_in_missing":
 -    case "approval_pending":
 -    case "session_expired":
 -    case "session_revoked":
@@ -204,6 +225,8 @@ index 8528603d606d84899b8b299aedd28e9407e75473..85fb9c3359da80d81b0dd5e466da4aff
 -    case "tunnel_down":
 -    case "tunnel_pending":
 -      return "the-hosts-tunnel-is-offline";
+-    case "server_error":
+-      return "orbicient-on-the-host-returned-an-error";
 -    case "origin_unreachable":
 -    case "invalid_response":
 -      return "the-tunnel-works-but-orbicient-does-not-answer";
@@ -241,7 +264,7 @@ index 8528603d606d84899b8b299aedd28e9407e75473..85fb9c3359da80d81b0dd5e466da4aff
  
  const HOP_ORDER = {
    relay: ["device", "relay", "tunnel", "server"],
-@@ -416,7 +355,7 @@ function hopLabel(hop: ConnectionHop, host: string, resolve: M): string {
+@@ -446,7 +383,7 @@ function hopLabel(hop: ConnectionHop, host: string, resolve: M): string {
      case "device":
        return resolve(msg("This device"));
      case "relay":
@@ -250,12 +273,12 @@ index 8528603d606d84899b8b299aedd28e9407e75473..85fb9c3359da80d81b0dd5e466da4aff
      case "tunnel":
        return resolve(msg`${{ host }} tunnel`);
      case "server":
-@@ -491,10 +430,7 @@ export function presentConnectionDiagnosis(
+@@ -521,10 +458,7 @@ export function presentConnectionDiagnosis(
      hops,
      steps: steps(host, located, failure, relayPath, resolve),
      facts,
 -    moreInfoUrl:
--      relayPath || located.cause === "session_pending"
+-      relayPath || located.cause === "session_pending" || located.cause === "sign_in_missing"
 -        ? t3ConnectTroubleshootingUrl(helpSection(located, failure))
 -        : null,
 +    moreInfoUrl: null,
@@ -263,11 +286,11 @@ index 8528603d606d84899b8b299aedd28e9407e75473..85fb9c3359da80d81b0dd5e466da4aff
  }
  
 diff --git a/packages/client-runtime/src/connection/errors.test.ts b/packages/client-runtime/src/connection/errors.test.ts
-index ff480f304a5ace214b2ce97e12f4f65aed196637..318dc0c7d4297003df659063cfc3ef46c945ca84 100644
+index d81c830b2a38dcd2ab5537bd1ca0fee39ba8c450..f3ff35f6cf52a016f85c9c1084c9f2f384c26ddb 100644
 --- a/packages/client-runtime/src/connection/errors.test.ts
 +++ b/packages/client-runtime/src/connection/errors.test.ts
 @@ -1,49 +1,11 @@
- import { EnvironmentAuthInvalidError } from "@t3tools/contracts";
+ import { EnvironmentAuthInvalidError } from "@t3tools/contracts/environmentHttp";
 -import { RelayEnvironmentConnectNotAuthorizedError } from "@t3tools/contracts/relay";
  import { describe, expect, it } from "@effect/vitest";
  
@@ -317,13 +340,12 @@ index ff480f304a5ace214b2ce97e12f4f65aed196637..318dc0c7d4297003df659063cfc3ef46
  describe("mapRemoteEnvironmentError / mapRemoteDpopEnvironmentError", () => {
    it("maps expired and revoked sessions without adding a clock-skew hint", () => {
 diff --git a/packages/client-runtime/src/connection/errors.ts b/packages/client-runtime/src/connection/errors.ts
-index c5f70f4febd94e90b74e098b49558ae7f35c36c4..053676c88a054b0ddb91932924d6817f7ac510d8 100644
+index 3f68d5b3a44facc099fa1b77fc0ad1d6804ad895..9920d32f619a40e6142d003362dd97b14dc6fc2d 100644
 --- a/packages/client-runtime/src/connection/errors.ts
 +++ b/packages/client-runtime/src/connection/errors.ts
-@@ -3,18 +3,11 @@ import type {
-   EnvironmentAuthInvalidError,
-   EnvironmentId,
- } from "@t3tools/contracts";
+@@ -1,17 +1,10 @@
+ import type { ClientConnectionMethod, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+ import type { EnvironmentAuthInvalidError } from "@t3tools/contracts/environmentHttp";
 -import type { RelayProtectedError } from "@t3tools/contracts/relay";
 -import type { ManagedRelayClientError } from "../relay/managedRelay.ts";
  import { msg } from "gt-i18n";
@@ -341,7 +363,7 @@ index c5f70f4febd94e90b74e098b49558ae7f35c36c4..053676c88a054b0ddb91932924d6817f
  import {
    ConnectionBlockedError,
    type ConnectionAttemptError,
-@@ -59,182 +52,6 @@ export function environmentMismatchError(input: {
+@@ -56,182 +49,6 @@ export function environmentMismatchError(input: {
    });
  }
  
@@ -760,16 +782,17 @@ index 8c92e8f10f4c746012c7de06e03ad768f8dfeaaf..da74fd9980bb81cc1413b5d02c81ae06
        );
      }).pipe(Effect.withSpan("clientRuntime.connection.application.start")),
 diff --git a/packages/client-runtime/src/connection/model.ts b/packages/client-runtime/src/connection/model.ts
-index e326c1a8253bade1a35ea140de938bad88d38aa9..9d55629048ff7b6906da7cb152100085ac28fc97 100644
+index 5572dc0b086235c7d4de21008b63abf67dd9ed9c..a2a9114b0c219474230e8de3e1189c0e9c488878 100644
 --- a/packages/client-runtime/src/connection/model.ts
 +++ b/packages/client-runtime/src/connection/model.ts
-@@ -1,5 +1,4 @@
- import { EnvironmentId, type ExecutionEnvironmentDescriptor } from "@t3tools/contracts";
+@@ -1,6 +1,5 @@
+ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+ import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environment";
 -import { RelayEnvironmentEndpointFailure } from "@t3tools/contracts/relay";
  import * as Schema from "effect/Schema";
  
  import { MarkedText } from "../errors/translatable.ts";
-@@ -84,7 +83,14 @@ export type ConnectionHop = typeof ConnectionHop.Type;
+@@ -85,7 +84,14 @@ export type ConnectionHop = typeof ConnectionHop.Type;
  
  /** The relay's endpoint failures plus the causes the client can name from other errors. */
  export const ConnectionFailureCause = Schema.Literals([
@@ -786,10 +809,10 @@ index e326c1a8253bade1a35ea140de938bad88d38aa9..9d55629048ff7b6906da7cb152100085
    "session_expired",
    "session_revoked",
 diff --git a/packages/client-runtime/src/connection/onboarding.ts b/packages/client-runtime/src/connection/onboarding.ts
-index 17b3eda375dc3f6e9948da6d74d2533c328d30f6..dc80bb617c099d671d0f89f1e725e0a64496c446 100644
+index 542e5d142c7789a6a2d49c41c25f5fe2b2ad66e7..e3be3275e7b1285507f943cae3ae6bb4bc50f697 100644
 --- a/packages/client-runtime/src/connection/onboarding.ts
 +++ b/packages/client-runtime/src/connection/onboarding.ts
-@@ -27,7 +27,7 @@ import {
+@@ -25,7 +25,7 @@ import {
  } from "../environment/endpoint.ts";
  import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
  import * as ClientCapabilities from "../platform/capabilities.ts";
@@ -798,7 +821,7 @@ index 17b3eda375dc3f6e9948da6d74d2533c328d30f6..dc80bb617c099d671d0f89f1e725e0a6
  import {
    BearerConnectionCredential,
    BearerConnectionProfile,
-@@ -189,7 +189,7 @@ const preparePairingRegistration = Effect.fn(
+@@ -187,7 +187,7 @@ const preparePairingRegistration = Effect.fn(
    }
    // A key-bound session renews itself, but only on a host that can renew it. The proof is made
    // before the one-time code is sent, so a device that cannot sign keeps the code for bearer.
@@ -808,7 +831,7 @@ index 17b3eda375dc3f6e9948da6d74d2533c328d30f6..dc80bb617c099d671d0f89f1e725e0a6
      descriptor.capabilities.accessTokenRenewal === true && Option.isSome(signer)
        ? yield* signer.value
 diff --git a/packages/client-runtime/src/connection/outdatedHostUpdate.test.ts b/packages/client-runtime/src/connection/outdatedHostUpdate.test.ts
-index cc60ab32464dacc94f90e2fa0e0d299660bd33b4..5827d1cbca28e32426759b2c6ae18aeacd442b8e 100644
+index 0386d6bda8132d9158ebfb8c2728e863a71a516e..540ea0f7fca5fa3f5e8c8ee50f70e6573db3bb71 100644
 --- a/packages/client-runtime/src/connection/outdatedHostUpdate.test.ts
 +++ b/packages/client-runtime/src/connection/outdatedHostUpdate.test.ts
 @@ -21,7 +21,6 @@ import { PrimaryConnectionTarget } from "./model.ts";
@@ -852,10 +875,10 @@ index cc60ab32464dacc94f90e2fa0e0d299660bd33b4..5827d1cbca28e32426759b2c6ae18aea
              Layer.succeed(Socket.WebSocketConstructor, (url) => {
                const socket = new OutdatedHostSocket(url, () => {
 diff --git a/packages/client-runtime/src/connection/outdatedHostUpdate.ts b/packages/client-runtime/src/connection/outdatedHostUpdate.ts
-index a9832785cf869b686006e334500889e88bed67ce..e141d511c45afbda5c0a8a3a56298525f917bd4c 100644
+index 8a6af2163f90814c5ddf35aa48991568c7eac4ce..e14923364a06e3f0696911fcbfce52b36bb1a99f 100644
 --- a/packages/client-runtime/src/connection/outdatedHostUpdate.ts
 +++ b/packages/client-runtime/src/connection/outdatedHostUpdate.ts
-@@ -29,16 +29,9 @@ import {
+@@ -28,16 +28,9 @@ import {
    localizeServerSelfUpdateError,
    resolveServerUpdateProgressResult,
  } from "../state/server.ts";
@@ -873,7 +896,7 @@ index a9832785cf869b686006e334500889e88bed67ce..e141d511c45afbda5c0a8a3a56298525
  
  // A v1 host restarting into v2 runs migrations before its descriptor answers again.
  const OUTDATED_HOST_RESTART_TIMEOUT = Duration.minutes(4);
-@@ -89,15 +82,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
+@@ -88,15 +81,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
      const webSocketConstructor = yield* Socket.WebSocketConstructor;
      const httpClient = yield* HttpClient.HttpClient;
      const { entry, prepared, descriptor } = yield* reachOutdatedHost(environmentId);
@@ -891,11 +914,12 @@ index a9832785cf869b686006e334500889e88bed67ce..e141d511c45afbda5c0a8a3a56298525
      // A host updated by hand is already compatible, and a bare socket would be
      // rejected with 426, so there is nothing to update.
 diff --git a/packages/client-runtime/src/linkRequest.test.ts b/packages/client-runtime/src/linkRequest.test.ts
-index 6d449b19f2f83d910177326a0f9ca52bf5cd31fa..c95d08b98bebb31adc822993c71b24589cdc3878 100644
+index 81339adfbf3f60c0a0735a91790d0716de8e9cd7..91aa6fe80adb2daf5fd750caa1fa70f8071a8ec4 100644
 --- a/packages/client-runtime/src/linkRequest.test.ts
 +++ b/packages/client-runtime/src/linkRequest.test.ts
-@@ -1,17 +1,13 @@
- import { EnvironmentId, type ServerConfig, ThreadId, TurnItemId } from "@t3tools/contracts";
+@@ -1,18 +1,14 @@
+ import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+ import type { ServerConfig } from "@t3tools/contracts/server";
 -import type { RelayEnvironmentStatusResponse } from "@t3tools/contracts/relay";
  import * as Option from "effect/Option";
  import { describe, expect, it } from "vite-plus/test";
@@ -912,7 +936,7 @@ index 6d449b19f2f83d910177326a0f9ca52bf5cd31fa..c95d08b98bebb31adc822993c71b2458
    linkPairing,
    linkRequestAnswerInput,
    linkRequestFailureMessage,
-@@ -110,70 +106,6 @@ const presentation = (
+@@ -111,70 +107,6 @@ const presentation = (
    };
  };
  
@@ -983,7 +1007,7 @@ index 6d449b19f2f83d910177326a0f9ca52bf5cd31fa..c95d08b98bebb31adc822993c71b2458
  describe("linkableMachines", () => {
    it("lists the other machines with reported addresses before saved ones, once each", () => {
      const here = presentation("environment-here", "Here", { saved: ["http://localhost:3773"] });
-@@ -188,7 +120,6 @@ describe("linkableMachines", () => {
+@@ -189,7 +121,6 @@ describe("linkableMachines", () => {
          environments: [here, vps, mini],
          threadEnvironmentId: here.environmentId,
          links: [{ environmentId: mini.environmentId, status: "unreachable" }],
@@ -991,7 +1015,7 @@ index 6d449b19f2f83d910177326a0f9ca52bf5cd31fa..c95d08b98bebb31adc822993c71b2458
        }),
      ).toEqual([
        {
-@@ -213,78 +144,6 @@ describe("linkableMachines", () => {
+@@ -214,78 +145,6 @@ describe("linkableMachines", () => {
        },
      ]);
    });
@@ -1071,18 +1095,18 @@ index 6d449b19f2f83d910177326a0f9ca52bf5cd31fa..c95d08b98bebb31adc822993c71b2458
  
  describe("linkPairing", () => {
 diff --git a/packages/client-runtime/src/linkRequest.ts b/packages/client-runtime/src/linkRequest.ts
-index d85fd5781bc1482aa686603256972c6e8553f525..a32ce1299bfbb1115e4736c610bddc2e946c0eae 100644
+index 56f4c9869f07e5bad128e62f6f7f346fb2274ff6..955d6c3b2afe082106ee9e0061f609afa4078372 100644
 --- a/packages/client-runtime/src/linkRequest.ts
 +++ b/packages/client-runtime/src/linkRequest.ts
-@@ -11,7 +11,6 @@ import {
-   type ServerConfig,
- } from "@t3tools/contracts";
+@@ -10,7 +10,6 @@ import type {
+ } from "@t3tools/contracts/peerLink";
+ import { resolveEnvironmentMachineKind, type ServerConfig } from "@t3tools/contracts/server";
  import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 -import * as Option from "effect/Option";
  
  import {
    connectionErrorText,
-@@ -19,7 +18,6 @@ import {
+@@ -18,7 +17,6 @@ import {
    type EnvironmentPresentation,
  } from "./connection/presentation.ts";
  import { connectionRoutes, routeHttpBaseUrl } from "./connection/routes.ts";
@@ -1090,7 +1114,7 @@ index d85fd5781bc1482aa686603256972c6e8553f525..a32ce1299bfbb1115e4736c610bddc2e
  import { mSource, msg } from "gt-i18n";
  import type { M } from "gt-i18n";
  
-@@ -125,10 +123,8 @@ const isLoopbackUrl = (url: string) => {
+@@ -124,10 +122,8 @@ const isLoopbackUrl = (url: string) => {
  };
  
  /**
@@ -1103,7 +1127,7 @@ index d85fd5781bc1482aa686603256972c6e8553f525..a32ce1299bfbb1115e4736c610bddc2e
   */
  export function linkableMachines(input: {
    readonly environments: ReadonlyArray<
-@@ -137,7 +133,6 @@ export function linkableMachines(input: {
+@@ -136,7 +132,6 @@ export function linkableMachines(input: {
    /** Null lists every machine, for a view that is not about one environment. */
    readonly threadEnvironmentId: EnvironmentId | null;
    readonly links: ReadonlyArray<Pick<PeerLinkSummary, "environmentId" | "status">>;
@@ -1111,7 +1135,7 @@ index d85fd5781bc1482aa686603256972c6e8553f525..a32ce1299bfbb1115e4736c610bddc2e
  }): ReadonlyArray<LinkableMachine> {
    const linkedIds = new Set(
      input.links.flatMap((link) => (link.status === "expired" ? [] : [link.environmentId])),
-@@ -152,7 +147,6 @@ export function linkableMachines(input: {
+@@ -151,7 +146,6 @@ export function linkableMachines(input: {
          const url = route.target._tag === "RelayConnectionTarget" ? null : routeHttpBaseUrl(route);
          return url === null ? [] : [url];
        });
@@ -1119,7 +1143,7 @@ index d85fd5781bc1482aa686603256972c6e8553f525..a32ce1299bfbb1115e4736c610bddc2e
        return {
          environmentId: environment.environmentId,
          label: environment.entry.target.label,
-@@ -161,38 +155,10 @@ export function linkableMachines(input: {
+@@ -160,38 +154,10 @@ export function linkableMachines(input: {
          connectOnly: false,
          linked: linkedIds.has(environment.environmentId),
          saved: { enabled: environment.entry.enabled, connection: environment.connection },
@@ -1161,17 +1185,16 @@ index d85fd5781bc1482aa686603256972c6e8553f525..a32ce1299bfbb1115e4736c610bddc2e
  
  const words = (text: string) =>
 diff --git a/packages/client-runtime/src/rpc/client.test.ts b/packages/client-runtime/src/rpc/client.test.ts
-index 1e16e88af6e90bb707423ba9624a79cbc5a8136e..b6058fde9eb4ba6bdfaace0278ee2ebf4324db81 100644
+index 549c50a52aa1c093083c288b1426593fb331b7f1..7952b0d11860d6e981b06898429f9dd830d3dd49 100644
 --- a/packages/client-runtime/src/rpc/client.test.ts
 +++ b/packages/client-runtime/src/rpc/client.test.ts
-@@ -1,6 +1,5 @@
- import {
-   EnvironmentId,
--  type RelayClientInstallProgressEvent,
-   type ServerConfig,
-   type ServerLifecycleStreamEvent,
-   WS_METHODS,
-@@ -38,14 +37,8 @@ const TARGET = new PrimaryConnectionTarget({
+@@ -1,5 +1,4 @@
+ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+-import type { RelayClientInstallProgressEvent } from "@t3tools/contracts/relayClient";
+ import { WS_METHODS } from "@t3tools/contracts/rpc";
+ import type { ServerConfig, ServerLifecycleStreamEvent } from "@t3tools/contracts/server";
+ import { describe, expect, it } from "@effect/vitest";
+@@ -35,14 +34,8 @@ const TARGET = new PrimaryConnectionTarget({
    wsBaseUrl: "wss://environment.example.test",
  });
  
@@ -1188,7 +1211,7 @@ index 1e16e88af6e90bb707423ba9624a79cbc5a8136e..b6058fde9eb4ba6bdfaace0278ee2ebf
  
  const decodeNumber = Schema.decodeUnknownEffect(Schema.Number);
  
-@@ -88,18 +81,20 @@ const makeHarness = Effect.fn("TestEnvironmentRpc.makeHarness")(function* () {
+@@ -85,18 +78,20 @@ const makeHarness = Effect.fn("TestEnvironmentRpc.makeHarness")(function* () {
  describe("environment RPC", () => {
    it.effect("binds finite streaming commands to one active session", () =>
      Effect.gen(function* () {
@@ -1215,10 +1238,10 @@ index 1e16e88af6e90bb707423ba9624a79cbc5a8136e..b6058fde9eb4ba6bdfaace0278ee2ebf
          Stream.runCollect,
          Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor),
 diff --git a/packages/client-runtime/src/rpc/client.ts b/packages/client-runtime/src/rpc/client.ts
-index 8a576d5dcfd42e715f2b67c39b76da570477c28c..1cf09e0e5fae996b71d346e8aedbb27df9f96508 100644
+index 1ec95573fbf91a538ff05aaaa58bed2fbcf50ea8..1dfab67562b7d548b9464df8673678c087868de2 100644
 --- a/packages/client-runtime/src/rpc/client.ts
 +++ b/packages/client-runtime/src/rpc/client.ts
-@@ -95,7 +95,6 @@ export type EnvironmentSubscriptionRpcTag =
+@@ -97,7 +97,6 @@ export type EnvironmentSubscriptionRpcTag =
  
  export type EnvironmentStreamCommandRpcTag =
    | typeof WS_METHODS.chatGptHandoffSubscribe
@@ -1227,10 +1250,10 @@ index 8a576d5dcfd42e715f2b67c39b76da570477c28c..1cf09e0e5fae996b71d346e8aedbb27d
    | typeof WS_METHODS.gitRunStackedAction;
  
 diff --git a/packages/client-runtime/src/state/boundedThreadSnapshotHttp.ts b/packages/client-runtime/src/state/boundedThreadSnapshotHttp.ts
-index 86af55cab67e33e524dab30e20ae9e2a86877baa..c077845ae02efd32e4410e7e7a6784c4fe9383c9 100644
+index 9b90110e319e457616c5a863d382b29c97869fed..b6f8266767089bd172ee2d855d3ca88e60ba2581 100644
 --- a/packages/client-runtime/src/state/boundedThreadSnapshotHttp.ts
 +++ b/packages/client-runtime/src/state/boundedThreadSnapshotHttp.ts
-@@ -8,7 +8,7 @@ import { HttpClient } from "effect/http";
+@@ -8,7 +8,7 @@ import * as HttpClient from "effect/http/HttpClient";
  
  import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
  import type { PreparedConnection } from "../connection/model.ts";
@@ -1258,7 +1281,7 @@ index 86af55cab67e33e524dab30e20ae9e2a86877baa..c077845ae02efd32e4410e7e7a6784c4
        RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
      );
 diff --git a/packages/client-runtime/src/state/deviceHubAccess.ts b/packages/client-runtime/src/state/deviceHubAccess.ts
-index f6559bdb438b0e7bd6b37e10d64bbf9967e47055..e5a3e053b1affa8f6ac8ef030dc24c7b88382a1b 100644
+index b05107826dacafcef18d7969027f122ebc9a73fe..179797d01afa7eea776dbfaee539f8c95c91696a 100644
 --- a/packages/client-runtime/src/state/deviceHubAccess.ts
 +++ b/packages/client-runtime/src/state/deviceHubAccess.ts
 @@ -12,7 +12,7 @@ import { issueWebSocketTicketWithFallback } from "../authorization/remote.ts";
@@ -1280,10 +1303,18 @@ index f6559bdb438b0e7bd6b37e10d64bbf9967e47055..e5a3e053b1affa8f6ac8ef030dc24c7b
      RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
    );
 diff --git a/packages/client-runtime/src/state/environmentHttpAuth.ts b/packages/client-runtime/src/state/environmentHttpAuth.ts
-index e1cd4c758efca903196fc2da4ee5273e2e825040..24e712f58dc3d71821a414bb32e73a8b96690553 100644
+index 76d01c7fcf7c9dd9be1f5ce2dec102e808b9302a..d94329ee1c9587c70275e17b5bc8d7be9c368815 100644
 --- a/packages/client-runtime/src/state/environmentHttpAuth.ts
 +++ b/packages/client-runtime/src/state/environmentHttpAuth.ts
-@@ -14,7 +14,7 @@ import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
+@@ -8,7 +8,6 @@ import {
+ } from "@t3tools/contracts/environment";
+ import * as Result from "effect/Result";
+ import * as SubscriptionRef from "effect/SubscriptionRef";
+-import { withRelayClientTracing } from "@t3tools/shared/relayTracing";
+ import * as FetchHttpClient from "effect/http/FetchHttpClient";
+ import * as HttpClientError from "effect/http/HttpClientError";
+ import type * as HttpMethod from "effect/http/HttpMethod";
+@@ -17,7 +16,7 @@ import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
  import type { PreparedConnection, PreparedHttpAuthorization } from "../connection/model.ts";
  import * as EnvironmentRegistry from "../connection/registry.ts";
  import * as EnvironmentSupervisor from "../connection/supervisor.ts";
@@ -1292,7 +1323,7 @@ index e1cd4c758efca903196fc2da4ee5273e2e825040..24e712f58dc3d71821a414bb32e73a8b
  import {
    executeEnvironmentHttpRequest,
    makeEnvironmentHttpApiGroupClient,
-@@ -63,7 +63,7 @@ const buildEnvironmentAuthHeaders = Effect.fn("environmentHttpAuth.buildEnvironm
+@@ -66,7 +65,7 @@ const buildEnvironmentAuthHeaders = Effect.fn("environmentHttpAuth.buildEnvironm
      authorization: PreparedHttpAuthorization | null,
      method: HttpMethod.HttpMethod,
      url: string,
@@ -1301,7 +1332,15 @@ index e1cd4c758efca903196fc2da4ee5273e2e825040..24e712f58dc3d71821a414bb32e73a8b
    ): Effect.fn.Return<EnvironmentHttpAuthHeaders, RemoteEnvironmentAuthFetchError> {
      if (authorization === null) {
        return {};
-@@ -146,7 +146,7 @@ export const executeConnectedEnvironmentHttpRequest = Effect.fn(
+@@ -115,7 +114,6 @@ export const executeAuthenticatedEnvironmentHttpRequest = <
+   input.prepared.httpAuthorization?._tag === "Dpop"
+     ? executeEnvironmentRequest(input).pipe(
+         Effect.withSpan(ENVIRONMENT_REQUEST_SPAN, { root: true }),
+-        withRelayClientTracing,
+       )
+     : executeEnvironmentRequest(input).pipe(Effect.withSpan(ENVIRONMENT_REQUEST_SPAN));
+ 
+@@ -150,7 +148,7 @@ export const executeConnectedEnvironmentHttpRequest = Effect.fn(
    return yield* executeAuthenticatedEnvironmentHttpRequest({
      ...input,
      prepared: prepared.value,
@@ -1310,7 +1349,7 @@ index e1cd4c758efca903196fc2da4ee5273e2e825040..24e712f58dc3d71821a414bb32e73a8b
      remoteAuthorization: yield* Effect.serviceOption(
        RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
      ),
-@@ -165,7 +165,7 @@ const executeEnvironmentRequest = Effect.fnUntraced(function* <
+@@ -169,7 +167,7 @@ const executeEnvironmentRequest = Effect.fnUntraced(function* <
      PreparedConnection,
      "environmentId" | "httpBaseUrl" | "httpAuthorization" | "target"
    >;
@@ -1320,7 +1359,7 @@ index e1cd4c758efca903196fc2da4ee5273e2e825040..24e712f58dc3d71821a414bb32e73a8b
      RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization["Service"]
    >;
 diff --git a/packages/client-runtime/src/state/environmentSessions.ts b/packages/client-runtime/src/state/environmentSessions.ts
-index bdb8c8a00421c606192884d1dc744734429b20ec..7adba28a6819ac123de0d88d5b5e1c18d27e0b72 100644
+index 6a29b156f365172c4d28c83561a1209b6299d9f2..8fddf7f7e01955128ee1cb392c115780778e69f0 100644
 --- a/packages/client-runtime/src/state/environmentSessions.ts
 +++ b/packages/client-runtime/src/state/environmentSessions.ts
 @@ -24,7 +24,7 @@ import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
@@ -1360,10 +1399,10 @@ index bdb8c8a00421c606192884d1dc744734429b20ec..7adba28a6819ac123de0d88d5b5e1c18
      RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
    ),
 diff --git a/packages/client-runtime/src/state/environmentThreads.ts b/packages/client-runtime/src/state/environmentThreads.ts
-index 982a3ca01e515c80859e52e12c824809ad6f556d..15a25bb69e6903f8ffb9f970a413da62ac802958 100644
+index fee3c52cdfa7f979b0a808adb16c0ee98df99f16..19d24931c824128e80f82ec9f360fea70a0bd739 100644
 --- a/packages/client-runtime/src/state/environmentThreads.ts
 +++ b/packages/client-runtime/src/state/environmentThreads.ts
-@@ -49,7 +49,7 @@ import { safeErrorLogAttributes } from "../errors/safeLog.ts";
+@@ -51,7 +51,7 @@ import { safeErrorLogAttributes } from "../errors/safeLog.ts";
  import * as ClientCapabilities from "../platform/capabilities.ts";
  import * as Persistence from "../platform/persistence.ts";
  import { runCachePersistence } from "./cachePersistence.ts";
@@ -1372,7 +1411,7 @@ index 982a3ca01e515c80859e52e12c824809ad6f556d..15a25bb69e6903f8ffb9f970a413da62
  import {
    isAuthorizationFailure,
    request,
-@@ -366,7 +366,7 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
+@@ -380,7 +380,7 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
      ThreadHistoryController.ThreadHistoryController,
    );
    const httpClient = yield* Effect.serviceOption(HttpClient.HttpClient);
@@ -1382,10 +1421,10 @@ index 982a3ca01e515c80859e52e12c824809ad6f556d..15a25bb69e6903f8ffb9f970a413da62
      RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
    );
 diff --git a/packages/client-runtime/src/state/orchestration.ts b/packages/client-runtime/src/state/orchestration.ts
-index 322753a0fa90d3c5286267be62e6c35bbe7ad093..34953ac8dcf696e38af85c9928d858f9ebd328ac 100644
+index 1e8aa9537992fa5c61cbf060399cf2446a717983..2e9da712fb7cc5d850f62bb69b37d4118ce9857a 100644
 --- a/packages/client-runtime/src/state/orchestration.ts
 +++ b/packages/client-runtime/src/state/orchestration.ts
-@@ -37,7 +37,7 @@ import {
+@@ -36,7 +36,7 @@ import {
  import type { EnvironmentRegistry } from "../connection/registry.ts";
  import * as EnvironmentSupervisor from "../connection/supervisor.ts";
  import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
@@ -1394,7 +1433,7 @@ index 322753a0fa90d3c5286267be62e6c35bbe7ad093..34953ac8dcf696e38af85c9928d858f9
  import { yieldToHostTimer } from "../platform/hostYield.ts";
  import {
    currentSession,
-@@ -195,7 +195,7 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
+@@ -194,7 +194,7 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
          return yield* fetchEnvironmentThreadTranscript({
            prepared: prepared.value,
            threadId: input.threadId,
@@ -1404,10 +1443,10 @@ index 322753a0fa90d3c5286267be62e6c35bbe7ad093..34953ac8dcf696e38af85c9928d858f9
              RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
            ),
 diff --git a/packages/client-runtime/src/state/outdatedServerUpdate.ts b/packages/client-runtime/src/state/outdatedServerUpdate.ts
-index 6d8bad78e78e634627826151ac195f334f1eb099..0bdc331f3cad4613d4891994196a5ff27eb47e14 100644
+index 8cd8621e8e77460fb1390a7dcccade9d7dad216f..2975a97d2d5b41ff1860c9bd72399f17d330cf3a 100644
 --- a/packages/client-runtime/src/state/outdatedServerUpdate.ts
 +++ b/packages/client-runtime/src/state/outdatedServerUpdate.ts
-@@ -9,7 +9,6 @@ import type * as Socket from "effect/socket/Socket";
+@@ -10,7 +10,6 @@ import type * as Socket from "effect/socket/Socket";
  import { describeOutdatedHost, updateOutdatedHost } from "../connection/outdatedHostUpdate.ts";
  import type * as ConnectionResolver from "../connection/resolver.ts";
  import type * as EnvironmentRegistry from "../connection/registry.ts";
@@ -1415,7 +1454,7 @@ index 6d8bad78e78e634627826151ac195f334f1eb099..0bdc331f3cad4613d4891994196a5ff2
  import { createAtomCommandScheduler, createRuntimeCommand } from "./runtime.ts";
  import { serverUpdateFailure, serverUpdateStateAtom, type ServerUpdateStage } from "./server.ts";
  
-@@ -37,7 +36,6 @@ export function createOutdatedServerUpdateCommand<E>(
+@@ -38,7 +37,6 @@ export function createOutdatedServerUpdateCommand<E>(
    runtime: Atom.AtomRuntime<
      | EnvironmentRegistry.EnvironmentRegistry
      | ConnectionResolver.ConnectionResolver
@@ -1424,7 +1463,7 @@ index 6d8bad78e78e634627826151ac195f334f1eb099..0bdc331f3cad4613d4891994196a5ff2
      | HttpClient.HttpClient,
      E
 diff --git a/packages/client-runtime/src/state/peerPairingCode.ts b/packages/client-runtime/src/state/peerPairingCode.ts
-index 8aac0b0154dfdc1fa477eb605d4a5e713206d8b3..60a0e323a3e6e2a8720e42396f0cc36e5d7a0b28 100644
+index c3f18988db335f89d98222d7378f1adec7969c6a..997a991039d9ea148576cb1e150b4e3d6c7d2eb1 100644
 --- a/packages/client-runtime/src/state/peerPairingCode.ts
 +++ b/packages/client-runtime/src/state/peerPairingCode.ts
 @@ -20,13 +20,12 @@ import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
@@ -1470,10 +1509,10 @@ index 8aac0b0154dfdc1fa477eb605d4a5e713206d8b3..60a0e323a3e6e2a8720e42396f0cc36e
 -  });
 -}
 diff --git a/packages/client-runtime/src/state/pullRequestDiffHttp.ts b/packages/client-runtime/src/state/pullRequestDiffHttp.ts
-index c331bae3fdb8bec1348e5254b9df912b8192736a..d7b5fe1675dfa8f87464b4c7597c5630a89e8b46 100644
+index a265026f4e2e8ac1368197eca097cad1be947ba2..03fba9758a038e3a7ecb7fbfd2fb5a1b4143cfb4 100644
 --- a/packages/client-runtime/src/state/pullRequestDiffHttp.ts
 +++ b/packages/client-runtime/src/state/pullRequestDiffHttp.ts
-@@ -14,7 +14,7 @@ import { HttpClient } from "effect/http";
+@@ -11,7 +11,7 @@ import * as HttpClient from "effect/http/HttpClient";
  
  import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
  import type { PreparedConnection } from "../connection/model.ts";
@@ -1482,7 +1521,7 @@ index c331bae3fdb8bec1348e5254b9df912b8192736a..d7b5fe1675dfa8f87464b4c7597c5630
  import { type RemoteEnvironmentRequestError } from "../rpc/http.ts";
  import { executeAuthenticatedEnvironmentHttpRequest } from "./environmentHttpAuth.ts";
  
-@@ -61,7 +61,7 @@ export const fetchEnvironmentPullRequestDiff = Effect.fn(
+@@ -58,7 +58,7 @@ export const fetchEnvironmentPullRequestDiff = Effect.fn(
  )(function* (input: {
    readonly prepared: PreparedConnection;
    readonly diff: PullRequestDiffInput;
@@ -1491,7 +1530,7 @@ index c331bae3fdb8bec1348e5254b9df912b8192736a..d7b5fe1675dfa8f87464b4c7597c5630
    readonly remoteAuthorization?: Option.Option<
      RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization["Service"]
    >;
-@@ -102,7 +102,7 @@ export const layer: Layer.Layer<PullRequestDiffLoader, never, HttpClient.HttpCli
+@@ -99,7 +99,7 @@ export const layer: Layer.Layer<PullRequestDiffLoader, never, HttpClient.HttpCli
    PullRequestDiffLoader,
    Effect.gen(function* () {
      const httpClient = yield* HttpClient.HttpClient;
@@ -1501,10 +1540,10 @@ index c331bae3fdb8bec1348e5254b9df912b8192736a..d7b5fe1675dfa8f87464b4c7597c5630
        RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
      );
 diff --git a/packages/client-runtime/src/state/shellSnapshotHttp.ts b/packages/client-runtime/src/state/shellSnapshotHttp.ts
-index bcb7864c154a9a511570e8fdcd992ded7a13983e..9aafba0752281dad7aa23dc4387d47b3febaa954 100644
+index a43a6ddca0cb95ef405aee38594d5365dfbd5fff..aaa1a4a5bf508c0baad928897807e49dd6a151bd 100644
 --- a/packages/client-runtime/src/state/shellSnapshotHttp.ts
 +++ b/packages/client-runtime/src/state/shellSnapshotHttp.ts
-@@ -10,7 +10,7 @@ import { HttpClient, HttpClientError, type HttpClientResponse } from "effect/htt
+@@ -13,7 +13,7 @@ import type * as HttpClientResponse from "effect/http/HttpClientResponse";
  
  import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
  import type { PreparedConnection } from "../connection/model.ts";
@@ -1513,7 +1552,7 @@ index bcb7864c154a9a511570e8fdcd992ded7a13983e..9aafba0752281dad7aa23dc4387d47b3
  import {
    executeAuthenticatedEnvironmentHttpRequest,
    withOrchestrationProtocolHeader,
-@@ -46,7 +46,7 @@ export const fetchEnvironmentShellSnapshot = Effect.fn(
+@@ -51,7 +51,7 @@ export const fetchEnvironmentShellSnapshot = Effect.fn(
  )(function* (
    input: {
      readonly prepared: PreparedConnection;
@@ -1522,7 +1561,7 @@ index bcb7864c154a9a511570e8fdcd992ded7a13983e..9aafba0752281dad7aa23dc4387d47b3
      readonly remoteAuthorization?: Option.Option<
        RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization["Service"]
      >;
-@@ -135,7 +135,7 @@ export const layer: Layer.Layer<ShellSnapshotLoader, never, HttpClient.HttpClien
+@@ -141,7 +141,7 @@ export const layer: Layer.Layer<ShellSnapshotLoader, never, HttpClient.HttpClien
      const httpClient = yield* HttpClient.HttpClient;
      // Resolve the DPoP signer optionally: it is only needed for relay/DPoP
      // connections, so the loader must not hard-require it.
@@ -1532,7 +1571,7 @@ index bcb7864c154a9a511570e8fdcd992ded7a13983e..9aafba0752281dad7aa23dc4387d47b3
        RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
      );
 diff --git a/packages/client-runtime/src/state/threadHistoryHttp.ts b/packages/client-runtime/src/state/threadHistoryHttp.ts
-index 4aeb56ade59437a8f9cac896c956bddd1b4bd8cc..d70347c947293d1c7c9a34931a43a38c6dd2dcdc 100644
+index 81cd9a47799aedb902716b810947bd20924450e6..62fafbba773f47e8ecd4a1ed0db9f0b086c7d046 100644
 --- a/packages/client-runtime/src/state/threadHistoryHttp.ts
 +++ b/packages/client-runtime/src/state/threadHistoryHttp.ts
 @@ -5,7 +5,7 @@ import * as Option from "effect/Option";
@@ -1554,7 +1593,7 @@ index 4aeb56ade59437a8f9cac896c956bddd1b4bd8cc..d70347c947293d1c7c9a34931a43a38c
    readonly timeoutMs?: number;
  }) {
 diff --git a/packages/client-runtime/src/state/threadTranscriptHttp.ts b/packages/client-runtime/src/state/threadTranscriptHttp.ts
-index c7244d9e18e422bd7040db30602dbdff0edc6a18..486cca3574c4a5dfa1e6b7a51ec0c8038a36442a 100644
+index d4f3af059303d2d5772e198c66d59c7f7928213a..f098f701c208a69a0ba6d119d88e30d4d4d3c642 100644
 --- a/packages/client-runtime/src/state/threadTranscriptHttp.ts
 +++ b/packages/client-runtime/src/state/threadTranscriptHttp.ts
 @@ -4,7 +4,7 @@ import type * as Option from "effect/Option";
@@ -1576,19 +1615,20 @@ index c7244d9e18e422bd7040db30602dbdff0edc6a18..486cca3574c4a5dfa1e6b7a51ec0c803
  }) {
    return yield* executeAuthenticatedEnvironmentHttpRequest({
 diff --git a/packages/client-runtime/src/voice-input/environment.ts b/packages/client-runtime/src/voice-input/environment.ts
-index be2b371a74650f91a9348d05ea36e0de3ea32897..4139b920edf01133002285927cb938214568822b 100644
+index ef9ab12748eac6010fee0cf14fdafdf119ba527b..74fa365c37f8bb1d8520498097a2fb59bce8f8de 100644
 --- a/packages/client-runtime/src/voice-input/environment.ts
 +++ b/packages/client-runtime/src/voice-input/environment.ts
-@@ -29,7 +29,7 @@ import type {
+@@ -33,8 +33,8 @@ import * as Schema from "effect/Schema";
  
  import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
  import type { PreparedConnection } from "../connection/model.ts";
--import * as ManagedRelay from "../relay/managedRelay.ts";
 +import * as DpopSigner from "../connection/dpopSigner.ts";
+ import { translatableError } from "../errors/translatable.ts";
+-import * as ManagedRelay from "../relay/managedRelay.ts";
  import {
    makeEnvironmentHttpApiGroupClient,
    makeEnvironmentHttpApiUrlBuilder,
-@@ -66,7 +66,7 @@ const request = Effect.fn("clientRuntime.voiceInput.environmentRequest")(functio
+@@ -71,7 +71,7 @@ const request = Effect.fn("clientRuntime.voiceInput.environmentRequest")(functio
    return yield* executeAuthenticatedEnvironmentHttpRequest({
      group: input.group,
      prepared: input.prepared,
@@ -1598,7 +1638,7 @@ index be2b371a74650f91a9348d05ea36e0de3ea32897..4139b920edf01133002285927cb93821
        RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
      ),
 diff --git a/packages/client-runtime/src/webhookAddress.ts b/packages/client-runtime/src/webhookAddress.ts
-index 88751ac90252b901c2a2c95c656f40f3313f9def..479a68e61b96626ec0481980da16c0d5bbf63747 100644
+index 78eb904af63b3bec70978d39e6182d94c0f35be8..a6862edf3a781a4c13d5aca444ad88471012a08f 100644
 --- a/packages/client-runtime/src/webhookAddress.ts
 +++ b/packages/client-runtime/src/webhookAddress.ts
 @@ -21,7 +21,7 @@ export function webhookAddress(
@@ -1624,7 +1664,7 @@ index 88751ac90252b901c2a2c95c656f40f3313f9def..479a68e61b96626ec0481980da16c0d5
          ),
    };
 diff --git a/packages/client-runtime/stories/Authorization.story.ts b/packages/client-runtime/stories/Authorization.story.ts
-index 220f59b486ca70e1add3661062f336d9ed1a91c2..faa3b3a410fc7538d966f3420766725b9f8e68b8 100644
+index caf94b7109c58cad639ff79c07b534e96ec7792a..faa3b3a410fc7538d966f3420766725b9f8e68b8 100644
 --- a/packages/client-runtime/stories/Authorization.story.ts
 +++ b/packages/client-runtime/stories/Authorization.story.ts
 @@ -1,6 +1,5 @@
@@ -1635,7 +1675,7 @@ index 220f59b486ca70e1add3661062f336d9ed1a91c2..faa3b3a410fc7538d966f3420766725b
  import * as Story from "../testkit/story/Story.ts";
  
  const { Auth } = Story;
-@@ -153,463 +152,6 @@ describe("Spec: Authorization, DPoP Renewal, and Relay Auth", () => {
+@@ -153,472 +152,6 @@ describe("Spec: Authorization, DPoP Renewal, and Relay Auth", () => {
      },
    );
  
@@ -2055,6 +2095,15 @@ index 220f59b486ca70e1add3661062f336d9ed1a91c2..faa3b3a410fc7538d966f3420766725b
 -          mode: "dpop-http",
 -          expectFailure: { tag: "ConnectionTransientError", reason: "session-pending" },
 -        }),
+-        Story.advance("30 seconds"),
+-        Auth.authorize(box, {
+-          mode: "dpop-http",
+-          expectFailure: {
+-            tag: "ConnectionTransientError",
+-            reason: "session-pending",
+-            failureCause: "sign_in_missing",
+-          },
+-        }),
 -        Story.Relay.signIn("account-1"),
 -        Auth.authorize(box, { mode: "dpop-http", saveTokenAs: "acct-1" }),
 -        Story.Relay.signIn("account-2"),
@@ -2100,10 +2149,17 @@ index 220f59b486ca70e1add3661062f336d9ed1a91c2..faa3b3a410fc7538d966f3420766725b
      "runs proactive direct DPoP renewal and keeps retrying past expiry until host recovers",
      () => {
 diff --git a/packages/client-runtime/stories/ConnectionLifecycle.story.ts b/packages/client-runtime/stories/ConnectionLifecycle.story.ts
-index 92008a74d4ee8feef4d51d74cbdce73f5a8e5eb2..b26763557d6fb1440418e34d36635d002c6080e3 100644
+index e5b9028f71ccc3ed55e03a634ebebd5fe452d158..648c35eb26a3552c9cd19f3ed79b741d7fab524f 100644
 --- a/packages/client-runtime/stories/ConnectionLifecycle.story.ts
 +++ b/packages/client-runtime/stories/ConnectionLifecycle.story.ts
-@@ -6,95 +6,6 @@ import * as Story from "../testkit/story/Story.ts";
+@@ -1,5 +1,5 @@
+ import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts/environment";
+-import { describe, expect, it } from "@effect/vitest";
++import { describe, it } from "@effect/vitest";
+ import type * as Duration from "effect/Duration";
+ 
+ import { setBackgroundUse } from "../src/connection/backgroundUse.ts";
+@@ -8,95 +8,6 @@ import * as Story from "../testkit/story/Story.ts";
  const { Auth, Connection } = Story;
  
  describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
@@ -2199,7 +2255,7 @@ index 92008a74d4ee8feef4d51d74cbdce73f5a8e5eb2..b26763557d6fb1440418e34d36635d00
    it.effect(
      "diagnoses direct-header WebSocket handshake failures via ws-ticket probe, stays idle while blocked, and recovers on network-changed",
      () => {
-@@ -231,159 +142,6 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
+@@ -233,159 +144,6 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
      },
    );
  
@@ -2359,7 +2415,7 @@ index 92008a74d4ee8feef4d51d74cbdce73f5a8e5eb2..b26763557d6fb1440418e34d36635d00
    it.effect(
      "tracks unsupported protocol recovery, in-place pinning/rename, and credential re-pair rotation",
      () => {
-@@ -548,81 +306,6 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
+@@ -550,81 +308,6 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
      },
    );
  
@@ -2441,7 +2497,7 @@ index 92008a74d4ee8feef4d51d74cbdce73f5a8e5eb2..b26763557d6fb1440418e34d36635d00
    it.effect(
      "keeps followStream alive across in-place updates and route replacement while preserving PR consent on reorder",
      () => {
-@@ -776,218 +459,4 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
+@@ -778,272 +461,6 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
        );
      },
    );
@@ -2534,6 +2590,8 @@ index 92008a74d4ee8feef4d51d74cbdce73f5a8e5eb2..b26763557d6fb1440418e34d36635d00
 -        Story.Client.registerRelay(box),
 -        Story.Client.awaitConnected(box, { minGeneration: 1 }),
 -
+-        Story.do("the app is left", (state) => state.platform.appState.set("background")),
+-        Story.advance("31 seconds"),
 -        // The LAN answers its check, but its socket never opens.
 -        Connection.setEndpoint(box, { origin: lan, failSocketOpen: true }),
 -        Connection.watchPhases(box),
@@ -2542,11 +2600,13 @@ index 92008a74d4ee8feef4d51d74cbdce73f5a8e5eb2..b26763557d6fb1440418e34d36635d00
 -        Connection.expectEntry(box, { hasLearnedBearerRoute: true }),
 -        Connection.expectState(box, { generation: 1, prepared: { httpBaseUrl: relay } }),
 -
--        // Once it opens, the session moves without passing through a reconnect.
+-        // Once it opens, the session moves without passing through a reconnect, even while the
+-        // app is closed.
 -        Connection.setEndpoint(box, { origin: lan, failSocketOpen: false }),
 -        Connection.stepUntil(box, { step: "30 seconds", maxSteps: 20, preparedUrlIncludes: lan }),
 -        Connection.expectState(box, { generation: 2, prepared: { httpBaseUrlContains: lan } }),
 -        Connection.expectWatchedPhases(box, { all: "connected" }),
+-        Story.do("the app is opened", (state) => state.platform.appState.set("active")),
 -
 -        // Away from home, only the first reconnect waits for the LAN to answer.
 -        Connection.setEndpoint(box, { origin: lan, httpSilent: true, socketSilent: true }),
@@ -2659,7 +2719,86 @@ index 92008a74d4ee8feef4d51d74cbdce73f5a8e5eb2..b26763557d6fb1440418e34d36635d00
 -      Connection.expectState(approvalBox, { minAttempt: 4 }),
 -    );
 -  });
- });
+-
+-  it.effect(
+-    "redials at once on a long wake while the interrupted retry's socket is opening",
+-    () => {
+-      const box = Story.Host.define("env-wake-socket-opening", {
+-        label: "Workstation",
+-        httpBaseUrl: "https://wake-socket-opening.example.test",
+-        dpopEnabled: true,
+-      });
+-      const holdSocketOpen = (hold: boolean) =>
+-        Story.Host.configure(box, `hold socket open: ${hold}`, (host) => {
+-          host.endpointBehavior().socketOpenSilent = hold;
+-        });
+-      let socketsSoonAfterWake = 0;
+-
+-      return Story.make({
+-        name: "long-wake-while-socket-opening",
+-        initialCloudAccount: { accountId: "account-1" },
+-        hosts: [box],
+-      })(
+-        Story.Relay.linkHost(box),
+-        Story.Client.registerRelay(box),
+-        Story.Client.awaitConnected(box, { minGeneration: 1 }),
+-        Auth.setRelayDpop(box, { expiresInMs: 3_000_000 }),
+-
+-        Auth.rememberCounts(box),
+-        holdSocketOpen(true),
+-        Story.Host.dropSockets(box),
+-        Story.Client.awaitPhase(box, "backoff"),
+-        Story.advance("400 millis"),
+-        Auth.expectCounts(box, { socketsDelta: 1 }),
+-
+-        holdSocketOpen(false),
+-        Story.Network.wakeup("application-active-long"),
+-        Story.advance("100 millis"),
+-        Story.Host.configure(box, "record sockets 100 ms after the wake", (host) => {
+-          socketsSoonAfterWake = host.sockets.length;
+-        }),
+-        // Asserting while the old attempt still closes would hang teardown on the paused clock.
+-        Story.advance("1 second"),
+-        Story.Client.awaitConnected(box, { minGeneration: 2 }),
+-        Story.do("the wake redialed within 100 ms", () => {
+-          expect(socketsSoonAfterWake).toBe(3);
+-        }),
+-      );
+-    },
+-  );
+-
+   it.effect("connects for 30 s after the app is used, then not until it is opened again", () => {
+     const box = Story.Host.define("env-left-app", {
+       label: "Workstation",
+@@ -1070,13 +487,10 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
+ 
+     return Story.make({
+       name: "left-app-rests",
+-      initialCloudAccount: { accountId: "account-1" },
+       hosts: [box, other],
+     })(
+-      Story.Relay.linkHost(box),
+-      Story.Relay.linkHost(other),
+-      Story.Client.registerRelay(box),
+-      Story.Client.registerRelay(other),
++      Story.Client.registerBearer(box),
++      Story.Client.registerBearer(other),
+       Story.Client.awaitConnected(box, { minGeneration: 1 }),
+       Story.Client.awaitConnected(other, { minGeneration: 1 }),
+ 
+@@ -1120,9 +534,10 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
+       readAloudFrom(),
+       Story.advance("5 seconds"),
+       Connection.setEndpoint(box, { failSocketOpen: false }),
+-      Story.advance("20 seconds"),
++      // Real socket work needs a wait here: no Connect timer slows the test clock down.
++      Story.advance("3 seconds"),
+       Story.Client.awaitConnected(box, { minGeneration: 6 }),
+-      Story.advance("40 seconds"),
++      Story.advance("57 seconds"),
+       Connection.remember(box),
+       ...dropAndWait("5 minutes"),
+       Connection.expectTransport(box, { socketCountUnchanged: true }),
 diff --git a/packages/client-runtime/stories/EnvironmentHttpAuth.story.ts b/packages/client-runtime/stories/EnvironmentHttpAuth.story.ts
 index be9892d4638a226d9de8127c44edc153370a9c99..db12a36c36cfb9722a3ba630a7ec1517812a8147 100644
 --- a/packages/client-runtime/stories/EnvironmentHttpAuth.story.ts
@@ -3169,10 +3308,10 @@ index be9892d4638a226d9de8127c44edc153370a9c99..db12a36c36cfb9722a3ba630a7ec1517
      const bearerHost = HttpAuth.host("env-http-detached-lease", {
        label: "Bearer host",
 diff --git a/packages/client-runtime/stories/Onboarding.story.ts b/packages/client-runtime/stories/Onboarding.story.ts
-index 1ea1046cb9bc01f0413fe135493e2539289ffff6..144490ef6284da6fc0ed7adc01065a2d2b55f5a0 100644
+index b4474b2591f31d5733060e52a4345b02e4fbbdc0..3f6576c29828ab2c50637234f9ac4b946887f826 100644
 --- a/packages/client-runtime/stories/Onboarding.story.ts
 +++ b/packages/client-runtime/stories/Onboarding.story.ts
-@@ -125,48 +125,6 @@ describe("Spec: Onboarding, Pairing, SSH, and Direct Pairing", () => {
+@@ -125,91 +125,6 @@ describe("Spec: Onboarding, Pairing, SSH, and Direct Pairing", () => {
      },
    );
  
@@ -3218,10 +3357,53 @@ index 1ea1046cb9bc01f0413fe135493e2539289ffff6..144490ef6284da6fc0ed7adc01065a2d
 -    },
 -  );
 -
+-  it.effect("tries T3 Connect when SSH preparation used the entire setup budget", () => {
+-    const host = Story.Host.define("env-ssh-fallback", {
+-      label: "Devbox",
+-      httpBaseUrl: "https://devbox.example.test",
+-      dpopEnabled: true,
+-      acceptedBearerTokens: ["ssh-token"],
+-    });
+-
+-    const expectFallback = () => [
+-      Story.advance("30 seconds"),
+-      Connection.expectState(host, { failure: { reason: "timeout" } }),
+-      // Keep SSH stalled for the retry too.
+-      Onboarding.configureSsh(host, { prepare: { firstAttemptDelay: "4 minutes" } }),
+-      Connection.stepUntil(host, { step: "1 second", maxSteps: 15, connected: true }),
+-      Connection.expectState(host, {
+-        phase: "connected",
+-        prepared: { targetTag: "RelayConnectionTarget" },
+-      }),
+-    ];
+-
+-    return Story.make({
+-      name: "ssh-prepare-timeout-fallback",
+-      initialCloudAccount: { accountId: "account-1" },
+-      hosts: [host],
+-    })(
+-      Story.Relay.linkHost(host),
+-      Story.Client.registerRelay(host),
+-      Story.Client.awaitConnected(host),
+-      Onboarding.configureSsh(host, {
+-        provision: { label: "Devbox", bearerToken: "ssh-token" },
+-        prepare: { firstAttemptDelay: "4 minutes" },
+-      }),
+-      Onboarding.registerSsh({ expectedEnvironmentId: host.environmentId }),
+-      Connection.expectEntry(host, { targetTag: "SshConnectionTarget", alternateRouteCount: 1 }),
+-      Story.Client.awaitPhase(host, "connecting"),
+-      ...expectFallback(),
+-      // Even a relay cooling down from a brief drop must get another turn.
+-      Story.Host.dropSockets(host),
+-      Connection.stepUntil(host, { step: "1 second", maxSteps: 5, phase: "connecting" }),
+-      ...expectFallback(),
+-    );
+-  });
+-
    it.effect(
      "rolls back mismatched SSH provision and connects after 4-minute slow prepare rotating bearer token",
      () => {
-@@ -319,136 +277,4 @@ describe("Spec: Onboarding, Pairing, SSH, and Direct Pairing", () => {
+@@ -362,136 +277,4 @@ describe("Spec: Onboarding, Pairing, SSH, and Direct Pairing", () => {
        );
      },
    );
@@ -3359,27 +3541,27 @@ index 1ea1046cb9bc01f0413fe135493e2539289ffff6..144490ef6284da6fc0ed7adc01065a2d
 -  );
  });
 diff --git a/packages/client-runtime/stories/RpcSession.story.ts b/packages/client-runtime/stories/RpcSession.story.ts
-index 37b49e31b96124a0d5f225f4c5ba1a3c494a17b1..e7af276935f39ae53591a33b2c3e3112a01cde1c 100644
+index 32ebdbfd703cf12ee8874538c5dfb1a36548bd2a..0b22beae28dd29566fbc01a5f4a6371e31786827 100644
 --- a/packages/client-runtime/stories/RpcSession.story.ts
 +++ b/packages/client-runtime/stories/RpcSession.story.ts
-@@ -3,8 +3,6 @@ import {
-   EnvironmentId,
-   ProviderDriverKind,
-   ProviderInstanceId,
+@@ -6,15 +6,9 @@ import {
+   serverConfigSnapshotUnchangedEvent,
+   type ServerConfig as ServerConfigType,
+ } from "@t3tools/contracts/server";
+-import {
+-  DEFAULT_SERVER_SETTINGS,
 -  SERVER_SETTINGS_DEFAULTS_DIGEST,
--  UsageLimitSourceId,
-   WS_METHODS,
-   diffServerSettingsWire,
-   serverConfigSnapshotDigest,
-@@ -13,7 +11,6 @@ import {
- } from "@t3tools/contracts";
+-  diffServerSettingsWire,
+-} from "@t3tools/contracts/settings";
+-import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
++import { DEFAULT_SERVER_SETTINGS, diffServerSettingsWire } from "@t3tools/contracts/settings";
  import {
    DEFAULT_RESOLVED_KEYBINDINGS,
 -  KEYBINDINGS_DEFAULTS_DIGEST,
    compileResolvedKeybindingsConfig,
  } from "@t3tools/shared/keybindings";
  import { describe, expect, it } from "@effect/vitest";
-@@ -61,43 +58,6 @@ const TEST_PROVIDER: ServerConfigType["providers"][number] = {
+@@ -62,43 +56,6 @@ const TEST_PROVIDER: ServerConfigType["providers"][number] = {
    skills: [],
  };
  
@@ -3423,7 +3605,7 @@ index 37b49e31b96124a0d5f225f4c5ba1a3c494a17b1..e7af276935f39ae53591a33b2c3e3112
  const terminalOutput = (data: string) => ({
    type: "output",
    threadId: "thread-1",
-@@ -393,236 +353,6 @@ describe("Spec: RPC Session, Wire Protocol, and Server Config Stream", () => {
+@@ -395,236 +352,6 @@ describe("Spec: RPC Session, Wire Protocol, and Server Config Stream", () => {
      );
    });
  
@@ -3661,7 +3843,7 @@ index 37b49e31b96124a0d5f225f4c5ba1a3c494a17b1..e7af276935f39ae53591a33b2c3e3112
      "filters unknown forward-compat config members while preserving verbatim server settings",
      () => {
 diff --git a/packages/client-runtime/stories/ShellSync.story.ts b/packages/client-runtime/stories/ShellSync.story.ts
-index 5f8300a89ef3a0788d4254257520399f942ed2c8..9c68cc6204346eaf24e5e919aa3460bff16d855c 100644
+index ba1006d984cf3ededb9385811926ae20c1a18ce4..4edeb9269a565fe10489b5553ba9d5f72685c39a 100644
 --- a/packages/client-runtime/stories/ShellSync.story.ts
 +++ b/packages/client-runtime/stories/ShellSync.story.ts
 @@ -48,12 +48,6 @@ const TEST_PR_LINK: ThreadPullRequestLink = {
@@ -4108,10 +4290,10 @@ index 5f8300a89ef3a0788d4254257520399f942ed2c8..9c68cc6204346eaf24e5e919aa3460bf
      "overlays optimistic updates on EnvironmentShells, forgets pending at the receipt sequence, and clears shell state on environment removal",
      () => {
 diff --git a/packages/client-runtime/testkit/FakePlatform.ts b/packages/client-runtime/testkit/FakePlatform.ts
-index 30664e5661edbde90cd2cc3cf5866a5637cb4c62..946f6a832e39c8c66d321108ce796392fea01e8e 100644
+index d831859200086ea864d5864ba584e46a082989bf..f2abba852c7920d549043034c7081c4d6e4547ee 100644
 --- a/packages/client-runtime/testkit/FakePlatform.ts
 +++ b/packages/client-runtime/testkit/FakePlatform.ts
-@@ -541,10 +541,6 @@ export interface FakePlatform {
+@@ -547,10 +547,6 @@ export interface FakePlatform {
    readonly setPlatformRegistrations: (
      registrations: ReadonlyArray<PlatformConnectionRegistration>,
    ) => Effect.Effect<void>;
@@ -4122,7 +4304,7 @@ index 30664e5661edbde90cd2cc3cf5866a5637cb4c62..946f6a832e39c8c66d321108ce796392
    readonly setPrimaryBearerToken: (token: string | null) => void;
    readonly appState: AppStateSource & { readonly set: (state: string) => void };
    readonly ssh: {
-@@ -567,8 +563,6 @@ export interface FakePlatform {
+@@ -573,8 +569,6 @@ export interface FakePlatform {
      | Connectivity.Connectivity
      | ConnectionWakeups.ConnectionWakeups
      | PlatformConnectionSource.PlatformConnectionSource
@@ -4131,7 +4313,7 @@ index 30664e5661edbde90cd2cc3cf5866a5637cb4c62..946f6a832e39c8c66d321108ce796392
      | ClientCapabilities.PrimaryEnvironmentAuth
      | ClientCapabilities.ClientPresentation
      | ClientCapabilities.SshEnvironmentGateway
-@@ -591,7 +585,6 @@ export const layerDeterministicRandom = Layer.succeed(Random.Random, {
+@@ -597,7 +591,6 @@ export const layerDeterministicRandom = Layer.succeed(Random.Random, {
  export const makeFakePlatform = Effect.fn("ClientTestkit.makeFakePlatform")(function* (
    options: {
      readonly initialNetworkStatus?: NetworkStatus;
@@ -4139,7 +4321,7 @@ index 30664e5661edbde90cd2cc3cf5866a5637cb4c62..946f6a832e39c8c66d321108ce796392
      readonly initialPlatformRegistrations?: ReadonlyArray<PlatformConnectionRegistration>;
      readonly clientMetadata?: ClientCapabilities.ClientPresentation["Service"]["metadata"];
      readonly storage?: InMemoryStorage;
-@@ -609,22 +602,6 @@ export const makeFakePlatform = Effect.fn("ClientTestkit.makeFakePlatform")(func
+@@ -615,22 +608,6 @@ export const makeFakePlatform = Effect.fn("ClientTestkit.makeFakePlatform")(func
      ReadonlyArray<PlatformConnectionRegistration>
    >(options.initialPlatformRegistrations ?? []);
  
@@ -4162,7 +4344,7 @@ index 30664e5661edbde90cd2cc3cf5866a5637cb4c62..946f6a832e39c8c66d321108ce796392
    let primaryBearerToken: string | null = null;
  
    let currentAppState = "active";
-@@ -682,25 +659,6 @@ export const makeFakePlatform = Effect.fn("ClientTestkit.makeFakePlatform")(func
+@@ -689,25 +666,6 @@ export const makeFakePlatform = Effect.fn("ClientTestkit.makeFakePlatform")(func
            registrations: SubscriptionRef.changes(platformRegistrationsRef),
          }),
        ),
@@ -4188,7 +4370,7 @@ index 30664e5661edbde90cd2cc3cf5866a5637cb4c62..946f6a832e39c8c66d321108ce796392
        Layer.succeed(
          ClientCapabilities.PrimaryEnvironmentAuth,
          ClientCapabilities.PrimaryEnvironmentAuth.of({
-@@ -743,18 +701,6 @@ export const makeFakePlatform = Effect.fn("ClientTestkit.makeFakePlatform")(func
+@@ -750,18 +708,6 @@ export const makeFakePlatform = Effect.fn("ClientTestkit.makeFakePlatform")(func
      emitWakeup: (wakeup) => PubSub.publish(wakeupsPubSub, wakeup),
      setPlatformRegistrations: (registrations) =>
        SubscriptionRef.set(platformRegistrationsRef, registrations),
@@ -4208,20 +4390,16 @@ index 30664e5661edbde90cd2cc3cf5866a5637cb4c62..946f6a832e39c8c66d321108ce796392
        primaryBearerToken = token;
      },
 diff --git a/packages/client-runtime/testkit/story/Actors.ts b/packages/client-runtime/testkit/story/Actors.ts
-index f18e71f61231c1583a6246ac8332129c5ad0b8a4..c8466ac7e5db3a7a8dc5bbaeaee568ddf3482117 100644
+index 4d9fa11a9b67268b7ca5bd91e7363b20f9a4bf5d..b7545ca2057fec5d3bbbc8157ce695831573ca95 100644
 --- a/packages/client-runtime/testkit/story/Actors.ts
 +++ b/packages/client-runtime/testkit/story/Actors.ts
-@@ -1,8 +1,4 @@
--import {
--  EnvironmentId,
--  type ExecutionEnvironmentDescriptor,
--  type ServerConfigStreamEvent,
--} from "@t3tools/contracts";
-+import { EnvironmentId, type ServerConfigStreamEvent } from "@t3tools/contracts";
+@@ -1,5 +1,4 @@
+ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+-import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environment";
+ import type { ServerConfigStreamEvent } from "@t3tools/contracts/server";
  import * as Duration from "effect/Duration";
  import * as Effect from "effect/Effect";
- import * as Schema from "effect/Schema";
-@@ -14,14 +10,12 @@ import {
+@@ -12,14 +11,12 @@ import {
    BearerConnectionProfile,
    BearerConnectionRegistration,
    PrimaryConnectionRegistration,
@@ -4236,7 +4414,7 @@ index f18e71f61231c1583a6246ac8332129c5ad0b8a4..c8466ac7e5db3a7a8dc5bbaeaee568dd
    type NetworkStatus,
    type SupervisorConnectionState,
  } from "../../src/connection/model.ts";
-@@ -154,61 +148,6 @@ export const Host = {
+@@ -152,61 +149,6 @@ export const Host = {
    },
  };
  
@@ -4298,7 +4476,7 @@ index f18e71f61231c1583a6246ac8332129c5ad0b8a4..c8466ac7e5db3a7a8dc5bbaeaee568dd
  export const Network = {
    setStatus(status: NetworkStatus): StoryStep {
      return doStep(`network -> ${status}`, (state) => state.platform.setNetworkStatus(status));
-@@ -291,19 +230,6 @@ export const Client = {
+@@ -289,19 +231,6 @@ export const Client = {
      );
    },
  
@@ -4319,11 +4497,11 @@ index f18e71f61231c1583a6246ac8332129c5ad0b8a4..c8466ac7e5db3a7a8dc5bbaeaee568dd
      ref: HostRef,
      options?: {
 diff --git a/packages/client-runtime/testkit/story/Auth.ts b/packages/client-runtime/testkit/story/Auth.ts
-index 040dcc5fee0e179e451c561409e611413484dfc3..06590cdb456da36ac00faf8ce44ea562df337d2a 100644
+index 1607ba9655b73e0e3e8680fde1de46d1d3f38c23..e9c864c45eb168f61f90d652737ee7040635d743 100644
 --- a/packages/client-runtime/testkit/story/Auth.ts
 +++ b/packages/client-runtime/testkit/story/Auth.ts
 @@ -1,24 +1,21 @@
- import { EnvironmentId, type ClientConnectionMethod } from "@t3tools/contracts";
+ import { EnvironmentId, type ClientConnectionMethod } from "@t3tools/contracts/baseSchemas";
  import { expect } from "@effect/vitest";
  import * as Clock from "effect/Clock";
 -import * as Deferred from "effect/Deferred";
@@ -4511,10 +4689,10 @@ index 040dcc5fee0e179e451c561409e611413484dfc3..06590cdb456da36ac00faf8ce44ea562
        readonly origin?: string;
      },
 diff --git a/packages/client-runtime/testkit/story/Connection.ts b/packages/client-runtime/testkit/story/Connection.ts
-index efb027a42ad2dd855429b0b0296dee8359b8a7f4..a372f2a7577e4c2cf9895c3b66be5459fbb18c09 100644
+index 59bc33635713738cd23888f4356cb007d97f2fec..421dbdcf799dc90468989dcd7d1e5b8848c5bd62 100644
 --- a/packages/client-runtime/testkit/story/Connection.ts
 +++ b/packages/client-runtime/testkit/story/Connection.ts
-@@ -145,7 +145,6 @@ export const Connection = {
+@@ -146,7 +146,6 @@ export const Connection = {
      options?: {
        readonly protocolVersion?: number;
        readonly serverVersion?: string;
@@ -4522,7 +4700,7 @@ index efb027a42ad2dd855429b0b0296dee8359b8a7f4..a372f2a7577e4c2cf9895c3b66be5459
      },
    ): StoryStep {
      return doStep(`upgrade protocol descriptor on ${box.environmentId}`, (state) => {
-@@ -156,13 +155,6 @@ export const Connection = {
+@@ -157,13 +156,6 @@ export const Connection = {
          ...(options?.serverVersion === undefined ? {} : { serverVersion: options.serverVersion }),
        };
        host.descriptor = upgraded;
@@ -4536,7 +4714,7 @@ index efb027a42ad2dd855429b0b0296dee8359b8a7f4..a372f2a7577e4c2cf9895c3b66be5459
      });
    },
  
-@@ -657,7 +649,6 @@ export const Connection = {
+@@ -658,7 +650,6 @@ export const Connection = {
    expectTransport(
      box: HostRef,
      expected: {
@@ -4544,7 +4722,7 @@ index efb027a42ad2dd855429b0b0296dee8359b8a7f4..a372f2a7577e4c2cf9895c3b66be5459
        readonly socketCount?: number;
        readonly minSocketCount?: number;
        readonly socketCountUnchanged?: boolean;
-@@ -672,8 +663,6 @@ export const Connection = {
+@@ -673,8 +664,6 @@ export const Connection = {
    ): StoryStep {
      return expectStep(`${box.environmentId} transport counters`, (state) => {
        const host = state.host(box);
@@ -4554,7 +4732,7 @@ index efb027a42ad2dd855429b0b0296dee8359b8a7f4..a372f2a7577e4c2cf9895c3b66be5459
          expect(host.sockets).toHaveLength(expected.socketCount);
        if (expected.minSocketCount !== undefined)
 diff --git a/packages/client-runtime/testkit/story/HttpAuth.ts b/packages/client-runtime/testkit/story/HttpAuth.ts
-index d729463a599974cb8b4a0183c008b57c49dc05c8..81f743d59ed1d300a6a3f41ecbaf82c228816dcf 100644
+index 42677d00453e4ce664a9a1348784019f3e416ad5..c25b842dc8f0df2102a64224ddc5a30940e0e206 100644
 --- a/packages/client-runtime/testkit/story/HttpAuth.ts
 +++ b/packages/client-runtime/testkit/story/HttpAuth.ts
 @@ -34,7 +34,7 @@ import {
@@ -4703,10 +4881,10 @@ index d729463a599974cb8b4a0183c008b57c49dc05c8..81f743d59ed1d300a6a3f41ecbaf82c2
          const forbidden = state
            .host(call.host)
 diff --git a/packages/client-runtime/testkit/story/Runner.ts b/packages/client-runtime/testkit/story/Runner.ts
-index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3f96c0f10 100644
+index 7a01d025374716aa5ae9c6ef97beec8985592a9e..c859c1ba1b8d003d5d90a09b4498bca843ba6544 100644
 --- a/packages/client-runtime/testkit/story/Runner.ts
 +++ b/packages/client-runtime/testkit/story/Runner.ts
-@@ -44,8 +44,7 @@ import * as ConnectionResolver from "../../src/connection/resolver.ts";
+@@ -48,8 +48,7 @@ import * as ConnectionResolver from "../../src/connection/resolver.ts";
  import * as EnvironmentSupervisor from "../../src/connection/supervisor.ts";
  import * as ConnectionWakeups from "../../src/connection/wakeups.ts";
  import * as Persistence from "../../src/platform/persistence.ts";
@@ -4716,7 +4894,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
  import * as RpcHttp from "../../src/rpc/http.ts";
  import * as BoundedThreadSnapshotHttp from "../../src/state/boundedThreadSnapshotHttp.ts";
  import * as PullRequestDiffLoader from "../../src/state/pullRequestDiffHttp.ts";
-@@ -68,13 +67,7 @@ import {
+@@ -72,13 +71,7 @@ import {
    type FakePlatform,
    type InMemoryStorage,
  } from "../FakePlatform.ts";
@@ -4731,7 +4909,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
  
  export interface HostRef {
    readonly _tag: "HostRef";
-@@ -86,7 +79,6 @@ export interface ClientStoryOptions {
+@@ -90,7 +83,6 @@ export interface ClientStoryOptions {
    readonly name: string;
    readonly connection?: ConnectionLayer.ConnectionLayerOptions;
    readonly initialNetworkStatus?: NetworkStatus;
@@ -4739,7 +4917,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
    readonly withDpopSigner?: boolean;
    readonly dpopThumbprint?: string;
    readonly hosts?: ReadonlyArray<HostRef>;
-@@ -101,11 +93,9 @@ export interface ClientStoryOptions {
+@@ -105,11 +97,9 @@ export interface ClientStoryOptions {
  export type StoryRuntimeServices =
    | EnvironmentRegistry.EnvironmentRegistry
    | ConnectionOnboarding.ConnectionOnboarding
@@ -4752,7 +4930,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
    | HttpClient.HttpClient
    | Persistence.EnvironmentCacheStore
    | ConnectionProfileStore.ConnectionProfileStore
-@@ -124,7 +114,6 @@ type ClientStateServices = Layer.Success<ReturnType<typeof ClientState.layer>>;
+@@ -128,7 +118,6 @@ type ClientStateServices = Layer.Success<ReturnType<typeof ClientState.layer>>;
  
  export interface ClientStoryState {
    readonly hosts: Map<EnvironmentId, FakeHost>;
@@ -4760,7 +4938,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
    readonly platform: FakePlatform;
    readonly storage: InMemoryStorage;
    readonly dpopSigner: FakeDpopSigner;
-@@ -135,10 +124,8 @@ export interface ClientStoryState {
+@@ -139,10 +128,8 @@ export interface ClientStoryState {
    readonly registerHost: (ref: HostRef) => Effect.Effect<FakeHost>;
    readonly registry: () => EnvironmentRegistry.EnvironmentRegistry["Service"];
    readonly onboarding: () => ConnectionOnboarding.ConnectionOnboarding["Service"];
@@ -4771,7 +4949,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
    readonly runtimeContext: () => Context.Context<StoryRuntimeServices>;
    /** Build an Effect Layer providing the currently booted real runtime services (for `Atom.runtime`). */
    readonly runtimeLayer: () => Layer.Layer<StoryRuntimeServices>;
-@@ -203,8 +190,7 @@ const formatFailure = (
+@@ -207,8 +194,7 @@ const formatFailure = (
      message:
        `[ClientStory:${storyName}] failed at step "${failedStep}": ${detail}\n` +
        `Completed steps:\n${trace || "  (none)"}\n` +
@@ -4781,7 +4959,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
      cause,
    });
  };
-@@ -221,13 +207,9 @@ const runStory = Effect.fn("ClientStory.run")(function* (
+@@ -225,13 +211,9 @@ const runStory = Effect.fn("ClientStory.run")(function* (
      ...(options.initialNetworkStatus === undefined
        ? {}
        : { initialNetworkStatus: options.initialNetworkStatus }),
@@ -4795,7 +4973,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
    const dpopSigner = makeFakeDpopSigner(options.dpopThumbprint ?? "thumbprint-1");
  
    const hosts = new Map<EnvironmentId, FakeHost>();
-@@ -252,9 +234,6 @@ const runStory = Effect.fn("ClientStory.run")(function* (
+@@ -256,9 +238,6 @@ const runStory = Effect.fn("ClientStory.run")(function* (
      const rawUrl =
        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
      const url = new URL(rawUrl);
@@ -4805,7 +4983,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
      const host = hostByOrigin.get(url.origin);
      if (host !== undefined) {
        return host.handleFetch(url, init ?? {});
-@@ -266,9 +245,7 @@ const runStory = Effect.fn("ClientStory.run")(function* (
+@@ -270,9 +249,7 @@ const runStory = Effect.fn("ClientStory.run")(function* (
          return candidate.handleFetch(url, init ?? {});
        }
      }
@@ -4816,7 +4994,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
    };
  
    const webSocketConstructor: Socket.WebSocketConstructor["Service"] = (url, wsOptions) => {
-@@ -314,9 +291,6 @@ const runStory = Effect.fn("ClientStory.run")(function* (
+@@ -318,9 +295,6 @@ const runStory = Effect.fn("ClientStory.run")(function* (
      const layerHttp = RpcHttp.layerRemoteHttpClient(fetchFn);
      const layerFetch = Layer.succeed(FetchHttpClient.Fetch, fetchFn);
      const layerWs = Layer.succeed(Socket.WebSocketConstructor, webSocketConstructor);
@@ -4826,7 +5004,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
      const includeDpopSigner = options.withDpopSigner !== false;
      const baseDeps = Layer.mergeAll(
        platform.makeLayer(),
-@@ -324,7 +298,6 @@ const runStory = Effect.fn("ClientStory.run")(function* (
+@@ -328,7 +302,6 @@ const runStory = Effect.fn("ClientStory.run")(function* (
        layerFetch,
        layerWs,
        ...(includeDpopSigner ? [dpopSigner.layer] : []),
@@ -4834,7 +5012,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
        layerDeterministicRandom,
        ...(options.extraLayer === undefined ? [] : [options.extraLayer]),
      );
-@@ -458,7 +431,6 @@ const runStory = Effect.fn("ClientStory.run")(function* (
+@@ -462,7 +435,6 @@ const runStory = Effect.fn("ClientStory.run")(function* (
  
    const state: ClientStoryState = {
      hosts,
@@ -4842,7 +5020,7 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
      platform,
      storage,
      dpopSigner,
-@@ -477,12 +449,9 @@ const runStory = Effect.fn("ClientStory.run")(function* (
+@@ -481,12 +453,9 @@ const runStory = Effect.fn("ClientStory.run")(function* (
      registerHost,
      registry: getRegistry,
      onboarding: () => Context.get(requireContext(), ConnectionOnboarding.ConnectionOnboarding),
@@ -4856,10 +5034,10 @@ index 53fe1a21f2a42e1eea3623b79301c90eedb903eb..91ee10325c061f54dfc3b925c60a30d3
      runtimeLayer: () => Layer.succeedContext(requireContext()),
      restart: bootRuntime,
 diff --git a/packages/client-runtime/testkit/story/Shell.ts b/packages/client-runtime/testkit/story/Shell.ts
-index cde2f356e228d7efbb8aa46bd76fe9791f5cdba1..accbd14dc0086bb29bf4faf45ac6366bec5e9fd5 100644
+index a4d988d2986b268538672798e7e475394970c1ec..9bf0913f99f6f72a99b371589c184dba89b69428 100644
 --- a/packages/client-runtime/testkit/story/Shell.ts
 +++ b/packages/client-runtime/testkit/story/Shell.ts
-@@ -41,7 +41,7 @@ import {
+@@ -39,7 +39,7 @@ import {
  import { v2ShellSnapshot, v2ThreadShell } from "../../src/state/orchestrationV2TestFixtures.ts";
  import type { FakeHost, FakeHostOptions } from "../FakeHost.ts";
  import type { InMemoryStorage } from "../FakePlatform.ts";
@@ -4868,7 +5046,7 @@ index cde2f356e228d7efbb8aa46bd76fe9791f5cdba1..accbd14dc0086bb29bf4faf45ac6366b
  import {
    awaitRef,
    createHostStore,
-@@ -109,7 +109,7 @@ type HttpShellMode =
+@@ -107,7 +107,7 @@ type HttpShellMode =
      };
  
  interface ShellOpenOptions {
@@ -4877,7 +5055,7 @@ index cde2f356e228d7efbb8aa46bd76fe9791f5cdba1..accbd14dc0086bb29bf4faf45ac6366b
    readonly bearerToken?: string;
    readonly http?: HttpShellMode;
    readonly holdConfig?: boolean;
-@@ -603,20 +603,6 @@ export const Shell = {
+@@ -606,20 +606,6 @@ export const Shell = {
            options.wrongEnvId === undefined &&
            options.holdWsTicket !== true;
  

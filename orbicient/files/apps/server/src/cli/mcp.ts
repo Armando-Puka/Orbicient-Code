@@ -1,15 +1,17 @@
 // T3 ships `mcp url` inside its hosted-tunnel commands. Orbicient leaves those out, so the command
 // lives here and prints only this server's own address.
-import { EnvironmentHttpApi } from "@t3tools/contracts";
+import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 import * as Console from "effect/Console";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as References from "effect/References";
-import { Command, Flag, GlobalFlag } from "effect/cli";
+import * as Command from "effect/cli/Command";
+import * as Flag from "effect/cli/Flag";
+import * as GlobalFlag from "effect/cli/GlobalFlag";
 import * as CliError from "effect/cli/CliError";
-import { HttpClient } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
 import { readLiveServerRuntimeState } from "../serverRuntimeState.ts";

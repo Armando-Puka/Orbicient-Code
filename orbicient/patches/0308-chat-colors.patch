@@ -1,8 +1,8 @@
 diff --git a/apps/mobile/src/features/threads/thread-work-log.tsx b/apps/mobile/src/features/threads/thread-work-log.tsx
-index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4adae92e998 100644
+index 00f364ba23ce7c9c4e1bbf55cb4978ecc6da4478..0410375b5e2951f15c27507440438d4c0c67ec87 100644
 --- a/apps/mobile/src/features/threads/thread-work-log.tsx
 +++ b/apps/mobile/src/features/threads/thread-work-log.tsx
-@@ -65,7 +65,7 @@ import { serverEnvironment } from "../../state/server";
+@@ -69,7 +69,7 @@ import { serverEnvironment } from "../../state/server";
  import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
  import { useAtomCommand } from "../../state/use-atom-command";
  import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
@@ -11,7 +11,7 @@ index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4ad
  import { toolActivityFaviconUrl } from "@t3tools/shared/favicon";
  import { isAgentMcpServerOff } from "@t3tools/shared/agentTools";
  import { useMarkdownCodeHighlight } from "./markdownCodeHighlightState";
-@@ -410,6 +410,20 @@ export function ShimmeringWorkContent(props: {
+@@ -414,6 +414,20 @@ export function ShimmeringWorkContent(props: {
    );
  }
  
@@ -32,7 +32,7 @@ index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4ad
  function workRowSymbolName(icon: ThreadFeedActivity["icon"]): WorkContentIcon {
    switch (icon) {
      case "agent":
-@@ -1337,6 +1351,8 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+@@ -1469,6 +1483,8 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
    const iconIsDestructive =
      !isSystemNotice && !isUsageLimit && (row.icon === "alert" || row.icon === "warning");
    const failed = row.status === "failure";
@@ -41,7 +41,7 @@ index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4ad
    const toolIcon = row.workEntry.toolIcon ?? row.workEntry.toolSource?.icon ?? serverIcon;
    const icon = reasoning ? "brain" : (toolPresentation?.icon ?? workRowSymbolName(row.icon));
  
-@@ -1428,11 +1444,12 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+@@ -1564,11 +1580,12 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
            })
          }
        >
@@ -55,7 +55,7 @@ index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4ad
              label={displayText}
              showIcon
              themeAppearance={props.themeAppearance}
-@@ -1459,8 +1476,8 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+@@ -1595,8 +1612,8 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                        : iconIsDestructive
                          ? "accent-adaptive-rose-600-400"
                          : failed
@@ -66,7 +66,7 @@ index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4ad
                    }
                  />
                )}
-@@ -1491,7 +1508,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+@@ -1627,7 +1644,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                </View>
              ) : (
                <WorkLogLabel
@@ -75,7 +75,7 @@ index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4ad
                  wrap={expandedRetry}
                >
                  {displayText}
-@@ -1519,7 +1536,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+@@ -1655,7 +1672,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                {mcpSignedIn ? <T>Signed in</T> : mcpTurnedOff ? <T>Turned off</T> : <T>Sign in</T>}
              </Text>
            ) : null}
@@ -84,7 +84,7 @@ index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4ad
              <View
                className="h-4 w-4 items-center justify-center"
                accessibilityElementsHidden
-@@ -1528,7 +1545,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
+@@ -1664,7 +1681,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                <SymbolView
                  name="xmark"
                  size={11}
@@ -93,7 +93,7 @@ index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4ad
                  type="monochrome"
                />
              </View>
-@@ -1808,11 +1825,12 @@ export function ThreadWorkGroupToggle(props: {
+@@ -1951,11 +1968,12 @@ export function ThreadWorkGroupToggle(props: {
              }}
              rowSizing={props.rowSizing}
            >
@@ -107,7 +107,7 @@ index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4ad
                  label={props.summary}
                  showIcon
                  themeAppearance={props.themeAppearance}
-@@ -1826,10 +1844,17 @@ export function ThreadWorkGroupToggle(props: {
+@@ -1969,10 +1987,17 @@ export function ThreadWorkGroupToggle(props: {
                      icon={toolIcon}
                      fallback={icon}
                      fallbackColor={props.iconSubtleColor}
@@ -126,7 +126,7 @@ index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4ad
                </>
              )}
              <ThreadDisclosureChevron
-@@ -1900,10 +1925,17 @@ function ToolActivityIconView(props: {
+@@ -2043,10 +2068,17 @@ function ToolActivityIconView(props: {
    readonly icon?: ToolActivityIcon;
    readonly fallback: WorkContentIcon;
    readonly fallbackColor: ColorValue;
@@ -146,10 +146,10 @@ index cda1eec07bd21f1129246d88c3df14c464708413..2e93cffe04f02e83e1802e3ad44fe4ad
    if (props.icon._tag === "website") {
      const source = toolActivityFaviconUrl(props.icon, props.themeAppearance, 32);
 diff --git a/apps/web/src/components/ChatMarkdown.tsx b/apps/web/src/components/ChatMarkdown.tsx
-index c4bba1125bc3f46d4907d93f9b2880ac1b0cb2b9..1af17d242ba28249c45c3bfa73ecdfc8f41b5042 100644
+index b8d119e67abc9aa330d06102c8dccb828eeafcad..0e228d7bb3c45dfcc0784d521187721d0eb21033 100644
 --- a/apps/web/src/components/ChatMarkdown.tsx
 +++ b/apps/web/src/components/ChatMarkdown.tsx
-@@ -268,6 +268,7 @@ import { reportMarkdownActionFailure } from "./chat/markdownActionFailure";
+@@ -273,6 +273,7 @@ import { reportMarkdownActionFailure } from "./chat/markdownActionFailure";
  const isAssetNotFoundError = Schema.is(AssetWorkspaceAssetNotFoundError);
  
  interface ChatMarkdownProps {
@@ -157,16 +157,16 @@ index c4bba1125bc3f46d4907d93f9b2880ac1b0cb2b9..1af17d242ba28249c45c3bfa73ecdfc8
    renderInsights?: boolean;
    speechOffsets?: boolean;
    previewMarkdownFences?: boolean;
-@@ -2364,7 +2365,7 @@ function parseOptions(
+@@ -2447,7 +2448,7 @@ function parseOptions(
  ): MarkdownParseOptions {
    let byFlags = markdownOptions.get(extensions);
    if (!byFlags) markdownOptions.set(extensions, (byFlags = new Map()));
--  const key = `${+flags.math}${+flags.breaks}${+flags.escapeHtml}${+flags.insights}${+flags.questions}${+flags.speechOffsets}`;
-+  const key = `${+flags.math}${+flags.breaks}${+flags.escapeHtml}${+flags.insights}${+flags.questions}${+flags.speechOffsets}${+flags.assistantReply}`;
+-  const key = `${+flags.math}${+flags.breaks}${+flags.escapeHtml}${+flags.insights}${+flags.questions}${+flags.speechOffsets}${+flags.localFileLinks}${+flags.mathSearch}`;
++  const key = `${+flags.math}${+flags.breaks}${+flags.escapeHtml}${+flags.insights}${+flags.questions}${+flags.speechOffsets}${+flags.localFileLinks}${+flags.mathSearch}${+flags.assistantReply}`;
    let options = byFlags.get(key);
    if (!options) byFlags.set(key, (options = { ...flags, extensions }));
    return options;
-@@ -2564,6 +2565,7 @@ function ChatMarkdown({
+@@ -2656,6 +2657,7 @@ function ChatMarkdown({
    lineBreaks = false,
    parseRawHtml = true,
    extensions = NO_EXTENSIONS,
@@ -174,15 +174,15 @@ index c4bba1125bc3f46d4907d93f9b2880ac1b0cb2b9..1af17d242ba28249c45c3bfa73ecdfc8
    renderInsights = false,
    speechOffsets = false,
    ...props
-@@ -2600,6 +2602,7 @@ function ChatMarkdown({
-     math: componentState.mathEnabled,
+@@ -2695,6 +2697,7 @@ function ChatMarkdown({
+     localFileLinks: !componentState.sourceControlContent,
      breaks: lineBreaks,
      escapeHtml: !parseRawHtml,
 +    assistantReply,
      speechOffsets,
      questions: renderInsights,
      insights:
-@@ -2637,6 +2640,7 @@ function ChatMarkdown({
+@@ -2737,6 +2740,7 @@ function ChatMarkdown({
        ref={bindMarkdownRef}
        className={cn(
          "chat-markdown w-full min-w-0 [overflow-wrap:anywhere] [word-break:break-word]",
@@ -191,10 +191,10 @@ index c4bba1125bc3f46d4907d93f9b2880ac1b0cb2b9..1af17d242ba28249c45c3bfa73ecdfc8
            "text-sm leading-relaxed text-foreground/[calc(90%+var(--appearance-contrast-boost)/10)]",
          className,
 diff --git a/apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx b/apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx
-index 8f4feb3aea71f963a1ca4457cc933ed42eda6e68..2e779c77b38f5704b833693ba4486b1006d4ddc1 100644
+index cc6d415e7af0098b17472b1904482c797f423c81..b5f87ab6710686b13236fd2cb9a1b64a4eb442e9 100644
 --- a/apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx
 +++ b/apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx
-@@ -261,7 +261,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
+@@ -269,7 +269,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
          <ComposerBanner.Content>
            <span
              className={cn(
@@ -204,10 +204,17 @@ index 8f4feb3aea71f963a1ca4457cc933ed42eda6e68..2e779c77b38f5704b833693ba4486b10
              )}
              dir={textDirection(activeQuestion.header)}
 diff --git a/apps/web/src/components/chat/TimelineAssistantRows.tsx b/apps/web/src/components/chat/TimelineAssistantRows.tsx
-index 0cf16ac1c78093eb812303d321f8d390fa448eb7..f9197c9f707979776e5ec8e88442ecc9581cf697 100644
+index f9e4532694354190d8016d0de9067c169162ac42..11f5214a1c4beae680c98be50244a30ecd941165 100644
 --- a/apps/web/src/components/chat/TimelineAssistantRows.tsx
 +++ b/apps/web/src/components/chat/TimelineAssistantRows.tsx
-@@ -71,6 +71,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
+@@ -1,5 +1,5 @@
+ import { htmlRenderCitation } from "@t3tools/client-runtime/html-render-citation";
+-import { ReadAloudButton, toastReadAloudError } from "./ReadAloudButton";
++import { toastReadAloudError } from "./ReadAloudButton";
+ import {
+   clearReadAloudHover,
+   hoverReadAloudWord,
+@@ -77,6 +77,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
              listRef={ctx.listRef}
            >
              <ChatMarkdown
@@ -215,7 +222,7 @@ index 0cf16ac1c78093eb812303d321f8d390fa448eb7..f9197c9f707979776e5ec8e88442ecc9
                text={messageText}
                // Adding offsets only at completion replaces static list HTML and clears selections.
                speechOffsets={ctx.readAloudEnabled && !emptyResponse}
-@@ -171,6 +172,7 @@ export function SentMessageTimelineRow({
+@@ -181,6 +182,7 @@ export function SentMessageTimelineRow({
          listRef={ctx.listRef}
        >
          <ChatMarkdown
@@ -223,6 +230,21 @@ index 0cf16ac1c78093eb812303d321f8d390fa448eb7..f9197c9f707979776e5ec8e88442ecc9
            text={row.text}
            previewMarkdownFences
            cwd={ctx.markdownCwd}
+@@ -308,14 +310,6 @@ function AssistantMessageMeta({
+       {!message.streaming && projectedItem ? (
+         <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
+       ) : null}
+-      {!copyStreaming && message.text?.trim() && (
+-        <ReadAloudButton
+-          id={`${ctx.routeThreadKey}:${message.id}`}
+-          text={message.text}
+-          environmentId={ctx.activeThreadEnvironmentId}
+-          windowsDrivePaths={ctx.windowsDrivePaths}
+-        />
+-      )}
+       {!message.streaming && (
+         <SharedTooltipTrigger
+           render={<p className="text-muted-foreground text-xs tabular-nums" />}
 diff --git a/apps/web/src/components/chat/TimelinePendingApprovalRow.tsx b/apps/web/src/components/chat/TimelinePendingApprovalRow.tsx
 index 889c10a61d2fc801a6fccfe1044d4fb502d7fc8d..2db275019011323a344d97af5dadc1d9d25d28a9 100644
 --- a/apps/web/src/components/chat/TimelinePendingApprovalRow.tsx
@@ -250,7 +272,7 @@ index 889c10a61d2fc801a6fccfe1044d4fb502d7fc8d..2db275019011323a344d97af5dadc1d9
              </span>
              {approval.appName ? (
 diff --git a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
-index bfe46c46a5f6fb75fcc17719c9ba17a099ceb78e..28b984d2a3e858f0589544f4313ca696cf5bb6f6 100644
+index a69f07a19dc90783ede97bca5d3224b1936bc81f..721c44142f683f3a322bcf82fac1349adecde034 100644
 --- a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
 +++ b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
 @@ -6,10 +6,12 @@ import { getProjectFaviconCacheKey } from "@t3tools/shared/projectFavicon";
@@ -308,10 +330,10 @@ index bfe46c46a5f6fb75fcc17719c9ba17a099ceb78e..28b984d2a3e858f0589544f4313ca696
        return <MessageCircleIcon className={className} aria-hidden />;
      case "square-pen":
 diff --git a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-index c653ae34b9cd072f505637d41c1a4bd9aba08c9b..510abe3e5eff9b5ccb66b8349f6d21c047935cd7 100644
+index 130b149b606d54edaacedf60d02b1b64e37a9e6e..cee9dcfc023cda3a0ef9bf6182c14f951c34b494 100644
 --- a/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-@@ -49,13 +49,7 @@ import { McpSignInAction } from "./McpSignInAction";
+@@ -48,13 +48,7 @@ import { McpSignInAction } from "./McpSignInAction";
  import { useMcpServerIcon } from "./McpServerIconsContext";
  import { McpSignInCard } from "./McpSignInCard";
  import * as DateTime from "effect/DateTime";
@@ -326,7 +348,7 @@ index c653ae34b9cd072f505637d41c1a4bd9aba08c9b..510abe3e5eff9b5ccb66b8349f6d21c0
  import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
  import { Button, InlineButton } from "../ui/button";
  import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
-@@ -84,8 +78,9 @@ import {
+@@ -83,8 +77,9 @@ import {
  } from "./timelineRowContext";
  import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp } from "./TimelineRowParts";
  import {
@@ -337,7 +359,7 @@ index c653ae34b9cd072f505637d41c1a4bd9aba08c9b..510abe3e5eff9b5ccb66b8349f6d21c0
    ToolActivityIconView,
  } from "./TimelineToolActivityIcon";
  import {
-@@ -691,6 +686,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -688,6 +683,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                workEntry.detail?.trim() || (item.type === "reasoning" && item.textOmitted === true),
              )
            : Boolean(viewedImage || workEntry.questionAnswer || inspectorHasDetail(item));
@@ -348,7 +370,7 @@ index c653ae34b9cd072f505637d41c1a4bd9aba08c9b..510abe3e5eff9b5ccb66b8349f6d21c0
    const iconWrapperClass = cn(
      "flex size-4 items-center justify-center",
      showWarningIndicator
-@@ -699,17 +698,19 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -696,17 +695,19 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
          ? "text-destructive"
          : showFailedIndicator
            ? failedToolIconClassName
@@ -375,7 +397,7 @@ index c653ae34b9cd072f505637d41c1a4bd9aba08c9b..510abe3e5eff9b5ccb66b8349f6d21c0
    const threadLabel = isReasoning ? null : threadReadLabel(previewText, workEntry, threadTarget, m);
    const accessiblePreview = [threadLabel?.text ?? previewText, answerPreview]
      .filter(Boolean)
-@@ -776,7 +777,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -773,7 +774,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
              icon={entryToolIcon}
              fallbackName={entryIconName}
              className="block size-4 shrink-0 stroke-2"
@@ -384,7 +406,7 @@ index c653ae34b9cd072f505637d41c1a4bd9aba08c9b..510abe3e5eff9b5ccb66b8349f6d21c0
            />
          </span>
        }
-@@ -895,11 +896,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
+@@ -892,11 +893,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                onKeyDown={stopRowToggle}
              />
            ) : null}
@@ -398,7 +420,7 @@ index c653ae34b9cd072f505637d41c1a4bd9aba08c9b..510abe3e5eff9b5ccb66b8349f6d21c0
              <span
                className={cn(
 diff --git a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
-index f2045f64626e2cb51fa9d1e066e47f2c91a36fa1..1cd750cb8202ab21c0d9615abf35290d9dd48ca2 100644
+index 12f5b37f1e3529fe11599ce0244a345fe5f73c6b..6cf943ea1b51543575bd10a457ba59aab7ce80ab 100644
 --- a/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 +++ b/apps/web/src/components/chat/TimelineWorkGroupRows.tsx
 @@ -25,7 +25,7 @@ import { workEntryDisplayIndicatesToolFailure } from "../../session-logic";
@@ -421,7 +443,7 @@ index f2045f64626e2cb51fa9d1e066e47f2c91a36fa1..1cd750cb8202ab21c0d9615abf35290d
    ToolActivityIconView,
  } from "./TimelineToolActivityIcon";
  import {
-@@ -630,8 +631,7 @@ function LiveActivityContent({
+@@ -631,8 +632,7 @@ function LiveActivityContent({
    highlighted?: boolean;
  }) {
    const gt = useGT();
@@ -431,7 +453,7 @@ index f2045f64626e2cb51fa9d1e066e47f2c91a36fa1..1cd750cb8202ab21c0d9615abf35290d
  
    return (
      <WorkLogRow
-@@ -644,7 +644,7 @@ function LiveActivityContent({
+@@ -645,7 +645,7 @@ function LiveActivityContent({
                  ? failedToolIconClassName
                  : highlighted
                    ? "text-foreground"
@@ -440,7 +462,7 @@ index f2045f64626e2cb51fa9d1e066e47f2c91a36fa1..1cd750cb8202ab21c0d9615abf35290d
              )}
              role={announceFailure ? "img" : undefined}
              aria-label={announceFailure ? gt`Tool call failed` : undefined}
-@@ -656,7 +656,7 @@ function LiveActivityContent({
+@@ -657,7 +657,7 @@ function LiveActivityContent({
                  icon={toolIcon}
                  fallbackName={iconName}
                  className="block size-4 shrink-0 stroke-2"
@@ -449,19 +471,23 @@ index f2045f64626e2cb51fa9d1e066e47f2c91a36fa1..1cd750cb8202ab21c0d9615abf35290d
                />
              )}
            </span>
-@@ -666,19 +666,17 @@ function LiveActivityContent({
+@@ -667,22 +667,20 @@ function LiveActivityContent({
          <span
            className={cn(
              "block truncate",
 +            failed && "text-destructive-foreground",
 +            !failed && iconName === "skill" && "font-medium text-chat-skill",
              highlighted && "text-foreground",
--            active && "live-tool-shine",
-+            active && iconName !== "skill" && "live-tool-shine",
+-            active && "live-tool-shine relative",
++            active && iconName !== "skill" && "live-tool-shine relative",
            )}
            dir={dir}
          >
            {label}
+-          {active ? (
++          {active && iconName !== "skill" ? (
+             <ActivityShimmerOverlay className="truncate">{label}</ActivityShimmerOverlay>
+           ) : null}
          </span>
        }
 -      trailing={
@@ -473,7 +499,7 @@ index f2045f64626e2cb51fa9d1e066e47f2c91a36fa1..1cd750cb8202ab21c0d9615abf35290d
      />
    );
  }
-@@ -825,6 +823,7 @@ function WorkGroupHeader(props: {
+@@ -829,6 +827,7 @@ function WorkGroupHeader(props: {
    onToggle: () => void;
  }) {
    const gt = useGT();
@@ -481,7 +507,7 @@ index f2045f64626e2cb51fa9d1e066e47f2c91a36fa1..1cd750cb8202ab21c0d9615abf35290d
    return (
      <WorkLogButton
        aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
-@@ -834,13 +833,23 @@ function WorkGroupHeader(props: {
+@@ -838,13 +837,23 @@ function WorkGroupHeader(props: {
          <ToolActivityIconView
            icon={props.toolIcon}
            fallbackName={props.iconName}
@@ -510,7 +536,7 @@ index f2045f64626e2cb51fa9d1e066e47f2c91a36fa1..1cd750cb8202ab21c0d9615abf35290d
      />
    );
 diff --git a/apps/web/src/components/chat/markdownRenderer.ts b/apps/web/src/components/chat/markdownRenderer.ts
-index 3ec5327fcc615ba23dd3d1d98cd75568f241374e..f09678dc786893554d5edd5f8cda81757ce0dfeb 100644
+index 4e747ae8f100ca2d8637b9ae9ff2edf49ee77138..dc38267bde30bc3d2f88607d7758a1dc99fa3afb 100644
 --- a/apps/web/src/components/chat/markdownRenderer.ts
 +++ b/apps/web/src/components/chat/markdownRenderer.ts
 @@ -6,10 +6,12 @@ import { Fragment, jsx, jsxs } from "react/jsx-runtime";
@@ -567,18 +593,17 @@ index 3ec5327fcc615ba23dd3d1d98cd75568f241374e..f09678dc786893554d5edd5f8cda8175
  // A short block still holds a whole element tree.
  const ENTRY_OVERHEAD_CHARS = 200;
  const entrySize = (key: string) => key.length + ENTRY_OVERHEAD_CHARS;
-@@ -57,12 +93,25 @@ export function createMarkdownRenderer({
+@@ -74,6 +110,29 @@ export function createMarkdownRenderer({
  }: MarkdownRendererOptions) {
    const keyPrefix = `${nextRendererId++}\u0000`;
  
--  // URL attributes, as react-markdown transformed them.
 +  // Annotate the parsed tree once, before streaming blocks or completed messages enter the cache.
-   const prepare = (node: Nodes) => {
-     if (!("children" in node)) return;
++  const prepare = (node: Nodes) => {
++    if (!("children" in node)) return;
 +    let hasFocus = false;
-     for (const child of node.children) {
-       if (child.type !== "element") continue;
-       const { properties } = child;
++    for (const child of node.children) {
++      if (child.type !== "element") continue;
++      const { properties } = child;
 +      if (markdown.assistantReply && node.type === "root" && /^h[1-6]$/u.test(child.tagName)) {
 +        const tone = replyTone(hastPlainTextDeep(child));
 +        if (tone) properties.dataReplyTone = tone;
@@ -591,14 +616,26 @@ index 3ec5327fcc615ba23dd3d1d98cd75568f241374e..f09678dc786893554d5edd5f8cda8175
 +      ) {
 +        hasFocus = markReplyFocus(node, child);
 +      }
-       for (const key in properties) {
-         if (!Object.hasOwn(urlAttributes, key)) continue;
-         const tags = urlAttributes[key];
++      prepare(child);
++    }
++  };
++
+   const parse = (text: string, offset = 0): Rendered => {
+     // Read Aloud addresses the entire reply, even when this tree covers just one block.
+     const key = keyPrefix + offset + "\u0000" + text;
+@@ -86,6 +145,7 @@ export function createMarkdownRenderer({
+     }
+     const tree = wordsHast(text, markdown);
+     if (markdown.speechOffsets) addSpeechOffsets(tree, offset);
++    prepare(tree);
+     transformMarkdownUrls(tree, urlTransform);
+     return { key, tree };
+   };
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index b24bf970e29ab1f72ecf30e2dda6412636d98d47..addfee941de67e972d1e596cf787f9f64bdfb516 100644
+index 25e7561bf23fe700e420a60d82791d1be83103a9..709df990d87a6cbcf90161db91050eacddbc5fd8 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
-@@ -292,6 +292,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -295,6 +295,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    --color-diff-deletion-foreground: var(--diff-deletion-foreground);
    --color-info-foreground: var(--info-foreground);
    --color-info: var(--info);
@@ -609,21 +646,42 @@ index b24bf970e29ab1f72ecf30e2dda6412636d98d47..addfee941de67e972d1e596cf787f9f6
    --color-guest: var(--guest);
    --color-guest-foreground: var(--guest-foreground);
    --color-guest-surface: var(--guest-surface);
-@@ -734,11 +738,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -570,6 +574,23 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+   );
  }
  
- @utility live-tool-shine {
++:root {
++  --along-accent: #ff9f43;
++}
++
++:root[data-along-highlights] ::highlight(along-focus) {
++  color: color-mix(in srgb, var(--foreground) 46%, var(--background));
++}
++
++:root[data-along-highlights] ::highlight(along-sentence) {
++  background-color: rgb(251 146 60 / 23%);
++}
++
++:root[data-along-highlights] ::highlight(along-word) {
++  background-color: var(--along-accent);
++  color: #17110a;
++}
++
+ /* Read aloud keeps the text's own colour, so it stays legible under find matches on either theme.
+    The tokens carry the theme because a highlight selector cannot take the dark variant. */
+ :root[data-read-aloud-highlights] ::highlight(t3-read-aloud-block) {
+@@ -737,6 +758,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+   }
+ }
+ 
++@utility live-tool-shine {
 +  color: var(--info-foreground);
-   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-     color: transparent;
-     background-image:
-       linear-gradient(to right, transparent, var(--contrast-foreground), transparent),
--      linear-gradient(var(--contrast-secondary-label), var(--contrast-secondary-label));
-+      linear-gradient(var(--info-foreground), var(--info-foreground));
-     background-size:
-       4.5rem 100%,
-       100% 100%;
-@@ -1346,6 +1351,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
++}
++
+ @utility visible-animate-spin {
+   animation: var(--animate-spin);
+   animation-play-state: var(--visible-animation-state, paused);
+@@ -1363,6 +1388,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    --destructive-foreground: var(--error-foreground);
    --info: var(--color-blue-500);
    --info-foreground: var(--color-blue-700);
@@ -634,7 +692,7 @@ index b24bf970e29ab1f72ecf30e2dda6412636d98d47..addfee941de67e972d1e596cf787f9f6
    /* Read aloud: a soft wash on the block being read and a strong one on the spoken word. */
    --read-aloud-block: color-mix(in srgb, var(--info) 9%, transparent);
    --read-aloud-word: color-mix(in srgb, var(--info) 32%, transparent);
-@@ -1406,6 +1415,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -1425,6 +1454,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
      --border: --alpha(var(--color-white) / 8%);
      --input: --alpha(var(--color-white) / 11%);
      --info-foreground: var(--color-blue-400);
@@ -644,8 +702,8 @@ index b24bf970e29ab1f72ecf30e2dda6412636d98d47..addfee941de67e972d1e596cf787f9f6
 +    --chat-lookup: var(--color-cyan-300);
      --read-aloud-block: color-mix(in srgb, var(--info) 22%, transparent);
      --read-aloud-word: color-mix(in srgb, var(--info) 55%, transparent);
-     --guest-foreground: var(--color-fuchsia-300);
-@@ -2453,6 +2466,43 @@ code {
+     @supports (color: oklch(from white min(l, 0.62) c h)) {
+@@ -2476,6 +2509,43 @@ code {
    font-weight: 700;
  }
  

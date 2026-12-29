@@ -7,14 +7,11 @@ import {
   supportsAutoEffort,
   ShadowHistory,
 } from "@t3tools/client-runtime/shadow-effort";
-import {
-  TurnEffortId,
-  type OrchestrationV2Run,
-  type ModelSelection,
-  type ServerProviderModel,
-  type ThreadId,
-  type ProviderInstanceId,
-} from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { TurnEffortId, type OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import * as Schema from "effect/Schema";
 import { createContext, use } from "react";
 import { useGT } from "gt-react";

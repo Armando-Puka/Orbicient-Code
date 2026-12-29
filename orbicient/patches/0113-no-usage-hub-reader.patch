@@ -1,40 +1,45 @@
 diff --git a/apps/server/src/usage/UsageLimitSources.test.ts b/apps/server/src/usage/UsageLimitSources.test.ts
-index 9174bcff145abc3789ef783dd5bc5036663565e1..5690136213bcfe839fb643734a891b2431105f82 100644
+index 7596d6daddc257b56089c1d236c6300f87097eba..ca1174dd9fc85fc3d64530bb642f2cff2499274d 100644
 --- a/apps/server/src/usage/UsageLimitSources.test.ts
 +++ b/apps/server/src/usage/UsageLimitSources.test.ts
-@@ -3,23 +3,14 @@ import { expect, it } from "@effect/vitest";
- import {
-   AuthSessionId,
-   DEFAULT_SERVER_SETTINGS,
--  EnvironmentId,
-   ProviderDriverKind,
--  ProviderInstanceId,
-   RpcClientId,
--  SecretProviderId,
--  SecretProviderKind,
+@@ -1,26 +1,17 @@
+ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+ import { expect, it } from "@effect/vitest";
+-import { AuthSessionId, EnvironmentId, RpcClientId } from "@t3tools/contracts/baseSchemas";
+-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
++import { AuthSessionId, RpcClientId } from "@t3tools/contracts/baseSchemas";
++import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+ import type {
+   ServerProviderUsageWindow,
+   UsageLimitSourceSnapshot,
+ } from "@t3tools/contracts/providerUsageLimits";
+-import { SecretProviderId } from "@t3tools/contracts/secretReference";
+-import {
 -  ServerConfigStreamEvent,
-   UsageLimitSourceId,
 -  applyUsageLimitSourceCheckStamps,
 -  usageLimitSourceCheckStamps,
 -  type ServerProvider,
-   type ServerProviderUsageWindow,
+-} from "@t3tools/contracts/server";
+ import {
+   DEFAULT_SERVER_SETTINGS,
+-  SecretProviderKind,
    type ServerSettings as ServerSettingsValue,
-   type UsageLimitSourceSnapshot,
- } from "@t3tools/contracts";
+ } from "@t3tools/contracts/settings";
+ import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
  import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 -import { collectLimitAccounts } from "@t3tools/shared/usageLimits";
  import * as DateTime from "effect/DateTime";
  import * as Deferred from "effect/Deferred";
  import * as Effect from "effect/Effect";
-@@ -27,7 +18,6 @@ import * as Fiber from "effect/Fiber";
+@@ -28,7 +19,6 @@ import * as Fiber from "effect/Fiber";
  import * as Layer from "effect/Layer";
  import * as PubSub from "effect/PubSub";
  import * as Queue from "effect/Queue";
 -import * as Schema from "effect/Schema";
  import * as Stream from "effect/Stream";
  import * as TestClock from "effect/testing/TestClock";
- import { HttpClient, HttpClientResponse } from "effect/http";
-@@ -37,8 +27,6 @@ import * as HostPowerMonitor from "../background/HostPowerMonitor.ts";
+ import * as HttpClient from "effect/http/HttpClient";
+@@ -39,8 +29,6 @@ import * as HostPowerMonitor from "../background/HostPowerMonitor.ts";
  import * as ServerSettings from "../serverSettings.ts";
  import * as UsageLimitSources from "./UsageLimitSources.ts";
  
@@ -43,7 +48,7 @@ index 9174bcff145abc3789ef783dd5bc5036663565e1..5690136213bcfe839fb643734a891b24
  const layerEmptySecretResolver = Layer.succeed(
    SecretResolver.SecretResolver,
    SecretResolver.SecretResolver.of({
-@@ -64,81 +52,6 @@ const layerUsageTestEnv = (
+@@ -66,81 +54,6 @@ const layerUsageTestEnv = (
      NodeCrypto.layer,
    ).pipe(Layer.provideMerge(ServerSettings.layerTest(overrides)));
  
@@ -125,7 +130,7 @@ index 9174bcff145abc3789ef783dd5bc5036663565e1..5690136213bcfe839fb643734a891b24
  it.effect("publishes validated HTTP quotas as display-only accounts", () => {
    const window = { id: "monthly", kind: "monthly", label: "Monthly", usedPercent: 35 };
    const accounts = [
-@@ -315,70 +228,6 @@ it.effect.each([
+@@ -317,70 +230,6 @@ it.effect.each([
    }),
  );
  
@@ -196,7 +201,7 @@ index 9174bcff145abc3789ef783dd5bc5036663565e1..5690136213bcfe839fb643734a891b24
  const NOW = Date.parse("2026-11-13T12:00:00.000Z");
  const at = (hours: number) => DateTime.formatIso(DateTime.makeUnsafe(NOW + hours * 3_600_000));
  const spent = (id: string, hours: number): ServerProviderUsageWindow => ({
-@@ -522,179 +371,6 @@ it.effect("the reset fallback refreshes its hub, and a stalled hub cannot hold t
+@@ -524,179 +373,6 @@ it.effect("the reset fallback refreshes its hub, and a stalled hub cannot hold t
    }),
  );
  
@@ -376,7 +381,7 @@ index 9174bcff145abc3789ef783dd5bc5036663565e1..5690136213bcfe839fb643734a891b24
  it.effect(
    "subscribes to settings changes before the initial getSettings read so edits in flight are not missed",
    () => {
-@@ -774,109 +450,3 @@ it.effect(
+@@ -776,109 +452,3 @@ it.effect(
      });
    },
  );
@@ -487,10 +492,10 @@ index 9174bcff145abc3789ef783dd5bc5036663565e1..5690136213bcfe839fb643734a891b24
 -  },
 -);
 diff --git a/apps/server/src/usage/UsageLimitSources.ts b/apps/server/src/usage/UsageLimitSources.ts
-index 9ea579fc7c6f6175045d399b932412d2233a7373..0354433ee1970befa955dff73146bdc19776539e 100644
+index 27fb3c7670b7fda7b4997f05386fe6848683525b..e9aa07cc0d83565ef9bdaf05aa32bab8c9d47b41 100644
 --- a/apps/server/src/usage/UsageLimitSources.ts
 +++ b/apps/server/src/usage/UsageLimitSources.ts
-@@ -32,7 +32,6 @@ import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretReso
+@@ -37,7 +37,6 @@ import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretReso
  import * as SecretResolverLayer from "../secrets/SecretResolver.ts";
  import { resolveSettingsSecrets } from "../secrets/settingsSecretValue.ts";
  import * as Settings from "../serverSettings.ts";
@@ -498,7 +503,7 @@ index 9ea579fc7c6f6175045d399b932412d2233a7373..0354433ee1970befa955dff73146bdc1
  
  const decodeHttpQuotaJson = Schema.decodeUnknownEffect(Schema.fromJsonString(HttpQuotaResponse));
  const decodeHttpQuotaResponse = Effect.fn("UsageLimitSources.decodeHttpQuotaResponse")(function* (
-@@ -161,18 +160,8 @@ function watchedUsageLimitSettings(
+@@ -166,18 +165,8 @@ function watchedUsageLimitSettings(
    };
  }
  
@@ -517,7 +522,7 @@ index 9ea579fc7c6f6175045d399b932412d2233a7373..0354433ee1970befa955dff73146bdc1
    const http = yield* HttpClient.HttpClient;
    const settingsService = yield* Settings.ServerSettingsService;
    const secrets = yield* SecretResolver.SecretResolver;
-@@ -199,12 +188,6 @@ export const make = Effect.gen(function* () {
+@@ -204,12 +193,6 @@ export const make = Effect.gen(function* () {
        id,
        kind: config.kind,
        label: sourceLabel(id, config),
@@ -530,7 +535,7 @@ index 9ea579fc7c6f6175045d399b932412d2233a7373..0354433ee1970befa955dff73146bdc1
        // A token or query can scope the dataset, and neither may reach clients, so only an
        // anonymous bare URL names a source that environments share. Its path is kept as is.
        ...(config.kind === "http" &&
-@@ -244,22 +227,8 @@ export const make = Effect.gen(function* () {
+@@ -249,22 +232,8 @@ export const make = Effect.gen(function* () {
          ? { ...base, accounts: [], quotaAccounts: result.success.accounts }
          : { ...base, accounts: [], error: "Could not read the HTTP quota source." };
      }
@@ -555,7 +560,7 @@ index 9ea579fc7c6f6175045d399b932412d2233a7373..0354433ee1970befa955dff73146bdc1
    });
  
    const publish = Effect.fn("UsageLimitSources.publish")(function* (
-@@ -274,26 +243,16 @@ export const make = Effect.gen(function* () {
+@@ -279,26 +248,16 @@ export const make = Effect.gen(function* () {
    // Serialize refreshes so slow old-settings reads cannot resurrect removed sources after newer refreshes.
    const refreshLock = yield* Semaphore.make(1);
    const refreshSources = Effect.fn("UsageLimitSources.refresh")(
@@ -584,7 +589,7 @@ index 9ea579fc7c6f6175045d399b932412d2233a7373..0354433ee1970befa955dff73146bdc1
          { concurrency: "unbounded" },
        );
        yield* publish(keepLastGoodReadings(yield* Ref.get(stateRef), snapshots));
-@@ -308,30 +267,10 @@ export const make = Effect.gen(function* () {
+@@ -313,30 +272,10 @@ export const make = Effect.gen(function* () {
    const consumeResetCredit = Effect.fn("UsageLimitSources.consumeResetCredit")(function* (
      input: UsageLimitSourceConsumeResetCreditInput,
    ) {
@@ -619,18 +624,3 @@ index 9ea579fc7c6f6175045d399b932412d2233a7373..0354433ee1970befa955dff73146bdc1
    }, refreshLock.withPermits(1));
  
    const emptyWatchedSettings = {
-diff --git a/apps/web/src/components/settings/UsageProviderSettings.tsx b/apps/web/src/components/settings/UsageProviderSettings.tsx
-index bf6f5acc8de844cb1fec05f376ba147a768cc291..fde0d3915898dde4312b397dd2a13f307b5c8b82 100644
---- a/apps/web/src/components/settings/UsageProviderSettings.tsx
-+++ b/apps/web/src/components/settings/UsageProviderSettings.tsx
-@@ -45,10 +45,6 @@ export function UsageProviderSettings({
-         headerAction={
-           !readOnly ? (
-             <div className="flex flex-wrap justify-end gap-2">
--              <Button size="xs" variant="outline" onClick={() => setAdding("cliproxy")}>
--                <PlusIcon className="size-3" aria-hidden />
--                <T>Add hub</T>
--              </Button>
-               <Button size="xs" variant="outline" onClick={() => setAdding("http")}>
-                 <PlusIcon className="size-3" aria-hidden />
-                 <T>Add HTTP source</T>

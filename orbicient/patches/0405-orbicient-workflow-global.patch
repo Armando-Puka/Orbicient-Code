@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/workflows/WorkflowRuntime.ts b/apps/server/src/workflows/WorkflowRuntime.ts
-index 989aee0a7820b76ae9ed46785d9303fda7b424c6..1ae9607a860a53cae323d44a5dc5cf47bdd0d8e6 100644
+index 9cf63103007f8427f0180718827b94aa8f22b2d8..ef4055dcb9bc8eec1b02eb1ed7aab6df3d8ab534 100644
 --- a/apps/server/src/workflows/WorkflowRuntime.ts
 +++ b/apps/server/src/workflows/WorkflowRuntime.ts
-@@ -180,6 +180,8 @@ const evaluate = async (url: string, evaluation: Evaluation): Promise<ReadonlyAr
+@@ -181,6 +181,8 @@ const evaluate = async (url: string, evaluation: Evaluation): Promise<ReadonlyAr
    }) as typeof api.workflow;
    Object.assign(globalThis, {
      T3: { ...t3, workflow },

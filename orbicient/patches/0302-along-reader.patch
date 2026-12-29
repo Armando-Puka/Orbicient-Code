@@ -1,8 +1,8 @@
 diff --git a/apps/desktop/src/ipc/DesktopIpcHandlers.ts b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-index 245b0a5692168376c1aabb496b7843ffb330b43e..ed7cf8299049f6e4421309e4e12a52c6c1535c73 100644
+index 9e0f542568f44d4110df48460bdbf9f5e0fd9c8e..20bd7b42579ad4b0853098f8b1d11aa6c750f48c 100644
 --- a/apps/desktop/src/ipc/DesktopIpcHandlers.ts
 +++ b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-@@ -9,6 +9,7 @@ import {
+@@ -10,6 +10,7 @@ import {
  } from "./methods/appleSpeech.ts";
  import * as DesktopIpc from "./DesktopIpc.ts";
  import { installNotificationBadge } from "./methods/notificationBadge.ts";
@@ -10,7 +10,7 @@ index 245b0a5692168376c1aabb496b7843ffb330b43e..ed7cf8299049f6e4421309e4e12a52c6
  import { getClientSettings, setClientSettings } from "./methods/clientSettings.ts";
  import { getConnectionCatalog, setConnectionCatalog } from "./methods/connectionCatalog.ts";
  import {
-@@ -104,6 +105,7 @@ import {
+@@ -105,6 +106,7 @@ import {
  export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers")(function* () {
    const ipc = yield* DesktopIpc.DesktopIpc;
    yield* installNotificationBadge();
@@ -19,10 +19,10 @@ index 245b0a5692168376c1aabb496b7843ffb330b43e..ed7cf8299049f6e4421309e4e12a52c6
  
    yield* ipc.handle(AppActivationIpc.setReady);
 diff --git a/apps/desktop/src/ipc/channels.ts b/apps/desktop/src/ipc/channels.ts
-index abdf34b0600cd8135e5a1b40cdcbb4ef90da12a2..2afe6b6cfc0bd7677b8653657e97061a7c653e99 100644
+index 2fe9dcbddb83177196562ce395295bbba7caabd1..d8580dfbdd29cfb91c083e31942e3a91d2d78ef1 100644
 --- a/apps/desktop/src/ipc/channels.ts
 +++ b/apps/desktop/src/ipc/channels.ts
-@@ -141,6 +141,7 @@ export const PORT_FORWARD_CHANGE_CHANNEL = "desktop:port-forward-change";
+@@ -142,6 +142,7 @@ export const PORT_FORWARD_CHANGE_CHANNEL = "desktop:port-forward-change";
  export const PORT_FORWARD_SHARES_LOOPBACK_CHANNEL = "desktop:port-forward-shares-loopback";
  
  export const MAC_PERMISSION_HELPER_CHANNEL = "desktop:mac-permission-helper";
@@ -31,10 +31,10 @@ index abdf34b0600cd8135e5a1b40cdcbb4ef90da12a2..2afe6b6cfc0bd7677b8653657e97061a
  export const CHECK_SYSTEM_PERMISSION_CHANNEL = "desktop:check-system-permission";
  export const APPLE_SPEECH_AVAILABLE_CHANNEL = "desktop:apple-speech-available";
 diff --git a/apps/desktop/src/preload.ts b/apps/desktop/src/preload.ts
-index f499a6b347ca53975fa2e3da55f357604500f554..31b3fbee90dd98d26f8f6bd8b1ca0b42218c9321 100644
+index e70e31cd7d4bc634e899bcd030b4b6722ef176f7..da011db03d51bd16ff04b7af04778122a748125c 100644
 --- a/apps/desktop/src/preload.ts
 +++ b/apps/desktop/src/preload.ts
-@@ -281,6 +281,9 @@ contextBridge.exposeInMainWorld("desktopBridge", {
+@@ -286,6 +286,9 @@ contextBridge.exposeInMainWorld("desktopBridge", {
    ...(clientPlatform === "linux" && (process.env.WSL_DISTRO_NAME || process.env.WSL_INTEROP)
      ? { takeWslImagePaste: () => ipcRenderer.invoke(IpcChannels.TAKE_WSL_IMAGE_PASTE_CHANNEL) }
      : {}),
@@ -43,12 +43,12 @@ index f499a6b347ca53975fa2e3da55f357604500f554..31b3fbee90dd98d26f8f6bd8b1ca0b42
 +    : {}),
    writeClipboardPng: (png: Uint8Array) =>
      ipcRenderer.invoke(IpcChannels.WRITE_CLIPBOARD_PNG_CHANNEL, png),
-   checkSystemPermission: (pane: string) =>
+   copyFile: (input) => ipcRenderer.invoke(IpcChannels.COPY_FILE_CHANNEL, input),
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 81970759235d82b4578b92b473207b279e470668..9bda96d4df7b4f293fad56792cc232f6c7523305 100644
+index 7c31eb6c22953c0335fa01aed2d364dbd6052d5a..bde9f1a94e551c5b5d807aed028a075cf2e87f82 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -388,6 +388,7 @@ import { useSideChat } from "./chat/useSideChat";
+@@ -403,6 +403,7 @@ import { useSideChat } from "./chat/useSideChat";
  import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
  import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
  import { useRemoteOpenState } from "~/remoteOpen";
@@ -56,7 +56,7 @@ index 81970759235d82b4578b92b473207b279e470668..9bda96d4df7b4f293fad56792cc232f6
  import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
  import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
  import {
-@@ -4052,10 +4053,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4165,10 +4166,13 @@ export default function ChatView(props: ChatViewProps) {
      "rightPanel.toggleMaximized",
    );
    const panelToggleControls = (
@@ -75,51 +75,41 @@ index 81970759235d82b4578b92b473207b279e470668..9bda96d4df7b4f293fad56792cc232f6
    const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
    const panelLayoutControls = (
 diff --git a/apps/web/src/components/chat/AssistantSelectionToolbar.tsx b/apps/web/src/components/chat/AssistantSelectionToolbar.tsx
-index c3f197e0e07b8fdb334ef7ca0fe7bfca14c60731..2aa04aba32eab265c5163c1c06663a38fca5b559 100644
+index 95515a6e21c2ff6253850440cf7071eeaa011bd4..119eccad26f472b6caf6b9c569d6bcc91bf2b1be 100644
 --- a/apps/web/src/components/chat/AssistantSelectionToolbar.tsx
 +++ b/apps/web/src/components/chat/AssistantSelectionToolbar.tsx
-@@ -22,6 +22,7 @@ import {
-   captureAssistantTextSelection,
+@@ -21,6 +21,7 @@ import {
+   withCiteClick,
    type AssistantCitationSourceAnchor,
  } from "~/lib/assistantTextSelection";
 +import { readAlong } from "~/lib/along";
  import { isEditableFocused } from "~/lib/editableFocus";
  import {
    isSelectionRectVisible,
-@@ -275,7 +276,6 @@ export function AssistantSelectionToolbar({
+@@ -244,13 +245,17 @@ export function AssistantSelectionToolbar({
      view.getSelection()?.removeAllRanges();
      dismiss();
    };
 -  if (!onCite && !onAskInSideChat && !readable) return null;
    return createPortal(
-     <div
+     <AssistantSelectionMenu
        ref={toolbarRef}
-@@ -308,6 +308,20 @@ export function AssistantSelectionToolbar({
-             : gt({ context: "verb, button that quotes the selected text" })`Cite`}
-         </Button>
-       ) : null}
-+      <Button
-+        type="button"
-+        size="sm"
-+        variant="ghost"
-+        aria-label={gt`Read selection`}
-+        onClick={() => {
-+          readAlong(selection.sourceAnchor.source, selection.sourceAnchor.range);
-+          view.getSelection()?.removeAllRanges();
-+          dismiss();
-+        }}
-+      >
-+        <Volume2Icon aria-hidden="true" />
-+        {gt`Read`}
-+      </Button>
-       {onAskInSideChat ? (
-         <Button type="button" size="sm" variant="ghost" disabled={tooLong} onClick={askInSideChat}>
-           <MessagesSquareIcon aria-hidden="true" />
+       citeButtonRef={citeButtonRef}
+       tooLong={tooLong}
+       onCite={onCite && cite}
++      onReadAlong={() => {
++        readAlong(selection.sourceAnchor.source, selection.sourceAnchor.range);
++        view.getSelection()?.removeAllRanges();
++        dismiss();
++      }}
+       onAskInSideChat={onAskInSideChat && askInSideChat}
+       onRead={readable ? read : undefined}
+       dismiss={dismiss}
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 6e2b3524c8d6fd9c8cb7d068078c3d66c371c040..812f74ddfd9881679c5c71d58ec8299726d2c473 100644
+index a2f2e68746b0c01744d09390f17b39f67e1c0a7a..4b4dd4749818d1c7ada60dfb04ce2cedcecc4a9a 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -170,8 +170,8 @@ import {
+@@ -178,8 +178,8 @@ import {
    reconcileAttachmentContextReferences,
    useRetainedContextPayloads,
  } from "./composerContextUndo";
@@ -129,7 +119,7 @@ index 6e2b3524c8d6fd9c8cb7d068078c3d66c371c040..812f74ddfd9881679c5c71d58ec82997
  import { composerMainSurfaceClassName } from "./ComposerSurface";
  import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
-@@ -5060,9 +5060,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5153,9 +5153,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
          <div className="relative">{dictationPill}</div>
        )}
        <ComposerBanner.Dock>
@@ -141,10 +131,57 @@ index 6e2b3524c8d6fd9c8cb7d068078c3d66c371c040..812f74ddfd9881679c5c71d58ec82997
              <ComposerBanner.Attachment>
                <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
 diff --git a/apps/web/src/components/chat/ChatHeader.tsx b/apps/web/src/components/chat/ChatHeader.tsx
-index f749f6a8aed208a125a040aa72caab42d64a2deb..54a85811ec82b70e47040dadf9a2f677048c21bb 100644
+index 2b563109fe0d11e30da5de9e878d1d715a00593b..8d0ce5f5e65dc649006046a00862027c79235448 100644
 --- a/apps/web/src/components/chat/ChatHeader.tsx
 +++ b/apps/web/src/components/chat/ChatHeader.tsx
-@@ -299,7 +299,7 @@ export const ChatHeader = memo(function ChatHeader({
+@@ -34,7 +34,6 @@ import { readLocalApi } from "~/localApi";
+ import { useProjects } from "../../state/entities";
+ import { useProjectIconFallbacks } from "../../state/projects";
+ import { threadEnvironment } from "../../state/threads";
+-import { canShareWithGuestAtom } from "./guestShareAvailability";
+ import { shortcutLabelForCommand } from "../../keybindings";
+ import { primaryServerKeybindingsAtom } from "../../state/server";
+ import { useAtomValue } from "@effect/atom-react";
+@@ -51,7 +50,6 @@ import { observeResize } from "~/lib/observeResize";
+ import { cn } from "~/lib/utils";
+ import { textDirection } from "~/textDirection";
+ import { useClientSettings } from "../../hooks/useSettings";
+-import { GuestShareIndicator } from "./GuestShareControls";
+ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+ 
+ interface ChatHeaderProps {
+@@ -121,14 +119,10 @@ export const ChatHeader = memo(function ChatHeader({
+     activeThreadEnvironmentId,
+     AuthOrchestrationOperateScope,
+   );
+-  const canShareWithGuest = useAtomValue(canShareWithGuestAtom(activeThreadEnvironmentId));
+   const originThreadRef =
+     originThreadEnvironmentId !== undefined && originThreadId !== undefined
+       ? scopeThreadRef(originThreadEnvironmentId, originThreadId)
+       : null;
+-  const canShareOriginWithGuest = useAtomValue(
+-    canShareWithGuestAtom(originThreadEnvironmentId ?? activeThreadEnvironmentId),
+-  );
+   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
+     reportFailure: false,
+@@ -243,13 +237,13 @@ export const ChatHeader = memo(function ChatHeader({
+     projectCwd: activeProjectCwd,
+     onStartRename: startRename,
+     onFind: onFindInThread,
+-    canShareWithGuest,
++    canShareWithGuest: false,
+     shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command),
+   });
+   const { openMenu: openOriginMenu } = useThreadActionMenu({
+     threadRef: originThreadRef,
+     projectCwd: null,
+-    canShareWithGuest: canShareOriginWithGuest,
++    canShareWithGuest: false,
+   });
+   const handleOriginContextMenu = (event: ReactMouseEvent) => {
+     // The header's own handler opens the current thread's menu.
+@@ -322,7 +316,7 @@ export const ChatHeader = memo(function ChatHeader({
        ref={breadcrumbContainerRef}
        className={cn(
          "flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
@@ -153,11 +190,19 @@ index f749f6a8aed208a125a040aa72caab42d64a2deb..54a85811ec82b70e47040dadf9a2f677
        )}
        onContextMenu={handleHeaderContextMenu}
      >
+@@ -485,7 +479,6 @@ export const ChatHeader = memo(function ChatHeader({
+           ) : null}
+         </WorkspaceBreadcrumbItem>
+       </WorkspaceBreadcrumb>
+-      {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
+     </div>
+   );
+ });
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 7ec019c1d606795428a1e1e02d6f950d5128a2fe..63e85aabc8ae54ec06c909536d6f20c01595ec9c 100644
+index f32cf02441496efe5a751a7c09e8e2a7f23770ba..25c2c6eccf967e6a2a04d518cd70ddaaefffbed4 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-@@ -1431,6 +1431,19 @@ const CITATION_REQUEST = {
+@@ -1635,6 +1635,19 @@ const CITATION_REQUEST = {
  } satisfies NonNullable<TimelineProps["citationRequest"]>;
  
  describe("MessagesTimeline citations", () => {
@@ -178,7 +223,7 @@ index 7ec019c1d606795428a1e1e02d6f950d5128a2fe..63e85aabc8ae54ec06c909536d6f20c0
      await using _screen = await renderTimeline(
        [
 diff --git a/apps/web/src/components/chat/MessagesTimeline.tsx b/apps/web/src/components/chat/MessagesTimeline.tsx
-index 54d6836c53b718e0fc71ec33c3b9bff40ff802fa..c2d53b94a37989302266d6e8a4faadc7a2e68367 100644
+index db806dc3352b4a300a1ed945b30d864a4bf42f25..dda35aae715629a31abcb1f5c2435a140ca31deb 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.tsx
 @@ -1,8 +1,6 @@
@@ -190,7 +235,7 @@ index 54d6836c53b718e0fc71ec33c3b9bff40ff802fa..c2d53b94a37989302266d6e8a4faadc7
  import { T, useGT, useMessages, Var } from "gt-react";
  import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
  import type { ThreadRunSummary } from "@t3tools/client-runtime/state/models";
-@@ -89,6 +87,7 @@ import {
+@@ -98,6 +96,7 @@ import {
  } from "lucide-react";
  import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
  import { Skeleton } from "../ui/skeleton";
@@ -198,7 +243,7 @@ index 54d6836c53b718e0fc71ec33c3b9bff40ff802fa..c2d53b94a37989302266d6e8a4faadc7
  import { ExpandedImagePreview } from "./ExpandedImagePreview";
  import {
    CHAT_TIMELINE_ANCHOR_OFFSET,
-@@ -137,7 +136,6 @@ import {
+@@ -146,7 +145,6 @@ import {
    type WorkGroupViewState,
    type TimelineRow,
  } from "./timelineRowContext";
@@ -206,7 +251,7 @@ index 54d6836c53b718e0fc71ec33c3b9bff40ff802fa..c2d53b94a37989302266d6e8a4faadc7
  import { McpServerIconsProvider } from "./McpServerIconsContext";
  import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
  import {
-@@ -818,7 +816,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -822,7 +820,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
      });
    }
    const insetSettling = insetShrink.rows === rows;
@@ -214,7 +259,7 @@ index 54d6836c53b718e0fc71ec33c3b9bff40ff802fa..c2d53b94a37989302266d6e8a4faadc7
    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Lends the read-aloud player a way back to a reply that virtualization unmounted.
    useEffect(
      () =>
-@@ -836,36 +833,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -840,36 +837,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
        }),
      [rows, routeThreadKey, listRef],
    );
@@ -251,7 +296,7 @@ index 54d6836c53b718e0fc71ec33c3b9bff40ff802fa..c2d53b94a37989302266d6e8a4faadc7
    const matchedApprovalRequestIds = new Set<string>();
    for (const row of pendingApprovalRequestIds.size > 0 ? rows : []) {
      const entries =
-@@ -1518,7 +1485,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1541,7 +1508,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
      timestampFormat,
      routeThreadKey,
      threadRef: citationThreadRef,
@@ -260,7 +305,7 @@ index 54d6836c53b718e0fc71ec33c3b9bff40ff802fa..c2d53b94a37989302266d6e8a4faadc7
      markdownCwd,
      resolvedTheme,
      workspaceRoot,
-@@ -1920,8 +1887,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1949,8 +1916,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
              // Scopes the find ::highlight rules in index.css to a timeline that is searching.
              data-thread-find-highlights={findActive ? "" : undefined}
            >
@@ -270,7 +315,7 @@ index 54d6836c53b718e0fc71ec33c3b9bff40ff802fa..c2d53b94a37989302266d6e8a4faadc7
                <AssistantSelectionToolbar
                  isWorking={isWorking}
                  viewport={timelineViewportElement}
-@@ -1931,7 +1897,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
+@@ -1960,7 +1926,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
                  {...(onAskAssistantTextInSideChat
                    ? { onAskInSideChat: onAskAssistantTextInSideChat }
                    : {})}
@@ -278,7 +323,7 @@ index 54d6836c53b718e0fc71ec33c3b9bff40ff802fa..c2d53b94a37989302266d6e8a4faadc7
                />
              ) : null}
              <LegendList<MessagesTimelineRow>
-@@ -2411,7 +2376,7 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
+@@ -2441,7 +2406,7 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
  
    return (
      <div className="group/timeline-row border-b border-border/60 pb-2 pe-0.5 pt-1">
@@ -287,7 +332,7 @@ index 54d6836c53b718e0fc71ec33c3b9bff40ff802fa..c2d53b94a37989302266d6e8a4faadc7
          <WorkDisclosure
            expanded={row.expanded}
            loading={loading}
-@@ -2419,11 +2384,10 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
+@@ -2449,11 +2414,10 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
            agents={row.agents}
            label={error ? `${row.label} · ${error}` : row.label}
          />
@@ -304,14 +349,15 @@ index 54d6836c53b718e0fc71ec33c3b9bff40ff802fa..c2d53b94a37989302266d6e8a4faadc7
        {loading ? <WorkHistorySkeleton /> : null}
      </div>
 diff --git a/apps/web/src/components/chat/ReadAloudButton.tsx b/apps/web/src/components/chat/ReadAloudButton.tsx
-index cf04a199a5bcd738214685b0f6828103f9275a4f..5b247de3d3abfc6735b5c6d97a8d1e995c0aa454 100644
+index 0ce7fd1e26b3ea5fc6c188e00a6b1a01664111bc..5b247de3d3abfc6735b5c6d97a8d1e995c0aa454 100644
 --- a/apps/web/src/components/chat/ReadAloudButton.tsx
 +++ b/apps/web/src/components/chat/ReadAloudButton.tsx
-@@ -1,14 +1,5 @@
+@@ -1,15 +1,5 @@
 -import { useEffect, useSyncExternalStore } from "react";
 -import { useGT } from "gt-react";
 -import { Volume2Icon } from "lucide-react";
--import type { EnvironmentId, ReadAloudSettings } from "@t3tools/contracts";
+-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+-import type { ReadAloudSettings } from "@t3tools/contracts/readAloud";
 -import { useClientSettings } from "../../hooks/useSettings";
 -import { readAloudButtonAction } from "@t3tools/client-runtime/read-aloud";
 -import { readAloudController, warmReadAloud } from "../../speech/readAloud";
@@ -323,7 +369,7 @@ index cf04a199a5bcd738214685b0f6828103f9275a4f..5b247de3d3abfc6735b5c6d97a8d1e99
  
  /** Shows `title` and the error when reading message `id` failed. */
  export function toastReadAloudError(id: string, title: string) {
-@@ -16,71 +7,3 @@ export function toastReadAloudError(id: string, title: string) {
+@@ -17,71 +7,3 @@ export function toastReadAloudError(id: string, title: string) {
    if (result.id === id && result.status === "error")
      toastManager.add({ type: "error", title, description: result.error });
  }
@@ -395,43 +441,17 @@ index cf04a199a5bcd738214685b0f6828103f9275a4f..5b247de3d3abfc6735b5c6d97a8d1e99
 -    </Tooltip>
 -  );
 -}
-diff --git a/apps/web/src/components/chat/TimelineAssistantRows.tsx b/apps/web/src/components/chat/TimelineAssistantRows.tsx
-index fde6fae3be4b7cd2ddda193f005ff50e991029e7..0cf16ac1c78093eb812303d321f8d390fa448eb7 100644
---- a/apps/web/src/components/chat/TimelineAssistantRows.tsx
-+++ b/apps/web/src/components/chat/TimelineAssistantRows.tsx
-@@ -1,4 +1,4 @@
--import { ReadAloudButton, toastReadAloudError } from "./ReadAloudButton";
-+import { toastReadAloudError } from "./ReadAloudButton";
- import {
-   clearReadAloudHover,
-   hoverReadAloudWord,
-@@ -298,14 +298,6 @@ function AssistantMessageMeta({
-       {!message.streaming && projectedItem ? (
-         <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
-       ) : null}
--      {!copyStreaming && message.text?.trim() && (
--        <ReadAloudButton
--          id={`${ctx.routeThreadKey}:${message.id}`}
--          text={message.text}
--          environmentId={ctx.activeThreadEnvironmentId}
--          windowsDrivePaths={ctx.windowsDrivePaths}
--        />
--      )}
-       {!message.streaming && (
-         <SharedTooltipTrigger
-           render={<p className="text-muted-foreground text-xs tabular-nums" />}
 diff --git a/apps/web/src/components/settings/CloudVoiceConfiguration.browser.test.tsx b/apps/web/src/components/settings/CloudVoiceConfiguration.browser.test.tsx
-index 61b3c32508ffb386d437712c9b4652e875b7bcd1..87672240ddc1fd4dc350dfeab6c9184b2246833d 100644
+index 61e1235e1d98fb6c1b52a75297142eef75dca932..5eba043385b316f09f75b3bfea97386b0f95d3c5 100644
 --- a/apps/web/src/components/settings/CloudVoiceConfiguration.browser.test.tsx
 +++ b/apps/web/src/components/settings/CloudVoiceConfiguration.browser.test.tsx
 @@ -1,9 +1,5 @@
  import { PrimaryConnectionTarget } from "@t3tools/client-runtime/connection";
+ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 -import {
 -  DEFAULT_READ_ALOUD_SETTINGS,
 -  EMPTY_SPEECH_SYNTHESIS_CATALOG,
--  EnvironmentId,
--} from "@t3tools/contracts";
-+import { EnvironmentId } from "@t3tools/contracts";
+-} from "@t3tools/contracts/readAloud";
  import * as Option from "effect/Option";
  import { expect, it, vi } from "vite-plus/test";
  import { page, userEvent } from "vite-plus/test/browser";
@@ -586,10 +606,10 @@ index 61b3c32508ffb386d437712c9b4652e875b7bcd1..87672240ddc1fd4dc350dfeab6c9184b
 -  }
 -});
 diff --git a/apps/web/src/components/settings/CloudVoiceConfiguration.tsx b/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
-index 50b9feed4056db5d6ce5942920abcd87139b5452..0a7a66e935f8cf959c1eeb8872f69d4ae62264ed 100644
+index d5d63b12c946498b5aadc17fac626cbcf943dc8e..d527f60822af7e93da8f886bded3388e9c87c095 100644
 --- a/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
 +++ b/apps/web/src/components/settings/CloudVoiceConfiguration.tsx
-@@ -62,7 +62,7 @@ import { SecretInput } from "./SecretInput";
+@@ -67,7 +67,7 @@ import { SecretInput } from "./SecretInput";
  import { SecretSourceSelect } from "./SecretSourceInput";
  
  // Per dialog instance, not an Atom.family: key presence must be read fresh each time it opens.
@@ -599,10 +619,10 @@ index 50b9feed4056db5d6ce5942920abcd87139b5452..0a7a66e935f8cf959c1eeb8872f69d4a
    read: (prepared: PreparedConnection) => Effect.Effect<A, E, HttpClient.HttpClient>,
  ) {
 diff --git a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
-index e309257511ec6d03170b49715ac771f4056fe1e2..3353f92cf954413f1b58adb5e3b3602128e92904 100644
+index 462b6be97000eb11cfd6da4c1977cc6de2646daf..be53ffed6675cd77325e45832b7c22f6f6c3edce 100644
 --- a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
 +++ b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
-@@ -566,7 +566,6 @@ it("keeps device-only voice preferences read-only while a project is selected",
+@@ -563,7 +563,6 @@ it("keeps device-only voice preferences read-only while a project is selected",
    for (const locator of [
      screen.getByRole("switch", { name: "Clean up transcripts" }),
      screen.getByRole("textbox", { name: "Add a word or phrase to the dictionary" }),
@@ -611,7 +631,7 @@ index e309257511ec6d03170b49715ac771f4056fe1e2..3353f92cf954413f1b58adb5e3b36021
      expect(locator.element().closest("[inert]")).not.toBeNull();
  });
 diff --git a/apps/web/src/components/settings/VoiceSettingsPanel.tsx b/apps/web/src/components/settings/VoiceSettingsPanel.tsx
-index 3cf2d129cb9864eb70c690442e80932da02af6ac..1776caaacce057dfee74d641095e3cc114b52240 100644
+index 0cd58ca42fc4a1b34b6e32906114301326c3a6cd..11aaab6b4adf39914fb06391917370b6356398ec 100644
 --- a/apps/web/src/components/settings/VoiceSettingsPanel.tsx
 +++ b/apps/web/src/components/settings/VoiceSettingsPanel.tsx
 @@ -1,5 +1,4 @@
@@ -620,7 +640,7 @@ index 3cf2d129cb9864eb70c690442e80932da02af6ac..1776caaacce057dfee74d641095e3cc1
  import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
  
  import {
-@@ -2101,7 +2100,6 @@ export function VoiceSettingsPanel() {
+@@ -2121,7 +2120,6 @@ export function VoiceSettingsPanel() {
            ) : null}
          </AdvancedSettings>
        </SettingsSection>
@@ -628,39 +648,11 @@ index 3cf2d129cb9864eb70c690442e80932da02af6ac..1776caaacce057dfee74d641095e3cc1
      </SettingsPageContainer>
    );
  }
-diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 8ae75008f434db5191c0648ec9d45c8ba711fedd..b24bf970e29ab1f72ecf30e2dda6412636d98d47 100644
---- a/apps/web/src/index.css
-+++ b/apps/web/src/index.css
-@@ -536,6 +536,23 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
-   );
- }
- 
-+:root {
-+  --along-accent: #ff9f43;
-+}
-+
-+:root[data-along-highlights] ::highlight(along-focus) {
-+  color: color-mix(in srgb, var(--foreground) 46%, var(--background));
-+}
-+
-+:root[data-along-highlights] ::highlight(along-sentence) {
-+  background-color: rgb(251 146 60 / 23%);
-+}
-+
-+:root[data-along-highlights] ::highlight(along-word) {
-+  background-color: var(--along-accent);
-+  color: #17110a;
-+}
-+
- /* Read aloud keeps the text's own colour, so it stays legible under find matches on either theme.
-    The tokens carry the theme because a highlight selector cannot take the dark variant. */
- :root[data-read-aloud-highlights] ::highlight(t3-read-aloud-block) {
 diff --git a/apps/web/src/lib/assistantTextSelection.ts b/apps/web/src/lib/assistantTextSelection.ts
-index 90d9fdc581fbe4adeb9fcaa307e6a9acad87a551..c34f71c0195322f42c5d4ff108af5f5565b0c02e 100644
+index e06d444e684b3474fce58dd2089f562fee3f1913..f0e9d17c87422d41d09931c4fd7ce07f2a4f6740 100644
 --- a/apps/web/src/lib/assistantTextSelection.ts
 +++ b/apps/web/src/lib/assistantTextSelection.ts
-@@ -50,7 +50,7 @@ type TextChunk = { node: Text | Element; start: number; end: number };
+@@ -89,7 +89,7 @@ type TextChunk = { node: Text | Element; start: number; end: number };
  
  const isText = (node: Node): node is Text => node.nodeType === 3;
  
@@ -669,7 +661,7 @@ index 90d9fdc581fbe4adeb9fcaa307e6a9acad87a551..c34f71c0195322f42c5d4ff108af5f55
    const parts: string[] = [];
    const chunks: TextChunk[] = [];
    let length = 0;
-@@ -68,6 +68,7 @@ function readAssistantText(root: HTMLElement) {
+@@ -107,6 +107,7 @@ function readAssistantText(root: HTMLElement) {
    };
  
    const visit = (node: Node) => {
@@ -677,7 +669,7 @@ index 90d9fdc581fbe4adeb9fcaa307e6a9acad87a551..c34f71c0195322f42c5d4ff108af5f55
      if (node.nodeType === 3) {
        const text = node as Text;
        if (text.length > 0) append(text, text.data);
-@@ -218,9 +219,21 @@ export function resolveAssistantCitationRange(
+@@ -257,9 +258,21 @@ export function resolveAssistantCitationRange(
  
    const start = rawTextOffset(stream.text, match.start);
    const end = rawTextOffset(stream.text, match.end);
@@ -702,7 +694,7 @@ index 90d9fdc581fbe4adeb9fcaa307e6a9acad87a551..c34f71c0195322f42c5d4ff108af5f55
  
    const range = root.ownerDocument.createRange();
    // A match that touches a formula covers the formula as rendered.
-@@ -230,3 +243,24 @@ export function resolveAssistantCitationRange(
+@@ -269,3 +282,24 @@ export function resolveAssistantCitationRange(
    else range.setEndAfter(last.node);
    return isUsableRange(root, range) ? range : null;
  }
@@ -728,10 +720,10 @@ index 90d9fdc581fbe4adeb9fcaa307e6a9acad87a551..c34f71c0195322f42c5d4ff108af5f55
 +  };
 +}
 diff --git a/apps/web/src/speech/readAloudHighlight.ts b/apps/web/src/speech/readAloudHighlight.ts
-index ea0daec214a121ac4a50fb10da30071b85d3ac68..9b5a28e17a8637e8c612382e00c6462fe995a06c 100644
+index ca183b258b4a9b77e2b738acbec873912da235ff..5b168550c418b685b952ea827b4405280e8976df 100644
 --- a/apps/web/src/speech/readAloudHighlight.ts
 +++ b/apps/web/src/speech/readAloudHighlight.ts
-@@ -75,15 +75,6 @@ function measureAway() {
+@@ -76,15 +76,6 @@ function measureAway() {
    setAway(rect.bottom < view.top ? "above" : rect.top > view.bottom ? "below" : null);
  }
  
@@ -747,7 +739,7 @@ index ea0daec214a121ac4a50fb10da30071b85d3ac68..9b5a28e17a8637e8c612382e00c6462f
  /** The timeline lends this a way to scroll a reply back in after virtualization dropped it. */
  export function setReadAloudRevealer(next: (id: string) => boolean) {
    revealers.add(next);
-@@ -92,16 +83,6 @@ export function setReadAloudRevealer(next: (id: string) => boolean) {
+@@ -93,16 +84,6 @@ export function setReadAloudRevealer(next: (id: string) => boolean) {
    };
  }
  
@@ -765,10 +757,10 @@ index ea0daec214a121ac4a50fb10da30071b85d3ac68..9b5a28e17a8637e8c612382e00c6462f
  const isText = (node: Node): node is Text => node.nodeType === Node.TEXT_NODE;
  
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index d2a62183568bf040b90d11ac004b2aab3ac5fa2d..acba486e695903253fe16874b671b9d6c70b98c5 100644
+index 2d69a7527e181c1ba18d179838e88a5a07127140..62b07a57c166b387e1413cd3ea628cb2f4a8434b 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
-@@ -107,9 +107,17 @@ On web and desktop, press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux) to stash t
+@@ -108,9 +108,17 @@ On web and desktop, press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux) to stash t
  - Holds up to 100 prompts in browser storage; stashes are never auto-deleted.
  - Stashes with uploaded files must be restored in their original environment. Uploads expire after 24 hours; use **Attach again** or remove expired files before sending.
  
@@ -788,20 +780,8 @@ index d2a62183568bf040b90d11ac004b2aab3ac5fa2d..acba486e695903253fe16874b671b9d6
  beside a completed assistant reply. Select it again to stop playback. Leaving the
  thread stops it; on mobile, screens opened over the thread, such as a file preview, keep it
  reading. Code blocks are skipped by default.
-diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
-index 0a59eccef52089967be7a3914584be36182d9fb7..325354dac4c96e5031feae3ecf65de2f9bce028d 100644
---- a/packages/contracts/src/index.ts
-+++ b/packages/contracts/src/index.ts
-@@ -13,6 +13,7 @@ export * from "./desktopBrowser.ts";
- export * from "./desktopAppActivation.ts";
- export * from "./remoteAccess.ts";
- export * from "./ipc.ts";
-+export * from "./along.ts";
- export * from "./terminal.ts";
- export * from "./provider.ts";
- export * from "./providerInstance.ts";
 diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
-index 35273c0d89c35a047a82b902db0b2e0b35d92a65..edc54c1467c978ef1fb9b03408c5c155175788d6 100644
+index 30e98ee773f9ad3f8be6577b3f14a4de290fb7ce..ee289dc0171bbd760a845902de18ff54945faaca 100644
 --- a/packages/contracts/src/ipc.ts
 +++ b/packages/contracts/src/ipc.ts
 @@ -1,5 +1,6 @@
@@ -811,7 +791,7 @@ index 35273c0d89c35a047a82b902db0b2e0b35d92a65..edc54c1467c978ef1fb9b03408c5c155
  import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
  
  import { SnapShotSource } from "./chatAttachment.ts";
-@@ -1284,6 +1285,7 @@ export interface DesktopBridge {
+@@ -1274,6 +1275,7 @@ export interface DesktopBridge {
      onRequest: (listener: (request: DesktopAppActivationRequest) => void) => () => void;
    };
    preview: DesktopPreviewBridge;

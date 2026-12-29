@@ -14,7 +14,6 @@
   ],
   "04a6b4894a7cb84d": "Często używana",
   "04bd5947e3a34d12": "Oceń sugestię",
-  "0a434c9aa5651eb9": "użycie źródła HTTP limit subskrypcja limity dodaj usuń",
   "0ac106ada165637d": "Użyj Auto",
   "0ce145b0aceaf9f5": "Po zmianie poziomu rozumowania wykorzystano niewiele pamięci podręcznej. Przyczyna jest nieznana.",
   "0f2a2fcff44ee366": "Przeczytaj zaznaczenie",
@@ -43,6 +42,7 @@
   "347b17d2b39a6d94": "Tryb automatyczny wybiera początkowy poziom rozumowania i podnosi go tylko przy trudniejszych zadaniach. Zmiany mogą wymagać odbudowania pamięci podręcznej.",
   "35275d5cfe256c43": "Bez zmian",
   "37b2905f4c97618b": "Pasuje do treści",
+  "37c44c4a7d92c39f": "Działa wszędzie tam, gdzie dostępny jest adres tego środowiska, na przykład przez Tailscale lub własne proxy.",
   "39bdfbdf6e621918": "Nie udało się odtworzyć lokalnego głosu",
   "3ca95f1297c90c4e": "Najpierw usuń istniejące polecenie.",
   "3cb774f37ecb36a9": "Ten projekt nie ma powiązanego dziennika.",
@@ -94,6 +94,7 @@
   "7c822b492c944bde": "Brak szacowanej różnicy",
   "7e76d83eead00012": "Brak zgodnego ustawienia poziomu rozumowania. Dostępne są tylko sugestie.",
   "7e95910c944a39e1": "Tokeny głównego agenta",
+  "7f0e9cdaa3da0311": "Tylko ten komputer może wywołać ten adres.",
   "8010ff2285e9b64c": "Sklasyfikowano na tym Macu.",
   "8291edd601f8134e": "Projekt niedostępny",
   "847d9ad0d83edb07": "Prośba o większy wysiłek",
@@ -101,6 +102,7 @@
   "855696e02ad51ad7": "Ryzyko kosztownego błędu uzasadnia głębszą analizę.",
   "864a3c4e018e6a72": "Niski",
   "876323250e02b4cf": "Wybierz plan",
+  "8805bba3774e85f9": "Proxy CLI",
   "887863c72cc6d178": "Poproszono o mniej rozumowania.",
   "899ec7e2d510a5e7": "To wygląda na proste pytanie z bezpośrednią odpowiedzią.",
   "8a13e884e31c0d80": "Zawsze na wierzchu",
@@ -126,6 +128,7 @@
   "9e1415a48e9219de": "Gdy poprosisz, agenci pokazują Ci krótki raport o Orbicient Code i zapisują go na tym komputerze, jeśli go zatwierdzisz.",
   "9e925dae203efaa3": "W sam raz",
   "a218dbc0d97e891b": "Zgłoszony problem wymaga ponownego zbadania przyczyny.",
+  "a2bef6faf43986da": "użycie dostawcy HTTP limit subskrypcja limity token bearer dodaj edytuj usuń",
   "a2e9cdb299fde163": "Zapis w pamięci podręcznej wlicza się do wejścia spoza pamięci. Rozumowanie wlicza się do wyjścia.",
   "a30f97d7f85ecb99": "Wybór",
   "a3ddbb30825c67e8": "Widać 50 ostatnich tur. Lokalnie przechowujemy do 500 tur na projekt bez treści poleceń. Wyłączenie trybu cienia usuwa je.",
@@ -139,14 +142,6 @@
   "b1edca55ac9cf79a": "Szukaj funkcji i planów",
   "b3b87fb870e58948": "Odepnij",
   "b69da94e7f920e73": "Następna wiadomość",
-  "b72dc74a79dbc1f8": [
-    "Nie zalecamy zarządzania wieloma kontami ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " w aplikacji Orbicient Code."
-  ],
   "b7ac2bfedb443f73": "Ostatni raport",
   "b8a476b047eed214": "Wysoki",
   "b8d32c0a505e7aea": "Tryb automatyczny zwiększył wysiłek w czacie na potrzeby trudniejszych zadań.",
@@ -165,6 +160,7 @@
     "."
   ],
   "c748d716efa74c00": ["Ukończono ", ["done"], " z ", ["total"]],
+  "c792e744936dbe1b": "Dodaj źródło HTTP",
   "cb9621a01c02c3e1": "Dodaje wzmianki tylko do tej wersji roboczej.",
   "d24fa281785d9b8f": "Te przeglądy mogą się powielać. Wyznacz osobny zakres dla każdego lub poproś o drugą opinię w nowym wątku.",
   "d2614b71329e1781": "Zasady projektowania mogą być sprzeczne. Wybierz główną umiejętność i określ, które szczegóły mają dopracować pozostałe.",

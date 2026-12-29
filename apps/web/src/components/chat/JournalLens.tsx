@@ -1,5 +1,9 @@
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
-import { type JournalRoadmap, type JournalChoice, JournalSelection } from "@t3tools/contracts";
+import {
+  type JournalRoadmap,
+  type JournalChoice,
+  JournalSelection,
+} from "@t3tools/contracts/journalLens";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import {

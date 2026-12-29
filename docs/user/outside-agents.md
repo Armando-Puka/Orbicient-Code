@@ -51,11 +51,15 @@ orbicient thread send "$id" "Now fix it" --wait
 orbicient thread send "$id" "Start over: review the diff" --fresh
 orbicient thread show "$id"
 orbicient thread configure "$id" --provider codex --model gpt-5.5
+orbicient thread settle "$id"
 orbicient thread list
 ```
 
 - Pass `--worktree <base-branch>`, `--title` / `--generate-title`, `--provider <id> --model <slug>`, `--option id=value` (e.g. `reasoningEffort=high` for Codex, `effort=high` for Claude), or `-` to read the prompt from stdin.
+- Without `--worktree`, a thread starts where the project's new threads do by default. Pass `--local` to start it in the project folder even when that default is a new worktree.
 - `--wait` prints the reply and exits `1` on failure/stop or `2` when waiting for user input. Add `--json` for structured output including the thread ID.
 - `orbicient thread configure` prints a thread's provider and model. With `--provider` and `--model` (and `--option`), it saves them right away, as the `orbicient_thread_configure` tool does. A running turn keeps its model, and the next turn uses the new one. A running turn blocks a provider change.
 - To start a fresh provider session in the same thread, pass `--fresh` to `orbicient thread send`. The composer's `/clear` does not work here: `orbicient thread send` passes it to the provider as ordinary message text.
 - `orbicient thread list` shows a thread that asked a question as `needs input`. `orbicient thread send` answers that question instead of queuing a new turn. With `--fresh` it exits with an error until the question is answered.
+- `orbicient thread settle` moves a finished thread out of the active list, as Settle does in the app. A new message brings it back, or run `orbicient thread unsettle`.
+- `orbicient thread show --json` gives each message `createdBy` (`user`, `agent`, or `system`), `creationSource`, and `senderThreadId`. `creationSource` records how the message reached the thread (`web`, `mobile`, `mcp`, `provider`, or `server`). For messages sent from the composer, the web and desktop apps use `web` and the mobile app uses `mobile`. The Nitro mobile trial uses `mobile` for new chats and `web` for follow-ups. `mcp` covers sends from another thread, an outside agent, or a `orbicient thread` command. A person's answer to an agent's question can have `creationSource` set to `server`. A `null` `createdBy` or `creationSource` means that detail is unknown. A `null` `senderThreadId` means no thread on this machine is recorded as the sender. A sender on a linked machine is not shown.

@@ -3,7 +3,7 @@ import { assert, expect, it } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
 import { buildTemporaryWorktreeBranchName } from "@t3tools/shared/git";
-import { McpServerName } from "@t3tools/contracts";
+import { McpServerName } from "@t3tools/contracts/agentTools";
 import { isT3McpServerName, resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";

@@ -1,6 +1,6 @@
 // T3 keeps these hints beside its hosted-relay error texts, which Orbicient leaves out; direct
 // paired connections show them too.
-import type { DpopFailureReason } from "@t3tools/contracts";
+import type { DpopFailureReason } from "@t3tools/contracts/baseSchemas";
 import { msg } from "gt-i18n";
 
 import type { MarkedText } from "../errors/translatable.ts";

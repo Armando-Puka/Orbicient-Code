@@ -1,17 +1,17 @@
 diff --git a/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts b/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts
-index aef29925ca1ce11c68e7ce7e7027770c06953e9c..e03e0aee6b73c3c2c8af818665786bd5d01bf737 100644
+index fde0dd2a9e008b0798d333d74f45df1ab967cd8d..bcafdd79303456547ae59d6d6a610c5c77dcbe0d 100644
 --- a/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/OpenCode2Adapter.test.ts
-@@ -118,7 +118,7 @@ const ev = (
+@@ -135,7 +135,7 @@ const ev = (
  
- const mcpRules = [
+ const externalMcpRules = [
    rule("orbicient-*", "*", "deny"),
 -  rule("orbicient-c26f2f1fb6fbbcc2_*", "*", "allow"),
 +  rule("orbicient-c26f2f1fb6fbb_*", "*", "allow"),
    rule("t3u-*", "*", "deny"),
  ];
- const t3Rules = [rule("*", "*", "allow"), ...mcpRules];
-@@ -2798,7 +2798,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
+ const automationRules = [
+@@ -4326,7 +4326,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
        Effect.gen(function* () {
          const mcp = yield* McpProviderSessions.McpProviderSessions;
          yield* Effect.addFinalizer(() => mcp.clear(threadId));
@@ -20,7 +20,7 @@ index aef29925ca1ce11c68e7ce7e7027770c06953e9c..e03e0aee6b73c3c2c8af818665786bd5
          const pages = [
            { html: "<p>orbits</p>", title: "Orbits", height: 480 },
            { html: "<p>scale</p>", title: "Scale", height: 1490 },
-@@ -3015,7 +3015,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
+@@ -4543,7 +4543,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
          const mcp = yield* McpProviderSessions.McpProviderSessions;
          yield* Effect.addFinalizer(() => mcp.clear(threadId));
          yield* setMcpSession(mcp);
@@ -29,7 +29,7 @@ index aef29925ca1ce11c68e7ce7e7027770c06953e9c..e03e0aee6b73c3c2c8af818665786bd5
          const addT3 = out("mcp.add", {
            server,
            "location[directory]": WORK,
-@@ -3062,11 +3062,11 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
+@@ -4591,11 +4591,11 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
          ];
          const names = yield* Effect.forEach(ids, t3McpServerName);
          for (const name of names) {
@@ -43,20 +43,60 @@ index aef29925ca1ce11c68e7ce7e7027770c06953e9c..e03e0aee6b73c3c2c8af818665786bd5
          assert.equal(yield* t3McpServerName(threadId), server);
        }),
    );
-@@ -3948,7 +3948,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
+@@ -4605,7 +4605,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
+       const mcp = yield* McpProviderSessions.McpProviderSessions;
+       yield* Effect.addFinalizer(() => mcp.clear(threadId));
+       yield* setMcpSession(mcp);
+-      const target = { server: "orbicient-c26f2f1fb6fbbcc2", "location[directory]": WORK };
++      const target = { server: "orbicient-c26f2f1fb6fbb", "location[directory]": WORK };
+       const { thread } = yield* openResumed(
+         [
+           // OpenCode ignores an unchanged config, so the add succeeds and the server stays failed.
+@@ -4642,7 +4642,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
+       const mcp = yield* McpProviderSessions.McpProviderSessions;
+       yield* Effect.addFinalizer(() => mcp.clear(threadId));
+       yield* setMcpSession(mcp);
+-      const server = "orbicient-c26f2f1fb6fbbcc2";
++      const server = "orbicient-c26f2f1fb6fbb";
+       const moved = "/work/opencode2-moved";
+       const addT3 = (directory: string) => [
+         ...req("mcp.add", { server, "location[directory]": directory, config: "<any>" }),
+@@ -4676,7 +4676,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
+       const mcp = yield* McpProviderSessions.McpProviderSessions;
+       yield* Effect.addFinalizer(() => mcp.clear(threadId));
+       yield* setMcpSession(mcp);
+-      const server = "orbicient-c26f2f1fb6fbbcc2";
++      const server = "orbicient-c26f2f1fb6fbb";
+       const moved = "/work/opencode2-moved";
+       const addT3 = (directory: string) => [
+         ...req("mcp.add", { server, "location[directory]": directory, config: "<any>" }),
+@@ -6080,7 +6080,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
              permissions: [
                rule("*", "*", "allow"),
                rule("orbicient-*", "*", "deny"),
 -              rule("orbicient-7c81f4ba96860743_*", "*", "allow"),
 +              rule("orbicient-7c81f4ba96860_*", "*", "allow"),
                rule("t3u-*", "*", "deny"),
-             ],
-           }),
+               browserRule,
+               ...automationRules,
+diff --git a/apps/server/testkit/fixtures/opencode2_fork/opencode_transcript.ndjson b/apps/server/testkit/fixtures/opencode2_fork/opencode_transcript.ndjson
+index 17ef67e07bec9d977d5d53e5c5b584bb75473adc..8d2dca13a2581db124a1fe897e71d4c7cc3b7452 100644
+--- a/apps/server/testkit/fixtures/opencode2_fork/opencode_transcript.ndjson
++++ b/apps/server/testkit/fixtures/opencode2_fork/opencode_transcript.ndjson
+@@ -45,7 +45,7 @@
+ {"type": "emit_inbound", "label": "session.message.get.response", "frame": {"type": "sdk.response", "operation": "session.message.get", "data": {"data": {"id": "msg_0eb7b1f9f001g95Bduh3bi8syS", "time": {"created": 1790657109932}, "text": "Reply exactly TWO.", "type": "user"}}}}
+ {"type": "expect_outbound", "label": "session.fork", "frame": {"type": "session.fork", "input": {"sessionID": "ses_f1484ea8affe5aTo8CcgbGIszj", "before": "msg_0eb7b1f9f001g95Bduh3bi8syS"}}}
+ {"type": "emit_inbound", "label": "session.fork.response", "frame": {"type": "sdk.response", "operation": "session.fork", "data": {"data": {"id": "ses_f1484db83ffeLGtrRCFimo1H0e", "fork": {"sessionID": "ses_f1484ea8affe5aTo8CcgbGIszj", "boundary": {"type": "before", "messageID": "msg_0eb7b1f9f001g95Bduh3bi8syS"}}, "projectID": "global", "model": {"id": "big-pickle", "providerID": "opencode", "variant": "default"}, "cost": 0, "tokens": {"input": 0, "output": 0, "reasoning": 0, "cache": {"read": 0, "write": 0}}, "time": {"created": 1790657111165, "updated": 1790657111165}, "title": "spike fork (fork #1)", "location": {"directory": "<work>"}, "permissions": [{"action": "*", "resource": "*", "effect": "allow"}, {"action": "subagent", "resource": "*", "effect": "deny"}]}}}}
+-{"type": "expect_outbound", "label": "session.update", "frame": {"type": "session.update", "input": {"sessionID": "ses_f1484db83ffeLGtrRCFimo1H0e", "permissions": [{"action": "*", "resource": "*", "effect": "allow"}, {"action": "orbicient-*", "resource": "*", "effect": "deny"}, {"action": "orbicient-f74b9d2803b51629_*", "resource": "*", "effect": "allow"}, {"action": "t3u-*", "resource": "*", "effect": "deny"}]}}}
++{"type": "expect_outbound", "label": "session.update", "frame": {"type": "session.update", "input": {"sessionID": "ses_f1484db83ffeLGtrRCFimo1H0e", "permissions": [{"action": "*", "resource": "*", "effect": "allow"}, {"action": "orbicient-*", "resource": "*", "effect": "deny"}, {"action": "orbicient-f74b9d2803b51_*", "resource": "*", "effect": "allow"}, {"action": "t3u-*", "resource": "*", "effect": "deny"}]}}}
+ {"type": "emit_inbound", "label": "session.update.response", "frame": {"type": "sdk.response", "operation": "session.update", "data": null}}
+ {"type": "emit_inbound", "label": "session.forked", "frame": {"type": "sdk.event", "event": {"id": "evt_0eb7b247d001fXzFroPg5P0bps", "created": 1790657111165, "type": "session.forked", "location": {"directory": "<work>"}, "data": {"sessionID": "ses_f1484db83ffeLGtrRCFimo1H0e", "parentID": "ses_f1484ea8affe5aTo8CcgbGIszj", "boundary": {"type": "before", "messageID": "msg_0eb7b1f9f001g95Bduh3bi8syS"}, "instructions": {"core/environment": "db4a793a05fec32fdfa985a3432125a86d6cb42debc8b9ee8f6a99fbfcf2f93b", "core/date": "bf08b8486572ab3eef677a3c9ee12468e411ae41a8f4d2fb6cf02a6ca73f1986", "core/codemode": "616a7ad8b8e40e8a71eab238dfbbe9eaf0f4a9e6fdad853226d075bfe602e1e6", "core/skill-guidance": "0d001919496102654717308c72635523bf7c3cd99c81e058cc79f2947104f9a5"}, "instructionEntries": []}, "durable": {"aggregateID": "ses_f1484db83ffeLGtrRCFimo1H0e", "seq": 0, "version": 2}}}}
+ {"type": "expect_outbound", "label": "session.update.title", "frame": {"type": "session.update", "input": {"sessionID": "ses_f1484db83ffeLGtrRCFimo1H0e", "title": "<any>"}}}
 diff --git a/packages/provider-opencode/src/server/v2/adapter.ts b/packages/provider-opencode/src/server/v2/adapter.ts
-index da96dc99da302de9e1463c2f27c8eb79370e51ec..7c69ff9a4d6ca86e84a47153d96605c17b02cd03 100644
+index 83c13022931c37c96e31be9fe6f79067efa2f45d..14189e2da9a903d0d8ea381901111592cec7002a 100644
 --- a/packages/provider-opencode/src/server/v2/adapter.ts
 +++ b/packages/provider-opencode/src/server/v2/adapter.ts
-@@ -379,7 +379,7 @@ export const t3McpServerName = Effect.fn("t3McpServerName")(function* (threadId:
+@@ -456,7 +456,7 @@ export const t3McpServerName = Effect.fn("t3McpServerName")(function* (threadId:
    const digest = yield* crypto
      .digest(Digest.sha256, new TextEncoder().encode(threadId))
      .pipe(Effect.orDie);

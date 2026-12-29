@@ -7,8 +7,8 @@ import {
   type AgentSessionProjectCandidate,
   type AgentSessionScanError,
   type AgentSessionScanResult,
-  type ProviderInstanceId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/agentSessions";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -53,7 +53,13 @@ export type AgentSessionRecentThread =
     }
   | { readonly _tag: "AlreadyImported"; readonly source: AgentSessionImportSource }
   | { readonly _tag: "Duplicate"; readonly source: AgentSessionImportSource }
-  | { readonly _tag: "Skipped" };
+  | { readonly _tag: "Skipped"; readonly reason: AgentSessionSkipReason };
+
+export type AgentSessionSkipReason =
+  | "limit"
+  | "unreadable"
+  | "outside-project"
+  | "nothing-to-import";
 
 export class AgentSessionScanner extends Context.Service<
   AgentSessionScanner,

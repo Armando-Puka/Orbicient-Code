@@ -1,53 +1,20 @@
-diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 9bda96d4df7b4f293fad56792cc232f6c7523305..7095aeef7244be19d6275c83654423e8992ccd85 100644
---- a/apps/web/src/components/ChatView.tsx
-+++ b/apps/web/src/components/ChatView.tsx
-@@ -166,6 +166,7 @@ import {
- import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/model";
- import { projectScriptCwd, resolveProjectScripts } from "@t3tools/shared/projectScripts";
- import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-+import { applyThreadToolOverrides } from "@t3tools/shared/agentTools";
- import { orchestrationV2WorktreePending } from "@t3tools/shared/orchestrationV2ThreadError";
- import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
- import { useAtomValue } from "@effect/atom-react";
-@@ -3321,6 +3322,10 @@ export default function ChatView(props: ChatViewProps) {
-   };
-   const getShortcutContextStable = useStableCallback(getShortcutContext);
-   const retainedSkillMentions = useAtomValue(serverEnvironment.skillMentionsAtom(environmentId));
-+  const skillRun =
-+    serverActivityRun && serverActivityRun.status !== "queued"
-+      ? serverProjection?.runs.findLast((run) => run.id === serverActivityRun.runId)
-+      : undefined;
-   const timelineSkills = activeProviderStatus
-     ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
-     : EMPTY_PROVIDER_SKILLS;
-@@ -4457,6 +4462,17 @@ export default function ChatView(props: ChatViewProps) {
-                                 activeThreadId={activeThreadId}
-                                 activeThread={activeThread}
-                                 activeThreadRuns={serverProjection?.runs ?? EMPTY_RUNS}
-+                                disabledSkills={
-+                                  applyThreadToolOverrides(
-+                                    activeProjectSettings.settings,
-+                                    serverProjection?.thread.toolOverrides,
-+                                  ).disabledSkills
-+                                }
-+                                skillActivity={
-+                                  skillRun && serverProjection
-+                                    ? { run: skillRun, items: serverProjection.turnItems }
-+                                    : undefined
-+                                }
-                                 readPromptHistory={readPromptHistoryStable}
-                                 forceExpandedOnMobile={
-                                   forceExpandedMobileComposer && isDraftHeroState
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 812f74ddfd9881679c5c71d58ec8299726d2c473..86b43e2b32f836184085215fb11d033bcf1126cb 100644
+index 4b4dd4749818d1c7ada60dfb04ce2cedcecc4a9a..5afeafaf3e87c0d958068fffdf55c576e1c35d93 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -171,6 +171,11 @@ import {
+@@ -108,6 +108,7 @@ import { splitTransferredFiles } from "./workspaceFileDrop";
+ import { createModelSelection, normalizeModelSlug } from "@t3tools/shared/model";
+ import { USAGE_LIMITS_COMMAND } from "@t3tools/shared/usageLimits";
+ import {
++  type ComponentProps,
+   lazy,
+   memo,
+   Suspense,
+@@ -179,6 +180,11 @@ import {
    useRetainedContextPayloads,
  } from "./composerContextUndo";
  import { registerAlongDock } from "./Along";
-+import { SkillActivity, type SkillActivityProps } from "./SkillActivity";
++import { ThreadSkillActivity } from "./SkillActivity";
 +import { SkillPicker } from "./SkillPicker";
 +import { skillScope } from "./skillHistory";
 +import { isSkillDisabled } from "@t3tools/shared/agentTools";
@@ -55,7 +22,7 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..86b43e2b32f836184085215fb11d033b
  import { ComposerBanner } from "./ComposerBanner";
  import { composerMainSurfaceClassName } from "./ComposerSurface";
  import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
-@@ -297,6 +302,7 @@ import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
+@@ -301,6 +307,7 @@ import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
  import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
  import { getComposerPromptInjectionState, getComposerReasoningStep } from "./composerProviderState";
  import { readPromptUltrathink } from "./TraitsPicker";
@@ -63,16 +30,16 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..86b43e2b32f836184085215fb11d033b
  import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
  import {
    buildAttachmentVideoPreview,
-@@ -533,6 +539,8 @@ export interface ChatComposerProps {
+@@ -540,6 +547,8 @@ export interface ChatComposerProps {
    activeThreadId: ThreadId | null;
    activeThread: Thread | undefined;
    activeThreadRuns: ReadonlyArray<OrchestrationV2Run>;
 +  disabledSkills?: readonly string[] | undefined;
-+  skillActivity?: Pick<SkillActivityProps, "run" | "items"> | undefined;
++  skillActivity?: Pick<ComponentProps<typeof ThreadSkillActivity>, "run" | "threadRef"> | undefined;
    readPromptHistory: () => ComposerPromptHistory;
    forceExpandedOnMobile: boolean;
    projectSelectionRequired: boolean;
-@@ -1391,6 +1399,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -1401,6 +1410,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        instanceId: selectedProviderEntry?.instanceId,
      });
  
@@ -93,7 +60,7 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..86b43e2b32f836184085215fb11d033b
    const selectedPromptEffort = composerProviderState.promptEffort;
    const selectedModelOptionsForDispatch = composerProviderState.modelOptionsForDispatch;
    const selectedModelSelection: ModelSelection = createModelSelection(
-@@ -2331,6 +2353,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -2356,6 +2379,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
      return true;
    };
    const applyPromptReplacementStable = useStableCallback(applyPromptReplacement);
@@ -111,7 +78,7 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..86b43e2b32f836184085215fb11d033b
  
    const readComposerSnapshot = (): {
      value: string;
-@@ -4661,7 +4694,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4754,7 +4788,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
              instanceId: selectedInstanceId,
              model: selectedModel,
              models: selectedProviderModels,
@@ -123,7 +90,7 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..86b43e2b32f836184085215fb11d033b
              reportedModelSelection,
              prompt: promptRef.current,
              cursor: readComposerSnapshotStable().expandedCursor,
-@@ -4670,14 +4706,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -4763,14 +4800,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
            m,
          );
          if (!change) return;
@@ -153,13 +120,13 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..86b43e2b32f836184085215fb11d033b
          if (change.prompt !== promptRef.current) {
            applyPromptReplacementStable(0, promptRef.current.length, change.prompt, {
              expandedCursorAfterReplace: change.cursor,
-@@ -5061,6 +5104,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5154,6 +5198,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
        )}
        <ComposerBanner.Dock>
          <ComposerBanner.Column ref={registerAlongDock}>
 +          {props.skillActivity &&
 +          props.skillActivity.run.providerInstanceId === selectedInstanceId ? (
-+            <SkillActivity
++            <ThreadSkillActivity
 +              key={props.skillActivity.run.id}
 +              {...props.skillActivity}
 +              scope={libraryScope}
@@ -170,7 +137,7 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..86b43e2b32f836184085215fb11d033b
            <ComposerBannerStack items={shelfItems} />
            {showComposerTopDrawer ? (
              <ComposerBanner.Attachment>
-@@ -5481,6 +5534,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5574,6 +5628,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                    >
                      {composerControls}
                    </div>
@@ -199,10 +166,10 @@ index 812f74ddfd9881679c5c71d58ec8299726d2c473..86b43e2b32f836184085215fb11d033b
                      // Stop state belongs to one thread; the composer stays mounted across threads.
                      key={`${environmentId}:${activeThreadId ?? "new"}`}
 diff --git a/docs/user/composer.md b/docs/user/composer.md
-index acba486e695903253fe16874b671b9d6c70b98c5..8882284db09ee4dac98231cb723ca04acc162861 100644
+index 62b07a57c166b387e1413cd3ea628cb2f4a8434b..d01e4befad358d7ff48e7c3719178d40f78e6d74 100644
 --- a/docs/user/composer.md
 +++ b/docs/user/composer.md
-@@ -177,6 +177,14 @@ Type `/` for commands or `$` for skills from the selected environment and provid
+@@ -181,6 +181,14 @@ Type `/` for commands or `$` for skills from the selected environment and provid
  
  Type `:skill-name` to use the same skill picker as a text expander on web, desktop, or mobile. Choosing a local skill inserts its instructions into your draft, without the YAML metadata. Edit or remove the text before sending; the skill file stays available for reuse. Unreadable or truncated files leave your draft unchanged. Remote-only skills still use `$` invocation.
  

@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index 953aa706d470a664f5d47700d383fba85461945a..98e6ea36e62870de852219a56dd7b002e45d103e 100644
+index 17a6fc7d826ed600b1b094a1c7d8af6832cd8941..775577c005edfb40845925928af31ece18bb0886 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
-@@ -1278,11 +1278,11 @@ function followsCurrentConversation(
+@@ -1408,11 +1408,11 @@ function followsCurrentConversation(
  function replaceEffort(
    selection: ModelSelection,
    id: string,
@@ -16,7 +16,7 @@ index 953aa706d470a664f5d47700d383fba85461945a..98e6ea36e62870de852219a56dd7b002
    return createModelSelection(selection.instanceId, model, options);
  }
  
-@@ -7769,7 +7769,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8232,7 +8232,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      },
    );
  
@@ -25,9 +25,9 @@ index 953aa706d470a664f5d47700d383fba85461945a..98e6ea36e62870de852219a56dd7b002
      readonly command: Extract<
        OrchestrationV2Command,
        { readonly type: "message.dispatch" | "queued-message.promote-to-steer" }
-@@ -7806,27 +7806,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-     readonly notification?: OrchestrationV2ConversationMessage["notification"];
+@@ -8273,27 +8273,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      readonly forceRestart: boolean;
+     readonly stopRuledOut?: boolean;
    }) {
 -    const targetRun = request.projection.runs.find(
 -      (candidate) => candidate.id === request.targetRunId,
@@ -59,7 +59,7 @@ index 953aa706d470a664f5d47700d383fba85461945a..98e6ea36e62870de852219a56dd7b002
      yield* ensureSteeringMessage(input.command, input);
      // An explicit restart already gives up the turn, so only steering holds commands back.
      if (!input.forceRestart && isSlashCommand(input)) {
-@@ -8093,7 +8080,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8565,7 +8552,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          input.delegatedCompletion === undefined && input.notification === undefined;
        if (
          steerCarriesSelection &&
@@ -67,7 +67,7 @@ index 953aa706d470a664f5d47700d383fba85461945a..98e6ea36e62870de852219a56dd7b002
          (instanceChanged ||
            !modelSelectionsEqual(input.projection.thread.modelSelection, input.modelSelection))
        ) {
-@@ -8374,7 +8360,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8855,7 +8841,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
        );
      const restartedRun: OrchestrationV2Run = {
        ...targetRun,
@@ -76,7 +76,7 @@ index 953aa706d470a664f5d47700d383fba85461945a..98e6ea36e62870de852219a56dd7b002
        providerInstanceId: input.modelSelection.instanceId,
        modelSelection: input.modelSelection,
        providerThreadId: restartProviderThread.id,
-@@ -10111,6 +10097,36 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -10698,6 +10684,36 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      const supersededMergeBackTransfers = pendingMergeBackTransfers.filter(
        (transfer) => transfer.id !== pendingMergeBackTransfer?.id,
      );
@@ -113,7 +113,7 @@ index 953aa706d470a664f5d47700d383fba85461945a..98e6ea36e62870de852219a56dd7b002
      const now = yield* DateTime.now;
      if (
        !modelSelectionsEqual(projection.thread.modelSelection, modelSelection) ||
-@@ -10148,39 +10164,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -10735,39 +10751,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
              : "A fresh session can't start while a fork or merge is still being applied.",
        });
      }
@@ -154,10 +154,10 @@ index 953aa706d470a664f5d47700d383fba85461945a..98e6ea36e62870de852219a56dd7b002
      const attemptId = idAllocator.derive.runAttempt({ runId, attemptOrdinal: 1 });
      const rootNodeId = idAllocator.derive.rootNode({ runId });
 diff --git a/apps/server/stories/SelectionRestart.story.ts b/apps/server/stories/SelectionRestart.story.ts
-index ed1962557f0fb48b09d591a824dd699e13dcafca..c5ce56e3fb9a16866dc1e30f9bed0fe54d51f6ae 100644
+index e152b7e7c64bdcfc65704989c25f4aec54b5463e..7bc0d42b7f832abbff9411d2dcf32966f54a0318 100644
 --- a/apps/server/stories/SelectionRestart.story.ts
 +++ b/apps/server/stories/SelectionRestart.story.ts
-@@ -11,7 +11,7 @@ describe("Spec: Selection Restart & Account Switches", () => {
+@@ -13,7 +13,7 @@ describe("Spec: Selection Restart & Account Switches", () => {
    const modelB = { instanceId: primaryId, model: "restart-model-b" };
  
    it.effect(
@@ -166,7 +166,7 @@ index ed1962557f0fb48b09d591a824dd699e13dcafca..c5ce56e3fb9a16866dc1e30f9bed0fe5
      () => {
        const manual = {
          ...modelA,
-@@ -21,6 +21,13 @@ describe("Spec: Selection Restart & Account Switches", () => {
+@@ -23,6 +23,13 @@ describe("Spec: Selection Restart & Account Switches", () => {
          ],
        };
        const t = Thread.ref("auto-effort");
@@ -180,7 +180,7 @@ index ed1962557f0fb48b09d591a824dd699e13dcafca..c5ce56e3fb9a16866dc1e30f9bed0fe5
        const story = Story.make({
          name: "auto-effort",
          defaultModel: manual,
-@@ -35,12 +42,29 @@ describe("Spec: Selection Restart & Account Switches", () => {
+@@ -37,12 +44,29 @@ describe("Spec: Selection Restart & Account Switches", () => {
            }),
          ),
          Story.turnStarts(t, "first", { model: modelB.model }),
@@ -213,7 +213,7 @@ index ed1962557f0fb48b09d591a824dd699e13dcafca..c5ce56e3fb9a16866dc1e30f9bed0fe5
          Story.emit(Provider.turnCompleted(t)),
          Story.projection(t, (p) => {
            assert.deepEqual(p.thread.modelSelection, manual);
-@@ -49,12 +73,9 @@ describe("Spec: Selection Restart & Account Switches", () => {
+@@ -51,12 +75,9 @@ describe("Spec: Selection Restart & Account Switches", () => {
              manual: "xhigh",
              manualModel: modelA.model,
            });
@@ -230,10 +230,10 @@ index ed1962557f0fb48b09d591a824dd699e13dcafca..c5ce56e3fb9a16866dc1e30f9bed0fe5
        );
      },
 diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
-index 2e8e8c29c19dc4b17faf86d6a0154345bbca92be..0ae0f785d571a795b4f1332cc899a6cef049c1e6 100644
+index 9cd4571bfa1cca84e82bc61a45c429e128ac1179..fec857df9c14a7da256e18de04942874e6dfa9ea 100644
 --- a/apps/web/src/components/chat/useComposerSend.ts
 +++ b/apps/web/src/components/chat/useComposerSend.ts
-@@ -904,8 +904,8 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -910,8 +910,8 @@ export function useComposerSend(input: ComposerSendInput) {
            previewAnnotationContextReference(directAnnotation.annotation),
          ])
        : promptAtSend;
@@ -244,7 +244,7 @@ index 2e8e8c29c19dc4b17faf86d6a0154345bbca92be..0ae0f785d571a795b4f1332cc899a6ce
      const promptForSend = withReplyReference(draftPrompt, replyTo);
      if (warnStrandedThreadContext(promptForSend, composerThreadContexts)) return;
      if (queuedRunEdit.isEditing) {
-@@ -1722,6 +1722,8 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1734,6 +1734,8 @@ export function useComposerSend(input: ComposerSendInput) {
            ? beginWorktreeSetup({ environmentId, threadId: threadIdForSend }, true)
            : undefined;
        const turnEffort =
@@ -253,7 +253,7 @@ index 2e8e8c29c19dc4b17faf86d6a0154345bbca92be..0ae0f785d571a795b4f1332cc899a6ce
          composerHoldsOnlyText &&
          !shouldQueueBehindActiveRun &&
          phase !== "running" &&
-@@ -1735,7 +1737,6 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1747,7 +1749,6 @@ export function useComposerSend(input: ComposerSendInput) {
                selection: ctxSelectedModelSelection,
                entries: providerInstanceEntries,
                text: messageTextForSend,
@@ -262,10 +262,10 @@ index 2e8e8c29c19dc4b17faf86d6a0154345bbca92be..0ae0f785d571a795b4f1332cc899a6ce
            : undefined;
        const launch = startThreadTurn({
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
-index 8cc0203bb5e64a126174e53d3532b24eaef11e8f..2d392c060dfb877073f019ca393f73d6f0485d6a 100644
+index fc63794cb99216d818f86212d2103fffbad730b9..c0be9bce520b32fb30b5fd993238b14433985e54 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts
 +++ b/packages/client-runtime/src/state/threadExecution.test.ts
-@@ -203,6 +203,7 @@ describe("local effort observations", () => {
+@@ -204,6 +204,7 @@ describe("local effort observations", () => {
        { ...manual(190), state: "failed" as const },
      ];
      expect(outputComparison(auto, history)).toBeUndefined();
@@ -273,7 +273,7 @@ index 8cc0203bb5e64a126174e53d3532b24eaef11e8f..2d392c060dfb877073f019ca393f73d6
      const comparable = [...history, manual(1000)];
      expect(outputComparison(auto, comparable)).toEqual({ count: 3, median: 110, difference: 50 });
      expect(
-@@ -246,6 +247,7 @@ describe("local effort observations", () => {
+@@ -247,6 +248,7 @@ describe("local effort observations", () => {
          hasSubagents: true,
          inputTokens: 800000,
          cachedInputTokens: 799000,
@@ -281,7 +281,7 @@ index 8cc0203bb5e64a126174e53d3532b24eaef11e8f..2d392c060dfb877073f019ca393f73d6
          outputTokens: 30,
          reasoningTokens: 20,
        },
-@@ -268,7 +270,7 @@ describe("local effort observations", () => {
+@@ -269,7 +271,7 @@ describe("local effort observations", () => {
          state: "failed",
          response: "retry",
          suggested: "low",

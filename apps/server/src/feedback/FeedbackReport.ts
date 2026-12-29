@@ -1,4 +1,4 @@
-import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts";
+import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts/agentFeedback";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -175,6 +175,8 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "orbicient thread send",
   "orbicient thread show",
   "orbicient thread configure",
+  "orbicient thread settle",
+  "orbicient thread unsettle",
   "orbicient usage",
   "orbicient usage limits",
   "orbicient usage tokens",

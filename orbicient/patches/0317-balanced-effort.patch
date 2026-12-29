@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
-index a1725afc237a09b59d01509f2dfb37c4fc3a0aca..d7164157a483adeb9d700f17b2b3d6e55bc8cd6f 100644
+index 80f307ee81232ad757a07c5c62efa1b794897648..656defea3f77ea745d2249b5418c9d5c05003d40 100644
 --- a/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts
-@@ -2260,6 +2260,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
+@@ -2465,6 +2465,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
            cachedInputTokens: 2,
            outputTokens: 5,
            reasoningTokens: 1,
@@ -11,15 +11,41 @@ index a1725afc237a09b59d01509f2dfb37c4fc3a0aca..d7164157a483adeb9d700f17b2b3d6e5
          assert.isEmpty(assistantMessages(harness));
        }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index 9741c313b22493fa80eb529ed85ad23174ece69e..d846dad702fe5d34a71303a8e3fbc9b5d36810e9 100644
+index 775577c005edfb40845925928af31ece18bb0886..df79d98ab8e937652954e46435dc30515965f7b2 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
-@@ -1288,38 +1288,64 @@ function replaceEffort(
+@@ -19,7 +19,6 @@ import {
+   type ChatAttachment,
+   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
+ } from "@t3tools/contracts/chatAttachment";
+-import type { GuestShareListResult } from "@t3tools/contracts/guestShare";
+ import { threadIssueKeysEqual } from "@t3tools/contracts/issue";
+ import { managedRuntimeModeCeilingMessage } from "@t3tools/contracts/managedPolicy";
+ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+@@ -121,6 +120,8 @@ import { Quiescence } from "@t3tools/shared/Quiescence";
+ import { threadToolOverridesEqual } from "@t3tools/shared/agentTools";
+ import {
+   createModelSelection,
++  autoChatSelection,
++  draftModelPickMatchesThread,
+   modelSelectionsEqual,
+   getModelSelectionStringOptionValue,
+ } from "@t3tools/shared/model";
+@@ -802,10 +803,6 @@ export interface OrchestratorV2Shape {
+   readonly findGuestShareThreadId: (
+     shareId: GuestShareId,
+   ) => Effect.Effect<ThreadId | null, OrchestratorV2Error>;
+-  readonly listGuestShares: () => Effect.Effect<
+-    GuestShareListResult["shares"],
+-    OrchestratorV2Error
+-  >;
+   /** Titles of the given threads that exist, archived ones included. */
+   readonly getThreadLinkMetadata: (
+     threadIds: ReadonlyArray<ThreadId>,
+@@ -1416,6 +1413,81 @@ function replaceEffort(
    return createModelSelection(selection.instanceId, model, options);
  }
  
--// Keep the origin through ordinary follow-ups, even after the opening run
--// leaves the projection window. A manual pick ends Auto's control of this chat.
 +type EffortRequest = NonNullable<OrchestrationV2Run["queuedEffortUpgrade"]>;
 +type AutoRequest = Exclude<EffortRequest, { manual: string }>;
 +
@@ -41,22 +67,18 @@ index 9741c313b22493fa80eb529ed85ad23174ece69e..d846dad702fe5d34a71303a8e3fbc9b5
 +
 +// A client must explicitly opt an existing manual conversation back into Auto.
 +// Never apply a stale suggestion over a newer selection from another client.
- function followUpEffort(
-   previous: OrchestrationV2Run | null,
-   thread: ModelSelection,
-   selection: ModelSelection,
--  request: OrchestrationV2Run["queuedEffortUpgrade"],
++function followUpEffort(
++  previous: OrchestrationV2Run | null,
++  thread: ModelSelection,
++  selection: ModelSelection,
 +  request: AutoRequest | undefined,
- ): { modelSelection: ModelSelection; autoEffort?: NonNullable<OrchestrationV2Run["autoEffort"]> } {
--  const auto = previous?.autoEffort;
-   if (
-     !previous ||
--    !auto ||
-     previous.status === "rolled_back" ||
--    !draftModelPickMatchesThread(autoChatSelection(previous), thread) ||
-     !draftModelPickMatchesThread(selection, thread)
-   )
-     return { modelSelection: selection };
++): { modelSelection: ModelSelection; autoEffort?: NonNullable<OrchestrationV2Run["autoEffort"]> } {
++  if (
++    !previous ||
++    previous.status === "rolled_back" ||
++    !draftModelPickMatchesThread(selection, thread)
++  )
++    return { modelSelection: selection };
 +  const auto =
 +    previous.autoEffort && draftModelPickMatchesThread(autoChatSelection(previous), thread)
 +      ? previous.autoEffort
@@ -67,46 +89,42 @@ index 9741c313b22493fa80eb529ed85ad23174ece69e..d846dad702fe5d34a71303a8e3fbc9b5
 +          }
 +        : undefined;
 +  if (!auto) return { modelSelection: selection };
-   const current = getModelSelectionStringOptionValue(selection, auto.id);
-   const canRaise =
-     request?.upgrade &&
-     request.id === auto.id &&
--    (((current === "low" || current === "medium") &&
++  const current = getModelSelectionStringOptionValue(selection, auto.id);
++  const canRaise =
++    request?.upgrade &&
++    request.id === auto.id &&
 +    (((current == null || current === "default") &&
 +      !request.model &&
-       (request.value === "high" || request.value === "xhigh")) ||
++      (request.value === "high" || request.value === "xhigh")) ||
 +      (current === "low" && request.value === "medium" && !auto.manualModel && !request.model) ||
 +      ((current === "low" || current === "medium") &&
 +        (request.value === "high" || request.value === "xhigh")) ||
-       (current === "high" && request.value === "xhigh"));
--  if (!canRaise)
--    return {
--      modelSelection: selection,
--      autoEffort: {
--        ...(auto.singleTurn ? { id: auto.id, manual: auto.manual } : auto),
--        inherited: true,
--      },
--    };
++      (current === "high" && request.value === "xhigh"));
 +  if (!canRaise) {
 +    const { singleTurn: _, overridden: _manual, ...continued } = auto;
 +    return { modelSelection: selection, autoEffort: { ...continued, inherited: true } };
 +  }
-   const primary =
-     current === "low" && auto.manualModel && request.model === auto.manualModel
-       ? auto.manualModel
-@@ -1328,7 +1354,10 @@ function followUpEffort(
-     modelSelection: replaceEffort(selection, auto.id, request.value, primary),
-     autoEffort: {
-       id: auto.id,
--      manual: current,
++  const primary =
++    current === "low" && auto.manualModel && request.model === auto.manualModel
++      ? auto.manualModel
++      : undefined;
++  return {
++    modelSelection: replaceEffort(selection, auto.id, request.value, primary),
++    autoEffort: {
++      id: auto.id,
 +      manual: current ?? null,
 +      ...(request.value === "medium" && auto.manual === "xhigh"
 +        ? { restoreExtraHigh: true as const }
 +        : {}),
-       ...(primary ? { manualModel: selection.model } : {}),
-     },
-   };
-@@ -2046,6 +2075,47 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
++      ...(primary ? { manualModel: selection.model } : {}),
++    },
++  };
++}
++
+ function queuedRunModelSelection(
+   projection: Pick<OrchestrationV2ThreadProjection, "thread" | "messages">,
+   run: OrchestrationV2Run,
+@@ -2206,6 +2278,47 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
    const fileSystem = yield* FileSystem.FileSystem;
    const path = yield* Path.Path;
    const providerAdapters = yield* ProviderAdapterRegistryV2;
@@ -154,21 +172,20 @@ index 9741c313b22493fa80eb529ed85ad23174ece69e..d846dad702fe5d34a71303a8e3fbc9b5
    const continuationRequests = yield* ProviderContinuationRequests.ProviderContinuationRequests;
    const providerSessions = yield* ProviderSessionManagerV2;
    const backgroundCompactions = yield* BackgroundCompactions;
-@@ -3125,12 +3195,30 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -3352,9 +3465,35 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+       const queuedMessage = projection.messages.find(
          (candidate) => candidate.id === storedQueuedRun.userMessageId,
        );
-       const selected = queuedRunModelSelection(projection, storedQueuedRun);
--      const { modelSelection, autoEffort } = followUpEffort(
--        latestExecutedRun(projection.runs),
+-      const modelSelection = queuedRunModelSelection(projection, storedQueuedRun);
++      const selected = queuedRunModelSelection(projection, storedQueuedRun);
 +      const request = storedQueuedRun.queuedEffortUpgrade;
 +      const previousRun = latestExecutedRun(projection.runs);
 +      const followUp = followUpEffort(
 +        previousRun,
-         projection.thread.modelSelection,
-         selected,
--        storedQueuedRun.queuedEffortUpgrade,
++        projection.thread.modelSelection,
++        selected,
 +        request && !("manual" in request) ? request : undefined,
-       );
++      );
 +      const { modelSelection, autoEffort } =
 +        request && "manual" in request
 +          ? manualTurn(selected, request, followUp.autoEffort)
@@ -187,8 +204,12 @@ index 9741c313b22493fa80eb529ed85ad23174ece69e..d846dad702fe5d34a71303a8e3fbc9b5
 +            : followUp;
        const queuedRun = {
          ...storedQueuedRun,
-         queuedEffortUpgrade: undefined,
-@@ -3385,7 +3473,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
++        queuedEffortUpgrade: undefined,
++        autoEffort,
+         modelSelection,
+         providerInstanceId: modelSelection.instanceId,
+       };
+@@ -3613,7 +3752,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
        }
        const selectionChanged = !modelSelectionsEqual(
          projection.thread.modelSelection,
@@ -197,19 +218,19 @@ index 9741c313b22493fa80eb529ed85ad23174ece69e..d846dad702fe5d34a71303a8e3fbc9b5
        );
        const activeProviderDiffers =
          activeProviderThread !== undefined &&
-@@ -3904,7 +3992,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -4137,7 +4276,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                    payload: {
-                     ...projection.thread,
+                     ...thread,
                      providerInstanceId: queuedRun.providerInstanceId,
 -                    modelSelection: queuedRun.modelSelection,
 +                    modelSelection: followUp.modelSelection,
                      updatedAt: now,
                    },
                  },
-@@ -9693,22 +9781,48 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-       command.createdBy === "user" &&
-       (command.creationSource === "web" || command.creationSource === "mobile") &&
-       command.scheduledTaskId === undefined;
+@@ -10246,6 +10385,49 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+     // A client send resumes a held queue. Answering a question leaves it paused.
+     // Provider failure or usage limits re-hold the queue.
+     const worktreeSetupUnresolved = worktreeSetupPending(projection);
 +    const manual =
 +      sentByUserFromClient &&
 +      command.turnEffort &&
@@ -219,18 +240,15 @@ index 9741c313b22493fa80eb529ed85ad23174ece69e..d846dad702fe5d34a71303a8e3fbc9b5
 +        : undefined;
 +    const automatic =
 +      command.turnEffort && !("manual" in command.turnEffort) ? command.turnEffort : undefined;
-     const upgrade =
-       sentByUserFromClient &&
--      command.turnEffort?.upgrade &&
--      !command.turnEffort.singleTurn &&
++    const upgrade =
++      sentByUserFromClient &&
 +      automatic?.upgrade &&
 +      !automatic.singleTurn &&
-       !command.senderThreadId &&
-       !command.idleCompaction &&
-       !continuedRunId &&
-       !steerWhenReadyRunId &&
-       !isSlashCommand(command)
--        ? command.turnEffort
++      !command.senderThreadId &&
++      !command.idleCompaction &&
++      !continuedRunId &&
++      !steerWhenReadyRunId &&
++      !isSlashCommand(command)
 +        ? automatic
 +        : undefined;
 +    // A brief question borrows less effort for its own run only.
@@ -249,50 +267,54 @@ index 9741c313b22493fa80eb529ed85ad23174ece69e..d846dad702fe5d34a71303a8e3fbc9b5
 +      !command.context?.records.length &&
 +      !isSlashCommand(command)
 +        ? automatic
-         : undefined;
-     const followUp = followUpEffort(
-       latestRun,
-       projection.thread.modelSelection,
-       modelSelection,
--      upgrade,
++        : undefined;
++    const followUp = followUpEffort(
++      latestRun,
++      projection.thread.modelSelection,
++      modelSelection,
 +      upgrade ?? brief,
-     );
++    );
      const heldRunsToRelease =
        sentByUserFromClient &&
-@@ -9895,7 +10009,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+       !options?.preserveQueueHold &&
+@@ -10434,6 +10616,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          rootNodeId,
          activeAttemptId: attemptId,
          status: "queued",
--        ...(upgrade && followUp.autoEffort ? { queuedEffortUpgrade: upgrade } : {}),
 +        ...(manual || ((upgrade || brief) && followUp.autoEffort)
 +          ? { queuedEffortUpgrade: manual ?? upgrade ?? brief }
 +          : {}),
          ...(command.explicitQueue === true ? { explicitQueue: true as const } : {}),
          ...(steerWhenReadyRunId === undefined ? {} : { steerWhenReadyRunId }),
          // A restart cancels its run; nobody knows whether the provider read the steer, so a person decides.
-@@ -9977,7 +10093,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -10509,7 +10694,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         ...(command.senderThreadId === undefined ? {} : { senderThreadId: command.senderThreadId }),
          ...(command.linkedSender === undefined ? {} : { linkedSender: command.linkedSender }),
          ...(command.idleCompaction === undefined ? {} : { idleCompaction: command.idleCompaction }),
-         ...(followsThreadSelection ||
--        (followUp.autoEffort && sentByUserFromClient && !steerWhenReadyRunId)
+-        ...(followsThreadSelection ? { followsThreadSelection: true as const } : {}),
++        ...(followsThreadSelection ||
 +        (!manual && followUp.autoEffort && sentByUserFromClient && !steerWhenReadyRunId)
-           ? { followsThreadSelection: true as const }
-           : {}),
++          ? { followsThreadSelection: true as const }
++          : {}),
          id: command.messageId,
-@@ -10177,9 +10293,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         threadId: command.threadId,
+         runId,
+@@ -10685,10 +10873,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+       (transfer) => transfer.id !== pendingMergeBackTransfer?.id,
+     );
      const ordinal = nextRunOrdinal(projection);
-     // An upgrade can cost a cache refresh. Persist it to avoid bouncing back.
+-    // An effort or model change can invalidate the cached prefix. Commit Auto's
+-    // opening choice as the thread selection so even queued and remote sends keep it.
++    // An upgrade can cost a cache refresh. Persist it to avoid bouncing back.
      const choice =
 -      command.turnEffort &&
--      !command.turnEffort.upgrade &&
--      !command.turnEffort.singleTurn &&
 +      automatic &&
 +      !automatic.upgrade &&
 +      !automatic.singleTurn &&
        ordinal === 1 &&
        activeProviderThread === undefined &&
        projection.thread.lineage.parentThreadId === null &&
-@@ -10194,7 +10310,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -10703,17 +10892,19 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
        !command.attachments.length &&
        !command.context?.records.length &&
        !isSlashCommand(command)
@@ -300,65 +322,70 @@ index 9741c313b22493fa80eb529ed85ad23174ece69e..d846dad702fe5d34a71303a8e3fbc9b5
 +        ? automatic
          : undefined;
      const quickModel = choice?.value === "low" ? choice.model : undefined;
-     let autoEffort: OrchestrationV2Run["autoEffort"] = choice
-@@ -10231,47 +10347,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+-    const autoEffort = choice
++    let autoEffort: OrchestrationV2Run["autoEffort"] = choice
+       ? {
+           id: choice.id,
+           manual: getModelSelectionStringOptionValue(modelSelection, choice.id) ?? null,
+           ...(quickModel ? { manualModel: modelSelection.model } : {}),
+         }
+-      : undefined;
+-    if (choice) modelSelection = replaceEffort(modelSelection, choice.id, choice.value, quickModel);
++      : followUp.autoEffort;
++    modelSelection = choice
++      ? replaceEffort(modelSelection, choice.id, choice.value, quickModel)
++      : followUp.modelSelection;
+     const now = yield* DateTime.now;
+     if (
+       !modelSelectionsEqual(projection.thread.modelSelection, modelSelection) ||
+@@ -10738,6 +10929,18 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          },
        });
      }
--    // A brief question borrows less effort for this run only. Keep the working
--    // selection for the next prompt, including other devices and queued work.
--    const brief = command.turnEffort;
--    if (
--      brief?.singleTurn &&
--      !brief.upgrade &&
--      !brief.model &&
--      followUp.autoEffort?.id === brief.id &&
--      (brief.value === "low" || brief.value === "medium") &&
--      sentByUserFromClient &&
--      latestRun?.status === "completed" &&
--      activeProviderThread?.id === latestRun.providerThreadId &&
 +    // Keep the working selection for the next prompt, including other devices and queued work.
 +    if (manual) {
 +      ({ modelSelection, autoEffort } = manualTurn(modelSelection, manual, autoEffort));
 +    } else if (
 +      brief &&
 +      activeProviderThread?.id === latestRun?.providerThreadId &&
-       dispatchMode.type === "start_immediately" &&
--      !freshContext &&
--      !continuedRunId &&
--      !command.senderThreadId &&
--      !command.sourcePlanRef &&
--      !command.idleCompaction &&
-       !pendingForkTransfer &&
--      !pendingMergeBackTransfer &&
--      !command.attachments.length &&
--      !command.context?.records.length &&
--      !isSlashCommand(command) &&
--      providerAdapters.getModel
++      dispatchMode.type === "start_immediately" &&
++      !pendingForkTransfer &&
 +      !pendingMergeBackTransfer
-     ) {
--      const current = getModelSelectionStringOptionValue(modelSelection, brief.id);
--      const model = yield* providerAdapters.getModel(modelSelection);
--      const control = model?.capabilities?.optionDescriptors?.find((o) => o.id === brief.id);
--      if (
--        (current === "high" || current === "xhigh") &&
--        model?.supportsEffortUpdates &&
--        !model.isCustom &&
--        !model.isLegacy &&
--        control?.type === "select" &&
--        control.role !== "mode" &&
--        control.options.some((o) => o.id === brief.value) &&
--        !control.promptInjectedValues?.includes(brief.value)
--      ) {
--        autoEffort = { id: brief.id, manual: current, singleTurn: true };
--        modelSelection = replaceEffort(modelSelection, brief.id, brief.value);
--      }
++    ) {
 +      ({ modelSelection, autoEffort } = yield* briefTurn(followUp, brief));
-     }
++    }
      if (
        freshContext &&
+       (pendingForkTransfer !== undefined || pendingMergeBackTransfer !== undefined)
+@@ -15576,9 +15779,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+     const now = yield* DateTime.now;
+     const emitEvent = emit(events, command);
+     let updatedRun =
+-      command.modelSelection === undefined
++      command.modelSelection === undefined && !queuedRun.queuedEffortUpgrade
+         ? queuedRun
+-        : { ...queuedRun, modelSelection, providerInstanceId: modelSelection.instanceId };
++        : {
++            ...queuedRun,
++            queuedEffortUpgrade: undefined,
++            modelSelection,
++            providerInstanceId: modelSelection.instanceId,
++          };
+     if (
+       updatedRun.steerWhenReadyRunId !== undefined &&
+       (isSlashCommand({
+@@ -22433,9 +22641,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+         .findGuestShareThreadId(shareId)
+         .pipe(Effect.mapError(shellProjectionError));
+     }),
+-    listGuestShares: Effect.fn("OrchestratorV2.listGuestShares")(function () {
+-      return projectionStore.listGuestShares().pipe(Effect.mapError(shellProjectionError));
+-    }),
+     getThreadLinkMetadata: Effect.fn("OrchestratorV2.getThreadLinkMetadata")(function (threadIds) {
+       return projectionStore
+         .getThreadLinkMetadata(threadIds)
 diff --git a/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts b/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts
-index d8d64ed7c23f0c5adbf9e05f52c1de91122c524a..dad9c395773cf89d58ad915fa7ffb57cab9c26a7 100644
+index c996da7c120e47a9409ec7f9964b5dc4e8db547d..539a93b9b281fff4b8ca3c521d86f53b3e665048 100644
 --- a/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts
 +++ b/apps/server/src/provider/ClaudeCapabilitiesProbe.test.ts
 @@ -14,10 +14,23 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -386,7 +413,7 @@ index d8d64ed7c23f0c5adbf9e05f52c1de91122c524a..dad9c395773cf89d58ad915fa7ffb57c
  
  const decodeClaudeSettings = Schema.decodeEffect(ClaudeSettings);
 diff --git a/apps/server/src/provider/ClaudeTurnTokenUsage.ts b/apps/server/src/provider/ClaudeTurnTokenUsage.ts
-index c860e23e5c6af7e8eec05c78b6ed9a60cf8ce494..2b59e91058d0568f230b73502d518737035232dd 100644
+index f1c670d40875cea27f1753b040dccaa185a0e129..ec04db40f402377dc6703c1645de731368a62b30 100644
 --- a/apps/server/src/provider/ClaudeTurnTokenUsage.ts
 +++ b/apps/server/src/provider/ClaudeTurnTokenUsage.ts
 @@ -141,6 +141,7 @@ export function addClaudeLedgerUsage(
@@ -406,7 +433,7 @@ index c860e23e5c6af7e8eec05c78b6ed9a60cf8ce494..2b59e91058d0568f230b73502d518737
      usageScope: "main_agent",
      ...(cachedInputTokens !== undefined ? { cachedInputTokens } : {}),
 diff --git a/apps/server/src/provider/CodexTurnTokenUsage.ts b/apps/server/src/provider/CodexTurnTokenUsage.ts
-index ac88591a27d3cf8baabc97a5fc95d0e3cb07e102..c53a5e0fe5474f2988153e663cdccc71552e964b 100644
+index 4443455b1b9dda82737b8bbf8e8ae516de9212cc..96c036cf32e2d68968b925b7f7f055ba774a6d22 100644
 --- a/apps/server/src/provider/CodexTurnTokenUsage.ts
 +++ b/apps/server/src/provider/CodexTurnTokenUsage.ts
 @@ -15,6 +15,7 @@ interface CodexTurnTokenUsageAccumulator {
@@ -464,10 +491,10 @@ index a3660e7ebeecadbdee7062171a4ce2f75050014c..c4976c88fee8f0af98fbe686add1a79f
        outputTokens: 8,
        reasoningTokens: 0,
 diff --git a/apps/server/stories/SelectionRestart.story.ts b/apps/server/stories/SelectionRestart.story.ts
-index ab3d1cf7d369825d130fe5ef126f8c177096a832..9c53cc9d5c2473ca44a6717378b629e7b1217d32 100644
+index 503860e869def57afc1560365ecc7f563a6d894a..5620aa6f6a91fdfc6bcc82fc49b6f9877b5537b0 100644
 --- a/apps/server/stories/SelectionRestart.story.ts
 +++ b/apps/server/stories/SelectionRestart.story.ts
-@@ -186,20 +186,167 @@ describe("Spec: Selection Restart & Account Switches", () => {
+@@ -188,20 +188,167 @@ describe("Spec: Selection Restart & Account Switches", () => {
          Story.emit(Provider.turnCompleted(t)),
          Story.when(Thread.send(t, "resume")),
          Story.turnStarts(t, "resume"),
@@ -490,11 +517,11 @@ index ab3d1cf7d369825d130fe5ef126f8c177096a832..9c53cc9d5c2473ca44a6717378b629e7
            assert.isUndefined(p.runs[5]?.autoEffort?.singleTurn);
 +          assert.isTrue(p.runs[6]?.autoEffort?.singleTurn);
 +          assert.isUndefined(p.runs[7]?.autoEffort?.singleTurn);
-+        }),
-+      );
-+    },
-+  );
-+
+         }),
+       );
+     },
+   );
+ 
 +  it.effect(
 +    "resumes Auto in manual chats and scopes manual effort to one immediate or queued turn",
 +    () => {
@@ -537,12 +564,12 @@ index ab3d1cf7d369825d130fe5ef126f8c177096a832..9c53cc9d5c2473ca44a6717378b629e7
 +          assert.equal(p.runs[2]?.autoEffort?.overridden, "high");
 +          assert.equal(p.runs[3]?.autoEffort?.overridden, "high");
 +          assert.isUndefined(p.runs[4]?.autoEffort?.overridden);
-         }),
++        }),
 +        Story.emit(Provider.turnCompleted(t)),
-       );
-     },
-   );
- 
++      );
++    },
++  );
++
 +  it.effect("borrows Low for a brief question in an existing Max conversation", () => {
 +    const t = Thread.ref("max-effort");
 +    const id = "effort";
@@ -637,10 +664,10 @@ index ab3d1cf7d369825d130fe5ef126f8c177096a832..9c53cc9d5c2473ca44a6717378b629e7
      const story = Story.make({
        name: "selection-restart-retry-open",
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
-index bb4012e597a9c7dfa8bec275513c204853b4e3e0..e5992305793e0c4874cf69fc01c2c7218e8198e6 100644
+index 28d6bf375198deb36e7e98a07391b59826c877eb..fcc3d896c27dcf6ff73771dca5b8ebee1ac0f608 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts
 +++ b/packages/client-runtime/src/state/threadExecution.test.ts
-@@ -23,7 +23,10 @@ import { describe, expect, it } from "vite-plus/test";
+@@ -24,7 +24,10 @@ import { describe, expect, it } from "vite-plus/test";
  
  import {
    autoUsage,
@@ -651,7 +678,7 @@ index bb4012e597a9c7dfa8bec275513c204853b4e3e0..e5992305793e0c4874cf69fc01c2c721
    observeShadow,
    outputComparison,
    promptEfforts,
-@@ -105,11 +108,11 @@ describe("local effort observations", () => {
+@@ -106,11 +109,11 @@ describe("local effort observations", () => {
    } as const;
    const data = { ...v2Projection, runs: [task], messages: [prompt] };
  
@@ -665,7 +692,7 @@ index bb4012e597a9c7dfa8bec275513c204853b4e3e0..e5992305793e0c4874cf69fc01c2c721
      expect(JSON.stringify(observed)).not.toContain("cache hit");
      expect(JSON.stringify(observed)).not.toContain("private migration");
      expect(input.messages[0]?.text).toBe(text);
-@@ -125,6 +128,7 @@ describe("local effort observations", () => {
+@@ -126,6 +129,7 @@ describe("local effort observations", () => {
        slug: task.modelSelection.model,
        name: "Primary",
        isCustom: false,
@@ -673,7 +700,7 @@ index bb4012e597a9c7dfa8bec275513c204853b4e3e0..e5992305793e0c4874cf69fc01c2c721
        capabilities: {
          optionDescriptors: [
            {
-@@ -156,7 +160,34 @@ describe("local effort observations", () => {
+@@ -157,7 +161,34 @@ describe("local effort observations", () => {
      expect(chooseTurnEffort({ ...input, text: "Go ahead" })).toMatchObject({ value: "xhigh" });
      expect(chooseTurnEffort({ ...input, text: "/review" })).toBeUndefined();
      expect(chooseTurnEffort({ ...input, attached: true })).toBeUndefined();
@@ -709,7 +736,7 @@ index bb4012e597a9c7dfa8bec275513c204853b4e3e0..e5992305793e0c4874cf69fc01c2c721
      const quick = {
        ...task.modelSelection,
        model: "quick",
-@@ -185,20 +216,216 @@ describe("local effort observations", () => {
+@@ -186,20 +217,216 @@ describe("local effort observations", () => {
      } as const;
      const brief = { id: "reasoningEffort", value: "low", singleTurn: true } as const;
      expect(chooseTurnEffort(eligible)).toEqual(brief);
@@ -932,7 +959,7 @@ index bb4012e597a9c7dfa8bec275513c204853b4e3e0..e5992305793e0c4874cf69fc01c2c721
      for (const text of [
        "What is the best way to solve this?",
        "What is DNS? Now implement it",
-@@ -225,7 +452,9 @@ describe("local effort observations", () => {
+@@ -226,7 +453,9 @@ describe("local effort observations", () => {
        }),
      ).toBeUndefined();
      expect(chooseTurnEffort(follow)).toBeUndefined();
@@ -943,7 +970,7 @@ index bb4012e597a9c7dfa8bec275513c204853b4e3e0..e5992305793e0c4874cf69fc01c2c721
      const standard = {
        ...follow,
        previousRun: {
-@@ -249,7 +478,7 @@ describe("local effort observations", () => {
+@@ -250,7 +479,7 @@ describe("local effort observations", () => {
        "Go ahead",
        "Debug the issue",
        "Still broken, try again.",
@@ -952,7 +979,7 @@ index bb4012e597a9c7dfa8bec275513c204853b4e3e0..e5992305793e0c4874cf69fc01c2c721
      ]) {
        expect(chooseTurnEffort({ ...follow, text })).toEqual({
          id: "reasoningEffort",
-@@ -321,6 +550,16 @@ describe("local effort observations", () => {
+@@ -322,6 +551,16 @@ describe("local effort observations", () => {
        state: "completed" as const,
        usage: { input: 500, output, reasoning: 20 },
      });
@@ -969,7 +996,7 @@ index bb4012e597a9c7dfa8bec275513c204853b4e3e0..e5992305793e0c4874cf69fc01c2c721
      const auto = { ...manual(60), applied: "low" } as const;
      const history = [
        auto,
-@@ -395,6 +634,56 @@ describe("local effort observations", () => {
+@@ -396,6 +635,56 @@ describe("local effort observations", () => {
          { ...main, id: ProviderTurnId.make("child"), nodeId: NodeId.make("child") },
        ],
      } as const;
@@ -1027,10 +1054,10 @@ index bb4012e597a9c7dfa8bec275513c204853b4e3e0..e5992305793e0c4874cf69fc01c2c721
      expect(finished).toMatchObject([
        {
 diff --git a/packages/contracts/src/orchestrationV2.ts b/packages/contracts/src/orchestrationV2.ts
-index 31dcd7bd3cec841da6ac5caecfac56336a1fa37c..f3e97f24f34987a6c908ee294adfbf577ee46736 100644
+index 836d80ac8afbb35bf6e64c09bd0aab01e6eaa362..d26241a48d2ad4c3c29feb5933705a5c0d78ee7a 100644
 --- a/packages/contracts/src/orchestrationV2.ts
 +++ b/packages/contracts/src/orchestrationV2.ts
-@@ -978,14 +978,19 @@ export const TurnEffortId = Schema.Literals([
+@@ -996,14 +996,19 @@ export const TurnEffortId = Schema.Literals([
    "thought_level",
    "thinking",
  ]);
@@ -1051,7 +1078,7 @@ index 31dcd7bd3cec841da6ac5caecfac56336a1fa37c..f3e97f24f34987a6c908ee294adfbf57
  export type TurnEffort = typeof TurnEffort.Type;
  
  export const OrchestrationV2Run = Schema.Struct({
-@@ -1000,7 +1005,11 @@ export const OrchestrationV2Run = Schema.Struct({
+@@ -1018,7 +1023,11 @@ export const OrchestrationV2Run = Schema.Struct({
        id: TurnEffortId,
        manual: Schema.NullOr(Schema.String),
        manualModel: Schema.optionalKey(TrimmedNonEmptyString),

@@ -1,10 +1,10 @@
 diff --git a/apps/server/src/vcs/VcsProjectConfig.ts b/apps/server/src/vcs/VcsProjectConfig.ts
-index dfd76b1f2b48b1768b6de17e32e032c54db5b729..518514e55a72bda83b6a6d1b63aef340bb751e27 100644
+index ab69fa8718c622cb47ae9de6c2da4be9be177a49..240f692c7c0e36c83edaedb0eb2fa7a628cea5cb 100644
 --- a/apps/server/src/vcs/VcsProjectConfig.ts
 +++ b/apps/server/src/vcs/VcsProjectConfig.ts
 @@ -8,6 +8,7 @@ import * as Schema from "effect/Schema";
  
- import { VcsDriverKind, type VcsDriverKind as VcsDriverKindType } from "@t3tools/contracts";
+ import { VcsDriverKind, type VcsDriverKind as VcsDriverKindType } from "@t3tools/contracts/vcs";
  import { fromLenientJson } from "@t3tools/shared/schemaJson";
 +import { vcsConfigCandidate } from "./orbicientVcsConfig.ts";
  

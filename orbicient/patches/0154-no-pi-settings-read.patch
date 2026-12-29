@@ -40,7 +40,7 @@ index 8d533179b234937b639ebbc6785c0c1fe5180680..dec3cefed9cbb28c8c5d03463aec21e9
          assert.deepEqual(configured.update?.args, ["update", "--self"]);
        }).pipe(Effect.scoped),
 diff --git a/packages/provider-pi/src/server/maintenance.ts b/packages/provider-pi/src/server/maintenance.ts
-index e1499864de307b8078c5db98b6c78777457f333a..da7f71927857138d603cebdad36e917817c5d7af 100644
+index 817cb2a162eb843c70cbf4e77d74ee2f4cf11338..c065cabfa0814ea1e841d01601dfeffedf215753 100644
 --- a/packages/provider-pi/src/server/maintenance.ts
 +++ b/packages/provider-pi/src/server/maintenance.ts
 @@ -12,10 +12,6 @@ import {

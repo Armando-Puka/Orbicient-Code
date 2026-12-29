@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
-index 3864dc8d38b952f75728a65ef7888739986f39de..54f425e67c815e337eab1062be481501e6f5ba26 100644
+index 38b99917668405fa73a716e4906dff5889dc1fc3..d31f52f1157ad34e014a5c28d1ec1f7a7d4103f6 100644
 --- a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
 +++ b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
-@@ -962,8 +962,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+@@ -961,8 +961,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
          const fs = yield* FileSystem.FileSystem;
          const path = yield* Path.Path;
          const fakeHome = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-home-" });
@@ -14,7 +14,7 @@ index 3864dc8d38b952f75728a65ef7888739986f39de..54f425e67c815e337eab1062be481501
          yield* fs.makeDirectory(skillDirectory, { recursive: true });
          yield* fs.makeDirectory(configDirectory, { recursive: true });
          yield* fs.writeFileString(path.join(skillDirectory, "SKILL.md"), "---\nname: yagni\n---\n");
-@@ -971,7 +973,6 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+@@ -970,7 +972,6 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
            path.join(configDirectory, "skills.json"),
            JSON.stringify({ entries: [{ path: "~/.agents/skills" }] }),
          );
@@ -98,7 +98,7 @@ index 5e7ff8252812f1b15d02b27c1147e38de1b48eb5..be291ff19065274769c4ef61dcddc200
        yield* fileSystem.writeFileString(
          path.join(globalConfigDir, "skills.json"),
 diff --git a/apps/server/src/provider/Drivers/AntigravitySkills.ts b/apps/server/src/provider/Drivers/AntigravitySkills.ts
-index 7d18d4fab67bda1da5dca6938e062b75889ae090..bb0014677daa98192f7a8f99671f7ba7f83d4ad2 100644
+index dbdca95969c3776853bba70f185220c9b3a2b40b..e581e03782fedc97407e057def09499ce4954097 100644
 --- a/apps/server/src/provider/Drivers/AntigravitySkills.ts
 +++ b/apps/server/src/provider/Drivers/AntigravitySkills.ts
 @@ -25,8 +25,8 @@ export function resolveAntigravityUserHome(
@@ -172,7 +172,7 @@ index 7d18d4fab67bda1da5dca6938e062b75889ae090..bb0014677daa98192f7a8f99671f7ba7
      yield* scanSkillsConfig(
        config.configPath,
 diff --git a/docs/user/providers-antigravity.md b/docs/user/providers-antigravity.md
-index c796508809268ddff10da6023be496b4c7b6594a..c5b92d1b5fc2502e658f28b5b588fb223172b391 100644
+index 392cef5667738dfab0deb6fffff126a38433a698..76ff1ccfa012a5e47181724bc10777883fd07619 100644
 --- a/docs/user/providers-antigravity.md
 +++ b/docs/user/providers-antigravity.md
 @@ -41,7 +41,7 @@ API keys are stored outside `settings.json`, and ambient `GEMINI_API_KEY` / Goog
@@ -185,7 +185,7 @@ index c796508809268ddff10da6023be496b4c7b6594a..c5b92d1b5fc2502e658f28b5b588fb22
  - **Global MCP servers**: Servers in `~/.gemini/config/mcp_config.json` are available in Antigravity threads. A new session gives its profile MCP servers up to 10 seconds to finish starting before the first turn. While that file lists servers, Antigravity does not write titles or commit messages, so Orbicient Code uses another provider for them when one is ready.
  - **Attachments**: Images go directly to the model; PDFs and text files load as documents; videos and other files pass a saved file path (supported videos go natively to Gemini models). Audio goes directly when your Antigravity version accepts audio input and the file is AAC, FLAC, MP3, M4A or MP4 audio, OGG, WAV, or WebM. Each audio file can be up to 20 MiB, and images, audio, and documents in one message share a 50 MiB limit. Audio that does not meet these limits passes a saved file path.
 diff --git a/docs/user/providers-fx.md b/docs/user/providers-fx.md
-index 6638c4cd5b201fded9990753040c73345c41b35e..6a59e5ecb9a8cda85484918f4256d7c7cb9abea8 100644
+index dd874315a8e1d497671215b761ed187094b699cc..e67abdb02e9026bc3c673cfb07185252ddb3401c 100644
 --- a/docs/user/providers-fx.md
 +++ b/docs/user/providers-fx.md
 @@ -19,7 +19,7 @@ All fx instances on a machine share that machine's fx login.
@@ -242,10 +242,140 @@ index d3cb896c79223bbe0337568552fc2171a0830e4e..543fe8b525d169269372f9698d9ca7a3
              name: "oversized",
              path: path.join(workspace, ".cursor", "skills", "oversized", "SKILL.md"),
 diff --git a/packages/provider-cursor/src/server/skills.ts b/packages/provider-cursor/src/server/skills.ts
-index a92016ae4ce4663b855c353c2541874265c04b57..313f1fe09737d6a1c282ed4febf4c384f5a7e6f2 100644
+index 3044b3767463c643f690bc61bbeeec0087c84fdf..82f660dff312deac0f17d9f38f225f7eb3c6b798 100644
 --- a/packages/provider-cursor/src/server/skills.ts
 +++ b/packages/provider-cursor/src/server/skills.ts
-@@ -290,18 +290,17 @@ const inspectCursorSkills = Effect.fn("inspectCursorSkills")(function* (
+@@ -5,7 +5,6 @@ import * as ByteSize from "effect/ByteSize";
+ import { compareEntryNames, resolveEntryType } from "@t3tools/shared/directoryEntries";
+ import * as Effect from "effect/Effect";
+ import * as FileSystem from "effect/FileSystem";
+-import * as Option from "effect/Option";
+ import * as Path from "effect/Path";
+ import * as PlatformError from "effect/PlatformError";
+ import * as Schema from "effect/Schema";
+@@ -17,8 +16,6 @@ import {
+ import { SCRIPT_PUNCTUATION } from "@t3tools/shared/markdownLinks";
+ import { routineSpan } from "@t3tools/shared/routineSpan";
+ 
+-import { CURSOR_PUBLIC_MARKETPLACE, type CursorEnabledPlugin } from "./enabledPlugins.ts";
+-
+ const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
+ const HAS_SKILL_MENTION_PATTERN = new RegExp(SKILL_MENTION_PATTERN.source, "u");
+ const SLASH_SKILL_PATTERN = new RegExp(
+@@ -318,132 +315,26 @@ const resolveProjectSkillDirectories = Effect.fn("resolveCursorProjectSkillDirec
+   }
+ });
+ 
+-const decodeManifest = Schema.decodeUnknownOption(
+-  Schema.fromJsonString(
+-    Schema.Struct({
+-      skills: Schema.optional(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
+-    }),
+-  ),
+-);
+-
+-const pluginSkillPaths = Effect.fn("CursorSkills.pluginSkillPaths")(function* (directory: string) {
+-  const fs = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  for (const manifest of [
+-    ".cursor-plugin/plugin.json",
+-    ".claude-plugin/plugin.json",
+-    "plugin.json",
+-  ]) {
+-    const file = path.join(directory, manifest);
+-    const info = yield* orUndefined(fs.stat(file));
+-    if (!info) continue;
+-    if (info.type !== "File" || info.size > MAX_SKILL_BYTES) return [];
+-    const resolved = yield* orUndefined(fs.realPath(file));
+-    if (!resolved?.startsWith(directory + path.sep)) return [];
+-    const parsed = decodeManifest(yield* orUndefined(fs.readFileString(file)));
+-    if (Option.isNone(parsed)) return [];
+-    const paths = parsed.value.skills;
+-    if (paths === undefined) break;
+-    return (typeof paths === "string" ? [paths] : paths).filter(
+-      (entry) => !entry.includes("..") && !entry.includes("://") && !path.isAbsolute(entry),
+-    );
+-  }
+-  return ["SKILL.md", "skills"];
+-});
+-
+-type ReadEnabledPlugins = Effect.Effect<ReadonlyArray<CursorEnabledPlugin>>;
+-
+-const pluginSkillRoots = Effect.fn("CursorSkills.pluginSkillRoots")(function* (
+-  home: string,
+-  readEnabledPlugins?: ReadEnabledPlugins,
+-) {
+-  const fs = yield* FileSystem.FileSystem;
+-  const path = yield* Path.Path;
+-  const base = path.join(home, ".cursor", "plugins");
+-  const local = yield* orUndefined(fs.realPath(path.join(base, "local")));
+-  const plugins: Array<{ name: string; directory: string; explicitOnly: boolean }> = [];
+-  if (local) {
+-    const entries = yield* orUndefined(fs.readDirectoryEntries(local));
+-    for (const { name, type } of entries?.toSorted(compareEntryNames) ?? []) {
+-      if (name.startsWith(".") || type === "File") continue;
+-      const directory = yield* orUndefined(fs.realPath(path.join(local, name)));
+-      if (directory?.startsWith(local + path.sep)) {
+-        plugins.push({ name, directory, explicitOnly: false });
+-      }
+-    }
+-  }
+-
+-  const cache = yield* orUndefined(fs.realPath(path.join(base, "cache")));
+-  if (cache && readEnabledPlugins) {
+-    const segment = (name: string) => name.replace(/[^a-zA-Z0-9_-]/g, "_");
+-    for (const { name, marketplace } of yield* readEnabledPlugins) {
+-      const parent = path.join(cache, segment(marketplace), segment(name));
+-      const versions = yield* orUndefined(fs.readDirectoryEntries(parent));
+-      // Cursor prunes older revisions after installing. Ignore incomplete downloads during updates.
+-      let latest: { directory: string; time: number } | undefined;
+-      for (const version of versions ?? []) {
+-        if (version.type !== "Directory") continue;
+-        const directory = path.join(parent, version.name);
+-        const marker = yield* orUndefined(fs.stat(path.join(directory, ".cache-complete")));
+-        if (marker?.type !== "File") continue;
+-        const time = Option.getOrUndefined(marker.mtime)?.getTime() ?? 0;
+-        if (!latest || time > latest.time) latest = { directory, time };
+-      }
+-      if (latest) {
+-        // The SDK only loads cursor-public. Other marketplaces need the body on explicit invocation.
+-        plugins.push({
+-          name,
+-          directory: latest.directory,
+-          explicitOnly: marketplace !== CURSOR_PUBLIC_MARKETPLACE,
+-        });
+-      }
+-    }
+-  }
+-
+-  const roots = [];
+-  let remaining = MAX_SKILL_SCAN_ENTRIES;
+-  for (const plugin of plugins) {
+-    const paths = yield* pluginSkillPaths(plugin.directory);
+-    for (const entry of new Set(paths)) {
+-      if (remaining === 0) return roots;
+-      remaining -= 1;
+-      const file = path.join(plugin.directory, entry);
+-      const single = path.basename(file) === "SKILL.md";
+-      const info = yield* orUndefined(fs.stat(file));
+-      if (info?.type !== (single ? "File" : "Directory")) continue;
+-      roots.push({
+-        directory: single ? path.dirname(file) : file,
+-        scope: "user" as const,
+-        plugin: { ...plugin, single },
+-      });
+-    }
+-  }
+-  return roots;
+-});
+-
+ const inspectCursorSkills = Effect.fn("inspectCursorSkills")(function* (
+   cwd?: string,
+   environment: NodeJS.ProcessEnv = process.env,
+-  readEnabledPlugins?: ReadEnabledPlugins,
+ ) {
+   const path = yield* Path.Path;
+   const userHome =
      environment.HOME?.trim() ||
      environment.USERPROFILE?.trim() ||
      (yield* HostProcess.HomeDirectory);
@@ -266,12 +396,33 @@ index a92016ae4ce4663b855c353c2541874265c04b57..313f1fe09737d6a1c282ed4febf4c384
 -    ...rootsBelow(userHome, "user"),
 -    // Cursor syncs its built-in skills here; same-named user and project skills win.
 -    { directory: path.join(userHome, ".cursor", "skills-cursor"), scope: "system" as const },
+-    ...(yield* pluginSkillRoots(userHome, readEnabledPlugins)),
 +    ...projectDirectories.flatMap(projectRoots),
 +    // Apps' own home folders are never read; only the shared ~/.agents/skills is.
 +    { directory: path.join(userHome, ".agents", "skills"), scope: "user" as const },
    ];
  
    const skillsByName = new Map<string, ServerProviderSkill>();
+@@ -475,17 +366,15 @@ const inspectCursorSkills = Effect.fn("inspectCursorSkills")(function* (
+ export const discoverCursorSkills = Effect.fn("discoverCursorSkills")(function* (
+   cwd?: string,
+   environment: NodeJS.ProcessEnv = process.env,
+-  readEnabledPlugins?: ReadEnabledPlugins,
+ ) {
+-  return (yield* inspectCursorSkills(cwd, environment, readEnabledPlugins)).skills;
++  return (yield* inspectCursorSkills(cwd, environment)).skills;
+ });
+ 
+ export const probeCursorSkills = Effect.fn("probeCursorSkills")(function* (
+   cwd?: string,
+   environment: NodeJS.ProcessEnv = process.env,
+-  readEnabledPlugins?: ReadEnabledPlugins,
+ ) {
+-  const inspection = yield* inspectCursorSkills(cwd, environment, readEnabledPlugins);
++  const inspection = yield* inspectCursorSkills(cwd, environment);
+   if (inspection.failureReason) {
+     return yield* new CursorSkillsProbeError({
+       reason: inspection.failureReason,
 diff --git a/packages/provider-fx/src/server/skills.test.ts b/packages/provider-fx/src/server/skills.test.ts
 index 374d61944363e19e29749d3eacd1305dc4fcd799..eb5ed424af6878948beb7d0782ff52b60ca0cf8a 100644
 --- a/packages/provider-fx/src/server/skills.test.ts
@@ -315,7 +466,7 @@ index 374d61944363e19e29749d3eacd1305dc4fcd799..eb5ed424af6878948beb7d0782ff52b6
      }).pipe(Effect.provide(NodeServices.layer)),
    );
 diff --git a/packages/provider-fx/src/server/skills.ts b/packages/provider-fx/src/server/skills.ts
-index 7498e3c6e9943cdaff95a11624a61c7e2d8ef1b3..aa11e73e4652f225d8595e3fcceec4802a5f455c 100644
+index 16a9d63dd07f0fb3bb4dc596e17163cc301751a9..b87395d1d8f9ce8b617b7a03b9b4313d740be4c1 100644
 --- a/packages/provider-fx/src/server/skills.ts
 +++ b/packages/provider-fx/src/server/skills.ts
 @@ -35,14 +35,8 @@ const FX_WORKSPACE_ROOTS: ReadonlyArray<SkillRoot> = [

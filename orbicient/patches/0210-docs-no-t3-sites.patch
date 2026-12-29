@@ -15,7 +15,7 @@ index f6d183e4f5704e126c3e94b875f00ee4ce73311a..d676b8f14725b41d1651a387490eb5f9
  The rest of this file is for agents and maintainers auditing Orbicient Code or triaging
  reports. It defines who is trusted with what, which boundaries a real finding
 diff --git a/docs/user/README.md b/docs/user/README.md
-index 3a4a7252ec046345007f48b473d9e8cf53f5986a..bb0bb0dce7b92f2188f316826b9aa168b2618de5 100644
+index 0756eab1487c34682e323fb1aa9aa501e0775869..6546b93208292605229ce666193d7d29232873d6 100644
 --- a/docs/user/README.md
 +++ b/docs/user/README.md
 @@ -1,5 +1,4 @@
@@ -38,14 +38,73 @@ index 391bc694a028717a90e094c9a2593f25e8c1f894..ac82997657153aed52b44aa1ce0fa087
  ## Watch your agent’s edits live
  
 diff --git a/docs/user/install.md b/docs/user/install.md
-index 8284a8dd959438973f5b31534871f9525c70163e..70593828358e2deb04fb21eb0be45c08ef9c3120 100644
+index 10c91c5481528d07e55bb07a036775919ea62154..ae8854727cd41dc0076a33a897b1286eb149b5aa 100644
 --- a/docs/user/install.md
 +++ b/docs/user/install.md
-@@ -26,7 +26,6 @@ If `orbicient` reports a server is already running, connect with `orbicient pair
+@@ -8,19 +8,7 @@ You need at least one installed, authenticated coding agent (provider) before st
  
+ ## Command line
+ 
+-Install the `orbicient` command to `~/.local/bin`:
+-
+-```bash
+-# macOS / Linux
+-curl -fsSL https://t3.codes/install.sh | sh
+-```
+-
+-```powershell
+-# Windows (PowerShell)
+-irm https://t3.codes/install.ps1 | iex
+-```
+-
+-Set `T3CODE_CHANNEL=nightly` for nightly builds or `T3CODE_VERSION=<ver>` to pin a version. On macOS and Linux, if the desktop app already set up a newer `orbicient`, the script keeps it unless you set one of these. To try once without installing, run `npx t3@latest` (requires Node.js; always runs the latest stable release).
++There are no published install scripts or packages. Build the app from a checkout of its source with `vp i && vp run build:desktop`; the server runs with `node apps/server/dist/bin.mjs`, and the desktop app bundles the `orbicient` command.
+ 
+ | Task                          | Command                                                                        |
+ | ----------------------------- | ------------------------------------------------------------------------------ |
+@@ -34,34 +22,10 @@ Set `T3CODE_CHANNEL=nightly` for nightly builds or `T3CODE_VERSION=<ver>` to pin
+ 
+ If `orbicient` reports a server is already running, connect with `orbicient pair` or pass a separate `--base-dir`. Run `orbicient --help` for all commands.
+ 
+-### Intel Macs
+-
+-There is no standalone `orbicient` binary for Intel Macs—use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/pingdotgg/t3code/blob/main/docs/operations/00_development.md#first-checkout)):
+-
+-```bash
+-git clone https://github.com/pingdotgg/t3code
+-cd t3code && vp i && vp run build:desktop
+-node apps/server/dist/bin.mjs
+-```
+-
+ ## Desktop app
+ 
+-Choose your installer on the [download page](https://t3.codes/download) or install via a package manager:
+-
+-| Platform                | Command                                                          |
+-| ----------------------- | ---------------------------------------------------------------- |
+-| macOS                   | `brew install --cask t3-code`                                    |
+-| Windows                 | `winget install T3Tools.T3Code` or `scoop install extras/t3code` |
+-| Debian / Ubuntu         | `sudo apt install ./Orbicient-Code-*.deb`                        |
+-| Arch Linux              | `yay -S t3code-bin` (or `yay -S t3code-nightly-bin`)             |
+-| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`     |
+-
+-If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
+-
  - **Ubuntu and Debian**: Install the `.deb` package. Orbicient Code asks for your password when it installs an update.
  - **Linux AppImage**: Make the file executable and run it directly (`chmod +x ./Orbicient-Code-*.AppImage && ./Orbicient-Code-*.AppImage`). Extracted copies cannot update themselves. If you already extracted the app, point your shortcut to the original AppImage. On Ubuntu or Debian, you can also install the `.deb` and use its launcher.
+-- **Arch Linux**: Update AUR packages with your AUR helper (`yay -Syu`).
 -- **NixOS / Home Manager**: Add `pkgs.t3code` to `environment.systemPackages` or `home.packages` (`t3code-desktop` launches the app; `orbicient` is included). Update via Nix rather than the in-app updater.
  
  ### The `orbicient` command
  
+@@ -75,9 +39,8 @@ Select a WSL distro in **Settings → Sharing & access** to run agents and proje
+ 
+ ## Mobile app
+ 
+-Install from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.orbicient.code) (QR codes are also in **Settings → About → Mobile app**). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
++The mobile app is not published in the app stores; build it from source. It connects to a server on another machine via [remote access](./remote-access.md).
+ 
+-- Store builds work with both Stable and Nightly servers. Optional Android beta APKs are under [Android beta releases](https://github.com/pingdotgg/t3code/releases?q=android-beta-).
+ - If the mobile app crashes on launch, open **Settings → Diagnostics** on the next launch to copy recent startup crash reports.
+ 
+ ## Providers

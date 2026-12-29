@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 3098f0eb57e44a00f55898b18c3f16ab0b966a39..4a505cf3890b04ae7b983aef7c8d27892c2e87f2 100644
+index 55339b49ca54d7f0cdf82faf8fbdfd814e30da21..548c424737bd99f2d82da195d3cf3440d0f9ac07 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -391,7 +391,7 @@ import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
+@@ -405,7 +405,7 @@ import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
  import { useRemoteOpenState } from "~/remoteOpen";
  import { AlongControl } from "./chat/Along";
  import { JournalLensControl } from "./chat/JournalLensWindow";
@@ -11,7 +11,7 @@ index 3098f0eb57e44a00f55898b18c3f16ab0b966a39..4a505cf3890b04ae7b983aef7c8d2789
  import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
  import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
  import {
-@@ -4059,21 +4059,24 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4167,21 +4167,24 @@ export default function ChatView(props: ChatViewProps) {
      keybindings,
      "rightPanel.toggleMaximized",
    );
@@ -43,7 +43,7 @@ index 3098f0eb57e44a00f55898b18c3f16ab0b966a39..4a505cf3890b04ae7b983aef7c8d2789
          />
        )}
        {activeProject && (
-@@ -4990,7 +4993,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -5094,7 +5097,9 @@ export default function ChatView(props: ChatViewProps) {
        checkpoints={serverProjection?.checkpoints}
        checkpointScopes={serverProjection?.checkpointScopes}
      >
@@ -55,18 +55,18 @@ index 3098f0eb57e44a00f55898b18c3f16ab0b966a39..4a505cf3890b04ae7b983aef7c8d2789
    );
  }
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-index 536f7db65eb8d6d8d253315601c4ea4dbf324b02..0e6c7a9fe75f46a87b7e462e5d4df86bddec30d1 100644
+index 6eed8a8801e2c797dd21087eb9b840f3770b5b11..f0fcda2dd6db2e37712a177e887432a8ea631b1b 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 +++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-@@ -106,6 +106,7 @@ import {
- } from "./TimelineRowParts";
+@@ -107,6 +107,7 @@ import {
+ import { loneVideoFrame } from "@t3tools/client-runtime/lone-video-frame";
  import { linkPastedSecretReferences } from "@t3tools/client-runtime/secret-request";
  import { SavedSecretChip } from "./SavedSecretChip";
 +import { PromptEffortButton } from "./ShadowMode";
  import { UserMessageContextReferenceChip } from "./UserMessageContextChips";
  import {
    LONE_IMAGE_MIN_SIDE_PX,
-@@ -1136,7 +1137,7 @@ function UserTimelineRow({
+@@ -1179,7 +1180,7 @@ function UserTimelineRow({
        <div
          className={cn(
            "flex justify-end",
@@ -75,7 +75,7 @@ index 536f7db65eb8d6d8d253315601c4ea4dbf324b02..0e6c7a9fe75f46a87b7e462e5d4df86b
            floatActions && "@min-[37rem]:hidden",
            ACTIONS_REVEAL_CLASS_NAME,
          )}
-@@ -1382,14 +1383,16 @@ function UserTimelineRow({
+@@ -1425,14 +1426,16 @@ function UserTimelineRow({
            </div>
          ) : null}
        </div>
@@ -101,10 +101,10 @@ index 536f7db65eb8d6d8d253315601c4ea4dbf324b02..0e6c7a9fe75f46a87b7e462e5d4df86b
    );
  }
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
-index 46a2b2f441f148cc195cc1f37817e96bbd331566..8cc0203bb5e64a126174e53d3532b24eaef11e8f 100644
+index 399acc6187cf12a957e20e3e0b355b43d02c9ce7..fc63794cb99216d818f86212d2103fffbad730b9 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts
 +++ b/packages/client-runtime/src/state/threadExecution.test.ts
-@@ -21,7 +21,13 @@ import {
+@@ -22,7 +22,13 @@ import {
  } from "@t3tools/shared/orchestrationV2ThreadError";
  import { describe, expect, it } from "vite-plus/test";
  
@@ -119,7 +119,7 @@ index 46a2b2f441f148cc195cc1f37817e96bbd331566..8cc0203bb5e64a126174e53d3532b24e
  import { v2Projection } from "./orchestrationV2TestFixtures.ts";
  import {
    canResumeThread,
-@@ -175,6 +181,40 @@ describe("local effort observations", () => {
+@@ -176,6 +182,40 @@ describe("local effort observations", () => {
      expect(task.modelSelection.options).toEqual([{ id: "reasoningEffort", value: "xhigh" }]);
    });
  
@@ -160,7 +160,7 @@ index 46a2b2f441f148cc195cc1f37817e96bbd331566..8cc0203bb5e64a126174e53d3532b24e
    it("keeps the original prediction on a retry and counts only the root agent, once", () => {
      const original = observeShadow([], data, 0);
      const attempt = {
-@@ -232,6 +272,43 @@ describe("local effort observations", () => {
+@@ -233,6 +273,43 @@ describe("local effort observations", () => {
        },
      ]);
      expect(observeShadow(finished, result, 1)).toBe(finished);

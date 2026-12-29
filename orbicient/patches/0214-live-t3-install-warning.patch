@@ -13,18 +13,18 @@ index 9627a02283ac5a1b890b5939e89ad959371b1e4b..b6badb1ed9d3c9352fa739a559901c4d
  Test with meaningful project and thread data. Read
  [references/sqlite-fixtures.md](references/sqlite-fixtures.md) only when
 diff --git a/AGENTS.md b/AGENTS.md
-index cd7eff57045e4eec7aeada44a38837ab2637e7db..ed05e3af7f93a0d8280936232101e60a9a6035ec 100644
+index 728211f005780835aab0c58a788f098363f76862..d91bb867b43510754efcfc555a312055c70be78a 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -46,7 +46,7 @@ Of note: Most Orbicient Code contributions will come from Orbicient Code itself,
- ## The three ways to hurt yourself
+ ## The four ways to hurt yourself
  
  1. **Killing by pattern.** Never `pkill -f`, `pgrep | kill`, or `kill` a PID you found by matching a name, path, or worktree string. Your own agent process has this worktree's path in its argv, and this machine runs several other dev servers at once. Kill only a PID you captured at spawn, or the owner of your port from `ss -H -ltnp` after confirming `/proc/<pid>/cwd` is your worktree.
 -2. **Writing to the live install.** `~/.orbicient/userdata` is the developer's real Orbicient Code database, in use while you work. Reading or copying from it is fine. Never start a server against it, never open it read-write, never clean it up.
 +2. **Writing to the live install.** `~/.orbicient/userdata` is the developer's real Orbicient Code database, in use while you work. Reading or copying from it is fine. Never start a server against it, never open it read-write, never clean it up. `~/.t3` is the developer's live T3 Code install and is stricter still: never write to it, start a server against it, or clean it up, and read or copy from it only with the developer's yes each time. The server refuses it as a data folder.
  3. **Baking in origins.** Never set `VITE_HTTP_URL` or `VITE_WS_URL` for dev. Dev is single-origin and Vite proxies `/api`, `/ws`, `/oauth`, and `/.well-known`. Setting them bakes localhost into the bundle and silently breaks every remote browser.
+ 4. **Unbounded loop scripts.** Cap ad hoc scripts that build, bundle, or replay data in a loop. Filling RAM gets other agents' sessions killed too. On Linux, wrap the command: `systemd-run --user --scope --quiet --collect --slice-inherit -p MemoryMax=4G -p MemorySwapMax=0 -- timeout -k 10 300 <command>` (`--scope` keeps it in your shell rather than detaching; `-k 10` kills it if it ignores SIGTERM). Where unavailable, cap item count and run time. After an unexpected kill (exit 137), make the job smaller before you run it again.
  
- ## Hit every surface
 diff --git a/docs/operations/00_development.md b/docs/operations/00_development.md
 index 02e8e527d822dec77aab486e2b00c212c0b38cdb..73ea73e7f4187c2bb0b24384cdc669f31d62eab9 100644
 --- a/docs/operations/00_development.md

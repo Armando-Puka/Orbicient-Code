@@ -1,171 +1,8 @@
-diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index 98e6ea36e62870de852219a56dd7b002e45d103e..2f4a8b8b7d67f3a7627ee470bf2e983e6f229d41 100644
---- a/apps/server/src/orchestration-v2/Orchestrator.ts
-+++ b/apps/server/src/orchestration-v2/Orchestrator.ts
-@@ -103,6 +103,7 @@ import * as KeyedLock from "@t3tools/shared/KeyedLock";
- import { threadToolOverridesEqual } from "@t3tools/shared/agentTools";
- import {
-   createModelSelection,
-+  draftModelPickMatchesThread,
-   modelSelectionsEqual,
-   getModelSelectionStringOptionValue,
- } from "@t3tools/shared/model";
-@@ -1286,6 +1287,45 @@ function replaceEffort(
-   return createModelSelection(selection.instanceId, model, options);
- }
- 
-+// Keep the origin through ordinary follow-ups, even after the opening run
-+// leaves the projection window. A manual pick ends Auto's control of this chat.
-+function followUpEffort(
-+  previous: OrchestrationV2Run | null,
-+  thread: ModelSelection,
-+  selection: ModelSelection,
-+  request: OrchestrationV2Run["queuedEffortUpgrade"],
-+): { modelSelection: ModelSelection; autoEffort?: NonNullable<OrchestrationV2Run["autoEffort"]> } {
-+  const auto = previous?.autoEffort;
-+  if (
-+    !previous ||
-+    !auto ||
-+    previous.status === "rolled_back" ||
-+    !draftModelPickMatchesThread(previous.modelSelection, thread) ||
-+    !draftModelPickMatchesThread(selection, thread)
-+  )
-+    return { modelSelection: selection };
-+  const current = getModelSelectionStringOptionValue(selection, auto.id);
-+  const canRaise =
-+    request?.upgrade &&
-+    request.id === auto.id &&
-+    (((current === "low" || current === "medium") &&
-+      (request.value === "high" || request.value === "xhigh")) ||
-+      (current === "high" && request.value === "xhigh"));
-+  if (!canRaise) return { modelSelection: selection, autoEffort: { ...auto, inherited: true } };
-+  const primary =
-+    current === "low" && auto.manualModel && request.model === auto.manualModel
-+      ? auto.manualModel
-+      : undefined;
-+  return {
-+    modelSelection: replaceEffort(selection, auto.id, request.value, primary),
-+    autoEffort: {
-+      id: auto.id,
-+      manual: current,
-+      ...(primary ? { manualModel: selection.model } : {}),
-+    },
-+  };
-+}
-+
- function queuedRunModelSelection(
-   projection: Pick<OrchestrationV2ThreadProjection, "thread" | "messages">,
-   run: OrchestrationV2Run,
-@@ -3076,9 +3116,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-       const queuedMessage = projection.messages.find(
-         (candidate) => candidate.id === storedQueuedRun.userMessageId,
-       );
--      const modelSelection = queuedRunModelSelection(projection, storedQueuedRun);
-+      const selected = queuedRunModelSelection(projection, storedQueuedRun);
-+      const { modelSelection, autoEffort } = followUpEffort(
-+        latestExecutedRun(projection.runs),
-+        projection.thread.modelSelection,
-+        selected,
-+        storedQueuedRun.queuedEffortUpgrade,
-+      );
-       const queuedRun = {
-         ...storedQueuedRun,
-+        queuedEffortUpgrade: undefined,
-+        autoEffort,
-         modelSelection,
-         providerInstanceId: modelSelection.instanceId,
-       };
-@@ -9637,6 +9685,22 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-       command.createdBy === "user" &&
-       (command.creationSource === "web" || command.creationSource === "mobile") &&
-       command.scheduledTaskId === undefined;
-+    const upgrade =
-+      sentByUserFromClient &&
-+      command.turnEffort?.upgrade &&
-+      !command.senderThreadId &&
-+      !command.idleCompaction &&
-+      !continuedRunId &&
-+      !steerWhenReadyRunId &&
-+      !isSlashCommand(command)
-+        ? command.turnEffort
-+        : undefined;
-+    const followUp = followUpEffort(
-+      latestRun,
-+      projection.thread.modelSelection,
-+      modelSelection,
-+      upgrade,
-+    );
-     const heldRunsToRelease =
-       sentByUserFromClient &&
-       !options?.preserveQueueHold &&
-@@ -9822,6 +9886,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-         rootNodeId,
-         activeAttemptId: attemptId,
-         status: "queued",
-+        ...(upgrade && followUp.autoEffort ? { queuedEffortUpgrade: upgrade } : {}),
-         ...(command.explicitQueue === true ? { explicitQueue: true as const } : {}),
-         ...(steerWhenReadyRunId === undefined ? {} : { steerWhenReadyRunId }),
-         // A restart cancels its run; nobody knows whether the provider read the steer, so a person decides.
-@@ -9902,7 +9967,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-         ...(command.senderThreadId === undefined ? {} : { senderThreadId: command.senderThreadId }),
-         ...(command.linkedSender === undefined ? {} : { linkedSender: command.linkedSender }),
-         ...(command.idleCompaction === undefined ? {} : { idleCompaction: command.idleCompaction }),
--        ...(followsThreadSelection ? { followsThreadSelection: true as const } : {}),
-+        ...(followsThreadSelection ||
-+        (followUp.autoEffort && sentByUserFromClient && !steerWhenReadyRunId)
-+          ? { followsThreadSelection: true as const }
-+          : {}),
-         id: command.messageId,
-         threadId: command.threadId,
-         runId,
-@@ -10098,10 +10166,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-       (transfer) => transfer.id !== pendingMergeBackTransfer?.id,
-     );
-     const ordinal = nextRunOrdinal(projection);
--    // An effort or model change can invalidate the cached prefix. Commit Auto's
--    // opening choice as the thread selection so even queued and remote sends keep it.
-+    // An upgrade can cost a cache refresh. Persist it to avoid bouncing back.
-     const choice =
-       command.turnEffort &&
-+      !command.turnEffort.upgrade &&
-       ordinal === 1 &&
-       activeProviderThread === undefined &&
-       projection.thread.lineage.parentThreadId === null &&
-@@ -10125,8 +10193,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-           manual: getModelSelectionStringOptionValue(modelSelection, choice.id) ?? null,
-           ...(quickModel ? { manualModel: modelSelection.model } : {}),
-         }
--      : undefined;
--    if (choice) modelSelection = replaceEffort(modelSelection, choice.id, choice.value, quickModel);
-+      : followUp.autoEffort;
-+    modelSelection = choice
-+      ? replaceEffort(modelSelection, choice.id, choice.value, quickModel)
-+      : followUp.modelSelection;
-     const now = yield* DateTime.now;
-     if (
-       !modelSelectionsEqual(projection.thread.modelSelection, modelSelection) ||
-@@ -14865,9 +14935,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-     const now = yield* DateTime.now;
-     const emitEvent = emit(events, command);
-     let updatedRun =
--      command.modelSelection === undefined
-+      command.modelSelection === undefined && !queuedRun.queuedEffortUpgrade
-         ? queuedRun
--        : { ...queuedRun, modelSelection, providerInstanceId: modelSelection.instanceId };
-+        : {
-+            ...queuedRun,
-+            queuedEffortUpgrade: undefined,
-+            modelSelection,
-+            providerInstanceId: modelSelection.instanceId,
-+          };
-     if (
-       updatedRun.steerWhenReadyRunId !== undefined &&
-       (isSlashCommand({
 diff --git a/apps/server/stories/SelectionRestart.story.ts b/apps/server/stories/SelectionRestart.story.ts
-index c5ce56e3fb9a16866dc1e30f9bed0fe54d51f6ae..ac106ad94adb3877b4032c2d9367c1de51f38022 100644
+index 7bc0d42b7f832abbff9411d2dcf32966f54a0318..6afaa2cd74440c4fc01a4b6193c910f4e1f335b0 100644
 --- a/apps/server/stories/SelectionRestart.story.ts
 +++ b/apps/server/stories/SelectionRestart.story.ts
-@@ -11,7 +11,7 @@ describe("Spec: Selection Restart & Account Switches", () => {
+@@ -13,7 +13,7 @@ describe("Spec: Selection Restart & Account Switches", () => {
    const modelB = { instanceId: primaryId, model: "restart-model-b" };
  
    it.effect(
@@ -174,7 +11,7 @@ index c5ce56e3fb9a16866dc1e30f9bed0fe54d51f6ae..ac106ad94adb3877b4032c2d9367c1de
      () => {
        const manual = {
          ...modelA,
-@@ -53,29 +53,78 @@ describe("Spec: Selection Restart & Account Switches", () => {
+@@ -55,29 +55,78 @@ describe("Spec: Selection Restart & Account Switches", () => {
            }),
          ),
          Story.turnStarts(t, "next", { model: modelB.model }),
@@ -264,13 +101,15 @@ index c5ce56e3fb9a16866dc1e30f9bed0fe54d51f6ae..ac106ad94adb3877b4032c2d9367c1de
        );
      },
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 4a505cf3890b04ae7b983aef7c8d27892c2e87f2..938ed74565aa0471bc5665bc0912f50abce3a649 100644
+index 548c424737bd99f2d82da195d3cf3440d0f9ac07..050cbdce379b1f088721b461a3a73938cb794d94 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -167,7 +167,10 @@ import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/mod
+@@ -179,8 +179,12 @@ import {
+ import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/model";
  import { projectScriptCwd, resolveProjectScripts } from "@t3tools/shared/projectScripts";
  import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
- import { applyThreadToolOverrides } from "@t3tools/shared/agentTools";
++import { applyThreadToolOverrides } from "@t3tools/shared/agentTools";
+ import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 -import { orchestrationV2WorktreePending } from "@t3tools/shared/orchestrationV2ThreadError";
 +import {
 +  latestExecutedRun,
@@ -279,7 +118,26 @@ index 4a505cf3890b04ae7b983aef7c8d27892c2e87f2..938ed74565aa0471bc5665bc0912f50a
  import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
  import { useAtomValue } from "@effect/atom-react";
  import {
-@@ -3630,6 +3633,8 @@ export default function ChatView(props: ChatViewProps) {
+@@ -259,7 +263,6 @@ import {
+ } from "../previewMiniPlayerStore";
+ import { threadPullRequestPanelTarget } from "./pullRequest/pullRequestDetail.logic";
+ import { LinkPullRequestDialogHost } from "./pullRequest/LinkPullRequestDialog";
+-import { GuestPendingMessages } from "./chat/GuestShareControls";
+ import {
+   ThreadHandoffFollower,
+   threadHandoffSendBlockReason,
+@@ -3383,6 +3386,10 @@ export default function ChatView(props: ChatViewProps) {
+   };
+   const getShortcutContextStable = useStableCallback(getShortcutContext);
+   const retainedSkillMentions = useAtomValue(serverEnvironment.skillMentionsAtom(environmentId));
++  const skillRun =
++    serverActivityRun && serverActivityRun.status !== "queued"
++      ? serverProjection?.runs.findLast((run) => run.id === serverActivityRun.runId)
++      : undefined;
+   const timelineSkills = activeProviderStatus
+     ? resolveProviderMentionSkillsForCwd(activeProviderStatus, gitCwd, retainedSkillMentions)
+     : EMPTY_PROVIDER_SKILLS;
+@@ -3685,6 +3692,8 @@ export default function ChatView(props: ChatViewProps) {
      activeProject,
      activeProjectIsScratch,
      activeProjectDefaultModelSelection,
@@ -288,7 +146,89 @@ index 4a505cf3890b04ae7b983aef7c8d27892c2e87f2..938ed74565aa0471bc5665bc0912f50a
      activeMessageCount,
      isServerThread,
      isLocalDraftThread,
-@@ -4993,7 +4998,14 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3775,35 +3784,6 @@ export default function ChatView(props: ChatViewProps) {
+   const onComposerCompactContextStable = useStableCallback(onCompactContext);
+   // Rebuilt on every item update but only read from key handlers, so the composer can skip those.
+   const readPromptHistoryStable = useStableCallback(readPromptHistory);
+-  // Read from the projection the footer renders, so the scroll below sees the new message.
+-  const pendingGuestMessageIds =
+-    serverProjection?.thread.guestShare?.messages.flatMap((message) =>
+-      message.status === "pending" ? [message.id] : [],
+-    ) ?? [];
+-  const pendingGuestMessageCount = pendingGuestMessageIds.length;
+-  const pendingGuestMessageKey = pendingGuestMessageIds.join(",");
+-  const previousPendingGuestMessagesRef = useRef({
+-    threadKey: routeThreadKey,
+-    key: pendingGuestMessageKey,
+-  });
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the timeline list to the end when a new pending guest message joins its footer
+-  useEffect(() => {
+-    const previous = previousPendingGuestMessagesRef.current;
+-    previousPendingGuestMessagesRef.current = {
+-      threadKey: routeThreadKey,
+-      key: pendingGuestMessageKey,
+-    };
+-    // Opening another thread is not a new message; its own scroll position wins.
+-    if (previous.threadKey !== routeThreadKey) return;
+-    // Pending guest messages sit in the list footer, which the list does not follow on its own.
+-    // The follow flag reflects the owner's position before the footer grew; a live measure may not.
+-    // Any new id counts, even when another one was resolved in the same update.
+-    const previousIds = new Set(previous.key.split(","));
+-    const hasNewMessage = pendingGuestMessageKey
+-      .split(",")
+-      .some((id) => id !== "" && !previousIds.has(id));
+-    if (hasNewMessage && timelineLiveFollowEnabled) scrollToEnd(true);
+-  }, [routeThreadKey, pendingGuestMessageKey, timelineLiveFollowEnabled, scrollToEnd]);
+   const onExpandTimelineImage = (preview: ExpandedImagePreview) => {
+     openExpandedImagePreview(routeThreadKey, preview, true);
+   };
+@@ -3990,12 +3970,11 @@ export default function ChatView(props: ChatViewProps) {
+       .filter((part) => part !== null)
+       .join(" · ") || null;
+   // The end of the timeline holds the thread's present and next turns: what it is doing now,
+-  // its lifecycle status, guest messages awaiting you, then your queued messages.
++  // its lifecycle status, then your queued messages.
+   const timelineFooter =
+     !mergeBackPending &&
+     !hasThreadNow &&
+     threadStatusLine === null &&
+-    pendingGuestMessageCount === 0 &&
+     !hasQueuedTurns &&
+     missingWorkspace === null ? (
+       pendingHandoff
+@@ -4009,13 +3988,6 @@ export default function ChatView(props: ChatViewProps) {
+         ) : null}
+         <ThreadNow key={routeThreadKey} attention={attentionNow} work={workNow} goal={goalNow} />
+         {threadStatusLine}
+-        {pendingGuestMessageCount > 0 && isServerThread && activeThread ? (
+-          <GuestPendingMessages
+-            threadRef={scopeThreadRef(activeThread.environmentId, activeThread.id)}
+-            onImageExpand={onExpandTimelineImageStable}
+-            onFileOpen={openFileAttachmentStable}
+-          />
+-        ) : null}
+         {hasQueuedTurns ? queuedRunsControl : null}
+         {missingWorkspace !== null && activeThreadRef !== null ? (
+           <MissingWorkspaceWarning
+@@ -4600,6 +4572,17 @@ export default function ChatView(props: ChatViewProps) {
+                                 activeThreadId={activeThreadId}
+                                 activeThread={activeThread}
+                                 activeThreadRuns={serverProjection?.runs ?? EMPTY_RUNS}
++                                disabledSkills={
++                                  applyThreadToolOverrides(
++                                    activeProjectSettings.settings,
++                                    serverProjection?.thread.toolOverrides,
++                                  ).disabledSkills
++                                }
++                                skillActivity={
++                                  skillRun
++                                    ? { run: skillRun, threadRef: routeThreadDetailRef }
++                                    : undefined
++                                }
+                                 readPromptHistory={readPromptHistoryStable}
+                                 forceExpandedOnMobile={
+                                   forceExpandedMobileComposer && isDraftHeroState
+@@ -5097,7 +5080,14 @@ export default function ChatView(props: ChatViewProps) {
        checkpoints={serverProjection?.checkpoints}
        checkpointScopes={serverProjection?.checkpointScopes}
      >
@@ -305,7 +245,7 @@ index 4a505cf3890b04ae7b983aef7c8d27892c2e87f2..938ed74565aa0471bc5665bc0912f50a
        </EffortProvider>
      </FileMetadataThreadProvider>
 diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
-index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..45c5aa6258ecbf2c5467935a567275439784ce37 100644
+index fec857df9c14a7da256e18de04942874e6dfa9ea..e986e2eeabc2f9ee16d82b9fcba1a58057ab73a8 100644
 --- a/apps/web/src/components/chat/useComposerSend.ts
 +++ b/apps/web/src/components/chat/useComposerSend.ts
 @@ -8,6 +8,8 @@ import {
@@ -317,14 +257,14 @@ index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..45c5aa6258ecbf2c5467935a56727543
  import { readAutoEffort } from "./autoEffort";
  import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
  import {
-@@ -33,6 +35,7 @@ import {
-   DEFAULT_MODEL,
-   type EnvironmentId,
-   type ModelSelection,
-+  type OrchestrationV2Run,
-   type PreviewAnnotationPayload,
-   type ResponseContextRecord,
-   type ScopedThreadRef,
+@@ -38,6 +40,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+ import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
+ import { DEFAULT_MODEL } from "@t3tools/contracts/model";
+ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
++import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
+ import { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
+ import { wasBootstrapThreadDeleted, wasLaunchThreadIdTaken } from "@t3tools/client-runtime/errors";
+ import {
 @@ -247,6 +250,7 @@ interface ComposerSendInput {
    readonly activeProject: EnvironmentProject | null;
    readonly activeProjectIsScratch: boolean;
@@ -341,7 +281,7 @@ index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..45c5aa6258ecbf2c5467935a56727543
      activeMessageCount,
      isServerThread,
      isLocalDraftThread,
-@@ -1154,6 +1159,18 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1162,6 +1167,18 @@ export function useComposerSend(input: ComposerSendInput) {
        );
        return;
      }
@@ -360,7 +300,7 @@ index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..45c5aa6258ecbf2c5467935a56727543
      const prepareWorktree = baseBranchForWorktree !== null;
      // A project may set its worktrees up with its own commands, which run only once a person
      // has approved their text. Asking takes as long as the user does, so the draft is compared
-@@ -1721,24 +1738,36 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1733,24 +1750,36 @@ export function useComposerSend(input: ComposerSendInput) {
          baseBranchForWorktree === undefined && !sendQueuesBehindSetup && isCurrentRouteThread()
            ? beginWorktreeSetup({ environmentId, threadId: threadIdForSend }, true)
            : undefined;
@@ -407,7 +347,7 @@ index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..45c5aa6258ecbf2c5467935a56727543
        const launch = startThreadTurn({
          environmentId,
          input: {
-@@ -1796,6 +1825,7 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1808,6 +1837,7 @@ export function useComposerSend(input: ComposerSendInput) {
          failure = startResult;
        } else {
          turnStartSucceeded = true;
@@ -416,10 +356,10 @@ index 0ae0f785d571a795b4f1332cc899a6cef049c1e6..45c5aa6258ecbf2c5467935a56727543
            void refreshProviders({
              environmentId,
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
-index 2d392c060dfb877073f019ca393f73d6f0485d6a..8d704f5999effeb37c841ee8959f677b546d4d12 100644
+index c0be9bce520b32fb30b5fd993238b14433985e54..c57a905a3d7b3a642d6e6926c55936085ecfc638 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts
 +++ b/packages/client-runtime/src/state/threadExecution.test.ts
-@@ -157,10 +157,90 @@ describe("local effort observations", () => {
+@@ -158,10 +158,90 @@ describe("local effort observations", () => {
      expect(chooseTurnEffort({ ...input, text: "/review" })).toBeUndefined();
      expect(chooseTurnEffort({ ...input, attached: true })).toBeUndefined();
      expect(chooseTurnEffort({ ...input, text: "What is a record?".padEnd(2049) })).toBeUndefined();
@@ -511,10 +451,10 @@ index 2d392c060dfb877073f019ca393f73d6f0485d6a..8d704f5999effeb37c841ee8959f677b
        chooseTurnEffort({
          ...input,
 diff --git a/packages/contracts/src/orchestrationV2.ts b/packages/contracts/src/orchestrationV2.ts
-index 352e8dfb26a39bb1b4711e631b81f65a8ae5a319..dc78d15c3de79ca3c5d78ea3b74eaeab118d2fac 100644
+index 7f84f8d4c7a0023821fc2d614644fd7d2f98cc01..069800bbe818eb186f1c6802279b8efe5d31f368 100644
 --- a/packages/contracts/src/orchestrationV2.ts
 +++ b/packages/contracts/src/orchestrationV2.ts
-@@ -981,8 +981,9 @@ export const TurnEffortId = Schema.Literals([
+@@ -999,8 +999,9 @@ export const TurnEffortId = Schema.Literals([
  export const TurnEffort = Schema.Struct({
    id: TurnEffortId,
    value: Schema.Literals(["low", "medium", "high", "xhigh"]),
@@ -525,7 +465,7 @@ index 352e8dfb26a39bb1b4711e631b81f65a8ae5a319..dc78d15c3de79ca3c5d78ea3b74eaeab
  });
  export type TurnEffort = typeof TurnEffort.Type;
  
-@@ -998,6 +999,7 @@ export const OrchestrationV2Run = Schema.Struct({
+@@ -1016,6 +1017,7 @@ export const OrchestrationV2Run = Schema.Struct({
        id: TurnEffortId,
        manual: Schema.NullOr(Schema.String),
        manualModel: Schema.optionalKey(TrimmedNonEmptyString),
@@ -533,7 +473,7 @@ index 352e8dfb26a39bb1b4711e631b81f65a8ae5a319..dc78d15c3de79ca3c5d78ea3b74eaeab
      }),
    ),
    providerThreadId: Schema.NullOr(ProviderThreadId),
-@@ -1007,6 +1009,7 @@ export const OrchestrationV2Run = Schema.Struct({
+@@ -1025,6 +1027,7 @@ export const OrchestrationV2Run = Schema.Struct({
    status: OrchestrationV2RunStatus,
    queuePosition: Schema.optional(Schema.NullOr(PositiveInt)),
    queueHeld: Schema.optional(Schema.Boolean),

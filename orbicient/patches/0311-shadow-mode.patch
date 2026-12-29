@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index ba3ba8747e977b254cc9ccb64564ddff48ad3a18..59186fa33402dc478aa363675281dcda3942dd1b 100644
+index 7c926b368d40e0763cca21ed9f489aeb5864b064..bf6cefacc18cc6826cf08d4e0ebce9af0e10535e 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -391,6 +391,7 @@ import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
+@@ -405,6 +405,7 @@ import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
  import { useRemoteOpenState } from "~/remoteOpen";
  import { AlongControl } from "./chat/Along";
  import { JournalLensControl } from "./chat/JournalLensWindow";
@@ -10,7 +10,7 @@ index ba3ba8747e977b254cc9ccb64564ddff48ad3a18..59186fa33402dc478aa363675281dcda
  import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
  import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
  import {
-@@ -4060,6 +4061,19 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4168,6 +4169,19 @@ export default function ChatView(props: ChatViewProps) {
    );
    const panelToggleControls = (
      <div className="flex h-full shrink-0 items-center gap-1">
@@ -31,10 +31,10 @@ index ba3ba8747e977b254cc9ccb64564ddff48ad3a18..59186fa33402dc478aa363675281dcda
          <JournalLensControl
            project={activeProject}
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
-index 471f4d702ffcd64f73d1ff3601fb8df627de884d..512d8657c8a2d1d9fc3595d2defcf0fd149859fc 100644
+index a8084733495de5d940a9c3f3e90c2b8dfd8c9000..5a76732ee5cfee18c7a4afd107513fdcca3bd3d8 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts
 +++ b/packages/client-runtime/src/state/threadExecution.test.ts
-@@ -21,6 +21,7 @@ import {
+@@ -22,6 +22,7 @@ import {
  } from "@t3tools/shared/orchestrationV2ThreadError";
  import { describe, expect, it } from "vite-plus/test";
  
@@ -42,7 +42,7 @@ index 471f4d702ffcd64f73d1ff3601fb8df627de884d..512d8657c8a2d1d9fc3595d2defcf0fd
  import { v2Projection } from "./orchestrationV2TestFixtures.ts";
  import {
    canResumeThread,
-@@ -74,6 +75,103 @@ function run(id: string, ordinal: number, status: OrchestrationV2RunStatus) {
+@@ -75,6 +76,103 @@ function run(id: string, ordinal: number, status: OrchestrationV2RunStatus) {
    };
  }
  

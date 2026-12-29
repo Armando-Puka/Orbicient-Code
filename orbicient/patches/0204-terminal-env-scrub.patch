@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/terminal/Manager.ts b/apps/server/src/terminal/Manager.ts
-index e2477407d0fd88ee63c9dc42675e21c8bcf99d0a..e51913fffa4b05aa64509f315e4197c5d487faad 100644
+index 970d8030d84b48a2b18b4941ebe196db4e9d9a7e..e183707cf590901ea2eddde764b74a1748dee0c4 100644
 --- a/apps/server/src/terminal/Manager.ts
 +++ b/apps/server/src/terminal/Manager.ts
-@@ -2031,7 +2031,7 @@ function toSessionKey(threadId: string, terminalId: string): string {
+@@ -2102,7 +2102,7 @@ function toSessionKey(threadId: string, terminalId: string): string {
  
  function shouldExcludeTerminalEnvKey(key: string): boolean {
    const normalizedKey = key.toUpperCase();

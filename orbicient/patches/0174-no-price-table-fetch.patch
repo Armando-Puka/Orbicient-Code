@@ -1,9 +1,9 @@
 diff --git a/apps/server/src/usage/UsageService.test.ts b/apps/server/src/usage/UsageService.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..aea21f86d2d60c85103b2e1a8b5ba8d8279cfc69
+index 0000000000000000000000000000000000000000..b09b7d1e6103d4b9458aa8b03056d93788d1f807
 --- /dev/null
 +++ b/apps/server/src/usage/UsageService.test.ts
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,42 @@
 +import * as NodeServices from "@effect/platform-node/NodeServices";
 +import { assert, it } from "@effect/vitest";
 +import * as Effect from "effect/Effect";
@@ -11,6 +11,7 @@ index 0000000000000000000000000000000000000000..aea21f86d2d60c85103b2e1a8b5ba8d8
 +import * as HttpClient from "effect/http/HttpClient";
 +
 +import * as ServerConfig from "../config.ts";
++import * as SqlitePersistence from "../persistence/Sqlite.ts";
 +import * as ServerSettings from "../serverSettings.ts";
 +import * as UsageService from "./UsageService.ts";
 +
@@ -31,6 +32,7 @@ index 0000000000000000000000000000000000000000..aea21f86d2d60c85103b2e1a8b5ba8d8
 +          ),
 +          ServerConfig.layerTest(process.cwd(), { prefix: "usage-rates-" }),
 +          ServerSettings.layerTest(),
++          SqlitePersistence.layerMemory,
 +        ),
 +      ),
 +      Layer.provideMerge(NodeServices.layer),
@@ -45,18 +47,19 @@ index 0000000000000000000000000000000000000000..aea21f86d2d60c85103b2e1a8b5ba8d8
 +  },
 +);
 diff --git a/apps/server/src/usage/UsageService.ts b/apps/server/src/usage/UsageService.ts
-index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878de1c7747 100644
+index b673d3fc949bda2fa741d78c9c1098c944f6a4b6..9a42fbe837415a5db5e2fb7244e366f62ec45130 100644
 --- a/apps/server/src/usage/UsageService.ts
 +++ b/apps/server/src/usage/UsageService.ts
-@@ -32,7 +32,6 @@ import * as Option from "effect/Option";
+@@ -37,8 +37,6 @@ import * as Option from "effect/Option";
  import * as Path from "effect/Path";
  import * as Schema from "effect/Schema";
  import * as Semaphore from "effect/Semaphore";
--import { HttpClient, HttpClientResponse } from "effect/http";
+-import * as HttpClient from "effect/http/HttpClient";
+-import * as HttpClientResponse from "effect/http/HttpClientResponse";
+ import * as SqlClient from "effect/sql/SqlClient";
  
  import { ATOMIC_WRITE_TEMP_PREFIX, writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
- import { formatMalformedUsageWarning } from "@t3tools/shared/usageFormat";
-@@ -59,7 +58,6 @@ import {
+@@ -66,7 +64,6 @@ import {
  } from "./usageAggregation.ts";
  import {
    createOverrideRateTable,
@@ -64,7 +67,7 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
    parseRateTable,
    type RateTable,
    sameRateTable,
-@@ -87,12 +85,6 @@ import {
+@@ -97,12 +94,6 @@ import {
  
  const LITELLM_RATES_URL =
    "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json";
@@ -77,7 +80,7 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
  
  // mtime slack includes writes just before local midnight on the window's first day.
  const MTIME_SLACK_MS = 36 * 60 * 60 * 1000;
-@@ -142,7 +134,6 @@ const RatesCacheFile = Schema.Struct({
+@@ -156,7 +147,6 @@ const RatesCacheFile = Schema.Struct({
    document: Schema.Unknown,
  });
  const decodeRatesCache = Schema.decodeUnknownEffect(Schema.fromJsonString(RatesCacheFile));
@@ -85,7 +88,7 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
  
  const PersistedSummaryCacheFile = Schema.Struct({
    version: Schema.Literal(1),
-@@ -339,13 +330,12 @@ export class UsageService extends Context.Service<
+@@ -355,14 +345,13 @@ export class UsageService extends Context.Service<
    }
  >()("t3/usage/UsageService") {}
  
@@ -96,11 +99,12 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
    const path = yield* Path.Path;
    const config = yield* ServerConfig.ServerConfig;
    const settingsService = yield* ServerSettings.ServerSettingsService;
+   const sql = yield* SqlClient.SqlClient;
 -  const httpClient = yield* HttpClient.HttpClient;
    const hostEnvironment = yield* HostProcess.Environment;
    const hostPlatform = yield* HostProcess.Platform;
-   const hostScope = hostEnvironment[DESKTOP_HOST_SCOPE_ENV]?.trim();
-@@ -565,12 +555,8 @@ export const make = Effect.gen(function* () {
+ 
+@@ -624,12 +613,8 @@ export const make = Effect.gen(function* () {
    // Keys daily file rollups; unlike ratesVersion it skips refreshes that leave every price unchanged.
    let rollupRatesVersion = 0;
    let persistedRatesVersion = 0;
@@ -113,7 +117,7 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
  
    const pricing = (): UsagePricing => ({
      status: ratesStatus,
-@@ -580,19 +566,8 @@ export const make = Effect.gen(function* () {
+@@ -639,19 +624,8 @@ export const make = Effect.gen(function* () {
      knownModels: rates.size,
    });
  
@@ -135,7 +139,7 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
    const loadSavedRates = yield* Effect.cached(
      fileSystem.readFileString(ratesCachePath).pipe(
        Effect.flatMap((raw) => decodeRatesCache(raw)),
-@@ -610,117 +585,7 @@ export const make = Effect.gen(function* () {
+@@ -669,122 +643,12 @@ export const make = Effect.gen(function* () {
      ),
    );
  
@@ -254,7 +258,13 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
      Effect.map(pricing),
      Effect.withSpan("UsageService.refreshRates"),
    );
-@@ -1269,7 +1134,7 @@ export const make = Effect.gen(function* () {
+ 
+-  const readRates = ensureRates(false).pipe(
++  const readRates = loadSavedRates.pipe(
+     Effect.map(() => (rates.size > 0 ? rates : null)),
+     Effect.withSpan("UsageService.readRates"),
+   );
+@@ -1343,7 +1207,7 @@ export const make = Effect.gen(function* () {
          const matchingEntries: Array<{ readonly key: string; readonly summary: UsageSummary }> = [];
          for (const [key, entry] of persistedSummaries) {
            const matches = entry.fromDisk
@@ -263,7 +273,7 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
              : entry.ratesVersion === ratesVersion && entry.fileCacheVersion === fileCacheVersion;
            if (matches) {
              matchingEntries.push({ key, summary: entry.summary });
-@@ -1949,13 +1814,6 @@ export const make = Effect.gen(function* () {
+@@ -2020,13 +1884,6 @@ export const make = Effect.gen(function* () {
      const windowEndMs =
        hourlyWindow?.untilTimeMs ??
        Date.parse(`${input.untilDay}T00:00:00Z`) + 86400000 + MTIME_SLACK_MS;
@@ -277,7 +287,7 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
  
      const awaitRefresh = input.awaitRefresh === true;
      const collect = Effect.gen(function* () {
-@@ -1973,24 +1831,14 @@ export const make = Effect.gen(function* () {
+@@ -2044,24 +1901,14 @@ export const make = Effect.gen(function* () {
            (source) => (coveredSince.get(coverageKey(source)) ?? Infinity) <= windowStartMs,
          );
        // With no enabled usage grant, no reader can return history, so a cold provisional answer
@@ -304,7 +314,7 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
            collectDirs(
              resolved,
              windowStartMs,
-@@ -2013,7 +1861,7 @@ export const make = Effect.gen(function* () {
+@@ -2084,7 +1931,7 @@ export const make = Effect.gen(function* () {
        };
      });
      const [{ scannedDirs, effectiveScannedAtMs, fromMemory, skipsPricing }] = yield* Effect.all(
@@ -313,7 +323,7 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
        { concurrency: 2 },
      );
  
-@@ -2138,52 +1986,17 @@ export const make = Effect.gen(function* () {
+@@ -2212,52 +2059,17 @@ export const make = Effect.gen(function* () {
        cacheDirty = true;
      }
  
@@ -329,7 +339,7 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
 -      for (const file of files) {
 -        if (
 -          file.cached !== undefined &&
--          !file.preFiltered &&
+-          (!file.preFiltered || file.records === file.cached.records) &&
 -          !getFileMeta(file.cached).hasUnresolvedTier
 -        ) {
 -          const meta = getFileMeta(file.cached);
@@ -370,7 +380,7 @@ index 9362bec0523826473348f422050d508035263a5e..77fcc8bec4636ee4135f8cea34b2d878
      // Snapshot rates and pricing metadata together before resolveServiceTiers can yield to a concurrent refresh.
      const scanRates = rates;
 diff --git a/apps/server/src/usage/usagePricing.ts b/apps/server/src/usage/usagePricing.ts
-index 61941f58fcefc8173453a0b78ac2ca765fbf3c4d..7f48d1772d10582b28d22210dd2903c235240310 100644
+index 916be20cb828a2feb235975fd1472a380ec4823d..05ad28dec40e752e8062bba6c563979a1633d352 100644
 --- a/apps/server/src/usage/usagePricing.ts
 +++ b/apps/server/src/usage/usagePricing.ts
 @@ -482,14 +482,6 @@ export function lookupRate(table: RateTable, model: string): ModelRate | null {

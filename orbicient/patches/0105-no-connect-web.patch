@@ -11,10 +11,10 @@ index 2c804b3b13bd6c470c2071f3bd1e94d70203e9d9..9dcce88e343399a26c3e53c37d22964d
  import * as Digest from "effect/crypto/Digest";
  import * as SecureRandom from "effect/crypto/SecureRandom";
 diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
-index 8e66beaaf8ce3beff6f472b2e8f51d328b594ec2..9c23d5037feb2d06b1a79f5f4397d8b46401e402 100644
+index 50f8ffb649eecb8fecd609991a8424930d2e273c..574e02c3859e937f9959685a0e2e46089e3fd9e1 100644
 --- a/apps/web/src/components/CommandPalette.tsx
 +++ b/apps/web/src/components/CommandPalette.tsx
-@@ -82,7 +82,6 @@ import {
+@@ -81,7 +81,6 @@ import {
    MonitorIcon,
    PinIcon,
    PinOffIcon,
@@ -22,7 +22,7 @@ index 8e66beaaf8ce3beff6f472b2e8f51d328b594ec2..9c23d5037feb2d06b1a79f5f4397d8b4
    SquarePenIcon,
    TextSearchIcon,
    WorkflowIcon,
-@@ -285,7 +284,6 @@ import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
+@@ -284,7 +283,6 @@ import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
  import { Checkbox } from "./ui/checkbox";
  import { ProjectFilePicker } from "./files/ProjectFilePicker";
  import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
@@ -30,7 +30,7 @@ index 8e66beaaf8ce3beff6f472b2e8f51d328b594ec2..9c23d5037feb2d06b1a79f5f4397d8b4
  import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
  import { primaryServerKeybindingsAtom } from "../state/server";
  import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
-@@ -2030,34 +2028,6 @@ function OpenCommandPaletteDialog(props: {
+@@ -1962,34 +1960,6 @@ function OpenCommandPaletteDialog(props: {
      });
    }
  
@@ -104,10 +104,10 @@ index c49ac2d082fa47ec5a3cd216ef99dc16675a477d..1bd7f82e4308a98a50a923e41948ee1f
 -  );
 -}
 diff --git a/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx b/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx
-index c6ffdedc4ed8849baab9b6eb3cad7bd5bbedc901..a06b672a2b9b3faf6a8f3282bfc5a9c06370ee4b 100644
+index 93abd1e81a748fef070ac7f428dc63bd3ff289eb..eedb49585c45e32f838d09f774fb82e094e65cfa 100644
 --- a/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx
 +++ b/apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx
-@@ -52,10 +52,6 @@ vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
+@@ -51,10 +51,6 @@ vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
      })) as never,
    };
  });
@@ -119,18 +119,18 @@ index c6ffdedc4ed8849baab9b6eb3cad7bd5bbedc901..a06b672a2b9b3faf6a8f3282bfc5a9c0
    ...(await original()),
    useEnvironmentIdentities: (() => [{ environmentId: "primary", label: "primary" }]) as never,
 diff --git a/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx b/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
-index 8f7c906a8082657ceeed4ae009a415a88773e48b..206b3b49204983bb12acc99ddac0f70ae7eb2343 100644
+index 527c8b4c892138ba98a82cfee0988bef564ca75a..d7ef9526b886f404a73a5c5492a3481e53855832 100644
 --- a/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
 +++ b/apps/web/src/components/onboarding/WelcomePage.import.browser.test.tsx
-@@ -10,7 +10,6 @@ import {
-   type AgentSessionProjectCandidate,
-   type AuthEnvironmentScope,
+@@ -8,7 +8,6 @@ import {
    type AuthSessionState,
--  type EnvironmentCloudLinkStateResult,
-   type ServerProvider,
- } from "@t3tools/contracts";
- import { AsyncResult, Atom } from "effect/reactivity";
-@@ -40,11 +39,6 @@ const state = vi.hoisted(() => ({
+ } from "@t3tools/contracts/auth";
+ import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+-import type { EnvironmentCloudLinkStateResult } from "@t3tools/contracts/environmentHttp";
+ import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+ import type { ServerProvider } from "@t3tools/contracts/server";
+ import * as AsyncResult from "effect/reactivity/AsyncResult";
+@@ -39,11 +38,6 @@ const state = vi.hoisted(() => ({
    scan: vi.fn(),
    refreshScan: vi.fn(),
    waitForProject: vi.fn(),
@@ -142,7 +142,7 @@ index 8f7c906a8082657ceeed4ae009a415a88773e48b..206b3b49204983bb12acc99ddac0f70a
    scanError: null as string | null,
    scanPending: false,
    runningTerminalIds: null as unknown,
-@@ -63,34 +57,6 @@ vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
+@@ -62,34 +56,6 @@ vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
      })) as never,
    };
  });
@@ -177,7 +177,7 @@ index 8f7c906a8082657ceeed4ae009a415a88773e48b..206b3b49204983bb12acc99ddac0f70a
  vi.mock(import("../../onboarding/firstRun"), async (original) => ({
    ...(await original()),
    completeOnboarding: state.completeOnboarding,
-@@ -362,11 +328,6 @@ function setup() {
+@@ -361,11 +327,6 @@ function setup() {
    state.scan.mockReset();
    state.refreshScan.mockReset();
    state.waitForProject.mockReset().mockImplementation(waitForRecordedProject);
@@ -190,13 +190,13 @@ index 8f7c906a8082657ceeed4ae009a415a88773e48b..206b3b49204983bb12acc99ddac0f70a
    state.scanPending = false;
    state.runningTerminalIds = Atom.make<ReadonlyArray<string>>([]).pipe(Atom.keepAlive);
 diff --git a/apps/web/src/components/settings/AddEnvironmentDialog.tsx b/apps/web/src/components/settings/AddEnvironmentDialog.tsx
-index dbca75de268ffd28f9dfbe6b91178544d92235cf..98af849ad758d8b0781772cea4d5bef3cb29e53f 100644
+index d92bd396a8f1b3f4052a19de371aafd8bff255aa..b1d3c0a5780180136e1cf8d19967288014381804 100644
 --- a/apps/web/src/components/settings/AddEnvironmentDialog.tsx
 +++ b/apps/web/src/components/settings/AddEnvironmentDialog.tsx
-@@ -8,10 +8,6 @@ import {
-   type DesktopDiscoveredSshHost,
-   type DesktopSshEnvironmentTarget,
- } from "@t3tools/contracts";
+@@ -5,10 +5,6 @@ import { useAtomValue } from "@effect/atom-react";
+ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+ import { T, useGT, useMessages, Var } from "gt-react";
+ import type { DesktopDiscoveredSshHost, DesktopSshEnvironmentTarget } from "@t3tools/contracts/ipc";
 -import {
 -  RelayConnectionRegistration,
 -  RelayConnectionTarget,
@@ -204,7 +204,7 @@ index dbca75de268ffd28f9dfbe6b91178544d92235cf..98af849ad758d8b0781772cea4d5bef3
  import {
    isAtomCommandInterrupted,
    squashAtomCommandFailure,
-@@ -43,14 +39,13 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
+@@ -40,14 +36,13 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
  import { Alert, AlertDescription } from "../ui/alert";
  import { Button } from "../ui/button";
  import { AnimatedHeight } from "../AnimatedHeight";
@@ -220,7 +220,7 @@ index dbca75de268ffd28f9dfbe6b91178544d92235cf..98af849ad758d8b0781772cea4d5bef3
  import type { AddEnvironmentPrefill } from "~/state/linkedThreadView";
  import { useAtomCommand } from "../../state/use-atom-command";
  import { primaryServerKeybindingsAtom } from "~/state/server";
-@@ -101,10 +96,6 @@ export function AddEnvironmentDialog({
+@@ -98,10 +93,6 @@ export function AddEnvironmentDialog({
    const connectSshEnvironment = useAtomCommand(connectSshEnvironmentAtom, {
      reportFailure: false,
    });
@@ -231,7 +231,7 @@ index dbca75de268ffd28f9dfbe6b91178544d92235cf..98af849ad758d8b0781772cea4d5bef3
    const savedDesktopSshEnvironmentKeys = (() => {
      const keys = new Set<string>();
      for (const environment of savedEnvironments) {
-@@ -467,59 +458,8 @@ export function AddEnvironmentDialog({
+@@ -464,59 +455,8 @@ export function AddEnvironmentDialog({
        </div>
      </div>
    );
@@ -291,53 +291,16 @@ index dbca75de268ffd28f9dfbe6b91178544d92235cf..98af849ad758d8b0781772cea4d5bef3
        {renderRemoteFields()}
        {error ? <p className="text-xs text-destructive">{error}</p> : null}
        <Button
-diff --git a/apps/web/src/components/settings/AuthorizedClientsSettings.tsx b/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
-index 932bbbe3cc5588b3043b535ba0d96ec587cc86e0..b8c080dbcf320c72e131edf2e3f368c96f210545 100644
---- a/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
-+++ b/apps/web/src/components/settings/AuthorizedClientsSettings.tsx
-@@ -2,7 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
- 
- import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
- import { AUTH_SCOPE_OPTIONS as PAIRING_SCOPE_OPTIONS } from "@t3tools/shared/authScopeOptions";
--import { CheckIcon, PlugIcon, PlusIcon, QrCodeIcon } from "lucide-react";
-+import { CheckIcon, PlusIcon, QrCodeIcon } from "lucide-react";
- import { type ReactNode, memo, useId, useRef, useState } from "react";
- import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
- import {
-@@ -65,7 +65,6 @@ import { readEnvironmentScope } from "~/state/session";
- import { useManagedPolicy, usePrimaryManagedPolicy } from "~/state/managedPolicy";
- import { useAtomCommand } from "~/state/use-atom-command";
- import { ManagedControl } from "../ManagedPolicy";
--import { openUseInAnotherApp } from "../mcp/useInAnotherAppDialogStore";
- import { ConnectionStatusDot } from "../ConnectionStatusDot";
- import { ITEM_ROW_CLASSNAME, ITEM_ROW_INNER_CLASSNAME } from "./itemRows";
- import {
-@@ -710,15 +709,6 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
- 
-   return (
-     <div className="flex flex-wrap items-center justify-end gap-2">
--      <Button
--        size="xs-multiline"
--        className="max-w-full"
--        variant="outline"
--        onClick={() => openUseInAnotherApp(environmentId)}
--      >
--        <PlugIcon className="size-3" />
--        <T>Use in another app (MCP)</T>
--      </Button>
-       <Button
-         size="xs-multiline"
-         className="max-w-full"
 diff --git a/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx b/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx
-index 2e022a8e75cb0a92906ea512a45fd780a6afe010..8b2884d8010126f9fdc34059503505e4fe790695 100644
+index 5650967cd66cfd7ecc8ca125331bd18ff6715c99..acb81b1695cafc99bae33c3471f0f113432ce368 100644
 --- a/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx
 +++ b/apps/web/src/components/settings/ConnectionDiagnosisDetails.tsx
-@@ -8,14 +8,13 @@ import {
+@@ -8,19 +8,17 @@ import {
    hasRelayRoute,
    presentConnectionDiagnosis,
  } from "@t3tools/client-runtime/connection";
 -import * as Option from "effect/Option";
- import { AsyncResult } from "effect/reactivity";
+ import * as AsyncResult from "effect/reactivity/AsyncResult";
  import { msg, T, useGT, useMessages, Var } from "gt-react";
  import { ChevronRightIcon } from "lucide-react";
  
@@ -348,7 +311,12 @@ index 2e022a8e75cb0a92906ea512a45fd780a6afe010..8b2884d8010126f9fdc34059503505e4
  import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
  import { useDeadlinePassed } from "../../hooks/useDeadline";
  import { useNowSecond } from "../../hooks/useNowSecond";
-@@ -35,7 +34,6 @@ export function useConnectionDiagnosis(environment: EnvironmentPresentation) {
+ import { cn } from "../../lib/utils";
+-import { retryClerkLoad } from "../clerk/clerkLoadFailure";
+ import { Button } from "../ui/button";
+ import { stackedThreadToast, toastManager } from "../ui/toast";
+ 
+@@ -36,7 +34,6 @@ export function useConnectionDiagnosis(environment: EnvironmentPresentation) {
      useAtomValue(environmentCatalog.stateAtom(environmentId)),
      () => AVAILABLE_CONNECTION_STATE,
    );
@@ -356,7 +324,7 @@ index 2e022a8e75cb0a92906ea512a45fd780a6afe010..8b2884d8010126f9fdc34059503505e4
    const routes = connectionRoutes(environment.entry);
    const relayOnly = routes.length === 1 && hasRelayRoute(environment.entry);
    const phase = environment.connection.phase;
-@@ -46,8 +44,7 @@ export function useConnectionDiagnosis(environment: EnvironmentPresentation) {
+@@ -47,8 +44,7 @@ export function useConnectionDiagnosis(environment: EnvironmentPresentation) {
              hostLabel: environment.label,
              state,
              via: relayOnly ? "relay" : "direct",
@@ -366,20 +334,58 @@ index 2e022a8e75cb0a92906ea512a45fd780a6afe010..8b2884d8010126f9fdc34059503505e4
              clientVersion: APP_VERSION,
              serverVersion: environment.serverConfig?.environment.serverVersion,
            },
+@@ -139,13 +135,11 @@ export function ConnectionDiagnosisPanel({
+   hostLabel,
+   diagnosis,
+   onRetry,
+-  reloadsToRetry,
+   onAddRoute,
+ }: {
+   readonly hostLabel: string;
+   readonly diagnosis: ConnectionDiagnosis;
+   readonly onRetry: () => void;
+-  readonly reloadsToRetry: boolean;
+   readonly onAddRoute: (() => void) | null;
+ }) {
+   const gt = useGT();
+@@ -213,13 +207,8 @@ export function ConnectionDiagnosisPanel({
+         ))}
+       </dl>
+       <div className="flex flex-wrap gap-2">
+-        <Button
+-          type="button"
+-          size="xs"
+-          variant="outline"
+-          onClick={reloadsToRetry ? retryClerkLoad : onRetry}
+-        >
+-          {reloadsToRetry ? <T>Reload</T> : <T>Retry now</T>}
++        <Button type="button" size="xs" variant="outline" onClick={onRetry}>
++          <T>Retry now</T>
+         </Button>
+         <Button
+           type="button"
 diff --git a/apps/web/src/components/settings/ConnectionsSettings.tsx b/apps/web/src/components/settings/ConnectionsSettings.tsx
-index c2183435c932ff000fcf5df6c7eac60ca54f6cd2..f9fdf43b50ec20442d1ff97c8076c4b4961d41de 100644
+index 6c6d9d5ad3b979e023591409eab849412838b961..61a29ad53bb8584389eb0a3a268d8746b5186ea4 100644
 --- a/apps/web/src/components/settings/ConnectionsSettings.tsx
 +++ b/apps/web/src/components/settings/ConnectionsSettings.tsx
-@@ -11,8 +11,6 @@ import {
+@@ -20,8 +20,6 @@ import {
    AuthAccessReadScope,
    AuthAccessWriteScope,
    AuthEnvironmentMaintainScope,
 -  AuthRelayReadScope,
 -  AuthRelayWriteScope,
-   allowsPreviewTunnel,
-   isManagedSettingPath,
-   type AuthClientSession,
-@@ -99,8 +97,6 @@ import {
+   type AuthPairingCredentialResult,
+ } from "@t3tools/contracts/auth";
+ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+@@ -47,6 +45,7 @@ import {
+   resolveLocalVersionStatusLabel,
+   resolveTailscaleServeBaseUrl,
+ } from "./ConnectionsSettings.logic";
++import { ACCESS_SETTINGS_SECTION_ID, AccessSettingsSection } from "./AccessSettingsSection";
+ import { useAccessEnvironment } from "./useAccessEnvironment";
+ import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
+ import { ManagedByOrganization } from "../ManagedPolicy";
+@@ -99,8 +98,6 @@ import {
    resolveServerSelfUpdateCapability,
    supportsDesktopAppUpdate,
  } from "~/versionSkew";
@@ -388,10 +394,17 @@ index c2183435c932ff000fcf5df6c7eac60ca54f6cd2..f9fdf43b50ec20442d1ff97c8076c4b4
  import { authEnvironment } from "~/state/auth";
  import { environmentCatalog } from "~/connection/catalog";
  import {
-@@ -151,12 +147,7 @@ import {
-   PairingClientsList,
+@@ -143,19 +140,12 @@ import {
+   NetworkAccessDescription,
  } from "./AuthorizedClientsSettings";
- import { ITEM_ROW_CLASSNAME } from "./itemRows";
+ import { useSettingsScope } from "./SettingsScopeContext";
+-import { SharedThreadsSettings } from "./SharedThreadsSettings";
+-import { ACCESS_SETTINGS_SECTION_ID, AccessSettingsSection } from "./AccessSettingsSection";
+ import {
+   AccessClientsSettings,
+   ALL_CLIENTS_SECTION_ID,
+   type PairingLinkSharing,
+ } from "./AccessClientsSettings";
 -import {
 -  CloudLinkRow,
 -  CloudRemoteEnvironmentRows,
@@ -400,9 +413,9 @@ index c2183435c932ff000fcf5df6c7eac60ca54f6cd2..f9fdf43b50ec20442d1ff97c8076c4b4
 -} from "./SavedEnvironmentRows";
 +import { LocalEnvironmentMcpUrlRow, SavedBackendListRow } from "./SavedEnvironmentRows";
  import { AddEnvironmentDialog } from "./AddEnvironmentDialog";
- import {
-   type ConnectDeviceRevokeRequest,
-@@ -448,9 +439,7 @@ function ConnectionsSettingsContent({
+ 
+ const DEFAULT_TAILSCALE_SERVE_PORT = 443;
+@@ -468,9 +458,7 @@ function ConnectionsSettingsContent({
    );
    const canReadAccess = useEnvironmentScope(accessEnvironmentId, AuthAccessReadScope);
    const canWriteAccess = useEnvironmentScope(accessEnvironmentId, AuthAccessWriteScope);
@@ -412,7 +425,7 @@ index c2183435c932ff000fcf5df6c7eac60ca54f6cd2..f9fdf43b50ec20442d1ff97c8076c4b4
    const canManageLocalBackend = isPrimaryAccess && !isLocalEnvironmentDisabled() && canMaintain;
    const showsAccess = view === "access";
    const authAccessChanges = useEnvironmentQuery(
-@@ -789,15 +778,7 @@ function ConnectionsSettingsContent({
+@@ -688,15 +676,7 @@ function ConnectionsSettingsContent({
      }
    };
  
@@ -428,7 +441,7 @@ index c2183435c932ff000fcf5df6c7eac60ca54f6cd2..f9fdf43b50ec20442d1ff97c8076c4b4
      const confirmed = await requestConfirmDialog(
        gt`Remove ${{ environment: environment.label }} from this device?
  This forgets its pairing, credentials, and cached threads here. Switch it off instead to keep it saved.`,
-@@ -1236,7 +1217,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+@@ -1070,7 +1050,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
              }
            />
          ) : desktopServerExposureState ? (
@@ -437,7 +450,17 @@ index c2183435c932ff000fcf5df6c7eac60ca54f6cd2..f9fdf43b50ec20442d1ff97c8076c4b4
          ) : (
            gt`Loading…`
          )
-@@ -1437,21 +1418,6 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+@@ -1176,9 +1156,6 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+               canWrite={canWriteAccess}
+             />
+           ) : null}
+-          {accessEnvironment?.connection.phase === "connected" ? (
+-            <SharedThreadsSettings environmentId={accessEnvironmentId} />
+-          ) : null}
+           <SettingsSection
+             {...searchableSetting("connections-environment")}
+             title={
+@@ -1302,21 +1279,6 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
              ) : canManageLocalBackend ? (
                renderDisabledNetworkAccessRow()
              ) : null}
@@ -459,7 +482,7 @@ index c2183435c932ff000fcf5df6c7eac60ca54f6cd2..f9fdf43b50ec20442d1ff97c8076c4b4
              {isPrimaryAccess && accessEnvironment ? (
                <LocalEnvironmentMcpUrlRow entry={accessEnvironment.entry} />
              ) : null}
-@@ -1904,6 +1870,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+@@ -1700,6 +1662,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
            <EnvironmentsMap
              footerId={searchableSetting("linked-environments").id}
              onAddEnvironment={openAddEnvironment}
@@ -467,7 +490,7 @@ index c2183435c932ff000fcf5df6c7eac60ca54f6cd2..f9fdf43b50ec20442d1ff97c8076c4b4
              renderSavedEnvironment={(environment) =>
                listedEnvironments.some(
                  (listed) => listed.environmentId === environment.environmentId,
-@@ -1920,13 +1887,6 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+@@ -1716,13 +1679,6 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                  />
                ) : null
              }
@@ -481,7 +504,7 @@ index c2183435c932ff000fcf5df6c7eac60ca54f6cd2..f9fdf43b50ec20442d1ff97c8076c4b4
            />
          ) : (
            <>
-@@ -1958,25 +1918,9 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
+@@ -1754,25 +1710,9 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                  </Fragment>
                );
              })}
@@ -508,7 +531,7 @@ index c2183435c932ff000fcf5df6c7eac60ca54f6cd2..f9fdf43b50ec20442d1ff97c8076c4b4
          ? peerLinkHosts.map((environment, index) => (
              <LinkedEnvironmentsSettings
 diff --git a/apps/web/src/components/settings/EnvironmentsMap.tsx b/apps/web/src/components/settings/EnvironmentsMap.tsx
-index 79c131a2e669da07c2e4ef90df441121485b5185..5462a9dca10a1a3ae96ab922d4a707f60d78d4f1 100644
+index e08463aa5d4f8226bef7e9be2d802425ebf6c894..c414f374f94cdd1071dedb14f872c8cf9032f53d 100644
 --- a/apps/web/src/components/settings/EnvironmentsMap.tsx
 +++ b/apps/web/src/components/settings/EnvironmentsMap.tsx
 @@ -12,7 +12,6 @@ import {
@@ -517,9 +540,9 @@ index 79c131a2e669da07c2e4ef90df441121485b5185..5462a9dca10a1a3ae96ab922d4a707f6
  } from "@t3tools/client-runtime/link-request";
 -import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
  import type { PeerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
- import { AuthAccessWriteScope, type EnvironmentId } from "@t3tools/contracts";
- import * as DateTime from "effect/DateTime";
-@@ -48,7 +47,6 @@ import {
+ import { AuthAccessWriteScope } from "@t3tools/contracts/auth";
+ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+@@ -49,7 +48,6 @@ import {
    useState,
  } from "react";
  
@@ -527,7 +550,7 @@ index 79c131a2e669da07c2e4ef90df441121485b5185..5462a9dca10a1a3ae96ab922d4a707f6
  import { isElectron } from "~/env";
  import { useLiveRefresh } from "~/hooks/useLiveRefresh";
  import { useNowMinute } from "~/hooks/useNowMinute";
-@@ -56,18 +54,11 @@ import { useStableCallback } from "~/hooks/useStableCallback";
+@@ -57,18 +55,11 @@ import { useStableCallback } from "~/hooks/useStableCallback";
  import { observeResize } from "~/lib/observeResize";
  import { cn } from "~/lib/utils";
  import { textDirection } from "~/textDirection";
@@ -547,7 +570,7 @@ index 79c131a2e669da07c2e4ef90df441121485b5185..5462a9dca10a1a3ae96ab922d4a707f6
  import { accessConfig } from "../auth/ConnectAgentSurface";
  import { connectionPhaseDotClassName } from "../ConnectionStatusDot";
  import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
-@@ -207,7 +198,7 @@ const ROUTE_STYLES: Record<
+@@ -208,7 +199,7 @@ const ROUTE_STYLES: Record<
  function routeKindLabel(kind: ConnectionRouteKind, gt: GT): string {
    switch (kind) {
      case "relay":
@@ -556,7 +579,7 @@ index 79c131a2e669da07c2e4ef90df441121485b5185..5462a9dca10a1a3ae96ab922d4a707f6
      case "loopback":
        return gt`This device`;
      case "lan":
-@@ -242,32 +233,6 @@ function routeStateLabel(state: FleetRouteState, gt: GT): string {
+@@ -243,32 +234,6 @@ function routeStateLabel(state: FleetRouteState, gt: GT): string {
    }
  }
  
@@ -589,7 +612,7 @@ index 79c131a2e669da07c2e4ef90df441121485b5185..5462a9dca10a1a3ae96ab922d4a707f6
  function useFleetGraph() {
    const gt = useGT();
    const m = useMessages();
-@@ -295,12 +260,11 @@ function useFleetGraph() {
+@@ -296,12 +261,11 @@ function useFleetGraph() {
      ),
    );
    const writable = useEnvironmentsWithScope(environments, AuthAccessWriteScope);
@@ -603,7 +626,7 @@ index 79c131a2e669da07c2e4ef90df441121485b5185..5462a9dca10a1a3ae96ab922d4a707f6
    });
    const machineById = new Map(machines.map((machine) => [machine.environmentId, machine]));
    const listByHost = new Map(hosts.map((host, index) => [host.environmentId, lists[index]]));
-@@ -341,14 +305,7 @@ function useFleetGraph() {
+@@ -342,14 +306,7 @@ function useFleetGraph() {
    const graph = buildFleetGraph({
      clientLabel: isElectron ? gt`This device` : gt`This browser`,
      environments: inputs,
@@ -620,7 +643,7 @@ index 79c131a2e669da07c2e4ef90df441121485b5185..5462a9dca10a1a3ae96ab922d4a707f6
    });
    return { graph, environments, connectProblem };
 diff --git a/apps/web/src/components/settings/SavedEnvironmentRows.tsx b/apps/web/src/components/settings/SavedEnvironmentRows.tsx
-index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52606c834f 100644
+index e0c22b10eb882adf9946f2ec3bd47501df08d7d2..507bacc946e9dbf0c196d48dee8096d1ab6d9a5e 100644
 --- a/apps/web/src/components/settings/SavedEnvironmentRows.tsx
 +++ b/apps/web/src/components/settings/SavedEnvironmentRows.tsx
 @@ -1,9 +1,7 @@
@@ -633,24 +656,22 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
    EllipsisIcon,
    PencilIcon,
    PinIcon,
-@@ -11,14 +9,8 @@ import {
+@@ -11,13 +9,8 @@ import {
    RouteIcon,
  } from "lucide-react";
  import { useAtomValue } from "@effect/atom-react";
 -import { useEffect, useEffectEvent, useState } from "react";
+-import { AuthRelayWriteScope } from "@t3tools/contracts/auth";
++import { useState } from "react";
+ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 -import {
--  AuthRelayWriteScope,
--  type EnvironmentId,
 -  connectReachabilityHelpUrl,
 -  formatConnectReachable,
--  resolveEnvironmentMachineKind,
--} from "@t3tools/contracts";
-+import { useState } from "react";
-+import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
+-} from "@t3tools/contracts/environmentHttp";
+ import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
  import {
    connectionRoutes,
-   hasSavedBearerRoute,
-@@ -28,7 +20,6 @@ import {
+@@ -28,7 +21,6 @@ import {
    localEnvironmentMcpUrl,
    type ConnectionCatalogEntry,
  } from "@t3tools/client-runtime/connection";
@@ -658,7 +679,7 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
  import { mSource, msg, T, useGT, useMessages, plural, part } from "gt-react";
  import type { MessageResolver } from "../../i18n/messages";
  
-@@ -51,37 +42,23 @@ import { Switch } from "../ui/switch";
+@@ -51,40 +43,23 @@ import { Switch } from "../ui/switch";
  import { stackedThreadToast, toastManager } from "../ui/toast";
  import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
  import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -672,9 +693,12 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
  } from "~/versionSkew";
 -import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 -import { useT3ConnectTurnOn } from "~/cloud/useT3ConnectTurnOn";
+-import { accessSettingTarget, tunnelOffQuestion } from "@t3tools/client-runtime/access-settings";
+-import { requestConfirmDialog } from "~/confirmDialog";
+-import { useAccessSettingsEnvironment } from "./AccessSettingsSection";
 -import { useCloudLinkController } from "~/cloud/useCloudLinkController";
 -import { usePrimaryCloudLinkState } from "~/cloud/cloudLinkState";
--import { t3ConnectMcpUrl } from "~/cloud/t3ConnectState";
+-import { t3ConnectMcpUrl } from "@t3tools/client-runtime/t3-connect-state";
 -import { useManagedTunnelUsage } from "~/cloud/managedRelayState";
 -import { useT3ConnectAccountPage } from "../clerk/T3ConnectAccountPages";
 -import { TunnelLimitAlert, TunnelUsageMeter, TunnelUsageMeterSkeleton } from "../cloud/TunnelUsage";
@@ -698,7 +722,7 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
  
  type SavedBackendListRowProps = {
    environment: EnvironmentPresentation;
-@@ -210,25 +187,6 @@ export function SavedBackendListRow({
+@@ -213,25 +188,6 @@ export function SavedBackendListRow({
      serverUpdateState.status === "running" && serverUpdateState.stage === "resuming";
    const status = savedBackendStatus(environment, messages);
    const serverVersion = environment.serverConfig?.environment.serverVersion ?? null;
@@ -724,7 +748,7 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
    const retryNow = useAtomCommand(environmentCatalog.retryNow);
    const {
      diagnosis: currentDiagnosis,
-@@ -240,13 +198,9 @@ export function SavedBackendListRow({
+@@ -243,13 +199,9 @@ export function SavedBackendListRow({
    const connectedTarget = isConnected && prepared._tag === "Some" ? prepared.value.target : null;
    const mcpUrl = environmentMcpUrl({
      entry: environment.entry,
@@ -737,9 +761,17 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
 -  );
 +  const machineKind = resolveEnvironmentMachineKind(environment.serverConfig ?? null);
    const routeCount = connectionRoutes(environment.entry).length;
-   const subtitleText = [
-     environmentTransportLabel(environment, connectedTarget, messages),
-@@ -411,7 +365,7 @@ export function SavedBackendListRow({
+   const lastKnownVersion =
+     serverVersion === null ? null : gt`Last known host version ${{ version: serverVersion }}`;
+@@ -384,7 +336,6 @@ export function SavedBackendListRow({
+               hostLabel={environment.label}
+               diagnosis={diagnosis}
+               onRetry={() => void retryNow(environmentId)}
+-              reloadsToRetry={environment.connection.signInMissing === true}
+               onAddRoute={relayOnly ? () => onAddRoute(environment) : null}
+             />
+           ) : null}
+@@ -417,7 +368,7 @@ export function SavedBackendListRow({
            serverLabel={gt({
              context: "names an Orbicient server inside sentences such as {serverLabel} updated",
            })`${{ label: environment.label }} server`}
@@ -748,7 +780,7 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
            targetVersion={APP_VERSION}
            switchedOn={environment.entry.enabled}
            label={serverUpdateState.status === "failed" ? gt`Retry update` : gt`Update`}
-@@ -542,35 +496,21 @@ export function SavedBackendListRow({
+@@ -548,35 +499,21 @@ export function SavedBackendListRow({
    );
  }
  
@@ -789,7 +821,7 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
        }
        control={
          <Button size="sm" variant="outline" onClick={() => copyMcpUrl(mcpUrl, { url: mcpUrl })}>
-@@ -580,455 +520,3 @@ export function LocalEnvironmentMcpUrlRow({ entry }: { readonly entry: Connectio
+@@ -586,484 +523,3 @@ export function LocalEnvironmentMcpUrlRow({ entry }: { readonly entry: Connectio
      />
    );
  }
@@ -918,6 +950,11 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
 -    messages,
 -  );
 -  const turnOn = useT3ConnectTurnOn(environmentId);
+-  const accessSettings = useAccessSettingsEnvironment(environmentId);
+-  const tunnelOffBlocked =
+-    accessSettings?.connection.throughTunnel === true
+-      ? (accessSettingTarget("tunnel", accessSettings)?.blocked.off ?? null)
+-      : null;
 -  // Turning on needs relay configuration permission; turning off works from anywhere.
 -  const showSwitch = turnOn.kind !== "on-host" || managedTunnelActive;
 -  const [isUpdating, setIsUpdating] = useState(false);
@@ -987,8 +1024,21 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
 -
 -  const updateManagedTunnel = async (enabled: boolean) => {
 -    if (!readEnvironmentScope(environmentId, AuthRelayWriteScope)) return;
+-    const question =
+-      enabled || accessSettings === undefined
+-        ? null
+-        : tunnelOffQuestion([accessSettings], messages);
+-    if (question !== null) {
+-      const confirmed = await requestConfirmDialog(`${question.title}\n${question.message}`, {
+-        variant: "destructive",
+-      });
+-      if (confirmed !== true) return;
+-    }
 -    setIsUpdating(true);
--    const ok = await reconcileCloudState({ managedTunnel: enabled, publish: publishAgentActivity });
+-    const ok = await reconcileCloudState(
+-      { managedTunnel: enabled, publish: publishAgentActivity },
+-      !enabled && accessSettings?.connection.throughTunnel === true,
+-    );
 -    if (ok) {
 -      toastManager.add({
 -        type: "success",
@@ -1072,8 +1122,19 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
 -            ) : (
 -              <CloudLinkSwitch
 -                checked={managedTunnelActive}
--                disabled={switchDisabled || tunnelNeedsConfigure}
--                disabledReason={disabledReason ?? (tunnelNeedsConfigure ? configureReason : null)}
+-                disabled={
+-                  switchDisabled ||
+-                  tunnelNeedsConfigure ||
+-                  (managedTunnelActive && tunnelOffBlocked !== null)
+-                }
+-                disabledReason={
+-                  disabledReason ??
+-                  (tunnelNeedsConfigure
+-                    ? configureReason
+-                    : managedTunnelActive && tunnelOffBlocked !== null
+-                      ? messages(tunnelOffBlocked)
+-                      : null)
+-                }
 -                onCheckedChange={(enabled) => void updateManagedTunnel(enabled)}
 -              />
 -            )
@@ -1246,10 +1307,10 @@ index cbd6c0eea2811afa86305710d9f603f628375b7d..83847797a04689347f0b2c4e92d25f52
 -  ) : null;
 -}
 diff --git a/apps/web/src/components/settings/ScheduledTasksSettings.tsx b/apps/web/src/components/settings/ScheduledTasksSettings.tsx
-index 1c6fdc3e900bd7c314147650c6b4c311e6da3195..586fa87c34bfb124fb97e4eaa50c400b3fd5b63f 100644
+index e5d440874cbedf4d8024c3b82613d71c1fb09362..27ba3ef751d4c9aed8f3c58018abd2dc2d43affb 100644
 --- a/apps/web/src/components/settings/ScheduledTasksSettings.tsx
 +++ b/apps/web/src/components/settings/ScheduledTasksSettings.tsx
-@@ -92,7 +92,6 @@ import {
+@@ -98,7 +98,6 @@ import {
  import { useClientSettings, useEnvironmentSettings } from "../../hooks/useSettings";
  import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
  import { providerInstanceEntriesFor } from "../../providerInstances";
@@ -1257,7 +1318,7 @@ index 1c6fdc3e900bd7c314147650c6b4c311e6da3195..586fa87c34bfb124fb97e4eaa50c400b
  import { requestConfirmDialog } from "../../confirmDialog";
  import { webhookAddress } from "@t3tools/client-runtime/webhook-address";
  import { Link, useNavigate } from "@tanstack/react-router";
-@@ -1435,27 +1434,10 @@ function WebhookEndpointField({
+@@ -1461,27 +1460,10 @@ function WebhookEndpointField({
          </Button>
        </div>
        {note !== null ? <p className="text-xs text-muted-foreground">{note}</p> : null}
@@ -1283,10 +1344,10 @@ index 1c6fdc3e900bd7c314147650c6b4c311e6da3195..586fa87c34bfb124fb97e4eaa50c400b
 -}
 -
  function ScheduledTaskEditorDialog({
+   finalFocus,
    initialEnvironmentId,
-   task,
 diff --git a/apps/web/src/components/settings/SettingsSidebarNav.tsx b/apps/web/src/components/settings/SettingsSidebarNav.tsx
-index 32158cb505ae549d1978037789dc72617d30ac4e..e5a7b1e2335c16123322d783c0ccfeb075650a34 100644
+index d43416c392b7d9aa7b1eae67ed9258cb3cc8f020..e7d04b1489c6fd271416d10b3c3a83f21811f894 100644
 --- a/apps/web/src/components/settings/SettingsSidebarNav.tsx
 +++ b/apps/web/src/components/settings/SettingsSidebarNav.tsx
 @@ -1,12 +1,4 @@
@@ -1311,7 +1372,7 @@ index 32158cb505ae549d1978037789dc72617d30ac4e..e5a7b1e2335c16123322d783c0ccfeb0
    SidebarGroup,
    SidebarMenu,
    SidebarMenuButton,
-@@ -87,17 +78,6 @@ const SnapShotIcon = createLucideIcon("snap-shot", [
+@@ -86,17 +77,6 @@ const SnapShotIcon = createLucideIcon("snap-shot", [
    ["circle", { cx: "12", cy: "12", r: "1.5", key: "lens" }],
  ]);
  
@@ -1329,7 +1390,7 @@ index 32158cb505ae549d1978037789dc72617d30ac4e..e5a7b1e2335c16123322d783c0ccfeb0
  const SETTINGS_SECTION_ICONS: Readonly<
    Record<SettingsPath, ComponentType<{ className?: string }>>
  > = {
-@@ -563,14 +543,6 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
+@@ -559,14 +539,6 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
            </div>
          </SidebarGroup>
        </SidebarContent>
@@ -1345,7 +1406,7 @@ index 32158cb505ae549d1978037789dc72617d30ac4e..e5a7b1e2335c16123322d783c0ccfeb0
    );
  }
 diff --git a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
-index dce4131490688266fa4c0681abae7ee54f5a4a5b..e309257511ec6d03170b49715ac771f4056fe1e2 100644
+index 047a32228903ec7a1054366437a0941add1c3d68..462b6be97000eb11cfd6da4c1977cc6de2646daf 100644
 --- a/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
 +++ b/apps/web/src/components/settings/VoiceSettingsPanel.browser.test.tsx
 @@ -1,7 +1,6 @@
@@ -1355,8 +1416,8 @@ index dce4131490688266fa4c0681abae7ee54f5a4a5b..e309257511ec6d03170b49715ac771f4
 -  RelayConnectionTarget,
    type PreparedConnection,
  } from "@t3tools/client-runtime/connection";
- import {
-@@ -22,7 +21,6 @@ import {
+ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+@@ -19,7 +18,6 @@ import {
    useVoiceTranscriptionDestination,
  } from "../../speech/useEnvironmentSpeechInput";
  import { useEnvironmentScope } from "../../state/session";
@@ -1364,7 +1425,7 @@ index dce4131490688266fa4c0681abae7ee54f5a4a5b..e309257511ec6d03170b49715ac771f4
  import {
    SettingsScopeProvider,
    useOptionalSettingsScope,
-@@ -34,43 +32,6 @@ vi.mock(import("../../speech/useEnvironmentSpeechInput"), { spy: true });
+@@ -31,43 +29,6 @@ vi.mock(import("../../speech/useEnvironmentSpeechInput"), { spy: true });
  vi.mock(import("../../state/session"), { spy: true });
  vi.mock(import("./SettingsScopeContext"), { spy: true });
  
@@ -1408,7 +1469,7 @@ index dce4131490688266fa4c0681abae7ee54f5a4a5b..e309257511ec6d03170b49715ac771f4
  function deferred<T>() {
    let resolve!: (value: T) => void;
    const promise = new Promise<T>((done) => {
-@@ -519,101 +480,6 @@ it("treats a silent model test as a quiet note, not an error to retry", async ()
+@@ -516,101 +477,6 @@ it("treats a silent model test as a quiet note, not an error to retry", async ()
    );
  });
  
@@ -1511,19 +1572,19 @@ index dce4131490688266fa4c0681abae7ee54f5a4a5b..e309257511ec6d03170b49715ac771f4
    const previous = getClientSettings();
    using cleanup = new DisposableStack();
 diff --git a/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts b/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
-index 5b2ff7f2cc147ff657c80973829fb33306991b47..693cbf7bf2429f7732014bb727d1da4d5d764447 100644
+index c4a869b01b1b7fbdec24834c64be38fd77061489..1ed8229572268f664cc7762806cb14d8c293a9b6 100644
 --- a/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
 +++ b/apps/web/src/components/settings/useAvailableSettingsSearchItems.ts
-@@ -4,8 +4,6 @@ import { useMessages } from "gt-react";
+@@ -2,8 +2,6 @@ import { useMessages } from "gt-react";
  import { hasFeatureFlag } from "@t3tools/client-runtime/state/server";
- import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
+ import { AuthEnvironmentMaintainScope } from "@t3tools/contracts/auth";
  
 -import { usePrimaryCloudLinkState } from "~/cloud/cloudLinkState";
 -import { hasCloudPublicConfig } from "~/cloud/publicConfig";
  import { isElectron } from "~/env";
  import { isLocalEnvironmentDisabled } from "~/localEnvironment";
  import { desktopWslStateAtom } from "~/state/desktopWslState";
-@@ -85,24 +83,19 @@ export function useAvailableSettingsSearchItems() {
+@@ -69,24 +67,19 @@ export function useAvailableSettingsSearchItems() {
    const primaryEnvironmentId = usePrimaryEnvironmentId();
    const canMaintain = useEnvironmentScope(primaryEnvironmentId, AuthEnvironmentMaintainScope);
    const hasPeerLinkHost = usePeerLinkHosts().length > 0;
@@ -1551,10 +1612,10 @@ index 5b2ff7f2cc147ff657c80973829fb33306991b47..693cbf7bf2429f7732014bb727d1da4d
      hasProviderSettingsEnvironment,
      canManageLocalBackend,
 diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
-index 21a4ca668d954908af26b87e224e9f2efc891511..fd8b4656b1b43981acb298caeee4c9008810e5a1 100644
+index 24088c47fd1a8be2981fe1692c728aa73dd4f068..22899a145e206adb02dbc0e7ac4ff4117cfde6d0 100644
 --- a/apps/web/src/main.tsx
 +++ b/apps/web/src/main.tsx
-@@ -6,7 +6,6 @@ import "@fontsource-variable/inter";
+@@ -7,11 +7,9 @@ import "@fontsource-variable/inter";
  import "./index.css";
  
  import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
@@ -1562,7 +1623,11 @@ index 21a4ca668d954908af26b87e224e9f2efc891511..fd8b4656b1b43981acb298caeee4c900
  import { isElectron } from "./env";
  import { startAppServices } from "./appInit";
  import { AppRoot } from "./AppRoot";
-@@ -18,18 +17,8 @@ import.meta.hot?.dispose(stopTrackingKeyboardLayout);
+-import { preloadConnectOnboardingDialog } from "./components/cloud/ConnectOnboardingDialogHost";
+ import { whenLocaleReady } from "./i18n/runtime";
+ import { chunkLoadState } from "./lib/chunkReloadGuard";
+ 
+@@ -20,18 +18,8 @@ import.meta.hot?.dispose(stopTrackingKeyboardLayout);
  
  const router = startAppServices();
  
@@ -1581,12 +1646,15 @@ index 21a4ca668d954908af26b87e224e9f2efc891511..fd8b4656b1b43981acb298caeee4c900
  const initialRouteLoad = router.load();
  if (isElectron) {
    // Preload the /_chat route chunk while Electron's root auth check waits on the local server.
-@@ -40,22 +29,14 @@ if (isElectron) {
+@@ -42,25 +30,14 @@ if (isElectron) {
    }
  }
  
 -export const startup = Promise.all([
 -  managedAuthShellModule?.then((module) => module.default) ?? null,
+-  hasCloudPublicConfig(cloudConfig)
+-    ? preloadConnectOnboardingDialog().catch(() => undefined)
+-    : null,
 -  // Chained so settings have usually hydrated; English resolves without a chunk load.
 -  initialRouteLoad.then(whenLocaleReady),
 -])
@@ -1610,10 +1678,10 @@ index 21a4ca668d954908af26b87e224e9f2efc891511..fd8b4656b1b43981acb298caeee4c900
    })
    .catch((error: unknown) => {
 diff --git a/apps/web/src/routeTree.gen.ts b/apps/web/src/routeTree.gen.ts
-index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b317edca0c1 100644
+index ed9504579d234ff96be7051f04d0786ecbf4c6bd..8951ef33c93b157f759ec1486356d349524b1997 100644
 --- a/apps/web/src/routeTree.gen.ts
 +++ b/apps/web/src/routeTree.gen.ts
-@@ -12,8 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
+@@ -13,8 +13,6 @@ import { Route as WrappedRouteImport } from './routes/wrapped'
  import { Route as WelcomeRouteImport } from './routes/welcome'
  import { Route as PairRouteImport } from './routes/pair'
  import { Route as ConnectAgentRouteImport } from './routes/connect-agent'
@@ -1622,7 +1690,7 @@ index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b31
  import { Route as ChatRouteImport } from './routes/_chat'
  import { Route as ChatIndexRouteImport } from './routes/_chat.index'
  import { Route as ProjectsProjectKeyRouteImport } from './routes/projects.$projectKey'
-@@ -71,16 +69,6 @@ const ConnectAgentRoute = ConnectAgentRouteImport.update({
+@@ -77,16 +75,6 @@ const ConnectAgentRoute = ConnectAgentRouteImport.update({
    path: '/connect-agent',
    getParentRoute: () => rootRouteImport,
  } as any)
@@ -1639,7 +1707,7 @@ index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b31
  const ChatRoute = ChatRouteImport.update({
    id: '/_chat',
    getParentRoute: () => rootRouteImport,
-@@ -297,8 +285,6 @@ const ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute =
+@@ -303,8 +291,6 @@ const ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute =
  
  export interface FileRoutesByFullPath {
    '/': typeof ChatIndexRoute
@@ -1648,7 +1716,7 @@ index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b31
    '/connect-agent': typeof ConnectAgentRoute
    '/pair': typeof PairRoute
    '/welcome': typeof WelcomeRoute
-@@ -343,8 +329,6 @@ export interface FileRoutesByFullPath {
+@@ -350,8 +336,6 @@ export interface FileRoutesByFullPath {
    '/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId': typeof ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute
  }
  export interface FileRoutesByTo {
@@ -1657,7 +1725,7 @@ index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b31
    '/connect-agent': typeof ConnectAgentRoute
    '/pair': typeof PairRoute
    '/welcome': typeof WelcomeRoute
-@@ -392,8 +376,6 @@ export interface FileRoutesByTo {
+@@ -400,8 +384,6 @@ export interface FileRoutesByTo {
  export interface FileRoutesById {
    __root__: typeof rootRouteImport
    '/_chat': typeof ChatRouteWithChildren
@@ -1666,7 +1734,7 @@ index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b31
    '/connect-agent': typeof ConnectAgentRoute
    '/pair': typeof PairRoute
    '/welcome': typeof WelcomeRoute
-@@ -442,8 +424,6 @@ export interface FileRouteTypes {
+@@ -451,8 +433,6 @@ export interface FileRouteTypes {
    fileRoutesByFullPath: FileRoutesByFullPath
    fullPaths:
      | '/'
@@ -1675,7 +1743,7 @@ index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b31
      | '/connect-agent'
      | '/pair'
      | '/welcome'
-@@ -488,8 +468,6 @@ export interface FileRouteTypes {
+@@ -498,8 +478,6 @@ export interface FileRouteTypes {
      | '/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId'
    fileRoutesByTo: FileRoutesByTo
    to:
@@ -1684,7 +1752,7 @@ index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b31
      | '/connect-agent'
      | '/pair'
      | '/welcome'
-@@ -536,8 +514,6 @@ export interface FileRouteTypes {
+@@ -547,8 +525,6 @@ export interface FileRouteTypes {
    id:
      | '__root__'
      | '/_chat'
@@ -1693,7 +1761,7 @@ index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b31
      | '/connect-agent'
      | '/pair'
      | '/welcome'
-@@ -585,8 +561,6 @@ export interface FileRouteTypes {
+@@ -597,8 +573,6 @@ export interface FileRouteTypes {
  }
  export interface RootRouteChildren {
    ChatRoute: typeof ChatRouteWithChildren
@@ -1702,7 +1770,7 @@ index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b31
    ConnectAgentRoute: typeof ConnectAgentRoute
    PairRoute: typeof PairRoute
    WelcomeRoute: typeof WelcomeRoute
-@@ -617,20 +591,6 @@ declare module '@tanstack/react-router' {
+@@ -637,20 +611,6 @@ declare module '@tanstack/react-router' {
        preLoaderRoute: typeof ConnectAgentRouteImport
        parentRoute: typeof rootRouteImport
      }
@@ -1723,7 +1791,7 @@ index 704985fba464e1977b3d3f1b28df951fb61378cb..db52248ee857d3017bcaf05f867b4b31
      '/_chat': {
        id: '/_chat'
        path: ''
-@@ -1018,8 +978,6 @@ const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)
+@@ -1038,8 +998,6 @@ const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)
  
  const rootRouteChildren: RootRouteChildren = {
    ChatRoute: ChatRouteWithChildren,
@@ -1771,10 +1839,10 @@ index c89141730ad03d479571d9d5439e88835040870f..cc63c96cb2dae0388738c566c7663c87
  }
  
 diff --git a/apps/web/src/routes/welcome.tsx b/apps/web/src/routes/welcome.tsx
-index de5d9462193882d47ca4461039e8eb959330cbe9..0789b0814186595dfb3034b44a57aa0e3ff96a56 100644
+index bce6e1e1d827f14d4793dc08e5cbad07d453c90a..234a7d820149748d876a11f8ac7fe7c5d44aeae8 100644
 --- a/apps/web/src/routes/welcome.tsx
 +++ b/apps/web/src/routes/welcome.tsx
-@@ -5,7 +5,6 @@ import * as Schema from "effect/Schema";
+@@ -13,7 +13,6 @@ import * as Schema from "effect/Schema";
  import * as Option from "effect/Option";
  
  import { NoProjectsHero } from "../components/NoProjectsHero";
@@ -1782,7 +1850,7 @@ index de5d9462193882d47ca4461039e8eb959330cbe9..0789b0814186595dfb3034b44a57aa0e
  import { WelcomePage } from "../components/onboarding/WelcomePage";
  import { useNewThreadHandler } from "../hooks/useHandleNewThread";
  import {
-@@ -64,29 +63,26 @@ function WelcomeRouteView() {
+@@ -75,31 +74,28 @@ function WelcomeRouteView() {
    if (waitingForCatalog) return null;
    if (environmentId === null || !isWelcomeRoute || dismissed) return <NoProjectsHero />;
    return (
@@ -1796,7 +1864,9 @@ index de5d9462193882d47ca4461039e8eb959330cbe9..0789b0814186595dfb3034b44a57aa0e
 -        onCancel={
 -          reviewProjects
 -            ? () => void navigate({ to: "/settings/projects", replace: true })
--            : undefined
+-            : resumeAgents && canGoBack
+-              ? () => router.history.back()
+-              : undefined
 +    <WelcomePage
 +      key={environmentId}
 +      environmentId={environmentId}
@@ -1805,7 +1875,9 @@ index de5d9462193882d47ca4461039e8eb959330cbe9..0789b0814186595dfb3034b44a57aa0e
 +      onCancel={
 +        reviewProjects
 +          ? () => void navigate({ to: "/settings/projects", replace: true })
-+          : undefined
++          : resumeAgents && canGoBack
++            ? () => router.history.back()
++            : undefined
 +      }
 +      onDone={async (projectRef) => {
 +        setDismissed(true);
@@ -1833,23 +1905,23 @@ index de5d9462193882d47ca4461039e8eb959330cbe9..0789b0814186595dfb3034b44a57aa0e
    );
  }
 diff --git a/apps/web/src/state/environments.ts b/apps/web/src/state/environments.ts
-index 195b72082da4f70b2621fc3f7cc3d11b9cfdc501..eb91a1648d8d46cf260745a7c8c75db13b8aec46 100644
+index 4d640c6dee35a4e8e93df63975f3f4f1de4d2038..c0379f4f84e954e3e30e8d15b1f84287aaf5141e 100644
 --- a/apps/web/src/state/environments.ts
 +++ b/apps/web/src/state/environments.ts
-@@ -4,11 +4,9 @@ import {
+@@ -4,12 +4,10 @@ import {
    hasRelayRoute,
    type EnvironmentPresentation as BaseEnvironmentPresentation,
  } from "@t3tools/client-runtime/connection";
 -import { Discovery } from "@t3tools/client-runtime/relay";
--import { resolveEnvironmentMachineKind, type EnvironmentId } from "@t3tools/contracts";
-+import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
+ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+ import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
  import * as Option from "effect/Option";
- import { Atom } from "effect/reactivity";
+ import * as Atom from "effect/reactivity/Atom";
 -import { useState } from "react";
  
  import { environmentCatalog } from "../connection/catalog";
  import { appAtomRegistry } from "../rpc/atomRegistry";
-@@ -18,7 +16,6 @@ import {
+@@ -19,7 +17,6 @@ import {
    useEnvironmentPresentation,
  } from "./presentation";
  import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
@@ -1857,7 +1929,7 @@ index 195b72082da4f70b2621fc3f7cc3d11b9cfdc501..eb91a1648d8d46cf260745a7c8c75db1
  import {
    providerUpdateCandidatesByEnvironmentAtom,
    providersByEnvironmentIgnoringCheckedAtAtom,
-@@ -171,22 +168,6 @@ export function useEnvironmentHttpBaseUrl(environmentId: EnvironmentId | null):
+@@ -178,22 +175,6 @@ export function useEnvironmentHttpBaseUrl(environmentId: EnvironmentId | null):
    return Option.isSome(prepared) ? prepared.value.httpBaseUrl : null;
  }
  
@@ -1881,13 +1953,13 @@ index 195b72082da4f70b2621fc3f7cc3d11b9cfdc501..eb91a1648d8d46cf260745a7c8c75db1
    return useAtomValue(environmentCatalog.catalogValueAtom, (catalog) => catalog.isReady);
  }
 diff --git a/apps/web/src/state/peerLinks.ts b/apps/web/src/state/peerLinks.ts
-index bd0129b32934b64afb716418e92a00991dd02c02..604b4ae2887cabb41f6ee884c3688c9142f79a56 100644
+index 737673ad97aaf06907ffa624ae67935b846c01fd..4df56490edf85416681ecd7c9748acf5f088a743 100644
 --- a/apps/web/src/state/peerLinks.ts
 +++ b/apps/web/src/state/peerLinks.ts
-@@ -13,17 +13,15 @@ import {
- import { AuthAccessReadScope, AuthAccessWriteScope, type EnvironmentId } from "@t3tools/contracts";
+@@ -14,17 +14,15 @@ import { AuthAccessReadScope, AuthAccessWriteScope } from "@t3tools/contracts/au
+ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
  import * as DateTime from "effect/DateTime";
- import { Atom } from "effect/reactivity";
+ import * as Atom from "effect/reactivity/Atom";
 -import { useContext, useEffect, useEffectEvent } from "react";
 +import { useContext, useEffect } from "react";
  
@@ -1903,7 +1975,7 @@ index bd0129b32934b64afb716418e92a00991dd02c02..604b4ae2887cabb41f6ee884c3688c91
  
  export const peerLinkEnvironment = createPeerLinkEnvironmentAtoms(connectionAtomRuntime);
  
-@@ -115,25 +113,12 @@ export function usePeerLinkHosts() {
+@@ -116,25 +114,12 @@ export function usePeerLinkHosts() {
  }
  
  /**
@@ -1931,7 +2003,7 @@ index bd0129b32934b64afb716418e92a00991dd02c02..604b4ae2887cabb41f6ee884c3688c91
    const links = useEnvironmentQuery(
      enabled ? peerLinkEnvironment.list({ environmentId, input: {} }) : null,
    );
-@@ -141,7 +126,6 @@ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boole
+@@ -142,7 +127,6 @@ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boole
      environments,
      threadEnvironmentId: environmentId,
      links: links.data?.links ?? [],
@@ -1939,7 +2011,7 @@ index bd0129b32934b64afb716418e92a00991dd02c02..604b4ae2887cabb41f6ee884c3688c91
    });
  }
  
-@@ -188,13 +172,11 @@ export function useLinkBackOffers(
+@@ -189,13 +173,11 @@ export function useLinkBackOffers(
    enabled: boolean,
  ) {
    const { environments } = useEnvironments();

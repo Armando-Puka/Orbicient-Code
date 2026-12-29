@@ -1,0 +1,522 @@
+diff --git a/apps/mobile/src/features/wrapped/WrappedHorizonVisuals.tsx b/apps/mobile/src/features/wrapped/WrappedHorizonVisuals.tsx
+index 33ffd330e4d808c4fb4b81f73ff17fe5d9ba770c..1bf779ce10acfb6b418b60895c646f8b1c97bb77 100644
+--- a/apps/mobile/src/features/wrapped/WrappedHorizonVisuals.tsx
++++ b/apps/mobile/src/features/wrapped/WrappedHorizonVisuals.tsx
+@@ -1,17 +1,17 @@
+-import { T3_WORDMARK_PATH, WRAPPED_START as START } from "@t3tools/client-runtime/state/wrapped";
++import { ORBICIENT_MARK_PATH, WRAPPED_START as START } from "@t3tools/client-runtime/state/wrapped";
+ import { View } from "react-native";
+ import Svg, { Defs, G, LinearGradient, Mask, Path, Rect, Stop } from "react-native-svg";
+ 
+-/** The T3 on its own reflection. */
+-export function T3Reflection({ width }: { readonly width: number }) {
+-  const mark = Math.min(300, Math.round(width * 0.74));
+-  const height = Math.round((mark * 56.96) / 94.3941);
++/** The mark on its own reflection. */
++export function MarkReflection({ width }: { readonly width: number }) {
++  const mark = Math.min(220, Math.round(width * 0.54));
++  const height = Math.round((mark * 11.12) / 11.4);
+   const depth = Math.round(height * 0.86);
+   return (
+     <View>
+       <View style={{ paddingHorizontal: 24 }}>
+-        <Svg width={mark} height={height} viewBox="15.5309 37 94.3941 56.96">
+-          <Path d={T3_WORDMARK_PATH} fill={START.accent} />
++        <Svg width={mark} height={height} viewBox="2.3 2.44 11.4 11.12">
++          <Path d={ORBICIENT_MARK_PATH} fillRule="evenodd" fill={START.accent} />
+         </Svg>
+       </View>
+       <View
+@@ -24,21 +24,22 @@ export function T3Reflection({ width }: { readonly width: number }) {
+           overflow: "hidden",
+         }}
+       >
+-        <Svg width={mark} height={height} viewBox="15.5309 37 94.3941 56.96">
++        <Svg width={mark} height={height} viewBox="2.3 2.44 11.4 11.12">
+           <Defs>
+             <LinearGradient id="depth" x1="0" y1="0" x2="0" y2="1">
+               <Stop offset="0" stopColor="#fff" stopOpacity="0.42" />
+               <Stop offset="0.72" stopColor="#fff" stopOpacity="0" />
+             </LinearGradient>
+             <Mask id="fade">
+-              <Rect x="0" y="37" width="130" height="57" fill="url(#depth)" />
++              <Rect x="0" y="2.44" width="16" height="11.12" fill="url(#depth)" />
+             </Mask>
+           </Defs>
+           <G mask="url(#fade)">
+             <Path
+-              d={T3_WORDMARK_PATH}
++              d={ORBICIENT_MARK_PATH}
++              fillRule="evenodd"
+               fill={START.accent}
+-              transform="translate(0, 130.96) scale(1, -1)"
++              transform="translate(0, 16) scale(1, -1)"
+             />
+           </G>
+         </Svg>
+diff --git a/apps/mobile/src/features/wrapped/WrappedRouteScreen.tsx b/apps/mobile/src/features/wrapped/WrappedRouteScreen.tsx
+index 0efaf7455e42ba90e19978566aee62cb9e659109..6ce66974210c280b0c75855a80d1e3678b94f288 100644
+--- a/apps/mobile/src/features/wrapped/WrappedRouteScreen.tsx
++++ b/apps/mobile/src/features/wrapped/WrappedRouteScreen.tsx
+@@ -1,20 +1,15 @@
+-import { useAtomValue } from "@effect/atom-react";
+ import { useNavigation } from "@react-navigation/native";
+-import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+ import {
+-  connectableWrappedEnvironments,
+   deduplicateWrappedEnvironments,
+   WRAPPED_START as START,
+   type WrappedMachineStatus,
+   wrappedWebDocument,
+ } from "@t3tools/client-runtime/state/wrapped";
+-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+-import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
+ import { WRAPPED_MIN_PROMPTS, type WrappedReport } from "@t3tools/shared/wrappedReport";
+ import * as FileSystem from "expo-file-system/legacy";
+ import * as Sharing from "expo-sharing";
+ import { T, useGT, useLocale } from "gt-react-native";
+-import { useEffect, useEffectEvent, useState } from "react";
++import { useEffect, useState } from "react";
+ import { Alert, Pressable, ScrollView, StatusBar, useWindowDimensions, View } from "react-native";
+ import Animated, { Easing, FadeIn } from "react-native-reanimated";
+ import { useSafeAreaInsets } from "react-native-safe-area-context";
+@@ -24,7 +19,6 @@ import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
+ import { AppText as Text } from "../../components/ui/AppText";
+ import { Button } from "../../components/ui/Button";
+ import { useControlTheme } from "../../components/ui/useControlTheme";
+-import { useConnectionController } from "../connection/useConnectionController";
+ import { environmentCatalog } from "../../connection/catalog";
+ import { mediaLibraryKind, saveToMediaLibrary } from "../../lib/saveToMediaLibrary";
+ import { appAtomRegistry } from "../../state/atom-registry";
+@@ -33,7 +27,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
+ import { useWrapped } from "../../state/wrapped";
+ import { markWrappedOpened } from "../../state/wrapped-notice";
+ import { UsageAccessCard } from "../usage/UsageAccessCard";
+-import { T3Reflection } from "./WrappedHorizonVisuals";
++import { MarkReflection } from "./WrappedHorizonVisuals";
+ import wrappedBundle from "./wrappedWebBundle.generated.json";
+ 
+ const EASE = Easing.bezier(0.22, 1, 0.36, 1);
+@@ -198,33 +192,6 @@ function WrappedWebViewStage({
+   );
+ }
+ 
+-/** The account's other Connect machines, and adding them without leaving Wrapped. */
+-function useConnectableMachines(live: ReturnType<typeof useWrapped>) {
+-  const { relayEnvironments, relayDiscovery, connectRelayEnvironment, refreshRelayEnvironments } =
+-    useConnectionController();
+-  const signedIn = useAtomValue(managedRelaySessionAtom) !== null;
+-  const [connectingIds, setConnectingIds] = useState<ReadonlySet<EnvironmentId>>(() => new Set());
+-
+-  const refreshOnOpen = useEffectEvent(() => {
+-    if (!relayDiscovery.isRefreshing) void refreshRelayEnvironments();
+-  });
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- look for the account's machines once Wrapped opens signed in
+-  useEffect(() => {
+-    if (signedIn) refreshOnOpen();
+-  }, [signedIn]);
+-
+-  const connect = async (machine: RelayClientEnvironmentRecord) => {
+-    setConnectingIds((ids) => new Set([...ids, machine.environmentId]));
+-    await connectRelayEnvironment(machine);
+-    setConnectingIds((ids) => new Set([...ids].filter((id) => id !== machine.environmentId)));
+-  };
+-  return {
+-    machines: signedIn ? connectableWrappedEnvironments(live.environments, relayEnvironments) : [],
+-    connectingIds,
+-    connect: (machine: RelayClientEnvironmentRecord) => void connect(machine),
+-  };
+-}
+-
+ export function WrappedRouteScreen() {
+   const gt = useGT();
+   const { colorScheme } = useControlTheme();
+@@ -234,7 +201,6 @@ export function WrappedRouteScreen() {
+   const { width } = useWindowDimensions();
+   const live = useWrapped();
+   const machines = deduplicateWrappedEnvironments(live.environments);
+-  const connectable = useConnectableMachines(live);
+   const retryNow = useAtomCommand(environmentCatalog.retryNow, "environment retry");
+   // The story keeps the report it started with, whatever connects while it plays.
+   const [playing, setPlaying] = useState<WrappedReport | null>(null);
+@@ -251,7 +217,7 @@ export function WrappedRouteScreen() {
+     navigation.setOptions({ statusBarStyle: dark ? "light" : "dark" });
+   }, [navigation, playing, statusBarDark]);
+ 
+-  const isBusy = live.isPending || connectable.connectingIds.size > 0;
++  const isBusy = live.isPending;
+   const hasStory = playing !== null && playing.prompts >= WRAPPED_MIN_PROMPTS;
+   // Another computer can still bring enough, and there is no report while one is being read.
+   const isTooFew =
+@@ -342,7 +308,7 @@ export function WrappedRouteScreen() {
+       </Text>
+ 
+       <Animated.View entering={FadeIn.duration(650).easing(EASE)}>
+-        <T3Reflection width={width} />
++        <MarkReflection width={width} />
+ 
+         <View style={{ paddingHorizontal: 24, marginTop: 16, gap: 4, alignItems: "flex-start" }}>
+           {machines.map((machine) => (
+@@ -359,32 +325,6 @@ export function WrappedRouteScreen() {
+               {notes[machine.status] ? ` · ${notes[machine.status]}` : null}
+             </Text>
+           ))}
+-          {connectable.machines.map((machine) => {
+-            const connecting = connectable.connectingIds.has(machine.environmentId);
+-            return (
+-              <Pressable
+-                key={machine.environmentId}
+-                accessibilityRole="button"
+-                accessibilityLabel={gt`Connect ${{ machine: machine.label }}`}
+-                accessibilityState={{ busy: connecting, disabled: connecting }}
+-                disabled={connecting}
+-                hitSlop={{ left: 24, right: 24 }}
+-                className="min-h-11 flex-row items-center gap-2 active:opacity-65"
+-                onPress={() => connectable.connect(machine)}
+-              >
+-                <Text
+-                  numberOfLines={1}
+-                  className="flex-shrink"
+-                  style={{ color: START.dim, fontSize: 14, fontWeight: "500" }}
+-                >
+-                  {machine.label}
+-                </Text>
+-                <Text style={{ color: START.accent, fontSize: 14, fontWeight: "600" }}>
+-                  {connecting ? <T>Connecting…</T> : <T>Connect</T>}
+-                </Text>
+-              </Pressable>
+-            );
+-          })}
+           <Pressable
+             accessibilityRole="button"
+             hitSlop={{ left: 24, right: 24 }}
+@@ -418,14 +358,7 @@ export function WrappedRouteScreen() {
+         </View>
+ 
+         <View style={{ marginLeft: "auto" }}>
+-          {isTooFew ? null : machines.length === 0 && connectable.machines.length > 0 ? (
+-            <SlideButton
+-              label={gt`Connect all`}
+-              primary
+-              disabled={connectable.connectingIds.size > 0}
+-              onPress={() => connectable.machines.forEach(connectable.connect)}
+-            />
+-          ) : (
++          {isTooFew ? null : (
+             <SlideButton
+               label={isBusy || live.isLoading ? gt`Reading your year…` : gt`Start`}
+               primary
+diff --git a/apps/web/src/components/wrapped/WrappedPage.tsx b/apps/web/src/components/wrapped/WrappedPage.tsx
+index a06d18d5ef13cbd90eb200bfbfa54b03c381b45d..bba1e16fcec9bf8c1ebd746c34bee8d121605795 100644
+--- a/apps/web/src/components/wrapped/WrappedPage.tsx
++++ b/apps/web/src/components/wrapped/WrappedPage.tsx
+@@ -1,14 +1,8 @@
+ /* oxlint-disable shadcn/no-arbitrary-values, shadcn/no-unknown-classes -- the start page is a slide and shares the story's palette */
+ 
+-import {
+-  RelayConnectionRegistration,
+-  RelayConnectionTarget,
+-} from "@t3tools/client-runtime/connection";
+-import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+-import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
++import { ThreadId } from "@t3tools/contracts/baseSchemas";
+ import { usageAccessPromptKey } from "@t3tools/client-runtime/state/usage-access";
+ import {
+-  connectableWrappedEnvironments,
+   deduplicateWrappedEnvironments,
+   type EnvironmentWrappedStatus,
+ } from "@t3tools/client-runtime/state/wrapped";
+@@ -20,8 +14,6 @@ import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
+ import { isElectron } from "~/env";
+ import { useTheme } from "~/hooks/useTheme";
+ import { cn } from "~/lib/utils";
+-import { useRelayEnvironmentDiscovery } from "~/state/environments";
+-import { relayEnvironmentDiscovery } from "~/state/relay";
+ 
+ import { environmentCatalog } from "../../connection/catalog";
+ import { appAtomRegistry } from "../../rpc/atomRegistry";
+@@ -31,13 +23,13 @@ import { useAtomCommand } from "../../state/use-atom-command";
+ import { useWrapped } from "../../state/wrapped";
+ import { useNavigateToMainApp } from "../sidebar/mainAppLocation";
+ import { UsageAccessDialog } from "../usage/UsageAccessDialog";
+-import { T3_WORDMARK_PATH, T3_WORDMARK_VIEWBOX } from "../t3WordmarkPath";
++import { ORBICIENT_MARK_BOX, ORBICIENT_MARK_PATH } from "../orbicientMarkPath";
+ import { Button } from "../ui/button";
+ import { ENDING } from "./slides";
+ import { cssVars } from "./stage";
+ import { WrappedStory } from "./WrappedStory";
+ 
+-const MARK_BOX = `${T3_WORDMARK_VIEWBOX.x} ${T3_WORDMARK_VIEWBOX.y} ${T3_WORDMARK_VIEWBOX.width} ${T3_WORDMARK_VIEWBOX.height}`;
++const MARK_BOX = `${ORBICIENT_MARK_BOX.x} ${ORBICIENT_MARK_BOX.y} ${ORBICIENT_MARK_BOX.w} ${ORBICIENT_MARK_BOX.h}`;
+ 
+ const START_CSS = `
+ .wr-mark{animation:wrMark 720ms cubic-bezier(.22,1,.36,1) both}
+@@ -55,12 +47,12 @@ function Mark({ className }: { readonly className: string }) {
+       aria-hidden="true"
+       className={cn("block h-[clamp(132px,33vh,420px)] w-auto max-w-full fill-current", className)}
+     >
+-      <path d={T3_WORDMARK_PATH} />
++      <path d={ORBICIENT_MARK_PATH} fillRule="evenodd" />
+     </svg>
+   );
+ }
+ 
+-/** The first slide: a sentence, the T3 on its own reflection, and what to do next. */
++/** The first slide: a sentence, the mark on its own reflection, and what to do next. */
+ function StartSlide({
+   title,
+   machines,
+@@ -174,29 +166,10 @@ function StartPage({
+ }) {
+   const navigate = useNavigate();
+   const retryNow = useAtomCommand(environmentCatalog.retryNow);
+-  const register = useAtomCommand(environmentCatalog.register, { reportFailure: false });
+-  const refresh = useAtomCommand(relayEnvironmentDiscovery.refresh, { reportFailure: false });
+   const readTitles = useAtomCommand(threadTitlesRead, { reportFailure: false });
+-  const relay = useRelayEnvironmentDiscovery();
+   const live = useWrapped();
+   const [dismissedPrompts, setDismissedPrompts] = useState<ReadonlySet<string>>(() => new Set());
+-  const [connecting, setConnecting] = useState<ReadonlySet<EnvironmentId>>(() => new Set());
+-
+-  const look = useEffectEvent(() => {
+-    if (!relay.refreshing && !relay.offline) void refresh();
+-  });
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- look for the account's machines once, on opening
+-  useEffect(() => look(), []);
+ 
+-  const connect = async ({ environmentId, label }: RelayClientEnvironmentRecord) => {
+-    setConnecting((ids) => new Set([...ids, environmentId]));
+-    await register(
+-      new RelayConnectionRegistration({
+-        target: new RelayConnectionTarget({ environmentId, label }),
+-      }),
+-    );
+-    setConnecting((ids) => new Set([...ids].filter((id) => id !== environmentId)));
+-  };
+   const reconnect = () => {
+     for (const { environmentId, status } of live.environments) {
+       if (status !== "offline" && status !== "failed") continue;
+@@ -208,9 +181,7 @@ function StartPage({
+   };
+ 
+   const machines = deduplicateWrappedEnvironments(live.environments);
+-  const addable = connectableWrappedEnvironments(live.environments, relay.environments.values());
+-  const isBusy =
+-    live.isPending || connecting.size > 0 || (machines.length === 0 && relay.refreshing);
++  const isBusy = live.isPending;
+   // Another computer can still bring enough, and there is no report while one is being read.
+   const isTooFew = hasTried && live.report !== null && live.report.prompts < WRAPPED_MIN_PROMPTS;
+   // A slower machine can bring its question after the first ones were answered or closed.
+@@ -266,26 +237,9 @@ function StartPage({
+     <>
+       <StartSlide
+         title={isTooFew ? <T>Not enough prompts.</T> : <T>Your year in Orbicient Code.</T>}
+-        machines={
+-          <>
+-            {machines.map((env) => (
+-              <Machine key={env.environmentId} env={env} />
+-            ))}
+-            {addable.map((env) => (
+-              <p key={env.environmentId} className="flex items-center gap-2 sm:justify-end">
+-                {env.label}
+-                <Button
+-                  size="sm"
+-                  variant="secondary"
+-                  disabled={connecting.has(env.environmentId)}
+-                  onClick={() => void connect(env)}
+-                >
+-                  {connecting.has(env.environmentId) ? <T>Connecting…</T> : <T>Connect</T>}
+-                </Button>
+-              </p>
+-            ))}
+-          </>
+-        }
++        machines={machines.map((env) => (
++          <Machine key={env.environmentId} env={env} />
++        ))}
+         actions={
+           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+             <div className="flex justify-between gap-2 max-sm:-mx-3.5">
+@@ -309,14 +263,6 @@ function StartPage({
+               <Button size="lg" onClick={reconnect}>
+                 <T>Reconnect</T>
+               </Button>
+-            ) : machines.length === 0 && addable.length > 0 ? (
+-              <Button
+-                size="lg"
+-                disabled={connecting.size > 0}
+-                onClick={() => addable.forEach((env) => void connect(env))}
+-              >
+-                <T>Connect all</T>
+-              </Button>
+             ) : (
+               <>
+                 {canStart && live.isLoading ? (
+diff --git a/apps/web/src/components/wrapped/scene.ts b/apps/web/src/components/wrapped/scene.ts
+index c8c694c5f6f125e1209ad8895536247164ad27cd..b5eeed9d252c086074cdd8e0a768ae9b64c96a29 100644
+--- a/apps/web/src/components/wrapped/scene.ts
++++ b/apps/web/src/components/wrapped/scene.ts
+@@ -1,6 +1,6 @@
+ /* One scene description, two renderers: inline SVG on screen and a 2D canvas for the PNG. */
+ 
+-import { T3_WORDMARK_PATH } from "../t3WordmarkPath";
++import { ORBICIENT_MARK_BOX, ORBICIENT_MARK_PATH } from "../orbicientMarkPath";
+ 
+ /** A one-colour logo and the box its ink sits in. */
+ export interface Mark {
+@@ -14,13 +14,9 @@ export interface Mark {
+   }>;
+ }
+ 
+-/* The T sits on y=93 and is 56 tall; the 3 overshoots that box slightly, as a round glyph should. */
+-export const T3_MARK: Mark = {
+-  x: 15.5309,
+-  y: 37,
+-  w: 94.3941,
+-  h: 56,
+-  paths: [{ d: T3_WORDMARK_PATH }],
++export const ORBICIENT_MARK: Mark = {
++  ...ORBICIENT_MARK_BOX,
++  paths: [{ d: ORBICIENT_MARK_PATH, fillRule: "evenodd" }],
+ };
+ 
+ export const SANS =
+diff --git a/apps/web/src/components/wrapped/shareCard.ts b/apps/web/src/components/wrapped/shareCard.ts
+index e6d5624fcaa89eb7a93449079c7e543377cbc68d..e1570e87321ec5134b4ae481560efe725f4d7b71 100644
+--- a/apps/web/src/components/wrapped/shareCard.ts
++++ b/apps/web/src/components/wrapped/shareCard.ts
+@@ -14,7 +14,7 @@ import {
+   formatHourLabel,
+   type Rect,
+   type Scene,
+-  T3_MARK,
++  ORBICIENT_MARK,
+   text,
+ } from "./scene";
+ import * as format from "./format";
+@@ -92,17 +92,17 @@ export function buildShareCard(
+   const nameDim = frame === "light" ? "rgba(11,13,18,.62)" : "rgba(244,239,230,.66)";
+   const nameSize = capH / CAP_HEIGHT;
+   const nameBase = edge + (band - capH) / 2 - 7 + capH;
+-  const markScale = capH / T3_MARK.h;
+-  const codeX = edge + 8 + T3_MARK.w * markScale + capH * 0.3;
++  const markScale = capH / ORBICIENT_MARK.h;
++  const codeX = edge + 8 + ORBICIENT_MARK.w * markScale + capH * 0.3;
+   o.push({
+     k: "mark",
+-    mark: T3_MARK,
++    mark: ORBICIENT_MARK,
+     x: edge + 8,
+     y: nameBase - capH,
+     scale: markScale,
+     fill: nameInk,
+   });
+-  o.push(text(codeX, nameBase, "Code", nameSize, 600, nameInk, { track: NAME_TRACK }));
++  o.push(text(codeX, nameBase, "Orbicient Code", nameSize, 600, nameInk, { track: NAME_TRACK }));
+   o.push(
+     text(W - edge - 8, nameBase, copy.wrapped, port ? 40 : 34, 600, nameDim, {
+       anchor: "end",
+diff --git a/packages/client-runtime/src/state/wrapped.ts b/packages/client-runtime/src/state/wrapped.ts
+index 96189823e32f5bd19954f9b2243973311eb64af0..e5cb595592a230be1c2a97661ff71644abd9f263 100644
+--- a/packages/client-runtime/src/state/wrapped.ts
++++ b/packages/client-runtime/src/state/wrapped.ts
+@@ -5,7 +5,6 @@ import {
+   sessionGrantsScope,
+ } from "@t3tools/contracts/auth";
+ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+-import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
+ import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
+ import { UsageDay, type UsageSummary } from "@t3tools/contracts/usage";
+ import { WRAPPED_UNTIL } from "@t3tools/shared/wrappedEveryone";
+@@ -72,8 +71,9 @@ export const WRAPPED_START = {
+   accent: "#3B1A9E",
+ } as const;
+ 
+-export const T3_WORDMARK_PATH =
+-  "M33.4509 93V47.56H15.5309V37H64.3309V47.56H46.4109V93H33.4509ZM86.7253 93.96C82.832 93.96 78.9653 93.4533 75.1253 92.44C71.2853 91.3733 68.032 89.88 65.3653 87.96L70.4053 78.04C72.5386 79.5867 75.0186 80.8133 77.8453 81.72C80.672 82.6267 83.5253 83.08 86.4053 83.08C89.6586 83.08 92.2186 82.44 94.0853 81.16C95.952 79.88 96.8853 78.12 96.8853 75.88C96.8853 73.7467 96.0586 72.0667 94.4053 70.84C92.752 69.6133 90.0853 69 86.4053 69H80.4853V60.44L96.0853 42.76L97.5253 47.4H68.1653V37H107.365V45.4L91.8453 63.08L85.2853 59.32H89.0453C95.9253 59.32 101.125 60.8667 104.645 63.96C108.165 67.0533 109.925 71.0267 109.925 75.88C109.925 79.0267 109.099 81.9867 107.445 84.76C105.792 87.48 103.259 89.6933 99.8453 91.4C96.432 93.1067 92.0586 93.96 86.7253 93.96Z";
++/** The Twilight Spiral mark, filled even-odd; its ink sits in the 2.3 2.44 11.4 11.12 view box. */
++export const ORBICIENT_MARK_PATH =
++  "M2.3 7.99C2.3 4.89 4.82 2.44 7.96 2.44C11.11 2.44 13.7 4.91 13.7 8.01C13.7 11.1 11.15 13.56 8.02 13.56C4.86 13.56 2.3 11.09 2.3 7.99ZM8.65 5.05C9.53 5 10.21 5.4 10.2 5.99C10.19 6.36 9.9 6.74 9.57 7C10.21 6.81 10.59 6.37 10.85 5.86C10.98 6.21 10.99 6.61 10.95 6.98C10.74 8.86 8.86 10.91 7.03 10.93C6.06 10.95 5.43 10.48 5.48 9.9C5.51 9.49 5.85 9.08 6.27 8.78C5.63 8.91 5.18 9.39 4.85 9.88C4.65 9.54 4.56 9.13 4.64 8.64C4.95 6.96 6.84 5.1 8.65 5.05Z";
+ 
+ const STATUS_ORDER = ["ready", "loading", "outdated", "denied", "failed", "offline"] as const;
+ 
+@@ -95,25 +95,6 @@ export function deduplicateWrappedEnvironments<
+   return Array.from(byLabel.values()).sort(byShortLabel);
+ }
+ 
+-/** The account's Connect machines this device can still add: one per name, none already reachable. */
+-export function connectableWrappedEnvironments(
+-  saved: readonly EnvironmentWrappedStatus[],
+-  discovered: Iterable<{ readonly environment: RelayClientEnvironmentRecord }>,
+-): readonly RelayClientEnvironmentRecord[] {
+-  const savedIds = new Set(saved.map((env) => env.environmentId));
+-  const labels = new Set(
+-    saved.flatMap((env) => (env.status === "offline" ? [] : [env.label.trim().toLowerCase()])),
+-  );
+-  const connectable: RelayClientEnvironmentRecord[] = [];
+-  for (const { environment } of discovered) {
+-    const label = environment.label.trim().toLowerCase();
+-    if (savedIds.has(environment.environmentId) || labels.has(label)) continue;
+-    labels.add(label);
+-    connectable.push(environment);
+-  }
+-  return connectable.sort(byShortLabel);
+-}
+-
+ /** Model names come from other machines, so no JSON may close its script or open another. */
+ const inlineJson = (json: string) => json.replaceAll("<", "\\u003c");
+ 
+diff --git a/packages/shared/src/wrappedEveryone.ts b/packages/shared/src/wrappedEveryone.ts
+index 3444071e90331683bdd02e38914ecb3df1aaddf5..f723fbf0a78e21483473e28c36b35aedaa5a5517 100644
+--- a/packages/shared/src/wrappedEveryone.ts
++++ b/packages/shared/src/wrappedEveryone.ts
+@@ -26,11 +26,24 @@ interface Everyone {
+ }
+ 
+ /**
+- * How everyone uses Orbicient Code, taken once from product analytics. The app looks up its own numbers
+- * here, so nobody sends theirs. It ships to everyone: keep out user counts, locations, and any
+- * cutoff with fewer than 100 people above it.
++ * Orbicient compares nobody with other people, so the usage numbers T3 ships here are left out. A
++ * year with no cutoffs earns no ranking, and its slides and percentages stay away.
+  */
+-export const EVERYONE: Everyone = JSON.parse(
+-  // oxfmt-ignore
+-  '{"stats":{"agentMinutesPerPrompt":[6.1,6.6,7.1,7.7,8.2,8.8,9.4,10.0,10.6,11.2,11.9,12.6,13.3,14.0,14.8,15.5,16.3,17.1,18.0,18.9,19.8,20.7,21.7,22.6,23.7,24.7,25.8,26.9,28.0,29.2,30.5,31.8,33.2,34.6,36.0,37.5,38.9,40.5,42.1,43.8,45.6,47.3,49.2,51.0,52.9,54.8,56.8,59.1,61.1,63.3,65.6,68.0,70.4,72.9,75.4,78.3,81.1,84.2,87.0,89.9,93.1,96.7,99.9,103,107,110,113,117,122,126,131,134,138,143,148,154,159,165,170,175,181,187,193,198,204,210,216,224,231,238,243,253,264,273,279,284,293,300,307,319],"agentsAtOnce":[3,3,3,4,4,4,5,5,5,6,6,6,7,7,8,8,9,9,9,10,10,11,11,12,12,13,13,14,14,15,15,16,16,17,18,18,19,19,20,21,21,22,22,23,24,24,25,26,27,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,45,46,47,48,50,51,52,53,55,56,58,59,60,62,64,65,66,68,70,72,75,77,80,81,83,85,87,89,92,93,96,100,101,102],"handoffs":[45,55,66,77,91,105,121,139,158,178,200,224,250,277,305,337,370,406,443,483,526,569,615,664,717,775,834,895,956,1018,1084,1151,1222,1300,1377,1467,1548,1636,1723,1815,1914,2018,2117,2225,2341,2459,2575,2687,2817,2942,3079,3211,3360,3494,3651,3812,3963,4141,4283,4421,4606,4770,4919,5105,5311,5499,5714,5905,6095,6309,6532,6802,6992,7272,7417,7654,7920,8273,8504,8724,8950,9169,9437,9654,10013,10307,10667,10903,11134,11351,11884,12132,12560,12857,13100,13603,14043,14383,14904,15291],"busiestDay":[38,43,48,54,59,64,69,74,79,84,90,95,100,105,110,115,120,126,131,136,141,146,151,157,162,167,173,178,183,189,194,199,205,210,216,221,227,232,238,243,249,255,261,266,272,278,284,290,296,302,308,314,320,326,332,338,345,352,358,364,371,378,384,391,398,405,412,419,426,433,440,447,455,463,470,477,486,494,504,513,523,531,540,550,560,569,577,586,596,604,617,626,637,648,659,669,679,690,702,716],"phone":[0.026,0.035,0.045,0.055,0.065,0.077,0.088,0.1,0.112,0.124,0.137,0.149,0.162,0.176,0.189,0.203,0.217,0.232,0.246,0.261,0.276,0.291,0.305,0.32,0.336,0.352,0.368,0.385,0.4,0.417,0.432,0.448,0.466,0.482,0.498,0.514,0.53,0.547,0.564,0.581,0.596,0.612,0.63,0.645,0.66,0.676,0.693,0.709,0.725,0.739,0.754,0.77,0.784,0.798,0.812,0.825,0.837,0.849,0.861,0.874,0.886,0.896,0.908,0.917,0.925,0.933,0.943,0.951,0.958,0.963,0.968,0.974,0.979,0.983,0.987,0.99,0.993,0.996,0.998,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"night":[0.05,0.06,0.07,0.081,0.091,0.102,0.113,0.124,0.135,0.145,0.155,0.165,0.175,0.185,0.195,0.204,0.213,0.222,0.231,0.239,0.247,0.255,0.262,0.269,0.277,0.284,0.291,0.299,0.306,0.313,0.319,0.326,0.333,0.339,0.346,0.352,0.359,0.365,0.371,0.377,0.383,0.389,0.396,0.402,0.409,0.415,0.421,0.427,0.433,0.439,0.446,0.452,0.458,0.464,0.47,0.477,0.484,0.49,0.496,0.5,0.508,0.516,0.523,0.529,0.535,0.541,0.547,0.553,0.56,0.567,0.574,0.581,0.587,0.594,0.6,0.607,0.612,0.619,0.625,0.632,0.639,0.649,0.657,0.662,0.67,0.676,0.684,0.692,0.7,0.705,0.714,0.722,0.729,0.736,0.74,0.75,0.758,0.765,0.776,0.784],"weekend":[0.213,0.228,0.242,0.255,0.267,0.278,0.288,0.299,0.309,0.319,0.328,0.338,0.347,0.357,0.367,0.377,0.388,0.398,0.408,0.418,0.429,0.44,0.451,0.462,0.473,0.484,0.495,0.507,0.518,0.53,0.542,0.554,0.566,0.579,0.592,0.605,0.618,0.63,0.644,0.658,0.671,0.683,0.694,0.707,0.719,0.731,0.742,0.753,0.765,0.777,0.789,0.802,0.814,0.826,0.838,0.847,0.857,0.868,0.877,0.888,0.897,0.907,0.917,0.924,0.931,0.938,0.947,0.956,0.964,0.97,0.979,0.983,0.987,0.994,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"early":[0.029,0.034,0.039,0.044,0.05,0.055,0.061,0.067,0.072,0.078,0.084,0.09,0.095,0.101,0.108,0.113,0.119,0.125,0.13,0.136,0.142,0.148,0.153,0.16,0.165,0.17,0.176,0.182,0.188,0.194,0.2,0.205,0.211,0.216,0.221,0.226,0.231,0.237,0.243,0.248,0.253,0.259,0.264,0.27,0.275,0.28,0.285,0.29,0.296,0.301,0.307,0.311,0.317,0.322,0.327,0.333,0.34,0.345,0.351,0.356,0.362,0.368,0.373,0.38,0.386,0.392,0.398,0.405,0.411,0.418,0.423,0.43,0.437,0.441,0.447,0.455,0.462,0.467,0.472,0.478,0.484,0.491,0.496,0.5,0.509,0.516,0.523,0.526,0.536,0.541,0.547,0.554,0.56,0.573,0.582,0.587,0.593,0.598,0.604,0.611],"spend":[101,131,165,204,247,297,351,413,481,554,635,722,816,916,1020,1140,1270,1400,1540,1700,1850,2020,2190,2380,2570,2760,2970,3180,3400,3640,3880,4140,4400,4680,4950,5230,5530,5840,6150,6490,6840,7200,7540,7910,8290,8670,9090,9490,9910,10400,10800,11300,11700,12200,12700,13100,13600,14200,14700,15200,15800,16400,17100,17600,18300,19000,19700,20400,21100,21900,22500,23300,23900,24700,25500,26300,27100,28000,28800,29700,30500,31400,32400,33100,34000,35000,36200,37000,37900,38800,39800,40600,41300,42900,43900,44900,45800,47100,48000,49000]},"started":[319,315,312,308,304,300,295,292,289,285,282,279,277,273,269,264,259,255,251,247,242,236,231,226,220,215,210,205,199,191,183,176,166,162,159,149,141,134,129,122,116,111,108,105,103,99,96,95,91,88,85,84,82,82,80,79,78,75,73,71,70,69,68,68,67,67,67,67,66,66,66,66,66,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65],"launched":{"claude-opus-5-5":"2026-09-22T16","gpt-6-sol":"2026-09-22T18","gpt-6-luna":"2026-09-22T18","claude-sonnet-5-5":"2026-09-28T19","gpt-6.1-sol":"2026-09-29T17","claude-haiku-5-5":"2026-10-07T18","gpt-6.1-terra":"2026-10-26T18","claude-fable-5-2":"2026-11-09T19","gemini-4-carbon":"2026-11-10T19","gpt-6.2-sol":"2026-11-17T18","gpt-6.2-astra":"2026-11-17T18","gemini-4-neon":"2026-11-18T23","gpt-6.3-astra":"2026-12-11T19","claude-sonnet-5-6":"2026-12-21T19","claude-opus-5-6":"2026-12-21T19"}}',
+-);
++export const EVERYONE: Everyone = {
++  stats: {
++    agentMinutesPerPrompt: [],
++    agentsAtOnce: [],
++    handoffs: [],
++    busiestDay: [],
++    phone: [],
++    night: [],
++    weekend: [],
++    early: [],
++    spend: [],
++  },
++  started: [],
++  launched: JSON.parse(
++    // oxfmt-ignore
++    '{"claude-opus-5-5":"2026-09-22T16","gpt-6-sol":"2026-09-22T18","gpt-6-luna":"2026-09-22T18","claude-sonnet-5-5":"2026-09-28T19","gpt-6.1-sol":"2026-09-29T17","claude-haiku-5-5":"2026-10-07T18","gpt-6.1-terra":"2026-10-26T18","claude-fable-5-2":"2026-11-09T19","gemini-4-carbon":"2026-11-10T19","gpt-6.2-sol":"2026-11-17T18","gpt-6.2-astra":"2026-11-17T18","gemini-4-neon":"2026-11-18T23","gpt-6.3-astra":"2026-12-11T19","claude-sonnet-5-6":"2026-12-21T19","claude-opus-5-6":"2026-12-21T19"}',
++  ),
++};
+diff --git a/scripts/generate-mobile-wrapped.ts b/scripts/generate-mobile-wrapped.ts
+index 39f350745e97b4172b6231e0d3e6c04f7922f970..c2b923603176ab103c0621e7f85baff38897be92 100644
+--- a/scripts/generate-mobile-wrapped.ts
++++ b/scripts/generate-mobile-wrapped.ts
+@@ -171,7 +171,12 @@ const generateMobileWrapped = Effect.fn("generateMobileWrapped")(function* () {
+       new MobileWrappedBuildError({ message: "Failed to bundle mobile wrapped web bundle", cause }),
+   });
+ 
+-  const js = result.outputFiles[0]?.text ?? "";
++  // The translation and React libraries carry their services' addresses. The page brings its own
++  // translations and must have nowhere to call.
++  const js = (result.outputFiles[0]?.text ?? "").replace(
++    /https:\/\/(?:[\w-]+\.)*(?:gtx|react)\.dev/gu,
++    "",
++  );
+   if (!js) {
+     return yield* new MobileWrappedBuildError({
+       message: "Empty output from mobile wrapped web bundle",

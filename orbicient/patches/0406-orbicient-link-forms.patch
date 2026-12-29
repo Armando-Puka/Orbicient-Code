@@ -1,9 +1,9 @@
 diff --git a/packages/shared/src/assistantCitations.ts b/packages/shared/src/assistantCitations.ts
-index 7ffdf04e38cfa971646f9d7c2fddce9de43ed445..d928b74ef440f72826aafb265f38c252d1b22a67 100644
+index 3f42319bb82e0f9af0890a92afcbf4d971a41cb0..b634d2137c520a8cf83eb4e5ca63747698b21bed 100644
 --- a/packages/shared/src/assistantCitations.ts
 +++ b/packages/shared/src/assistantCitations.ts
 @@ -7,6 +7,7 @@ import {
- } from "@t3tools/contracts";
+ } from "@t3tools/contracts/assistantCitations";
  import * as Option from "effect/Option";
  import * as Schema from "effect/Schema";
 +import { ORBICIENT_CITATION_HREF_PREFIX, t3CitationHref } from "./orbicientLinkForms.ts";
@@ -29,7 +29,7 @@ index 7ffdf04e38cfa971646f9d7c2fddce9de43ed445..d928b74ef440f72826aafb265f38c252
      return null;
    }
 diff --git a/packages/shared/src/composerContextReferences.ts b/packages/shared/src/composerContextReferences.ts
-index 03ec030f17386d3051415b2a07d90b4fba7370b9..e1163a0d85a3e34b9384c61013c2eafea57395dd 100644
+index 7e7f95ea8e4c9b6e2f84e5b5b68675b12837634b..a1c7eac533788a0c690e55a55bb88f59dbf108dd 100644
 --- a/packages/shared/src/composerContextReferences.ts
 +++ b/packages/shared/src/composerContextReferences.ts
 @@ -18,6 +18,11 @@ import { unified } from "unified";
@@ -62,7 +62,7 @@ index 03ec030f17386d3051415b2a07d90b4fba7370b9..e1163a0d85a3e34b9384c61013c2eafe
    if (!href.startsWith(COMPOSER_CONTEXT_HREF_PREFIX)) return null;
    const rest = href.slice(COMPOSER_CONTEXT_HREF_PREFIX.length);
    const parts = rest.split("/");
-@@ -271,7 +278,7 @@ export function collectComposerContextReferences(
+@@ -284,7 +291,7 @@ export function collectComposerContextReferences(
    text: string,
  ): ComposerContextReferenceOccurrence[] {
    const occurrences: ComposerContextReferenceOccurrence[] = [];
@@ -71,7 +71,7 @@ index 03ec030f17386d3051415b2a07d90b4fba7370b9..e1163a0d85a3e34b9384c61013c2eafe
    const firstTicks = text.indexOf("```");
    const firstTildes = text.indexOf("~~~");
    let fences: ReturnType<typeof codeRanges> | undefined;
-@@ -575,6 +582,8 @@ const MARKER_ENVELOPE_PREFIX = `\n\n<${CONTEXT_ENVELOPE_TAG} version="1">\n<${CO
+@@ -599,6 +606,8 @@ const MARKER_ENVELOPE_PREFIX = `\n\n<${CONTEXT_ENVELOPE_TAG} version="1">\n<${CO
   * answers store it. Only an envelope right after its own marker is removed; typed XML stays.
   */
  export function composerContextProviderTextForDisplay(text: string): string {
@@ -81,7 +81,7 @@ index 03ec030f17386d3051415b2a07d90b4fba7370b9..e1163a0d85a3e34b9384c61013c2eafe
    let cursor = 0;
    for (const match of text.matchAll(PROVIDER_MARKER)) {
 diff --git a/packages/shared/src/markdownHast.ts b/packages/shared/src/markdownHast.ts
-index 09b2c4ad5c4c1d76e3f7ec4db97844f7675be5d8..474a9f7c297e1430ecdb81c3fcab0765c6acfab3 100644
+index c06d0998c1aca49dfa19daadac5a03595e93da5b..c5e98a7db1b9c9b49691e35a55a6d7e17da72ed5 100644
 --- a/packages/shared/src/markdownHast.ts
 +++ b/packages/shared/src/markdownHast.ts
 @@ -10,6 +10,7 @@ import {

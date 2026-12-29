@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/project/ManagedProjectFolders.test.ts b/apps/server/src/project/ManagedProjectFolders.test.ts
-index 522634f5b38f3bbbb8e52c2d56bb9c695978704c..13a42dd20973e787af802782ed4069150f1beae0 100644
+index 89ccad132ed52a62ce65350e42024fcd84198716..fae920bbd0104a3e9d455c133490304bcb079640 100644
 --- a/apps/server/src/project/ManagedProjectFolders.test.ts
 +++ b/apps/server/src/project/ManagedProjectFolders.test.ts
-@@ -407,6 +407,8 @@ it.effect("starts a named project as a committed repository, and suffixes a take
+@@ -551,6 +551,8 @@ it.effect("starts a named project as a committed repository, and suffixes a take
          );
          assert.include(readme, "# Pinball Stats");
          assert.include(readme, `src="assets/icon.svg"`);
@@ -12,10 +12,10 @@ index 522634f5b38f3bbbb8e52c2d56bb9c695978704c..13a42dd20973e787af802782ed406915
            path.join(first.workspaceRoot, "assets", "icon.svg"),
          );
 diff --git a/apps/server/src/project/ManagedProjectFolders.ts b/apps/server/src/project/ManagedProjectFolders.ts
-index 8f0822ea36f1bef786bf36ef9303dc7b2ac546f0..482416b13ad20a814e5bc1837ddfbf70827cd5dc 100644
+index e11eac7d2c22f207fa748b3bc45d7cec00a556f0..dbf9c7a1619acb073c87145cc841dfa6359e03b9 100644
 --- a/apps/server/src/project/ManagedProjectFolders.ts
 +++ b/apps/server/src/project/ManagedProjectFolders.ts
-@@ -206,7 +206,7 @@ function namedProjectReadme(name: string): string {
+@@ -214,7 +214,7 @@ function namedProjectReadme(name: string): string {
      "",
      `# ${name}`,
      "",

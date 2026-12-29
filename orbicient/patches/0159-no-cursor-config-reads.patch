@@ -133,12 +133,12 @@ index 463947a3a11d42c85162c0bebc7d209a22c71d35..23279a475c1256bca605cdb208b90b7d
      });
    }),
 diff --git a/packages/provider-cursor/src/server/adapter.test.ts b/packages/provider-cursor/src/server/adapter.test.ts
-index 4c6035ef13aaf064192a659df24cf1852f9f98f2..3de2be5074efdbc6b3befae60a41cf5ace3c1c01 100644
+index 1dd3d1f4a7632a43da5b8ecc574ae584e152565d..b6fe36f0ca953b59cd375daa9d8d187f99be662b 100644
 --- a/packages/provider-cursor/src/server/adapter.test.ts
 +++ b/packages/provider-cursor/src/server/adapter.test.ts
-@@ -20,8 +20,7 @@ import {
- import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+@@ -25,8 +25,7 @@ import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderS
  import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+ import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
  import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 -import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
 -import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -146,23 +146,23 @@ index 4c6035ef13aaf064192a659df24cf1852f9f98f2..3de2be5074efdbc6b3befae60a41cf5a
  import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
  import { toolOutputImages } from "@t3tools/shared/toolOutput";
  import * as Cause from "effect/Cause";
-@@ -31,7 +30,6 @@ import * as Exit from "effect/Exit";
- import * as FileSystem from "effect/FileSystem";
+@@ -37,7 +36,6 @@ import * as FileSystem from "effect/FileSystem";
  import * as Option from "effect/Option";
  import * as Path from "effect/Path";
+ import * as Schema from "effect/Schema";
 -import * as ChildProcess from "effect/process/ChildProcess";
  import * as TestClock from "effect/testing/TestClock";
  import { vi } from "vite-plus/test";
  
-@@ -39,7 +37,6 @@ import { cursorMcpServers, cursorRuntimeAgentPolicy, makeCursorAgentOptions } fr
- import * as CursorAgentSdk from "./CursorAgentSdk.ts";
+@@ -46,7 +44,6 @@ import * as CursorAgentSdk from "./CursorAgentSdk.ts";
  import * as CursorSdk from "./CursorSdk.ts";
  import { CURSOR_TEST_LAYER, cursorRunResult, openCursorHarness } from "./fakeCursorRunner.ts";
+ import { loadCursorSqlite } from "./sdk.ts";
 -import { cursorWorkspaceMcpServers } from "./workspaceMcpServers.ts";
  
- // The SDK reads CURSOR_BACKEND_URL once when it loads, before any test body runs.
- const cursorBackendUrl = await vi.hoisted(async () => {
-@@ -1857,168 +1854,6 @@ describe("CursorAdapter", () => {
+ // The SDK reads CURSOR_BACKEND_URL once when it loads, before any test body runs. The server
+ // stays bound for the whole file: a released port can be taken by another test process.
+@@ -2036,168 +2033,6 @@ describe("CursorAdapter", () => {
      }
    });
  
@@ -331,11 +331,43 @@ index 4c6035ef13aaf064192a659df24cf1852f9f98f2..3de2be5074efdbc6b3befae60a41cf5a
    it.effect(
      "rewrites skills on live steers and returns a decline without waiting for completion",
      () =>
+@@ -2245,21 +2080,9 @@ describe("CursorAdapter", () => {
+           yield* fileSystem.writeFileString(path.join(dir, "SKILL.md"), body);
+         }
+ 
+-        const plugin = path.join(workspace, ".cursor", "plugins", "local", "acme", "skills");
+-        for (const [name, metadata] of [
+-          ["deploy", "name: acme-deploy"],
+-          ["private", "user-invocable: false"],
+-        ] as const) {
+-          yield* fileSystem.makeDirectory(path.join(plugin, name), { recursive: true });
+-          yield* fileSystem.writeFileString(
+-            path.join(plugin, name, "SKILL.md"),
+-            `---\n${metadata}\n---\n`,
+-          );
+-        }
+-
+         const turn = yield* thread.startTurn("Review the code.");
+-        yield* turn.steer("$review $acme-deploy $private Look at the tests instead.");
+-        assert.deepEqual(steered, ["/review /acme-deploy $private Look at the tests instead."]);
++        yield* turn.steer("$review Look at the tests instead.");
++        assert.deepEqual(steered, ["/review Look at the tests instead."]);
+         assert.equal(cancelled, 0);
+ 
+         yield* turn.steer("$grill-me My plan.");
 diff --git a/packages/provider-cursor/src/server/adapter.ts b/packages/provider-cursor/src/server/adapter.ts
-index af86e5c7e71729ca868554294cd3e48d88813c39..a13277e8696fe11edb5dd46fb3f12f90b5a67846 100644
+index 7a0c2491e3d12976e19038bac35767e5c6b58ac3..ab1eb86ea2210143abc837ffffaf1d0e977ba72d 100644
 --- a/packages/provider-cursor/src/server/adapter.ts
 +++ b/packages/provider-cursor/src/server/adapter.ts
-@@ -67,7 +67,6 @@ import {
+@@ -55,7 +55,6 @@ import { backgroundWorkNotification } from "@t3tools/provider-core/server/notifi
+ import { mcpToolPresentation } from "@t3tools/provider-core/server/mcpToolPresentation";
+ import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+ import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
+-import type { CursorEnabledPlugin } from "./enabledPlugins.ts";
+ import { CursorTransportFailure } from "./transportFailure.ts";
+ import {
+   cursorContextWindowTokens,
+@@ -69,7 +68,6 @@ import {
    hasCursorSkillMention,
    rewriteCursorSkillMentions,
  } from "./skills.ts";
@@ -343,7 +375,15 @@ index af86e5c7e71729ca868554294cd3e48d88813c39..a13277e8696fe11edb5dd46fb3f12f90
  import { t3OrchestrationPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
  import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
  import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-@@ -1059,7 +1058,6 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
+@@ -1104,7 +1102,6 @@ interface CursorLiveAgent {
+ export interface CursorAdapterOptions {
+   readonly instanceId: ProviderInstanceId;
+   readonly environment: NodeJS.ProcessEnv;
+-  readonly readEnabledPlugins?: Effect.Effect<ReadonlyArray<CursorEnabledPlugin>>;
+   readonly getModels?: () => ReadonlyArray<ServerProviderModel>;
+   readonly getSdkModels?: () => ReadonlyArray<SDKModel>;
+ }
+@@ -1113,7 +1110,6 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
    options: CursorAdapterOptions,
  ) {
    const fileSystem = yield* FileSystem.FileSystem;
@@ -351,7 +391,7 @@ index af86e5c7e71729ca868554294cd3e48d88813c39..a13277e8696fe11edb5dd46fb3f12f90
    const path = yield* Path.Path;
    const idAllocator = yield* IdAllocator.IdAllocatorV2;
    const runner = yield* CursorAgentSdk.CursorAgentSdkRunner;
-@@ -2890,28 +2888,6 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
+@@ -2944,28 +2940,6 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
            }
          };
  
@@ -380,7 +420,20 @@ index af86e5c7e71729ca868554294cd3e48d88813c39..a13277e8696fe11edb5dd46fb3f12f90
          const openAgent = Effect.fnUntraced(function* (openInput: {
            readonly operation: "create" | "resume";
            readonly threadId: ThreadId;
-@@ -3225,12 +3201,9 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
+@@ -3055,11 +3029,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
+           capacity: 1,
+           timeToLive: "10 seconds",
+           lookup: (cwd: string | undefined) =>
+-            discoverCursorSkills(
+-              cwd,
+-              adapterOptions.environment,
+-              adapterOptions.readEnabledPlugins,
+-            ).pipe(
++            discoverCursorSkills(cwd, adapterOptions.environment).pipe(
+               Effect.provideService(FileSystem.FileSystem, fileSystem),
+               Effect.provideService(Path.Path, path),
+               Effect.map(
+@@ -3303,12 +3273,9 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
                          dropped?.text,
                        );
                const compacted = resume === undefined && prompt === undefined;

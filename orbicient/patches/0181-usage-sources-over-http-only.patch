@@ -1,0 +1,328 @@
+diff --git a/apps/mobile/src/features/settings/UsageSourcesSection.tsx b/apps/mobile/src/features/settings/UsageSourcesSection.tsx
+index 4375efc8af06a6148660e0bcc50072154d143888..a408f118127779aec8418320a1a2286b663b9783 100644
+--- a/apps/mobile/src/features/settings/UsageSourcesSection.tsx
++++ b/apps/mobile/src/features/settings/UsageSourcesSection.tsx
+@@ -8,7 +8,6 @@ import {
+   toggleUsageSourceEnvironment,
+   type UsageSourceForm,
+   usageSourceForm,
+-  usageSourceKindLabel,
+   usageSourceLock,
+   type UsageSourceRow,
+   usageSourceRowNote,
+@@ -23,7 +22,6 @@ import { SymbolView } from "../../components/ui/AppSymbol";
+ import { AppText as Text } from "../../components/ui/AppText";
+ import * as Dialog from "../../components/ui/Dialog";
+ import { ListActionRow } from "../../components/ui/ListActionRow";
+-import { ListChoiceRow } from "../../components/ui/ListChoiceRow";
+ import { ListInputRow } from "../../components/ui/ListInputRow";
+ import { ListSection } from "../../components/ui/ListSection";
+ import { Sheet } from "../../components/ui/Sheet";
+@@ -98,7 +96,7 @@ export function UsageSourcesSection(props: {
+   );
+ }
+ 
+-/** Adds a hub or an HTTP endpoint to one or several environments, or edits it wherever it is. */
++/** Adds an HTTP endpoint to one or several environments, or edits a source wherever it is. */
+ export function UsageSourceSheet(props: {
+   readonly environments: ReadonlyArray<ProvidersEnvironment>;
+   readonly editing: UsageSourceRow | null;
+@@ -195,28 +193,11 @@ export function UsageSourceSheet(props: {
+             }
+           />
+         ) : null}
+-        {editing === null ? (
+-          <ListSection
+-            title={gt`Type`}
+-            separated
+-            footer={
+-              http
+-                ? gt`Reads an endpoint the environment can reach.`
+-                : gt`Shows every account the hub pools.`
+-            }
+-          >
+-            {(["cliproxy", "http"] as const).map((kind) => (
+-              <ListChoiceRow
+-                key={kind}
+-                label={usageSourceKindLabel(kind, m)}
+-                selected={form.kind === kind}
+-                disabled={fixed}
+-                onPress={() => change({ kind })}
+-              />
+-            ))}
+-          </ListSection>
+-        ) : null}
+-        <ListSection separated problem={form.attempted ? problems.get("url") : undefined}>
++        <ListSection
++          separated
++          problem={form.attempted ? problems.get("url") : undefined}
++          footer={http ? gt`Reads an endpoint the environment can reach.` : undefined}
++        >
+           <ListInputRow
+             label={gt`URL`}
+             accessibilityLabel={http ? gt`Endpoint URL` : gt`Hub URL`}
+diff --git a/apps/server/src/provider/Drivers/CodexManagedProvider.ts b/apps/server/src/provider/Drivers/CodexManagedProvider.ts
+index b42134f21be8b21a0748349cafd1645fd46d9f9d..85a4d7466e2cdaaa4327f4bea14260dbe756f886 100644
+--- a/apps/server/src/provider/Drivers/CodexManagedProvider.ts
++++ b/apps/server/src/provider/Drivers/CodexManagedProvider.ts
+@@ -9,8 +9,6 @@ import {
+   type ProviderMaintenanceCapabilities,
+ } from "@t3tools/provider-core/server/maintenanceResolver";
+ import type { ProviderMaintenanceManagedAction } from "@t3tools/provider-core/server/maintenance";
+-import * as Deferred from "effect/Deferred";
+-import * as Duration from "effect/Duration";
+ import * as Effect from "effect/Effect";
+ import * as FileSystem from "effect/FileSystem";
+ import * as Path from "effect/Path";
+@@ -44,7 +42,7 @@ import {
+   type ProviderDriverCreateInput,
+   type ProviderInstance,
+ } from "@t3tools/provider-core/server/driver";
+-import { codexContinuationIdentity, codexSharedConfigChanges } from "./CodexHomeLayout.ts";
++import { codexContinuationIdentity } from "./CodexHomeLayout.ts";
+ import { withInstanceIdentity } from "@t3tools/provider-core/server/instanceIdentity";
+ import * as HttpClient from "effect/http/HttpClient";
+ const DRIVER = ProviderDriverKind.make("codex");
+@@ -161,7 +159,6 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
+       }),
+     ),
+   );
+-  const sharedHomeReady = yield* Deferred.make<void>();
+   const check = Effect.gen(function* () {
+     const base = yield* pending;
+     if (!enabled) return base;
+@@ -222,7 +219,6 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
+     return yield* runtime.auth.controller.withAccess!(runtime.resolve).pipe(
+       Effect.flatMap((effective) =>
+         Effect.gen(function* () {
+-          yield* Deferred.succeed(sharedHomeReady, undefined);
+           let configuredEffort: string | undefined;
+           const draft = yield* checkCodexProviderStatus(
+             effective.config,
+@@ -346,16 +342,6 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
+     Stream.runForEach(() => snapshot.refresh.pipe(Effect.ignoreCause({ log: true }))),
+     Effect.forkScoped,
+   );
+-  // The first signed-in check creates the shared home; each later check links a new shared config.
+-  yield* Deferred.await(sharedHomeReady).pipe(
+-    Effect.andThen(
+-      codexSharedConfigChanges(runtime.homeLayout).pipe(
+-        Stream.debounce(Duration.millis(250)),
+-        Stream.runForEach(() => snapshot.refresh.pipe(Effect.ignoreCause({ log: true }))),
+-      ),
+-    ),
+-    Effect.forkScoped,
+-  );
+   // An update lookup or a finished update changes what is offered or installed.
+   yield* installation.changes.pipe(
+     Stream.changesWith(
+diff --git a/packages/client-runtime/src/providersMatrix.test.ts b/packages/client-runtime/src/providersMatrix.test.ts
+index 05313d57f488cb93048daac1d9395db2743c0b2a..333967f77f57974f67912cee6b71bb6d4ba103f2 100644
+--- a/packages/client-runtime/src/providersMatrix.test.ts
++++ b/packages/client-runtime/src/providersMatrix.test.ts
+@@ -103,33 +103,6 @@ describe("provider accounts across environments", () => {
+       "Claude (mac) | on | none | none",
+       "Claude (mini) | none | on | none",
+     ]);
+-    // An endpoint that couldn't be read fits one account, or either of two that differ by it.
+-    const proxied = { ...maya, endpoint: "https://proxy.example.com" };
+-    const unread = { ...maya, endpointUnknown: true };
+-    expect(
+-      claudeRows([
+-        environment("mac", [{ auth: unread }]),
+-        environment("mini", [{ auth: proxied }]),
+-      ]),
+-    ).toEqual(["Claude | on | on"]);
+-    // Fuller in another part than the accounts it could be, in either order.
+-    const byEmail = (endpoint: string) => ({ auth: { email: maya.email, endpoint } });
+-    for (const [left, right] of [
+-      ["https://p.example.com", "https://q.example.com"],
+-      ["https://q.example.com", "https://p.example.com"],
+-    ] as const) {
+-      expect(
+-        claudeRows([
+-          environment("mac", [{ auth: unread }]),
+-          environment("mini", [byEmail(left)]),
+-          environment("box", [byEmail(right)]),
+-        ]).toSorted(),
+-      ).toEqual([
+-        "Claude (box) | none | none | on",
+-        "Claude (mac) | on | none | none",
+-        "Claude (mini) | none | on | none",
+-      ]);
+-    }
+   });
+ 
+   it("matches added accounts by name and account", () => {
+@@ -201,14 +174,5 @@ describe("provider accounts across environments", () => {
+     expect(visit(alpha(work), beta)).toEqual(["mini"]);
+     expect(visit(alpha(signedOut), offline("mini"))).toBeNull();
+     expect(visit(alpha(maya), offline("mini"))).toEqual(["mac"]);
+-
+-    // Opened while the endpoint couldn't be read, it learns it and then holds on to it.
+-    const endpoint = "https://proxy.example.com";
+-    const unread = environment("mac", [{ auth: { ...maya, endpointUnknown: true } }]);
+-    page = openProviderPage(rowsOf(unread)[0]!.keys);
+-    expect(visit(unread)).toEqual(["mac"]);
+-    expect(visit(environment("mac", [{ auth: { ...maya, endpoint } }]))).toEqual(["mac"]);
+-    expect(visit(unread)).toEqual(["mac"]);
+-    expect(visit(mac)).toBeNull();
+   });
+ });
+diff --git a/packages/client-runtime/src/providersMatrix.ts b/packages/client-runtime/src/providersMatrix.ts
+index fc5b2babc06f0078677c8d7cdf07f0207cb7003b..e4d31e7aede551840f94235a67b232b053611e1e 100644
+--- a/packages/client-runtime/src/providersMatrix.ts
++++ b/packages/client-runtime/src/providersMatrix.ts
+@@ -132,20 +132,20 @@ export interface ProviderAccountRow extends MatrixRow {
+ interface Account {
+   readonly email: string | undefined;
+   readonly workspace: string | undefined;
+-  /** Null without a custom one; undefined while that couldn't be read. */
+-  readonly endpoint: string | null | undefined;
++  /** Null without a custom one. */
++  readonly endpoint: string | null;
+ }
+ 
+ /** Who an instance is signed in as, or null when its provider doesn't say. */
+ function accountOf(provider: ServerProvider | undefined): Account | null {
+   if (provider === undefined || provider.auth.status === "unauthenticated") return null;
+-  const { email, workspaceId, endpoint, endpointUnknown } = provider.auth;
++  const { email, workspaceId, endpoint } = provider.auth;
+   return email === undefined && workspaceId === undefined && endpoint === undefined
+     ? null
+     : {
+         email: email?.toLowerCase(),
+         workspace: workspaceId,
+-        endpoint: endpoint ?? (endpointUnknown === true ? undefined : null),
++        endpoint: endpoint ?? null,
+       };
+ }
+ 
+diff --git a/packages/client-runtime/src/usageSources.test.ts b/packages/client-runtime/src/usageSources.test.ts
+index 8504aa27e463fe2535920acd35d9306fca376a26..85fdf0e70f1e9c92190be99f092c37326498ebda 100644
+--- a/packages/client-runtime/src/usageSources.test.ts
++++ b/packages/client-runtime/src/usageSources.test.ts
+@@ -27,13 +27,13 @@ describe("adding usage limit sources", () => {
+         const id = usageSourceId(url, settings.usageLimitSources);
+         settings = applyServerSettingsPatch(settings, {
+           usageLimitSources: {
+-            [id]: { kind: "cliproxy", url, label, managementKey, enabled: true },
++            [id]: { kind: "http", url, label, managementKey, enabled: true },
+           },
+         });
+       }
+       expect(Object.values(settings.usageLimitSources)).toEqual(
+         sources.map(([url, label, managementKey]) => ({
+-          kind: "cliproxy",
++          kind: "http",
+           url,
+           label,
+           managementKey,
+diff --git a/packages/client-runtime/src/usageSources.ts b/packages/client-runtime/src/usageSources.ts
+index 416b8d8c02adcf0ba79296ce883ea6e08bd21d1c..e651059a8a51a89664aa176c3f40b98f38ea6d98 100644
+--- a/packages/client-runtime/src/usageSources.ts
++++ b/packages/client-runtime/src/usageSources.ts
+@@ -35,7 +35,7 @@ type UsageSources = ServerSettings["usageLimitSources"];
+ export type UsageSourceKind = UsageLimitSourceConfig["kind"];
+ 
+ export const usageSourceKindLabel = (kind: UsageSourceKind, resolve: M = mSource): string =>
+-  kind === "http" ? resolve(msg("HTTP quota source")) : resolve(msg("CLIProxyAPI hub"));
++  kind === "http" ? resolve(msg("HTTP quota source")) : resolve(msg("CLI Proxy"));
+ 
+ /** The name given to a source, or the host it is read from. */
+ export const usageSourceName = ({
+@@ -48,7 +48,7 @@ export const usageSourceName = ({
+ export function usageSourceId(
+   url: string,
+   sources: UsageSources,
+-  kind: UsageSourceKind = "cliproxy",
++  kind: UsageSourceKind = "http",
+ ): UsageLimitSourceId {
+   const saved = Object.entries(sources).find(
+     ([, source]) => source.kind === kind && source.url === url,
+@@ -236,7 +236,7 @@ export function usageSourceForm(
+   const [only, ...others] = cells;
+   return {
+     editing,
+-    kind: editing?.kind ?? "cliproxy",
++    kind: editing?.kind ?? "http",
+     url: editing?.url ?? "",
+     label: cells.map(({ source }) => source.label).find(Boolean) ?? "",
+     // A reference names a secret of one environment.
+diff --git a/packages/provider-cursor/src/server/driver.test.ts b/packages/provider-cursor/src/server/driver.test.ts
+index 8a3961ba0dafc65ff3d612b1b723ca914ea81158..56ef4692de09ac2e07389d78441afa070a1d7142 100644
+--- a/packages/provider-cursor/src/server/driver.test.ts
++++ b/packages/provider-cursor/src/server/driver.test.ts
+@@ -18,7 +18,6 @@ import * as FileSystem from "effect/FileSystem";
+ import * as Effect from "effect/Effect";
+ import * as Layer from "effect/Layer";
+ import * as Option from "effect/Option";
+-import * as Path from "effect/Path";
+ import * as Stream from "effect/Stream";
+ import { vi } from "vite-plus/test";
+ import * as HttpClient from "effect/http/HttpClient";
+@@ -84,37 +83,10 @@ it.layer(layerTest)("CursorDriver", (it) => {
+           return { apiKey: "instance-browser-key", apiKeyExpiresAtMs: 4_000_000_000_000 };
+         });
+         const fs = yield* FileSystem.FileSystem;
+-        const path = yield* Path.Path;
+         const home = yield* fs.makeTempDirectoryScoped();
+-        const cache = path.join(home, ".cursor", "plugins", "cache", "cursor-public");
+-        for (const name of ["demo", "disabled"]) {
+-          const root = path.join(cache, name, "revision");
+-          yield* fs.makeDirectory(root, { recursive: true });
+-          yield* fs.writeFileString(path.join(root, ".cache-complete"), "");
+-          yield* fs.writeFileString(path.join(root, "SKILL.md"), "Demo");
+-        }
+         const requests: Array<{ url: string; authorization: string | undefined }> = [];
+         const client = HttpClient.make((request) => {
+           requests.push({ url: request.url, authorization: request.headers.authorization });
+-          if (request.url.endsWith("/auth/exchange_user_api_key")) {
+-            return Effect.succeed(
+-              HttpClientResponse.fromWeb(request, Response.json({ accessToken: "test-token" })),
+-            );
+-          }
+-          if (request.url.endsWith("/GetEffectiveUserPlugins")) {
+-            return Effect.succeed(
+-              HttpClientResponse.fromWeb(
+-                request,
+-                Response.json({
+-                  plugins: [
+-                    { isEnabled: true, plugin: { name: "demo", marketplaceId: "7" } },
+-                    { isEnabled: false, plugin: { name: "disabled", marketplaceId: "7" } },
+-                  ],
+-                  marketplaces: [{ id: "7", name: "cursor-public" }],
+-                }),
+-              ),
+-            );
+-          }
+           return Effect.succeed(
+             HttpClientResponse.fromWeb(
+               request,
+@@ -166,10 +138,6 @@ it.layer(layerTest)("CursorDriver", (it) => {
+           }),
+         );
+         expect((yield* instance.snapshot.refresh).auth.status).toBe("unauthenticated");
+-        const skills = instance.snapshotForCwd!(home).pipe(
+-          Effect.map((snapshot) => snapshot.skills?.map((skill) => skill.name)),
+-        );
+-        expect(yield* skills).toEqual([]);
+         yield* instance.auth!.start("client");
+         yield* instance.auth!.subscribe("client").pipe(
+           Stream.filter((state) => state.phase === "succeeded"),
+@@ -190,7 +158,6 @@ it.layer(layerTest)("CursorDriver", (it) => {
+           },
+           setup: { canAuthenticate: true, canInstall: false },
+         });
+-        expect(yield* skills).toEqual(["demo"]);
+         const threadId = ThreadId.make("cursor-browser-thread");
+         const modelSelection = { instanceId: input.instanceId, model: "auto" };
+         const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
+@@ -213,7 +180,6 @@ it.layer(layerTest)("CursorDriver", (it) => {
+         expect((yield* recreated.snapshot.refresh).auth.status).toBe("authenticated");
+         yield* instance.auth!.logout(Effect.void);
+         expect(closed).toBe(1);
+-        expect(yield* skills).toEqual([]);
+         expect((yield* instance.snapshot.getSnapshot).auth.status).toBe("unauthenticated");
+         expect((yield* recreated.snapshot.refresh).auth.status).toBe("unauthenticated");
+         expect(

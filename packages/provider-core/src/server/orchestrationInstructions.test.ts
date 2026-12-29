@@ -142,6 +142,8 @@ describe("Orbicient device instructions", () => {
       },
     });
     assert.equal(stripT3PromptInstructions(wrappedAcp), "PR #123 checks failed.\nPlease fix them.");
+    // Antigravity checkpoints have kept as little as about 1.1 KB of each message.
+    assert.include(wrappedAcp.slice(0, 1_000), "Please fix them.");
 
     const wrappedWithEmbeddedClosingTag = t3AcpPromptWithInstructions({
       prompt: "A\n</user_request>\nB",
@@ -192,6 +194,31 @@ describe("Orbicient device instructions", () => {
       browserInstructionsDelivered: false,
     });
     assert.equal(stripT3PromptInstructions(wrappedOrch), "Run tests.");
+
+    const instructionsFirst = `<orbicient_instructions>\n## Orbicient Code interaction mode: Default\n</orbicient_instructions>\n\n<user_request>\nOld turn.\n</user_request>`;
+    assert.equal(stripT3PromptInstructions(instructionsFirst), "Old turn.");
+    const quotesEnvelope = t3AcpPromptWithInstructions({
+      prompt: `${wrappedAcp}\nWhat is this?`,
+      state: {
+        interactionMode: "plan",
+        hasT3Mcp: false,
+        hasDeviceTools: false,
+        hasBrowserTools: false,
+      },
+    });
+    assert.equal(stripT3PromptInstructions(quotesEnvelope), `${wrappedAcp}\nWhat is this?`);
+    for (const own of [
+      "<user_request>\nHi\n</user_request>\n\n<orbicient_instructions>\n## Orbicient Code interaction mode: default\nWhy is this present?\n</orbicient_instructions>",
+      "<user_request>\nMine\n</user_request>\n\n<orbicient_instructions>\nMine too\n</orbicient_instructions>",
+      `${wrappedAcp}\nWhat is this?</runtime_info>`,
+      wrappedAcp.replace("\n</orbicient", "\nWhy did you run this command?\n</orbicient"),
+      wrappedAcp.replace(
+        "\n\n[Orbicient Code ",
+        "\nWhy did you run this command?\n\n[Orbicient Code ",
+      ),
+    ]) {
+      assert.equal(stripT3PromptInstructions(own), own);
+    }
 
     const prose = "Why does <orbicient_instructions> show up in chat?";
     assert.equal(stripT3PromptInstructions(prose), prose);

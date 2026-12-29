@@ -1,5 +1,5 @@
 diff --git a/AGENTS.md b/AGENTS.md
-index 54db276e07436e9cf058df77bcd2ab6efa5b17ba..cd7eff57045e4eec7aeada44a38837ab2637e7db 100644
+index da447ff81de1e6e4b8a070e5acdabf902267afc3..728211f005780835aab0c58a788f098363f76862 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -4,13 +4,11 @@ Orbicient Code is a minimal GUI for coding agents. A Node WebSocket server wraps
@@ -42,4 +42,4 @@ index 54db276e07436e9cf058df77bcd2ab6efa5b17ba..cd7eff57045e4eec7aeada44a38837ab
 +- **you** = the agent reading this file. **we / us / maintainers** = the people building Orbicient Code. **user** = person driving coding agents in Orbicient Code. **agent** = coding agent running inside Orbicient Code.
  - Domain terms (environment, project, thread, turn, provider, checkpoint, etc.): [00_glossary.md](docs/internals/00_glossary.md).
  
- ## The three ways to hurt yourself
+ ## The four ways to hurt yourself

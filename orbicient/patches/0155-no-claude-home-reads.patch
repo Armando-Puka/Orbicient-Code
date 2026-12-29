@@ -1,58 +1,81 @@
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb5b826968 100644
+index 6824351b516129acec17eaf49679b49937b50052..e93868845b911af19e5db28eb0064f9e6226e0d0 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
-@@ -105,7 +105,6 @@ import {
- } from "../../provider/ClaudeModelCatalog.ts";
+@@ -62,10 +62,6 @@ import {
+   T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+ } from "@t3tools/provider-core/server/orchestrationInstructions";
+ import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
+-import {
+-  expandAssistantCitationsForProvider,
+-  serializeAssistantCitation,
+-} from "@t3tools/shared/assistantCitations";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import { formatClaudeResumeCompactionQuestion } from "@t3tools/shared/claudeCompaction";
+ import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+@@ -116,7 +112,6 @@ import {
+ import { ClaudeSettingsLaunchArgError } from "../../provider/Drivers/ClaudeSkills.ts";
  import { resolveProviderCatalog } from "../../provider/ModelManifest.ts";
  import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 -import { withInlineContext } from "../ContextHandoffDelivery.ts";
  import { WorkflowAgentTranscriptReadObserver } from "../workflowAgentTranscript.ts";
  import * as ClaudeAdapter from "./ClaudeAdapter.ts";
  import {
-@@ -478,7 +477,7 @@ const makeMcpSession = (
+@@ -489,6 +484,52 @@ const makeMcpSession = (
    ...overrides,
  });
  
--it.effect("keeps MCP command arguments out of Claude’s argv and expanded values off disk", () =>
 +it.effect("leaves user-configured MCP commands to Claude", () =>
-   Effect.gen(function* () {
-     const fs = yield* FileSystem.FileSystem;
-     const path = yield* Path.Path;
-@@ -520,21 +519,8 @@ it.effect("keeps MCP command arguments out of Claude’s argv and expanded value
-       spawn: undefined,
-       pid: () => undefined,
-     });
--    assert.isDefined(prepared);
--    yield* Effect.addFinalizer(() => Effect.sync(prepared.close));
--    const file = prepared.settings;
--    if (typeof file !== "string") return assert.fail("Expected a private settings file");
--    assert.notInclude(file, "literal");
--    if ((yield* HostProcess.Platform) !== "win32") {
--      assert.equal((yield* fs.stat(directory)).mode & 0o777, 0o700);
--      assert.equal((yield* fs.stat(file)).mode & 0o777, 0o600);
--    }
--    assert.equal(
--      yield* fs.readFileString(file),
--      encodeJsonString({
--        deniedMcpServers: [{ serverName: "disabled" }, { serverCommand: ["server", ...args] }],
--      }),
--    );
++  Effect.gen(function* () {
++    const fs = yield* FileSystem.FileSystem;
++    const path = yield* Path.Path;
++    const cwd = yield* fs.makeTempDirectoryScoped();
++    const directory = path.join(cwd, "lists");
++    const args = ["--header", "Authorization: Bearer literal"];
++    yield* fs.writeFileString(
++      path.join(cwd, ".claude.json"),
++      JSON.stringify({
++        mcpServers: {
++          api: { command: "server", args },
++          other: { command: "other", args: ["${TOKEN}"] },
++        },
++      }),
++    );
++    const prepared = yield* prepareClaudeStdio({
++      session: makeMcpSession(ThreadId.make("thread-settings"), {
++        tools: {
++          servers: [],
++          disabledSkills: [],
++          disabledAgentMcpServers: ["disabled"],
++          fingerprint: "test",
++        },
++      }),
++      options: {
++        cwd,
++        env: { HOME: cwd, TOKEN: "expanded" },
++        sessionId: "test-session",
++        model: "test",
++        tools: [],
++        permissionMode: "default",
++        mcpServers: {},
++        settings: { deniedMcpServers: [{ serverName: "disabled" }] },
++      },
++      directory,
++      routes: new StdioRoutes(),
++      unit: undefined,
++      spawn: undefined,
++      pid: () => undefined,
++    });
 +    assert.isUndefined(prepared);
 +    assert.isFalse(yield* fs.exists(directory));
-   }).pipe(Effect.provide(NodeServices.layer)),
- );
- 
-@@ -596,7 +582,6 @@ it.effect("keeps the newer MCP catalog across sessions and excludes echoed crede
-         pid: () => undefined,
-       });
-       assert.isDefined(prepared);
--      assert.isUndefined(prepared.settings);
-       yield* Effect.addFinalizer(() => Effect.sync(prepared.close));
-       const [route] = routes.values();
-       assert.isDefined(route);
-@@ -2067,13 +2052,12 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
-       }).pipe(Effect.provide(layerAdapterTest)),
++  }).pipe(Effect.provide(NodeServices.layer)),
++);
++
+ it.effect("keeps the newer MCP catalog across sessions and excludes echoed credentials", () =>
+   Effect.gen(function* () {
+     const fs = yield* FileSystem.FileSystem;
+@@ -2202,13 +2243,12 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
+     }).pipe(Effect.provide(layerAdapterTest)),
    );
  
 -  it.effect("resolves cached managed policy from the configured home through the real SDK", () =>
@@ -66,7 +89,7 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
        const openWith = (launchArgs = "") =>
          Effect.scoped(
            Effect.gen(function* () {
-@@ -2087,46 +2071,19 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
+@@ -2222,46 +2262,19 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
            }),
          );
  
@@ -84,27 +107,27 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
 -      assert.equal(restricted.permissionMode, "default");
 -      assert.isUndefined(restricted.allowDangerouslySkipPermissions);
 -
-       yield* fileSystem.writeFileString(
+-      yield* fileSystem.writeFileString(
 -        remoteFile,
 -        encodeJsonString({
 -          permissions: { disableBypassPermissionsMode: false, disableAutoMode: false },
 -          disableAutoMode: false,
 -          managedSourcesBehavior: "merge",
 -        }),
-+        path.join(home, "settings.json"),
-+        encodeJsonString({ permissions: { disableBypassPermissionsMode: "disable" } }),
-       );
+-      );
 -      const unrestricted = yield* openWith();
 -      assert.equal(unrestricted.permissionMode, "bypassPermissions");
 -      assert.equal(unrestricted.allowDangerouslySkipPermissions, true);
 -
--      yield* fileSystem.writeFileString(
+       yield* fileSystem.writeFileString(
 -        remoteFile,
 -        encodeJsonString({
 -          permissions: { disableBypassPermissionsMode: "disable", disableAutoMode: "disable" },
 -          disableAutoMode: false,
 -        }),
--      );
++        path.join(home, "settings.json"),
++        encodeJsonString({ permissions: { disableBypassPermissionsMode: "disable" } }),
+       );
 -      assert.equal((yield* openWith()).permissionMode, "default");
 -
 -      yield* fileSystem.writeFileString(
@@ -117,7 +140,7 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
        assert.equal((yield* openWith()).permissionMode, "bypassPermissions");
  
        const launchRestricted = yield* openWith(
-@@ -2134,12 +2091,6 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
+@@ -2269,12 +2282,6 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
        );
        assert.equal(launchRestricted.permissionMode, "auto");
        assert.isUndefined(launchRestricted.allowDangerouslySkipPermissions);
@@ -130,7 +153,7 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
      }).pipe(Effect.provide(layerAdapterTest)),
    );
  
-@@ -2277,6 +2228,22 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
+@@ -2412,6 +2419,22 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
      }).pipe(Effect.provide(layerAdapterTest)),
    );
  
@@ -153,7 +176,7 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
    // regression: #21806 bypass policy reads normalized custom home + project without ambient ~/.claude
    it.effect(
      "combines a normalized custom home with project policy and isolates transient resolver errors",
-@@ -2305,32 +2272,12 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
+@@ -2440,32 +2463,12 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
            },
          }).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
          yield* hCustom.startTurn("Run git status.");
@@ -189,7 +212,7 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
          const recoveryCalls: Array<Parameters<typeof ClaudeSdk.resolveSettings>[0]> = [];
          const hRecover = yield* makeClaudeHarness({
            settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: failHome },
-@@ -2354,7 +2301,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
+@@ -2489,7 +2492,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
    );
  
    it.effect(
@@ -198,7 +221,7 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
      () =>
        Effect.gen(function* () {
          const fileSystem = yield* FileSystem.FileSystem;
-@@ -2407,48 +2354,16 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
+@@ -2542,48 +2545,16 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
            ),
            { recursive: true },
          );
@@ -251,7 +274,7 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
        }).pipe(Effect.provide(layerAdapterTest)),
    );
  
-@@ -2787,20 +2702,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
+@@ -3037,20 +3008,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
        command: undefined,
        ultrathink: true,
      },
@@ -272,7 +295,7 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
    ])(
      "preserves $name with native PDFs, images, and paths on sends and steering",
      ({ prompt, expectedText, command, ultrathink }) =>
-@@ -4013,12 +3914,13 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
+@@ -4308,12 +4265,13 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
        });
        const projectSettings = NodePath.join(configDir, ".claude");
        yield* fileSystem.makeDirectory(projectSettings);
@@ -290,7 +313,7 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
        yield* fileSystem.writeFileString(settings, '{"precomputeCompactionEnabled":false}');
        assert.isNull(yield* prepare);
        yield* fileSystem.writeFileString(settings, '{"precomputeCompactionEnabled":true}');
-@@ -4174,97 +4076,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
+@@ -4487,169 +4445,6 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
  });
  
  describe("ClaudeAdapter skills, steering & model/selection updates", () => {
@@ -382,13 +405,85 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
 -
 -        yield* h.steerTurn(turn, "also check $HOME/cache and $unknown-skill");
 -        assert.equal(h.claude.offers()[1]?.priority, "next");
+-
+-        const cite = (comment: string) =>
+-          expandAssistantCitationsForProvider(
+-            serializeAssistantCitation({
+-              version: 1,
+-              environmentId: EnvironmentId.make("environment-1"),
+-              threadId: ThreadId.make("thread-1"),
+-              messageId: MessageId.make("message-1"),
+-              text: "My attempt to invoke $review was blocked.",
+-              start: 0,
+-              end: 41,
+-              prefix: "Use $review now. ",
+-              suffix: " Then $review again.",
+-              comment,
+-            }),
+-          );
+-        const invoking = cite("then run $full-send on it");
+-        assert.isTrue(yield* needsOwnTurn(invoking));
+-        const declinedComment = yield* h.steerTurn(turn, invoking).pipe(Effect.flip);
+-        assert.equal(declinedComment._tag, "ProviderAdapterSteerDeclinedError");
+-
+-        const quoting = cite("Why was it blocked?");
+-        assert.isFalse(yield* needsOwnTurn(quoting));
+-        yield* h.steerTurn(turn, quoting);
+-        assert.lengthOf(h.claude.offers(), 3);
 -      }).pipe(Effect.provide(layerAdapterTest)),
+-  );
+-
+-  // regression: #64644 an idle release dropped a guard skill's hooks, so blocked commands ran
+-  it.effect("holds skill hooks only for the process that ran a skill with its own hooks", () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem;
+-      const path = yield* Path.Path;
+-      const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skill-hooks-" });
+-      const hooks = "hooks:\n  PreToolUse:\n    - matcher: Bash\n      hooks: []\n";
+-      for (const [name, frontmatter] of [
+-        ["plain", ""],
+-        ["forked", `context: fork\n${hooks}`],
+-        ["guard", hooks],
+-      ] as const) {
+-        const dir = path.join(homePath, "skills", name);
+-        yield* fs.makeDirectory(dir, { recursive: true });
+-        yield* fs.writeFileString(
+-          path.join(dir, "SKILL.md"),
+-          `---\nname: ${name}\n${frontmatter}---\nReply ready.\n`,
+-        );
+-      }
+-      const h = yield* makeClaudeHarness({
+-        settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath },
+-        runtimePolicy: { cwd: homePath },
+-        modelSelection: CLAUDE_TEST_RESTART_MODEL_SELECTION,
+-      });
+-      for (const [prompt, held] of [
+-        ["$plain", false],
+-        ["$forked", false],
+-        ["/guard", true],
+-        ["Thanks", true],
+-      ] as const) {
+-        yield* h.startTurn(prompt);
+-        yield* h.finishTurn();
+-        // Claude keeps the hooks it loaded, whatever happens to the file afterwards.
+-        if (held) yield* fs.remove(path.join(homePath, "skills"), { recursive: true, force: true });
+-        assert.equal(yield* h.runtime.holdsSkillHooks!, held, prompt);
+-        // Moving to a compacted copy closes the process, so the guard would be gone.
+-        assert.equal(
+-          yield* h.runtime.preparedCompactionBlocked!(h.lastProviderThread()),
+-          held,
+-          prompt,
+-        );
+-      }
+-      // Hooks are not work: they must not keep the thread from settling or detaching.
+-      assert.isFalse(yield* h.hasPendingBackgroundWork);
+-    }).pipe(Effect.provide(layerAdapterTest)),
 -  );
 -
    it.effect("sends a leading path as literal text without disabling slash commands", () =>
      Effect.gen(function* () {
        const h = yield* makeClaudeHarness({ modelSelection: CLAUDE_TEST_RESTART_MODEL_SELECTION });
-@@ -5989,6 +5800,54 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
+@@ -6959,6 +6754,54 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
        }).pipe(Effect.provide(layerAdapterTest)),
    );
  
@@ -443,19 +538,42 @@ index bd9bc93de2c58e50e8be7f009577e3474aafef48..6e19528a0b6ce845578b789d3de722eb
    // regression: #17270 root text_delta frames stream into one item before the completed snapshot
    it.effect("streams Claude assistant text deltas before the completed snapshot", () =>
      Effect.gen(function* () {
+@@ -8174,7 +8017,7 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
+   );
+ 
+   it.effect.skipIf(process.getuid === undefined)(
+-    "streams a running command's output from the temp folder Claude's user settings name",
++    "streams a running command's output from the instance's temp folder, without opening Claude's user settings",
+     () =>
+       Effect.gen(function* () {
+         const fileSystem = yield* FileSystem.FileSystem;
+@@ -8192,11 +8035,11 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
+         yield* fileSystem.writeFileString(path.join(tasks, "task-live.output"), "step 1\n");
+         yield* fileSystem.writeFileString(
+           path.join(home, "settings.json"),
+-          encodeJsonString({ env: { TMPDIR: path.join(home, "tmp") } }),
++          encodeJsonString({ env: { TMPDIR: path.join(home, "from-settings") } }),
+         );
+         const h = yield* makeClaudeHarness({
+           settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: home },
+-          environment: { TMPDIR: path.join(home, "inherited") },
++          environment: { TMPDIR: path.join(home, "tmp") },
+         });
+         yield* h.startTurn("Build it.");
+         yield* h.claude.emitAll([
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab2f82b1a3 100644
+index 6e37bee42f8b0f779579d78b49b37807a88cae25..b65c67ea8aeb93f8fa4d86bc4b8337562feedf6f 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-@@ -145,6 +145,7 @@ import {
-   type OrchestrationV2ProviderSession,
-   type OrchestrationV2ProviderThread,
-   type OrchestrationV2ProviderTurn,
-+  type TurnTokenUsage,
-   type OrchestrationV2RuntimeRequest,
-   type OrchestrationV2UserInputQuestion,
-   type OrchestrationV2Subagent,
-@@ -209,10 +210,6 @@ import {
+@@ -174,6 +174,7 @@ import type {
+   ProviderRequestKind,
+   ProviderUserInputAnswers,
+ } from "@t3tools/contracts/providerPolicy";
++import type { TurnTokenUsage } from "@t3tools/contracts/providerRuntime";
+ import type { ProviderRuntimeModeLimitReason } from "@t3tools/contracts/server";
+ import {
+   type AgentFeedbackMode,
+@@ -222,10 +223,6 @@ import {
    resolveClaudeSdkExecutablePath,
  } from "../../provider/Drivers/ClaudeExecutable.ts";
  import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
@@ -466,36 +584,17 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
  import {
    hasClaudeSkillMention,
    planClaudeSkillDispatch,
-@@ -223,7 +220,6 @@ import {
+@@ -236,9 +233,7 @@ import {
+   claudeLaunchArgDirectories,
    claudeLaunchArgParseOptions,
    claudeLaunchArgPluginDirectories,
+-  claudeManagedSettingsPaths,
    customClaudeApiEndpointHost,
 -  discoverClaudeSkills,
+   readClaudeLaunchArgSettings,
    readClaudeSettingsEnv,
  } from "../../provider/Drivers/ClaudeSkills.ts";
- import {
-@@ -2075,7 +2071,6 @@ export const makeClaudeQueryRunner = (
-                 prompt,
-                 options: {
-                   ...options,
--                  ...(stdio?.settings ? { settings: stdio.settings } : {}),
-                   ...(background.length > 0 && {
-                     mcpServersDelivery: "initialize" as const,
-                     mcpServers: Object.fromEntries(background),
-@@ -2142,12 +2137,6 @@ export const makeClaudeQueryRunner = (
-                     // A timed-out registration reopens the CLI, which boots before it registers again.
-                     Effect.ensuring(Effect.suspend(() => onStartupPhase(undefined))),
-                   );
--                  if (stdio?.late && !processExited) {
--                    // User commands normally connect without holding up the first turn.
--                    void queryRuntime
--                      .setMcpServers({ ...foreground, ...stdio.late })
--                      .catch(() => {});
--                  }
-                   if (failed.length > 0) {
-                     yield* Effect.logWarning("orchestration-v2.claude-mcp-servers-unavailable", {
-                       threadId: input.threadId,
-@@ -2925,11 +2914,6 @@ export function makeClaudeQueryOptions(input: {
+@@ -3136,11 +3131,6 @@ export function makeClaudeQueryOptions(input: {
    readonly appendSystemPromptFileText?: string;
    // Flag settings, because a user's settings.json env beats the process env in Claude Code.
    readonly toolSearchOverride?: "true";
@@ -507,7 +606,7 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
  }): ClaudeAgentSdkQueryOptions {
    const compiledSelection = compileClaudeModelSelection(input.modelSelection, input.modelCatalog);
    const {
-@@ -3022,10 +3006,7 @@ export function makeClaudeQueryOptions(input: {
+@@ -3233,10 +3223,7 @@ export function makeClaudeQueryOptions(input: {
    const browserInstructions =
      input.mcpServers !== undefined && input.browserToolsAvailable === true;
    const deviceInstructions = input.mcpServers !== undefined && input.deviceToolsAvailable === true;
@@ -519,7 +618,7 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
    const agentFeedback = input.mcpServers === undefined ? "off" : (input.agentFeedback ?? "off");
    const options: ClaudeAgentSdkQueryOptions = {
      model: compiledSelection.apiModelId,
-@@ -4416,14 +4397,6 @@ function claudePeerMessageHoldNotice(hold: typeof ClaudePeerMessageHold.Type): s
+@@ -4686,14 +4673,6 @@ function claudePeerMessageHoldNotice(hold: typeof ClaudePeerMessageHold.Type): s
    }
  }
  
@@ -534,7 +633,7 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
  const decodeClaudeCompactSettings = Schema.decodeUnknownOption(
    fromLenientJson(
      Schema.Struct({
-@@ -6131,6 +6104,7 @@ interface ActiveClaudeTurnContext {
+@@ -6548,6 +6527,7 @@ interface ActiveClaudeTurnContext {
    // Snapshots repeat message_start input, sometimes as zeros, so only fill gaps in streamed usage.
    // Compaction clears usage without forgetting the root request.
    // `requestedAt` starts the request's prompt cache lifetime.
@@ -542,7 +641,7 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
    streamUsage: {
      readonly messageId: string;
      requestedAt?: DateTime.Utc;
-@@ -6850,16 +6824,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -7317,16 +7297,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
    const continuationRequests = adapterOptions.continuationRequests ?? {
      offer: () => Effect.void,
    };
@@ -559,7 +658,7 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
    const announcedBypassDowngrades = new Set<ThreadId>();
    // Native session ids, so a resumed session does not repeat its notice.
    const announcedAutoFallbacks = new Set<string>();
-@@ -6870,8 +6835,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -7338,8 +7309,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
    const resolveBypassAvailability = (cwd: string | null) =>
      resolveClaudeModeAvailability({
        settings: adapterOptions.settings,
@@ -568,7 +667,7 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
        cwd,
        fileSystem,
        path,
-@@ -6891,17 +6854,11 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -7359,17 +7328,11 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
          try: () =>
            resolveSettings({
              ...(cwd === null ? {} : { cwd }),
@@ -588,7 +687,7 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
      },
    );
  
-@@ -6915,19 +6872,17 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -7383,19 +7346,17 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
              Effect.provideService(FileSystem.FileSystem, fileSystem),
              Effect.provideService(Path.Path, path),
            );
@@ -617,10 +716,69 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
    const readSettingsSnapshot = Effect.fn("ClaudeAdapter.readSettingsSnapshot")(function* (
      cwd: string | null,
      launchArgSettings: ClaudeSdkSettings | undefined,
-@@ -6975,42 +6930,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
-       allowMcpRetry: !envSources.some(hasMcpWait),
-     };
+@@ -7445,84 +7406,26 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
    });
+   // Claude writes a task's output under one root only, so these need no precedence. It ignores
+   // project and local settings for its temp folder.
+-  const settingsTaskOutputRoots = Effect.fn("ClaudeAdapter.settingsTaskOutputRoots")(function* (
++  const settingsTaskOutputRoots = (
+     cwd: string | null,
+     launchArgSettings: ClaudeSdkSettings | undefined,
+-  ) {
+-    const files = [path.join(homePath, "settings.json")];
+-    for (const managed of claudeManagedSettingsPaths(
+-      path,
+-      hostPlatform,
+-      adapterOptions.environment,
+-    )) {
+-      const dropIns = path.join(path.dirname(managed), "managed-settings.d");
+-      const names = yield* fileSystem
+-        .readDirectory(dropIns)
+-        .pipe(Effect.orElseSucceed((): string[] => []));
+-      files.push(
+-        managed,
+-        ...names.filter((name) => name.endsWith(".json")).map((name) => path.join(dropIns, name)),
+-      );
+-    }
+-    const contents = yield* Effect.forEach(
+-      files,
+-      (file) => fileSystem.readFileString(file).pipe(Effect.orElseSucceed(() => undefined)),
+-      { concurrency: "unbounded" },
++  ) =>
++    Effect.sync(() =>
++      [launchArgSettings?.env].flatMap((env) => {
++        const settingsEnv = Object.fromEntries(
++          Object.entries(env ?? {}).filter(
++            (entry): entry is [string, string] => typeof entry[1] === "string",
++          ),
++        );
++        const root = claudeTaskOutputRoot(
++          { ...adapterOptions.environment, ...settingsEnv },
++          path,
++          cwd,
++          hostPlatform,
++        );
++        return root === undefined ? [] : [root];
++      }),
+     );
+-    return [
+-      launchArgSettings?.env,
+-      ...contents.map((raw) => Option.getOrUndefined(decodeClaudeEnvSettings(raw))?.env),
+-    ].flatMap((env) => {
+-      const settingsEnv = Object.fromEntries(
+-        Object.entries(env ?? {}).filter(
+-          (entry): entry is [string, string] => typeof entry[1] === "string",
+-        ),
+-      );
+-      const root = claudeTaskOutputRoot(
+-        { ...adapterOptions.environment, ...settingsEnv },
+-        path,
+-        cwd,
+-        hostPlatform,
+-      );
+-      return root === undefined ? [] : [root];
+-    });
+-  });
 -  // Claude Code connects Chrome in SDK sessions only when asked at startup. With browser access on
 -  // and no explicit choice, offer CLAUDE_CODE_ENABLE_CFC=1 as a process default when the machine
 -  // running Claude has the extension. User and managed settings env still win over it in Claude.
@@ -660,16 +818,22 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
    const resolveAutoCompactWindow = Effect.fn("ClaudeAdapter.resolveAutoCompactWindow")(function* (
      cwd: string | null,
      modelSelection: ModelSelection,
-@@ -7078,23 +6997,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -7590,29 +7493,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
      return "";
    });
  
--  const userInvocableSkills = (cwd: string | null) =>
+-  const userInvocableSkills = (cwd: string | null, hookSkills?: Set<string>) =>
 -    discoverClaudeSkills(
 -      adapterOptions.settings,
 -      cwd ?? undefined,
 -      adapterOptions.environment,
 -    ).pipe(
+-      Effect.tap((skills) =>
+-        Effect.sync(() => {
+-          hookSkills?.clear();
+-          for (const skill of skills) if (skill.addsSessionHooks) hookSkills?.add(skill.name);
+-        }),
+-      ),
 -      Effect.map(
 -        (skills) =>
 -          new Map(
@@ -683,12 +847,12 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
 -    );
 +  // Claude lists its skills as slash commands, which run as typed; its skill folders are never
 +  // read, so no `$name` mention is rewritten to `/name`.
-+  const userInvocableSkills = (_cwd: string | null) =>
++  const userInvocableSkills = (_cwd: string | null, _hookSkills?: Set<string>) =>
 +    Effect.succeed(new Map<string, ClaudeSkillTarget>());
    // The skills each running turn loaded at its start, so promotion can check a message without disk I/O.
    const runningTurnSkills = new Map<
      string,
-@@ -11900,6 +11806,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -12615,6 +12499,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                      input.context.steeredSegmentUsage,
                      {
                        rootModels: input.context.rootModels,
@@ -696,7 +860,7 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
                        ...(input.result === undefined
                          ? {}
                          : {
-@@ -13384,6 +13291,23 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -14276,6 +14161,23 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                  for (const c of abandoned) context.toolCalls.delete(c.nativeItemId);
                }
                const usage: ClaudeMessageUsage = event.message.usage ?? {};
@@ -720,7 +884,7 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
                context.streamUsage = { messageId: event.message.id, usage };
                yield* emitContextUsage(context, usage, true);
              } else if (event.type === "message_stop") {
-@@ -16229,7 +16153,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -17325,7 +17227,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
            }
  
            // Read before closing the live process so a bad path leaves it running.
@@ -729,7 +893,7 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
              yield* Effect.all(
                [
                  readClaudeAppendSystemPromptFile({
-@@ -16239,14 +16163,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -17335,14 +17237,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                    path,
                  }),
                  resolveStartupSettings(turnInput.runtimePolicy.cwd, launchArgSettings),
@@ -744,7 +908,7 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
            const closingExisting =
              existing !== null && (yield* Ref.get(queryContext)) === existing ? existing : null;
            const closedExistingNativeThreadId =
-@@ -16341,7 +16260,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
+@@ -17445,7 +17342,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
              supportedDialogKinds: ["resume_return"],
              ...(appendSystemPromptFileText === undefined ? {} : { appendSystemPromptFileText }),
              ...(toolSearchOverride === undefined ? {} : { toolSearchOverride }),
@@ -752,111 +916,26 @@ index f2d791f5ac2d5c23f9cdc91364e62d685f831e6d..7fd61a1feac3f6f88882c203c7d37dab
            });
            if (shouldResume) {
              yield* adoptClaudeSessionTaskList({
-diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
-index 350d76b54805d7f41abdf3e5c45cfbc236031528..6e677a17a4457f47e0ab43399b6ba6a2eeba327b 100644
---- a/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
-+++ b/apps/server/src/orchestration-v2/Adapters/ClaudeModeAvailability.ts
-@@ -1,5 +1,4 @@
- import type { ClaudeSettings, ProviderRuntimeModeLimitReason } from "@t3tools/contracts";
--import { fromLenientJson } from "@t3tools/shared/schemaJson";
- import { resolveSettings as resolveClaudeSettings } from "@anthropic-ai/claude-agent-sdk";
- import * as Effect from "effect/Effect";
- import type * as FileSystem from "effect/FileSystem";
-@@ -33,9 +32,6 @@ export const ClaudeBypassSettings = Schema.StructWithRest(
-   }),
-   [Schema.Record(Schema.String, Schema.Unknown)],
- );
--const decodeClaudeBypassSettings = Schema.decodeUnknownEffect(
--  fromLenientJson(ClaudeBypassSettings),
--);
- const decodeClaudeLaunchArgBypassSettings = Schema.decodeUnknownEffect(ClaudeBypassSettings);
- 
- export function claudeSdkBypassSettings(settings: typeof ClaudeBypassSettings.Type) {
-@@ -84,33 +80,21 @@ const CLAUDE_AUTO_DISABLED_BY_ORDER = [
- export const resolveClaudeModeAvailability = Effect.fn("ClaudeAdapter.resolveModeAvailability")(
-   function* (input: {
-     readonly settings: ClaudeSettings;
--    readonly homePath: string;
--    /** The SDK's user source is the host's home, so a custom one is read here. */
-+    /** The SDK's user source is the host's home, so a custom one is left to Claude. */
-     readonly customHome: boolean;
-     readonly cwd: string | null;
-     readonly fileSystem: FileSystem.FileSystem;
-     readonly path: Path.Path;
-     readonly resolveSettings?: typeof resolveClaudeSettings;
-   }) {
--    const { fileSystem, path, homePath, customHome, cwd } = input;
-+    const { fileSystem, path, customHome, cwd } = input;
-     const resolveSettings = input.resolveSettings ?? resolveClaudeSettings;
--    const readBypassSettings = (filePath: string) =>
--      fileSystem.readFileString(filePath).pipe(
--        Effect.flatMap(decodeClaudeBypassSettings),
--        Effect.catchReason("PlatformError", "NotFound", () =>
--          Effect.succeed({} as typeof ClaudeBypassSettings.Type),
--        ),
--      );
--    // resolveSettings does not initialize remote-cache eligibility in the SDK host.
--    // Keep the payload intact so the SDK also honors managedSourcesBehavior.
--    const remote = yield* readBypassSettings(path.join(homePath, "remote-settings.json"));
--    const home = customHome ? yield* readBypassSettings(path.join(homePath, "settings.json")) : {};
-+    // Claude's cached org policy and a custom home's settings stay Claude's to read at start-up.
-     const resolved = yield* Effect.tryPromise({
-       try: () =>
-         resolveSettings({
-           ...(cwd === null ? {} : { cwd }),
-           settingSources: customHome ? ["project", "local"] : ["user", "project", "local"],
--          serverManagedSettings: claudeSdkBypassSettings(remote),
-         }),
-       catch: (cause) => new ClaudeAgentSdkQueryRunnerError({ cause, method: "resolveSettings" }),
-     });
-@@ -121,13 +105,10 @@ export const resolveClaudeModeAvailability = Effect.fn("ClaudeAdapter.resolveMod
-       path,
-     });
-     const launch = yield* decodeClaudeLaunchArgBypassSettings(launchArgSettings ?? {});
--    const sources = [resolved.effective, home, remote, launch].map(claudeBypassAvailability);
-+    const sources = [resolved.effective, launch].map(claudeBypassAvailability);
-     const autoDisabledBy = new Set<ProviderRuntimeModeLimitReason>();
--    if (claudeBypassAvailability(remote).autoDisabled) autoDisabledBy.add("managed-settings");
--    // T3's own launch arguments and a custom Claude home are the person's, like user settings.
--    if ([home, launch].some((source) => claudeBypassAvailability(source).autoDisabled)) {
--      autoDisabledBy.add("user-settings");
--    }
-+    // T3's own launch arguments are the person's, like user settings.
-+    if (claudeBypassAvailability(launch).autoDisabled) autoDisabledBy.add("user-settings");
-     for (const { source, settings } of resolved.sources) {
-       if (!claudeBypassAvailability(settings).autoDisabled) continue;
-       autoDisabledBy.add(
 diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeStdio.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeStdio.ts
-index 2af146f2d028501aa92db368eb81f32b6e00d257..8bda296daac4822a0930e945fc604cd8d710b411 100644
+index a849b4e70625b0d370ae8c531851680f116e8412..b26a9a590e5530769845ea941a83a0bb4d2c413a 100644
 --- a/apps/server/src/orchestration-v2/Adapters/ClaudeStdio.ts
 +++ b/apps/server/src/orchestration-v2/Adapters/ClaudeStdio.ts
-@@ -19,46 +19,11 @@ import * as Schema from "effect/Schema";
- import * as Semaphore from "effect/Semaphore";
+@@ -11,28 +11,14 @@ import type { McpProviderSessionConfig } from "@t3tools/provider-core/server/mcp
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import { resolveSpawnCommand } from "@t3tools/shared/shell";
+ import * as Effect from "effect/Effect";
+-import * as FileSystem from "effect/FileSystem";
+-import * as Path from "effect/Path";
+-import * as Schema from "effect/Schema";
  
- import { Catalog, connectStdio, makeStdioRoute, StdioRoutes } from "../../mcp/StdioMcp.ts";
--import { expandEnvironmentReferences, REFERENCE } from "../../mcp/mcpEnvironmentReferences.ts";
+ import { openCatalogRoute } from "../../mcp/StdioCatalog.ts";
+ import { connectStdio, StdioRoutes } from "../../mcp/StdioMcp.ts";
  import * as LaunchedChild from "../../process/launchedChild.ts";
  import * as SpawnWorker from "../../process/SpawnWorker.ts";
  import { claudeLocalSettingsDirectory } from "../../provider/Drivers/ClaudeHome.ts";
 -import { claudeManagedSettingsPaths } from "../../provider/Drivers/ClaudeSkills.ts";
--import {
--  catalogMaxAgeMs,
--  liveClaudeSettings,
--  type ClaudeAgentSdkQueryOptions,
--} from "./ClaudeAdapterSupport.ts";
-+import { catalogMaxAgeMs, type ClaudeAgentSdkQueryOptions } from "./ClaudeAdapterSupport.ts";
+ import type { ClaudeAgentSdkQueryOptions } from "./ClaudeAdapterSupport.ts";
  
--const UserServer = Schema.Struct({
--  type: Schema.optionalKey(Schema.Literal("stdio")),
--  command: Schema.String,
--  args: Schema.optionalKey(Schema.Array(Schema.String)),
--  env: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
--});
--const Config = Schema.Struct({
--  mcpServers: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
--  disabledMcpServers: Schema.optionalKey(Schema.Array(Schema.String)),
--});
--const isUserServer = Schema.is(UserServer);
 -const decodeSettings = Schema.decodeUnknownEffect(
 -  Schema.fromJsonString(
 -    Schema.StructWithRest(
@@ -867,18 +946,10 @@ index 2af146f2d028501aa92db368eb81f32b6e00d257..8bda296daac4822a0930e945fc604cd8
 -    ),
 -  ),
 -);
--const decodeConfig = Schema.decodeUnknownEffect(
--  Schema.fromJsonString(
--    Schema.Struct({
--      ...Config.fields,
--      projects: Schema.optionalKey(Schema.Record(Schema.String, Config)),
--    }),
--  ),
--);
- const stringify = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
- const decodeCatalog = Schema.decodeUnknownEffect(
-   Schema.fromJsonString(
-@@ -107,20 +72,9 @@ const claudeCommands = Effect.fn("ClaudeAdapter.claudeCommands")(function* (
+ const hasPolicy = (s: Record<string, unknown>) =>
+   s.allowedMcpServers !== undefined ||
+   s.deniedMcpServers !== undefined ||
+@@ -52,20 +38,9 @@ const claudeEnvironment = Effect.fn("ClaudeAdapter.claudeEnvironment")(function*
    settings: Settings,
    managedSettings: Settings | undefined,
  ) {
@@ -899,7 +970,7 @@ index 2af146f2d028501aa92db368eb81f32b6e00d257..8bda296daac4822a0930e945fc604cd8
      try: () =>
        resolveSettings({
          cwd,
-@@ -134,27 +88,8 @@ const claudeCommands = Effect.fn("ClaudeAdapter.claudeCommands")(function* (
+@@ -79,27 +54,8 @@ const claudeEnvironment = Effect.fn("ClaudeAdapter.claudeEnvironment")(function*
    for (const source of resolved.sources) {
      if (source.source === "managed") Object.assign(managedEnv, source.settings.env);
    }
@@ -929,180 +1000,11 @@ index 2af146f2d028501aa92db368eb81f32b6e00d257..8bda296daac4822a0930e945fc604cd8
    const environment: NodeJS.ProcessEnv = {
      ...env,
      ...settingsEnv,
-@@ -170,60 +105,7 @@ const claudeCommands = Effect.fn("ClaudeAdapter.claudeCommands")(function* (
-     )
-       delete environment[key];
-   }
--  const raw = yield* read(path.join(env.CLAUDE_CONFIG_DIR ? config : home, ".claude.json"));
--  const parsed = yield* decodeConfig(raw);
--  if (!parsed.mcpServers) return { local, environment, servers: [] };
--  const projects = [parsed.projects?.[cwd], parsed.projects?.[local]];
--  const commands = new Set<string>();
--  // A session command deny also matches another server registered with the same arguments.
--  const ignore = (servers: Record<string, unknown>) => {
--    for (const [name, server] of Object.entries(servers)) {
--      ignored.add(name);
--      if (isUserServer(server)) commands.add(stringify([server.command, ...(server.args ?? [])]));
--    }
--  };
--  const ignored = new Set([
--    ...(parsed.disabledMcpServers ?? []),
--    ...projects.flatMap((p) => p?.disabledMcpServers ?? []),
--  ]);
--  for (const project of projects) ignore(project?.mcpServers ?? {});
--  for (let dir = cwd; ; dir = path.dirname(dir)) {
--    const project = yield* read(path.join(dir, ".mcp.json"));
--    ignore((yield* decodeConfig(project)).mcpServers ?? {});
--    if (dir === local || dir === path.dirname(dir)) break;
--  }
--  const servers = Object.entries(parsed.mcpServers).flatMap(([name, s]) => {
--    if (
--      !isUserServer(s) ||
--      // Never copy an expanded environment value into the session settings file.
--      [s.command, ...(s.args ?? [])].some((arg) => arg.search(REFERENCE) !== -1) ||
--      ignored.has(name) ||
--      commands.has(stringify([s.command, ...(s.args ?? [])])) ||
--      Object.keys(s).some((k) => !Object.hasOwn(UserServer.fields, k))
--    )
--      return [];
--    const variables = Object.entries(s.env ?? {}).map(([key, value]) => ({
--      name: key,
--      value,
--      sensitive: credentialName.test(key),
--    }));
--    return [
--      {
--        name,
--        transport: {
--          type: "stdio" as const,
--          command: s.command,
--          args: s.args ?? [],
--          env: variables,
--        },
--      },
--    ];
--  });
--  return {
--    local,
--    environment,
--    servers: expandEnvironmentReferences(servers, (name) => environment[name]).servers,
--  };
-+  return { local, environment };
- });
- 
- // A login shell and the user manager can have a root-owned common ancestor. If the
-@@ -292,6 +174,7 @@ export const prepareClaudeStdio = Effect.fn("ClaudeAdapter.prepareStdio")(
-       ].some((key) => Object.hasOwn(options.extraArgs ?? {}, key))
-     )
-       return;
-+    if (!session.tools?.servers.length) return;
-     const source = yield* claudeCommands(cwd, env, settings, options.managedSettings);
-     if (!source) return;
-     const fs = yield* FileSystem.FileSystem;
-@@ -303,27 +186,14 @@ export const prepareClaudeStdio = Effect.fn("ClaudeAdapter.prepareStdio")(
-     const toolMs = timeoutMs(source.environment.MCP_TOOL_TIMEOUT, 100_000_000);
-     const ensureDirectory = fs.makeDirectory(directory, { recursive: true, mode: 0o700 });
-     const servers: Record<string, McpServerConfig> = { ...mcpServers };
--    const denied: NonNullable<Settings["deniedMcpServers"]> = [];
--    const late: Record<string, McpServerConfig> = {};
-     const owned = new StdioRoutes();
--    const user = source.servers.filter(
--      (s) =>
--        !Object.hasOwn(servers, s.name) &&
--        !session.tools?.disabledAgentMcpServers?.includes(s.name),
--    );
--    const candidates = [...(session.tools?.servers ?? []), ...user];
--    for (const { name, transport } of candidates) {
--      if (transport.type !== "stdio" || eager.includes(name) || name === "__proto__") continue;
--      const fromClaude = !Object.hasOwn(mcpServers, name);
-+    // Claude owns its user configuration. Only proxy commands supplied by Orbicient for this session.
-+    for (const { name, transport } of session.tools.servers) {
-       if (
--        fromClaude &&
--        candidates.some(
--          (other) =>
--            other.name !== name &&
--            other.transport.type === "stdio" &&
--            other.transport.command === transport.command &&
--            stringify(other.transport.args) === stringify(transport.args),
--        )
-+        transport.type !== "stdio" ||
-+        eager.includes(name) ||
-+        name === "__proto__" ||
-+        !Object.hasOwn(mcpServers, name)
-       )
-         continue;
-       const environment: NodeJS.ProcessEnv = {
-@@ -418,7 +288,7 @@ export const prepareClaudeStdio = Effect.fn("ClaudeAdapter.prepareStdio")(
-           revision = undefined;
-         }
-       }).pipe(catalogWrites.withPermits(1), Effect.ignore);
--      const server = { name, transport, fromClaude };
-+      const server = { name, transport, fromClaude: false };
-       let savedTime = saved?.time;
-       const save = Effect.fn("ClaudeAdapter.saveCatalog")(function* (
-         catalog: typeof Catalog.Type,
-@@ -471,38 +341,13 @@ export const prepareClaudeStdio = Effect.fn("ClaudeAdapter.prepareStdio")(
-         !catalog || age >= catalogTtl(catalog),
-       );
-       owned.set(id, route);
--      if (fromClaude) denied.push({ serverCommand: [transport.command, ...transport.args] });
--      const target =
--        fromClaude && !catalog && !options.resume && environment.MCP_CONNECTION_NONBLOCKING !== "0"
--          ? late
--          : servers;
--      target[name] = {
-+      servers[name] = {
-         type: "http",
-         timeout: toolMs,
-         url: session.endpoint + "/up/" + id,
-         headers: { Authorization: session.authorizationHeader },
-       };
-     }
--    // Claude matches entire commands. Inline deny rules would put every argument in its argv.
--    const settingsFile = denied.length
--      ? path.join(directory, `settings-${process.pid}-${NodeCrypto.randomUUID()}.json`)
--      : undefined;
--    const removeSettings = () => {
--      if (settingsFile && liveClaudeSettings.delete(settingsFile))
--        runFork(fs.remove(settingsFile).pipe(Effect.ignore));
--    };
--    if (settingsFile) {
--      const text = stringify({
--        ...settings,
--        deniedMcpServers: [...(settings.deniedMcpServers ?? []), ...denied],
--      });
--      yield* ensureDirectory;
--      yield* fs.chmod(directory, 0o700);
--      liveClaudeSettings.add(settingsFile);
--      yield* fs
--        .writeFileString(settingsFile, text, { mode: 0o600, flag: "wx" })
--        .pipe(Effect.onError(() => Effect.sync(removeSettings)));
--    }
-     for (const [id, route] of owned) routes.set(id, route);
-     const closeRoutes = () => {
-       for (const [id, route] of owned) {
-@@ -512,14 +357,9 @@ export const prepareClaudeStdio = Effect.fn("ClaudeAdapter.prepareStdio")(
-     };
-     return {
-       servers,
--      late: Object.keys(late).length ? late : undefined,
--      settings: settingsFile ?? options.settings,
-       lostStdioRoute: () => Array.from(owned.keys()).some((id) => !routes.has(id)),
-       closeRoutes,
--      close: () => {
--        closeRoutes();
--        removeSettings();
--      },
-+      close: closeRoutes,
-     };
-   },
-   Effect.orElseSucceed(() => undefined),
 diff --git a/apps/server/src/provider/Drivers/ClaudeDriver.ts b/apps/server/src/provider/Drivers/ClaudeDriver.ts
-index 0079fa262e3990b5556b405286a32156c54b8211..498d2d11566b0e0d46216faa0f245249ac17a0d9 100644
+index 793c4ac7c05a01c01ad49a9e02db7e7dc734739b..475985b8b69f36a34430eafa94ac7feb1c498b67 100644
 --- a/apps/server/src/provider/Drivers/ClaudeDriver.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeDriver.ts
-@@ -453,7 +453,6 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv> = {
+@@ -460,7 +460,6 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv> = {
            Effect.flatMap(({ resolveClaudeModeAvailability }) =>
              resolveClaudeModeAvailability({
                settings: effectiveConfig,
@@ -1111,10 +1013,10 @@ index 0079fa262e3990b5556b405286a32156c54b8211..498d2d11566b0e0d46216faa0f245249
                cwd,
                fileSystem,
 diff --git a/apps/server/src/provider/Drivers/ClaudeHome.test.ts b/apps/server/src/provider/Drivers/ClaudeHome.test.ts
-index bd40ab97d983ce3f48e99c3dcab3b648925c7a58..96fabd37edfabe5f453fb545fa44e473c8a501e2 100644
+index 9603bf2879c2db3f73dac05674dbc10ce71f4088..ef855e3034000b381d4daa57b9e62c25e6f2e77b 100644
 --- a/apps/server/src/provider/Drivers/ClaudeHome.test.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeHome.test.ts
-@@ -89,10 +89,11 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
+@@ -103,10 +103,11 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
            path.join(homePath, "settings.json"),
            JSON.stringify({ env: { CLAUDE_CODE_ENTRYPOINT: "custom" } }),
          );
@@ -1128,10 +1030,10 @@ index bd40ab97d983ce3f48e99c3dcab3b648925c7a58..96fabd37edfabe5f453fb545fa44e473
            (yield* mergeClaudeProcessEnvironment({ homePath, enabled: false }, instance, host))
              .CLAUDE_CODE_ENTRYPOINT,
 diff --git a/apps/server/src/provider/Drivers/ClaudeMaintenance.test.ts b/apps/server/src/provider/Drivers/ClaudeMaintenance.test.ts
-index 6d6aa2e24c20608aea76a1507aed5faf902e1c99..abe686075dc3aa4c198a4037199590b827522f9f 100644
+index 02797d41daf65fe2ba884667c85a7491c5b99994..2177a94fda29e3d5025f1e5b2ffd5e89e8caecf9 100644
 --- a/apps/server/src/provider/Drivers/ClaudeMaintenance.test.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeMaintenance.test.ts
-@@ -124,9 +124,10 @@ const fixture = Effect.fn("ClaudeMaintenance.test.fixture")(function* (
+@@ -125,9 +125,10 @@ const fixture = Effect.fn("ClaudeMaintenance.test.fixture")(function* (
  it.layer(NodeServices.layer)("ClaudeMaintenance", (it) => {
    it.effect.each([
      {
@@ -1145,10 +1047,10 @@ index 6d6aa2e24c20608aea76a1507aed5faf902e1c99..abe686075dc3aa4c198a4037199590b8
        status: 200,
        expected: "2.1.308",
 diff --git a/apps/server/src/provider/Drivers/ClaudeMaintenance.ts b/apps/server/src/provider/Drivers/ClaudeMaintenance.ts
-index cb225d1fde59123ac9c40478ad8111fe8d400b9b..948f1400a25d4af0dca46a79d20624ac4d549dee 100644
+index ba2f56739e7329baab6c19e16b51d9222e79686a..f88551c736e8efbeec5dc662da3146b9ca80713c 100644
 --- a/apps/server/src/provider/Drivers/ClaudeMaintenance.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeMaintenance.ts
-@@ -7,21 +7,15 @@ import {
+@@ -8,20 +8,13 @@ import {
    type ProviderMaintenanceCapabilities,
    type ProviderMaintenanceResolverServices,
  } from "@t3tools/provider-core/server/maintenanceResolver";
@@ -1158,8 +1060,6 @@ index cb225d1fde59123ac9c40478ad8111fe8d400b9b..948f1400a25d4af0dca46a79d20624ac
  import * as Effect from "effect/Effect";
 -import * as FileSystem from "effect/FileSystem";
 -import * as Path from "effect/Path";
-+
- import * as Option from "effect/Option";
  import * as Schema from "effect/Schema";
  import * as HttpClient from "effect/http/HttpClient";
  import * as HttpClientResponse from "effect/http/HttpClientResponse";
@@ -1172,7 +1072,7 @@ index cb225d1fde59123ac9c40478ad8111fe8d400b9b..948f1400a25d4af0dca46a79d20624ac
  const NativeVersion = Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/));
  
  const update = makePackageManagedProviderMaintenanceResolver({
-@@ -44,46 +38,13 @@ const update = makePackageManagedProviderMaintenanceResolver({
+@@ -44,46 +37,13 @@ const update = makePackageManagedProviderMaintenanceResolver({
    },
  });
  
@@ -1222,10 +1122,10 @@ index cb225d1fde59123ac9c40478ad8111fe8d400b9b..948f1400a25d4af0dca46a79d20624ac
      ...capabilities,
      latestVersion: null,
 diff --git a/apps/server/src/provider/Drivers/ClaudeSkills.ts b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-index f11102afc3529a055fb13eb69181faad6033c473..257c6ed17c4437f71373c64013002a6b2669869e 100644
+index 4c0eb5428eba3378b9176738f4caaeb503f39953..77bd7a3714fb38b07ef63cb8dc830967093c66a5 100644
 --- a/apps/server/src/provider/Drivers/ClaudeSkills.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeSkills.ts
-@@ -803,55 +803,26 @@ const SettingsEnv = Schema.Struct({
+@@ -904,55 +904,26 @@ const SettingsEnv = Schema.Struct({
    CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY: Schema.optional(Schema.Unknown),
    CLAUDE_CODE_GATEWAY_MODEL_DISCOVERY_TIMEOUT_MS: Schema.optional(Schema.Unknown),
  });
@@ -1294,36 +1194,11 @@ index f11102afc3529a055fb13eb69181faad6033c473..257c6ed17c4437f71373c64013002a6b
  });
  
  /** The host of an `ANTHROPIC_BASE_URL` that is not Anthropic's own API. */
-diff --git a/apps/server/src/provider/ProviderRegistry.test.ts b/apps/server/src/provider/ProviderRegistry.test.ts
-index 14dd3a5107580e86a6611b7f6069422b76433e72..ca76c443652eeaac4634e7deb43dae1c72a92c82 100644
---- a/apps/server/src/provider/ProviderRegistry.test.ts
-+++ b/apps/server/src/provider/ProviderRegistry.test.ts
-@@ -3669,7 +3669,7 @@ it.layer(
-       ),
-     );
- 
--    it.effect("uses the settings endpoint before the process endpoint", () =>
-+    it.effect("leaves the endpoint in Claude's settings files to Claude", () =>
-       Effect.gen(function* () {
-         const fileSystem = yield* FileSystem.FileSystem;
-         const path = yield* Path.Path;
-@@ -3697,9 +3697,8 @@ it.layer(
-           stateDir,
-         );
-         assert.strictEqual(status.status, "ready");
--        assert.strictEqual(status.auth.type, "customEndpoint");
--        assert.strictEqual(status.auth.label, "Custom API endpoint");
--        assert.strictEqual(status.auth.endpoint, "https://hub.example.ts.net:8317");
-+        assert.notStrictEqual(status.auth.endpoint, "https://hub.example.ts.net:8317");
-+        assert.notStrictEqual(status.auth.endpoint, "https://state-dir.example");
-       }).pipe(
-         Effect.provide(
-           layerMockSpawner((args) => {
 diff --git a/apps/server/src/textGeneration/ClaudeTextGeneration.test.ts b/apps/server/src/textGeneration/ClaudeTextGeneration.test.ts
-index 95c536e6087f32c4e2fa99bd19ee13c4a9cb3c1e..e0c644a7db1d935058f5e6968dc90f11adcfaddf 100644
+index c30249392fd06c7d7c8c2449ec13612a4fa2b40b..4f546528f625eb4c316942beba7c9fc7a0c8c9ac 100644
 --- a/apps/server/src/textGeneration/ClaudeTextGeneration.test.ts
 +++ b/apps/server/src/textGeneration/ClaudeTextGeneration.test.ts
-@@ -128,7 +128,7 @@ const reviewGuideInput = {
+@@ -126,7 +126,7 @@ const reviewGuideInput = {
  };
  
  it.layer(layerClaudeTextGenerationTest)("ClaudeTextGeneration", (it) => {
@@ -1332,7 +1207,7 @@ index 95c536e6087f32c4e2fa99bd19ee13c4a9cb3c1e..e0c644a7db1d935058f5e6968dc90f11
      Effect.gen(function* () {
        const fs = yield* FileSystem.FileSystem;
        const path = yield* Path.Path;
-@@ -165,8 +165,8 @@ it.layer(layerClaudeTextGenerationTest)("ClaudeTextGeneration", (it) => {
+@@ -163,8 +163,8 @@ it.layer(layerClaudeTextGenerationTest)("ClaudeTextGeneration", (it) => {
            }),
        );
        expect(JSON.parse(yield* fs.readFileString(settingsLog))).toEqual({

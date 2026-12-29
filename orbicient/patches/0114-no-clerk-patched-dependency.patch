@@ -1,8 +1,8 @@
 diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
-index 505b8c5f367894f7bbd7c1fd491d3140f9be5590..6ada6940e15af83042b91ff1a80ef70e0d08df01 100644
+index cc4a9de215d30fd3ef0ba9da45efe151151ca822..ea65a7d72722ac3f2c5f1735fc066293f241b0c2 100644
 --- a/pnpm-workspace.yaml
 +++ b/pnpm-workspace.yaml
-@@ -276,7 +276,6 @@ patchedDependencies:
+@@ -288,7 +288,6 @@ patchedDependencies:
    expo-image-manipulator@58.0.16: patches/expo-image-manipulator@58.0.16.patch
    expo-video@58.0.14: patches/expo-video@58.0.14.patch
    expo-network@58.0.5: patches/expo-network@58.0.5.patch

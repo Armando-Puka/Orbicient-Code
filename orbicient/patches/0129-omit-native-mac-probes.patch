@@ -1,8 +1,8 @@
 diff --git a/apps/desktop/src/window/QuitHold.test.ts b/apps/desktop/src/window/QuitHold.test.ts
-index b24871fc3204cfdfd1f431cced2bb9c54b979c9c..ce5ba87733d5d956119439185c894ccb62600a38 100644
+index e239c5bdf8b38198d2c3f991c0ddec27999afe6a..078f5a7c5b1164458defd8492489095ae3af04a2 100644
 --- a/apps/desktop/src/window/QuitHold.test.ts
 +++ b/apps/desktop/src/window/QuitHold.test.ts
-@@ -30,29 +30,15 @@ function makeHarness(options?: {
+@@ -31,29 +31,15 @@ function makeHarness(options?: {
    const notifications: Array<QuitShortcutHintEvent> = [];
    const concealWindow = vi.fn();
    const quit = vi.fn();
@@ -32,7 +32,7 @@ index b24871fc3204cfdfd1f431cced2bb9c54b979c9c..ce5ba87733d5d956119439185c894ccb
      handler({ preventDefault }, input);
      await Promise.resolve();
      await Promise.resolve();
-@@ -67,7 +53,7 @@ function makeHarness(options?: {
+@@ -68,7 +54,7 @@ function makeHarness(options?: {
        await send(makeInput({ isAutoRepeat: true, ...repeatOverrides }));
      }
    };
@@ -41,7 +41,7 @@ index b24871fc3204cfdfd1f431cced2bb9c54b979c9c..ce5ba87733d5d956119439185c894ccb
  }
  
  describe("makeQuitShortcutHandler", () => {
-@@ -143,40 +129,6 @@ describe("makeQuitShortcutHandler", () => {
+@@ -144,40 +130,6 @@ describe("makeQuitShortcutHandler", () => {
      expect(harness.quit).not.toHaveBeenCalled();
    });
  
@@ -83,10 +83,10 @@ index b24871fc3204cfdfd1f431cced2bb9c54b979c9c..ce5ba87733d5d956119439185c894ccb
      const harness = makeHarness({ mode: "double-click" });
      await harness.send(makeInput({}));
 diff --git a/apps/desktop/src/window/QuitHold.ts b/apps/desktop/src/window/QuitHold.ts
-index ce6b697ce86756b0d481f3962c1fbca428ff5094..64764d6efc805520c79633a51bdf5fa178ffc899 100644
+index 26bff2087974f662d673faa9e21bba979ba4e6b9..d05a72fb5abd1a15d74156949f6d1454063d5afa 100644
 --- a/apps/desktop/src/window/QuitHold.ts
 +++ b/apps/desktop/src/window/QuitHold.ts
-@@ -5,9 +5,9 @@ import { resolveEventKeys } from "@t3tools/shared/keybindingMatching";
+@@ -6,9 +6,9 @@ import { resolveEventKeys } from "@t3tools/shared/keybindingMatching";
  
  export const QUIT_HOLD_DURATION_MS = 1200;
  export const QUIT_DOUBLE_PRESS_MS = 500;
@@ -99,7 +99,7 @@ index ce6b697ce86756b0d481f3962c1fbca428ff5094..64764d6efc805520c79633a51bdf5fa1
  const QUIT_HOLD_RELEASE_GRACE_MS = 600;
  // A slow repeat rate can exceed the fixed grace. Waiting for two observed
  // cadences keeps the timer behind the next repeat without slowing normal rates.
-@@ -27,8 +27,6 @@ export interface QuitHoldKeyInput {
+@@ -28,8 +28,6 @@ export interface QuitHoldKeyInput {
  export interface QuitShortcutOptions {
    readonly platform: NodeJS.Platform;
    readonly getMode: () => Promise<QuitConfirmationMode>;
@@ -108,7 +108,7 @@ index ce6b697ce86756b0d481f3962c1fbca428ff5094..64764d6efc805520c79633a51bdf5fa1
    readonly notify: (event: QuitShortcutHintEvent) => void;
    readonly concealWindow: () => void;
    readonly quit: () => void;
-@@ -45,7 +43,6 @@ export function makeQuitShortcutHandler(
+@@ -46,7 +44,6 @@ export function makeQuitShortcutHandler(
    let armed = false;
    let quitOnRelease = false;
    let heldSince = 0;
@@ -116,7 +116,7 @@ index ce6b697ce86756b0d481f3962c1fbca428ff5094..64764d6efc805520c79633a51bdf5fa1
    let lastPressAt: number | undefined;
    let lastRepeatAt = 0;
    let repeatCadenceMs = 0;
-@@ -90,17 +87,7 @@ export function makeQuitShortcutHandler(
+@@ -91,17 +88,7 @@ export function makeQuitShortcutHandler(
        QUIT_HOLD_RELEASE_GRACE_MS,
        repeatCadenceMs * QUIT_HOLD_REPEAT_CADENCE_MULTIPLIER,
      );
@@ -135,7 +135,7 @@ index ce6b697ce86756b0d481f3962c1fbca428ff5094..64764d6efc805520c79633a51bdf5fa1
    };
  
    return (event, input) => {
-@@ -136,13 +123,7 @@ export function makeQuitShortcutHandler(
+@@ -137,13 +124,7 @@ export function makeQuitShortcutHandler(
      const modifierDown = options.platform === "darwin" ? input.meta : input.control;
      const extraModifierDown =
        (options.platform === "darwin" ? input.control : input.meta) || input.alt || input.shift;
@@ -150,7 +150,7 @@ index ce6b697ce86756b0d481f3962c1fbca428ff5094..64764d6efc805520c79633a51bdf5fa1
        const now = performance.now();
        repeatCadenceMs = now - (lastRepeatAt === 0 ? heldSince : lastRepeatAt);
        lastRepeatAt = now;
-@@ -166,9 +147,12 @@ export function makeQuitShortcutHandler(
+@@ -167,9 +148,12 @@ export function makeQuitShortcutHandler(
  
      event.preventDefault();
  
@@ -165,7 +165,7 @@ index ce6b697ce86756b0d481f3962c1fbca428ff5094..64764d6efc805520c79633a51bdf5fa1
        }
        return;
      }
-@@ -190,7 +174,6 @@ export function makeQuitShortcutHandler(
+@@ -191,7 +175,6 @@ export function makeQuitShortcutHandler(
      const pressGeneration = generation;
      holding = true;
      heldSince = now;
@@ -173,7 +173,7 @@ index ce6b697ce86756b0d481f3962c1fbca428ff5094..64764d6efc805520c79633a51bdf5fa1
      void options.getMode().then(
        (resolvedMode) => {
          if (generation !== pressGeneration) return;
-@@ -223,9 +206,9 @@ export function makeQuitShortcutHandler(
+@@ -224,9 +207,9 @@ export function makeQuitShortcutHandler(
  
          armed = true;
          watchdog = setTimeout(() => {
@@ -187,13 +187,13 @@ index ce6b697ce86756b0d481f3962c1fbca428ff5094..64764d6efc805520c79633a51bdf5fa1
        () => {
          if (generation !== pressGeneration) return;
 diff --git a/apps/server/src/preview/PortScanner.test.ts b/apps/server/src/preview/PortScanner.test.ts
-index 8f227ffdb08de543ac30c21d030918601980325a..cbc5df5ea8ca80eb7f7eedc33dbcaef3ca17f20f 100644
+index 47ab4b3c8bed853a2df0f39cced12045cbb82dfc..aab76e92cfcf264105ff76496ba8d0ad7759bea9 100644
 --- a/apps/server/src/preview/PortScanner.test.ts
 +++ b/apps/server/src/preview/PortScanner.test.ts
-@@ -15,10 +15,8 @@ import * as Stream from "effect/Stream";
+@@ -16,10 +16,8 @@ import * as Stream from "effect/Stream";
  import * as TestClock from "effect/testing/TestClock";
  import { expect, vi } from "vite-plus/test";
- import { FetchHttpClient } from "effect/http";
+ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 -import * as FfiRs from "ffi-rs";
  
  import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
@@ -201,7 +201,7 @@ index 8f227ffdb08de543ac30c21d030918601980325a..cbc5df5ea8ca80eb7f7eedc33dbcaef3
  import * as WindowsProcessEnvironment from "../process/windowsProcessEnvironment.ts";
  import * as WindowsProcessNames from "../process/windowsProcessNames.ts";
  import * as WindowsTcpListeners from "../process/windowsTcpListeners.ts";
-@@ -1393,108 +1391,6 @@ effectIt.effect.each(["linux-proc", "linux-lsof", "darwin", "win32"] as const)(
+@@ -1402,108 +1400,6 @@ effectIt.effect.each(["linux-proc", "linux-lsof", "darwin", "win32"] as const)(
    },
  );
  
@@ -311,18 +311,18 @@ index 8f227ffdb08de543ac30c21d030918601980325a..cbc5df5ea8ca80eb7f7eedc33dbcaef3
    // macOS `U` state: the killed child never reports exit, so the spawner's release never ends.
    const spawner = ChildProcessSpawner.make(() =>
 diff --git a/apps/server/src/preview/PortScanner.ts b/apps/server/src/preview/PortScanner.ts
-index d594213fb6c745919a3fa8575bb8a24063bfbf85..8cdf5f97d475103ec70b885bdfbca00dca45cb71 100644
+index 98e6e1e1c5055d2c1127eb0d9a3f878dd504b45f..00daee1099a9486a4c885ce04fe3b7a36973aacb 100644
 --- a/apps/server/src/preview/PortScanner.ts
 +++ b/apps/server/src/preview/PortScanner.ts
-@@ -31,7 +31,6 @@ import * as Semaphore from "effect/Semaphore";
- import { FetchHttpClient, HttpClient } from "effect/http";
+@@ -32,7 +32,6 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
+ import * as HttpClient from "effect/http/HttpClient";
  
  import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 -import * as MacProcessEnvironment from "../process/macProcessEnvironment.ts";
  import * as ProcessLauncher from "../process/ProcessLauncher.ts";
  import * as WindowsProcessEnvironment from "../process/windowsProcessEnvironment.ts";
  import * as WindowsProcessNames from "../process/windowsProcessNames.ts";
-@@ -446,8 +445,8 @@ const AGENT_MCP_SERVER_ASSIGNMENT = new RegExp(`(?:^|\\s)${AGENT_MCP_SERVER_ENV}
+@@ -447,8 +446,8 @@ const AGENT_MCP_SERVER_ASSIGNMENT = new RegExp(`(?:^|\\s)${AGENT_MCP_SERVER_ENV}
  /** A browser an agent's tool drives listens only for DevTools, which is not a page to preview. */
  const DEVTOOLS_PORT_ARGUMENT = /(?:^|[\s\0])--remote-debugging-port=/;
  
@@ -333,7 +333,7 @@ index d594213fb6c745919a3fa8575bb8a24063bfbf85..8cdf5f97d475103ec70b885bdfbca00d
    const prefix = `${AGENT_THREAD_ENV}=`;
    const value = raw
      .split("\0")
-@@ -457,7 +456,7 @@ const parseEnvironThread = (raw: string): ThreadId | null => {
+@@ -458,7 +457,7 @@ const parseEnvironThread = (raw: string): ThreadId | null => {
    return value ? ThreadId.make(value) : null;
  };
  
@@ -406,16 +406,16 @@ index d594213fb6c745919a3fa8575bb8a24063bfbf85..8cdf5f97d475103ec70b885bdfbca00d
        if (environ === null || threadId === null) return [pid, null] as const;
        const isDevTools = yield* fileSystem.readFileString(`/proc/${pid}/cmdline`).pipe(
          Effect.map((cmdline) => DEVTOOLS_PORT_ARGUMENT.test(cmdline)),
-@@ -772,7 +743,7 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
+@@ -770,7 +741,7 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
+             (!mcpServer && isServerSpawnedChild(leader?.parent ?? null, process.pid, launcherPid)),
+         };
        });
-       const { stat, isAgentCli } = yield* readAgentCli(pid);
+-      const mcpServer = hasEnvironMcpServer(environ);
++      const mcpServer = hasProcEnvironMcpServer(environ);
+       const { stat, isAgentCli } = yield* readAgentCli(pid, mcpServer);
        const startedByAgentCli =
--        !isAgentCli && stat?.group === pid && hasEnvironMcpServer(environ)
-+        !isAgentCli && stat?.group === pid && hasProcEnvironMcpServer(environ)
-           ? (yield* readAgentCli(stat.parent)).isAgentCli
-           : false;
-       return [pid, { threadId, isAgentCli: isAgentCli || startedByAgentCli }] as const;
-@@ -785,54 +756,10 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
+         !isAgentCli && stat?.group === pid && mcpServer
+@@ -786,54 +757,10 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
            timeout: Duration.millis(PS_TIMEOUT_MS),
            maxOutputBytes: PS_MAX_OUTPUT_BYTES,
          });

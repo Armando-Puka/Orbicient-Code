@@ -12,10 +12,10 @@ index 611785a4f535139d6c6259a96d5c44ca46172ca0..b40eb4e8218ad0ddc1d7153b8efde387
  -->
  
 diff --git a/AGENTS.md b/AGENTS.md
-index a04dc1d605eaa491942c23d15dda3e0a0ae6a923..54db276e07436e9cf058df77bcd2ab6efa5b17ba 100644
+index afdf9a20bdc003061d4f9d0d9ada38335f4fba2b..da447ff81de1e6e4b8a070e5acdabf902267afc3 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -94,7 +94,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
+@@ -95,7 +95,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
  - Conventional commit titles, plain language: `fix(web): new threads no longer spike CPU`.
  - Body: the problem in a sentence or two, then how you fixed it. In Verification, list your proof (including ephemeral repro output or captures); `Tests kept: none` is normal when a fix does not clear the keep bar. End with the model and harness that did the work.
  - UI changes need before/after images; motion or timing needs a short video. Upload PR evidence to GitHub—never commit PR-only screenshots or assets.
@@ -25,7 +25,7 @@ index a04dc1d605eaa491942c23d15dda3e0a0ae6a923..54db276e07436e9cf058df77bcd2ab6e
  
  ## Documentation
 diff --git a/docs/README.md b/docs/README.md
-index 7b9b74022035965d4e4da0cde7eabdd117ceb358..ed706b84109237e7c0ff943d6b74c2c3137ee29e 100644
+index 3e23ddd32c6582ef6df30716e283d87317cdf9bd..c28363b73a191f7b8d4fd7b9a3273e87563cf36f 100644
 --- a/docs/README.md
 +++ b/docs/README.md
 @@ -13,7 +13,7 @@ New to Orbicient Code? Start with the **[User Guide & Index](./user/README.md)**
@@ -48,7 +48,7 @@ index 7b9b74022035965d4e4da0cde7eabdd117ceb358..ed706b84109237e7c0ff943d6b74c2c3
  Internal docs preserve architectural decisions, trust boundaries, conventions, and cross-cutting
  traps that the source alone does not explain. Most code changes do not need an internal
 diff --git a/docs/user/README.md b/docs/user/README.md
-index bb0bb0dce7b92f2188f316826b9aa168b2618de5..5e0cd220fc6c7e939b081bada1f5de82f350379f 100644
+index 6546b93208292605229ce666193d7d29232873d6..54eaef22f20d1b4c732571d942c9010683285b23 100644
 --- a/docs/user/README.md
 +++ b/docs/user/README.md
 @@ -63,7 +63,6 @@ Orbicient Code is an open-source control plane for coding agents. It gives the c
@@ -60,10 +60,10 @@ index bb0bb0dce7b92f2188f316826b9aa168b2618de5..5e0cd220fc6c7e939b081bada1f5de82
  - [Devices](./devices.md) — Live iOS Simulators, Android Emulators, physical Android devices, SSH device hosts, and Simlock pools.
  - [Visual replies and MCP apps](./html-renders.md) — Inline HTML charts/diagrams/mockups and interactive MCP Apps.
 diff --git a/docs/user/browser.md b/docs/user/browser.md
-index 0b613b28fb9495835eea436c1a9d5ce451ac2f1e..9ae6b71c35ea5f526b590d676a7def900aea5480 100644
+index 7031616cbe62ec78d7d9f9915eea68aae5dca0ee..3e56cc63662c159cda87f6785fb44ca8d1067451 100644
 --- a/docs/user/browser.md
 +++ b/docs/user/browser.md
-@@ -14,7 +14,7 @@ Orbicient Code includes a built-in preview browser beside your conversation so y
+@@ -15,7 +15,7 @@ Orbicient Code includes a built-in preview browser beside your conversation so y
  
  Configure defaults in **Settings → Browser**:
  
@@ -73,7 +73,7 @@ index 0b613b28fb9495835eea436c1a9d5ce451ac2f1e..9ae6b71c35ea5f526b590d676a7def90
  - **Links & search**: Configure **Open links in** and **Search engine**.
  
 diff --git a/docs/user/cli.md b/docs/user/cli.md
-index 86ad788560028c74ccba671f984b79c037f239d1..b94c347f2f589d147c347edd951f72c328a5df2f 100644
+index 519298297ae4fd3e914203389e1a1f5e6b7b57e9..9a951f248324006f2b9b0eed78f76eb90da985a2 100644
 --- a/docs/user/cli.md
 +++ b/docs/user/cli.md
 @@ -49,5 +49,4 @@ See [Install Orbicient Code](./install.md#command-line) for installation.

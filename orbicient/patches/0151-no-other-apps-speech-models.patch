@@ -1,17 +1,17 @@
 diff --git a/apps/server/src/speech/SpeechModelStore.test.ts b/apps/server/src/speech/SpeechModelStore.test.ts
-index b0a7f63a6d1353192b1e5dda49828940bcfb5c59..9a0533807839c4fec1ecc5c7202b24dcdc9dc2b0 100644
+index f917f8491184f5ba159440ab2a3112633e5a6abf..41e78b5bc7e1c9265c826f3c595ca8de23a19e0f 100644
 --- a/apps/server/src/speech/SpeechModelStore.test.ts
 +++ b/apps/server/src/speech/SpeechModelStore.test.ts
-@@ -13,6 +13,8 @@ import * as PlatformError from "effect/PlatformError";
- import * as Stream from "effect/Stream";
- import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
+@@ -16,6 +16,8 @@ import * as HttpClientError from "effect/http/HttpClientError";
+ import * as HttpClientRequest from "effect/http/HttpClientRequest";
+ import * as HttpClientResponse from "effect/http/HttpClientResponse";
  
 +import * as HostProcess from "@t3tools/shared/HostProcess";
 +
  import * as ServerConfig from "../config.ts";
  import { getSpeechModel } from "./model.ts";
  import * as SpeechModelStore from "./SpeechModelStore.ts";
-@@ -151,6 +153,37 @@ it.effect("resumes an interrupted transfer, replaces a corrupt same-size file, a
+@@ -154,6 +156,37 @@ it.effect("resumes an interrupted transfer, replaces a corrupt same-size file, a
    }).pipe(Effect.provide(dependencies)),
  );
  
@@ -50,10 +50,10 @@ index b0a7f63a6d1353192b1e5dda49828940bcfb5c59..9a0533807839c4fec1ecc5c7202b24dc
    Effect.gen(function* () {
      const h = yield* harness;
 diff --git a/apps/server/src/speech/SpeechModelStore.ts b/apps/server/src/speech/SpeechModelStore.ts
-index 6fe86d9d33f3162cc236c609a2a9aaf053de0218..f19acb92c7a0621bcab97a8665fb0524324f780c 100644
+index 663089279a3a60a99f89b7c16efb0c449d3bab56..af68902f0c55f4ce0efbd0f7ed9b664bc025eae0 100644
 --- a/apps/server/src/speech/SpeechModelStore.ts
 +++ b/apps/server/src/speech/SpeechModelStore.ts
-@@ -121,7 +121,7 @@ export class SpeechModelStore extends Context.Service<
+@@ -122,7 +122,7 @@ export class SpeechModelStore extends Context.Service<
      readonly isReady: (model: ModelFile) => Effect.Effect<boolean>;
      /** The installed file once its SHA-256 has been verified, hashing it on first use. */
      readonly installedPath: (model: ModelFile) => Effect.Effect<string | undefined>;
@@ -62,7 +62,7 @@ index 6fe86d9d33f3162cc236c609a2a9aaf053de0218..f19acb92c7a0621bcab97a8665fb0524
      readonly download: (
        model: ModelFile,
        progress?: SpeechModelDownloadProgress,
-@@ -155,7 +155,6 @@ const make = Effect.gen(function* () {
+@@ -156,7 +156,6 @@ const make = Effect.gen(function* () {
    const fs = yield* FileSystem.FileSystem;
    const path = yield* Path.Path;
    const home = yield* HostProcess.HomeDirectory;
@@ -70,7 +70,7 @@ index 6fe86d9d33f3162cc236c609a2a9aaf053de0218..f19acb92c7a0621bcab97a8665fb0524
    const http = yield* HttpClient.HttpClient;
    const random = yield* SecureRandom.SecureRandom;
    const config = yield* ServerConfig.ServerConfig;
-@@ -167,28 +166,6 @@ const make = Effect.gen(function* () {
+@@ -168,28 +167,6 @@ const make = Effect.gen(function* () {
      }
    }
    const modelPath = (model: ModelFile) => path.join(directory, path.basename(model.filename));
@@ -99,7 +99,7 @@ index 6fe86d9d33f3162cc236c609a2a9aaf053de0218..f19acb92c7a0621bcab97a8665fb0524
    // Files whose digest failed, by identity, so status polls stop calling them ready.
    const corrupt = new Map<string, string>();
  
-@@ -377,10 +354,6 @@ const make = Effect.gen(function* () {
+@@ -378,10 +355,6 @@ const make = Effect.gen(function* () {
        const finalPath = modelPath(model);
        yield* fs.makeDirectory(directory, { recursive: true });
        if (yield* verifiedPath(model, finalPath, progress.onVerificationStart)) return finalPath;

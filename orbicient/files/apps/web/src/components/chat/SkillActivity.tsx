@@ -1,9 +1,12 @@
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import type { OrchestrationV2Run, ServerProviderSkill } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
+import type { ServerProviderSkill } from "@t3tools/contracts/server";
 import { useGT } from "gt-react";
 import { BlocksIcon, CheckIcon, CircleAlertIcon, ClockIcon, LoaderCircleIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { useThreadStructureValue } from "~/state/entities";
 import { ComposerBanner } from "./ComposerBanner";
 import { currentSkillEvents, type SkillEvent } from "./skillEvents";
 import { saveSkillObservation } from "./skillHistory";
@@ -14,6 +17,17 @@ export interface SkillActivityProps {
   items: ThreadStructure["turnItems"];
   skills: readonly ServerProviderSkill[];
   scope: string;
+}
+
+const NO_ITEMS: ThreadStructure["turnItems"] = [];
+const selectTurnItems = (thread: ThreadStructure | null) => thread?.turnItems ?? NO_ITEMS;
+
+/** Subscribes here, not in the chat view: every tool call replaces the thread's items. */
+export function ThreadSkillActivity({
+  threadRef,
+  ...props
+}: Omit<SkillActivityProps, "items"> & { threadRef: ScopedThreadRef | null }) {
+  return <SkillActivity {...props} items={useThreadStructureValue(threadRef, selectTurnItems)} />;
 }
 
 export function SkillActivity(props: SkillActivityProps) {

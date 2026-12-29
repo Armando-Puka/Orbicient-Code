@@ -948,10 +948,6 @@
       ]
     },
     {
-      "paths": ["apps/mobile/metro.config.js", "scripts/install.ps1"],
-      "swaps": [["\\.t3", "\\.orbicient"]]
-    },
-    {
       "paths": ["packages/provider-acp/src/server/runtimeModel*.ts"],
       "swaps": [["t3[-_ ]?code", "orbicient"]]
     },
@@ -1175,6 +1171,7 @@
       "swaps": [
         ["which -a t3", "which -a orbicient"],
         ["lists no older t3 (", "lists no older orbicient ("],
+        ["\"The running t3@", "\"The running orbicient@"],
         ["~/.local/bin/t3 service install", "~/.local/bin/orbicient service install"]
       ]
     },
@@ -1196,6 +1193,7 @@
       ],
       "swaps": [
         ["path.join(binDir, \"t3\")", "path.join(binDir, \"orbicient\")"],
+        ["\"alias-bin/t3\"", "\"alias-bin/orbicient\""],
         ["path.join(customBinDir, \"t3\")", "path.join(customBinDir, \"orbicient\")"],
         ["path.join(root, \"t3.cmd\")", "path.join(root, \"orbicient.cmd\")"],
         ["path.join(baseDir, \"t3.cmd\")", "path.join(baseDir, \"orbicient.cmd\")"],
@@ -1265,7 +1263,10 @@
           "expect(result.branch).toBe(\"t3code/pr-94/main\")",
           "expect(result.branch).toBe(\"orbicient/pr-94/main\")"
         ],
-        ["\"t3code/pr-83/feature/pr-reused-fork\"", "\"orbicient/pr-83/feature/pr-reused-fork\""]
+        [
+          "\"t3code/pr-83/feature/user-s-reused-fork\"",
+          "\"orbicient/pr-83/feature/user-s-reused-fork\""
+        ]
       ]
     },
     {
@@ -1372,6 +1373,41 @@
     {
       "paths": ["packages/ssh/src/tunnel.ts", "packages/ssh/src/tunnel.test.ts"],
       "swaps": [["has no t3 release archive.", "has no orbicient release archive."]]
+    },
+    {
+      "paths": [
+        "packages/contracts/src/server.ts",
+        "packages/client-runtime/src/newProvider.ts",
+        "packages/client-runtime/src/state/server.ts",
+        "packages/client-runtime/src/state/server.test.ts",
+        "packages/provider-cursor/src/server/adapter.ts"
+      ],
+      "swaps": [["pingdotgg/t3code/blob/main/docs", "Armando-Puka/Orbicient-Code/blob/main/docs"]]
+    },
+    {
+      "paths": [
+        "packages/source-control-bitbucket-data-center/src/server/BitbucketDataCenterSourceControlProvider.ts"
+      ],
+      "swaps": [["`t3code/pr-${pullRequest.id}/", "`orbicient/pr-${pullRequest.id}/"]]
+    },
+    {
+      "paths": ["docs/user/providers-grok.md"],
+      "swaps": [["t3-cursor-sandbox", "orbicient-cursor-sandbox"]]
+    },
+    {
+      "paths": ["docs/user/updating.md"],
+      "swaps": [
+        ["t3-backup", "orbicient-backup"],
+        ["$HOME\\.t3\\userdata", "$HOME\\.orbicient\\userdata"]
+      ]
+    },
+    {
+      "paths": ["apps/server/src/terminal/Manager.ts"],
+      "swaps": [["`npx t3` exports", "`npx orbicient` exports"]]
+    },
+    {
+      "paths": ["apps/server/stories/ProviderSwitch.story.ts"],
+      "swaps": [["T3 Code's cached list", "Orbicient Code's cached list"]]
     }
   ],
   "exceptions": {

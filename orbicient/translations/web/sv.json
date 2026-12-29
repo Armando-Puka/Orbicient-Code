@@ -14,7 +14,6 @@
   ],
   "04a6b4894a7cb84d": "Vanlig",
   "04bd5947e3a34d12": "Betygsätt förslaget",
-  "0a434c9aa5651eb9": "användningskällor HTTP kvot prenumeration gränser lägg till ta bort",
   "0ac106ada165637d": "Använd Auto",
   "0ce145b0aceaf9f5": "En liten del av cachen återanvändes efter ändringen av resonemangsnivå. Orsaken är okänd.",
   "0f2a2fcff44ee366": "Läs upp markeringen",
@@ -43,6 +42,7 @@
   "347b17d2b39a6d94": "Auto väljer den första nivån och höjer den bara för svårare uppgifter. Ändringar kan göra att cachen behöver byggas om.",
   "35275d5cfe256c43": "Behåll nuvarande",
   "37b2905f4c97618b": "Matchar utkastet",
+  "37c44c4a7d92c39f": "Fungerar där den här miljöns adress kan nås, till exempel via Tailscale eller din egen proxy.",
   "39bdfbdf6e621918": "Det gick inte att spela upp den lokala rösten",
   "3ca95f1297c90c4e": "Ta först bort det befintliga kommandot.",
   "3cb774f37ecb36a9": "Projektet har ingen länkad journal.",
@@ -94,6 +94,7 @@
   "7c822b492c944bde": "Ingen beräknad skillnad",
   "7e76d83eead00012": "Ingen kompatibel inställning för resonemangsnivån är tillgänglig. Endast förslag.",
   "7e95910c944a39e1": "Huvudagentens token",
+  "7f0e9cdaa3da0311": "Bara den här datorn kan anropa den här adressen.",
   "8010ff2285e9b64c": "Klassificerat på denna Mac.",
   "8291edd601f8134e": "Projektet är inte tillgängligt",
   "847d9ad0d83edb07": "Högre nivå begärd",
@@ -101,6 +102,7 @@
   "855696e02ad51ad7": "Ett dyrt misstag kan motivera djupare resonemang.",
   "864a3c4e018e6a72": "Låg",
   "876323250e02b4cf": "Välj färdplan",
+  "8805bba3774e85f9": "CLI-proxy",
   "887863c72cc6d178": "Du bad om mindre resonemang.",
   "899ec7e2d510a5e7": "Det här verkar vara en kort fråga med ett enkelt svar.",
   "8a13e884e31c0d80": "Alltid överst",
@@ -126,6 +128,7 @@
   "9e1415a48e9219de": "När du ber om det visar agenter en kort rapport om Orbicient Code och sparar den på den här datorn om du godkänner den.",
   "9e925dae203efaa3": "Lagom",
   "a218dbc0d97e891b": "Ett rapporterat problem motiverar en ny granskning av orsaken.",
+  "a2bef6faf43986da": "användningsleverantörer HTTP kvot prenumeration gränser bearer token lägg till redigera ta bort",
   "a2e9cdb299fde163": "Cacheskrivningar räknas som ej cachade indata. Resonemang räknas som utdata.",
   "a30f97d7f85ecb99": "Vald nivå",
   "a3ddbb30825c67e8": "Visar de senaste 50 turerna. Upp till 500 sparas lokalt per projekt utan frågetext. De raderas när skuggläget stängs av.",
@@ -139,14 +142,6 @@
   "b1edca55ac9cf79a": "Sök efter funktioner och färdplaner",
   "b3b87fb870e58948": "Lossa",
   "b69da94e7f920e73": "Nästa meddelande",
-  "b72dc74a79dbc1f8": [
-    "Vi rekommenderar inte att du hanterar flera ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "-konton i Orbicient Code."
-  ],
   "b7ac2bfedb443f73": "Senaste rapport",
   "b8a476b047eed214": "Hög",
   "b8d32c0a505e7aea": "Auto höjde chattens ansträngningsnivå för svårare uppgifter.",
@@ -165,6 +160,7 @@
     " utdatatoken."
   ],
   "c748d716efa74c00": [["done"], " av ", ["total"], " klara"],
+  "c792e744936dbe1b": "Lägg till HTTP-källa",
   "cb9621a01c02c3e1": "Lägger bara till omnämnanden i detta utkast.",
   "d24fa281785d9b8f": "Granskningarna kan överlappa. Ge var och en ett eget fokus eller be om en andra bedömning i en ny tråd.",
   "d2614b71329e1781": "Designregler kan krocka. Välj en ledande färdighet och ange vilka detaljer de andra ska finslipa.",

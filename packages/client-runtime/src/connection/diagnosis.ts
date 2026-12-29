@@ -7,6 +7,7 @@ import type {
   SupervisorConnectionState,
 } from "./model.ts";
 import { presentConnectionState } from "./presentation.ts";
+import { T3_CONNECT_NAME } from "./routes.ts";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
@@ -42,6 +43,7 @@ export interface ConnectionDiagnosisInput {
     readonly offlineReason?: "tunnel_released";
   } | null;
   readonly clientVersion?: string | undefined;
+  /** From the last connection; the host may have been updated since. */
   readonly serverVersion?: string | null | undefined;
 }
 
@@ -71,7 +73,7 @@ function locate(input: ConnectionDiagnosisInput): Located | null {
   if (failure?._tag === "ConnectionBlockedError" && failure.serverUpdateRequired) {
     return { hop: "server", cause: "outdated" };
   }
-  if (failure?.reason === "session-pending") {
+  if (failure?.reason === "session-pending" && failure.failureCause === undefined) {
     return { hop: "device", cause: "session_pending" };
   }
   if (failure?.hop !== undefined) {
@@ -107,6 +109,8 @@ function headline(
       return resolve(msg("This device is offline"));
     case "session_pending":
       return resolve(msg("This device is still loading its Connect sign-in"));
+    case "sign_in_missing":
+      return resolve(msg("This device's Connect sign-in did not load"));
     case "approval_pending":
       return resolve(msg`${{ host }} is waiting for someone to approve this device`);
     case "outdated":
@@ -127,6 +131,8 @@ function headline(
       return resolve(msg`${{ host }} is not linked to your Connect account`);
     case "relay_error":
       return resolve(msg("Connect returned an error"));
+    case "server_error":
+      return resolve(msg`Orbicient Code on ${{ host }} returned an error`);
     case "tunnel_pending":
       return resolve(msg`${{ host }}'s tunnel is still being set up`);
     case "tunnel_not_enabled":
@@ -154,6 +160,9 @@ function headline(
     case "device":
       return resolve(msg("This device could not prepare the connection"));
     case "relay":
+      if (failure?.reason === "timeout") {
+        return resolve(msg`${{ host: T3_CONNECT_NAME }} did not answer in time`);
+      }
       return failure?.reason === "authentication"
         ? resolve(msg("Connect did not accept this device's sign-in"))
         : resolve(msg("This device can't reach Connect"));
@@ -193,6 +202,11 @@ function steps(
       return [
         resolve(msg("Wait a moment. Orbicient Code retries on its own.")),
         resolve(msg("If it keeps waiting, reload or restart Orbicient Code on this device.")),
+      ];
+    case "sign_in_missing":
+      return [
+        resolve(msg("Reload or restart Orbicient Code on this device.")),
+        resolve(msg("If it still does not load, sign in to Connect again in Settings.")),
       ];
     case "approval_pending": {
       const code =
@@ -268,6 +282,13 @@ function steps(
         resolve(msg("Wait a few minutes. Orbicient Code retries on its own.")),
         resolve(msg("If it keeps failing, copy the diagnostics and report it.")),
       ];
+    case "server_error":
+      return [
+        resolve(msg`Retry. If it keeps failing, restart Orbicient Code on ${{ host }}.`),
+        resolve(
+          msg`If that doesn't help, copy the diagnostics and check Orbicient Code's log on ${{ host }} for the trace ID.`,
+        ),
+      ];
     case "tunnel_not_enabled":
       return [resolve(msg`On ${{ host }}, open Settings > Sharing & access and turn Connect on.`)];
     case "released":
@@ -299,6 +320,13 @@ function steps(
         resolve(msg`If it keeps failing, remove ${{ host }} from this device and add it again.`),
       ];
     case "relay":
+      if (failure?.reason === "timeout") {
+        return [
+          resolve(msg("Wait a few minutes. Orbicient Code retries on its own.")),
+          resolve(msg("A VPN, firewall, or ad blocker on this device can block Connect.")),
+          resolve(msg("Try another network, or add a direct route such as a Tailscale address.")),
+        ];
+      }
       return failure?.reason === "authentication"
         ? [resolve(msg("Sign out of Connect and sign in again."))]
         : [
@@ -419,7 +447,7 @@ export function presentConnectionDiagnosis(
     relayPath ? "Connect" : resolve(msg({ context: "connection route" })`Direct`),
   );
   add(resolve(msg("App version")), input.clientVersion);
-  add(resolve(msg("Host version")), input.serverVersion);
+  add(resolve(msg("Last known host version")), input.serverVersion);
   add(resolve(msg({ context: "diagnostics field label" })`Error`), failure?.detail);
   add(resolve(msg("Trace ID")), failure?.traceId);
 

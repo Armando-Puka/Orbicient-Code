@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import { VcsProcessExitError } from "@t3tools/contracts";
+import { VcsProcessExitError } from "@t3tools/contracts/vcs";
 import { decodeJsonResult } from "@t3tools/shared/schemaJson";
 import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
 import type { SourceControlProviderContext } from "@t3tools/source-control-core/server/SourceControlProvider";

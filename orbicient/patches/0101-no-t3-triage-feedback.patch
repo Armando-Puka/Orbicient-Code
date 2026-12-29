@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/features/keyboard/CommandPalette.tsx b/apps/mobile/src/features/keyboard/CommandPalette.tsx
-index ca83fd3163f143f19495b13348dba11f7d4bbb2d..b89b795ca109ddd2942de98ef79461f4d1e80aba 100644
+index f8a201dd8dee68b14d79975fad6056784e1ff0db..6267ff6b576a07392f03854fd9398fd2b68baa88 100644
 --- a/apps/mobile/src/features/keyboard/CommandPalette.tsx
 +++ b/apps/mobile/src/features/keyboard/CommandPalette.tsx
 @@ -55,11 +55,9 @@ import {
@@ -9,7 +9,7 @@ index ca83fd3163f143f19495b13348dba11f7d4bbb2d..b89b795ca109ddd2942de98ef79461f4
 -import { environmentPresentations } from "../../state/presentation";
  import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
  import { useThreadSearch } from "../../state/queries";
- import { requestThreadMessageJump } from "../threads/threadMessageJump";
+ import { requestThreadMessageJump } from "@t3tools/client-runtime/thread-message-jump";
 -import { useCanShareWithGuest } from "../threads/useCanShareWithGuest";
  import { useCanMoveThreads } from "../../state/threadHandoff";
  import { useCanMoveThreadWorkspace } from "../threads/useThreadWorkspace";
@@ -31,7 +31,7 @@ index ca83fd3163f143f19495b13348dba11f7d4bbb2d..b89b795ca109ddd2942de98ef79461f4
  import {
    filterCommandPaletteItems,
    nextPaletteIndex,
-@@ -305,22 +299,6 @@ export function CommandPalette(props: {
+@@ -306,22 +300,6 @@ export function CommandPalette(props: {
      query.startsWith(">") ? "" : query,
      environmentLabels === undefined ? {} : { environmentLabels },
    );
@@ -54,7 +54,7 @@ index ca83fd3163f143f19495b13348dba11f7d4bbb2d..b89b795ca109ddd2942de98ef79461f4
    const canMoveThreads = useCanMoveThreads(activeThreadRef?.environmentId ?? null);
    const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
    const contentMatchByKey = useMemo(
-@@ -429,21 +407,6 @@ export function CommandPalette(props: {
+@@ -437,21 +415,6 @@ export function CommandPalette(props: {
          run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
        });
      }
@@ -76,7 +76,7 @@ index ca83fd3163f143f19495b13348dba11f7d4bbb2d..b89b795ca109ddd2942de98ef79461f4
      const projectByKey = new Map(
        projects.map((project) => [scopedProjectKey(project.environmentId, project.id), project]),
      );
-@@ -489,15 +452,6 @@ export function CommandPalette(props: {
+@@ -497,15 +460,6 @@ export function CommandPalette(props: {
            run: () => runCommand(command),
          })),
        );
@@ -92,7 +92,7 @@ index ca83fd3163f143f19495b13348dba11f7d4bbb2d..b89b795ca109ddd2942de98ef79461f4
        if (
          canMoveWorkspace &&
          activeThread != null &&
-@@ -597,8 +551,6 @@ export function CommandPalette(props: {
+@@ -605,8 +559,6 @@ export function CommandPalette(props: {
      boringSidebarEnabled,
      savePreferences,
      environments.length,
@@ -101,7 +101,7 @@ index ca83fd3163f143f19495b13348dba11f7d4bbb2d..b89b795ca109ddd2942de98ef79461f4
      canMoveThreads,
      canMoveWorkspace,
      navigation,
-@@ -607,9 +559,7 @@ export function CommandPalette(props: {
+@@ -615,9 +567,7 @@ export function CommandPalette(props: {
      runCommand,
      savedConnectionsById,
      selectDetail,
@@ -112,17 +112,17 @@ index ca83fd3163f143f19495b13348dba11f7d4bbb2d..b89b795ca109ddd2942de98ef79461f4
    ]);
    const rankedMessageKeys = useMemo(() => {
 diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
-index 93a02a2670f5b85071d4ac3cc668a55a7f64de36..7cbe31d3945099f8c3d0f0b49bd23a4e8695d955 100644
+index 64bcd5d1ed1b987ba86a2d7d4b76f119f58400ed..dab1bf6f26c8e4bf0e3130db3954a343fc432850 100644
 --- a/apps/web/src/components/CommandPalette.tsx
 +++ b/apps/web/src/components/CommandPalette.tsx
-@@ -65,7 +65,6 @@ import {
+@@ -63,7 +63,6 @@ import {
    AppWindowIcon,
    ArrowLeftIcon,
    BotIcon,
 -  BugIcon,
    ChartNoAxesColumnIcon,
+   GiftIcon,
    CheckIcon,
-   ChevronRightIcon,
 @@ -141,8 +140,6 @@ import { useOrchestrationCommand } from "../state/use-orchestration-command";
  import { useAtomQueryRunner } from "../state/use-atom-query-runner";
  import { useScratchProject } from "../hooks/useScratchProject";
@@ -132,7 +132,7 @@ index 93a02a2670f5b85071d4ac3cc668a55a7f64de36..7cbe31d3945099f8c3d0f0b49bd23a4e
  import { useNewProject } from "../hooks/useNewProject";
  import { useSetEnvironmentPinned } from "../hooks/useEnvironmentPin";
  import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
-@@ -561,7 +558,6 @@ function OpenCommandPaletteDialog(props: {
+@@ -508,7 +505,6 @@ function OpenCommandPaletteDialog(props: {
      label: "project unarchive",
    });
    const { scratchEnvironmentId, scratchWorkspaceRootFor, startScratchThread } = useScratchProject();
@@ -140,7 +140,7 @@ index 93a02a2670f5b85071d4ac3cc668a55a7f64de36..7cbe31d3945099f8c3d0f0b49bd23a4e
    const lookupRepository = useAtomQueryRunner(sourceControlEnvironment.repository, {
      reportFailure: false,
    });
-@@ -966,20 +962,6 @@ function OpenCommandPaletteDialog(props: {
+@@ -918,20 +914,6 @@ function OpenCommandPaletteDialog(props: {
      activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null;
    const currentProjectId = activeThread?.projectId ?? activeDraftThread?.projectId ?? null;
    const scratchTargetEnvironmentId = scratchEnvironmentId(currentProjectEnvironmentId);
@@ -161,7 +161,7 @@ index 93a02a2670f5b85071d4ac3cc668a55a7f64de36..7cbe31d3945099f8c3d0f0b49bd23a4e
    const currentProject = resolveCommandPaletteProject(
      projectByKey,
      currentProjectEnvironmentId,
-@@ -1661,18 +1643,6 @@ function OpenCommandPaletteDialog(props: {
+@@ -1593,18 +1575,6 @@ function OpenCommandPaletteDialog(props: {
      });
    }
  
@@ -181,10 +181,10 @@ index 93a02a2670f5b85071d4ac3cc668a55a7f64de36..7cbe31d3945099f8c3d0f0b49bd23a4e
    if (desktopBridge?.chooseCustomFrontend && desktopBridge.restoreBundledFrontend) {
      const { chooseCustomFrontend, restoreBundledFrontend } = desktopBridge;
 diff --git a/apps/web/src/components/chat/DraftHeroHeadline.tsx b/apps/web/src/components/chat/DraftHeroHeadline.tsx
-index f750fae9980834518b7311a36d13a2251b359e5b..ae6d5066f2594f1f51af7961f0db5a8484c7b507 100644
+index 2d8e2d6468255054125c4745b514eb957057b380..8127383edf7aaebf7666bd31d97773cf20ba1a92 100644
 --- a/apps/web/src/components/chat/DraftHeroHeadline.tsx
 +++ b/apps/web/src/components/chat/DraftHeroHeadline.tsx
-@@ -27,7 +27,6 @@ import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
+@@ -24,7 +24,6 @@ import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
  import { useScratchProject } from "~/hooks/useScratchProject";
  import { textDirection } from "~/textDirection";
  import { useClientSettings } from "~/hooks/useSettings";
@@ -192,7 +192,7 @@ index f750fae9980834518b7311a36d13a2251b359e5b..ae6d5066f2594f1f51af7961f0db5a84
  import {
    groupIconFallbacks,
    isPickableProjectMember,
-@@ -61,7 +60,6 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+@@ -58,7 +57,6 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
  import { InlineButton } from "../ui/button";
  import { DraftProjectName } from "./DraftProjectName";
  import { DraftHeroProjectHeading } from "./DraftHeroProjectHeading";
@@ -200,7 +200,7 @@ index f750fae9980834518b7311a36d13a2251b359e5b..ae6d5066f2594f1f51af7961f0db5a84
  
  const ADD_PROJECT_VALUE = "add-project";
  
-@@ -88,10 +86,6 @@ export function DraftHeroHeadline({
+@@ -85,10 +83,6 @@ export function DraftHeroHeadline({
    const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
    const { environments } = useEnvironments();
    const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -211,7 +211,7 @@ index f750fae9980834518b7311a36d13a2251b359e5b..ae6d5066f2594f1f51af7961f0db5a84
    const groupName = useComposerDraftStore((store) =>
      draftId ? (store.getDraftSession(draftId)?.group?.name ?? null) : null,
    );
-@@ -238,18 +232,6 @@ export function DraftHeroHeadline({
+@@ -235,19 +229,6 @@ export function DraftHeroHeadline({
        </Tooltip>
      ) : null;
  
@@ -223,6 +223,7 @@ index f750fae9980834518b7311a36d13a2251b359e5b..ae6d5066f2594f1f51af7961f0db5a84
 -      <TriageDraftHero
 -        machineLabel={environment?.label ?? null}
 -        serverVersion={environment?.serverConfig?.environment.serverVersion ?? null}
+-        connected={environment?.connection.phase === "connected"}
 -      />
 -    );
 -  }

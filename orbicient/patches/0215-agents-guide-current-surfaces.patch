@@ -1,8 +1,8 @@
 diff --git a/AGENTS.md b/AGENTS.md
-index ed05e3af7f93a0d8280936232101e60a9a6035ec..4f015740aeeb0c8fba0ecacba45487bc863477fa 100644
+index d91bb867b43510754efcfc555a312055c70be78a..879f07627ebfb6083cc31f9bca65a26ebc2b546e 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -54,14 +54,13 @@ Of note: Most Orbicient Code contributions will come from Orbicient Code itself,
+@@ -55,14 +55,13 @@ Of note: Most Orbicient Code contributions will come from Orbicient Code itself,
  The most common defect in this repo is a change that works on the path you tested and is missing everywhere else. Before calling any feature or fix done, walk this list and fill in the PR's **Surfaces** section (the `Surface Parity` review check reads it):
  
  - **Entry points.** Chat view, Settings, command palette, and keybindings. Fixing one is not fixing the feature.
@@ -20,16 +20,16 @@ index ed05e3af7f93a0d8280936232101e60a9a6035ec..4f015740aeeb0c8fba0ecacba45487bc
  - **Docs.** Check whether the change makes existing guidance inaccurate. Follow [Documentation](#documentation).
  
  ## Dev servers and test data
-@@ -76,7 +75,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
+@@ -77,7 +76,7 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
  
  ## Verifying
  
 -- Before you push, run `vp run check:changed`. **Do not run repo-wide checks** (`vp run -r test`) unless asked—CI owns the full suite.
 +- Before you push, run `vp run check:changed`. **Do not run repo-wide checks** (`vp check`, `vp run -r test`, `vp run -r typecheck`) unless asked. There is no CI: before each merge, run the full test suite once (`vp run -r test`, under an empty scratch `HOME`) and report any failure beyond the known ones.
- - Iterate with `vp test run <files>` (add `-t "<name>"` for large files) and `vp run check <paths>` (format, lint, type errors and the Effect rules in one pass; without paths it checks the whole workspace in about a minute). Plain `vp lint` and `vp check` fail with an unknown `effecttsgo` plugin: only this script loads the Effect build of Oxlint. Run `node -e` snippets from the owning package (`effect` does not resolve from repo root).
+ - Iterate with `vp test run <files>` (add `-t "<name>"` for large files) and `vp run check <paths>` (format, lint, type errors and the Effect rules in one pass; without paths it checks the whole workspace, which takes about a minute and 12 GB of RAM). Plain `vp lint` and `vp check` fail with an unknown `effecttsgo` plugin: only this script loads the Effect build of Oxlint. Run `node -e` snippets from the owning package (`effect` does not resolve from repo root).
  - Proof of a fix is not automatically a permanent test: commit a new test only when it clears the keep bar in [15_testing.md](docs/internals/15_testing.md) (zero new tests is valid, and almost never add a new standalone test file for a single bug fix). Follow [15_testing.md](docs/internals/15_testing.md) for draining async work (no sleeps/polling), web browser tests (`await using screen = await render(...)`), and real-app [Scenarios](docs/internals/15_testing.md#scenarios) (`vp run scenarios:prove`).
  - Give user-visible frontend changes one integrated pass in a real client: `test-app` for web, `test-mobile` for mobile (primary agent only; subagents do not launch dev servers). Inspect the rendered result and walk the flow as a user using the feature—checking layout, visual hierarchy, and ergonomics—and fix anything rough until you are satisfied before handing back. Use the free `Replay (dev)` provider unless the change depends on a real provider (then pick its cheapest model, e.g. Haiku or Luna). On mobile, run `vp run mobile:install <ios|android> [device-id]` before Metro rather than rebuilding from scratch.
-@@ -109,12 +108,12 @@ Most code changes do not need an internal documentation change. Agents can read
+@@ -110,12 +109,12 @@ Most code changes do not need an internal documentation change. Agents can read
  ## Plans and work artifacts
  
  - Do not commit implementation plans, research notes, or agent scratch files (keep temporary material outside the worktree).

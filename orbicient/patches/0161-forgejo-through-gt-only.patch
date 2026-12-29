@@ -1,19 +1,19 @@
 diff --git a/docs/user/source-control.md b/docs/user/source-control.md
-index 6d2e7bdca7a8a4398a262a3ae8fc1953ed299b45..d0504a0438207e69d0e4029e2c08b2d8abaf0392 100644
+index 10304cd4b0afa75b055f0171048fc6ab224ed68c..4770a4721df6e3b6c5cb9ecb09e865151ea75836 100644
 --- a/docs/user/source-control.md
 +++ b/docs/user/source-control.md
 @@ -9,8 +9,8 @@ Install Git and authenticate on the machine running your Orbicient Code server (
- | Host                | Setup                                                                                                                                                                                                                                                                                                                                                                                                                     |
- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
- | **GitHub**          | 1) Save a token in **Settings → Source control & issues → GitHub**, 2) set `GH_TOKEN` (`GH_ENTERPRISE_TOKEN` + `GH_HOST` for Enterprise), or 3) sign in with [GitHub CLI](https://cli.github.com/) 2.81.0+ (`gh auth login`; use `--hostname` for Enterprise). Pick accounts or disable hosts in Settings when multiple `gh` logins exist.                                                                                |
--| **GitLab**          | Install [GitLab CLI](https://gitlab.com/gitlab-org/cli) and run `glab auth login`. Images and videos uploaded to a private project's merge requests load through this login on GitLab 17.4+; older versions show them as unavailable.                                                                                                                                                                                     |
--| **Forgejo / Gitea** | Install [`fj`](https://codeberg.org/forgejo-contrib/forgejo-cli) (`fj --host https://your-server auth add-token`) or [`gt`](https://gitea.com/gitea/cli) 2.0+ (`gt auth login --host https://your-server`; it replaces the archived `tea`, so sign in again). Prefers `fj`, falls back to `gt` (use `gt` for subpath-hosted servers). Use full URLs when multiple servers exist.                                          |
-+| **GitLab**          | Install [GitLab CLI](https://gitlab.com/gitlab-org/cli) and run `glab auth login`.                                                                                                                                                                                                                                                                                                                                        |
-+| **Forgejo / Gitea** | Install [`gt`](https://gitea.com/gitea/cli) 2.0+ and run `gt auth login --host https://your-server` (it replaces the archived `tea`, so sign in again). Use full URLs when multiple servers exist.                                                                                                                                                                                                                        |
- | **Bitbucket**       | Save a repo/project/workspace **Access token** or **Atlassian email + API token** (see [Bitbucket tokens](#bitbucket-tokens) for what access each token needs) in **Settings → Source control & issues → Bitbucket**, or set `T3CODE_BITBUCKET_ACCESS_TOKEN` / `T3CODE_BITBUCKET_EMAIL` + `T3CODE_BITBUCKET_API_TOKEN` in the server env (or [`service.env`](./background-service.md#configure-the-service-environment)). |
- | **Azure DevOps**    | Install [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/), run `az extension add --name azure-devops`, then `az login`.                                                                                                                                                                                                                                                                                           |
- | **GitCafe**         | Save a token in Settings, set `CAFE_TOKEN` (+ `CAFE_HOST`), or install `@gitcafe/cli` and run `cafe auth login --host https://git.cafe/api`. Line comments are not yet supported; stack merges/updates are native.                                                                                                                                                                                                        |
-@@ -32,7 +32,7 @@ Update the server and every connected client before using these choices: an olde
+ | Host                      | Setup                                                                                                                                                                                                                                                                                                                                                                                                                     |
+ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+ | **GitHub**                | 1) Save a token in **Settings → Source control & issues → GitHub**, 2) set `GH_TOKEN` (`GH_ENTERPRISE_TOKEN` + `GH_HOST` for Enterprise), or 3) sign in with [GitHub CLI](https://cli.github.com/) 2.81.0+ (`gh auth login`; use `--hostname` for Enterprise). Pick accounts or disable hosts in Settings when multiple `gh` logins exist.                                                                                |
+-| **GitLab**                | Install [GitLab CLI](https://gitlab.com/gitlab-org/cli) and run `glab auth login`. Images and videos uploaded to a private project's merge requests load through this login on GitLab 17.4+; older versions show them as unavailable.                                                                                                                                                                                     |
+-| **Forgejo / Gitea**       | Install [`fj`](https://codeberg.org/forgejo-contrib/forgejo-cli) (`fj --host https://your-server auth add-token`) or [`gt`](https://gitea.com/gitea/cli) 2.0+ (`gt auth login --host https://your-server`; it replaces the archived `tea`, so sign in again). Prefers `fj`, falls back to `gt` (use `gt` for subpath-hosted servers). Use full URLs when multiple servers exist.                                          |
++| **GitLab**                | Install [GitLab CLI](https://gitlab.com/gitlab-org/cli) and run `glab auth login`.                                                                                                                                                                                                                                                                                                                                        |
++| **Forgejo / Gitea**       | Install [`gt`](https://gitea.com/gitea/cli) 2.0+ and run `gt auth login --host https://your-server` (it replaces the archived `tea`, so sign in again). Use full URLs when multiple servers exist.                                                                                                                                                                                                                        |
+ | **Bitbucket**             | Save a repo/project/workspace **Access token** or **Atlassian email + API token** (see [Bitbucket tokens](#bitbucket-tokens) for what access each token needs) in **Settings → Source control & issues → Bitbucket**, or set `T3CODE_BITBUCKET_ACCESS_TOKEN` / `T3CODE_BITBUCKET_EMAIL` + `T3CODE_BITBUCKET_API_TOKEN` in the server env (or [`service.env`](./background-service.md#configure-the-service-environment)). |
+ | **Bitbucket Data Center** | Save your **Server URL** and an **HTTP access token** in **Settings → Source control & issues → Bitbucket Data Center** (see [Bitbucket Data Center](#bitbucket-data-center)).                                                                                                                                                                                                                                            |
+ | **Azure DevOps**          | Install [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/), run `az extension add --name azure-devops`, then `az login`.                                                                                                                                                                                                                                                                                           |
+@@ -42,7 +42,7 @@ Name repositories as `PROJECT/repository`, or `~user/repository` for a personal
  
  > Note: Git `push` and `clone` still require Git SSH/HTTPS credentials on the server, separate from API tokens.
  
@@ -23,12 +23,61 @@ index 6d2e7bdca7a8a4398a262a3ae8fc1953ed299b45..d0504a0438207e69d0e4029e2c08b2d8
  ## Show Git actions
  
 diff --git a/packages/client-runtime/src/contractLabels.ts b/packages/client-runtime/src/contractLabels.ts
-index 9cdf0f02975a3b5ec2e933c8439b5d8c70660293..9c67dcc79f1e62d32b9b1774e8096c405b0c9e8c 100644
+index fac34498165256fdd6c401546d47a4492db17b1d..3e3e02ee8806ba7fd92c259adf091a043b698ba5 100644
 --- a/packages/client-runtime/src/contractLabels.ts
 +++ b/packages/client-runtime/src/contractLabels.ts
-@@ -219,7 +219,7 @@ const INSTALL_HINTS = [
-   msg`Install the Azure command-line tools (${{ cli: "`az`" }}), then enable Azure DevOps support with ${{ command: "`az extension add --name azure-devops`" }}.`,
-   msg("Add a Bitbucket token in Settings → Source control & issues."),
+@@ -2,7 +2,6 @@
+  * Translatable copies of the English labels in `@t3tools/contracts` helpers. Same ids, same
+  * English; apps call these instead of the contracts helpers so the text follows the UI language.
+  */
+-import type { BrowserImportFailureReason } from "@t3tools/contracts/browserImport";
+ import {
+   managedCapabilityDenial as contractsManagedCapabilityDenial,
+   managedUpdatesDenial as contractsManagedUpdatesDenial,
+@@ -225,40 +224,6 @@ export function idleCompactionModeLabel(
+   return resolve(IDLE_COMPACTION_MODE_LABELS[mode]);
+ }
+ 
+-const BROWSER_IMPORT_FAILURE_MESSAGES: Record<BrowserImportFailureReason, string> = {
+-  notInstalled: msg("Not installed on this machine."),
+-  needsKeychainApproval: msg("Needs Keychain access to read its cookies."),
+-  keychainItemMissing: msg(
+-    "No encryption key in your Keychain. Sign in to that browser once, then retry.",
+-  ),
+-  needsFullDiskAccess: msg(
+-    "Give Orbicient Code Full Disk Access in System Settings → Privacy & Security, then retry.",
+-  ),
+-  browserRunning: msg("Quit the browser first so its cookie database can be read."),
+-  unsupportedPlatform: msg("Importing from this browser isn't possible on this platform."),
+-  keychainUnavailable: msg(
+-    "The system keyring could not be accessed. Make sure your desktop keyring is running and unlocked, then retry.",
+-  ),
+-  unknownSource: msg("That browser is no longer available to import from."),
+-  unknownSourceProfile: msg("That browser profile no longer exists."),
+-  sessionUnavailable: msg("The target profile could not be opened."),
+-  profileNotSaved: msg(
+-    "The cookies were imported, but the new profile couldn't be saved. Try again.",
+-  ),
+-  profileLimitReached: msg(
+-    "You've reached the profile limit. Delete a profile or import into an existing one.",
+-  ),
+-  readFailed: msg("The browser's cookie database could not be read."),
+-};
+-
+-/** @public `BROWSER_IMPORT_FAILURE_COPY[reason]`, translated. */
+-export function browserImportFailureMessage(
+-  reason: BrowserImportFailureReason,
+-  resolve: M = mSource,
+-): string {
+-  return resolve(BROWSER_IMPORT_FAILURE_MESSAGES[reason]);
+-}
+-
+ // The server's source-control discovery hints, in the same English; commands and URLs stay as is.
+ const INSTALL_HINTS = [
+   msg`Install Git from ${{ url: "https://git-scm.com/downloads" }} or with your package manager.`,
+@@ -271,7 +236,7 @@ const INSTALL_HINTS = [
+     "Add your Bitbucket server URL and an HTTP access token in Settings → Source control & issues.",
+   ),
    msg`Install the Origin CLI with ${{ install: "`curl -fsSL https://downloads.cursor.com/origin/install.sh | sh`" }}, then run ${{ login: "`origin auth login`" }}.`,
 -  msg`Install ${{ fj: "`fj`" }} 0.6 or later from ${{ fjUrl: "https://codeberg.org/forgejo-contrib/forgejo-cli" }} and run ${{ fjLogin: "`fj --host <server-url> auth add-token`" }}, or install ${{ gt: "`gt`" }} 2.0 or later from ${{ gtUrl: "https://gitea.com/gitea/cli" }} and run ${{ gtLogin: "`gt auth login --host <server-url>`" }} for each Forgejo or Gitea server.`,
 +  msg`Install ${{ gt: "`gt`" }} 2.0 or later from ${{ gtUrl: "https://gitea.com/gitea/cli" }} and run ${{ gtLogin: "`gt auth login --host <server-url>`" }} for each Forgejo or Gitea server.`,
@@ -36,11 +85,11 @@ index 9cdf0f02975a3b5ec2e933c8439b5d8c70660293..9c67dcc79f1e62d32b9b1774e8096c40
    msg`Install the TanStack Source CLI with ${{ install: "`curl -fsSL https://source.tanstack.com/install | sh`" }}, then run ${{ login: "`src auth login --web --hostname source.tanstack.com`" }}, save a token in Settings, or set ${{ variable: "SRC_TOKEN" }} on the server.`,
  ];
 diff --git a/packages/source-control-forgejo/src/server/ForgejoCheckout.test.ts b/packages/source-control-forgejo/src/server/ForgejoCheckout.test.ts
-index d2479489c49cb35ef23d8179dd75e5b658a712aa..ba22fdb786ea0075d41e34766fdb3273c92d8e11 100644
+index 00185a170c62deb3649daa45ad9ecc27a06cb758..ba22fdb786ea0075d41e34766fdb3273c92d8e11 100644
 --- a/packages/source-control-forgejo/src/server/ForgejoCheckout.test.ts
 +++ b/packages/source-control-forgejo/src/server/ForgejoCheckout.test.ts
 @@ -1,4 +1,3 @@
--import { SourceControlProviderKind } from "@t3tools/contracts";
+-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
  import { assert, it } from "@effect/vitest";
  import * as NodeServices from "@effect/platform-node/NodeServices";
  import * as Effect from "effect/Effect";
@@ -409,10 +458,10 @@ index d2479489c49cb35ef23d8179dd75e5b658a712aa..ba22fdb786ea0075d41e34766fdb3273
 +  ),
  );
 diff --git a/packages/source-control-forgejo/src/server/ForgejoCli.ts b/packages/source-control-forgejo/src/server/ForgejoCli.ts
-index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e82fd91be3 100644
+index 1d3a6b0f7602d8f41fc0f548e09b2979e18dcb96..ae731238aea4e77ee6cdbb8a6b93059353811196 100644
 --- a/packages/source-control-forgejo/src/server/ForgejoCli.ts
 +++ b/packages/source-control-forgejo/src/server/ForgejoCli.ts
-@@ -1,70 +1,21 @@
+@@ -1,74 +1,21 @@
 -import * as Cause from "effect/Cause";
 -import * as Config from "effect/Config";
  import * as Context from "effect/Context";
@@ -427,9 +476,12 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
 -import * as Semaphore from "effect/Semaphore";
 -// oxlint-disable-next-line effecttsgo/node-builtin-import -- fj storage paths use explicit Windows and POSIX layouts, independently of this process's platform.
 -import * as NodePath from "node:path";
--import { FetchHttpClient, HttpClient, HttpClientError, HttpClientRequest } from "effect/http";
--import { ChildProcessSpawner } from "effect/process";
- import { VcsProcessExitError } from "@t3tools/contracts";
+-import * as FetchHttpClient from "effect/http/FetchHttpClient";
+-import * as HttpClient from "effect/http/HttpClient";
+-import * as HttpClientError from "effect/http/HttpClientError";
+-import * as HttpClientRequest from "effect/http/HttpClientRequest";
+-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+ import { VcsProcessExitError } from "@t3tools/contracts/vcs";
  import { decodeJsonResult } from "@t3tools/shared/schemaJson";
 -import * as HostProcess from "@t3tools/shared/HostProcess";
  import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
@@ -442,6 +494,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
 -const UNTRUSTED_CERTIFICATE_CODES = new Set([
 -  "DEPTH_ZERO_SELF_SIGNED_CERT",
 -  "SELF_SIGNED_CERT_IN_CHAIN",
+-  "UNABLE_TO_GET_ISSUER_CERT",
 -  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
 -  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
 -]);
@@ -484,7 +537,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
    cwd: Schema.String,
    detail: Schema.String,
    userFacingDetail: Schema.optional(Schema.String),
-@@ -120,56 +71,6 @@ export function parseForgejoLogins(raw: string): ReadonlyArray<typeof ForgejoLog
+@@ -124,56 +71,6 @@ export function parseForgejoLogins(raw: string): ReadonlyArray<typeof ForgejoLog
    }));
  }
  
@@ -541,7 +594,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
  export interface ForgejoRepositoryInput {
    readonly cwd: string;
    readonly context?: SourceControlProviderContext;
-@@ -179,7 +80,6 @@ export interface ForgejoRepositoryInput {
+@@ -183,7 +80,6 @@ export interface ForgejoRepositoryInput {
  }
  
  export interface ForgejoRepository {
@@ -549,7 +602,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
    readonly login: string;
    readonly repository: string;
    readonly baseUrl: string;
-@@ -195,7 +95,6 @@ export class ForgejoCli extends Context.Service<
+@@ -199,7 +95,6 @@ export class ForgejoCli extends Context.Service<
    ForgejoCli,
    {
      readonly execute: (input: {
@@ -557,7 +610,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
        readonly cwd: string;
        readonly args: ReadonlyArray<string>;
        readonly stdin?: string;
-@@ -205,13 +104,8 @@ export class ForgejoCli extends Context.Service<
+@@ -209,13 +104,8 @@ export class ForgejoCli extends Context.Service<
      }) => Effect.Effect<SourceControlHost.SourceControlProcessOutput, ForgejoCliError>;
      readonly listLogins?: (input: {
        readonly cwd: string;
@@ -571,7 +624,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
      readonly resolveRepository: (
        input: ForgejoRepositoryInput,
      ) => Effect.Effect<ForgejoRepository, ForgejoCliError>;
-@@ -313,34 +207,23 @@ export function matchForgejoLogin(
+@@ -317,34 +207,23 @@ export function matchForgejoLogin(
        : undefined;
  }
  
@@ -609,7 +662,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
                ...(cause._tag === "VcsProcessSpawnError"
                  ? { reason: "missing-cli" as const }
                  : cause._tag === "VcsProcessExitError" && cause.failureKind === "authentication"
-@@ -348,97 +231,17 @@ export const make = Effect.gen(function* () {
+@@ -352,97 +231,17 @@ export const make = Effect.gen(function* () {
                    : {}),
                detail:
                  cause._tag === "VcsProcessSpawnError"
@@ -709,7 +762,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
      const accounts = yield* execute({
        cwd: input.cwd,
        args: ["auth", "status", "--json", GT_ACCOUNT_FIELDS],
-@@ -462,7 +265,7 @@ export const make = Effect.gen(function* () {
+@@ -466,7 +265,7 @@ export const make = Effect.gen(function* () {
          cwd: input.cwd,
          reason: "wrong-cli",
          detail:
@@ -718,7 +771,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
        });
      }
      const logins = parseForgejoLogins(accounts.stdout);
-@@ -496,178 +299,6 @@ export const make = Effect.gen(function* () {
+@@ -500,178 +299,6 @@ export const make = Effect.gen(function* () {
      });
    });
  
@@ -897,7 +950,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
    const resolveTarget = Effect.fn("ForgejoCli.resolveTarget")(function* (
      input: ForgejoRepositoryInput,
      hostOnly = false,
-@@ -738,81 +369,33 @@ export const make = Effect.gen(function* () {
+@@ -742,81 +369,33 @@ export const make = Effect.gen(function* () {
          ssh: false,
          path: remote?.path ?? "",
        };
@@ -1000,7 +1053,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
      }
      if (!login)
        return yield* new ForgejoCliError({
-@@ -820,10 +403,10 @@ export const make = Effect.gen(function* () {
+@@ -824,10 +403,10 @@ export const make = Effect.gen(function* () {
          cwd: input.cwd,
          reason: "authentication",
          detail:
@@ -1013,7 +1066,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
      const path =
        referenceRemote?.path ??
        (input.repository && !parseForgejoRemote(input.repository)
-@@ -836,19 +419,16 @@ export const make = Effect.gen(function* () {
+@@ -840,19 +419,16 @@ export const make = Effect.gen(function* () {
          ? path.slice(basePath.length + 1)
          : path;
      const repositoryPath = relativePath.replace(/\/pulls\/\d+.*$/, "").replace(/\.git$/, "");
@@ -1035,7 +1088,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
    });
    const resolveRepository = (input: ForgejoRepositoryInput) => resolveTarget(input);
    const api = Effect.fn("ForgejoCli.api")(function* (input: ForgejoApiInput) {
-@@ -878,24 +458,6 @@ export const make = Effect.gen(function* () {
+@@ -882,24 +458,6 @@ export const make = Effect.gen(function* () {
          path = `repos/${repository.repository.split("/").map(encodeURIComponent).join("/")}${path.slice(prefix.length)}`;
        }
      }
@@ -1060,7 +1113,7 @@ index 396ebf898fd1ce4106acb394cfbd992f95f08d4a..75fa707c95eedd07cff34f5cacb1a5e8
      const result = yield* execute({
        cwd: input.cwd,
        args: [
-@@ -957,7 +519,7 @@ export const make = Effect.gen(function* () {
+@@ -961,7 +519,7 @@ export const make = Effect.gen(function* () {
        });
      return result;
    });
@@ -1105,10 +1158,10 @@ index 715f6ad2670be6fc936dd91b1a640195a2da204d..e9e8bdd07e32a3624c258f92c86a38c6
            detail: "404",
            reason: "not-found",
 diff --git a/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.ts b/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.ts
-index 2f5c20b9efe819d0146b65acb36244ca9310532f..a0729d17babf7a217c946fe8f63a3125a71d9bf7 100644
+index 5766bf2165db5c4ec8eddb6a3b03fc149aa8c60d..7736009f1db89a7fe0f906b870b1c4132d93cab0 100644
 --- a/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.ts
 +++ b/packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.ts
-@@ -91,9 +91,9 @@ const ForgejoUserSearch = Schema.Struct({
+@@ -93,9 +93,9 @@ const ForgejoUserSearch = Schema.Struct({
  
  const UNAVAILABLE_REQUIREMENT = {
    missing:
@@ -1121,30 +1174,30 @@ index 2f5c20b9efe819d0146b65acb36244ca9310532f..a0729d17babf7a217c946fe8f63a3125
  
  const repoPath = (input: ProviderRepositoryRef) =>
 diff --git a/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts b/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts
-index 734ab5e666cf161fdc0bebd5a946bfc1a2c7558a..549d247baf5432dadfc86c7f61a76102d8af3177 100644
+index 3147b54d6c7a59cb1f28a88a6373f6ea6a9c8919..58df03bf51f69652890fbe2885975ae275dd6c36 100644
 --- a/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts
 +++ b/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.test.ts
-@@ -1,7 +1,6 @@
- import { SourceControlProviderKind } from "@t3tools/contracts";
+@@ -1,12 +1,7 @@
+ import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+-import {
+-  VcsProcessExitError,
+-  VcsProcessSpawnError,
+-  VcsProcessTimeoutError,
+-} from "@t3tools/contracts/vcs";
++import { VcsProcessExitError, VcsProcessTimeoutError } from "@t3tools/contracts/vcs";
  import { assert, it } from "@effect/vitest";
  import * as Effect from "effect/Effect";
 -import * as Fiber from "effect/Fiber";
  import * as FileSystem from "effect/FileSystem";
  import * as Layer from "effect/Layer";
  import * as Option from "effect/Option";
-@@ -9,14 +8,7 @@ import * as Schema from "effect/Schema";
+@@ -14,9 +9,6 @@ import * as Schema from "effect/Schema";
  import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
  import * as TestClock from "effect/testing/TestClock";
  import * as HttpClient from "effect/http/HttpClient";
 -import * as HttpClientError from "effect/http/HttpClientError";
 -import * as HttpClientRequest from "effect/http/HttpClientRequest";
 -import * as HttpClientResponse from "effect/http/HttpClientResponse";
--import {
--  VcsProcessExitError,
--  VcsProcessSpawnError,
--  VcsProcessTimeoutError,
--} from "@t3tools/contracts";
-+import { VcsProcessExitError, VcsProcessTimeoutError } from "@t3tools/contracts";
  import { firstNonEmptyLine } from "@t3tools/source-control-core/server/discovery";
  import * as HostProcess from "@t3tools/shared/HostProcess";
  import { SpawnExecutableResolution } from "@t3tools/shared/shell";
@@ -1230,7 +1283,7 @@ index 734ab5e666cf161fdc0bebd5a946bfc1a2c7558a..549d247baf5432dadfc86c7f61a76102
            },
          },
        }),
-@@ -1119,7 +1097,7 @@ it.effect("sends a repository named without its server where Settings says it go
+@@ -1137,7 +1115,7 @@ it.effect("sends a repository named without its server where Settings says it go
    );
  });
  
@@ -1239,7 +1292,7 @@ index 734ab5e666cf161fdc0bebd5a946bfc1a2c7558a..549d247baf5432dadfc86c7f61a76102
    Effect.gen(function* () {
      const spec = yield* ForgejoSourceControlProvider.makeDiscovery;
      assert.strictEqual(spec.type, "managed-cli");
-@@ -1150,10 +1128,10 @@ it.effect("ignores stale fj logins and uses a matching gt login only when gt is
+@@ -1168,10 +1146,10 @@ it.effect("ignores stale fj logins and uses a matching gt login only when gt is
        Layer.mergeAll(
          TestSourceControlHost.layer(),
          Layer.mock(ForgejoCli.ForgejoCli)({
@@ -1254,7 +1307,7 @@ index 734ab5e666cf161fdc0bebd5a946bfc1a2c7558a..549d247baf5432dadfc86c7f61a76102
          }),
        ),
      ),
-@@ -1325,519 +1303,62 @@ it.effect("checks out a pull request with gt on the resolved server and account"
+@@ -1343,519 +1321,62 @@ it.effect("checks out a pull request with gt on the resolved server and account"
    );
  });
  
@@ -1812,21 +1865,20 @@ index 734ab5e666cf161fdc0bebd5a946bfc1a2c7558a..549d247baf5432dadfc86c7f61a76102
 -  }),
 -);
 diff --git a/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts b/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts
-index cb3c4f9911fd006dc1a33fe4e06839c004178be6..72a34129a10075dd9e669cc581af668df0a38dcc 100644
+index 677cf6bafcec5d75b7deada5077f934a24b0bac7..a3e49326802e97a1465d52357796225339a1468c 100644
 --- a/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts
 +++ b/packages/source-control-forgejo/src/server/ForgejoSourceControlProvider.ts
-@@ -5,10 +5,8 @@ import * as Effect from "effect/Effect";
+@@ -8,9 +8,7 @@ import * as Effect from "effect/Effect";
  import * as FileSystem from "effect/FileSystem";
  import * as Option from "effect/Option";
  import * as Schema from "effect/Schema";
 -import * as Result from "effect/Result";
  import * as Semaphore from "effect/Semaphore";
- import { SourceControlProviderError } from "@t3tools/contracts";
 -import * as HostProcess from "@t3tools/shared/HostProcess";
  import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
  import * as ForgejoCli from "./ForgejoCli.ts";
  import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
-@@ -113,7 +111,7 @@ export const discovery = {
+@@ -115,7 +113,7 @@ export const discovery = {
        : null;
    },
    installHint:
@@ -1835,7 +1887,7 @@ index cb3c4f9911fd006dc1a33fe4e06839c004178be6..72a34129a10075dd9e669cc581af668d
  } satisfies SourceControlCliDiscoverySpec;
  
  export const makeDiscovery = Effect.gen(function* () {
-@@ -127,83 +125,6 @@ export const makeDiscovery = Effect.gen(function* () {
+@@ -129,83 +127,6 @@ export const makeDiscovery = Effect.gen(function* () {
      label: discovery.label,
      installHint: discovery.installHint,
      probe: Effect.fn("ForgejoSourceControlProvider.discovery")(function* (cwd: string) {
@@ -1919,7 +1971,7 @@ index cb3c4f9911fd006dc1a33fe4e06839c004178be6..72a34129a10075dd9e669cc581af668d
        let accounts: SourceControlAuthProbeInput | undefined;
        const gt = yield* probeSourceControlProvider({
          cwd,
-@@ -216,10 +137,7 @@ export const makeDiscovery = Effect.gen(function* () {
+@@ -218,10 +139,7 @@ export const makeDiscovery = Effect.gen(function* () {
            },
          },
        });
@@ -1931,7 +1983,7 @@ index cb3c4f9911fd006dc1a33fe4e06839c004178be6..72a34129a10075dd9e669cc581af668d
        const servers = new Set(
          ForgejoCli.parseForgejoLogins(accounts?.stdout ?? "").map((login) => login.url),
        );
-@@ -249,40 +167,26 @@ export const makeDiscovery = Effect.gen(function* () {
+@@ -251,40 +169,26 @@ export const makeDiscovery = Effect.gen(function* () {
        }) {
          const remote = ForgejoCli.parseForgejoRemote(input.context.remoteUrl);
          if (!remote) return null;
@@ -1989,7 +2041,7 @@ index cb3c4f9911fd006dc1a33fe4e06839c004178be6..72a34129a10075dd9e669cc581af668d
        },
      ),
    } satisfies SourceControlManagedCliDiscoverySpec;
-@@ -591,7 +495,7 @@ export const make = Effect.gen(function* () {
+@@ -593,7 +497,7 @@ export const make = Effect.gen(function* () {
          const title = input.draft === true ? addForgejoWipPrefix(input.title) : input.title;
          if (input.draft === true && exceedsForgejoTitleByteLimit(title)) {
            return yield* new ForgejoCli.ForgejoCliError({
@@ -1998,7 +2050,7 @@ index cb3c4f9911fd006dc1a33fe4e06839c004178be6..72a34129a10075dd9e669cc581af668d
              cwd: input.cwd,
              detail: `The draft title would exceed Forgejo's ${FORGEJO_TITLE_MAX_BYTES}-byte title limit and be truncated. Shorten the pull request title first.`,
            });
-@@ -672,59 +576,22 @@ export const make = Effect.gen(function* () {
+@@ -674,59 +578,22 @@ export const make = Effect.gen(function* () {
        function* (input) {
          const repo = yield* cli.resolveRepository(input);
          const pull = yield* getPull(input);

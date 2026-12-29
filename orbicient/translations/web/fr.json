@@ -14,7 +14,6 @@
   ],
   "04a6b4894a7cb84d": "Fréquente",
   "04bd5947e3a34d12": "Évaluer la suggestion",
-  "0a434c9aa5651eb9": "sources d’utilisation HTTP quota abonnement limites ajouter supprimer",
   "0ac106ada165637d": "Utiliser Auto",
   "0ce145b0aceaf9f5": "Peu de cache réutilisé après le changement du niveau de raisonnement. La cause est inconnue.",
   "0f2a2fcff44ee366": "Lire la sélection",
@@ -43,6 +42,7 @@
   "347b17d2b39a6d94": "Auto choisit l’effort initial et ne l’augmente que pour les tâches plus difficiles. Un changement peut entraîner la reconstruction du cache.",
   "35275d5cfe256c43": "Conserver",
   "37b2905f4c97618b": "Liée au brouillon",
+  "37c44c4a7d92c39f": "Fonctionne partout où l’adresse de cet environnement est joignable, par exemple via Tailscale ou votre propre proxy.",
   "39bdfbdf6e621918": "Impossible de lire avec la voix locale",
   "3ca95f1297c90c4e": "Supprimez d’abord la commande existante.",
   "3cb774f37ecb36a9": "Aucun journal n’est lié à ce projet.",
@@ -94,6 +94,7 @@
   "7c822b492c944bde": "Aucun écart estimé",
   "7e76d83eead00012": "Aucun réglage d’effort compatible n’est disponible. Seules des suggestions sont proposées.",
   "7e95910c944a39e1": "Tokens de l’agent principal",
+  "7f0e9cdaa3da0311": "Seul cet ordinateur peut appeler cette adresse.",
   "8010ff2285e9b64c": "Classification effectuée sur ce Mac.",
   "8291edd601f8134e": "Projet indisponible",
   "847d9ad0d83edb07": "Plus d’effort demandé",
@@ -101,6 +102,7 @@
   "855696e02ad51ad7": "Une erreur potentiellement coûteuse mérite une réflexion approfondie.",
   "864a3c4e018e6a72": "Faible",
   "876323250e02b4cf": "Choisir une feuille de route",
+  "8805bba3774e85f9": "Proxy CLI",
   "887863c72cc6d178": "Vous avez demandé moins de réflexion.",
   "899ec7e2d510a5e7": "Cette question semble appeler une réponse directe.",
   "8a13e884e31c0d80": "Toujours au premier plan",
@@ -132,6 +134,7 @@
   "9e1415a48e9219de": "Quand vous le demandez, les agents vous montrent un court rapport sur Orbicient Code et l'enregistrent sur cette machine si vous l'approuvez.",
   "9e925dae203efaa3": "Adapté",
   "a218dbc0d97e891b": "Le problème signalé mérite de réexaminer sa cause.",
+  "a2bef6faf43986da": "fournisseurs d’utilisation HTTP quota abonnement limites jeton bearer ajouter modifier supprimer",
   "a2e9cdb299fde163": "Les écritures en cache comptent dans l’entrée hors cache. Le raisonnement compte dans la sortie.",
   "a30f97d7f85ecb99": "Sélection",
   "a3ddbb30825c67e8": "Affiche les 50 derniers tours. Jusqu’à 500 sont conservés localement par projet sans le texte des demandes. Désactiver le mode fantôme les efface.",
@@ -145,14 +148,6 @@
   "b1edca55ac9cf79a": "Rechercher une fonctionnalité ou une feuille de route",
   "b3b87fb870e58948": "Désépingler",
   "b69da94e7f920e73": "Prochain message",
-  "b72dc74a79dbc1f8": [
-    "Nous déconseillons de gérer plusieurs comptes ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " dans Orbicient Code."
-  ],
   "b7ac2bfedb443f73": "Dernier rapport",
   "b8a476b047eed214": "Élevé",
   "b8d32c0a505e7aea": "Auto a augmenté l’effort de la discussion pour les tâches plus difficiles.",
@@ -171,6 +166,7 @@
     " jetons."
   ],
   "c748d716efa74c00": [["done"], " sur ", ["total"], " terminés"],
+  "c792e744936dbe1b": "Ajouter une source HTTP",
   "cb9621a01c02c3e1": "Ajoute les mentions à ce brouillon uniquement.",
   "d24fa281785d9b8f": "Ces analyses risquent de faire double emploi. Donnez à chacune un objectif distinct ou demandez un second avis dans un nouveau fil.",
   "d2614b71329e1781": "Les règles de conception peuvent se contredire. Choisissez une skill principale et indiquez aux autres les détails à affiner.",

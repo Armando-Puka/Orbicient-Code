@@ -1,0 +1,135 @@
+diff --git a/apps/mobile/modules/t3-native-controls/android/build.gradle b/apps/mobile/modules/t3-native-controls/android/build.gradle
+index 2b5e4f2f82ea7486c9177c3bb887e8df0913e5b1..2540cd639f19653afaf1e3da4edb100bb89ae14c 100644
+--- a/apps/mobile/modules/t3-native-controls/android/build.gradle
++++ b/apps/mobile/modules/t3-native-controls/android/build.gradle
+@@ -29,7 +29,6 @@ dependencies {
+   implementation 'androidx.activity:activity:1.8.2'
+   implementation 'androidx.compose.material3:material3-android:1.5.0-alpha17'
+   implementation 'androidx.window:window:1.5.1'
+-  implementation 'com.google.android.play:app-update:2.1.0'
+   testImplementation 'junit:junit:4.13.2'
+ }
+ 
+diff --git a/apps/mobile/modules/t3-native-controls/expo-module.config.json b/apps/mobile/modules/t3-native-controls/expo-module.config.json
+index baf62b862763188f4c84c1fd1629ce436a05c73b..d405bf41cc335a73009f3a4fceb380868e43863a 100644
+--- a/apps/mobile/modules/t3-native-controls/expo-module.config.json
++++ b/apps/mobile/modules/t3-native-controls/expo-module.config.json
+@@ -14,8 +14,7 @@
+       "expo.modules.t3nativecontrols.T3WorkspaceNavigationModule",
+       "expo.modules.t3nativecontrols.T3KeyboardCommandsModule",
+       "expo.modules.t3nativecontrols.T3FoldPostureModule",
+-      "expo.modules.t3nativecontrols.T3SecretInputModule",
+-      "expo.modules.t3nativecontrols.T3StoreUpdateModule"
++      "expo.modules.t3nativecontrols.T3SecretInputModule"
+     ]
+   }
+ }
+diff --git a/apps/mobile/src/features/home/HomeRouteScreen.tsx b/apps/mobile/src/features/home/HomeRouteScreen.tsx
+index 5ca3ddb0e9c3048e5be5d21228233b3397bb7794..779f32a39d5b67005db2ecdd77ee503e716b26cf 100644
+--- a/apps/mobile/src/features/home/HomeRouteScreen.tsx
++++ b/apps/mobile/src/features/home/HomeRouteScreen.tsx
+@@ -1,6 +1,6 @@
+ import { useAtomValue } from "@effect/atom-react";
+ import { uuidv4 } from "../../lib/uuid";
+-import { use, useEffect } from "react";
++import { use } from "react";
+ import { NativePrimaryColumnContext } from "../../native/v5-workspace-context";
+ import { useNavigation } from "@react-navigation/native";
+ import { useMemo, useState } from "react";
+@@ -31,7 +31,6 @@ import {
+   useAdaptiveWorkspaceLayout,
+   useWorkspacePaneState,
+ } from "../layout/AdaptiveWorkspaceLayout";
+-import { reviewPrompt } from "../app-store/reviewPrompt";
+ import { HomeScreen } from "./HomeScreen";
+ import { useHomeListOptions } from "./home-list-options";
+ import {
+@@ -67,10 +66,6 @@ export function HomeRouteScreen() {
+   const projects = useProjects();
+   // Stop rebuilding the streaming thread list while Thread covers Home.
+   const visible = useHomeRouteVisible();
+-  // Split views keep the thread open beside the list, so nothing marks the end of reading it.
+-  const listAlone = visible && !layout.usesSplitView;
+-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the store for its rating sheet when a finished thread closes, and drops the ask if the list is covered first
+-  useEffect(() => (listAlone ? reviewPrompt.threadListShown() : undefined), [listAlone]);
+   const threadsTab = useWorkspaceTabsSelector((state) => state.tabs.threads);
+   const [localSearchQuery, setLocalSearchQuery] = useState("");
+   const [androidSearchActive, setAndroidSearchActive] = useState(false);
+diff --git a/apps/mobile/src/features/home/ThreadUndoNotice.tsx b/apps/mobile/src/features/home/ThreadUndoNotice.tsx
+index d2f34d94a2a303ae865cabb60fb3b3cd68903cb3..981f8ec7c897e0bb02b22a984ac700311d6378e3 100644
+--- a/apps/mobile/src/features/home/ThreadUndoNotice.tsx
++++ b/apps/mobile/src/features/home/ThreadUndoNotice.tsx
+@@ -16,7 +16,6 @@ import {
+   useWorkspaceTabControls,
+   useWorkspaceTabsSelector,
+ } from "../layout/workspace/WorkspaceTabsContext";
+-import { StoreUpdateToast } from "../app-store/StoreUpdateToast";
+ import { FabTopContext } from "./FabScrollContext";
+ import { HostPressurePill, type OpenThread } from "./HostPressurePill";
+ import {
+@@ -163,7 +162,7 @@ export function ThreadUndoNotice(props: {
+         <HostPressurePill
+           onOpenThread={props.onOpenThread}
+           onCollapsedHeightChange={reportPillHeight}
+-          fallback={<StoreUpdateToast onCollapsedHeightChange={reportPillHeight} />}
++          fallback={null}
+         />
+       ) : (
+         <Toast
+diff --git a/apps/mobile/src/persistence/mobile-preferences.ts b/apps/mobile/src/persistence/mobile-preferences.ts
+index efe13ee1ccd904fa0b12d8265fe693469168a177..cbe027418b4a4b1b088a2ea98aed9e37ffffddb3 100644
+--- a/apps/mobile/src/persistence/mobile-preferences.ts
++++ b/apps/mobile/src/persistence/mobile-preferences.ts
+@@ -18,7 +18,6 @@ import {
+   PullRequestListControls,
+   PullRequestSavedView,
+ } from "@t3tools/client-runtime/pull-request-list";
+-import { ReviewPromptHistory } from "@t3tools/client-runtime/app-store";
+ import {
+   HostPressureDismissal,
+   type HostPressureDismissals,
+@@ -58,7 +57,6 @@ export const IssueSavedView = Schema.Struct({
+ export type IssueSavedView = typeof IssueSavedView.Type;
+ const isIssueSavedView = Schema.is(IssueSavedView);
+ const isHostPressureDismissal = Schema.is(HostPressureDismissal);
+-const isReviewPromptHistory = Schema.is(ReviewPromptHistory);
+ 
+ const ThreadListFilters = Schema.Struct({
+   environmentId: Schema.NullOr(EnvironmentId),
+@@ -166,10 +164,7 @@ export interface Preferences {
+   /** Per host, when the newest Connect device this phone has announced first signed in. */
+   readonly connectDevicesSeenThrough?: Readonly<Record<string, number>>;
+   readonly hostPressureDismissals?: HostPressureDismissals;
+-  /** The store release whose update notice was swiped away. */
+-  readonly dismissedStoreUpdate?: string;
+   readonly openedWrapped2026?: boolean;
+-  readonly reviewPrompt?: ReviewPromptHistory;
+   /** Hardware-keyboard Return behavior in the composer. */
+   readonly composerEnterBehavior?: ComposerEnterBehavior;
+   readonly followUpBehavior?: FollowUpBehavior;
+@@ -297,9 +292,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
+     collapsedProjectGroups?: readonly string[];
+     connectDevicesSeenThrough?: Readonly<Record<string, number>>;
+     hostPressureDismissals?: HostPressureDismissals;
+-    dismissedStoreUpdate?: string;
+     openedWrapped2026?: boolean;
+-    reviewPrompt?: ReviewPromptHistory;
+     composerEnterBehavior?: ComposerEnterBehavior;
+     followUpBehavior?: FollowUpBehavior;
+     reviewDefaultSection?: ReviewDefaultSection;
+@@ -458,15 +451,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
+     preferences.hostPressureDismissals =
+       parsed.hostPressureDismissals.filter(isHostPressureDismissal);
+   }
+-  if (typeof parsed.dismissedStoreUpdate === "string") {
+-    preferences.dismissedStoreUpdate = parsed.dismissedStoreUpdate;
+-  }
+   if (typeof parsed.openedWrapped2026 === "boolean") {
+     preferences.openedWrapped2026 = parsed.openedWrapped2026;
+   }
+-  if (isReviewPromptHistory(parsed.reviewPrompt)) {
+-    preferences.reviewPrompt = parsed.reviewPrompt;
+-  }
+   if (parsed.composerEnterBehavior === "send" || parsed.composerEnterBehavior === "newline") {
+     preferences.composerEnterBehavior = parsed.composerEnterBehavior;
+   }

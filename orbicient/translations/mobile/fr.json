@@ -10,8 +10,11 @@
   ],
   "0679c5c182b11ff5": ["Bêta : Retours des agents · ", ["label"]],
   "115808deb6cce3ae": "Bêta : Retours des agents",
+  "37c44c4a7d92c39f": "Fonctionne partout où l’adresse de cet environnement est joignable, par exemple via Tailscale ou votre propre proxy.",
   "56b8ca3e316060d8": "Les agents n'écrivent aucun rapport de retour.",
   "768864e5eb1a9a02": "Retour sur Orbicient Code",
   "7d6787d196e8b08e": "Les rapports sont enregistrés sur cette machine. Un rapport demandé vous est d'abord présenté dans une carte, avec un résumé des derniers tours. Activez « Inclure la conversation » dans cette carte pour ajouter les messages des tours concernés par le rapport.",
+  "7f0e9cdaa3da0311": "Seul cet ordinateur peut appeler cette adresse.",
+  "8805bba3774e85f9": "Proxy CLI",
   "c38b6f15da26fa96": "Enregistrer ce rapport sur cette machine ?"
 }

@@ -1,6 +1,6 @@
 // Scan skills without opening an ACP session and starting its MCP servers.
 
-import type { ServerProviderSkill } from "@t3tools/contracts";
+import type { ServerProviderSkill } from "@t3tools/contracts/server";
 import * as ByteSize from "effect/ByteSize";
 import { compareEntryNames, resolveEntryType } from "@t3tools/shared/directoryEntries";
 import * as Effect from "effect/Effect";
@@ -142,6 +142,12 @@ function parseSkillFrontmatter(
 const discoverSkillsInRoot = Effect.fn("discoverCursorSkillsInRoot")(function* (input: {
   readonly directory: string;
   readonly scope: "user" | "project" | "system";
+  readonly plugin?: {
+    readonly name: string;
+    readonly directory: string;
+    readonly explicitOnly: boolean;
+    readonly single: boolean;
+  };
   readonly budget: CursorSkillScanBudget;
   readonly scannedRoots: Set<string>;
 }): Effect.fn.Return<ReadonlyArray<ServerProviderSkill>, never, FileSystem.FileSystem | Path.Path> {
@@ -151,9 +157,18 @@ const discoverSkillsInRoot = Effect.fn("discoverCursorSkillsInRoot")(function* (
   if (input.budget.exhausted) return skills;
   const rootDirectory = yield* orUndefined(fileSystem.realPath(input.directory), input.budget);
   if (!rootDirectory) return skills;
+  const plugin = input.plugin;
+  if (
+    plugin &&
+    rootDirectory !== plugin.directory &&
+    !rootDirectory.startsWith(plugin.directory + path.sep)
+  ) {
+    return skills;
+  }
   // Symlinked roots may share a tree; do not charge its scan budget twice.
-  if (input.scannedRoots.has(rootDirectory)) return skills;
-  input.scannedRoots.add(rootDirectory);
+  const scanKey = plugin?.single ? path.join(rootDirectory, "SKILL.md") : rootDirectory;
+  if (input.scannedRoots.has(scanKey)) return skills;
+  input.scannedRoots.add(scanKey);
   const visitedDirectories = new Set<string>();
 
   const visit = Effect.fn("visitCursorSkillDirectory", { attributes: routineSpan })(function* (
@@ -179,9 +194,20 @@ const discoverSkillsInRoot = Effect.fn("discoverCursorSkillsInRoot")(function* (
     }
     input.budget.remainingStats -= 1;
     const skillPath = path.join(directory, "SKILL.md");
-    const skillInfo = yield* orUndefined(fileSystem.stat(skillPath), input.budget);
+    const pluginRoot = plugin && resolvedDirectory === plugin.directory;
+    // A manifest pointing at "." lists child skills even when the plugin ships its own SKILL.md.
+    const skillInfo =
+      pluginRoot && !plugin.single
+        ? undefined
+        : yield* orUndefined(fileSystem.stat(skillPath), input.budget);
     if (skillInfo?.type === "File") {
-      let frontmatter: CursorSkillFrontmatter | undefined = { cliVisible: true };
+      if (plugin) {
+        const realSkill = yield* orUndefined(fileSystem.realPath(skillPath));
+        if (!realSkill?.startsWith(plugin.directory + path.sep)) return;
+      }
+      let frontmatter: CursorSkillFrontmatter | undefined = plugin
+        ? undefined
+        : { cliVisible: true };
       if (skillInfo.size <= MAX_SKILL_BYTES && skillInfo.size <= input.budget.remainingBytes) {
         const contents = yield* orUndefined(fileSystem.readFileString(skillPath));
         if (contents !== undefined) {
@@ -195,7 +221,13 @@ const discoverSkillsInRoot = Effect.fn("discoverCursorSkillsInRoot")(function* (
             : { cliVisible: true };
         }
       }
-      const name = path.basename(directory).trim();
+      const folder = pluginRoot ? plugin.name : path.basename(directory).trim();
+      const name = plugin
+        ? (frontmatter?.displayName ?? folder)
+            .toLowerCase()
+            .replace(/\s+/g, "-")
+            .replace(/[^a-z0-9.-]/g, "")
+        : folder;
       if (frontmatter?.cliVisible && name) {
         skills.push({
           name,
@@ -206,13 +238,15 @@ const discoverSkillsInRoot = Effect.fn("discoverCursorSkillsInRoot")(function* (
             ? { displayName: frontmatter.displayName }
             : {}),
           ...(frontmatter.description ? { description: frontmatter.description } : {}),
-          ...(frontmatter.userInvocationOnly ? { userInvocationOnly: true } : {}),
+          ...(frontmatter.userInvocationOnly || plugin?.explicitOnly
+            ? { userInvocationOnly: true }
+            : {}),
           ...(frontmatter.userInvocable === false ? { userInvocable: false } : {}),
         });
       }
     }
 
-    if (!insideRoot) {
+    if (!insideRoot || (plugin && (plugin.single || depth > 0 || skillInfo?.type === "File"))) {
       return;
     }
     const entries = yield* orUndefined(fileSystem.readDirectoryEntries(directory), input.budget);
@@ -369,7 +403,7 @@ export function cursorSlashSkillNames(prompt: string): ReadonlySet<string> {
   return new Set(Array.from(prompt.matchAll(SLASH_SKILL_PATTERN), (match) => match[1] ?? ""));
 }
 
-/** Cursor hides `disable-model-invocation` skills from the model, so the prompt carries them. */
+/** Carry the body only for skills the SDK omits from the model's catalog. */
 export function appendCursorInvokedSkills(
   prompt: string,
   skills: ReadonlyArray<{ readonly name: string; readonly contents: string }>,

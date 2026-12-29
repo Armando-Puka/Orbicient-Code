@@ -7,13 +7,11 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-import {
-  GraphQLClient,
-  GraphQLClientError,
-  GraphQLMiddleware,
-  GraphQLProtocol,
-} from "effect/graphql";
-import { HttpClient } from "effect/http";
+import * as GraphQLClient from "effect/graphql/GraphQLClient";
+import * as GraphQLClientError from "effect/graphql/GraphQLClientError";
+import * as GraphQLMiddleware from "effect/graphql/GraphQLMiddleware";
+import * as GraphQLProtocol from "effect/graphql/GraphQLProtocol";
+import * as HttpClient from "effect/http/HttpClient";
 import * as Headers from "effect/http/Headers";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 

@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/auth/EnvironmentAuth.ts b/apps/server/src/auth/EnvironmentAuth.ts
-index 1924d95e3aadce8bb575436e097b1680cd7979ec..ff081840c2bf9c9b2c2dfa38b4c33fe174525cdc 100644
+index c1e3b8f1ea81c959c966c2426d98a5543ec3b777..48a00ac23b9ffeb70ed12ed52382031e094a4f93 100644
 --- a/apps/server/src/auth/EnvironmentAuth.ts
 +++ b/apps/server/src/auth/EnvironmentAuth.ts
-@@ -59,6 +59,7 @@ import {
+@@ -64,6 +64,7 @@ import {
    PEER_LINK_PAIRING_SUBJECT_PREFIX,
  } from "../persistence/AuthPairingLinks.ts";
  import { requestUrl } from "../requestUrl.ts";
@@ -10,7 +10,7 @@ index 1924d95e3aadce8bb575436e097b1680cd7979ec..ff081840c2bf9c9b2c2dfa38b4c33fe1
  
  const DEFAULT_SESSION_SUBJECT = "cli-issued-session";
  export const INTERNAL_ADMINISTRATIVE_BOOTSTRAP_SUBJECT = "administrative-bootstrap";
-@@ -833,6 +834,12 @@ export function selectRequestCredential(
+@@ -845,6 +846,12 @@ export function selectRequestCredential(
      return { token: legacyToken, source: "legacy-cookie" } as const;
    }
  

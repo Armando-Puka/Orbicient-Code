@@ -1,8 +1,8 @@
 diff --git a/apps/desktop/src/app/DesktopApp.ts b/apps/desktop/src/app/DesktopApp.ts
-index 37a053f6f5dcdb42390e490bc5cbab68635f5523..a0a0e9b0715b65f7d77583c9ce299d59a83382e8 100644
+index e29817f4a765bebb2086898e24052922b90f5d26..6741144afdfb3ad32484bba774553068e544dd27 100644
 --- a/apps/desktop/src/app/DesktopApp.ts
 +++ b/apps/desktop/src/app/DesktopApp.ts
-@@ -48,6 +48,7 @@ import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts"
+@@ -50,6 +50,7 @@ import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts"
  import * as HostProcess from "@t3tools/shared/HostProcess";
  import { msg } from "gt-i18n";
  import { m } from "../i18n/messages.ts";
@@ -10,7 +10,7 @@ index 37a053f6f5dcdb42390e490bc5cbab68635f5523..a0a0e9b0715b65f7d77583c9ce299d59
  
  const DEFAULT_DESKTOP_BACKEND_PORT = 3773;
  const MAX_TCP_PORT = 65_535;
-@@ -400,6 +401,8 @@ const startup = Effect.gen(function* () {
+@@ -420,6 +421,8 @@ const startup = Effect.gen(function* () {
    }
    const userDataPath = yield* appIdentity.resolveUserDataPath;
    yield* electronApp.setPath("userData", userDataPath);

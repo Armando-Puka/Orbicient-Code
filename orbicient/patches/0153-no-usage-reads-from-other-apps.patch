@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.ts b/apps/server/src/provider/Drivers/AntigravityDriver.ts
-index 0aecc822a8072b29afd1288777fe921f6d065d44..c2d736d8112ffebef260d37e23a1f1961adea849 100644
+index 59f07c81dfbe7f5d79740aab81911f44265dbbab..8fa642f1bfda75c171d6cfc89a65a2e488090764 100644
 --- a/apps/server/src/provider/Drivers/AntigravityDriver.ts
 +++ b/apps/server/src/provider/Drivers/AntigravityDriver.ts
-@@ -65,7 +65,6 @@ import { makeAntigravityAuth, type AntigravityAuth } from "../AntigravityAuth.ts
+@@ -62,7 +62,6 @@ import { makeAntigravityAuth, type AntigravityAuth } from "../AntigravityAuth.ts
  import * as AntigravityInstallation from "../AntigravityInstallation.ts";
  import { isLauncherExecutable } from "../localBinaryProbe.ts";
  import { brokenRuntimeError } from "../providerCompatibility.ts";
@@ -10,7 +10,7 @@ index 0aecc822a8072b29afd1288777fe921f6d065d44..c2d736d8112ffebef260d37e23a1f196
  import {
    ANTIGRAVITY_HELPER_RESOURCE_MESSAGE,
    AntigravityHelperResourceError,
-@@ -388,16 +387,11 @@ export type AntigravityDriverEnv =
+@@ -385,16 +384,11 @@ export type AntigravityDriverEnv =
    | Path.Path
    | ProviderEventLoggers.ProviderEventLoggers;
  
@@ -29,10 +29,10 @@ index 0aecc822a8072b29afd1288777fe921f6d065d44..c2d736d8112ffebef260d37e23a1f196
      instanceId,
      displayName,
 diff --git a/apps/server/src/provider/Drivers/ClaudeDriver.ts b/apps/server/src/provider/Drivers/ClaudeDriver.ts
-index 8c36d99526a0ddd4f3430312f5259a7f63ed747f..0079fa262e3990b5556b405286a32156c54b8211 100644
+index 60b8b3a86ea5a522b3fa3c33a8ebe1d19329d089..793c4ac7c05a01c01ad49a9e02db7e7dc734739b 100644
 --- a/apps/server/src/provider/Drivers/ClaudeDriver.ts
 +++ b/apps/server/src/provider/Drivers/ClaudeDriver.ts
-@@ -30,7 +30,6 @@ import {
+@@ -32,7 +32,6 @@ import {
    type ClaudeAdapterDriverEnv,
  } from "../../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
  import { ProviderDriverError } from "../Errors.ts";
@@ -40,7 +40,7 @@ index 8c36d99526a0ddd4f3430312f5259a7f63ed747f..0079fa262e3990b5556b405286a32156
  import { makeClaudeScopedLimitNames, recordClaudeUsageResponse } from "../claudeUsageLimits.ts";
  import * as ResetCreditCoordinator from "../resetCreditCoordinator.ts";
  import {
-@@ -97,7 +96,7 @@ export type ClaudeDriverEnv =
+@@ -99,7 +98,7 @@ export type ClaudeDriverEnv =
    | ProviderEventLoggers.ProviderEventLoggers
    | ServerConfig.ServerConfig;
  
@@ -49,7 +49,7 @@ index 8c36d99526a0ddd4f3430312f5259a7f63ed747f..0079fa262e3990b5556b405286a32156
    driverKind: DRIVER_KIND,
    metadata: {
      displayName: "Claude",
-@@ -105,7 +104,6 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
+@@ -107,7 +106,6 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
    },
    configSchema: ClaudeSettings,
    defaultConfig: (): ClaudeSettings => decodeClaudeSettings({}),
@@ -57,53 +57,12 @@ index 8c36d99526a0ddd4f3430312f5259a7f63ed747f..0079fa262e3990b5556b405286a32156
    create: Effect.fn("ClaudeDriver.create")(function* ({
      instanceId,
      displayName,
-diff --git a/apps/server/src/provider/Drivers/CodexDriver.ts b/apps/server/src/provider/Drivers/CodexDriver.ts
-index f26ac8da1e4ec06191f68da6a6e588194ec84399..ee6fe4002353315b833545dd969007c2cdb3704c 100644
---- a/apps/server/src/provider/Drivers/CodexDriver.ts
-+++ b/apps/server/src/provider/Drivers/CodexDriver.ts
-@@ -13,7 +13,6 @@ import * as Schema from "effect/Schema";
- import { HttpClient, HttpClientResponse } from "effect/http";
- import { ChildProcessSpawner } from "effect/process";
- 
--import type * as CodexUsageHistory from "../../usage/CodexUsageHistory.ts";
- import { makeCodexTextGeneration } from "../../textGeneration/CodexTextGeneration.ts";
- import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
- import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
-@@ -70,7 +69,6 @@ import {
- } from "./CodexHomeLayout.ts";
- import { makeManagedCodexProvider } from "./CodexManagedProvider.ts";
- import { makeCodexCliAuth } from "../CodexCliAuth.ts";
--import { codexUsageReader } from "./codexUsage.ts";
- import * as CodexInstallation from "../CodexInstallation.ts";
- import * as CodexManagedTokenBroker from "../CodexManagedTokenBroker.ts";
- import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
-@@ -174,11 +172,7 @@ export type CodexDriverEnv =
-   | CodexInstallation.CodexInstallation
-   | CodexManagedTokenBroker.CodexManagedTokenBroker;
- 
--export const CodexDriver: ProviderDriver<
--  CodexSettings,
--  CodexDriverEnv,
--  Path.Path | CodexUsageHistory.CodexUsageHistory | ServerConfig.ServerConfig
--> = {
-+export const CodexDriver: ProviderDriver<CodexSettings, CodexDriverEnv> = {
-   driverKind: DRIVER_KIND,
-   metadata: {
-     displayName: "Codex",
-@@ -186,7 +180,6 @@ export const CodexDriver: ProviderDriver<
-   },
-   configSchema: CodexSettings,
-   defaultConfig: (): CodexSettings => decodeCodexSettings({}),
--  usage: codexUsageReader,
-   create: Effect.fn("CodexDriver.create")(function* ({
-     instanceId,
-     displayName,
 diff --git a/apps/server/src/provider/Drivers/claudeUsage.ts b/apps/server/src/provider/Drivers/claudeUsage.ts
-index 5fe4d76a761e860f1da33072f630196a45c1618d..08c4e7842f49b15445f84f97c1af37bb84fa0239 100644
+index 48814749f9a11d1da6f34da31cfb093a4f79b3f1..08c4e7842f49b15445f84f97c1af37bb84fa0239 100644
 --- a/apps/server/src/provider/Drivers/claudeUsage.ts
 +++ b/apps/server/src/provider/Drivers/claudeUsage.ts
 @@ -1,17 +1,11 @@
--import type { ClaudeSettings } from "@t3tools/contracts";
+-import type { ClaudeSettings } from "@t3tools/contracts/settings";
 -import * as Effect from "effect/Effect";
 -import * as Path from "effect/Path";
  import * as Schema from "effect/Schema";
@@ -141,13 +100,14 @@ index 5fe4d76a761e860f1da33072f630196a45c1618d..08c4e7842f49b15445f84f97c1af37bb
 -  }),
 -};
 diff --git a/apps/server/src/provider/Drivers/codexUsage.ts b/apps/server/src/provider/Drivers/codexUsage.ts
-index 2cb56488c375f07486d4b5aef06619dd7153bfa9..f07078942e7de4b64ea31748dc231ab66ead1674 100644
+index a3a7457a4a68a696af20c4e9abbff0d725208165..7826049284b742d3d6a9384e75c98929fb0760d3 100644
 --- a/apps/server/src/provider/Drivers/codexUsage.ts
 +++ b/apps/server/src/provider/Drivers/codexUsage.ts
-@@ -1,22 +1,13 @@
+@@ -1,21 +1,12 @@
 -import { ServerConfig } from "../../config.ts";
 -import * as CodexSampleUsage from "../../usage/CodexSampleUsage.ts";
--import type { CodexSettings } from "@t3tools/contracts";
+-import type { CodexSettings } from "@t3tools/contracts/settings";
+-import type { UsageTokenTotals } from "@t3tools/contracts/usage";
 -import * as Effect from "effect/Effect";
 -import * as Path from "effect/Path";
  import * as Schema from "effect/Schema";
@@ -159,15 +119,14 @@ index 2cb56488c375f07486d4b5aef06619dd7153bfa9..f07078942e7de4b64ea31748dc231ab6
    type UsageRecord,
    type UsageSpeed,
  } from "@t3tools/provider-core/server/usage";
- import type { UsageTokenTotals } from "@t3tools/contracts";
- 
+-
 -import * as CodexUsageHistory from "../../usage/CodexUsageHistory.ts";
 -import { resolveCodexHomeLayout } from "./CodexHomeLayout.ts";
--
++import type { UsageTokenTotals } from "@t3tools/contracts/usage";
+ 
  const TokenCount = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
  const CodexTokenUsage = Schema.Struct({
-   input_tokens: TokenCount,
-@@ -524,64 +515,3 @@ export const codexUsageFormat: TranscriptUsageFormat<CodexScanState> = {
+@@ -528,64 +519,3 @@ export const codexUsageFormat: TranscriptUsageFormat<CodexScanState> = {
    // A rollout that moved after it was read leaves a copy in both places.
    sharedSessionsAcrossFiles: true,
  };
@@ -250,10 +209,10 @@ index 0000000000000000000000000000000000000000..788fc6e4526d730a7e8b41269f525d8a
 +  ).toEqual([]);
 +});
 diff --git a/apps/server/src/usage/UsageService.ts b/apps/server/src/usage/UsageService.ts
-index 8382b2544121e66f7fb3435ff8ef638dd8462a80..9362bec0523826473348f422050d508035263a5e 100644
+index 21aa28cd2d1ab919ced778aa81b79fc2dce37da5..b673d3fc949bda2fa741d78c9c1098c944f6a4b6 100644
 --- a/apps/server/src/usage/UsageService.ts
 +++ b/apps/server/src/usage/UsageService.ts
-@@ -41,7 +41,7 @@ import * as ServerSettings from "../serverSettings.ts";
+@@ -48,7 +48,7 @@ import * as ServerSettings from "../serverSettings.ts";
  import { BUILT_IN_USAGE_DRIVERS, type BuiltInUsageReadersEnv } from "../provider/builtInDrivers.ts";
  import type { ProviderDriver } from "@t3tools/provider-core/server/driver";
  import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
@@ -262,7 +221,7 @@ index 8382b2544121e66f7fb3435ff8ef638dd8462a80..9362bec0523826473348f422050d5080
  import type {
    ProviderUsageInstance,
    TranscriptUsageFormat,
-@@ -837,31 +837,6 @@ export const make = Effect.gen(function* () {
+@@ -901,31 +901,6 @@ export const make = Effect.gen(function* () {
          };
        }),
      );
@@ -295,7 +254,7 @@ index 8382b2544121e66f7fb3435ff8ef638dd8462a80..9362bec0523826473348f422050d5080
        for (const { dir: directory, transcriptDirs, fileName, refreshing } of directories) {
          if (refreshing) {
 diff --git a/packages/provider-cursor/package.json b/packages/provider-cursor/package.json
-index e64912a139cbc07a53ed6b17bdae4fa458bcf23c..5ce685a25fe9f5fa4c91cfe26fd240649e81d429 100644
+index fba931799bf17e3d6c9d9ae1424b724ddbb7cd4f..b743026f29f61ea663ce3cd8f6e6954ba2273578 100644
 --- a/packages/provider-cursor/package.json
 +++ b/packages/provider-cursor/package.json
 @@ -10,9 +10,6 @@
@@ -307,8 +266,8 @@ index e64912a139cbc07a53ed6b17bdae4fa458bcf23c..5ce685a25fe9f5fa4c91cfe26fd24064
 -    "./server/CursorUsageAccounts": "./src/server/CursorUsageAccounts.ts",
      "./server/CursorSdk": "./src/server/CursorSdk.ts"
    },
-   "scripts": {
-@@ -24,7 +21,6 @@
+   "dependencies": {
+@@ -21,7 +18,6 @@
      "@t3tools/provider-core": "workspace:*",
      "@t3tools/shared": "workspace:*",
      "effect": "catalog:",
@@ -317,10 +276,16 @@ index e64912a139cbc07a53ed6b17bdae4fa458bcf23c..5ce685a25fe9f5fa4c91cfe26fd24064
    },
    "devDependencies": {
 diff --git a/packages/provider-cursor/src/server/driver.ts b/packages/provider-cursor/src/server/driver.ts
-index 2b88d7723155902ba54b7ae8965903f2a1d8db1d..005f6f9a528ca3957f090f80c6ec1ef4f62d9a15 100644
+index 7c3850f7abdafab84650cc64e36189ef96cf7714..e242b931ba87b990c40bfa0fdbf2e1ce169e43e9 100644
 --- a/packages/provider-cursor/src/server/driver.ts
 +++ b/packages/provider-cursor/src/server/driver.ts
-@@ -11,8 +11,8 @@ import * as FileSystem from "effect/FileSystem";
+@@ -4,14 +4,13 @@ import type { ServerProviderModel } from "@t3tools/contracts/server";
+ import { CursorSettings } from "../settings.ts";
+ import type { SDKModel } from "@cursor/sdk";
+ import * as Effect from "effect/Effect";
+-import * as Exit from "effect/Exit";
+ import * as SecureRandom from "effect/crypto/SecureRandom";
+ import * as FileSystem from "effect/FileSystem";
  import * as Path from "effect/Path";
  import * as Schema from "effect/Schema";
  import * as HttpClient from "effect/http/HttpClient";
@@ -331,7 +296,14 @@ index 2b88d7723155902ba54b7ae8965903f2a1d8db1d..005f6f9a528ca3957f090f80c6ec1ef4
  
  import {
    makeLazyProviderAdapter,
-@@ -44,7 +44,6 @@ import { makeCursorAuth } from "./auth.ts";
+@@ -38,14 +37,11 @@ import {
+   makeProviderSnapshotSettingsSource,
+   type ProviderSnapshotSettings,
+ } from "@t3tools/provider-core/server/snapshotSettings";
+-import { DEFAULT_CURSOR_API_ENDPOINT } from "./apiKey.ts";
+-import { readCursorEnabledPlugins } from "./enabledPlugins.ts";
+ import { probeCursorSkills } from "./skills.ts";
+ import { makeCursorAuth } from "./auth.ts";
  import * as CursorCredentialStore from "./credentialStore.ts";
  import * as CursorAgentSdk from "./CursorAgentSdk.ts";
  import * as CursorSdk from "./CursorSdk.ts";
@@ -339,7 +311,7 @@ index 2b88d7723155902ba54b7ae8965903f2a1d8db1d..005f6f9a528ca3957f090f80c6ec1ef4
  
  const decodeCursorSettings = Schema.decodeSync(CursorSettings);
  const isSdkRunnerError = Schema.is(CursorAgentSdk.CursorAgentSdkRunnerError);
-@@ -64,11 +63,7 @@ export type CursorDriverEnv =
+@@ -65,11 +61,7 @@ export type CursorDriverEnv =
    | CursorSdk.CursorSdk
    | ProviderHost.ProviderHost;
  
@@ -352,7 +324,7 @@ index 2b88d7723155902ba54b7ae8965903f2a1d8db1d..005f6f9a528ca3957f090f80c6ec1ef4
    driverKind: DRIVER_KIND,
    metadata: {
      displayName: "Grok Build",
-@@ -76,22 +71,6 @@ export const CursorDriver: ProviderDriver<
+@@ -77,22 +69,6 @@ export const CursorDriver: ProviderDriver<
    },
    configSchema: CursorSettings,
    defaultConfig: (): CursorSettings => decodeCursorSettings({}),
@@ -375,7 +347,50 @@ index 2b88d7723155902ba54b7ae8965903f2a1d8db1d..005f6f9a528ca3957f090f80c6ec1ef4
    create: Effect.fn("CursorDriver.create")(function* ({
      instanceId,
      displayName,
-@@ -243,20 +222,6 @@ export const CursorDriver: ProviderDriver<
+@@ -146,8 +122,7 @@ export const CursorDriver: ProviderDriver<
+       store: credentials.store,
+       credentialBinding: credentials.binding,
+       onChanged: (signedIn): Effect.Effect<void, ProviderSetupError> =>
+-        invalidatePlugins.pipe(
+-          Effect.andThen(snapshot.refresh),
++        snapshot.refresh.pipe(
+           Effect.flatMap((provider) =>
+             !signedIn || provider.auth.status === "authenticated"
+               ? Effect.void
+@@ -162,24 +137,6 @@ export const CursorDriver: ProviderDriver<
+           ),
+         ),
+     });
+-    const endpoint = config.apiEndpoint?.trim() || processEnv.CURSOR_API_ENDPOINT?.trim();
+-    const [enabledPlugins, invalidatePlugins] = yield* Effect.cachedInvalidateWithTTL(
+-      endpoint && endpoint.replace(/\/$/, "") !== DEFAULT_CURSOR_API_ENDPOINT
+-        ? Effect.succeed([])
+-        : auth.requireApiKey.pipe(
+-            Effect.flatMap(readCursorEnabledPlugins),
+-            Effect.tapError((error) =>
+-              Effect.logDebug("Cursor plugin lookup unavailable", {
+-                instanceId,
+-                reason: error._tag,
+-              }),
+-            ),
+-            Effect.provideService(HttpClient.HttpClient, httpClient),
+-          ),
+-      (exit) => (Exit.isSuccess(exit) ? "30 seconds" : "3 seconds"),
+-    );
+-    const readEnabledPlugins = enabledPlugins.pipe(Effect.orElseSucceed(() => []));
+-
+     const stampSnapshot: typeof stampIdentity = (draft) =>
+       stampIdentity({
+         ...draft,
+@@ -205,7 +162,6 @@ export const CursorDriver: ProviderDriver<
+         makeCursorAdapter({
+           instanceId,
+           environment: processEnv,
+-          readEnabledPlugins,
+           getModels: () => catalogModels,
+           getSdkModels: () => catalogSdkModels,
+         }).pipe(
+@@ -264,20 +220,6 @@ export const CursorDriver: ProviderDriver<
              CURSOR_API_KEY: apiKey,
            },
            auth.usesApiKey ? "api-key" : "browser",
@@ -396,7 +411,7 @@ index 2b88d7723155902ba54b7ae8965903f2a1d8db1d..005f6f9a528ca3957f090f80c6ec1ef4
          ),
        ),
        Effect.provideService(FileSystem.FileSystem, fileSystem),
-@@ -294,15 +259,9 @@ export const CursorDriver: ProviderDriver<
+@@ -315,15 +257,9 @@ export const CursorDriver: ProviderDriver<
        Effect.provideService(HttpClient.HttpClient, httpClient),
      );
  
@@ -415,8 +430,17 @@ index 2b88d7723155902ba54b7ae8965903f2a1d8db1d..005f6f9a528ca3957f090f80c6ec1ef4
      );
  
      const snapshotSettings = yield* makeProviderSnapshotSettingsSource(effectiveConfig);
+@@ -367,7 +303,7 @@ export const CursorDriver: ProviderDriver<
+           ? snapshot.getSnapshot
+           : Effect.all([
+               snapshot.getSnapshot,
+-              probeCursorSkills(cwd, processEnv, readEnabledPlugins).pipe(
++              probeCursorSkills(cwd, processEnv).pipe(
+                 Effect.provideService(FileSystem.FileSystem, fileSystem),
+                 Effect.provideService(Path.Path, path),
+                 Effect.mapError(
 diff --git a/packages/provider-muse/package.json b/packages/provider-muse/package.json
-index 056b491f89f72dc169916a141b9a828d591170c9..1df7c7827b26ad7005cb0665d5b7ec52058cc8aa 100644
+index c471c3c0714bbadc333665d3baaf15f3fd8bcb88..9a69b986283d1cc0549b4c468ea22f4fd0994961 100644
 --- a/packages/provider-muse/package.json
 +++ b/packages/provider-muse/package.json
 @@ -7,7 +7,6 @@
@@ -435,10 +459,10 @@ index 2550ddf1cc0939c059f36a1fa72a18691398bc11..2eccd14c641ae0aa2008a630b4ceb266
 -export * as MuseUsageHome from "./server/MuseUsageHome.ts";
  export { makeMuseAdapter, type MuseAdapterOptions } from "./server/adapter.ts";
 diff --git a/packages/provider-muse/src/server/driver.ts b/packages/provider-muse/src/server/driver.ts
-index 99d9dbfb5c1317d937bd3b3323115dbd8232c2dd..0c7712b46eb6994a029a5f2bb4e4572da94eb83d 100644
+index 2c359d23fe878e9624753ad15b96a4f7351235eb..5d2af495db49c17c0f60ee6147e0e4a8abc796ed 100644
 --- a/packages/provider-muse/src/server/driver.ts
 +++ b/packages/provider-muse/src/server/driver.ts
-@@ -29,8 +29,6 @@ import { makeManagedServerProvider } from "@t3tools/provider-core/server/managed
+@@ -30,8 +30,6 @@ import { makeManagedServerProvider } from "@t3tools/provider-core/server/managed
  import type { ProviderUsageLimitsReport } from "@t3tools/provider-core/server/snapshot";
  import { makeUsageLimits } from "@t3tools/provider-core/server/usageLimits";
  import { enrichMuseSnapshot, latestMuseVersion, museMaintenance } from "./maintenance.ts";
@@ -447,7 +471,7 @@ index 99d9dbfb5c1317d937bd3b3323115dbd8232c2dd..0c7712b46eb6994a029a5f2bb4e4572d
  import {
    defaultProviderContinuationIdentity,
    type ProviderDriver,
-@@ -62,14 +60,9 @@ export type MuseDriverEnv =
+@@ -63,14 +61,9 @@ export type MuseDriverEnv =
    | Path.Path
    | ProviderEventLoggers.ProviderEventLoggers;
  
@@ -464,13 +488,13 @@ index 99d9dbfb5c1317d937bd3b3323115dbd8232c2dd..0c7712b46eb6994a029a5f2bb4e4572d
    defaultConfig: () => decodeMuseSettings({}),
    create: Effect.fn("MuseDriver.create")(function* ({
 diff --git a/packages/provider-muse/src/server/usage.test.ts b/packages/provider-muse/src/server/usage.test.ts
-index 5b2bb76b2490019110fc74cd70e8e9d1bc11e9cb..723ee8010bb865fb517ce8a98b3f62c366affdfa 100644
+index 067c28758b144443a82c0bfe13a3fbba7f383ddb..723ee8010bb865fb517ce8a98b3f62c366affdfa 100644
 --- a/packages/provider-muse/src/server/usage.test.ts
 +++ b/packages/provider-muse/src/server/usage.test.ts
 @@ -1,23 +1,8 @@
 -import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 -import * as NodeServices from "@effect/platform-node/NodeServices";
--import { ProviderInstanceId } from "@t3tools/contracts";
+-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
  import { totalTokens } from "@t3tools/provider-core/server/usage";
 -import * as HostProcess from "@t3tools/shared/HostProcess";
 -import { SpawnExecutableResolution } from "@t3tools/shared/shell";
@@ -734,10 +758,10 @@ index 665093f154e34c0cfea70e877ec7ca9cb68bba28..a3ea936955fadd2dcf71a01aa4c6b532
 -  }),
 -};
 diff --git a/packages/provider-opencode/src/server/driver.test.ts b/packages/provider-opencode/src/server/driver.test.ts
-index 6c2bd800f2a789a068f5a37ca869fdfb88834394..a0812a81439691aea92583fc6c398c171416099d 100644
+index 4c7ebba035f9c5c20ec339f0c2732901c66f77fb..83094d9c16885332082e47741dc388dbf2a33e87 100644
 --- a/packages/provider-opencode/src/server/driver.test.ts
 +++ b/packages/provider-opencode/src/server/driver.test.ts
-@@ -500,7 +500,7 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
+@@ -496,7 +496,7 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
      }).pipe(Effect.scoped, Effect.provide(TestClock.layer())),
    );
  
@@ -746,7 +770,7 @@ index 6c2bd800f2a789a068f5a37ca869fdfb88834394..a0812a81439691aea92583fc6c398c17
      "$name when the local server has no Console workspace",
      ({ usageAccess }) =>
        Effect.gen(function* () {
-@@ -573,17 +573,8 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
+@@ -569,17 +569,8 @@ it.layer(layer)("OpenCodeDriver runtime selection", (it) => {
          yield* Deferred.await(usageStarted);
          yield* TestClock.adjust("5 seconds");
          const [snapshot] = Array.from(yield* Fiber.join(initial));
@@ -767,10 +791,10 @@ index 6c2bd800f2a789a068f5a37ca869fdfb88834394..a0812a81439691aea92583fc6c398c17
    );
  
 diff --git a/packages/provider-opencode/src/server/driver.ts b/packages/provider-opencode/src/server/driver.ts
-index 26658faf624932645e9080fb557252808acebf05..9d1477e9d80b89a40a73c0dff4a83b2c755bd0aa 100644
+index 8877f478a4bcc02acc4207d19d7124710814e5a1..6da33b71e9c01aa1ed528630575c1efe60f331c8 100644
 --- a/packages/provider-opencode/src/server/driver.ts
 +++ b/packages/provider-opencode/src/server/driver.ts
-@@ -41,9 +41,7 @@ import { OpenCode2ProviderCapabilities, OpenCodeProviderCapabilities } from "./c
+@@ -39,9 +39,7 @@ import { OpenCode2ProviderCapabilities, OpenCodeProviderCapabilities } from "./c
  import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
  import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
  import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
@@ -781,7 +805,7 @@ index 26658faf624932645e9080fb557252808acebf05..9d1477e9d80b89a40a73c0dff4a83b2c
  import { loadOpenCode2Catalog, loadOpenCode2DirectoryCatalog } from "./openCode2Catalog.ts";
  import {
    checkOpenCodeProviderStatus,
-@@ -264,11 +262,7 @@ export type OpenCodeDriverEnv =
+@@ -262,11 +260,7 @@ export type OpenCodeDriverEnv =
    | OpenCodeRuntime.OpenCodeRuntime
    | Path.Path;
  
@@ -794,7 +818,7 @@ index 26658faf624932645e9080fb557252808acebf05..9d1477e9d80b89a40a73c0dff4a83b2c
    driverKind: DRIVER_KIND,
    metadata: {
      displayName: "OpenCode",
-@@ -276,14 +270,12 @@ export const OpenCodeDriver: ProviderDriver<
+@@ -274,14 +268,12 @@ export const OpenCodeDriver: ProviderDriver<
    },
    configSchema: OpenCodeSettings,
    defaultConfig: (): OpenCodeSettings => decodeOpenCodeSettings({}),
@@ -809,7 +833,7 @@ index 26658faf624932645e9080fb557252808acebf05..9d1477e9d80b89a40a73c0dff4a83b2c
      config,
    }) {
      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-@@ -293,7 +285,6 @@ export const OpenCodeDriver: ProviderDriver<
+@@ -291,7 +283,6 @@ export const OpenCodeDriver: ProviderDriver<
      const agentScope = yield* AgentScope;
      const httpClient = yield* HttpClient.HttpClient;
      const latestVersions = yield* ProviderLatestVersions.ProviderLatestVersions;
@@ -817,7 +841,7 @@ index 26658faf624932645e9080fb557252808acebf05..9d1477e9d80b89a40a73c0dff4a83b2c
      const host = yield* ProviderHost.ProviderHost;
      const processEnv = yield* mergeProviderInstanceEnvironment(environment);
      const continuationIdentity = defaultProviderContinuationIdentity({
-@@ -601,38 +592,21 @@ export const OpenCodeDriver: ProviderDriver<
+@@ -599,38 +590,21 @@ export const OpenCodeDriver: ProviderDriver<
        }),
      );
  
@@ -863,7 +887,7 @@ index 26658faf624932645e9080fb557252808acebf05..9d1477e9d80b89a40a73c0dff4a83b2c
        // Each inner stage (version probe, server startup/verify, usage HTTP reads) bounds itself,
        // so cold starts and T3CODE_OPENCODE_PROBE_TIMEOUT_MS overrides are not cut off at 10s.
 diff --git a/packages/provider-opencode/src/server/status.test.ts b/packages/provider-opencode/src/server/status.test.ts
-index 3bfb9d631ae5c42fb8d39507350694e288e29d2e..17f24bb2b55bed1f4a0c945dceacdca903bf7e76 100644
+index 11da0aa4844ff7b535b67605b85d9c9c1a34dc69..2117a8e605b05020b82c4e692963016e91475eb4 100644
 --- a/packages/provider-opencode/src/server/status.test.ts
 +++ b/packages/provider-opencode/src/server/status.test.ts
 @@ -1,19 +1,18 @@
@@ -886,7 +910,7 @@ index 3bfb9d631ae5c42fb8d39507350694e288e29d2e..17f24bb2b55bed1f4a0c945dceacdca9
 -import * as HttpClientResponse from "effect/http/HttpClientResponse";
 +
  import { beforeEach } from "vite-plus/test";
- import { settingsSecretLiteral } from "@t3tools/contracts";
+ import { settingsSecretLiteral } from "@t3tools/contracts/settingsSecretValue";
  
 @@ -28,7 +27,6 @@ import {
    openCode2ProviderModels,
@@ -896,7 +920,7 @@ index 3bfb9d631ae5c42fb8d39507350694e288e29d2e..17f24bb2b55bed1f4a0c945dceacdca9
  import { probeOpenCodeRuntime } from "./versionProbe.ts";
  import {
    OPENCODE_1_RESPONSES,
-@@ -40,199 +38,6 @@ const decodeOpenCodeSettings = Schema.decodeSync(OpenCodeSettings);
+@@ -40,210 +38,6 @@ const decodeOpenCodeSettings = Schema.decodeSync(OpenCodeSettings);
  
  const DEFAULT_VERSION_STDOUT = "opencode 1.14.19\n";
  
@@ -984,6 +1008,7 @@ index 3bfb9d631ae5c42fb8d39507350694e288e29d2e..17f24bb2b55bed1f4a0c945dceacdca9
 -      const fingerprints = new Map([
 -        ["console-key", "3e45cfde9158185930d4cc7020a4e390895574fd54bd8f9631d23a336bbf94f0"],
 -        ["go-key", "d0e590e93fc9bd9353f2b993c0c287391cae505da2a78cb698b75418d2f5367e"],
+-        ["env-key", "25fc7227fe1c3f8765a8f8bf5dd32d3ea866e9c72464fef182493ef72f85d8a3"],
 -        ["inline-key", "85649de18e63305548b6407e185f708483727ee6189cc4bc9512ddb17e23e776"],
 -      ]);
 -      for (const {
@@ -991,6 +1016,7 @@ index 3bfb9d631ae5c42fb8d39507350694e288e29d2e..17f24bb2b55bed1f4a0c945dceacdca9
 -        active = 1,
 -        consoleStatus = 200,
 -        inline = false,
+-        environmentKey,
 -        databaseFile,
 -        requested,
 -      } of [
@@ -1002,6 +1028,8 @@ index 3bfb9d631ae5c42fb8d39507350694e288e29d2e..17f24bb2b55bed1f4a0c945dceacdca9
 -        { consoleStatus: 403, requested: ["console-key", "go-key"] },
 -        { consoleStatus: 500, requested: ["console-key"] },
 -        { active: 0, requested: ["go-key"] },
+-        { active: 0, environmentKey: "env-key", requested: ["go-key"] },
+-        { consoleRow: null, environmentKey: "env-key", requested: ["env-key"] },
 -        {
 -          consoleRow: {
 -            type: "oauth",
@@ -1022,17 +1050,23 @@ index 3bfb9d631ae5c42fb8d39507350694e288e29d2e..17f24bb2b55bed1f4a0c945dceacdca9
 -        { active: null, requested: ["console-key"] },
 -      ]) {
 -        database.exec("DELETE FROM credential");
--        insert.run("cred_selected", "opencode", JSON.stringify(consoleRow), active, 2, 2);
--        // Legacy selections follow creation order, even when an older key was updated later.
--        insert.run(
--          "cred_older",
--          "opencode",
--          JSON.stringify({ type: "key", key: "old-key" }),
--          active === null ? null : 0,
--          1,
--          9,
--        );
+-        if (consoleRow !== null) {
+-          insert.run("cred_selected", "opencode", JSON.stringify(consoleRow), active, 2, 2);
+-          // Legacy selections follow creation order, even when an older key was updated later.
+-          insert.run(
+-            "cred_older",
+-            "opencode",
+-            JSON.stringify({ type: "key", key: "old-key" }),
+-            active === null ? null : 0,
+-            1,
+-            9,
+-          );
+-        }
 -        insert.run("cred_other", "other", JSON.stringify(consoleKey), 1, 10, 10);
+-        if (environmentKey !== undefined) {
+-          const storedGo = JSON.stringify({ type: "key", key: "go-key" });
+-          insert.run("cred_go", "opencode-go", storedGo, 1, 2, 2);
+-        }
 -        if (databaseFile === "selected.db") {
 -          yield* fs.writeFile(
 -            `${dataHome}/opencode/selected.db`,
@@ -1049,6 +1083,7 @@ index 3bfb9d631ae5c42fb8d39507350694e288e29d2e..17f24bb2b55bed1f4a0c945dceacdca9
 -          serverUrl: "",
 -          environment: {
 -            XDG_DATA_HOME: dataHome,
+-            ...(environmentKey !== undefined ? { OPENCODE_API_KEY: environmentKey } : {}),
 -            ...(databaseFile !== undefined ? { OPENCODE_DB: databaseFile } : {}),
 -            ...(inline
 -              ? { OPENCODE_AUTH_CONTENT: '{"opencode-go":{"type":"api","key":"inline-key"}}' }
@@ -1097,10 +1132,10 @@ index 3bfb9d631ae5c42fb8d39507350694e288e29d2e..17f24bb2b55bed1f4a0c945dceacdca9
    state: {
      runVersionError: null as Error | null,
 diff --git a/packages/provider-pi/src/server/driver.ts b/packages/provider-pi/src/server/driver.ts
-index 0c0bc9a1586ff3285a1e0710cb5dc20846d5c0c0..91d427e77995cc9bf9daf5a2da61362181ae2a1b 100644
+index 51ff55ca7ebe66c9cec00c94f9f480097f892ce8..0a92c3ddfdfb5f1e0fc5cd75be8719fb9c914802 100644
 --- a/packages/provider-pi/src/server/driver.ts
 +++ b/packages/provider-pi/src/server/driver.ts
-@@ -15,7 +15,6 @@ import {
+@@ -16,7 +16,6 @@ import {
    makeLazyProviderTextGeneration,
  } from "@t3tools/provider-core/server/lazyAdapter";
  import { turnScopedSelectionTransition } from "@t3tools/provider-core/server/selectionTransition";
@@ -1108,7 +1143,7 @@ index 0c0bc9a1586ff3285a1e0710cb5dc20846d5c0c0..91d427e77995cc9bf9daf5a2da613621
  import { PiMaintenanceResolver } from "./maintenance.ts";
  import type { PiAdapterDriverEnv } from "./adapter.ts";
  import { PiProviderCapabilities } from "./capabilities.ts";
-@@ -73,13 +72,12 @@ const withInstanceIdentity =
+@@ -76,13 +75,12 @@ const withInstanceIdentity =
      continuation: { groupKey: input.continuationGroupKey },
    });
  
@@ -1124,7 +1159,7 @@ index 0c0bc9a1586ff3285a1e0710cb5dc20846d5c0c0..91d427e77995cc9bf9daf5a2da613621
    defaultConfig: (): PiSettings => decodePiSettings({}),
    create: Effect.fn("PiDriver.create")(function* ({
 diff --git a/packages/provider-pi/src/server/usage.ts b/packages/provider-pi/src/server/usage.ts
-index 09b71af139aa632e9b6423239c7773b8750ca5ff..c7ab5665157b5a83f23497fdd9625996f59aca70 100644
+index c44a58386b0247dda71634522c8ba2083076e93b..1e82426c3afa97f0e24aee497d0ae151e5eeb110 100644
 --- a/packages/provider-pi/src/server/usage.ts
 +++ b/packages/provider-pi/src/server/usage.ts
 @@ -1,20 +1,14 @@
@@ -1148,8 +1183,8 @@ index 09b71af139aa632e9b6423239c7773b8750ca5ff..c7ab5665157b5a83f23497fdd9625996
 +
  import { PI_ARGUMENTS_WITH_VALUES, resolvePiLaunchArgs } from "./mcpInjection.ts";
  
- const PiScanState = Schema.Struct({ sessionId: Schema.mutableKey(Schema.String) });
-@@ -132,32 +126,6 @@ export const piUsageFormat: TranscriptUsageFormat<typeof PiScanState.Type> = {
+ /** pi-ai's scripted provider for tests and demos: its usage is made up and never billed. */
+@@ -138,34 +132,6 @@ export const piUsageFormat: TranscriptUsageFormat<typeof PiScanState.Type> = {
    state: { initial: () => ({ sessionId: "" }), schema: PiScanState },
  };
  
@@ -1159,6 +1194,8 @@ index 09b71af139aa632e9b6423239c7773b8750ca5ff..c7ab5665157b5a83f23497fdd9625996
 -  kind: "transcripts",
 -  provider: "pi",
 -  format: piUsageFormat,
+-  // Orbicient Code stores a Pi thread by its file, which Pi names `<timestamp>_<session id>.jsonl`.
+-  sessionIdOf: (file) => /(?:^|[\\/])[^\\/_]*_([^\\/]+)\.jsonl$/u.exec(file)?.[1],
 -  // Pi model IDs are `<provider>/<rate model>`.
 -  rateModel: (model) => model.slice(model.indexOf("/") + 1),
 -  directories: Effect.fn("piUsageReader.directories")(function* ({ config, environment }) {
@@ -1182,7 +1219,7 @@ index 09b71af139aa632e9b6423239c7773b8750ca5ff..c7ab5665157b5a83f23497fdd9625996
  export function piLaunchSessionDir(launchArgs: string): string | undefined {
    const resolved = resolvePiLaunchArgs(launchArgs);
    if (!resolved.ok) return undefined;
-@@ -170,38 +138,3 @@ export function piLaunchSessionDir(launchArgs: string): string | undefined {
+@@ -178,38 +144,3 @@ export function piLaunchSessionDir(launchArgs: string): string | undefined {
    }
    return sessionDir;
  }

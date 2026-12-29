@@ -1,10 +1,7 @@
 import { scopeProjectRef, scopedProjectKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
-import {
-  JOURNAL_LENS_WINDOW_PREFIX,
-  type ScopedProjectRef,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
+import { JOURNAL_LENS_WINDOW_PREFIX } from "@t3tools/contracts/ipc";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import {

@@ -85,7 +85,7 @@ index 7597e30796f7171caebcdc97087b25abd745ce06..e7bae76cad8b75225ac01f1e6ac502c2
        yield* fs.symlink("a", path.join(root, "loop/b"));
        const resolve = (invokedAs: string) =>
 diff --git a/apps/server/src/cli/invocation.ts b/apps/server/src/cli/invocation.ts
-index ba1973e0dbb5bb32a3e3642880dd4d0a8e58da30..c66124b0eece1e8140b1b66a318f6aa9de4dd128 100644
+index 16019a8910120e2fc78c8604d2ee515bbe9f76f7..4da29dd621d1ac135b687002507c989c85db9c8a 100644
 --- a/apps/server/src/cli/invocation.ts
 +++ b/apps/server/src/cli/invocation.ts
 @@ -155,28 +155,7 @@ export const resolveServerInstallation = Effect.gen(function* () {
@@ -146,10 +146,10 @@ index ba1973e0dbb5bb32a3e3642880dd4d0a8e58da30..c66124b0eece1e8140b1b66a318f6aa9
   * needs neither.
   */
 diff --git a/apps/web/src/components/ServerUpdateAction.browser.test.tsx b/apps/web/src/components/ServerUpdateAction.browser.test.tsx
-index 6b2efad3bc21ea25f6f21f4689125f6cb62de5b9..3fdbf6bd231f9bc896029d9dd20140ed0f4d37e2 100644
+index 30da6da515d7aafb38e33108ddfb983f5b0c4acd..776422e86d57e4bf0f7b3b610340ea1a3050ee4c 100644
 --- a/apps/web/src/components/ServerUpdateAction.browser.test.tsx
 +++ b/apps/web/src/components/ServerUpdateAction.browser.test.tsx
-@@ -164,6 +164,25 @@ describe("ServerUpdateAction", () => {
+@@ -166,6 +166,25 @@ describe("ServerUpdateAction", () => {
        expect(testState.updateServer).toHaveBeenCalledTimes(allowed ? 1 : 0);
      },
    );
@@ -176,10 +176,10 @@ index 6b2efad3bc21ea25f6f21f4689125f6cb62de5b9..3fdbf6bd231f9bc896029d9dd20140ed
  
  describe("ServerUpdatesAction", () => {
 diff --git a/apps/web/src/components/ServerUpdateAction.tsx b/apps/web/src/components/ServerUpdateAction.tsx
-index 5f5433362d767a724deb206cc98645f2a36b205e..c8103eba25e3cd2622e0e1f1de7348540c50f667 100644
+index 9b4fc8a28172c0c919d26aba541ae25dfc3eaa8d..c0e9470d467716e55570d909d6c657393d4c3f70 100644
 --- a/apps/web/src/components/ServerUpdateAction.tsx
 +++ b/apps/web/src/components/ServerUpdateAction.tsx
-@@ -298,27 +298,17 @@ export function ServerUpdateAction({
+@@ -341,27 +341,17 @@ export function ServerUpdateAction({
    const canUpdate = useAtomValue(sessionStateAtom, canUpdateServer);
    const updatesDenial = managedUpdatesDenial(useManagedPolicy(environmentId), messages);
    const update = useServerUpdate();
@@ -214,7 +214,7 @@ index 5f5433362d767a724deb206cc98645f2a36b205e..c8103eba25e3cd2622e0e1f1de734854
        });
      },
      onError: (error) => {
-@@ -383,11 +373,10 @@ export function ServerUpdateAction({
+@@ -441,11 +431,10 @@ export function ServerUpdateAction({
  
    const manualCommand =
      selfUpdate === null ? manualServerUpdateCommand(targetVersion, installation) : null;
@@ -278,7 +278,7 @@ index 894eb52ece482b534451f1a74e16cb3939945f82..114f7c873875242123c8bc99f3cc2c86
    beforeEach(() => {
      branding.APP_VERSION = "0.0.34";
 diff --git a/apps/web/src/versionSkew.ts b/apps/web/src/versionSkew.ts
-index e3afbe0bdc0bfb399f26a50487fe244c26486a59..581386ae7158a9ab9fd89894d00ce5957cd439c0 100644
+index e4b17def22158adc1ce0387f5438da64ad8c60e9..805b423a3adf008e5828b3319959a5068f7edf9a 100644
 --- a/apps/web/src/versionSkew.ts
 +++ b/apps/web/src/versionSkew.ts
 @@ -103,21 +103,15 @@ export function supportsDesktopAppUpdate(

@@ -29,7 +29,7 @@ index 54bcf4154d8204f492900284617e373402031314..a86cee5f12fd66edd34a16c248656d1d
        assert.isDefined(draft.versionAdvisory);
      }),
 diff --git a/packages/provider-fx/src/server/status.ts b/packages/provider-fx/src/server/status.ts
-index c698caa32519966673729a278d7aa345d07a3d22..f2883e118cbde587cbf1d5e3fa2655a5394e7622 100644
+index ec1a73cfb56980a8394f9d3589caf4340871c037..86b053f3def7e1b8cac8e1d9b4b91499cd19e1a8 100644
 --- a/packages/provider-fx/src/server/status.ts
 +++ b/packages/provider-fx/src/server/status.ts
 @@ -260,13 +260,6 @@ const parseFxListedModels = (decoded: typeof FxModels.Type): ReadonlyArray<FxLis

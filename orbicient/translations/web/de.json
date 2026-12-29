@@ -14,7 +14,6 @@
   ],
   "04a6b4894a7cb84d": "Häufig",
   "04bd5947e3a34d12": "Vorschlag bewerten",
-  "0a434c9aa5651eb9": "nutzungsquellen HTTP kontingent abonnement limits hinzufügen entfernen",
   "0ac106ada165637d": "Auto verwenden",
   "0ce145b0aceaf9f5": "Nach dem Wechsel der Denkstufe wurde wenig aus dem Cache gelesen. Die Ursache ist unbekannt.",
   "0f2a2fcff44ee366": "Auswahl vorlesen",
@@ -43,6 +42,7 @@
   "347b17d2b39a6d94": "Auto wählt den anfänglichen Denkaufwand und erhöht ihn nur bei schwierigeren Aufgaben. Änderungen können einen Neuaufbau des Caches auslösen.",
   "35275d5cfe256c43": "Beibehalten",
   "37b2905f4c97618b": "Passt zum Entwurf",
+  "37c44c4a7d92c39f": "Funktioniert überall, wo die Adresse dieser Umgebung erreichbar ist, zum Beispiel über Tailscale oder deinen eigenen Proxy.",
   "39bdfbdf6e621918": "Lokale Stimme konnte nicht abgespielt werden",
   "3ca95f1297c90c4e": "Entferne zuerst den vorhandenen Befehl.",
   "3cb774f37ecb36a9": "Mit diesem Projekt ist kein Journal verknüpft.",
@@ -94,6 +94,7 @@
   "7c822b492c944bde": "Kein geschätzter Unterschied",
   "7e76d83eead00012": "Keine kompatible Einstellung für den Denkaufwand verfügbar. Nur Vorschläge.",
   "7e95910c944a39e1": "Tokens des Hauptagenten",
+  "7f0e9cdaa3da0311": "Nur dieser Computer kann diese Adresse aufrufen.",
   "8010ff2285e9b64c": "Auf diesem Mac eingestuft.",
   "8291edd601f8134e": "Projekt nicht verfügbar",
   "847d9ad0d83edb07": "Mehr Denkaufwand gewünscht",
@@ -101,6 +102,7 @@
   "855696e02ad51ad7": "Ein Fehler könnte teuer werden. Gründlicheres Nachdenken lohnt sich.",
   "864a3c4e018e6a72": "Niedrig",
   "876323250e02b4cf": "Roadmap auswählen",
+  "8805bba3774e85f9": "CLI-Proxy",
   "887863c72cc6d178": "Du hast um weniger Denkaufwand gebeten.",
   "899ec7e2d510a5e7": "Die Frage scheint sich direkt beantworten zu lassen.",
   "8a13e884e31c0d80": "Immer im Vordergrund",
@@ -132,6 +134,7 @@
   "9e1415a48e9219de": "Wenn du darum bittest, zeigen dir Agenten einen kurzen Bericht über Orbicient Code und speichern ihn auf diesem Gerät, wenn du zustimmst.",
   "9e925dae203efaa3": "Genau richtig",
   "a218dbc0d97e891b": "Das gemeldete Problem spricht dafür, die Ursache erneut zu prüfen.",
+  "a2bef6faf43986da": "nutzungsanbieter HTTP kontingent abonnement abo limits bearer token hinzufügen bearbeiten entfernen",
   "a2e9cdb299fde163": "Cache-Schreibvorgänge zählen zur ungecachten Eingabe. Denktokens zählen zur Ausgabe.",
   "a30f97d7f85ecb99": "Ausgewählt",
   "a3ddbb30825c67e8": "Zeigt die letzten 50 Anfragen. Bis zu 500 werden pro Projekt lokal ohne Anfragetext gespeichert. Ausschalten des Schattenmodus löscht sie.",
@@ -145,14 +148,6 @@
   "b1edca55ac9cf79a": "Funktionen und Roadmaps durchsuchen",
   "b3b87fb870e58948": "Losheften",
   "b69da94e7f920e73": "Nächste Anfrage",
-  "b72dc74a79dbc1f8": [
-    "Wir raten davon ab, mehrere ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "-Konten in Orbicient Code zu verwalten."
-  ],
   "b7ac2bfedb443f73": "Letzter Bericht",
   "b8a476b047eed214": "Hoch",
   "b8d32c0a505e7aea": "Auto hat den Denkaufwand für schwierigere Aufgaben erhöht.",
@@ -171,6 +166,7 @@
     " Tokens."
   ],
   "c748d716efa74c00": [["done"], " von ", ["total"], " erledigt"],
+  "c792e744936dbe1b": "HTTP-Quelle hinzufügen",
   "cb9621a01c02c3e1": "Fügt Erwähnungen nur diesem Entwurf hinzu.",
   "d24fa281785d9b8f": "Diese Prüfungen können sich überschneiden. Gib jeder einen eigenen Schwerpunkt oder hol eine zweite Meinung in einem neuen Thread ein.",
   "d2614b71329e1781": "Designregeln können sich widersprechen. Wähle einen führenden Skill und lege fest, welche Details die anderen verfeinern sollen.",

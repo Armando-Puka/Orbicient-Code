@@ -1,16 +1,16 @@
 diff --git a/apps/server/src/mcp/toolkits/project/handlers.ts b/apps/server/src/mcp/toolkits/project/handlers.ts
-index 703c77ce2601a4d074e890833f3cfe37858ae9fe..a864b669072cf778c3ce8964af243d40fffcb311 100644
+index 1a49132026adf4cc50439ec8011ca5a675fdc37b..274f81e20287c8ebda2eada7af4dbfebd44246d3 100644
 --- a/apps/server/src/mcp/toolkits/project/handlers.ts
 +++ b/apps/server/src/mcp/toolkits/project/handlers.ts
-@@ -67,6 +67,7 @@ import {
+@@ -68,6 +68,7 @@ import {
  } from "../../threadAccess.ts";
  import { ThreadToolkit } from "../thread/tools.ts";
- import { ProjectToolkit } from "./tools.ts";
+ import { type ProjectListRow, ProjectToolkit } from "./tools.ts";
 +import { projectFilePath } from "../../../project/orbicientProjectFile.ts";
  
  const isAboveCeilingError = Schema.is(OrchestratorRuntimeModeAboveCeilingError);
- 
-@@ -145,7 +146,7 @@ const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(funct
+ const isMissingFolderError = Schema.is(WorkspacePaths.WorkspaceRootNotExistsError);
+@@ -146,7 +147,7 @@ const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(funct
  ) {
    const fileSystem = yield* FileSystem.FileSystem;
    const contents = yield* fileSystem
@@ -20,25 +20,25 @@ index 703c77ce2601a4d074e890833f3cfe37858ae9fe..a864b669072cf778c3ce8964af243d40
    return resolveProjectFileBackedSetting(
      "defaultThreadEnvMode",
 diff --git a/apps/server/src/peer/handoff/HandoffGit.ts b/apps/server/src/peer/handoff/HandoffGit.ts
-index 2addddcf3525e63e931aedea3ad3fafea57d5963..51e669ab1c0b3ee77beef189c92f9a91e5743bd1 100644
+index e629965a0798ef0744a5abbe324d8b66976feb27..e169ae3df6fa690485307eac09d5104fe7f0e41e 100644
 --- a/apps/server/src/peer/handoff/HandoffGit.ts
 +++ b/apps/server/src/peer/handoff/HandoffGit.ts
 @@ -1,6 +1,5 @@
- import {
-   MAX_HANDOFF_SUBAGENT_BRANCHES,
--  T3_PROJECT_FILE_NAME,
-   VcsProcessTimeoutError,
-   type WorktreeSubmodules,
- } from "@t3tools/contracts";
-@@ -19,6 +18,7 @@ import * as Schema from "effect/Schema";
- 
+ import type { WorktreeSubmodules } from "@t3tools/contracts/environment";
+ import { MAX_HANDOFF_SUBAGENT_BRANCHES } from "@t3tools/contracts/orchestratorMcp";
+-import { T3_PROJECT_FILE_NAME } from "@t3tools/contracts/t3ProjectFile";
+ import { VcsProcessTimeoutError } from "@t3tools/contracts/vcs";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import * as KeyedLock from "@t3tools/shared/KeyedLock";
+@@ -18,6 +17,7 @@ import * as Schema from "effect/Schema";
  import { branchNameFromHeadRef } from "../../vcs/gitRefs.ts";
+ import { EXCLUDE_NUL_FILES, isNulFileFailure } from "../../vcs/gitNulFiles.ts";
  import * as VcsProcess from "../../vcs/VcsProcess.ts";
 +import { showProjectFile } from "../../project/orbicientProjectFile.ts";
  
  /** A bundle larger than one upload can carry is refused; push the branch first. */
  export const MAX_HANDOFF_BUNDLE_BYTES = 50 * 1024 * 1024;
-@@ -1565,9 +1565,9 @@ const make = Effect.gen(function* () {
+@@ -1685,9 +1685,9 @@ const make = Effect.gen(function* () {
          savedSetting != null
            ? null
            : // Read repoRoot's own HEAD so incoming bundle content cannot override destination policy.
@@ -52,18 +52,18 @@ index 2addddcf3525e63e931aedea3ad3fafea57d5963..51e669ab1c0b3ee77beef189c92f9a91
                  result.exitCode === 0 && !result.stdoutTruncated
                    ? parseT3ProjectFile(result.stdout)
 diff --git a/apps/server/src/project/T3ProjectFileLoader.ts b/apps/server/src/project/T3ProjectFileLoader.ts
-index 1cc008d07cc836d03a607e3f5551b03eabe7876f..1148215a85a502d07cc4a67afe0450826b2327b4 100644
+index 263f34b9345e6351419a6450a01d67607b6bc244..ae374b26f02ed8e21387e9c556ff379a242611b7 100644
 --- a/apps/server/src/project/T3ProjectFileLoader.ts
 +++ b/apps/server/src/project/T3ProjectFileLoader.ts
 @@ -7,6 +7,7 @@ import * as Path from "effect/Path";
  import * as Schema from "effect/Schema";
  
- import { T3_PROJECT_FILE_NAME, type T3ProjectFile } from "@t3tools/contracts";
+ import { T3_PROJECT_FILE_NAME, type T3ProjectFile } from "@t3tools/contracts/t3ProjectFile";
 +import { projectFilePath } from "./orbicientProjectFile.ts";
  import { T3ProjectFileFromJson } from "@t3tools/shared/t3ProjectFile";
  
- const decodeT3ProjectFileJson = Schema.decodeEffect(T3ProjectFileFromJson);
-@@ -50,7 +51,9 @@ export const make = Effect.gen(function* () {
+ import { projectFileProbe } from "../workspace/WorkspacePaths.ts";
+@@ -57,7 +58,9 @@ export const make = Effect.gen(function* () {
  
    const load: T3ProjectFileLoader["Service"]["load"] = Effect.fn("T3ProjectFileLoader.load")(
      function* (workspaceRoot) {
@@ -71,69 +71,14 @@ index 1cc008d07cc836d03a607e3f5551b03eabe7876f..1148215a85a502d07cc4a67afe045082
 +      const filePath = yield* projectFilePath(path.join(workspaceRoot, T3_PROJECT_FILE_NAME)).pipe(
 +        Effect.provideService(FileSystem.FileSystem, fileSystem),
 +      );
-       const raw = yield* fileSystem.readFileString(filePath).pipe(
+       const raw = yield* projectFileProbe(fileSystem.readFileString(filePath)).pipe(
          Effect.asSome,
          Effect.catchTags({
-diff --git a/apps/server/src/vcs/GitVcsDriverCore.ts b/apps/server/src/vcs/GitVcsDriverCore.ts
-index b1be9dd8d9ce42a8f1b1f9e0a250f0109c89764d..1bf65a5bd5b806e42427cf20013cc95bfcb0bbff 100644
---- a/apps/server/src/vcs/GitVcsDriverCore.ts
-+++ b/apps/server/src/vcs/GitVcsDriverCore.ts
-@@ -35,7 +35,6 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
- import {
-   GitCommandError,
-   type GitCommandFailureReason,
--  T3_PROJECT_FILE_NAME,
-   type ReviewBranchCommitsInput,
-   type ReviewDiffChangeType,
-   type ReviewDiffFileContentsInput,
-@@ -84,6 +83,7 @@ import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";
- import * as ServerConfig from "../config.ts";
- import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
- import { windowsMountFor } from "../workspace/windowsDriveMount.ts";
-+import { showProjectFile } from "../project/orbicientProjectFile.ts";
- 
- const CHECKPOINT_REFS_PREFIX_SLASH = `${CHECKPOINT_REFS_PREFIX}/`;
- 
-@@ -10328,11 +10328,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
-   ) {
-     // `git show` does not read a lone - as the previous checkout either.
-     const ref = refName === "-" ? "@{-1}" : refName;
--    const projectFile = yield* executeGit(
--      "GitVcsDriver.createWorktree.readProjectFile",
--      cwd,
--      ["show", `${ref}:${T3_PROJECT_FILE_NAME}`],
--      { allowNonZeroExit: true },
-+    const projectFile = yield* showProjectFile(ref, (spec) =>
-+      executeGit("GitVcsDriver.createWorktree.readProjectFile", cwd, ["show", spec], {
-+        allowNonZeroExit: true,
-+      }),
-     );
-     if (projectFile.exitCode !== 0) return null;
-     const file = parseT3ProjectFile(projectFile.stdout);
-@@ -10520,11 +10519,13 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function*
-           options?.submodules != null
-             ? null
-             : // Read HEAD for the same reason: sparse patterns can leave t3.json out too.
--              yield* executeGit(
--                "GitVcsDriver.createWorktree.readProjectFile",
--                worktreePath,
--                ["show", `HEAD:${T3_PROJECT_FILE_NAME}`],
--                { allowNonZeroExit: true },
-+              yield* showProjectFile("HEAD", (spec) =>
-+                executeGit(
-+                  "GitVcsDriver.createWorktree.readProjectFile",
-+                  worktreePath,
-+                  ["show", spec],
-+                  { allowNonZeroExit: true },
-+                ),
-               ).pipe(
-                 Effect.flatMap((result) => {
-                   if (result.exitCode !== 0) return Effect.succeed(null);
 diff --git a/apps/server/src/workspace/TaskFolders.ts b/apps/server/src/workspace/TaskFolders.ts
-index a87544e1e9adad75597069922a83f95d468541ec..7927ab7b8184a15bb3b04d8676e97e09ab21013f 100644
+index 49e3096040fd74ddc27104b4ba524060e70a14a7..9d5404bc3a3f4201d840d3f0b3f1904ae545a20a 100644
 --- a/apps/server/src/workspace/TaskFolders.ts
 +++ b/apps/server/src/workspace/TaskFolders.ts
-@@ -63,6 +63,7 @@ import * as LayoutCommandApprovals from "./LayoutCommandApprovals.ts";
+@@ -71,6 +71,7 @@ import * as LayoutCommandApprovals from "./LayoutCommandApprovals.ts";
  import * as TaskFolderStore from "./TaskFolderStore.ts";
  import { projectFolders, parseGitmodulesPaths } from "./WorkspaceFolders.ts";
  import { withWorkspaceLease } from "./workspaceLease.ts";
@@ -141,7 +86,7 @@ index a87544e1e9adad75597069922a83f95d468541ec..7927ab7b8184a15bb3b04d8676e97e09
  
  // Each worktree is a checkout: enough at once to finish four repositories together, few enough
  // to leave Git's server-wide process slots to running threads.
-@@ -518,7 +519,9 @@ const make = Effect.gen(function* () {
+@@ -527,7 +528,9 @@ const make = Effect.gen(function* () {
  
    // A project that lays its own thread folder out says so in its `t3.json`.
    const projectFile = (projectRoot: string) =>
@@ -153,10 +98,10 @@ index a87544e1e9adad75597069922a83f95d468541ec..7927ab7b8184a15bb3b04d8676e97e09
        Effect.orElseSucceed(() => null),
      );
 diff --git a/apps/server/src/workspace/WorkspaceFileSystem.ts b/apps/server/src/workspace/WorkspaceFileSystem.ts
-index 336831415a922e559b3945040c3f0a6a0aad956f..f6d76e36a6595a17513c17f13a1b701c3e5004cb 100644
+index 5ec211518f504f5ee2b5a3f7ea99821af2d5b103..15ec3d227f355117b0d5b09c6df181dd72862afb 100644
 --- a/apps/server/src/workspace/WorkspaceFileSystem.ts
 +++ b/apps/server/src/workspace/WorkspaceFileSystem.ts
-@@ -32,6 +32,7 @@ import * as WorkspaceEntries from "./WorkspaceEntries.ts";
+@@ -35,6 +35,7 @@ import * as WorkspaceEntries from "./WorkspaceEntries.ts";
  import * as WorkspacePaths from "./WorkspacePaths.ts";
  import { fileHeaderMimeType } from "./fileHeaderMimeType.ts";
  import { toHostDrivePath } from "./hostDrivePath.ts";
@@ -164,7 +109,7 @@ index 336831415a922e559b3945040c3f0a6a0aad956f..f6d76e36a6595a17513c17f13a1b701c
  
  const PROJECT_READ_FILE_MAX_BYTES = 1024 * 1024;
  // A file that was opened below the read limit can grow past it while somebody types.
-@@ -776,7 +777,11 @@ export const make = Effect.gen(function* () {
+@@ -859,7 +860,11 @@ export const make = Effect.gen(function* () {
      );
    });
  
@@ -178,7 +123,7 @@ index 336831415a922e559b3945040c3f0a6a0aad956f..f6d76e36a6595a17513c17f13a1b701c
  
  export const layer = Layer.effect(WorkspaceFileSystem, make);
 diff --git a/apps/server/src/workspace/WorkspaceFolders.ts b/apps/server/src/workspace/WorkspaceFolders.ts
-index 5f188fc86ab59f020c82bf7413b98ccdfd79ee52..bccfcf021159b631f4783a2edf2d622793825785 100644
+index 62869ae0f3673ba0aed5777635f7719032f19fba..7174ef4a512f38119ab93349efd46edd41312036 100644
 --- a/apps/server/src/workspace/WorkspaceFolders.ts
 +++ b/apps/server/src/workspace/WorkspaceFolders.ts
 @@ -35,6 +35,7 @@ import { parseGitfileTarget } from "../project/worktreeContainer.ts";

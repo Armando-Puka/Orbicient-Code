@@ -1,13 +1,13 @@
 diff --git a/apps/server/src/provider/agentContextBudget.json b/apps/server/src/provider/agentContextBudget.json
-index 0de902d674a13e1fc4ebd86b7a9c3f44bee4bbfb..261e77a497559ab28668215f5b965c1353d74a23 100644
+index d1f96ff983792d6b5163928108fecb2aa97cf64a..55258945935a059c06c6d002e641be3353df56d5 100644
 --- a/apps/server/src/provider/agentContextBudget.json
 +++ b/apps/server/src/provider/agentContextBudget.json
 @@ -1,5 +1,5 @@
  {
--  "claudeSystemAppendBytes": 6972,
--  "codexAdditionalContextBytes": 8763,
--  "mcpToolListJsonBytes": 65397
-+  "claudeSystemAppendBytes": 7133,
-+  "codexAdditionalContextBytes": 8952,
-+  "mcpToolListJsonBytes": 65921
+-  "claudeSystemAppendBytes": 6965,
+-  "codexAdditionalContextBytes": 8756,
+-  "mcpToolListJsonBytes": 65481
++  "claudeSystemAppendBytes": 7147,
++  "codexAdditionalContextBytes": 8966,
++  "mcpToolListJsonBytes": 65995
  }

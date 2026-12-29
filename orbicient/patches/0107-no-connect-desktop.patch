@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index e222a9f7303f3b621f0334df7041f011ef9da079..e201dfec7608ff8ebf0cb9943e29210199a2d70c 100644
+index e1ba3436622defedc07eb711285255dff7d95941..e0417a603c9cb4930a6cb58dca50017191c6955b 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
 @@ -10,8 +10,6 @@
@@ -32,10 +32,10 @@ index 2ef904da305ac08609ba5d4a6ab60953fe15e749..1f9608c85ebcbb476c8699382b7870e9
    if (missingApis.length > 0) {
      throw new Error(`Desktop preload bundle is missing executable APIs: ${missingApis.join(", ")}`);
 diff --git a/apps/desktop/src/app/DesktopApp.test.ts b/apps/desktop/src/app/DesktopApp.test.ts
-index 5cdfe43c203e169384779d3ddee42f8ea8082402..8c2ea5031687b7ad8dd073df92367a34efdf372d 100644
+index 505233501510bb9db96ef3281c891870d8cbe03b..8ff7d12bf28a98adc3136ad0427275c88b8140ee 100644
 --- a/apps/desktop/src/app/DesktopApp.test.ts
 +++ b/apps/desktop/src/app/DesktopApp.test.ts
-@@ -17,8 +17,6 @@ import * as Stream from "effect/Stream";
+@@ -21,8 +21,6 @@ import * as TestClock from "effect/testing/TestClock";
  import { vi } from "vite-plus/test";
  
  vi.mock("electron", () => ({}));
@@ -44,7 +44,7 @@ index 5cdfe43c203e169384779d3ddee42f8ea8082402..8c2ea5031687b7ad8dd073df92367a34
  vi.mock("../ipc/DesktopIpcHandlers.ts", () => ({
    installDesktopIpcHandlers: () => Effect.void,
  }));
-@@ -31,7 +29,7 @@ vi.mock("./DesktopStartupRecovery.ts", () => ({ listen: Effect.void }));
+@@ -35,7 +33,7 @@ vi.mock("./DesktopStartupRecovery.ts", () => ({ listen: Effect.void }));
  import * as DesktopApp from "./DesktopApp.ts";
  import * as DesktopAppActivation from "./DesktopAppActivation.ts";
  import * as DesktopAppIdentity from "./DesktopAppIdentity.ts";
@@ -53,7 +53,7 @@ index 5cdfe43c203e169384779d3ddee42f8ea8082402..8c2ea5031687b7ad8dd073df92367a34
  import * as DesktopCustomFrontend from "./DesktopCustomFrontend.ts";
  import * as DesktopEnvironment from "./DesktopEnvironment.ts";
  import * as DesktopLegacyLocalStorage from "./DesktopLegacyLocalStorage.ts";
-@@ -143,9 +141,9 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
+@@ -153,9 +151,9 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
            register: () => Effect.void,
            relaunch: () => Effect.void,
          }),
@@ -66,7 +66,7 @@ index 5cdfe43c203e169384779d3ddee42f8ea8082402..8c2ea5031687b7ad8dd073df92367a34
            selectedStorageBackend: Effect.succeedNone,
          } as unknown as ElectronSafeStorage.ElectronSafeStorage["Service"]),
 diff --git a/apps/desktop/src/app/DesktopApp.ts b/apps/desktop/src/app/DesktopApp.ts
-index 33108201a3940a7c2641893519066a0bbab443f2..37a053f6f5dcdb42390e490bc5cbab68635f5523 100644
+index d7555c4be77b0e705046a05ded16da0d28adf890..e29817f4a765bebb2086898e24052922b90f5d26 100644
 --- a/apps/desktop/src/app/DesktopApp.ts
 +++ b/apps/desktop/src/app/DesktopApp.ts
 @@ -17,7 +17,7 @@ import * as ElectronSafeStorage from "../electron/ElectronSafeStorage.ts";
@@ -78,7 +78,7 @@ index 33108201a3940a7c2641893519066a0bbab443f2..37a053f6f5dcdb42390e490bc5cbab68
  import * as DesktopCustomFrontend from "./DesktopCustomFrontend.ts";
  import * as DesktopCliShim from "./DesktopCliShim.ts";
  import * as DesktopCliCommand from "./DesktopCliCommand.ts";
-@@ -218,7 +218,6 @@ const startLocalBackend = Effect.gen(function* () {
+@@ -220,7 +220,6 @@ const startLocalBackend = Effect.gen(function* () {
      ...(environment.isDevelopment
        ? { targetOrigin: Option.getOrThrow(environment.devServerUrl) }
        : { assetDirectory: environment.clientAssetsDir }),
@@ -86,7 +86,7 @@ index 33108201a3940a7c2641893519066a0bbab443f2..37a053f6f5dcdb42390e490bc5cbab68
    });
    yield* installDesktopIpcHandlers();
    yield* logBootstrapInfo("bootstrap ipc handlers registered");
-@@ -367,7 +366,7 @@ const startup = Effect.gen(function* () {
+@@ -387,7 +386,7 @@ const startup = Effect.gen(function* () {
    const electronApp = yield* ElectronApp.ElectronApp;
    const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
    const linuxUrlHandler = yield* DesktopLinuxUrlHandler.DesktopLinuxUrlHandler;
@@ -95,7 +95,7 @@ index 33108201a3940a7c2641893519066a0bbab443f2..37a053f6f5dcdb42390e490bc5cbab68
    const shellEnvironment = yield* DesktopShellEnvironment.DesktopShellEnvironment;
    const desktopSettings = yield* DesktopAppSettings.DesktopAppSettings;
    const preReadyElectronOptions = yield* DesktopPreReadyPlatform.DesktopPreReadyElectronOptions;
-@@ -420,7 +419,7 @@ const startup = Effect.gen(function* () {
+@@ -440,7 +439,7 @@ const startup = Effect.gen(function* () {
    const languageReady = yield* Deferred.make<void>();
    const lifecycleContext =
      yield* Effect.context<DesktopLifecycle.DesktopLifecycleRuntimeServices>();
@@ -106,10 +106,10 @@ index 33108201a3940a7c2641893519066a0bbab443f2..37a053f6f5dcdb42390e490bc5cbab68
          .relaunch(reason, { execPath, reportFailure })
 diff --git a/apps/desktop/src/app/DesktopLaunch.test.ts b/apps/desktop/src/app/DesktopLaunch.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..9ed51d31a00ec06d33fe6d57d9963bcdccd7d56a
+index 0000000000000000000000000000000000000000..adc07f07f1c8cde8c7ced402b18fd971a39c8eea
 --- /dev/null
 +++ b/apps/desktop/src/app/DesktopLaunch.test.ts
-@@ -0,0 +1,610 @@
+@@ -0,0 +1,611 @@
 +// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch-in-effect -- Hosted handoff test uses a real localhost listener without an OpenAI account.
 +import * as NodeFS from "node:fs";
 +import * as NodeHttp from "node:http";
@@ -117,7 +117,8 @@ index 0000000000000000000000000000000000000000..9ed51d31a00ec06d33fe6d57d9963bcd
 +import * as NodePath from "node:path";
 +import * as NodePathLayer from "@effect/platform-node/NodePath";
 +import { codexAuthHandoffUrl, readCodexAuthDelivery } from "@t3tools/shared/codexAuthHandoff";
-+import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
++import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
++import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 +import * as HostProcess from "@t3tools/shared/HostProcess";
 +import { assert, describe, it } from "@effect/vitest";
 +import * as Effect from "effect/Effect";
@@ -815,10 +816,10 @@ index 0446c97741253498470b1bf4aabf5053e102ba45..353b5099a6c06f3e8011174cde0aa5e5
    // User-configured environment origins are unknown here, so allow supported network schemes.
    // GLTFLoader fetches embedded textures through blob URLs.
 diff --git a/apps/desktop/src/ipc/DesktopIpcHandlers.ts b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-index d848a7bd2910bd44a0c3d7d9d12beac13c22161e..0edc3c66df790a0b7bf2ee60a5b6f8f7f29c782d 100644
+index 8f8789897a634548bc04b5b49101b9253644e992..d774a0954fe700c22b53a926b21554e00c064c7b 100644
 --- a/apps/desktop/src/ipc/DesktopIpcHandlers.ts
 +++ b/apps/desktop/src/ipc/DesktopIpcHandlers.ts
-@@ -48,7 +48,6 @@ import {
+@@ -49,7 +49,6 @@ import {
    getDatabaseMigrationProgress,
    getLocalEnvironmentBootstraps,
    getLocalEnvironmentBearerToken,
@@ -826,7 +827,7 @@ index d848a7bd2910bd44a0c3d7d9d12beac13c22161e..0edc3c66df790a0b7bf2ee60a5b6f8f7
    getSystemLocale,
    getPreferredSystemLanguages,
    getPrimaryPasteEnabled,
-@@ -118,7 +117,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
+@@ -119,7 +118,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
    yield* ipc.handle(restoreBundledFrontend);
    yield* ipc.handle(chooseCustomFrontend);
    yield* ipc.handle(getDatabaseMigrationProgress);
@@ -835,7 +836,7 @@ index d848a7bd2910bd44a0c3d7d9d12beac13c22161e..0edc3c66df790a0b7bf2ee60a5b6f8f7
    yield* ipc.handleSync(getPreferredSystemLanguages);
    yield* ipc.handleSync(getPrimaryPasteEnabled);
 diff --git a/apps/desktop/src/ipc/channels.ts b/apps/desktop/src/ipc/channels.ts
-index 8a258f9b5ca8a457132a3a9bce2dc6a76419f411..46b08baa043e53259d8d800c12048f539ff4e6af 100644
+index f7e2bf446eec9efb2fe12c24719b72fdea8f5543..d6d46e05db1286e53425c4d9c37435a37e9d35d2 100644
 --- a/apps/desktop/src/ipc/channels.ts
 +++ b/apps/desktop/src/ipc/channels.ts
 @@ -42,7 +42,6 @@ export const CLI_COMMAND_UNINSTALL_CHANNEL = "desktop:cli-command-uninstall";
@@ -847,13 +848,13 @@ index 8a258f9b5ca8a457132a3a9bce2dc6a76419f411..46b08baa043e53259d8d800c12048f53
  export const GET_PREFERRED_SYSTEM_LANGUAGES_CHANNEL = "desktop:get-preferred-system-languages";
  export const GET_PRIMARY_PASTE_ENABLED_CHANNEL = "desktop:get-primary-paste-enabled";
 diff --git a/apps/desktop/src/ipc/methods/window.test.ts b/apps/desktop/src/ipc/methods/window.test.ts
-index 2e6908a48ba30f7b4d7a6a2d571dde9308d37987..7dee101d767c9cb180b14cbdf04e13ab1cecbd05 100644
+index 3a6e24973d64131d0a2b57bafe33b55af13fdc08..7dee101d767c9cb180b14cbdf04e13ab1cecbd05 100644
 --- a/apps/desktop/src/ipc/methods/window.test.ts
 +++ b/apps/desktop/src/ipc/methods/window.test.ts
 @@ -1,14 +1,11 @@
  import { assert, describe, it } from "@effect/vitest";
  import * as NodeServices from "@effect/platform-node/NodeServices";
--import type { ManagedPolicyLimits } from "@t3tools/contracts";
+-import type { ManagedPolicyLimits } from "@t3tools/contracts/managedPolicy";
  import * as HostProcess from "@t3tools/shared/HostProcess";
 -import { ManagedPolicyFileError } from "@t3tools/shared/managedPolicyFile";
  import * as FileSystem from "effect/FileSystem";
@@ -969,10 +970,10 @@ index 2e6908a48ba30f7b4d7a6a2d571dde9308d37987..7dee101d767c9cb180b14cbdf04e13ab
    it.effect("reads http(s) media only for the main window", () =>
      Effect.gen(function* () {
 diff --git a/apps/desktop/src/ipc/methods/window.ts b/apps/desktop/src/ipc/methods/window.ts
-index 9ec6e3cee07808535054989e545aed8fb5aefdc7..b02a7103259c3959632225e53bcc72e92602b38d 100644
+index 47c931738237f0f1232e250caee1c08b59369465..55fd4dfd1f2009a0dd73fd948d60d6ed218ecc07 100644
 --- a/apps/desktop/src/ipc/methods/window.ts
 +++ b/apps/desktop/src/ipc/methods/window.ts
-@@ -19,7 +19,6 @@ import {
+@@ -15,7 +15,6 @@ import { DatabaseMigrationProgress } from "@t3tools/contracts/server";
  import { PROJECT_FAVICON_EXTENSIONS } from "@t3tools/shared/projectFavicon";
  import { resolveEditorCommand } from "@t3tools/shared/editor";
  import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -980,7 +981,7 @@ index 9ec6e3cee07808535054989e545aed8fb5aefdc7..b02a7103259c3959632225e53bcc72e9
  import * as FileSystem from "effect/FileSystem";
  import * as Path from "effect/Path";
  import * as Effect from "effect/Effect";
-@@ -35,10 +34,8 @@ import * as DesktopLocalEnvironmentAuth from "../../backend/DesktopLocalEnvironm
+@@ -31,10 +30,8 @@ import * as DesktopLocalEnvironmentAuth from "../../backend/DesktopLocalEnvironm
  import * as DesktopClockFormat from "../../app/DesktopClockFormat.ts";
  import * as DesktopCustomFrontend from "../../app/DesktopCustomFrontend.ts";
  import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
@@ -991,7 +992,7 @@ index 9ec6e3cee07808535054989e545aed8fb5aefdc7..b02a7103259c3959632225e53bcc72e9
  import * as DesktopWslBackend from "../../wsl/DesktopWslBackend.ts";
  import * as DesktopWslEnvironment from "../../wsl/DesktopWslEnvironment.ts";
  import * as ElectronApp from "../../electron/ElectronApp.ts";
-@@ -131,35 +128,6 @@ export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
+@@ -116,35 +113,6 @@ export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
    }),
  });
  
@@ -1027,119 +1028,37 @@ index 9ec6e3cee07808535054989e545aed8fb5aefdc7..b02a7103259c3959632225e53bcc72e9
  export const getSystemLocale = DesktopIpc.makeSyncIpcMethod({
    channel: IpcChannels.GET_SYSTEM_LOCALE_CHANNEL,
    result: Schema.String,
-diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index dfa08269dc564a12b6eb1e0f4c217f19672a4565..d4865f6338fb8712ef4c246e1fb2887423f2955a 100644
---- a/apps/desktop/src/main.ts
-+++ b/apps/desktop/src/main.ts
-@@ -39,7 +39,7 @@ import * as DesktopAppActivation from "./app/DesktopAppActivation.ts";
- import * as DesktopWebLinks from "./app/DesktopWebLinks.ts";
- import * as DesktopAppIdentity from "./app/DesktopAppIdentity.ts";
- import * as DesktopConnectionCatalogStore from "./app/DesktopConnectionCatalogStore.ts";
--import * as DesktopClerk from "./app/DesktopClerk.ts";
-+import * as DesktopLaunch from "./app/DesktopLaunch.ts";
- import * as DesktopCustomFrontend from "./app/DesktopCustomFrontend.ts";
- import * as DesktopCliCommand from "./app/DesktopCliCommand.ts";
- import * as DesktopApplicationMenu from "./window/DesktopApplicationMenu.ts";
-@@ -269,8 +269,8 @@ const layerDesktopApplication = Layer.mergeAll(
-   Layer.provideMerge(layerDesktopLocalEnvironmentAuth),
- );
- 
--// Clerk resolves userData before Electron is ready, so it gets the synchronous FileSystem.
--const layerDesktopClerk = DesktopClerk.layer.pipe(
-+// Launch resolves userData before Electron is ready, so it gets the synchronous FileSystem.
-+const layerDesktopLaunch = DesktopLaunch.layer.pipe(
-   Layer.provide(DesktopPreReadyFileSystem.layer),
-   Layer.provideMerge(ElectronShell.layer),
-   Layer.provideMerge(layerDesktopEnvironment),
-@@ -285,10 +285,10 @@ const layerDesktopApplicationRuntime = layerDesktopApplication.pipe(
-   Layer.provideMerge(layerElectron),
- );
- 
--// Pre-ready setup and Clerk must not yield before Clerk registers its scheme.
--const layerDesktopRuntime = layerDesktopClerk.pipe(
--  Layer.flatMap((clerkContext) =>
--    layerDesktopApplicationRuntime.pipe(Layer.provideMerge(Layer.succeedContext(clerkContext))),
-+// Pre-ready setup must not yield before the single-instance lock is taken.
-+const layerDesktopRuntime = layerDesktopLaunch.pipe(
-+  Layer.flatMap((launchContext) =>
-+    layerDesktopApplicationRuntime.pipe(Layer.provideMerge(Layer.succeedContext(launchContext))),
-   ),
-   Layer.provideMerge(DesktopPreReadyPlatform.layer),
- );
-diff --git a/apps/desktop/src/preload.ts b/apps/desktop/src/preload.ts
-index e3c40a8e7bb3d4aeb13a4607605f684ad84e9205..0a37d3b5045586238d074fedc2a7e7a36a1592a9 100644
---- a/apps/desktop/src/preload.ts
-+++ b/apps/desktop/src/preload.ts
-@@ -8,14 +8,11 @@ import type {
-   DesktopPreviewTabState,
-   DesktopSnapShotEvent,
- } from "@t3tools/contracts";
--import { exposeClerkBridge } from "@clerk/electron/preload";
- import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
- 
- import * as IpcChannels from "./ipc/channels.ts";
- import { mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
- 
--declare const __T3CODE_BUILD_CONNECT_CONFIG__: NonNullable<DesktopBridge["connectConfig"]> | null;
--
- const SNAP_SHOT_EVENT_TYPES = new Set([
-   "requested",
-   "started",
-@@ -33,8 +30,6 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
-   );
- }
- 
--exposeClerkBridge({ passkeys: true });
--
- // Runs before any app script reads localStorage. See DesktopLegacyLocalStorage.
- try {
-   const legacyItems: unknown = ipcRenderer.sendSync(IpcChannels.TAKE_LEGACY_LOCAL_STORAGE_CHANNEL);
-@@ -109,7 +104,6 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
- let cachedLocalEnvironmentEnabled: boolean | undefined;
- 
- contextBridge.exposeInMainWorld("desktopBridge", {
--  connectConfig: __T3CODE_BUILD_CONNECT_CONFIG__,
-   isCustomFrontend: () => ipcRenderer.sendSync(IpcChannels.IS_CUSTOM_FRONTEND_CHANNEL) === true,
-   restoreBundledFrontend: () => ipcRenderer.invoke(IpcChannels.RESTORE_BUNDLED_FRONTEND_CHANNEL),
-   chooseCustomFrontend: () => ipcRenderer.invoke(IpcChannels.CHOOSE_CUSTOM_FRONTEND_CHANNEL),
-@@ -122,10 +116,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
-     }
-     return result as ReturnType<DesktopBridge["getAppBranding"]>;
-   },
--  getRelayTelemetryEnabled: () => {
--    const enabled = ipcRenderer.sendSync(IpcChannels.GET_RELAY_TELEMETRY_ENABLED_CHANNEL);
--    return enabled === null ? null : enabled === true;
--  },
-   getPathForFile: (file: File) => webUtils.getPathForFile(file),
-   getClientPlatform: () => clientPlatform,
-   restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
 diff --git a/apps/desktop/src/window/DesktopWindow.ts b/apps/desktop/src/window/DesktopWindow.ts
-index 595682cc8d1e7094af1e34aa6fd65b3bbb93ad63..394eefd77aae7ba5e4cc64b573ba33678c93b10f 100644
+index 7b106bd8b54fbc9f8b1038635525d35bfd590130..12678de639a435d99bc0d9afe681d43d8580c194 100644
 --- a/apps/desktop/src/window/DesktopWindow.ts
 +++ b/apps/desktop/src/window/DesktopWindow.ts
-@@ -16,11 +16,12 @@ import { msg } from "gt-i18n";
- import {
-   type DatabaseMigrationProgress,
-   type DesktopSnapShotEvent,
+@@ -13,12 +13,15 @@ import * as Semaphore from "effect/Semaphore";
+ import * as Electron from "electron";
+ import { msg } from "gt-i18n";
+ 
+-import type { DesktopSnapShotEvent } from "@t3tools/contracts/ipc";
++import {
++  type DesktopSnapShotEvent,
 +  JOURNAL_LENS_WINDOW_PREFIX,
 +  type JournalLensWindowCommand,
-   DEFAULT_CLIENT_SETTINGS,
- } from "@t3tools/contracts";
++} from "@t3tools/contracts/ipc";
+ import type { DatabaseMigrationProgress } from "@t3tools/contracts/server";
+ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
  
  import * as DesktopAssets from "../app/DesktopAssets.ts";
 -import * as DesktopClerk from "../app/DesktopClerk.ts";
  import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
  import * as DesktopPrimaryPaste from "../app/DesktopPrimaryPaste.ts";
  import { makeComponentLogger } from "../app/DesktopObservability.ts";
-@@ -55,7 +56,6 @@ import { m } from "../i18n/messages.ts";
- import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
+@@ -55,7 +58,6 @@ import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts"
  import * as WslImagePaste from "./WslImagePaste.ts";
  import { makeAltMenuTap } from "./AltMenuTap.ts";
+ import { linuxTrayHostAvailable } from "./LinuxTrayHost.ts";
 -import { watchMacKeyHold } from "./MacKeyHold.ts";
  import { makeQuitShortcutHandler } from "./QuitHold.ts";
  import { copyContextMenuImage } from "./ContextMenuImage.ts";
  import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
-@@ -108,6 +108,17 @@ const TITLEBAR_COLOR = "#01000000"; // #00000000 does not work correctly on Linu
+@@ -108,6 +110,17 @@ const TITLEBAR_COLOR = "#01000000"; // #00000000 does not work correctly on Linu
  const TITLEBAR_LIGHT_SYMBOL_COLOR = "#1f2937";
  const TITLEBAR_DARK_SYMBOL_COLOR = "#f8fafc";
  const MAIN_WINDOW_BOUNDS_PERSIST_DEBOUNCE_MS = 500;
@@ -1157,7 +1076,7 @@ index 595682cc8d1e7094af1e34aa6fd65b3bbb93ad63..394eefd77aae7ba5e4cc64b573ba3367
  // Wide enough for the right panel to sit beside the chat instead of opening as a sheet.
  const THREAD_POPOUT_SIZE = { width: 1080, height: 800 } as const;
  const DEVELOPMENT_LOAD_RETRY_DELAYS_MS = [100, 250, 500, 1_000, 2_000] as const;
-@@ -898,13 +909,24 @@ export const make = Effect.gen(function* () {
+@@ -932,13 +945,24 @@ export const make = Effect.gen(function* () {
          return openWebLink(details);
        }
        const { workAreaSize } = Electron.screen.getDisplayMatching(window.getBounds());
@@ -1186,7 +1105,7 @@ index 595682cc8d1e7094af1e34aa6fd65b3bbb93ad63..394eefd77aae7ba5e4cc64b573ba3367
            autoHideMenuBar: true,
            backgroundColor: window.getBackgroundColor(),
            ...iconOption,
-@@ -956,7 +978,6 @@ export const make = Effect.gen(function* () {
+@@ -990,7 +1014,6 @@ export const make = Effect.gen(function* () {
              }),
            ),
          ),
@@ -1194,7 +1113,7 @@ index 595682cc8d1e7094af1e34aa6fd65b3bbb93ad63..394eefd77aae7ba5e4cc64b573ba3367
        notify: (hint) => {
          if (!window.isDestroyed()) {
            window.webContents.send(QUIT_SHORTCUT_CHANNEL, hint);
-@@ -975,6 +996,15 @@ export const make = Effect.gen(function* () {
+@@ -1009,6 +1032,15 @@ export const make = Effect.gen(function* () {
      });
      window.webContents.on("did-create-window", (popout, { frameName }) => {
        threadPopouts.set(frameName, popout);
@@ -1210,7 +1129,7 @@ index 595682cc8d1e7094af1e34aa6fd65b3bbb93ad63..394eefd77aae7ba5e4cc64b573ba3367
        // The app runs in this window's page. A covered or minimized page stops its frames,
        // timers and resize observers, which would freeze every pop-out it draws.
        holdBackgroundThrottlingOff(window.webContents, "thread-popouts", true);
-@@ -1311,7 +1341,6 @@ export const make = Effect.gen(function* () {
+@@ -1399,7 +1431,6 @@ export const make = Effect.gen(function* () {
        {
          desktopOrigin: getDesktopOrigin(environment.isDevelopment),
          mainWebContentsId: window.webContents.id,
@@ -1218,7 +1137,7 @@ index 595682cc8d1e7094af1e34aa6fd65b3bbb93ad63..394eefd77aae7ba5e4cc64b573ba3367
          devServerOrigin: Option.getOrUndefined(
            Option.map(environment.devServerUrl, (url) => url.origin),
          ),
-@@ -1582,4 +1611,22 @@ export const make = Effect.gen(function* () {
+@@ -1677,4 +1708,22 @@ export const make = Effect.gen(function* () {
    });
  });
  
@@ -1301,25 +1220,26 @@ index 0f48ef0711cdaeed09060a5319ee0ffd77fcb536..c00cb31693b8f23ae9c61af867d1d348
    if (policy.devServerOrigin !== undefined && toHttpOrigin(url) === policy.devServerOrigin) {
      return true;
 diff --git a/apps/desktop/vite.config.ts b/apps/desktop/vite.config.ts
-index 1d7b717b6ca85003533579c14235337711c04a99..6040eed2b993c74262e875b48a9c81c4a805bd43 100644
+index 86d333ff8bd0035540f734b60b3cc4791f765cbb..cd5bacff279ecf8605f0e92f7e716bc0ac8c094e 100644
 --- a/apps/desktop/vite.config.ts
 +++ b/apps/desktop/vite.config.ts
-@@ -1,14 +1,11 @@
+@@ -1,15 +1,12 @@
  import "vite-plus/test/config";
  import * as NodeOS from "node:os";
  
--import type { DesktopBridge } from "@t3tools/contracts";
+-import type { DesktopBridge } from "@t3tools/contracts/ipc";
  import { defaultInclude, defineConfig } from "vite-plus";
  import { Rolldown } from "vite-plus/pack";
  
  import { isDesktopRuntimeExternalDependency } from "../../scripts/lib/desktop-external-packages.ts";
 -import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
+ import { testWorkerLimit } from "../../packages/shared/src/testing/workerLimit.ts";
  
 -const repoEnv = loadRepoEnv();
  const domTests = ["src/preview/PickPreload.test.ts"];
  
  // Install only bundle externals; the server bundle already carries its dependency tree.
-@@ -22,17 +19,6 @@ const devElectronCommand =
+@@ -23,17 +20,6 @@ const devElectronCommand =
    NodeOS.platform() === "win32"
      ? "node scripts/dev-electron.mjs"
      : "exec node scripts/dev-electron.mjs";
@@ -1337,7 +1257,7 @@ index 1d7b717b6ca85003533579c14235337711c04a99..6040eed2b993c74262e875b48a9c81c4
  
  // vp pack uses Rolldown directly, without Vite's ?raw loader.
  const rawAssets: Rolldown.Plugin = {
-@@ -116,7 +102,6 @@ export default defineConfig({
+@@ -117,7 +103,6 @@ export default defineConfig({
        dts: false,
        sourcemap: true,
        outExtensions: () => ({ js: ".cjs" }),
@@ -1345,15 +1265,15 @@ index 1d7b717b6ca85003533579c14235337711c04a99..6040eed2b993c74262e875b48a9c81c4
        // Main only uses a small set of schemas; avoid pulling unused client/RPC re-exports at boot.
        inputOptions: {
          treeshake: {
-@@ -146,7 +131,6 @@ export default defineConfig({
+@@ -147,7 +132,6 @@ export default defineConfig({
        dts: false,
        sourcemap: true,
        outExtensions: () => ({ js: ".cjs" }),
 -      define: publicConfigDefine,
        entry: [
+         "src/app/DesktopWaylandOutputWorker.ts",
          "src/backend/DesktopBackendRecoveryWorker.ts",
-         "src/electron/WindowsForegroundFocusWorker.ts",
-@@ -180,12 +164,7 @@ export default defineConfig({
+@@ -182,12 +166,7 @@ export default defineConfig({
        dts: false,
        sourcemap: true,
        outExtensions: () => ({ js: ".cjs" }),
@@ -1367,10 +1287,10 @@ index 1d7b717b6ca85003533579c14235337711c04a99..6040eed2b993c74262e875b48a9c81c4
      {
        format: "cjs",
 diff --git a/packages/contracts/src/ipc.ts b/packages/contracts/src/ipc.ts
-index 323719c047771ba1819581f34ce4e077e53e290e..28ef7bce610192c4fe5849d7f2f6e66c82657fdc 100644
+index 0d621365c556d330823573de93aeb7a86b1521ec..37e66e20c59a60a71cf8725bd85e0048d8ff2f12 100644
 --- a/packages/contracts/src/ipc.ts
 +++ b/packages/contracts/src/ipc.ts
-@@ -1132,15 +1132,8 @@ export interface DesktopBridge {
+@@ -1119,15 +1119,8 @@ export interface DesktopBridge {
    isCustomFrontend?: () => boolean;
    restoreBundledFrontend?: () => Promise<void>;
    chooseCustomFrontend?: () => Promise<void>;

@@ -1,0 +1,218 @@
+diff --git a/docs/user/providers-copilot.md b/docs/user/providers-copilot.md
+index a9144153fc1d3a50a733c334a46d57b0811bab76..a4f35edfedb15ad630101a5b9d1024fafe2fadd2 100644
+--- a/docs/user/providers-copilot.md
++++ b/docs/user/providers-copilot.md
+@@ -26,8 +26,7 @@ Run the [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-
+ - **Your own models**: Models you add to the Copilot CLI's `providers.json` on the server machine appear too, as `provider/model`. Refresh the provider's status after you edit the file. A model you set with the CLI's `COPILOT_PROVIDER_*` variables appears as `custom/model`, and replaces the ones in `providers.json` as it does in the CLI. Add them in the instance's **Environment variables**, or set them for the server. Your own models work without signing in to GitHub.
+ - **Context window**: Models use their larger window when it costs the same per token as the standard one. Where it costs more, Orbicient Code uses it only when you pick it.
+ - **Custom agents**: Your own Copilot agents and those in the project's `.github/agents` appear under **Agent** in the model picker. The thread keeps the model you picked, even if the agent names another one.
+-- **Usage** shows your allowances under **Limits**. Turn on **Show in Usage** for GitHub Copilot to see **Tokens** and **Cost** from local Copilot sessions, including CLI sessions and subagents. Forked conversations count shared calls once. Cost estimates use API prices and can differ from the credits or premium requests charged to your plan.
+-- Orbicient Code reads individual model calls from `~/.copilot/session-state` on the server, or from `session-state` under `COPILOT_HOME`. Sessions without those records and deleted sessions that were never scanned cannot be counted.
++- **Usage** shows your allowances under **Limits**. Orbicient Code never reads Copilot's session logs, so tokens and cost are not counted.
+ 
+ ## Permission modes
+ 
+diff --git a/packages/provider-copilot/src/server/adapter.test.ts b/packages/provider-copilot/src/server/adapter.test.ts
+index 6364bf697fb3c60c25b983e36df05bc5118c3777..c4ad5e9a5f58da97a3b8b1bc518eccd6bc556a50 100644
+--- a/packages/provider-copilot/src/server/adapter.test.ts
++++ b/packages/provider-copilot/src/server/adapter.test.ts
+@@ -10,8 +10,6 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
+ import * as Effect from "effect/Effect";
+ import * as Fiber from "effect/Fiber";
+-import * as FileSystem from "effect/FileSystem";
+-import * as Path from "effect/Path";
+ import * as Redacted from "effect/Redacted";
+ import * as TestClock from "effect/testing/TestClock";
+ 
+@@ -21,7 +19,6 @@ import {
+   makeFakeCopilotAdapter,
+   type FakeCopilotSession,
+ } from "./fakeCopilotSdk.ts";
+-import { copilotProviderModels } from "./models.ts";
+ import {
+   CopilotSdk,
+   copilotEnvironmentProvider,
+@@ -1151,63 +1148,5 @@ describe("CopilotAdapter", () => {
+         }),
+       ),
+     );
+-
+-    it.effect("offers the reasoning levels providers.json gives a saved model", () =>
+-      Effect.scoped(
+-        Effect.gen(function* () {
+-          const model = { provider: "azure", id: "gpt-6-luna", maxPromptTokens: 922_000 };
+-          const provider = { name: "azure", baseUrl: "https://gateway.test/v1" };
+-          const home = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
+-          yield* (yield* FileSystem.FileSystem).writeFileString(
+-            (yield* Path.Path).join(home, "providers.json"),
+-            JSON.stringify({
+-              providers: [provider],
+-              models: [
+-                {
+-                  ...model,
+-                  capabilities: { supports: { vision: true, reasoning_effort: ["low", "high"] } },
+-                },
+-              ],
+-            }),
+-          );
+-          // Copilot CLI 1.0.129 leaves `reasoning_effort` out of what it reads back.
+-          const read = {
+-            providers: [{ provider }],
+-            models: [{ ...model, capabilities: { supports: { vision: true } } }],
+-          };
+-          const client = CopilotClient.prototype;
+-          const spies = [
+-            vi.spyOn(client, "start").mockResolvedValue(undefined),
+-            vi.spyOn(client, "stop").mockResolvedValue(undefined as never),
+-            vi
+-              .spyOn(client, "rpc", "get")
+-              .mockReturnValue({ providers: { config: { read: async () => read } } } as never),
+-          ];
+-          yield* Effect.addFinalizer(() =>
+-            Effect.sync(() => {
+-              for (const spy of spies) spy.mockRestore();
+-            }),
+-          );
+-
+-          const copilot = yield* (yield* CopilotSdk).open({
+-            binaryPath: process.execPath,
+-            environment: { COPILOT_HOME: home },
+-            cwd: CWD,
+-          });
+-          const [listed] = copilotProviderModels(
+-            yield* Effect.promise(() => copilot.ownModels()),
+-            [],
+-          );
+-          assert.equal(listed?.slug, "azure/gpt-6-luna");
+-          const reasoning = listed?.capabilities?.optionDescriptors?.find(
+-            ({ id }) => id === "reasoningEffort",
+-          );
+-          assert.deepEqual(
+-            reasoning?.type === "select" ? reasoning.options.map(({ id }) => id) : [],
+-            ["low", "high"],
+-          );
+-        }),
+-      ),
+-    );
+   });
+ });
+diff --git a/packages/provider-copilot/src/server/driver.ts b/packages/provider-copilot/src/server/driver.ts
+index 047054ddd66d5538d6fc357d6b492acbc4c54f2e..049d33b0655eb938f5d3aac501e1c46297b562a3 100644
+--- a/packages/provider-copilot/src/server/driver.ts
++++ b/packages/provider-copilot/src/server/driver.ts
+@@ -53,7 +53,6 @@ import {
+   enrichCopilotSnapshot,
+   makePendingCopilotProvider,
+ } from "./status.ts";
+-import { copilotUsageReader } from "./usage.ts";
+ 
+ const decodeSettings = Schema.decodeSync(CopilotSettings);
+ 
+@@ -65,7 +64,6 @@ export type CopilotDriverEnv =
+   | SecureRandom.SecureRandom;
+ 
+ export const CopilotDriver: ProviderDriver<CopilotSettings, CopilotDriverEnv, Path.Path> = {
+-  usage: copilotUsageReader,
+   driverKind: COPILOT_PROVIDER,
+   metadata: {
+     displayName: "GitHub Copilot",
+diff --git a/packages/provider-copilot/src/server/sdk.ts b/packages/provider-copilot/src/server/sdk.ts
+index 9f0b06f854b316e520ad1a0587d8f5981f4b41d8..70a091b4702c77b3651ccb0dd9910e59cc5da9dc 100644
+--- a/packages/provider-copilot/src/server/sdk.ts
++++ b/packages/provider-copilot/src/server/sdk.ts
+@@ -16,7 +16,6 @@ import * as Context from "effect/Context";
+ import * as Deferred from "effect/Deferred";
+ import * as Effect from "effect/Effect";
+ import * as FileSystem from "effect/FileSystem";
+-import * as Option from "effect/Option";
+ import * as Path from "effect/Path";
+ import * as Schema from "effect/Schema";
+ import * as Scope from "effect/Scope";
+@@ -104,57 +103,8 @@ type SessionProviders = NonNullable<
+ 
+ const savedModelId = ({ provider, id }: Pick<SavedModel, "provider" | "id">) => `${provider}/${id}`;
+ 
+-const decodeProvidersFile = Schema.decodeEffect(
+-  Schema.fromJsonString(
+-    Schema.Struct({
+-      models: Schema.Array(
+-        Schema.Struct({
+-          provider: Schema.String,
+-          id: Schema.String,
+-          capabilities: Schema.optional(Schema.Unknown),
+-        }),
+-      ),
+-    }),
+-  ),
+-);
+-const decodeReasoningCapabilities = Schema.decodeUnknownOption(
+-  Schema.Struct({ supports: Schema.Struct({ reasoning_effort: Schema.Array(Schema.String) }) }),
+-);
+-
+-/** The levels per model in `providers.json`, which the runtime leaves out of what it reads back. */
+-const readSavedReasoningEfforts = Effect.fn("CopilotSdk.readSavedReasoningEfforts")(
+-  function* ({ environment, cwd }: CopilotClientInput) {
+-    const path = yield* Path.Path;
+-    const home =
+-      ((yield* HostProcess.Platform) === "win32" ? environment.USERPROFILE : environment.HOME) ||
+-      (yield* HostProcess.HomeDirectory);
+-    const file =
+-      environment.COPILOT_PROVIDERS_CONFIG?.trim() ||
+-      path.join(environment.COPILOT_HOME?.trim() || path.join(home, ".copilot"), "providers.json");
+-    const text = yield* (yield* FileSystem.FileSystem).readFileString(path.resolve(cwd, file));
+-    const { models } = yield* decodeProvidersFile(text);
+-    return new Map(
+-      models.flatMap((model) =>
+-        Option.match(decodeReasoningCapabilities(model.capabilities), {
+-          onNone: () => [],
+-          onSome: ({ supports }) => [[savedModelId(model), supports.reasoning_effort] as const],
+-        }),
+-      ),
+-    );
+-  },
+-  // Caught inside the span and without the cause: it can quote the file, which holds API keys.
+-  Effect.catch(() =>
+-    Effect.logWarning("copilot.saved-reasoning-efforts-failed").pipe(
+-      Effect.as(new Map<string, ReadonlyArray<string>>()),
+-    ),
+-  ),
+-);
+-
+ /** A model from Copilot's `providers.json`, in the shape of the account's own. */
+-const savedModel = (
+-  model: SavedModel,
+-  reasoningEfforts: ReadonlyArray<string> | undefined,
+-): CopilotModel => {
++const savedModel = (model: SavedModel): CopilotModel => {
+   const maxPromptTokens = model.maxPromptTokens ?? model.capabilities?.limits?.max_prompt_tokens;
+   return {
+     id: savedModelId(model),
+@@ -162,7 +112,6 @@ const savedModel = (
+     capabilities: {
+       limits: maxPromptTokens === undefined ? {} : { max_prompt_tokens: maxPromptTokens },
+     },
+-    ...(reasoningEfforts === undefined ? {} : { supportedReasoningEfforts: [...reasoningEfforts] }),
+   };
+ };
+ 
+@@ -982,18 +931,7 @@ const openClient = Effect.fn("CopilotSdk.open")(function* (input: CopilotClientI
+     );
+     return session;
+   };
+-  const savedReasoningEfforts = readSavedReasoningEfforts(input).pipe(
+-    Effect.provideService(FileSystem.FileSystem, yield* FileSystem.FileSystem),
+-    Effect.provideService(Path.Path, yield* Path.Path),
+-  );
+-  const ownModels = async () => {
+-    const { models } = await savedProviders();
+-    if (models.length === 0 || environmentProvider !== undefined) {
+-      return models.map((model) => savedModel(model, undefined));
+-    }
+-    const efforts = await runPromise(savedReasoningEfforts);
+-    return models.map((model) => savedModel(model, efforts.get(savedModelId(model))));
+-  };
++  const ownModels = async () => (await savedProviders()).models.map(savedModel);
+   const handle: CopilotClientHandle = {
+     ping: async () => {
+       await client.ping();

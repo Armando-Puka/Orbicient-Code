@@ -3,15 +3,10 @@ import {
   offersQuickEffort,
   ShadowHistory,
 } from "@t3tools/client-runtime/shadow-effort";
-import type {
-  DesktopBridge,
-  EnvironmentId,
-  MessageId,
-  ModelSelection,
-  OrchestrationV2Run,
-  TaskIntent,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { DesktopBridge, TaskIntent } from "@t3tools/contracts/ipc";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
 import { readLocalStorageValue } from "../../hooks/useLocalStorage";
 import { readEnvironmentSettings } from "../../hooks/useSettings";
 import { getAppModelOptionsForInstance } from "../../modelSelection";

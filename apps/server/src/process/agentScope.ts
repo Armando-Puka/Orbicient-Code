@@ -13,6 +13,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveCommandPath } from "@t3tools/shared/shell";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -110,6 +111,10 @@ const HOLD_SCRIPT = [
 ].join("\n");
 // SD_MESSAGE_UNIT_OOMD_KILL, which the user manager logs for a unit systemd-oomd killed.
 const OOMD_KILL_MESSAGE_ID = "d989611b15e44c9dbf31e3c81256e4ed";
+// The desktop app and the service launcher SIGKILL the server 5 s after asking it to quit.
+const SHUTDOWN_STOP_GRACE = "2 seconds";
+// Past TimeoutStopSec, when systemd has killed whatever ignored the stop.
+const STOPPED_UNIT_RETENTION = "15 seconds";
 const STOP_RETRY_INTERVAL = "5 seconds";
 const STOP_RETRY_ATTEMPTS = 5;
 const STOPPING_POLL_INTERVAL = "100 millis";
@@ -239,109 +244,152 @@ export const make = Effect.gen(function* () {
     }
   });
 
-  const systemd = yield* Effect.cached(
-    Effect.gen(function* () {
-      const runtimeDir = hostEnvironment.XDG_RUNTIME_DIR;
-      if (runtimeDir === undefined || runtimeDir.length === 0) {
-        yield* Effect.logInfo("Agent scopes are off: XDG_RUNTIME_DIR is not set");
-        return undefined;
-      }
-      const systemdRun = yield* resolve("systemd-run", hostEnvironment);
-      const systemctl = yield* resolve("systemctl", hostEnvironment);
-      if (systemdRun === null || systemctl === null) {
-        yield* Effect.logInfo("Agent scopes are off: systemd-run or systemctl not found");
-        return undefined;
-      }
-      yield* stopLeftoverAgents(systemctl);
-      const probe = (options: ReadonlyArray<string>) =>
-        run(systemdRun, [
-          "--user",
-          "--scope",
-          "--quiet",
-          "--collect",
-          `--slice=${AGENT_SLICE}`,
-          ...options,
-          "--",
-          "true",
-        ]).pipe(Effect.map((result) => result._tag === "Some" && result.value.code === 0));
-      // Scopes take OOMPolicy from systemd 253; older managers still get scopes.
-      const supportsOomPolicy = yield* probe([...SCOPE_OPTIONS, "--property=OOMPolicy=stop"]);
-      if (!supportsOomPolicy && !(yield* probe(SCOPE_OPTIONS))) {
-        yield* Effect.logInfo("Agent scopes are off: no systemd user manager");
-        return undefined;
-      }
-      const setProperties = Effect.fn("agentScope.setProperties")(function* (
-        slice: string,
-        properties: ReadonlyArray<string>,
-      ) {
-        const result = yield* run(systemctl, [
-          "--user",
-          "set-property",
-          "--runtime",
-          slice,
-          ...properties,
-        ]);
-        if (result._tag === "Some" && result.value.code === 0) return true;
-        yield* Effect.logWarning("Could not set resource limits on an agents slice", {
-          slice,
-          properties,
-          stderr: result._tag === "Some" ? result.value.stderr.trim() : undefined,
-        });
-        return false;
-      });
-      // VMs and containers can resize RAM live, so each launch re-checks the total
-      // the limits came from. A failed update is retried by the next launch.
-      // An unreadable meminfo keeps the throttle, as before swap was checked.
-      const readHasSwap = fileSystem.readFileString("/proc/meminfo").pipe(
-        Effect.map((text) => /^SwapTotal:\s*0 kB$/m.exec(text) === null),
-        Effect.orElseSucceed(() => true),
-      );
-      let appliedTotal: number | undefined;
-      let appliedHasSwap: boolean | undefined;
-      const memoryLimitsLock = yield* Semaphore.make(1);
-      const applyMemoryLimits = memoryLimitsLock.withPermits(1)(
-        Effect.gen(function* () {
-          const total = totalMemoryBytes();
-          const hasSwap = yield* readHasSwap;
-          if (total === appliedTotal && hasSwap === appliedHasSwap) return;
-          const limits = agentSliceMemoryLimits(total, hasSwap);
-          const applied = yield* setProperties(AGENT_SLICE, [
-            `MemoryHigh=${limits.high}`,
-            `MemoryMax=${limits.max}`,
-          ]);
-          if (!applied) return;
-          if (appliedTotal !== undefined) {
-            yield* Effect.logInfo("Agent memory limits follow a memory change", {
-              slice: AGENT_SLICE,
-              previousTotal: appliedTotal,
-              total,
-              ...limits,
-            });
-          }
-          appliedTotal = total;
-          appliedHasSwap = hasSwap;
-        }),
-      );
-      yield* applyMemoryLimits;
-      yield* setProperties(AGENTS_PARENT_SLICE, AGENTS_PARENT_PROPERTIES);
-      yield* Effect.logInfo("Agent scopes are on", {
-        slice: AGENT_SLICE,
-        ...agentSliceMemoryLimits(totalMemoryBytes(), yield* readHasSwap),
-        oomPolicy: supportsOomPolicy,
-      });
-      return {
-        systemdRun,
-        systemctl,
-        runtimeDir,
-        supportsOomPolicy,
-        applyMemoryLimits,
-      };
-    }),
-  );
+  const findSystemd = Effect.fn("agentScope.findSystemd")(function* () {
+    const runtimeDir = hostEnvironment.XDG_RUNTIME_DIR;
+    if (runtimeDir === undefined || runtimeDir.length === 0) {
+      yield* Effect.logInfo("Agent scopes are off: XDG_RUNTIME_DIR is not set");
+      return undefined;
+    }
+    const systemdRun = yield* resolve("systemd-run", hostEnvironment);
+    const systemctl = yield* resolve("systemctl", hostEnvironment);
+    if (systemdRun === null || systemctl === null) {
+      yield* Effect.logInfo("Agent scopes are off: systemd-run or systemctl not found");
+      return undefined;
+    }
+    return { systemdRun, systemctl, runtimeDir };
+  });
 
+  const setUpScopes = Effect.fn("agentScope.setUpScopes")(function* ({
+    systemdRun,
+    systemctl,
+    runtimeDir,
+  }: {
+    readonly systemdRun: string;
+    readonly systemctl: string;
+    readonly runtimeDir: string;
+  }) {
+    const probe = (options: ReadonlyArray<string>) =>
+      run(systemdRun, [
+        "--user",
+        "--scope",
+        "--quiet",
+        "--collect",
+        `--slice=${AGENT_SLICE}`,
+        ...options,
+        "--",
+        "true",
+      ]).pipe(Effect.map((result) => result._tag === "Some" && result.value.code === 0));
+    // Scopes take OOMPolicy from systemd 253; older managers still get scopes.
+    const supportsOomPolicy = yield* probe([...SCOPE_OPTIONS, "--property=OOMPolicy=stop"]);
+    if (!supportsOomPolicy && !(yield* probe(SCOPE_OPTIONS))) {
+      yield* Effect.logInfo("Agent scopes are off: no systemd user manager");
+      return undefined;
+    }
+    const setProperties = Effect.fn("agentScope.setProperties")(function* (
+      slice: string,
+      properties: ReadonlyArray<string>,
+    ) {
+      const result = yield* run(systemctl, [
+        "--user",
+        "set-property",
+        "--runtime",
+        slice,
+        ...properties,
+      ]);
+      if (result._tag === "Some" && result.value.code === 0) return true;
+      yield* Effect.logWarning("Could not set resource limits on an agents slice", {
+        slice,
+        properties,
+        stderr: result._tag === "Some" ? result.value.stderr.trim() : undefined,
+      });
+      return false;
+    });
+    // VMs and containers can resize RAM live, so each launch re-checks the total
+    // the limits came from. A failed update is retried by the next launch.
+    // An unreadable meminfo keeps the throttle, as before swap was checked.
+    const readHasSwap = fileSystem.readFileString("/proc/meminfo").pipe(
+      Effect.map((text) => /^SwapTotal:\s*0 kB$/m.exec(text) === null),
+      Effect.orElseSucceed(() => true),
+    );
+    let appliedTotal: number | undefined;
+    let appliedHasSwap: boolean | undefined;
+    const memoryLimitsLock = yield* Semaphore.make(1);
+    const applyMemoryLimits = memoryLimitsLock.withPermits(1)(
+      Effect.gen(function* () {
+        const total = totalMemoryBytes();
+        const hasSwap = yield* readHasSwap;
+        if (total === appliedTotal && hasSwap === appliedHasSwap) return;
+        const limits = agentSliceMemoryLimits(total, hasSwap);
+        const applied = yield* setProperties(AGENT_SLICE, [
+          `MemoryHigh=${limits.high}`,
+          `MemoryMax=${limits.max}`,
+        ]);
+        if (!applied) return;
+        if (appliedTotal !== undefined) {
+          yield* Effect.logInfo("Agent memory limits follow a memory change", {
+            slice: AGENT_SLICE,
+            previousTotal: appliedTotal,
+            total,
+            ...limits,
+          });
+        }
+        appliedTotal = total;
+        appliedHasSwap = hasSwap;
+      }),
+    );
+    yield* Effect.all(
+      [applyMemoryLimits, setProperties(AGENTS_PARENT_SLICE, AGENTS_PARENT_PROPERTIES)],
+      { concurrency: 2, discard: true },
+    );
+    yield* Effect.logInfo("Agent scopes are on", {
+      slice: AGENT_SLICE,
+      ...agentSliceMemoryLimits(totalMemoryBytes(), yield* readHasSwap),
+      oomPolicy: supportsOomPolicy,
+    });
+    return {
+      systemdRun,
+      systemctl,
+      runtimeDir,
+      supportsOomPolicy,
+      applyMemoryLimits,
+    };
+  });
+
+  const found = yield* findSystemd();
   // Layer acquisition is the startup barrier: recovery must not terminalize or
   // continue old runs while a previous server's providers can still execute.
-  yield* systemd;
+  if (found !== undefined) yield* stopLeftoverAgents(found.systemctl);
+  // Only launches and readings need the rest, so they wait for it instead of startup.
+  // The layer owns the fiber: an interrupted waiter leaves it running for the others.
+  const systemd =
+    found === undefined
+      ? Effect.undefined
+      : Fiber.join(yield* setUpScopes(found).pipe(Effect.forkIn(layerScope)));
+
+  // By unit, not by slice: another server sharing this home has its agents in the slice too.
+  const launchedUnits = new Set<string>();
+  const stopLaunchedAgents = Effect.fn("agentScope.stopLaunchedAgents")(function* (
+    systemctl: string,
+  ) {
+    if (launchedUnits.size === 0) return;
+    const units = [...launchedUnits];
+    const stopped = yield* runner
+      .run({
+        command: systemctl,
+        args: ["--user", "stop", ...units],
+        timeout: SHUTDOWN_STOP_GRACE,
+      })
+      .pipe(Effect.option);
+    if (stopped._tag === "Some") return;
+    yield* run(systemctl, ["--user", "kill", "--signal=SIGKILL", ...units]);
+  });
+  if (found !== undefined) {
+    // Its own fiber: a finalizer is uninterruptible, so timeouts could not end a wait in it, and
+    // making it interruptible would cancel it at once when a signal interrupted the server.
+    yield* Effect.addFinalizer(() =>
+      stopLaunchedAgents(found.systemctl).pipe(Effect.forkDetach, Effect.flatMap(Fiber.await)),
+    );
+  }
 
   // `shared` scopes serve other threads too: tracked only for OOM diagnosis on old systemd.
   interface TrackedScope {
@@ -563,13 +611,23 @@ export const make = Effect.gen(function* () {
     if (!unit.startsWith("orbicient-") || !unit.endsWith(".scope")) return;
     const scope = yield* systemd;
     if (scope === undefined) return;
-    if (yield* stopExited(scope, unit, options)) return;
+    const forgetLaunched = Effect.sync(() => launchedUnits.delete(unit)).pipe(
+      Effect.delay(STOPPED_UNIT_RETENTION),
+      Effect.forkIn(layerScope),
+    );
+    if (yield* stopExited(scope, unit, options)) {
+      yield* forgetLaunched;
+      return;
+    }
     yield* Effect.logWarning("Could not stop an exited agent's scope; retrying", { unit });
     // Nothing else ends the holder before the next server start.
     yield* Effect.gen(function* () {
       for (let attempt = 0; attempt < STOP_RETRY_ATTEMPTS; attempt++) {
         yield* Effect.sleep(STOP_RETRY_INTERVAL);
-        if (yield* stopExited(scope, unit, options)) return;
+        if (yield* stopExited(scope, unit, options)) {
+          yield* forgetLaunched;
+          return;
+        }
       }
       yield* Effect.logWarning("Gave up stopping an exited agent's scope", { unit });
     }).pipe(Effect.forkIn(layerScope));
@@ -669,6 +727,7 @@ export const make = Effect.gen(function* () {
       if (scope === undefined) return agentScopeCommand({ command: resolved, args, shell });
       yield* scope.applyMemoryLimits;
       const unit = unitName(name, "scope");
+      if (survivesRestart !== true) launchedUnits.add(unit);
       // An agent outlives a tool's OOM kill. Terminals and preview browsers have no agent to spare.
       const continuing = scope.supportsOomPolicy && (shared === true || threadId !== undefined);
       // A continuing shared scope cannot attribute a tool's OOM to one thread.

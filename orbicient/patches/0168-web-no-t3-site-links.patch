@@ -78,10 +78,10 @@ index ade960650e22921582f3fb84fbe22d086c6a2218..00000000000000000000000000000000
 -  );
 -}
 diff --git a/apps/web/src/components/settings/settingsSearch.test.ts b/apps/web/src/components/settings/settingsSearch.test.ts
-index beda6d9eb1404363d1adbfb9aaf4de6af18af262..2aeb9b3d9ee0cd7037d1bea44c8dd2983954fb78 100644
+index 90f02714b4e9c2283fa2bbed087922fccd0ca9bb..ba4a8c720fa926de7f95c39bc3b42ce15adbd1fa 100644
 --- a/apps/web/src/components/settings/settingsSearch.test.ts
 +++ b/apps/web/src/components/settings/settingsSearch.test.ts
-@@ -206,3 +206,10 @@ describe("searchSettings", () => {
+@@ -212,3 +212,10 @@ describe("searchSettings", () => {
      }
    });
  });
@@ -100,13 +100,24 @@ index 2c42b814355f00b0b65ff3c1286e2620a6887fb6..00000000000000000000000000000000
 @@ -1 +0,0 @@
 -export const PRIVACY_POLICY_URL = "https://t3.codes/privacy-policy";
 diff --git a/apps/web/src/state/managedPolicy.ts b/apps/web/src/state/managedPolicy.ts
-index 2ff889373ab82229ebdb3c6f4ff9ed36436c5955..e0f194851c8494d667fd966a0b40e20b6d087055 100644
+index af41d8b453f3bfa8450d79d36b7b013a153fb02f..50c09c6aa565c49768b5158281cbe9fd543282ec 100644
 --- a/apps/web/src/state/managedPolicy.ts
 +++ b/apps/web/src/state/managedPolicy.ts
-@@ -47,16 +47,6 @@ export function firstManagedDenial(
+@@ -2,9 +2,6 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+ import type { ManagedPolicySummary } from "@t3tools/contracts/managedPolicy";
+ import { useAtomValue } from "@effect/atom-react";
+ import * as Atom from "effect/reactivity/Atom";
+-import { mSource, msg } from "gt-react";
+-
+-import type { MessageResolver } from "../i18n/messages";
+ 
+ import { serverEnvironment } from "./server";
+ import { usePrimaryEnvironmentId } from "./environments";
+@@ -47,13 +44,3 @@ export function firstManagedDenial(
+   }
    return undefined;
  }
- 
+-
 -/** What usage-data notices say when the policy turns product analytics off. */
 -export function managedTelemetryOffMessage(
 -  policy: ManagedPolicySummary | undefined,
@@ -116,7 +127,3 @@ index 2ff889373ab82229ebdb3c6f4ff9ed36436c5955..e0f194851c8494d667fd966a0b40e20b
 -    ? resolve(msg`${{ organization: policy.organization }} turned off product usage data.`)
 -    : undefined;
 -}
--
- export interface ManagedInstanceLocks {
-   /** Keys inside the instance's `config` users cannot change. */
-   readonly configKeys: ReadonlySet<string>;

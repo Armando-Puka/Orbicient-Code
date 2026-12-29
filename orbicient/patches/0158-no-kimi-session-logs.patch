@@ -1,5 +1,5 @@
 diff --git a/packages/provider-acp-registry/src/server/adapter.ts b/packages/provider-acp-registry/src/server/adapter.ts
-index 1deabc673e3257245883bac0809dad9b7bb14341..7aaa0a5021274a584e03def6ac5dd3470b953e03 100644
+index 15acfc503bdc366c4b8a167d5cc807ad0ea0a314..bf22080a55ae4bc46f7b63c2327fb9be00ec0a0d 100644
 --- a/packages/provider-acp-registry/src/server/adapter.ts
 +++ b/packages/provider-acp-registry/src/server/adapter.ts
 @@ -7,7 +7,6 @@ import {
@@ -10,7 +10,7 @@ index 1deabc673e3257245883bac0809dad9b7bb14341..7aaa0a5021274a584e03def6ac5dd347
  import { extractOmpElicitationForm } from "./ompAcp.ts";
  import { extractOpenCodeElicitationForm } from "./opencodeAcp.ts";
  import { extractAcpSubagentSessionEvent } from "./subagentSessions.ts";
-@@ -32,7 +31,7 @@ import * as Option from "effect/Option";
+@@ -36,7 +35,7 @@ import * as Option from "effect/Option";
  import * as Schema from "effect/Schema";
  import type * as Scope from "effect/Scope";
  import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -19,7 +19,7 @@ index 1deabc673e3257245883bac0809dad9b7bb14341..7aaa0a5021274a584e03def6ac5dd347
  import * as EffectAcpErrors from "effect-acp/errors";
  
  import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-@@ -216,10 +215,6 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
+@@ -235,10 +234,6 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
      registryAgentId === "github-copilot-cli" ||
      (options.settings.source === "local" &&
        /^copilot(\.exe|\.cmd)?$/i.test(options.settings.commandPath.split(/[\\/]/).pop() ?? ""));
@@ -30,7 +30,7 @@ index 1deabc673e3257245883bac0809dad9b7bb14341..7aaa0a5021274a584e03def6ac5dd347
    const isClaude =
      registryAgentId === "claude-acp" ||
      (options.settings.source === "local" &&
-@@ -232,6 +227,12 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
+@@ -251,6 +246,12 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
        /^(?:factory-)?droid(\.exe|\.cmd)?$/i.test(
          options.settings.commandPath.split(/[\\/]/).pop() ?? "",
        ));
@@ -43,7 +43,7 @@ index 1deabc673e3257245883bac0809dad9b7bb14341..7aaa0a5021274a584e03def6ac5dd347
    const isVibe =
      registryAgentId === "mistral-vibe" ||
      (options.settings.source === "local" &&
-@@ -248,9 +249,6 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
+@@ -267,9 +268,6 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
          },
        }
      : options;
@@ -53,7 +53,7 @@ index 1deabc673e3257245883bac0809dad9b7bb14341..7aaa0a5021274a584e03def6ac5dd347
    const copilotRouting = isCopilot ? makeCopilotSubagentRouting() : undefined;
    // Copilot CLI 1.0.105 rejects stdio MCP servers from the client, and Command Code cannot
    // start the stdio bridge on Windows (it spawns MCP commands through cmd.exe, which splits
-@@ -280,20 +278,8 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
+@@ -299,20 +297,8 @@ export const makeAcpRegistryAdapter = Effect.fn("makeAcpRegistryAdapter")(functi
          : isOpenCode
            ? { extractElicitationForm: extractOpenCodeElicitationForm }
            : {}),

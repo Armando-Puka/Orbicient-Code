@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-index 63e85aabc8ae54ec06c909536d6f20c01595ec9c..8c2c21ea4972b099115c817b309a1263120f9fd8 100644
+index 25c2c6eccf967e6a2a04d518cd70ddaaefffbed4..d04ac9d2c370cb6bae79e6b87f4eca987d71f2d7 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 @@ -43,6 +43,7 @@ import { findAssistantCitationSourceAnchor } from "~/lib/assistantTextSelection"
@@ -10,7 +10,7 @@ index 63e85aabc8ae54ec06c909536d6f20c01595ec9c..8c2c21ea4972b099115c817b309a1263
  import { TimelineMinimap } from "./TimelineMinimap";
  import { OwnerWindowContext } from "../../lib/ownerWindow";
  import { PortalContainerContext } from "../ui/portal-container";
-@@ -349,6 +350,40 @@ it("opens Edit on the first destination prompt and only offers a conversation re
+@@ -350,6 +351,40 @@ it("opens Edit on the first destination prompt and only offers a conversation re
  });
  
  describe("MessagesTimeline work rows", () => {
@@ -52,10 +52,10 @@ index 63e85aabc8ae54ec06c909536d6f20c01595ec9c..8c2c21ea4972b099115c817b309a1263
      setup();
      const props = baseProps();
 diff --git a/apps/web/src/components/chat/MessagesTimeline.logic.ts b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-index 257a56c4db7fbd38ae7909cb098801b791c7f7b4..3da5c41782dcfefbf66420d98482e88f5a4a1cb3 100644
+index 2bc5f69ec48b58b164cad2bedd68d6764303c74e..64d2268853942d9dbe8cd622ee08bed32fdc5ebb 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.logic.ts
 +++ b/apps/web/src/components/chat/MessagesTimeline.logic.ts
-@@ -666,6 +666,7 @@ type MessagesTimelineRowContent =
+@@ -673,6 +673,7 @@ type MessagesTimelineRowContent =
      }
    | {
        kind: "turn-fold";
@@ -63,7 +63,7 @@ index 257a56c4db7fbd38ae7909cb098801b791c7f7b4..3da5c41782dcfefbf66420d98482e88f
        agents?: TurnAgents | undefined;
        deferredWorkItemIds?: ReadonlyArray<string>;
        id: string;
-@@ -2416,17 +2417,29 @@ export function deriveMessagesTimelineRows(
+@@ -2476,17 +2477,29 @@ export function deriveMessagesTimelineRows(
      const turnFold = foldsByAnchorEntryId.get(timelineEntry.id);
      if (turnFold) {
        const expanded = input.expandedRunIds?.has(turnFold.runId) ?? false;
@@ -98,7 +98,7 @@ index 257a56c4db7fbd38ae7909cb098801b791c7f7b4..3da5c41782dcfefbf66420d98482e88f
          ...(deferredWorkItemIds.length > 0 ? { deferredWorkItemIds } : {}),
          createdAt: turnFold.createdAt,
          historyEndOrdinal: expanded
-@@ -3389,6 +3402,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
+@@ -3455,6 +3468,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
      case "attempt-fold":
      case "turn-fold": {
        const bf = b as typeof a;

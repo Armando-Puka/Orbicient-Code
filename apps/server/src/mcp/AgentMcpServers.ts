@@ -1,4 +1,4 @@
-import type { AgentMcpServer } from "@t3tools/contracts";
+import type { AgentMcpServer } from "@t3tools/contracts/agentTools";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

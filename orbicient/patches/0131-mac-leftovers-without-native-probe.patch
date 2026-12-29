@@ -1,0 +1,366 @@
+diff --git a/apps/server/src/orchestration-v2/Adapters/ClaudeAgentSdkQueryRunner.test.ts b/apps/server/src/orchestration-v2/Adapters/ClaudeAgentSdkQueryRunner.test.ts
+index 32380b90b468bfd98db73543489d3ee783175766..40cd825235496a72da09cd75041a51d8f1892f08 100644
+--- a/apps/server/src/orchestration-v2/Adapters/ClaudeAgentSdkQueryRunner.test.ts
++++ b/apps/server/src/orchestration-v2/Adapters/ClaudeAgentSdkQueryRunner.test.ts
+@@ -560,6 +560,9 @@ const openFakeCli = (cli: string) =>
+     });
+   });
+ 
++// macOS hides the environment of its own programs such as `sleep`, which only T3's native probe reads.
++const LEFTOVER_JOB = `"${process.execPath}" -e "setTimeout(Boolean, 600000)"`;
++
+ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI process", () => {
+   const scopes = HostProcess.Platform.defaultValue() === "linux" ? [false, true] : [false];
+   it.effect.each(scopes)("stops detached MCP helpers (scope missing: %s)", (missingScope) =>
+@@ -649,7 +652,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI pro
+       const args = [
+         "-c",
+         `read -r line
+-        perl -e 'setpgrp(0,0); exec @ARGV' sh -c 'sleep 600 > alive & echo $! > pid'
++        perl -e 'setpgrp(0,0); exec @ARGV' sh -c '${LEFTOVER_JOB} > alive & echo $! > pid'
+         echo '{"id":1,"result":{"capabilities":{}}}'
+         cat >/dev/null`,
+       ];
+@@ -816,7 +819,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI pro
+       const cli = fakeClaudeCli(
+         [
+           'dir=$(dirname "$0")',
+-          `perl -e 'setpgrp(0, 0); exec @ARGV' sh -c 'sleep 600 > "$1/alive" & echo $! > "$1/leftover.pid"' sh "$dir"`,
++          `perl -e 'setpgrp(0, 0); exec @ARGV' sh -c '${LEFTOVER_JOB} > "$1/alive" & echo $! > "$1/leftover.pid"' sh "$dir"`,
+           "cat > /dev/null",
+         ].join("\n"),
+       );
+diff --git a/apps/server/src/process/agentScope.test.ts b/apps/server/src/process/agentScope.test.ts
+index c4e2e3eb6e54afa75cd8044cf88e8052ab5c1473..a4e6828e2cd27eb833e862ed9a1ab0a8c5451cb7 100644
+--- a/apps/server/src/process/agentScope.test.ts
++++ b/apps/server/src/process/agentScope.test.ts
+@@ -20,14 +20,7 @@ import * as ServerConfig from "../config.ts";
+ import { makeCodexAppServerSpawnCommand } from "../orchestration-v2/Adapters/CodexAdapter.ts";
+ import * as ProcessRunner from "../processRunner.ts";
+ import * as ProviderProcesses from "./providerProcesses.ts";
+-import {
+-  isMacApp,
+-  macTreesStartedSince,
+-  make,
+-  ownedAgentSlice,
+-  selectMacJobs,
+-} from "./agentScope.ts";
+-import { parseMacProcessLaunch } from "./macProcessEnvironment.ts";
++import { make, ownedAgentSlice } from "./agentScope.ts";
+ 
+ const GiB = 1024 ** 3;
+ 
+@@ -624,7 +617,7 @@ describe("AgentScope service", () => {
+           yield* Fiber.interrupt(interrupted);
+ 
+           expect(yield* Fiber.join(reading)).toBe(3);
+-          expect(unitOf(yield* Fiber.join(launching))).toMatch(/^t3code-t-/);
++          expect(unitOf(yield* Fiber.join(launching))).toMatch(/^orbicient-t-/);
+           expect(setupOf(calls)).toHaveLength(3);
+         }),
+       { slow: true },
+@@ -663,62 +656,3 @@ describe("AgentScope service", () => {
+     ),
+   );
+ });
+-
+-describe("macOS launch marker", () => {
+-  it.each([
+-    ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", true],
+-    ["/Applications/Visual Studio Code.app/Contents/MacOS/Electron", true],
+-    [
+-      "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python",
+-      false,
+-    ],
+-    [
+-      "/opt/homebrew/Cellar/python@3.13/3.13.1/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python",
+-      false,
+-    ],
+-    ["/Applications/Xcode.app/Contents/Developer/usr/bin/python3", false],
+-    ["/opt/homebrew/bin/node", false],
+-  ])("tells an app from a job: %s", (executable, app) => {
+-    expect(isMacApp(executable)).toBe(app);
+-  });
+-
+-  it("stops a job and its children, but not an app a job launched or the app's helpers", () => {
+-    const node = "/opt/homebrew/bin/node";
+-    const editor = "/Applications/Visual Studio Code.app/Contents/MacOS/Electron";
+-    const helper =
+-      "/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper";
+-    const row = (ppid: number, startedAt = 100) => ({ ppid, startedAt });
+-    const table = new Map([
+-      [10, row(1)], // launcher the agent detached, waiting for the editor
+-      [11, row(10)], // editor
+-      [12, row(11)], // editor helper, launched without the marker
+-      [20, row(1)], // detached job
+-      [21, row(20)], // its `/bin/sleep`, whose environment SIP hides
+-      [30, row(1, 50)], // the user's shell, older than the agent
+-      [31, row(30)],
+-    ]);
+-    const executables = new Map([
+-      [10, node],
+-      [11, editor],
+-      [12, helper],
+-      [20, node],
+-      [21, "/bin/sleep"],
+-    ]);
+-    expect(macTreesStartedSince(table, 100)).toEqual([10, 11, 12, 20, 21]);
+-    expect(selectMacJobs(table, [10, 11, 20], executables)).toEqual([10, 20, 21]);
+-  });
+-
+-  it("reads the marker from the environment, never from an argument", () => {
+-    const launch = (args: ReadonlyArray<string>, env: ReadonlyArray<string>) => {
+-      const body = Buffer.from(["/usr/bin/job", "", "", ...args, ...env, ""].join("\0"));
+-      const output = Buffer.concat([Buffer.alloc(4), body]);
+-      output.writeInt32LE(args.length, 0);
+-      return parseMacProcessLaunch(output, output.byteLength, "UNIT");
+-    };
+-    expect(launch(["job", "UNIT=argument"], ["HOME=/", "UNIT=marked"])).toEqual({
+-      executable: "/usr/bin/job",
+-      value: "marked",
+-    });
+-    expect(launch(["job", "UNIT=argument"], ["HOME=/"]).value).toBeUndefined();
+-  });
+-});
+diff --git a/apps/server/src/process/agentScope.ts b/apps/server/src/process/agentScope.ts
+index 880e2dc7ff0dea23f5d3e54ea50eba8d72c89fa4..a4e02dc43fc398069e658a7dbb5149a2b41bcc70 100644
+--- a/apps/server/src/process/agentScope.ts
++++ b/apps/server/src/process/agentScope.ts
+@@ -11,7 +11,6 @@ import {
+ } from "@t3tools/shared/AgentScope";
+ import * as HostProcess from "@t3tools/shared/HostProcess";
+ import { resolveCommandPath } from "@t3tools/shared/shell";
+-import * as Arr from "effect/Array";
+ import * as Clock from "effect/Clock";
+ import * as Effect from "effect/Effect";
+ import * as Fiber from "effect/Fiber";
+@@ -22,7 +21,6 @@ import * as Semaphore from "effect/Semaphore";
+ 
+ import * as ServerConfig from "../config.ts";
+ import * as ProcessRunner from "../processRunner.ts";
+-import * as MacProcessEnvironment from "./macProcessEnvironment.ts";
+ import * as ProviderProcesses from "./providerProcesses.ts";
+ import { type WindowsKillJob, windowsKillJob } from "./windowsJob.ts";
+ 
+@@ -157,204 +155,26 @@ function makeWindows(): AgentScopeShape {
+   };
+ }
+ 
+-// macOS has no scope or job to hold a process tree. A launch is marked with this variable
+-// instead: its descendants inherit it, and keep it once launchd adopts them.
+-const MAC_UNIT_VARIABLE = "T3CODE_AGENT_SCOPE_UNIT";
+-// One pass serves every agent that ended meanwhile, after their jobs had time to end themselves.
+-const MAC_REAP_DELAY = "2 seconds";
+-const MAC_TERMINATE_GRACE = "2 seconds";
+-const MAC_READ_CHUNK = 64;
+-
+-/**
+- * Whether an executable is an app the user sees, as opposed to a job. A runtime in a framework's
+- * helper bundle is a job: `Python3.framework/…/Python.app/Contents/MacOS/Python`, also under
+- * `Xcode.app`.
+- */
+-export function isMacApp(executable: string): boolean {
+-  return /\.app\/Contents\/MacOS\/[^/]+$/i.test(executable) && !/\.framework\//i.test(executable);
+-}
+-
+-type MacProcessTable = ReadonlyMap<number, { readonly ppid: number; readonly startedAt: number }>;
+-
+-/** Parses the C-locale, UTC output of `ps -o pid=,ppid=,lstart=`. */
+-function parseMacProcessTable(table: string): MacProcessTable {
+-  const rows = new Map<number, { readonly ppid: number; readonly startedAt: number }>();
+-  for (const line of table.split("\n")) {
+-    const [pid, ppid, ...started] = line.trim().split(/\s+/);
+-    const startedAt = Date.parse(`${started.join(" ")} GMT`);
+-    if (!Number.isNaN(startedAt)) rows.set(Number(pid), { ppid: Number(ppid), startedAt });
+-  }
+-  return rows;
+-}
+-
+-/** A process and its ancestors, up to the one launchd runs. */
+-function macLineage(table: MacProcessTable, pid: number): ReadonlyArray<number> {
+-  const lineage = [pid];
+-  for (;;) {
+-    const parent = table.get(lineage.at(-1)!)?.ppid;
+-    if (parent === undefined || parent === 1 || !table.has(parent) || lineage.includes(parent))
+-      return lineage;
+-    lineage.push(parent);
+-  }
+-}
+-
+-/**
+- * The processes of every tree whose root launchd runs and that started since `since`. What an
+- * ended agent left is among them: launchd adopts it, and it is younger than the agent.
+- */
+-export function macTreesStartedSince(table: MacProcessTable, since: number): ReadonlyArray<number> {
+-  return [...table.keys()].filter((pid) => {
+-    const root = table.get(macLineage(table, pid).at(-1)!)!;
+-    return root.ppid === 1 && root.startedAt >= since;
+-  });
+-}
+-
+-/**
+- * The marked processes to stop, with the children they started. An app the agent opened stays,
+- * with everything under it, even when a job launched it and still waits for it. So does a process
+- * whose executable, or an ancestor's, cannot be read.
+- */
+-export function selectMacJobs(
+-  table: MacProcessTable,
+-  marked: ReadonlyArray<number>,
+-  executables: ReadonlyMap<number, string>,
+-): ReadonlyArray<number> {
+-  const isJob = (pid: number) => {
+-    const executable = executables.get(pid);
+-    return executable !== undefined && !isMacApp(executable);
+-  };
+-  const jobs = new Set(marked.filter((pid) => macLineage(table, pid).every(isJob)));
+-  // SIP hides the environment of Apple's own tools, such as a `/bin/sleep` a job waits on.
+-  const children = Map.groupBy(table, ([, row]) => row.ppid);
+-  for (const parent of jobs) {
+-    for (const [pid] of children.get(parent) ?? []) if (isJob(pid)) jobs.add(pid);
+-  }
+-  return [...jobs];
+-}
+-
+-const makeMac = Effect.gen(function* () {
+-  const clock = yield* Clock.Clock;
+-  const runner = yield* ProcessRunner.ProcessRunner;
+-  const layerScope = yield* Effect.scope;
+-  const roots = new Map<number, AgentProcess>();
+-  /** When each running unit was launched, then when each ended unit was, until the next pass. */
+-  const launched = new Map<string, number>();
+-  const ended = new Map<string, number>();
+-  let passScheduled = false;
+-
+-  // Each read is a synchronous sysctl, so a long list is read in parts between other work.
+-  const readLaunches = (pids: ReadonlyArray<number>) =>
+-    Effect.forEach(Arr.chunksOf(pids, MAC_READ_CHUNK), (chunk) =>
+-      MacProcessEnvironment.readMacProcessLaunches(chunk, MAC_UNIT_VARIABLE).pipe(
+-        Effect.tap(() => Effect.yieldNow),
+-      ),
+-    ).pipe(Effect.map((parts) => new Map(parts.flatMap((part) => [...part]))));
+-
+-  const signal = (pids: ReadonlyArray<number>, name: NodeJS.Signals) => {
+-    for (const pid of pids) {
+-      try {
+-        process.kill(pid, name);
+-      } catch {}
+-    }
+-  };
+-
+-  const listProcesses = runner
+-    .run({
+-      command: "/bin/ps",
+-      args: ["-x", "-o", "pid=,ppid=,lstart="],
+-      env: { LC_ALL: "C", TZ: "UTC0" },
+-      timeout: "5 seconds",
+-    })
+-    .pipe(
+-      Effect.map((listed) => (listed.code === 0 ? parseMacProcessTable(listed.stdout) : undefined)),
+-      Effect.orElseSucceed(() => undefined),
+-    );
+-
+-  const reap = Effect.fn("agentScope.reapMacJobs")(function* (
+-    units: ReadonlyMap<string, number>,
+-    grace = true,
+-  ) {
+-    if (units.size === 0) return;
+-    const table = yield* listProcesses;
+-    if (table === undefined) return;
+-    // `lstart` has whole seconds.
+-    const since = Math.min(...units.values()) - 1000;
+-    const candidates = macTreesStartedSince(table, since).filter((pid) => pid !== process.pid);
+-    const launches = yield* readLaunches(candidates);
+-    const marked = candidates.filter((pid) => units.has(launches.get(pid)?.value ?? ""));
+-    if (marked.length === 0) return;
+-    const jobs = selectMacJobs(
+-      table,
+-      marked,
+-      new Map([...launches].map(([pid, launch]) => [pid, launch.executable])),
+-    );
+-    if (jobs.length === 0) return;
+-
+-    yield* Effect.logInfo("Stopping processes an agent left running", {
+-      units: [...units.keys()],
+-      pids: jobs,
+-    });
+-    signal(jobs, "SIGTERM");
+-    if (!grace) return;
+-    yield* Effect.sleep(MAC_TERMINATE_GRACE);
+-    // A pid may be another process by now: only one that started before the pass is the same.
+-    const remaining = yield* listProcesses;
+-    signal(
+-      jobs.filter((pid) => remaining?.get(pid)?.startedAt === table.get(pid)?.startedAt),
+-      "SIGKILL",
+-    );
+-  });
+-
+-  const takeEnded = () => {
+-    passScheduled = false;
+-    const units = new Map(ended);
+-    ended.clear();
+-    return units;
+-  };
+-  // Agents the server closes while it shuts down have no later pass. Shutdown does not wait
+-  // for their jobs to end.
+-  yield* Effect.addFinalizer(() => reap(takeEnded(), false));
+-
+-  return {
+-    ...AgentScope.defaultValue(),
+-    processes: {
+-      roots,
+-      register(pid, agent, threadId) {
+-        const entry = { agent, threadId, registeredAt: clock.currentTimeMillisUnsafe() };
+-        roots.set(pid, entry);
+-        return () => {
+-          if (roots.get(pid) === entry) roots.delete(pid);
+-        };
+-      },
+-    },
+-    wrap: ({ command, args, name }) =>
+-      Effect.sync(() => {
+-        // Only the ACP runtime launches with `env`; nothing else would carry the marker.
+-        if (name !== "acp") return { command, args };
+-        const unit = `orbicient-${name}-${NodeCrypto.randomUUID()}.launch`;
+-        launched.set(unit, clock.currentTimeMillisUnsafe());
+-        return { command, args, unit, env: { [MAC_UNIT_VARIABLE]: unit } };
+-      }),
+-    // Returns at once: closing a session never waits for the process table.
+-    stop: Effect.fn("AgentScope.stop")(function* (unit) {
+-      const launchedAt = launched.get(unit);
+-      if (launchedAt === undefined) return;
+-      launched.delete(unit);
+-      ended.set(unit, launchedAt);
+-      if (passScheduled) return;
+-      passScheduled = true;
+-      yield* Effect.sleep(MAC_REAP_DELAY).pipe(
+-        Effect.andThen(Effect.uninterruptible(Effect.suspend(() => reap(takeEnded())))),
+-        Effect.forkIn(layerScope),
+-      );
+-    }),
+-  } satisfies AgentScopeShape;
+-});
+-
+ export const make = Effect.gen(function* () {
+   const platform = yield* HostProcess.Platform;
+   if (platform === "win32") return makeWindows();
+-  if (platform === "darwin") return yield* makeMac;
++  if (platform === "darwin") {
++    const clock = yield* Clock.Clock;
++    const roots = new Map<number, AgentProcess>();
++    return {
++      ...AgentScope.defaultValue(),
++      processes: {
++        roots,
++        register(pid, agent, threadId) {
++          const entry = { agent, threadId, registeredAt: clock.currentTimeMillisUnsafe() };
++          roots.set(pid, entry);
++          return () => {
++            if (roots.get(pid) === entry) roots.delete(pid);
++          };
++        },
++      },
++    } satisfies AgentScopeShape;
++  }
+   if (platform !== "linux") return AgentScope.defaultValue();
+ 
+   const runner = yield* ProcessRunner.ProcessRunner;

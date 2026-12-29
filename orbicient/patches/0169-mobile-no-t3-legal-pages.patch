@@ -1,8 +1,32 @@
 diff --git a/apps/mobile/src/Stack.tsx b/apps/mobile/src/Stack.tsx
-index e66eb81c43af8246e9d68ea3eeb33393c72e5725..e814c126395f35ca9fe7e3f7fe46bc8748cbda5c 100644
+index 5eb60359aea8498c3f3fb27c22d0c48197197940..f6a16c31eb2bc094da2279396e032080b761d86f 100644
 --- a/apps/mobile/src/Stack.tsx
 +++ b/apps/mobile/src/Stack.tsx
-@@ -135,7 +135,6 @@ import {
+@@ -51,7 +51,6 @@ import {
+   type RenderFailureProps,
+ } from "./components/RenderErrorBoundary";
+ import { ArchivedThreadsRouteScreen } from "./features/archive/ArchivedThreadsRouteScreen";
+-import { ConnectOnboardingRouteScreen } from "./features/cloud/ConnectOnboardingRouteScreen";
+ import { AttachmentFileScreen } from "./features/files/AttachmentFileScreen";
+ import { ThreadFilesTreeScreen, ThreadFileScreen } from "./features/files/ThreadFilesRouteScreen";
+ import { AdaptiveWorkspaceLayout } from "./features/layout/AdaptiveWorkspaceLayout";
+@@ -83,7 +82,6 @@ import {
+ } from "./features/threads/ThreadRouteScreen";
+ import { McpAppFullscreenScreen } from "./features/threads/McpAppFullscreenScreen";
+ import { ConnectionsRouteScreen } from "./features/connection/ConnectionsRouteScreen";
+-import { WelcomeRouteScreen } from "./features/connection/WelcomeRouteScreen";
+ import { WrappedRouteScreen } from "./features/wrapped/WrappedRouteScreen";
+ import { ConnectionsNewRouteScreen } from "./features/connection/ConnectionsNewRouteScreen";
+ import { AddProjectDestinationRoute } from "./features/projects/AddProjectDestinationRoute";
+@@ -116,7 +114,6 @@ import { SettingsProviderAccountsRouteScreen } from "./features/settings/Setting
+ import { SettingsProviderModelsRouteScreen } from "./features/settings/SettingsProviderModelsRouteScreen";
+ import { SettingsProviderRouteScreen } from "./features/settings/SettingsProviderRouteScreen";
+ import { SettingsProviderSessionsRouteScreen } from "./features/settings/SettingsProviderSessionsRouteScreen";
+-import { AccountRouteScreen, AccountSheetHost } from "./features/layout/account-presentation";
+ import { SettingsAccessClientRouteScreen } from "./features/settings/access/SettingsAccessClientRouteScreen";
+ import {
+   SettingsAccessPermissionsRouteScreen,
+@@ -153,7 +150,6 @@ import {
    ScheduledTaskThreadPickerRouteScreen,
  } from "./features/settings/ScheduledTaskPickerScreens";
  import { SettingsKeyboardRouteScreen } from "./features/settings/SettingsKeyboardRouteScreen";
@@ -10,15 +34,61 @@ index e66eb81c43af8246e9d68ea3eeb33393c72e5725..e814c126395f35ca9fe7e3f7fe46bc87
  import {
    SettingsVoiceAdvancedRouteScreen,
    SettingsVoiceRouteScreen,
-@@ -224,7 +223,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
+@@ -170,7 +166,6 @@ import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
+ import { WorkflowRunRouteScreen } from "./features/workflows/WorkflowRunRouteScreen";
+ import { WorkflowStepSheet } from "./features/workflows/WorkflowStepSheet";
+ import { SettingsAboutRouteScreen } from "./features/settings/SettingsAboutRouteScreen";
+-import { SettingsNotificationsRouteScreen } from "./features/settings/SettingsNotificationsRouteScreen";
+ import { SettingsRouteScreen } from "./features/settings/SettingsRouteScreen";
+ import { SettingsLabsRouteScreen } from "./features/settings/ThreadSettingsSections";
+ import { SettingsEnvironmentFilterProvider } from "./features/settings/settings-environment-filter";
+@@ -218,7 +213,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
+   SettingsProviderSessions: msg("Native sessions"),
+   SettingsProvider: msg({ context: "settings page of one coding agent provider" })`Provider`,
+   SettingsEnvironmentMaintenance: msg("Maintenance"),
+-  SettingsNotifications: msg("Notifications"),
+   SettingsThreads: msg("Threads"),
+   SettingsAbout: msg("About"),
+   SettingsEnvironmentNew: msg("Add Environment"),
+@@ -255,8 +249,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
    AddProject: msg("Add project"),
    ThreadFiles: msg("Files"),
    WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
 -  SettingsLegal: msg("Legal"),
+-  ConnectOnboarding: msg`Set up ${{ product: "Connect" }}`,
    Connections: msg("Environments"),
    ConnectionsNew: msg("Add Environment"),
  };
-@@ -869,11 +867,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
+@@ -382,11 +374,6 @@ const SETTINGS_SCREENS = {
+     linking: "settings/maintenance",
+     options: settingsPage(),
+   }),
+-  SettingsNotifications: createNativeStackScreen({
+-    screen: SettingsNotificationsRouteScreen,
+-    linking: "settings/notifications",
+-    options: settingsPage(),
+-  }),
+   SettingsThreads: createNativeStackScreen({
+     screen: SettingsThreadsRouteScreen,
+     linking: "settings/thread-preferences",
+@@ -539,16 +526,6 @@ const SETTINGS_SCREENS = {
+     linking: "settings/usage",
+     options: settingsPage(),
+   }),
+-  SettingsAuth: createNativeStackScreen({
+-    screen: AccountRouteScreen,
+-    linking: "settings/auth",
+-    options: { headerShown: false, presentation: "modal" },
+-  }),
+-  SettingsWaitlist: createNativeStackScreen({
+-    screen: AccountRouteScreen,
+-    linking: "settings/waitlist",
+-    options: { headerShown: false, presentation: "modal" },
+-  }),
+ };
+ 
+ // iOS 26 header morphing requires one UINavigationBar; nested stacks make the whole screen slide.
+@@ -965,32 +942,11 @@ const RootStackConfig = createWorkspaceStackNavigator({
        options: sheetRoute({ detent: 0.55, maxDetent: 0.7, androidFit: true }),
      }),
      ...SETTINGS_SCREENS,
@@ -27,9 +97,53 @@ index e66eb81c43af8246e9d68ea3eeb33393c72e5725..e814c126395f35ca9fe7e3f7fe46bc87
 -      linking: "settings/legal",
 -      options: modalRoute({ header: "solid" }),
 -    }),
+     Wrapped: createNativeStackScreen({
+       screen: WrappedRouteScreen,
+       linking: "wrapped",
+       options: modalRoute({ header: "none" }),
+     }),
+-    Welcome: createNativeStackScreen({
+-      screen: WelcomeRouteScreen,
+-      options: {
+-        ...immersiveRoute({ spansRail: true }),
+-        animation: "none",
+-      },
+-    }),
+-    ConnectOnboarding: createNativeStackScreen({
+-      screen: ConnectOnboardingRouteScreen,
+-      linking: "connect-onboarding",
+-      options: sheetRoute({
+-        header: "solid",
+-        detent: 0.6,
+-        androidMaxDetent: 0.95,
+-      }),
+-    }),
      Connections: createNativeStackScreen({
        screen: ConnectionsRouteScreen,
        linking: "connections",
+@@ -1023,7 +979,6 @@ function GuardedScreenLayout(props: {
+       )}
+     >
+       {props.children}
+-      {FULL_SCREEN_MODAL_ROUTES.has(props.route.name) ? <AccountSheetHost /> : null}
+     </RenderErrorBoundary>
+   );
+ }
+@@ -1054,14 +1009,6 @@ registerPresentedRoutes(
+   }),
+ );
+ 
+-// A full-screen modal takes the root's views out of the window, so it hosts the account sheet.
+-const FULL_SCREEN_MODAL_ROUTES = new Set(
+-  Object.entries(RootStackConfig.config.screens ?? {}).flatMap(([name, screen]) => {
+-    const options = (screen as { readonly options?: { readonly presentation?: string } }).options;
+-    return options?.presentation === "fullScreenModal" ? [name] : [];
+-  }),
+-);
+-
+ export const RootStack = RootStackConfig.with(function AdaptiveRootStack({ Navigator }) {
+   const { width, height } = useWindowDimensions();
+   const nativeMetrics = useNativeLayoutMetrics();
 diff --git a/apps/mobile/src/features/layout/workspace-overlay-routes.ts b/apps/mobile/src/features/layout/workspace-overlay-routes.ts
 index d0407ddbba7e8b37f81ccf902aeb6bf4727dffb8..33cfc826d76aad96c1a63c81b1397c0f91cef603 100644
 --- a/apps/mobile/src/features/layout/workspace-overlay-routes.ts
@@ -43,10 +157,62 @@ index d0407ddbba7e8b37f81ccf902aeb6bf4727dffb8..33cfc826d76aad96c1a63c81b1397c0f
    "SettingsWaitlist",
    "ThreadAgents",
 diff --git a/apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx
-index 6cb99a79319a0d3a6a01b48eaabf9242a35b7974..333acc492e03f774076a21d5194cfafa41f91b8b 100644
+index afbd6bceb6762887a3c69762a34aa109134903c4..333acc492e03f774076a21d5194cfafa41f91b8b 100644
 --- a/apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx
 +++ b/apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx
-@@ -136,7 +136,6 @@ function AppSettingsSection() {
+@@ -1,5 +1,3 @@
+-import { useAtomValue } from "@effect/atom-react";
+-import { storeReviewUrl } from "@t3tools/client-runtime/app-store";
+ import { T, useGT } from "gt-react-native";
+ import * as Dialog from "../../components/ui/Dialog";
+ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
+@@ -12,9 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
+ 
+ import { AppText as Text } from "../../components/ui/AppText";
+ import { SymbolView } from "../../components/ui/AppSymbol";
+-import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
+ import { useDeadlinePassed } from "../../lib/clock";
+-import { openStorePage, storePlatform, storeUpdateAtom } from "../app-store/storeUpdate";
+ import {
+   type AppUpdateCheckState,
+   isAppUpdateCheckAvailable,
+@@ -54,7 +50,6 @@ function AppSettingsSection() {
+   const confirmationExpired = useDeadlinePassed(checkState.settledUntil);
+   const updateState =
+     checkState.state === "current" && confirmationExpired ? "idle" : checkState.state;
+-  const storeUpdate = useAtomValue(storeUpdateAtom);
+   const updateInFlight = useRef(false);
+   const hiddenUpdateTapCount = useRef(0);
+ 
+@@ -107,7 +102,7 @@ function AppSettingsSection() {
+           ? gt`Update ready`
+           : updateState === "restarting"
+             ? gt`Restarting…`
+-            : updateState === "current" && storeUpdate === null
++            : updateState === "current"
+               ? gt`Up to date`
+               : null;
+ 
+@@ -134,18 +129,6 @@ function AppSettingsSection() {
+ 
+   return (
+     <SettingsSection title={gt({ context: "settings section about this mobile app" })`App`}>
+-      {storeUpdate === null ? null : (
+-        <SettingsRow
+-          icon="arrow.down.circle"
+-          label={gt`Update available`}
+-          onPress={openStorePage}
+-        />
+-      )}
+-      <SettingsRow
+-        icon="star"
+-        label={gt`Rate Orbicient Code`}
+-        onPress={() => void tryOpenExternalUrl(storeReviewUrl(storePlatform))}
+-      />
+       <SettingsRow icon="internaldrive" label={gt`Client Storage`} target="SettingsClientStorage" />
+       <SettingsRow icon="stethoscope" label={gt`Diagnostics`} target="SettingsDiagnostics" />
+       <SettingsRow
+@@ -153,7 +136,6 @@ function AppSettingsSection() {
          label={gt`Open source licenses`}
          target="SettingsOpenSourceLicenses"
        />
@@ -263,10 +429,18 @@ index 920cb9a1452e548ced074af6d9d86c035942a7e2..e44599531edde4f1d21d9833a77c1d50
        props.onPress?.();
      }
 diff --git a/apps/mobile/src/features/settings/components/settings-page-targets.ts b/apps/mobile/src/features/settings/components/settings-page-targets.ts
-index e5b0980b2124cfd78b37f1208cb9d9fba68b4bda..c47fbc9f2697130a26d5cd83e9198548ace090a4 100644
+index 8a9ec99265ce59b223e42e82631c6f15185516be..9a33a023f466014a4122384961fb341f4ea25de1 100644
 --- a/apps/mobile/src/features/settings/components/settings-page-targets.ts
 +++ b/apps/mobile/src/features/settings/components/settings-page-targets.ts
-@@ -28,5 +28,3 @@ export const SETTINGS_PAGE_TARGETS = [
+@@ -2,7 +2,6 @@
+ export const SETTINGS_PAGE_TARGETS = [
+   "SettingsEnvironments",
+   "SettingsAccess",
+-  "SettingsNotifications",
+   "SettingsThreads",
+   "SettingsAbout",
+   "SettingsArchive",
+@@ -30,5 +29,3 @@ export const SETTINGS_PAGE_TARGETS = [
  ] as const;
  
  export type SettingsPageTarget = (typeof SETTINGS_PAGE_TARGETS)[number];
@@ -355,10 +529,10 @@ index e0c90c5ec64ba68852680c05952a23611ff0cc46..00000000000000000000000000000000
 -  return identity !== null && ALLOWED_LEGAL_DOCUMENT_IDENTITIES.has(identity);
 -}
 diff --git a/apps/mobile/src/features/settings/settings-navigation.ts b/apps/mobile/src/features/settings/settings-navigation.ts
-index 16707b6fb92d91791b1be0bd195c69ecb03b70e6..d377fffc75db11ed06ffdd0ac96da1fa112dbe2d 100644
+index efccf2e0a8515923ffb8490aa45f4cbfbbf5bce0..6397ca2d91328fd7a7fb683c87be40e23bb4aed6 100644
 --- a/apps/mobile/src/features/settings/settings-navigation.ts
 +++ b/apps/mobile/src/features/settings/settings-navigation.ts
-@@ -10,12 +10,12 @@ import {
+@@ -11,12 +11,12 @@ import { threadSelectionDeferral } from "../layout/deferred-navigation";
  type RootParams = ReactNavigation.RootParamList;
  
  /** Settings routes that open as modals over whatever is on screen, not as Settings pages. */
@@ -374,10 +548,10 @@ index 16707b6fb92d91791b1be0bd195c69ecb03b70e6..d377fffc75db11ed06ffdd0ac96da1fa
  
  /** A page in the Settings tab's detail column. */
 diff --git a/apps/mobile/src/features/settings/settings-search.test.ts b/apps/mobile/src/features/settings/settings-search.test.ts
-index e8cd57e5c4f24b9ac77ba24e5b5e26f1f5037a87..0d86cb204f51f53b172551de93bb4e5c72e5774a 100644
+index 8b1560e3b59d4674a2d406ca2eb86868d1ad8889..b9a1e9f721244ef2ce959fee271ba3ca73db9913 100644
 --- a/apps/mobile/src/features/settings/settings-search.test.ts
 +++ b/apps/mobile/src/features/settings/settings-search.test.ts
-@@ -60,3 +60,14 @@ describe("filterSettingsSections", () => {
+@@ -63,3 +63,14 @@ describe("filterSettingsSections", () => {
      expect(visible(query)).toEqual(expected);
    });
  });

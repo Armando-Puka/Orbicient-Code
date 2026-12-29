@@ -1,4 +1,4 @@
-import { AlongAudio, AlongRequest } from "@t3tools/contracts";
+import { AlongAudio, AlongRequest } from "@t3tools/contracts/along";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -8,7 +8,8 @@ import * as Schema from "effect/Schema";
 import * as ScopedRef from "effect/ScopedRef";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { ALONG_SPEAK_CHANNEL } from "../channels.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";

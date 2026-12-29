@@ -1,6 +1,6 @@
 // oxlint-disable t3code/no-mock-soup-in-tests -- the ChatView fake environment swaps the connection driver by module mock, as every ChatView browser test on the legacy allowlist does.
 import { createMemoryHistory } from "@tanstack/react-router";
-import { DEFAULT_READ_ALOUD_SETTINGS } from "@t3tools/contracts";
+import { DEFAULT_READ_ALOUD_SETTINGS } from "@t3tools/contracts/readAloud";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";

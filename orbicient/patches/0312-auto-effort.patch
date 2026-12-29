@@ -1,10 +1,10 @@
 diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index a355cc02744f265899712d973d11cd2dad3b1cf3..953aa706d470a664f5d47700d383fba85461945a 100644
+index 6e07c0fe37ccb04b63dcf24e6a1b384bbe26f3e4..17a6fc7d826ed600b1b094a1c7d8af6832cd8941 100644
 --- a/apps/server/src/orchestration-v2/Orchestrator.ts
 +++ b/apps/server/src/orchestration-v2/Orchestrator.ts
-@@ -101,7 +101,11 @@ import {
- } from "@t3tools/contracts";
+@@ -119,7 +119,11 @@ import {
  import * as KeyedLock from "@t3tools/shared/KeyedLock";
+ import { Quiescence } from "@t3tools/shared/Quiescence";
  import { threadToolOverridesEqual } from "@t3tools/shared/agentTools";
 -import { modelSelectionsEqual } from "@t3tools/shared/model";
 +import {
@@ -15,7 +15,7 @@ index a355cc02744f265899712d973d11cd2dad3b1cf3..953aa706d470a664f5d47700d383fba8
  import { countProjectMonogramGraphemes } from "@t3tools/shared/projectMonogram";
  import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
  import { modelSwitchSince } from "./modelSwitch.ts";
-@@ -1271,6 +1275,17 @@ function followsCurrentConversation(
+@@ -1401,6 +1405,17 @@ function followsCurrentConversation(
    );
  }
  
@@ -33,7 +33,7 @@ index a355cc02744f265899712d973d11cd2dad3b1cf3..953aa706d470a664f5d47700d383fba8
  function queuedRunModelSelection(
    projection: Pick<OrchestrationV2ThreadProjection, "thread" | "messages">,
    run: OrchestrationV2Run,
-@@ -7754,7 +7769,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8217,7 +8232,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      },
    );
  
@@ -42,9 +42,9 @@ index a355cc02744f265899712d973d11cd2dad3b1cf3..953aa706d470a664f5d47700d383fba8
      readonly command: Extract<
        OrchestrationV2Command,
        { readonly type: "message.dispatch" | "queued-message.promote-to-steer" }
-@@ -7791,14 +7806,27 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-     readonly notification?: OrchestrationV2ConversationMessage["notification"];
+@@ -8258,14 +8273,27 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
      readonly forceRestart: boolean;
+     readonly stopRuledOut?: boolean;
    }) {
 -    const targetRun = input.projection.runs.find((candidate) => candidate.id === input.targetRunId);
 +    const targetRun = request.projection.runs.find(
@@ -76,7 +76,7 @@ index a355cc02744f265899712d973d11cd2dad3b1cf3..953aa706d470a664f5d47700d383fba8
      yield* ensureSteeringMessage(input.command, input);
      // An explicit restart already gives up the turn, so only steering holds commands back.
      if (!input.forceRestart && isSlashCommand(input)) {
-@@ -8065,6 +8093,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8537,6 +8565,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          input.delegatedCompletion === undefined && input.notification === undefined;
        if (
          steerCarriesSelection &&
@@ -84,7 +84,7 @@ index a355cc02744f265899712d973d11cd2dad3b1cf3..953aa706d470a664f5d47700d383fba8
          (instanceChanged ||
            !modelSelectionsEqual(input.projection.thread.modelSelection, input.modelSelection))
        ) {
-@@ -8345,6 +8374,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -8826,6 +8855,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
        );
      const restartedRun: OrchestrationV2Run = {
        ...targetRun,
@@ -92,7 +92,7 @@ index a355cc02744f265899712d973d11cd2dad3b1cf3..953aa706d470a664f5d47700d383fba8
        providerInstanceId: input.modelSelection.instanceId,
        modelSelection: input.modelSelection,
        providerThreadId: restartProviderThread.id,
-@@ -10119,6 +10149,38 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -10706,6 +10736,38 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
        });
      }
      const ordinal = nextRunOrdinal(projection);
@@ -131,7 +131,7 @@ index a355cc02744f265899712d973d11cd2dad3b1cf3..953aa706d470a664f5d47700d383fba8
      const runId = idAllocator.derive.run({ threadId: command.threadId, ordinal });
      const attemptId = idAllocator.derive.runAttempt({ runId, attemptOrdinal: 1 });
      const rootNodeId = idAllocator.derive.rootNode({ runId });
-@@ -10286,6 +10348,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -10873,6 +10935,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
          ordinal,
          providerInstanceId: modelSelection.instanceId,
          modelSelection,
@@ -139,7 +139,7 @@ index a355cc02744f265899712d973d11cd2dad3b1cf3..953aa706d470a664f5d47700d383fba8
          providerThreadId,
          userMessageId: command.messageId,
          rootNodeId,
-@@ -11169,6 +11232,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
+@@ -11758,6 +11821,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
        ordinal,
        providerInstanceId: modelSelection.instanceId,
        modelSelection,
@@ -148,18 +148,18 @@ index a355cc02744f265899712d973d11cd2dad3b1cf3..953aa706d470a664f5d47700d383fba8
        userMessageId: command.messageId,
        rootNodeId,
 diff --git a/apps/server/src/orchestration-v2/ThreadLaunchService.ts b/apps/server/src/orchestration-v2/ThreadLaunchService.ts
-index 0d32bc060a7913dd8e1911b4bc78401cf1741628..014def8bd17e181f9fa06bf58c05ff89df02e8c4 100644
+index cf6b6d9d86b97f103adf8f89c605ba6334b8f7a0..36173889dc8190e7531e2de6d10fa9ced2e85df2 100644
 --- a/apps/server/src/orchestration-v2/ThreadLaunchService.ts
 +++ b/apps/server/src/orchestration-v2/ThreadLaunchService.ts
-@@ -100,6 +100,7 @@ export type ThreadLaunchWorkspaceStrategy =
+@@ -104,6 +104,7 @@ export type ThreadLaunchWorkspaceStrategy =
      };
  
  export interface ThreadLaunchInitialMessage {
-+  readonly turnEffort?: import("@t3tools/contracts").TurnEffort;
++  readonly turnEffort?: import("@t3tools/contracts/orchestrationV2").TurnEffort;
    readonly messageId?: MessageId;
    readonly scheduledTaskId?: ScheduledTaskId;
    readonly senderThreadId?: ThreadId;
-@@ -1688,6 +1689,9 @@ const make = Effect.gen(function* () {
+@@ -1710,6 +1711,9 @@ const make = Effect.gen(function* () {
                  (yield* ids.allocate
                    .message({ threadId: candidateThreadId, ordinal: 1 })
                    .pipe(Effect.mapError(mapError(input, "dispatch-message", candidateThreadId)))),
@@ -170,10 +170,10 @@ index 0d32bc060a7913dd8e1911b4bc78401cf1741628..014def8bd17e181f9fa06bf58c05ff89
                ...(input.initialMessage.scheduledTaskId === undefined
                  ? {}
 diff --git a/apps/server/stories/SelectionRestart.story.ts b/apps/server/stories/SelectionRestart.story.ts
-index 4e83104c56e01cca3d6808878f7dc5c58ecae749..ed1962557f0fb48b09d591a824dd699e13dcafca 100644
+index e62a31641ee50f96ce334566e35ea9973cbea283..e152b7e7c64bdcfc65704989c25f4aec54b5463e 100644
 --- a/apps/server/stories/SelectionRestart.story.ts
 +++ b/apps/server/stories/SelectionRestart.story.ts
-@@ -10,6 +10,56 @@ describe("Spec: Selection Restart & Account Switches", () => {
+@@ -12,6 +12,56 @@ describe("Spec: Selection Restart & Account Switches", () => {
    const modelA = { instanceId: primaryId, model: "restart-model-a" };
    const modelB = { instanceId: primaryId, model: "restart-model-b" };
  
@@ -231,18 +231,18 @@ index 4e83104c56e01cca3d6808878f7dc5c58ecae749..ed1962557f0fb48b09d591a824dd699e
      const story = Story.make({
        name: "selection-restart-retry-open",
 diff --git a/apps/server/testkit/story/ThreadCommands.ts b/apps/server/testkit/story/ThreadCommands.ts
-index f285bae76fc9efbbe98c0f8b5eb327f4740d5ab7..22830095b2180fa2159de2163f66c621fe8ff496 100644
+index e92966fbf7b2ec2334148a0bf7b05500e23b446b..3ee0593be64b0abc7480a3e6ffb2a9d0ca9bb356 100644
 --- a/apps/server/testkit/story/ThreadCommands.ts
 +++ b/apps/server/testkit/story/ThreadCommands.ts
-@@ -102,6 +102,7 @@ const delegatedTask = (
+@@ -110,6 +110,7 @@ const delegatedTask = (
    );
  
  interface SendOptions {
-+  readonly turnEffort?: import("@t3tools/contracts").TurnEffort;
++  readonly turnEffort?: import("@t3tools/contracts/orchestrationV2").TurnEffort;
    readonly attachments?: ReadonlyArray<ChatAttachment>;
    readonly modelSelection?: ModelSelection;
    readonly createdBy?: "user" | "agent";
-@@ -132,6 +133,7 @@ const dispatchMessage = (
+@@ -142,6 +143,7 @@ const dispatchMessage = (
    messageId: ctx.nextMessageId(prefix),
    text,
    attachments: [...(options.attachments ?? [])],
@@ -251,10 +251,10 @@ index f285bae76fc9efbbe98c0f8b5eb327f4740d5ab7..22830095b2180fa2159de2163f66c621
    ...(options.senderThreadId === undefined ? {} : { senderThreadId: options.senderThreadId }),
    ...(options.linkedSender === undefined ? {} : { linkedSender: options.linkedSender }),
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 59186fa33402dc478aa363675281dcda3942dd1b..3098f0eb57e44a00f55898b18c3f16ab0b966a39 100644
+index bf6cefacc18cc6826cf08d4e0ebce9af0e10535e..55339b49ca54d7f0cdf82faf8fbdfd814e30da21 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -4065,6 +4065,8 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4173,6 +4173,8 @@ export default function ChatView(props: ChatViewProps) {
          <ShadowMode
            key={JSON.stringify([environmentId, activeProject.id, threadId])}
            scope={JSON.stringify([environmentId, activeProject.id])}
@@ -264,7 +264,7 @@ index 59186fa33402dc478aa363675281dcda3942dd1b..3098f0eb57e44a00f55898b18c3f16ab
            projection={
              serverProjection?.thread.projectId === activeProject.id &&
 diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
-index f502d40e1c2ca5e8496608885785a8c7a98b89ca..2e8e8c29c19dc4b17faf86d6a0154345bbca92be 100644
+index 3c76200e157656505a59730662f6a393830d4368..9cd4571bfa1cca84e82bc61a45c429e128ac1179 100644
 --- a/apps/web/src/components/chat/useComposerSend.ts
 +++ b/apps/web/src/components/chat/useComposerSend.ts
 @@ -8,6 +8,7 @@ import {
@@ -275,7 +275,7 @@ index f502d40e1c2ca5e8496608885785a8c7a98b89ca..2e8e8c29c19dc4b17faf86d6a0154345
  import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
  import {
    mergeDirectPreviewAnnotation,
-@@ -1720,6 +1721,23 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1732,6 +1733,23 @@ export function useComposerSend(input: ComposerSendInput) {
          baseBranchForWorktree === undefined && !sendQueuesBehindSetup && isCurrentRouteThread()
            ? beginWorktreeSetup({ environmentId, threadId: threadIdForSend }, true)
            : undefined;
@@ -299,7 +299,7 @@ index f502d40e1c2ca5e8496608885785a8c7a98b89ca..2e8e8c29c19dc4b17faf86d6a0154345
        const launch = startThreadTurn({
          environmentId,
          input: {
-@@ -1736,6 +1754,7 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -1748,6 +1766,7 @@ export function useComposerSend(input: ComposerSendInput) {
              }),
            },
            modelSelection: ctxSelectedModelSelection,
@@ -308,18 +308,26 @@ index f502d40e1c2ca5e8496608885785a8c7a98b89ca..2e8e8c29c19dc4b17faf86d6a0154345
            runtimeMode,
            interactionMode: DEFAULT_INTERACTION_MODE,
 diff --git a/packages/client-runtime/src/operations/commands.ts b/packages/client-runtime/src/operations/commands.ts
-index 9b4ede9f3a3417062ad95aaa52715acc0328d84e..d10584b0a7541904af185a810ccb7e4fc0dea327 100644
+index 16e81c1c54d4af8a53804fbb84282f572ca632cc..faf2dbe862f569de991b1f9c372728742f7fc6f2 100644
 --- a/packages/client-runtime/src/operations/commands.ts
 +++ b/packages/client-runtime/src/operations/commands.ts
-@@ -12,6 +12,7 @@ import {
-   type ChatAttachment,
-   MessageId,
-   type ModelSelection,
+@@ -14,7 +14,6 @@ import {
+   type RuntimeRequestId,
+   type ThreadId,
+   type GuestMessageId,
+-  type GuestShareId,
+ } from "@t3tools/contracts/baseSchemas";
+ import type { ChatAttachment, UploadChatAttachment } from "@t3tools/contracts/chatAttachment";
+ import type { ThreadEnvMode } from "@t3tools/contracts/environment";
+@@ -22,6 +21,7 @@ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+ import {
+   ORCHESTRATION_V2_WS_METHODS,
+   OrchestrationV2CheckpointUnavailableError,
 +  type TurnEffort,
-   type NodeId,
    type OrchestrationV2Command,
    type OrchestrationV2CreationSource,
-@@ -209,6 +210,7 @@ interface StartThreadBootstrap {
+   type OrchestrationV2GetThreadProjectionInput,
+@@ -220,6 +220,7 @@ interface StartThreadBootstrap {
  }
  
  export interface StartThreadTurnInput extends ThreadCommandInput {
@@ -327,7 +335,28 @@ index 9b4ede9f3a3417062ad95aaa52715acc0328d84e..d10584b0a7541904af185a810ccb7e4f
    readonly manualContinuationOfRunId?: RunId;
    readonly message: {
      readonly messageId: MessageId;
-@@ -938,6 +940,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
+@@ -671,20 +672,6 @@ export const deleteThread = Effect.fn("EnvironmentCommands.deleteThread")(functi
+   });
+ });
+ 
+-export interface CloseGuestShareInput extends ThreadCommandInput {
+-  readonly shareId: GuestShareId;
+-}
+-export const closeGuestShare = Effect.fn("EnvironmentCommands.closeGuestShare")(function* (
+-  input: CloseGuestShareInput,
+-) {
+-  return yield* dispatch({
+-    type: "thread.guest-share.close",
+-    commandId: yield* allocateCommandId(input),
+-    threadId: input.threadId,
+-    shareId: input.shareId,
+-  });
+-});
+-
+ export interface ResolveGuestMessageInput extends ThreadCommandInput {
+   readonly guestMessageId: GuestMessageId;
+   readonly decision: "send" | "dismiss";
+@@ -1008,6 +995,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
        workspaceStrategy,
        ...(bootstrap?.group === undefined ? {} : { group: bootstrap.group }),
        initialMessage: {
@@ -335,7 +364,7 @@ index 9b4ede9f3a3417062ad95aaa52715acc0328d84e..d10584b0a7541904af185a810ccb7e4f
          messageId: input.message.messageId,
          text: input.message.text,
          ...(context ? { context } : {}),
-@@ -973,6 +976,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
+@@ -1043,6 +1031,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
          attachments,
          ...(input.titleSeed === undefined ? {} : { titleSeed: input.titleSeed }),
          ...(input.modelSelection === undefined ? {} : { modelSelection: input.modelSelection }),
@@ -343,7 +372,7 @@ index 9b4ede9f3a3417062ad95aaa52715acc0328d84e..d10584b0a7541904af185a810ccb7e4f
          ...(input.sourceProposedPlan === undefined
            ? {}
            : { sourcePlanRef: input.sourceProposedPlan }),
-@@ -1003,6 +1007,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
+@@ -1073,6 +1062,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
        attachments,
        ...(input.titleSeed === undefined ? {} : { titleSeed: input.titleSeed }),
        ...(input.modelSelection === undefined ? {} : { modelSelection: input.modelSelection }),
@@ -352,10 +381,10 @@ index 9b4ede9f3a3417062ad95aaa52715acc0328d84e..d10584b0a7541904af185a810ccb7e4f
          ? {}
          : { sourcePlanRef: input.sourceProposedPlan }),
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
-index 512d8657c8a2d1d9fc3595d2defcf0fd149859fc..46a2b2f441f148cc195cc1f37817e96bbd331566 100644
+index 5a76732ee5cfee18c7a4afd107513fdcca3bd3d8..399acc6187cf12a957e20e3e0b355b43d02c9ce7 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts
 +++ b/packages/client-runtime/src/state/threadExecution.test.ts
-@@ -21,7 +21,7 @@ import {
+@@ -22,7 +22,7 @@ import {
  } from "@t3tools/shared/orchestrationV2ThreadError";
  import { describe, expect, it } from "vite-plus/test";
  
@@ -364,7 +393,7 @@ index 512d8657c8a2d1d9fc3595d2defcf0fd149859fc..46a2b2f441f148cc195cc1f37817e96b
  import { v2Projection } from "./orchestrationV2TestFixtures.ts";
  import {
    canResumeThread,
-@@ -112,6 +112,69 @@ describe("local effort observations", () => {
+@@ -113,6 +113,69 @@ describe("local effort observations", () => {
      expect(observeShadow([], input, 1)).toEqual([]);
    });
  
@@ -435,18 +464,18 @@ index 512d8657c8a2d1d9fc3595d2defcf0fd149859fc..46a2b2f441f148cc195cc1f37817e96b
      const original = observeShadow([], data, 0);
      const attempt = {
 diff --git a/packages/client-runtime/src/state/threadExecution.ts b/packages/client-runtime/src/state/threadExecution.ts
-index c1b195c715e80b91354ca13dee93221585d2c760..5390aa7f490c1ffa206bd13a2ff6c52ffba6b706 100644
+index 328599b96e4e18fb8d87c21b884c3747e869c3b8..9f5f58608e1b7ae00de46217adbabc59e182f51a 100644
 --- a/packages/client-runtime/src/state/threadExecution.ts
 +++ b/packages/client-runtime/src/state/threadExecution.ts
-@@ -12,6 +12,7 @@ import {
-   isProviderNativeSubagentThread,
-   latestProviderTurnForAttempt,
-   PROVIDER_DISPLAY_NAMES,
+@@ -18,6 +18,7 @@ import {
+   OrchestrationV2DispatchCommandError,
+   orchestrationV2RunWorkStartedAt,
+   WORKSPACE_MISSING_ERROR_CODE,
 +  TurnEffortId,
-   type ModelSelection,
-   type ProviderDriverKind,
-   type ProviderInstanceId,
-@@ -332,16 +333,7 @@ export function deriveReportedModelSelection(projection: ThreadStructure): Model
+   type OrchestrationV2NotificationSource,
+   type OrchestrationV2PendingBackgroundTask,
+   type OrchestrationV2ProviderGoal,
+@@ -333,16 +334,7 @@ export function deriveReportedModelSelection(
    return providerThread?.nativeMetadata?.modelSelection ?? null;
  }
  
@@ -465,10 +494,10 @@ index c1b195c715e80b91354ca13dee93221585d2c760..5390aa7f490c1ffa206bd13a2ff6c52f
  export function formatModelSelectionEffort(
    selection: ModelSelection,
 diff --git a/packages/contracts/src/orchestrationV2.ts b/packages/contracts/src/orchestrationV2.ts
-index 37e24003a702452f488524c704a4498e8cbe5d5c..352e8dfb26a39bb1b4711e631b81f65a8ae5a319 100644
+index 7c8aa834fa2b93e09c265b2dd976fa0c2e6cabad..7f84f8d4c7a0023821fc2d614644fd7d2f98cc01 100644
 --- a/packages/contracts/src/orchestrationV2.ts
 +++ b/packages/contracts/src/orchestrationV2.ts
-@@ -968,12 +968,38 @@ export const OrchestrationV2RunOutput = Schema.Struct({
+@@ -986,12 +986,38 @@ export const OrchestrationV2RunOutput = Schema.Struct({
  });
  export type OrchestrationV2RunOutput = typeof OrchestrationV2RunOutput.Type;
  
@@ -507,7 +536,7 @@ index 37e24003a702452f488524c704a4498e8cbe5d5c..352e8dfb26a39bb1b4711e631b81f65a
    providerThreadId: Schema.NullOr(ProviderThreadId),
    userMessageId: MessageId,
    rootNodeId: Schema.NullOr(NodeId),
-@@ -3656,6 +3682,7 @@ export const OrchestrationV2Command = Schema.Union([
+@@ -3751,6 +3777,7 @@ export const OrchestrationV2Command = Schema.Union([
      initialMessage: Schema.optional(
        Schema.Struct({
          messageId: MessageId,
@@ -515,7 +544,7 @@ index 37e24003a702452f488524c704a4498e8cbe5d5c..352e8dfb26a39bb1b4711e631b81f65a
          text: Schema.String,
          attachments: Schema.Array(ChatAttachment),
          context: Schema.optional(OrchestrationMessageContext),
-@@ -3956,6 +3983,7 @@ export const OrchestrationV2Command = Schema.Union([
+@@ -4048,6 +4075,7 @@ export const OrchestrationV2Command = Schema.Union([
      attachments: Schema.Array(ChatAttachment),
      titleSeed: Schema.optional(TrimmedNonEmptyString),
      modelSelection: Schema.optional(ModelSelection),
@@ -523,7 +552,7 @@ index 37e24003a702452f488524c704a4498e8cbe5d5c..352e8dfb26a39bb1b4711e631b81f65a
      sourcePlanRef: Schema.optional(Schema.Struct({ threadId: ThreadId, planId: PlanId })),
      restartContinuationOfRunId: Schema.optional(RunId),
      usageLimitContinuationOfRunId: Schema.optional(RunId),
-@@ -4613,6 +4641,7 @@ export const OrchestrationV2ThreadLaunchInput = Schema.Struct({
+@@ -4709,6 +4737,7 @@ export const OrchestrationV2ThreadLaunchInput = Schema.Struct({
    initialMessage: Schema.optional(
      Schema.Struct({
        messageId: Schema.optional(MessageId),

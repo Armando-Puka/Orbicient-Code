@@ -5,6 +5,7 @@ import * as Layer from "effect/Layer";
 import * as HttpClient from "effect/http/HttpClient";
 
 import * as ServerConfig from "../config.ts";
+import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as UsageService from "./UsageService.ts";
 
@@ -25,6 +26,7 @@ it.effect(
           ),
           ServerConfig.layerTest(process.cwd(), { prefix: "usage-rates-" }),
           ServerSettings.layerTest(),
+          SqlitePersistence.layerMemory,
         ),
       ),
       Layer.provideMerge(NodeServices.layer),

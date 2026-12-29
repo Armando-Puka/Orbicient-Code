@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/ChatMarkdown.browser.test.tsx b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-index 12260f6b40aa53237b588622b6f435976586ce17..995c74f8967a2fc69c9e23ddca398ff7355824f9 100644
+index 013c23fe7344cf09b5adf3d459160a3de98d3d1b..43c9e2b4d1aa42b00cf8b86793d6ad5dcbcdfadc 100644
 --- a/apps/web/src/components/ChatMarkdown.browser.test.tsx
 +++ b/apps/web/src/components/ChatMarkdown.browser.test.tsx
-@@ -762,22 +762,17 @@ describe("ChatMarkdown raw HTML code block", () => {
+@@ -763,22 +763,17 @@ describe("ChatMarkdown raw HTML code block", () => {
  });
  
  describe("ChatMarkdown favicon privacy", () => {

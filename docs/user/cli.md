@@ -26,11 +26,11 @@ See [Install Orbicient Code](./install.md#command-line) for installation.
 
 ## Threads, projects, and workflows
 
-| Command              | Description                                                                                                                                                                                                                       |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `orbicient thread`   | Script threads on the host (`start`, `send`, `show`, `configure`, `list`; supports `--wait`, `--json`, `--worktree`, `--provider`, `--model`, `--option`). See [Host scripts](./outside-agents.md#host-scripts-orbicient-thread). |
-| `orbicient project`  | Manage projects on the host (e.g. `orbicient project add <path> --track <folder>`).                                                                                                                                               |
-| `orbicient workflow` | Start and steer durable workflows (`start`, `list`, `show`, `resume`, `cancel`, `questions`, `signal`, `withdraw`, `hooks`, `store`). See [Workflows](./workflows.md).                                                            |
+| Command              | Description                                                                                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `orbicient thread`   | Script threads on the host (`start`, `send`, `show`, `configure`, `settle`, `unsettle`, `list`; supports `--wait`, `--json`, `--worktree`, `--local`, `--provider`, `--model`, `--option`). See [Host scripts](./outside-agents.md#host-scripts-orbicient-thread). |
+| `orbicient project`  | Manage projects on the host (e.g. `orbicient project add <path> --track <folder>`).                                                                                                                                                                                |
+| `orbicient workflow` | Start and steer durable workflows (`start`, `list`, `show`, `resume`, `cancel`, `questions`, `signal`, `withdraw`, `hooks`, `store`). See [Workflows](./workflows.md).                                                                                             |
 
 ## Environments, auth, themes, and policy
 

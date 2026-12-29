@@ -1,128 +1,18 @@
-diff --git a/apps/server/src/orchestration-v2/Orchestrator.ts b/apps/server/src/orchestration-v2/Orchestrator.ts
-index 2f4a8b8b7d67f3a7627ee470bf2e983e6f229d41..9741c313b22493fa80eb529ed85ad23174ece69e 100644
---- a/apps/server/src/orchestration-v2/Orchestrator.ts
-+++ b/apps/server/src/orchestration-v2/Orchestrator.ts
-@@ -103,6 +103,7 @@ import * as KeyedLock from "@t3tools/shared/KeyedLock";
- import { threadToolOverridesEqual } from "@t3tools/shared/agentTools";
- import {
-   createModelSelection,
-+  autoChatSelection,
-   draftModelPickMatchesThread,
-   modelSelectionsEqual,
-   getModelSelectionStringOptionValue,
-@@ -1300,7 +1301,7 @@ function followUpEffort(
-     !previous ||
-     !auto ||
-     previous.status === "rolled_back" ||
--    !draftModelPickMatchesThread(previous.modelSelection, thread) ||
-+    !draftModelPickMatchesThread(autoChatSelection(previous), thread) ||
-     !draftModelPickMatchesThread(selection, thread)
-   )
-     return { modelSelection: selection };
-@@ -1311,7 +1312,14 @@ function followUpEffort(
-     (((current === "low" || current === "medium") &&
-       (request.value === "high" || request.value === "xhigh")) ||
-       (current === "high" && request.value === "xhigh"));
--  if (!canRaise) return { modelSelection: selection, autoEffort: { ...auto, inherited: true } };
-+  if (!canRaise)
-+    return {
-+      modelSelection: selection,
-+      autoEffort: {
-+        ...(auto.singleTurn ? { id: auto.id, manual: auto.manual } : auto),
-+        inherited: true,
-+      },
-+    };
-   const primary =
-     current === "low" && auto.manualModel && request.model === auto.manualModel
-       ? auto.manualModel
-@@ -9688,6 +9696,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-     const upgrade =
-       sentByUserFromClient &&
-       command.turnEffort?.upgrade &&
-+      !command.turnEffort.singleTurn &&
-       !command.senderThreadId &&
-       !command.idleCompaction &&
-       !continuedRunId &&
-@@ -10170,6 +10179,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-     const choice =
-       command.turnEffort &&
-       !command.turnEffort.upgrade &&
-+      !command.turnEffort.singleTurn &&
-       ordinal === 1 &&
-       activeProviderThread === undefined &&
-       projection.thread.lineage.parentThreadId === null &&
-@@ -10187,7 +10197,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-         ? command.turnEffort
-         : undefined;
-     const quickModel = choice?.value === "low" ? choice.model : undefined;
--    const autoEffort = choice
-+    let autoEffort: OrchestrationV2Run["autoEffort"] = choice
-       ? {
-           id: choice.id,
-           manual: getModelSelectionStringOptionValue(modelSelection, choice.id) ?? null,
-@@ -10221,6 +10231,48 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
-         },
-       });
-     }
-+    // A brief question borrows less effort for this run only. Keep the working
-+    // selection for the next prompt, including other devices and queued work.
-+    const brief = command.turnEffort;
-+    if (
-+      brief?.singleTurn &&
-+      !brief.upgrade &&
-+      !brief.model &&
-+      followUp.autoEffort?.id === brief.id &&
-+      (brief.value === "low" || brief.value === "medium") &&
-+      sentByUserFromClient &&
-+      latestRun?.status === "completed" &&
-+      activeProviderThread?.id === latestRun.providerThreadId &&
-+      dispatchMode.type === "start_immediately" &&
-+      !freshContext &&
-+      !continuedRunId &&
-+      !command.senderThreadId &&
-+      !command.sourcePlanRef &&
-+      !command.idleCompaction &&
-+      !pendingForkTransfer &&
-+      !pendingMergeBackTransfer &&
-+      !command.attachments.length &&
-+      !command.context?.records.length &&
-+      !isSlashCommand(command) &&
-+      providerAdapters.getModel
-+    ) {
-+      const current = getModelSelectionStringOptionValue(modelSelection, brief.id);
-+      const model = yield* providerAdapters.getModel(modelSelection);
-+      const control = model?.capabilities?.optionDescriptors?.find((o) => o.id === brief.id);
-+      if (
-+        (current === "high" || current === "xhigh") &&
-+        model?.supportsEffortUpdates &&
-+        !model.isCustom &&
-+        !model.isLegacy &&
-+        control?.type === "select" &&
-+        control.role !== "mode" &&
-+        control.options.some((o) => o.id === brief.value) &&
-+        !control.promptInjectedValues?.includes(brief.value)
-+      ) {
-+        autoEffort = { id: brief.id, manual: current, singleTurn: true };
-+        modelSelection = replaceEffort(modelSelection, brief.id, brief.value);
-+      }
-+    }
-     if (
-       freshContext &&
-       (pendingForkTransfer !== undefined || pendingMergeBackTransfer !== undefined)
 diff --git a/apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts b/apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts
-index a32f81ac15141b0b23884d4fb970513b68d1cd3a..c51574e302a59921e028a234c68ee2f314180dcc 100644
+index ae758a5274d62370ab0cee3b06d4292da0f292b5..ea969aa87c8896b0efe264deb5f9c739e2e181dd 100644
 --- a/apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts
 +++ b/apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts
-@@ -3,6 +3,8 @@ import {
-   ProviderSetupError,
-   type OrchestrationV2ProviderCapabilities,
-   type ServerProvider,
-+  type ModelSelection,
-+  type ServerProviderModel,
- } from "@t3tools/contracts";
+@@ -1,7 +1,8 @@
++import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+ import type { OrchestrationV2ProviderCapabilities } from "@t3tools/contracts/orchestrationV2";
+ import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+ import { ProviderSetupError } from "@t3tools/contracts/providerSetup";
+-import type { ServerProvider } from "@t3tools/contracts/server";
++import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
  import * as Context from "effect/Context";
  import * as Effect from "effect/Effect";
-@@ -49,6 +51,7 @@ export interface ProviderAdapterRegistryV2Shape {
+ import * as Layer from "effect/Layer";
+@@ -47,6 +48,7 @@ export interface ProviderAdapterRegistryV2Shape {
      instanceId: ProviderInstanceId,
    ) => Effect.Effect<ProviderAdapter.ProviderAdapter["Service"], ProviderAdapterRegistryV2Error>;
    readonly list: () => Effect.Effect<ReadonlyArray<ProviderInstanceId>>;
@@ -130,7 +20,7 @@ index a32f81ac15141b0b23884d4fb970513b68d1cd3a..c51574e302a59921e028a234c68ee2f3
    readonly getMetadata?: (instanceId: ProviderInstanceId) => Effect.Effect<
      {
        readonly driver: ProviderAdapter.ProviderAdapter["Service"]["driver"];
-@@ -75,6 +78,12 @@ export const layerFromProviderInstanceRegistry: Layer.Layer<
+@@ -73,6 +75,12 @@ export const layerFromProviderInstanceRegistry: Layer.Layer<
      const instances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
      const manifest = yield* ModelManifest.ModelManifest;
      return ProviderAdapterRegistryV2.of({
@@ -143,7 +33,7 @@ index a32f81ac15141b0b23884d4fb970513b68d1cd3a..c51574e302a59921e028a234c68ee2f3
        get: Effect.fn("ProviderAdapterRegistryV2.get")(function (instanceId) {
          return instances.getInstance(instanceId).pipe(
            Effect.flatMap((instance) => {
-@@ -220,11 +229,17 @@ function makeRegistry(
+@@ -218,11 +226,17 @@ function makeRegistry(
  
  export function layerFromAdapters(
    adapters: ReadonlyArray<ProviderAdapter.ProviderAdapter["Service"]>,
@@ -164,10 +54,10 @@ index a32f81ac15141b0b23884d4fb970513b68d1cd3a..c51574e302a59921e028a234c68ee2f3
  }
  
 diff --git a/apps/server/src/provider/CodexProvider.test.ts b/apps/server/src/provider/CodexProvider.test.ts
-index 453a2a40dea0ffac3ea277a110295b4b08253aaa..b2831eba41e12fac3490f015485222405cd4452a 100644
+index 63544ee9a3512b65432f6ae4c6cf0d61c32f160e..0dc4bc76f9463ffbb310484baccef1b6151d3de8 100644
 --- a/apps/server/src/provider/CodexProvider.test.ts
 +++ b/apps/server/src/provider/CodexProvider.test.ts
-@@ -18,6 +18,7 @@ import {
+@@ -19,6 +19,7 @@ import {
    applyPreferredCodexDefaultModel,
    checkCodexProviderStatus,
    codexCustomEndpoint,
@@ -175,7 +65,7 @@ index 453a2a40dea0ffac3ea277a110295b4b08253aaa..b2831eba41e12fac3490f01548522240
    codexRoutesSpendNativeQuota,
    codexSupportedRuntimeModes,
    makeCodexSkillsProbe,
-@@ -348,6 +349,24 @@ it("marks the most preferred available model as default", () => {
+@@ -414,6 +415,24 @@ it("marks the most preferred available model as default", () => {
    );
  });
  
@@ -201,10 +91,10 @@ index 453a2a40dea0ffac3ea277a110295b4b08253aaa..b2831eba41e12fac3490f01548522240
    const chatgpt = { type: "chatgpt", email: "a@example.com", planType: "pro" } as const;
    const hub = {
 diff --git a/apps/server/stories/SelectionRestart.story.ts b/apps/server/stories/SelectionRestart.story.ts
-index ac106ad94adb3877b4032c2d9367c1de51f38022..ab3d1cf7d369825d130fe5ef126f8c177096a832 100644
+index 6afaa2cd74440c4fc01a4b6193c910f4e1f335b0..503860e869def57afc1560365ecc7f563a6d894a 100644
 --- a/apps/server/stories/SelectionRestart.story.ts
 +++ b/apps/server/stories/SelectionRestart.story.ts
-@@ -130,6 +130,76 @@ describe("Spec: Selection Restart & Account Switches", () => {
+@@ -132,6 +132,76 @@ describe("Spec: Selection Restart & Account Switches", () => {
      },
    );
  
@@ -282,26 +172,26 @@ index ac106ad94adb3877b4032c2d9367c1de51f38022..ab3d1cf7d369825d130fe5ef126f8c17
      const story = Story.make({
        name: "selection-restart-retry-open",
 diff --git a/apps/server/testkit/story/Runner.ts b/apps/server/testkit/story/Runner.ts
-index 6145b354b6d627f32b823b8a54b0e93e0e0508e7..3e85f1beb3e4ca34fb339829f108fe632aa42b77 100644
+index d25d2878c19384ea7e5152915d5c59d24fccb6bd..68328ae393c4f2feaee0363b0a69bd0b8e256c23 100644
 --- a/apps/server/testkit/story/Runner.ts
 +++ b/apps/server/testkit/story/Runner.ts
-@@ -56,6 +56,7 @@ export interface StoryOptions extends Pick<
+@@ -54,6 +54,7 @@ export interface StoryOptions extends Pick<
  > {
    readonly name?: string;
    readonly defaultModel?: ModelSelection;
 +  readonly getModel?: ProviderAdapterRegistry.ProviderAdapterRegistryV2Shape["getModel"];
    readonly settings?: { readonly backgroundCompactionEnabled?: boolean };
- }
- 
-@@ -78,6 +79,7 @@ const run = Effect.fn("Story.run")(function* (
-   {
+   /** Effect types the story makes fail on purpose; any other failed effect fails the story. */
+   readonly expectedFailedEffects?: ReadonlyArray<string>;
+@@ -79,6 +80,7 @@ const run = Effect.fn("Story.run")(function* (
      name,
      defaultModel,
+     expectedFailedEffects = [],
 +    getModel,
      providers,
      settings,
      ...harnessOptions
-@@ -108,10 +110,10 @@ const run = Effect.fn("Story.run")(function* (
+@@ -109,10 +111,10 @@ const run = Effect.fn("Story.run")(function* (
        layerDatabase,
        ProviderReplayHarness.layerWithRegistry(
          { name: storyName },
@@ -317,10 +207,10 @@ index 6145b354b6d627f32b823b8a54b0e93e0e0508e7..3e85f1beb3e4ca34fb339829f108fe63
          {
            ...harnessOptions,
 diff --git a/packages/client-runtime/src/state/threadExecution.test.ts b/packages/client-runtime/src/state/threadExecution.test.ts
-index 8d704f5999effeb37c841ee8959f677b546d4d12..bb4012e597a9c7dfa8bec275513c204853b4e3e0 100644
+index c57a905a3d7b3a642d6e6926c55936085ecfc638..28d6bf375198deb36e7e98a07391b59826c877eb 100644
 --- a/packages/client-runtime/src/state/threadExecution.test.ts
 +++ b/packages/client-runtime/src/state/threadExecution.test.ts
-@@ -173,6 +173,57 @@ describe("local effort observations", () => {
+@@ -174,6 +174,57 @@ describe("local effort observations", () => {
        },
      } as const;
      const follow = { ...input, previousRun, selection: quick };
@@ -379,10 +269,10 @@ index 8d704f5999effeb37c841ee8959f677b546d4d12..bb4012e597a9c7dfa8bec275513c2048
      expect(chooseTurnEffort({ ...follow, text: follow.text.padEnd(1500) })).toBeUndefined();
      const standard = {
 diff --git a/packages/contracts/src/orchestrationV2.ts b/packages/contracts/src/orchestrationV2.ts
-index dc78d15c3de79ca3c5d78ea3b74eaeab118d2fac..31dcd7bd3cec841da6ac5caecfac56336a1fa37c 100644
+index 069800bbe818eb186f1c6802279b8efe5d31f368..836d80ac8afbb35bf6e64c09bd0aab01e6eaa362 100644
 --- a/packages/contracts/src/orchestrationV2.ts
 +++ b/packages/contracts/src/orchestrationV2.ts
-@@ -984,6 +984,7 @@ export const TurnEffort = Schema.Struct({
+@@ -1002,6 +1002,7 @@ export const TurnEffort = Schema.Struct({
    /** Use a Quick model at the start or return to the original model on an upgrade. */
    model: Schema.optionalKey(TrimmedNonEmptyString),
    upgrade: Schema.optionalKey(Schema.Literal(true)),
@@ -390,7 +280,7 @@ index dc78d15c3de79ca3c5d78ea3b74eaeab118d2fac..31dcd7bd3cec841da6ac5caecfac5633
  });
  export type TurnEffort = typeof TurnEffort.Type;
  
-@@ -1000,6 +1001,7 @@ export const OrchestrationV2Run = Schema.Struct({
+@@ -1018,6 +1019,7 @@ export const OrchestrationV2Run = Schema.Struct({
        manual: Schema.NullOr(Schema.String),
        manualModel: Schema.optionalKey(TrimmedNonEmptyString),
        inherited: Schema.optionalKey(Schema.Literal(true)),
@@ -399,18 +289,18 @@ index dc78d15c3de79ca3c5d78ea3b74eaeab118d2fac..31dcd7bd3cec841da6ac5caecfac5633
    ),
    providerThreadId: Schema.NullOr(ProviderThreadId),
 diff --git a/packages/shared/src/model.ts b/packages/shared/src/model.ts
-index 2ef536f5d81f48a842fcbc0dc88dee2908f9445e..c927169923c6e62de44cc296465c1f236bf85e3a 100644
+index f750f20870a05f33f9489acd56eb4a8515160a3b..5dc16180af74ff55faad03e18729ab42bde9ef82 100644
 --- a/packages/shared/src/model.ts
 +++ b/packages/shared/src/model.ts
-@@ -3,6 +3,7 @@ import {
-   MODEL_SLUG_ALIASES_BY_PROVIDER,
+@@ -6,6 +6,7 @@ import {
    ModelCapabilities,
-   type ModelSelection,
-+  type OrchestrationV2Run,
-   ProviderDriverKind,
-   ProviderInstanceId,
-   type ProviderOptionDescriptor,
-@@ -126,6 +127,28 @@ export function draftModelPickMatchesThread(pick: ModelSelection, thread: ModelS
+ } from "@t3tools/contracts/model";
+ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
++import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
+ import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+ import * as Option from "effect/Option";
+ import * as Schema from "effect/Schema";
+@@ -125,6 +126,28 @@ export function draftModelPickMatchesThread(pick: ModelSelection, thread: ModelS
    return modelSelectionsEqual(withoutFastModeOff(pick), withoutFastModeOff(thread));
  }
  

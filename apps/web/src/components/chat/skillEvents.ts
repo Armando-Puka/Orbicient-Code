@@ -1,5 +1,6 @@
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import type { OrchestrationV2Run, ServerProviderSkill } from "@t3tools/contracts";
+import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
+import type { ServerProviderSkill } from "@t3tools/contracts/server";
 import { claudeSkillInvocation, collectToolFilePaths } from "@t3tools/shared/toolActivity";
 
 import { mentionedSkills } from "./skillLibrary";

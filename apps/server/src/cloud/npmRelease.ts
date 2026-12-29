@@ -2,7 +2,7 @@ import {
   ServerNpmReleaseError,
   type ServerNpmRelease,
   type ServerNpmReleaseInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/server";
 import { NO_RELEASE_SOURCE_MESSAGE } from "@t3tools/shared/cliRelease";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

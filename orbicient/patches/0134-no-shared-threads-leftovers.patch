@@ -1,0 +1,152 @@
+diff --git a/apps/mobile/src/features/settings/SettingsEnvironmentDetailRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsEnvironmentDetailRouteScreen.tsx
+index 8c1639c4a3573f28e1e611e8c640dc165696bd3f..ebac9ab714f2674742e24c8d0bf1eaa376606c9e 100644
+--- a/apps/mobile/src/features/settings/SettingsEnvironmentDetailRouteScreen.tsx
++++ b/apps/mobile/src/features/settings/SettingsEnvironmentDetailRouteScreen.tsx
+@@ -36,7 +36,6 @@ import { useRemoteConnections } from "../../state/use-remote-environment-registr
+ import { ConnectionEnvironmentRow } from "../connection/ConnectionEnvironmentRow";
+ import { EnvironmentRoutesSection } from "./EnvironmentRoutesSection";
+ import { OutdatedServerUpdateSection } from "./OutdatedServerUpdateSection";
+-import { SharedThreadsSection } from "./SharedThreadsSection";
+ import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
+ import { ListRow } from "../../components/ui/ListRow";
+ import { SettingsScreen } from "./components/SettingsScreen";
+@@ -271,7 +270,6 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
+                 onPress={() => navigation.navigate("SettingsAccess", { scope: environmentId })}
+               />
+             </SettingsSection>
+-            {connected ? <SharedThreadsSection environmentId={environmentId} /> : null}
+             {outdated ? (
+               <OutdatedServerUpdateSection
+                 environmentId={environmentId}
+diff --git a/apps/server/src/orchestration-v2/GuestShare.test.ts b/apps/server/src/orchestration-v2/GuestShare.test.ts
+index 9925cf082d3c75c63090816e070be5019af96085..99ab0de056fba863c1f1d29a01688e044ad586c1 100644
+--- a/apps/server/src/orchestration-v2/GuestShare.test.ts
++++ b/apps/server/src/orchestration-v2/GuestShare.test.ts
+@@ -13,7 +13,6 @@ import * as Effect from "effect/Effect";
+ import * as Exit from "effect/Exit";
+ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+ import * as Layer from "effect/Layer";
+-import * as TestClock from "effect/testing/TestClock";
+ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+ 
+ import * as SqlitePersistence from "../persistence/Sqlite.ts";
+@@ -153,52 +152,6 @@ it.effect("redeems a guest link once and sends each guest message once, with its
+   }).pipe(Effect.provide(layerTest)),
+ );
+ 
+-it.effect("lists a shared thread, used or not, until its link expires or is closed", () =>
+-  Effect.gen(function* () {
+-    const orchestrator = yield* setup;
+-    const { listGuestShares } = yield* ProjectionStore.ProjectionStoreV2;
+-    const listed = { threadId, shareId, title: "Review me" };
+-    assert.deepEqual(yield* listGuestShares(), [{ ...listed, guestName: null }]);
+-    yield* TestClock.adjust("24 hours");
+-    assert.deepEqual(yield* listGuestShares(), []);
+-
+-    const reopened = GuestShareId.make("share:two");
+-    yield* orchestrator.dispatch({
+-      type: "thread.guest-share.open",
+-      commandId: CommandId.make("reopen"),
+-      threadId,
+-      shareId: reopened,
+-      host: "env.t3.test",
+-      expiresAt: DateTime.formatIso(DateTime.add(yield* DateTime.now, { hours: 24 })),
+-    });
+-    yield* orchestrator.dispatch({
+-      type: "thread.guest-share.redeem",
+-      commandId: CommandId.make("redeem-reopened"),
+-      threadId,
+-      shareId: reopened,
+-      guestName: "Sam",
+-    });
+-    yield* TestClock.adjust("23 hours");
+-    assert.deepEqual(yield* listGuestShares(), [
+-      { ...listed, shareId: reopened, guestName: "Sam" },
+-    ]);
+-    yield* orchestrator.dispatch({
+-      type: "thread.guest-share.close",
+-      commandId: CommandId.make("close-replaced"),
+-      threadId,
+-      shareId,
+-    });
+-    assert.lengthOf(yield* listGuestShares(), 1);
+-    yield* orchestrator.dispatch({
+-      type: "thread.guest-share.close",
+-      commandId: CommandId.make("close"),
+-      threadId,
+-      shareId: reopened,
+-    });
+-    assert.deepEqual(yield* listGuestShares(), []);
+-  }).pipe(Effect.provide(layerTest)),
+-);
+-
+ it.effect("rejects guest messages until the link is redeemed and after archive", () =>
+   Effect.gen(function* () {
+     const orchestrator = yield* setup;
+diff --git a/apps/server/src/orchestration-v2/ProjectionStore.ts b/apps/server/src/orchestration-v2/ProjectionStore.ts
+index f569648c01663457a5fdd7c2764ff2c9eeaaeffa..31552b0858c1854825272b49e22bf61ffe6b757c 100644
+--- a/apps/server/src/orchestration-v2/ProjectionStore.ts
++++ b/apps/server/src/orchestration-v2/ProjectionStore.ts
+@@ -16,7 +16,7 @@ import {
+   NodeId,
+   ProjectId,
+ } from "@t3tools/contracts/baseSchemas";
+-import { type GuestShareListResult, pendingGuestMessageCount } from "@t3tools/contracts/guestShare";
++import { pendingGuestMessageCount } from "@t3tools/contracts/guestShare";
+ import {
+   isIntermediateCheckpointBaseline,
+   isOrchestrationV2WorkActive,
+@@ -1084,11 +1084,6 @@ export interface ProjectionStoreV2Shape {
+   readonly findGuestShareThreadId: (
+     shareId: GuestShareId,
+   ) => Effect.Effect<ThreadId | null, ProjectionStoreV2Error>;
+-  /** Threads whose guest link has not expired, newest link first. */
+-  readonly listGuestShares: () => Effect.Effect<
+-    GuestShareListResult["shares"],
+-    ProjectionStoreV2Error
+-  >;
+   readonly getThread: (
+     threadId: ThreadId,
+   ) => Effect.Effect<OrchestrationV2AppThread, ProjectionStoreV2Error>;
+@@ -15241,33 +15236,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
+       return rows[0] === undefined ? null : ThreadId.make(rows[0].thread_id);
+     }, Effect.mapError(shellSnapshotReadError));
+ 
+-    const listGuestShares = Effect.fn("ProjectionStore.listGuestShares")(function* () {
+-      // Both sides come from DateTime.formatIso, so the strings order like the times.
+-      const now = DateTime.formatIso(yield* DateTime.now);
+-      const rows = yield* sql<{
+-        readonly thread_id: string;
+-        readonly share_id: string;
+-        readonly title: string;
+-        readonly guest_name: string | null;
+-      }>`
+-        SELECT thread_id, title,
+-          json_extract(payload_json, '$.guestShare.id') AS share_id,
+-          json_extract(payload_json, '$.guestShare.guestName') AS guest_name
+-        FROM orchestration_v2_projection_threads
+-          INDEXED BY orchestration_v2_projection_threads_guest_share_idx
+-        WHERE CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.guestShare.id') END IS NOT NULL
+-          AND json_extract(payload_json, '$.guestShare.expiresAt') > ${now}
+-          AND deleted_at IS NULL
+-        ORDER BY json_extract(payload_json, '$.guestShare.expiresAt') DESC
+-      `;
+-      return rows.map((row) => ({
+-        threadId: ThreadId.make(row.thread_id),
+-        shareId: GuestShareId.make(row.share_id),
+-        title: row.title,
+-        guestName: row.guest_name,
+-      }));
+-    }, Effect.mapError(shellSnapshotReadError));
+-
+     const listOlderSettledThreads: ProjectionStoreV2Shape["listOlderSettledThreads"] = Effect.fn(
+       "ProjectionStore.listOlderSettledThreads",
+     )(function* ({ before, projectIds, limit }) {
+@@ -15424,7 +15392,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
+       getThreadShell: readOnReader(getThreadShell),
+       hasProviderThread: readOnReader(hasProviderThread),
+       findGuestShareThreadId: readOnReader(findGuestShareThreadId),
+-      listGuestShares: readOnReader(listGuestShares),
+       getThread: readOnReader(getThread),
+       findThread: readOnReader(findThread),
+       getSettlementCandidates: readOnReader(getSettlementCandidates),

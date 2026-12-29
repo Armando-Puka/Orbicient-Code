@@ -1,5 +1,5 @@
 diff --git a/apps/mobile/src/Stack.tsx b/apps/mobile/src/Stack.tsx
-index 3370e4d2487e80d9f64ad975b0e5cc87f7f090bc..e7c9e052dc47e60acb822465ac9c376c40b5f1ed 100644
+index 1f9aac5cdb015efc249ae31d8f2387a8a3b9aea7..5eb60359aea8498c3f3fb27c22d0c48197197940 100644
 --- a/apps/mobile/src/Stack.tsx
 +++ b/apps/mobile/src/Stack.tsx
 @@ -73,7 +73,6 @@ import { ThreadPullRequestsSheet } from "./features/threads/ThreadPullRequestsSh
@@ -10,7 +10,7 @@ index 3370e4d2487e80d9f64ad975b0e5cc87f7f090bc..e7c9e052dc47e60acb822465ac9c376c
  import { ThreadWorkspaceSheet } from "./features/threads/ThreadWorkspaceSheet";
  import { ThreadHandoffSheet } from "./features/threads/ThreadHandoffSheet";
  import { ThreadBackgroundWorkSheet } from "./features/threads/ThreadBackgroundWorkSheet";
-@@ -853,10 +852,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
+@@ -928,10 +927,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
        screen: LinkedThreadSheet,
        options: modalRoute({ header: "glass", itemStyle: "editor", duoMinimize: "onScrollUp" }),
      }),
@@ -34,10 +34,10 @@ index c20924e4265a6252006845f819d62e5b336d17e8..105ec61af670026d7a21da253a329989
    "ThreadPullRequests",
    "ThreadQueue",
 diff --git a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
-index 0212a885887895d5eb593e51097795a17d43e5f4..6c5b145688fa33be933882ea93b0b7e69210f741 100644
+index fc3b2a67d13211eea2c8267a8a2bd928f1beffb7..53c9ac6549b087b69902b64a6d1d50a839d42e08 100644
 --- a/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
 +++ b/apps/mobile/src/features/threads/ThreadDetailScreen.tsx
-@@ -256,7 +256,6 @@ import { WorkspaceMutationIdProvider } from "./WorkspaceMutationIdProvider";
+@@ -264,7 +264,6 @@ import { WorkspaceMutationIdProvider } from "./WorkspaceMutationIdProvider";
  import { useThreadHasSubagents, useThreadTurnSubagents } from "./ThreadAgentsSheet";
  import { ComposerQueuedEditBanner } from "./ComposerQueuedEdit";
  import { useThreadQueuedCount } from "./ThreadQueueControl";
@@ -45,7 +45,24 @@ index 0212a885887895d5eb593e51097795a17d43e5f4..6c5b145688fa33be933882ea93b0b7e6
  import { ThreadSideChatsRow } from "./ThreadSideChatsRow";
  import { ReadAloudBar } from "../read-aloud/ReadAloudBar";
  import type { ThreadContentPresentation } from "./threadContentPresentation";
-@@ -2078,10 +2077,6 @@ function ThreadDetailBody(
+@@ -272,7 +271,6 @@ import { resolveThreadFeedSubmissionAnchor } from "./thread-feed-scroll-position
+ import { useOpenLinkedThread } from "./useOpenLinkedThread";
+ import { useGlobalVoiceInput } from "../voice-input/VoiceInputProvider";
+ import { threadOpens } from "../../state/threadOpens";
+-import { reviewPrompt } from "../app-store/reviewPrompt";
+ import { McpServerIconsProvider } from "./McpServerIconsContext";
+ 
+ export interface ThreadDetailScreenProps {
+@@ -746,8 +744,6 @@ function ThreadDetailBody(
+     AuthOrchestrationOperateScope,
+   );
+   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
+-  const latestRun = props.selectedThread.latestRun;
+-  useFocusEffect(useCallback(() => reviewPrompt.threadShown(latestRun), [latestRun]));
+   const anyRunStop = useAtomValue(
+     props.selectedThreadDetailRef === null
+       ? NO_RUN_STOP_ATOM
+@@ -2128,10 +2124,6 @@ function ThreadDetailBody(
                        threadRef={props.selectedThreadDetailRef}
                        maxHeight={pendingUserInputMaxHeight}
                      />
@@ -57,10 +74,10 @@ index 0212a885887895d5eb593e51097795a17d43e5f4..6c5b145688fa33be933882ea93b0b7e6
                        <ThreadSideChatsRow
                          sideChats={props.sideChats}
 diff --git a/apps/mobile/src/features/threads/ThreadFeed.tsx b/apps/mobile/src/features/threads/ThreadFeed.tsx
-index f2fe5536b2951125efd3ebc22c57e57838aa0778..30b556959e4b80ae79eea60f6b82f3ad46a3d54f 100644
+index a199b0b32cda1ee3c1d8cc60eefdb09d18f2ec66..8eaddb6e11a7738e99343a34863ef2d59ab2cdfa 100644
 --- a/apps/mobile/src/features/threads/ThreadFeed.tsx
 +++ b/apps/mobile/src/features/threads/ThreadFeed.tsx
-@@ -57,7 +57,6 @@ import {
+@@ -86,7 +86,6 @@ import {
    ThreadModelSwitchNote,
  } from "./thread-handoff-row";
  import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle";
@@ -68,7 +85,7 @@ index f2fe5536b2951125efd3ebc22c57e57838aa0778..30b556959e4b80ae79eea60f6b82f3ad
  import { LinkRequestCard } from "./LinkRequestCard";
  import { FeedbackRequestCard } from "./FeedbackRequestCard";
  import { HandoffRequestCard } from "./HandoffRequestCard";
-@@ -334,7 +333,6 @@ import {
+@@ -355,7 +354,6 @@ import {
  } from "./thread-work-log";
  import { ThreadSubagentGroup } from "./thread-subagent-group";
  import {
@@ -76,7 +93,7 @@ index f2fe5536b2951125efd3ebc22c57e57838aa0778..30b556959e4b80ae79eea60f6b82f3ad
    appendPendingThreadMessages,
    createPendingTurnAppender,
    createThreadFeedGrouping,
-@@ -1729,7 +1727,6 @@ function useMarkdownStyles(): MarkdownStyleSets {
+@@ -1764,7 +1762,6 @@ function useMarkdownStyles(): MarkdownStyleSets {
    const nativeMarkdownTypography = resolveNativeMarkdownTypography(appearance.baseFontSize);
    const theme = useUniwindTheme();
    const markdownBodyColor = theme["--color-md-body"];
@@ -84,7 +101,7 @@ index f2fe5536b2951125efd3ebc22c57e57838aa0778..30b556959e4b80ae79eea60f6b82f3ad
    const markdownLinkColor = theme["--color-md-link"];
    const markdownBlockquoteBorder = theme["--color-md-blockquote-border"];
    const markdownCodeBg = theme["--color-md-code-bg"];
-@@ -1776,7 +1773,7 @@ function useMarkdownStyles(): MarkdownStyleSets {
+@@ -1811,7 +1808,7 @@ function useMarkdownStyles(): MarkdownStyleSets {
      assistant: {
        nativeTextStyle: {
          color: markdownBodyColor,
@@ -93,7 +110,7 @@ index f2fe5536b2951125efd3ebc22c57e57838aa0778..30b556959e4b80ae79eea60f6b82f3ad
          mutedColor: markdownBodyColor,
          linkColor: markdownLinkColor,
          inlineCodeColor: markdownInlineCodeText,
-@@ -2373,25 +2370,6 @@ function renderFeedEntry(
+@@ -2411,25 +2408,6 @@ function renderFeedEntry(
    const entry = info.item;
    const { markdownStyles, iconSubtleColor, userBubbleColor, m } = props;
  
@@ -119,7 +136,7 @@ index f2fe5536b2951125efd3ebc22c57e57838aa0778..30b556959e4b80ae79eea60f6b82f3ad
    if (entry.type === "pending-fold") {
      return (
        <View className="mb-1 flex-row items-center border-b border-border-subtle px-2">
-@@ -3691,7 +3669,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+@@ -3743,7 +3721,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
    );
    const { listRef, onIsAtEndChange, onHeaderMaterialVisibilityChange } = props;
    const workflowOpening = useWorkflowOpening(props.detailRef);
@@ -127,7 +144,7 @@ index f2fe5536b2951125efd3ebc22c57e57838aa0778..30b556959e4b80ae79eea60f6b82f3ad
    const deviceType = useDeviceType();
    const duoColumns = useNativeWorkspaceColumnsSupported() && isDuoDevice(deviceType);
    const openPullRequest = useOpenPullRequest();
-@@ -4644,16 +4621,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+@@ -4707,16 +4684,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
      expandedWorkGroups,
      revealedMessageId,
    );
@@ -146,7 +163,7 @@ index f2fe5536b2951125efd3ebc22c57e57838aa0778..30b556959e4b80ae79eea60f6b82f3ad
    );
    const pendingFoldMessageId =
      presentedFeed.findLast((entry) => entry.type === "pending-fold")?.messageId ?? null;
-@@ -4709,10 +4679,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+@@ -4776,10 +4746,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
        historyGapSeamsByRow(
          props.historyControls?.gaps,
          groupedFeed,
@@ -158,15 +175,15 @@ index f2fe5536b2951125efd3ebc22c57e57838aa0778..30b556959e4b80ae79eea60f6b82f3ad
          (row) => (row.type === "run-fold" && !row.expanded ? row.runId : undefined),
        ),
      [props.historyControls?.gaps, groupedFeed],
-@@ -5272,7 +5239,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+@@ -5324,7 +5291,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
    // corrects each row's height as it mounts — the feed visibly jumps.
-   const getFixedItemSize = (entry: ThreadFeedRow) => {
+   const getFixedItemSize = (entry: ThreadFeedRow, index: number) => {
      if (gapSeamsByRow.has(entry.id)) return undefined;
 -    if (entry.type === "guest-pending") return undefined;
      if (entry.type === "pending-fold") {
        return workRowSizing.fixedRowHeight === undefined
          ? undefined
-@@ -5394,7 +5360,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
+@@ -5453,7 +5419,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
        // Messages waiting to send are this device's own, so they stay clear.
        dimmed={
          props.syncing === true &&
@@ -175,21 +192,16 @@ index f2fe5536b2951125efd3ebc22c57e57838aa0778..30b556959e4b80ae79eea60f6b82f3ad
          info.item.pendingMessage === undefined
        }
 diff --git a/apps/mobile/src/features/threads/pending-thread-feed.ts b/apps/mobile/src/features/threads/pending-thread-feed.ts
-index 81c1ed9b15eea37585bcfe91e8526e3628a6f952..3ab3351d1faffae733d09eb4805351d8eba83733 100644
+index 95880bbe3877056287915dc2d5816342e0d3c76a..c5bb4b3ee71acb7dbb2507136595a7dd2e550399 100644
 --- a/apps/mobile/src/features/threads/pending-thread-feed.ts
 +++ b/apps/mobile/src/features/threads/pending-thread-feed.ts
-@@ -1,9 +1,4 @@
--import {
--  isCompactionCommandMessage,
--  type RunId,
--  type ThreadGuestMessage,
--  type ThreadGuestShare,
--} from "@t3tools/contracts";
-+import { isCompactionCommandMessage, type RunId } from "@t3tools/contracts";
+@@ -1,5 +1,4 @@
+ import type { RunId } from "@t3tools/contracts/baseSchemas";
+-import type { ThreadGuestMessage, ThreadGuestShare } from "@t3tools/contracts/guestShare";
+ import { isCompactionCommandMessage } from "@t3tools/contracts/orchestrationV2";
  import {
-   isAsyncFeedMessage,
    LIVE_ACTIVITY_ROW_ID,
-@@ -20,18 +15,6 @@ import type {
+@@ -17,18 +16,6 @@ import type {
    QueuedThreadMessage,
  } from "../../state/thread-outbox-model";
  
@@ -208,7 +220,7 @@ index 81c1ed9b15eea37585bcfe91e8526e3628a6f952..3ab3351d1faffae733d09eb4805351d8
  export type PendingThreadFeedEntry = ThreadFeedEntry & {
    readonly pendingMessage?: QueuedThreadMessage;
    readonly acknowledged?: boolean;
-@@ -71,7 +54,7 @@ export interface PendingFoldFeedEntry {
+@@ -68,7 +55,7 @@ export interface PendingFoldFeedEntry {
  }
  
  /** A row of the thread feed's list. */
@@ -217,7 +229,7 @@ index 81c1ed9b15eea37585bcfe91e8526e3628a6f952..3ab3351d1faffae733d09eb4805351d8
  
  export type GroupedThreadFeedRow = ThreadFeedRow & {
    readonly terminalAssistant: boolean;
-@@ -143,27 +126,6 @@ export function createThreadFeedGrouping() {
+@@ -134,27 +121,6 @@ export function createThreadFeedGrouping() {
    };
  }
  
@@ -246,10 +258,10 @@ index 81c1ed9b15eea37585bcfe91e8526e3628a6f952..3ab3351d1faffae733d09eb4805351d8
    presentedFeed: ReadonlyArray<ThreadFeedEntry>,
    feed: ReadonlyArray<ThreadFeedEntry>,
 diff --git a/apps/mobile/src/features/threads/thread-list-items.tsx b/apps/mobile/src/features/threads/thread-list-items.tsx
-index 2a63d6d28cf76733b04fec2202600cedc43d56a4..dbfec55777df3b92a5715c16c36f32abbac05026 100644
+index 0e93d8351f19020a40b790236ee8530de0568c6a..32174d67743b79a52555449e019a8718b437e829 100644
 --- a/apps/mobile/src/features/threads/thread-list-items.tsx
 +++ b/apps/mobile/src/features/threads/thread-list-items.tsx
-@@ -2146,12 +2146,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
+@@ -2193,12 +2193,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
        if (nativeEvent.event === "copy-thread-id") {
          copyTextWithHaptic(thread.id, { target: "thread-id" });
        }
@@ -263,7 +275,7 @@ index 2a63d6d28cf76733b04fec2202600cedc43d56a4..dbfec55777df3b92a5715c16c36f32ab
          navigation.navigate("ThreadWorkspace", {
            environmentId: thread.environmentId,
 diff --git a/apps/mobile/src/lib/filePreview.test.ts b/apps/mobile/src/lib/filePreview.test.ts
-index 44c8c7faa9aa92cf3010ed3d9ff618238a02b25e..6c5f9083dd4c68699a1bcd440fee6c418779cc57 100644
+index 6c66970a1ecfece2c2fa5c1a1bfa58653377aa24..5febf4d21f4040405a31075e47d7d347d9b0e7dc 100644
 --- a/apps/mobile/src/lib/filePreview.test.ts
 +++ b/apps/mobile/src/lib/filePreview.test.ts
 @@ -343,8 +343,7 @@ vi.mock("./openExternalUrl", () => ({}));
@@ -277,11 +289,11 @@ index 44c8c7faa9aa92cf3010ed3d9ff618238a02b25e..6c5f9083dd4c68699a1bcd440fee6c41
  vi.mock("../features/threads/LinkRequestCard", () => ({ LinkRequestCard: () => null }));
  vi.mock("../features/threads/worktree-setup-card", () => ({}));
 diff --git a/apps/mobile/src/state/thread-row-permissions-atom.ts b/apps/mobile/src/state/thread-row-permissions-atom.ts
-index 3239ee800fb53194520e609a3e5ee5ac10bf3f7f..38ff083aecc0471f8f28e4b1579259e6be14ec39 100644
+index a1bfa08fe00918cd8fc717f5e3743557a5a984dc..d2a73a9892f7e54ed593d0108c25a062c57bda48 100644
 --- a/apps/mobile/src/state/thread-row-permissions-atom.ts
 +++ b/apps/mobile/src/state/thread-row-permissions-atom.ts
 @@ -2,7 +2,7 @@ import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections
- import { Atom } from "effect/reactivity";
+ import * as Atom from "effect/reactivity/Atom";
  
  import { environmentCatalog } from "../connection/catalog";
 -import { environmentServerConfigsAtom, serverEnvironment } from "./server";
@@ -297,10 +309,10 @@ index 3239ee800fb53194520e609a3e5ee5ac10bf3f7f..38ff083aecc0471f8f28e4b1579259e6
    moveThreadPermissionAtom: threadHandoffEnvironment.start.permissionAtom,
  });
 diff --git a/apps/mobile/src/state/thread-row-permissions.test.ts b/apps/mobile/src/state/thread-row-permissions.test.ts
-index 79384b1a7de728ff35919da749c7f2342675e742..f04be8f2eb2f28e7d94dfc656950bdebcf1e72f4 100644
+index d8360119866be573f7ff2769e21865024b38f0f9..8a0a24c2238573778b919fac310a5bec29023a17 100644
 --- a/apps/mobile/src/state/thread-row-permissions.test.ts
 +++ b/apps/mobile/src/state/thread-row-permissions.test.ts
-@@ -38,7 +38,7 @@ function serverConfig(options: { readonly guestSharingEnabled?: boolean }): Serv
+@@ -37,7 +37,7 @@ function serverConfig(options: { readonly guestSharingEnabled?: boolean }): Serv
  }
  
  describe("createThreadRowPermissionsAtom", () => {
@@ -309,7 +321,7 @@ index 79384b1a7de728ff35919da749c7f2342675e742..f04be8f2eb2f28e7d94dfc656950bdeb
      const registry = AtomRegistry.make();
      const environmentIds = Atom.make<ReadonlyArray<EnvironmentId>>([ENV_A, ENV_B]);
      const configs = Atom.make<ReadonlyMap<EnvironmentId, ServerConfig>>(new Map());
-@@ -48,8 +48,6 @@ describe("createThreadRowPermissionsAtom", () => {
+@@ -47,8 +47,6 @@ describe("createThreadRowPermissionsAtom", () => {
      const sessionB = Atom.make<AsyncResult.AsyncResult<AuthSessionState, unknown>>(
        AsyncResult.initial(),
      );
@@ -318,7 +330,7 @@ index 79384b1a7de728ff35919da749c7f2342675e742..f04be8f2eb2f28e7d94dfc656950bdeb
      const moveA = Atom.make(false);
      const moveB = Atom.make(false);
  
-@@ -57,7 +55,6 @@ describe("createThreadRowPermissionsAtom", () => {
+@@ -56,7 +54,6 @@ describe("createThreadRowPermissionsAtom", () => {
        environmentIdsAtom: environmentIds,
        configsAtom: configs,
        sessionStateAtom: (id) => (id === ENV_A ? sessionA : sessionB),
@@ -326,7 +338,7 @@ index 79384b1a7de728ff35919da749c7f2342675e742..f04be8f2eb2f28e7d94dfc656950bdeb
        moveThreadPermissionAtom: (id) => (id === ENV_A ? moveA : moveB),
      });
  
-@@ -69,11 +66,10 @@ describe("createThreadRowPermissionsAtom", () => {
+@@ -68,11 +65,10 @@ describe("createThreadRowPermissionsAtom", () => {
      registry.set(configs, new Map([[ENV_A, serverConfig({})]]));
      expect(registry.get(permissionsAtom)).toBe(initial);
  
@@ -340,7 +352,7 @@ index 79384b1a7de728ff35919da749c7f2342675e742..f04be8f2eb2f28e7d94dfc656950bdeb
      registry.set(moveA, true);
  
      const granted = registry.get(permissionsAtom);
-@@ -81,7 +77,7 @@ describe("createThreadRowPermissionsAtom", () => {
+@@ -80,7 +76,7 @@ describe("createThreadRowPermissionsAtom", () => {
      expect(granted.get(ENV_A)).toEqual({
        canOperateThread: true,
        triageOnly: false,
@@ -350,19 +362,19 @@ index 79384b1a7de728ff35919da749c7f2342675e742..f04be8f2eb2f28e7d94dfc656950bdeb
        canGroupThreads: false,
      });
 diff --git a/apps/mobile/src/state/thread-row-permissions.ts b/apps/mobile/src/state/thread-row-permissions.ts
-index 22158bccb0eeca334fd96cc53bee08e0ab2c02ef..e9b0ca930dbcb745f950f744e72459b30f0b950b 100644
+index c66734afd81de998ecd1c0d0ebeff51fc9682cf5..8aa8e8302804fe08bc40cc30d4aa874ab113f17c 100644
 --- a/apps/mobile/src/state/thread-row-permissions.ts
 +++ b/apps/mobile/src/state/thread-row-permissions.ts
-@@ -9,8 +9,6 @@ import {
- } from "@t3tools/contracts";
- import { AsyncResult, Atom } from "effect/reactivity";
+@@ -10,8 +10,6 @@ import type { ServerConfig } from "@t3tools/contracts/server";
+ import * as AsyncResult from "effect/reactivity/AsyncResult";
+ import * as Atom from "effect/reactivity/Atom";
  
 -import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
 -
  export interface ThreadRowPermissions {
    readonly canOperateThread: boolean;
    readonly triageOnly: boolean;
-@@ -53,7 +51,6 @@ export function createThreadRowPermissionsAtom(input: {
+@@ -54,7 +52,6 @@ export function createThreadRowPermissionsAtom(input: {
    readonly sessionStateAtom: (
      environmentId: EnvironmentId,
    ) => Atom.Atom<AsyncResult.AsyncResult<AuthSessionState, unknown>>;
@@ -370,7 +382,7 @@ index 22158bccb0eeca334fd96cc53bee08e0ab2c02ef..e9b0ca930dbcb745f950f744e72459b3
    readonly moveThreadPermissionAtom: (environmentId: EnvironmentId) => Atom.Atom<boolean>;
  }): Atom.Atom<ReadonlyMap<EnvironmentId, ThreadRowPermissions>> {
    let previous = new Map<EnvironmentId, ThreadRowPermissions>();
-@@ -71,10 +68,7 @@ export function createThreadRowPermissionsAtom(input: {
+@@ -72,10 +69,7 @@ export function createThreadRowPermissionsAtom(input: {
        const computed: ThreadRowPermissions = {
          canOperateThread,
          triageOnly,
@@ -383,10 +395,10 @@ index 22158bccb0eeca334fd96cc53bee08e0ab2c02ef..e9b0ca930dbcb745f950f744e72459b3
            get(input.moveThreadPermissionAtom(environmentId)) && offersLinkedEnvironments(config),
          canGroupThreads: canOperateThread && config?.settings.threadGroupsEnabled === true,
 diff --git a/apps/mobile/vite.config.ts b/apps/mobile/vite.config.ts
-index 8da7a10b95a08a038b95330d8646b959e1a7f0dd..937cdf95fc8302e96f4de5f14a45680202052411 100644
+index 75c626258fdcf9c3dfeb19ba5b52ce5886008aaf..1181a79ad34cb99f002fd1e00fa16426a7d6519e 100644
 --- a/apps/mobile/vite.config.ts
 +++ b/apps/mobile/vite.config.ts
-@@ -6,7 +6,6 @@ import "vite-plus/test/config";
+@@ -16,7 +16,6 @@ const unitSetup = [
  const reactTests = [
    "src/features/browser/LocalPreviewRouteScreen.test.tsx",
    "src/features/settings/ReadAloudSection.test.tsx",
@@ -395,7 +407,7 @@ index 8da7a10b95a08a038b95330d8646b959e1a7f0dd..937cdf95fc8302e96f4de5f14a456802
    "src/features/threads/useHandoffProject.test.tsx",
    "src/features/threads/git/GitBranchesSheet.test.tsx",
 diff --git a/apps/server/src/auth/RpcAuthorization.test.ts b/apps/server/src/auth/RpcAuthorization.test.ts
-index b4c6fb076ef1fc7c766d2a73e85303abcaf18a7e..20a5b9ab1e716444f9effe3b92a1d88b88c06a7d 100644
+index 6f2b474bcb1cd64b99c345e5ab28aae4e2d36a95..d5d66b54dd3331c519bdce3d0424cd8d5023bc80 100644
 --- a/apps/server/src/auth/RpcAuthorization.test.ts
 +++ b/apps/server/src/auth/RpcAuthorization.test.ts
 @@ -364,21 +364,18 @@ it.effect("pairs a client with a linked environment only for one that may hand o
@@ -453,7 +465,7 @@ index b4c6fb076ef1fc7c766d2a73e85303abcaf18a7e..20a5b9ab1e716444f9effe3b92a1d88b
  );
  
 diff --git a/apps/server/src/orchestration-v2/runtimeLayer.ts b/apps/server/src/orchestration-v2/runtimeLayer.ts
-index 6223d064729c2197c6bfe00e483e37df88a832f6..e8d83ef3944ea87987923f9502d19dbe3c2ec303 100644
+index 3c4f05c26490665413222158372117a61cc8b989..efe5ca810f38d03c35ede7e79aff11532d3c2991 100644
 --- a/apps/server/src/orchestration-v2/runtimeLayer.ts
 +++ b/apps/server/src/orchestration-v2/runtimeLayer.ts
 @@ -1,5 +1,4 @@
@@ -462,7 +474,7 @@ index 6223d064729c2197c6bfe00e483e37df88a832f6..e8d83ef3944ea87987923f9502d19dbe
  import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
  import * as Scheduler from "../scheduling/Scheduler.ts";
  import * as Layer from "effect/Layer";
-@@ -454,7 +453,6 @@ export const layerProduction = Layer.mergeAll(
+@@ -457,7 +456,6 @@ export const layerProduction = Layer.mergeAll(
    layerThreadWorkspaceServiceProvided,
    layerSecretRequestsProvided,
    layerFeedbackStoreProvided,
@@ -471,10 +483,10 @@ index 6223d064729c2197c6bfe00e483e37df88a832f6..e8d83ef3944ea87987923f9502d19dbe
      Layer.provide(Layer.merge(layerThreadManagementProvided, layerOrchestratorProvided)),
    ),
 diff --git a/apps/server/src/telemetry/FeatureUsage.ts b/apps/server/src/telemetry/FeatureUsage.ts
-index 61fb57ada454ed0b1a9a309eb066ff03db841f86..e8f5a94993729dfbcf0142a8e9404e5efebd8475 100644
+index d9d2d522999b538e6fb8142c2b6486226dd2cd9a..b57e2f73810601eb87edf34bb2befa16b97af5c6 100644
 --- a/apps/server/src/telemetry/FeatureUsage.ts
 +++ b/apps/server/src/telemetry/FeatureUsage.ts
-@@ -72,7 +72,6 @@ const METHOD_FEATURES: Readonly<Record<string, (payload: Payload) => FeatureUsag
+@@ -73,7 +73,6 @@ const METHOD_FEATURES: Readonly<Record<string, (payload: Payload) => FeatureUsag
    [WS_METHODS.sourceControlPublishRepository]: () => ({ feature: "repository.publish" }),
    [WS_METHODS.sourceControlSignInStart]: () => ({ feature: "source_control.sign_in" }),
    [WS_METHODS.serverUpsertKeybinding]: () => ({ feature: "keybinding.customize" }),
@@ -483,99 +495,93 @@ index 61fb57ada454ed0b1a9a309eb066ff03db841f86..e8f5a94993729dfbcf0142a8e9404e5e
  
  /** The feature a dispatched command uses, or undefined when it is not a tracked feature. */
 diff --git a/apps/server/src/testUtils/shardWeights.json b/apps/server/src/testUtils/shardWeights.json
-index 9a3cc62d9711dbfa8ffa840c429e5dac152c3cd0..0da90434ca50a01e4002d7d6ab69ce9ad2b56cdc 100644
+index 29807ff565187e03d8dad8bba29b69e982bdbe0c..729ed5d64fc0b08ea58646ba38c5dadd6ff854a0 100644
 --- a/apps/server/src/testUtils/shardWeights.json
 +++ b/apps/server/src/testUtils/shardWeights.json
-@@ -43,7 +43,6 @@
-   "src/entrypoint.test.ts": 3.1,
-   "src/feedback/FeedbackService.test.ts": 3.1,
-   "src/git/GitManager.test.ts": 135,
--  "src/guest/GuestShareService.test.ts": 9,
-   "src/mcp/McpClientOAuth.test.ts": 0.7,
-   "src/mcp/McpHttpServer.test.ts": 1.2,
-   "src/mcp/OrchestratorMcpService.test.ts": 3.4,
-diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 6f530e312bc76a7a7b33484b02b879030ffd57f4..81970759235d82b4578b92b473207b279e470668 100644
---- a/apps/web/src/components/ChatView.tsx
-+++ b/apps/web/src/components/ChatView.tsx
-@@ -247,7 +247,6 @@ import {
- import { threadPullRequestPanelTarget } from "./pullRequest/pullRequestDetail.logic";
- import { FilePreviewDialogHost } from "./files/FilePreviewDialog";
- import { LinkPullRequestDialogHost } from "./pullRequest/LinkPullRequestDialog";
--import { GuestPendingMessages } from "./chat/GuestShareControls";
- import {
-   ThreadHandoffFollower,
-   threadHandoffSendBlockReason,
-@@ -3713,35 +3712,6 @@ export default function ChatView(props: ChatViewProps) {
-   const onComposerCompactContextStable = useStableCallback(onCompactContext);
-   // Rebuilt on every item update but only read from key handlers, so the composer can skip those.
-   const readPromptHistoryStable = useStableCallback(readPromptHistory);
--  // Read from the projection the footer renders, so the scroll below sees the new message.
--  const pendingGuestMessageIds =
--    serverProjection?.thread.guestShare?.messages.flatMap((message) =>
--      message.status === "pending" ? [message.id] : [],
--    ) ?? [];
--  const pendingGuestMessageCount = pendingGuestMessageIds.length;
--  const pendingGuestMessageKey = pendingGuestMessageIds.join(",");
--  const previousPendingGuestMessagesRef = useRef({
--    threadKey: routeThreadKey,
--    key: pendingGuestMessageKey,
--  });
--  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the timeline list to the end when a new pending guest message joins its footer
--  useEffect(() => {
--    const previous = previousPendingGuestMessagesRef.current;
--    previousPendingGuestMessagesRef.current = {
--      threadKey: routeThreadKey,
--      key: pendingGuestMessageKey,
--    };
--    // Opening another thread is not a new message; its own scroll position wins.
--    if (previous.threadKey !== routeThreadKey) return;
--    // Pending guest messages sit in the list footer, which the list does not follow on its own.
--    // The follow flag reflects the owner's position before the footer grew; a live measure may not.
--    // Any new id counts, even when another one was resolved in the same update.
--    const previousIds = new Set(previous.key.split(","));
--    const hasNewMessage = pendingGuestMessageKey
--      .split(",")
--      .some((id) => id !== "" && !previousIds.has(id));
--    if (hasNewMessage && timelineLiveFollowEnabled) scrollToEnd(true);
--  }, [routeThreadKey, pendingGuestMessageKey, timelineLiveFollowEnabled, scrollToEnd]);
-   const onExpandTimelineImage = (preview: ExpandedImagePreview) => {
-     openExpandedImagePreview(routeThreadKey, preview, true);
-   };
-@@ -3921,26 +3891,15 @@ export default function ChatView(props: ChatViewProps) {
-       .filter((part) => part !== null)
-       .join(" · ") || null;
-   // The end of the timeline holds the thread's present and next turns: what it is doing now,
--  // its lifecycle status, guest messages awaiting you, then your queued messages.
-+  // its lifecycle status, then your queued messages.
-   const timelineFooter =
--    !hasThreadNow &&
--    threadStatusLine === null &&
--    pendingGuestMessageCount === 0 &&
--    !hasQueuedTurns &&
--    missingWorkspace === null ? (
-+    !hasThreadNow && threadStatusLine === null && !hasQueuedTurns && missingWorkspace === null ? (
-       pendingHandoff
-     ) : (
-       <>
-         {pendingHandoff}
-         <ThreadNow key={routeThreadKey} attention={attentionNow} work={workNow} goal={goalNow} />
-         {threadStatusLine}
--        {pendingGuestMessageCount > 0 && isServerThread && activeThread ? (
--          <GuestPendingMessages
--            threadRef={scopeThreadRef(activeThread.environmentId, activeThread.id)}
--            onImageExpand={onExpandTimelineImageStable}
--            onFileOpen={openFileAttachmentStable}
--          />
--        ) : null}
-         {hasQueuedTurns ? queuedRunsControl : null}
-         {missingWorkspace !== null && activeThreadRef !== null ? (
-           <MissingWorkspaceWarning
+@@ -31,7 +31,6 @@
+   "src/checkpointing/CheckpointStore.test.ts": 4.9,
+   "src/cli/browser.test.ts": 1.2,
+   "src/cli/config.test.ts": 1.3,
+-  "src/cli/connect.test.ts": 2.3,
+   "src/cli/deferredImports.test.ts": 1.2,
+   "src/cli/doctor.test.ts": 1.7,
+   "src/cli/environment.test.ts": 2.9,
+@@ -39,20 +38,11 @@
+   "src/cli/project.test.ts": 6.4,
+   "src/cli/theme.test.ts": 4.2,
+   "src/cli/thread.test.ts": 3.4,
+-  "src/cli/triage.test.ts": 2.3,
+-  "src/cli/up.connect.test.ts": 1.8,
+   "src/cli/up.test.ts": 2.8,
+   "src/cli/update.test.ts": 1,
+   "src/cli/usage.test.ts": 2.3,
+   "src/cli/workflow.test.ts": 2.2,
+-  "src/cloud/CloudLink.lifecycle.test.ts": 4.6,
+-  "src/cloud/CloudLink.test.ts": 2.9,
+-  "src/cloud/CloudMintKeys.test.ts": 1.3,
+-  "src/cloud/ConnectReachability.test.ts": 1,
+-  "src/cloud/HostEnrollment.test.ts": 1.2,
+-  "src/cloud/ManagedEndpointRuntime.test.ts": 1.1,
+   "src/cloud/bootService.test.ts": 1.5,
+-  "src/cloud/http.test.ts": 2.7,
+   "src/cloud/selfUpdate.test.ts": 1.1,
+   "src/cloud/servicePreflight.test.ts": 1,
+   "src/device/AgentDeviceTarget.test.ts": 1.6,
+@@ -72,8 +62,6 @@
+   "src/git/GitWorkflowService.test.ts": 2.1,
+   "src/git/linkCreatedPullRequest.test.ts": 2.7,
+   "src/git/sharedCheckoutGuard.test.ts": 11.3,
+-  "src/guest/GuestShareService.test.ts": 10.1,
+-  "src/guest/http.test.ts": 2.3,
+   "src/homeWidgets.test.ts": 1.2,
+   "src/htmlRender/HtmlRender.test.ts": 1.1,
+   "src/http.test.ts": 2.1,
+@@ -81,7 +69,6 @@
+   "src/issue/IssueService.test.ts": 4.8,
+   "src/issue/IssueTrackerConnections.test.ts": 1.4,
+   "src/issue/linkedThreads.test.ts": 1.4,
+-  "src/mcp/AgentMcpServers.test.ts": 1.5,
+   "src/mcp/CommandRelay.test.ts": 1.7,
+   "src/mcp/LaunchNotices.test.ts": 2.6,
+   "src/mcp/McpDeviceToolkit.test.ts": 6.6,
+@@ -258,7 +245,6 @@
+   "src/provider/Drivers/AntigravityDriver.test.ts": 9.1,
+   "src/provider/Drivers/AntigravityRuntimeHealth.test.ts": 4.7,
+   "src/provider/Drivers/AntigravitySkills.test.ts": 1.1,
+-  "src/provider/Drivers/ClaudeSkills.test.ts": 1,
+   "src/provider/Drivers/CodexDriver.test.ts": 1.6,
+   "src/provider/KiroProvider.test.ts": 1.3,
+   "src/provider/ProviderAuthService.test.ts": 2.6,
+@@ -278,7 +264,6 @@
+   "src/pullRequest/PullRequestWatchService.test.ts": 8,
+   "src/pullRequest/http.test.ts": 1.9,
+   "src/pullRequest/linkedThreads.test.ts": 1.2,
+-  "src/relay/AgentAwarenessRelay.test.ts": 2.1,
+   "src/review/ReviewService.test.ts": 4.2,
+   "src/scheduledTasks/ScheduledTaskService.interval.test.ts": 6.5,
+   "src/scheduledTasks/ScheduledTaskService.schedule.test.ts": 6.2,
+@@ -302,8 +287,6 @@
+   "src/speech/synthesisStreams.test.ts": 1.1,
+   "src/startupAccess.test.ts": 2.3,
+   "src/storageCleanup.test.ts": 42,
+-  "src/telemetry/AnalyticsService.test.ts": 1,
+-  "src/telemetry/HealthTelemetry.test.ts": 1,
+   "src/terminal/Manager.clear.test.ts": 1.1,
+   "src/terminal/Manager.metadata.test.ts": 1.3,
+   "src/terminal/Manager.startup.test.ts": 1,
+@@ -314,7 +297,6 @@
+   "src/textGeneration/OpenCode2TextGeneration.test.ts": 2.1,
+   "src/textGeneration/TextGeneration.test.ts": 1,
+   "src/textGeneration/TextGenerators.test.ts": 1,
+-  "src/triage/TriageService.test.ts": 1.3,
+   "src/usage/UsageService.test.ts": 10.7,
+   "src/usage/usageTranscriptStreaming.test.ts": 1.1,
+   "src/vcs/GitVcsDriver.test.ts": 24.7,
 diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
-index 7cbe31d3945099f8c3d0f0b49bd23a4e8695d955..8e66beaaf8ce3beff6f472b2e8f51d328b594ec2 100644
+index dab1bf6f26c8e4bf0e3130db3954a343fc432850..50f8ffb649eecb8fecd609991a8424930d2e273c 100644
 --- a/apps/web/src/components/CommandPalette.tsx
 +++ b/apps/web/src/components/CommandPalette.tsx
-@@ -85,7 +85,6 @@ import {
+@@ -84,7 +84,6 @@ import {
    PlugIcon,
    SquarePenIcon,
    TextSearchIcon,
@@ -583,7 +589,7 @@ index 7cbe31d3945099f8c3d0f0b49bd23a4e8695d955..8e66beaaf8ce3beff6f472b2e8f51d32
    WorkflowIcon,
  } from "lucide-react";
  import { openThreadFind } from "./chat/threadFindStore";
-@@ -286,8 +285,6 @@ import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
+@@ -285,8 +284,6 @@ import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
  import { Checkbox } from "./ui/checkbox";
  import { ProjectFilePicker } from "./files/ProjectFilePicker";
  import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
@@ -592,7 +598,7 @@ index 7cbe31d3945099f8c3d0f0b49bd23a4e8695d955..8e66beaaf8ce3beff6f472b2e8f51d32
  import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
  import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
  import { primaryServerKeybindingsAtom } from "../state/server";
-@@ -612,9 +609,6 @@ function OpenCommandPaletteDialog(props: {
+@@ -559,9 +556,6 @@ function OpenCommandPaletteDialog(props: {
    const activeThreadServerConfig = serverConfigs.get(
      activeThread?.environmentId ?? ("" as EnvironmentId),
    );
@@ -602,7 +608,7 @@ index 7cbe31d3945099f8c3d0f0b49bd23a4e8695d955..8e66beaaf8ce3beff6f472b2e8f51d32
    const activeThreadReferenceCopyTarget = useActiveCopyReferenceTarget({
      panelRef: referencePanelRef,
      fallbackEnvironmentId: pathname === "/issues" ? issuesPanelEnvironmentId : null,
-@@ -1844,20 +1838,6 @@ function OpenCommandPaletteDialog(props: {
+@@ -1776,20 +1770,6 @@ function OpenCommandPaletteDialog(props: {
      });
    }
  
@@ -624,10 +630,10 @@ index 7cbe31d3945099f8c3d0f0b49bd23a4e8695d955..8e66beaaf8ce3beff6f472b2e8f51d32
      const thread = activeThread;
      actionItems.push({
 diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
-index 24c04174be4c4f0a0bfb638ad3213f8af8642021..7d5112aecd9e100fcf7431ff492ea7ff5c105a1b 100644
+index b4ca6304910c1060d4b04f9adb1db19c2832041f..b092c91fe6ccc9f145ff8ca9d50ec495a91f63f0 100644
 --- a/apps/web/src/components/Sidebar.tsx
 +++ b/apps/web/src/components/Sidebar.tsx
-@@ -183,9 +183,6 @@ import {
+@@ -182,9 +182,6 @@ import {
    useEnvironmentScope,
    useEnvironmentsWithScope,
  } from "../state/session";
@@ -637,7 +643,7 @@ index 24c04174be4c4f0a0bfb638ad3213f8af8642021..7d5112aecd9e100fcf7431ff492ea7ff
  import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
  import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
  import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHandoff";
-@@ -3429,9 +3426,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3447,9 +3444,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                  isRegeneratingTitle,
                  isRunning: !threadRuntimeCanArchive(thread.runtime),
                  hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
@@ -648,7 +654,7 @@ index 24c04174be4c4f0a0bfb638ad3213f8af8642021..7d5112aecd9e100fcf7431ff492ea7ff
                  canMoveWorkspace: canMoveThreadWorkspace(thread),
                  canContinueElsewhere:
                    threadCanStartHandoff(thread.handoff) &&
-@@ -3529,9 +3524,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3547,9 +3542,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
            case "rename":
              startThreadRename(threadRef, thread.title);
              return;
@@ -658,53 +664,8 @@ index 24c04174be4c4f0a0bfb638ad3213f8af8642021..7d5112aecd9e100fcf7431ff492ea7ff
            case "move-workspace":
              openThreadWorkspaceDialog(threadRef, "project");
              return;
-diff --git a/apps/web/src/components/chat/ChatHeader.tsx b/apps/web/src/components/chat/ChatHeader.tsx
-index 954b02bcb7dbba8e1fffef73d8d4683dedda07e0..f749f6a8aed208a125a040aa72caab42d64a2deb 100644
---- a/apps/web/src/components/chat/ChatHeader.tsx
-+++ b/apps/web/src/components/chat/ChatHeader.tsx
-@@ -37,7 +37,6 @@ import { readLocalApi } from "~/localApi";
- import { useProjects } from "../../state/entities";
- import { useProjectIconFallbacks } from "../../state/projects";
- import { threadEnvironment } from "../../state/threads";
--import { canShareWithGuestAtom } from "./guestShareAvailability";
- import { shortcutLabelForCommand } from "../../keybindings";
- import { primaryServerKeybindingsAtom } from "../../state/server";
- import { useAtomValue } from "@effect/atom-react";
-@@ -54,7 +53,6 @@ import { observeResize } from "~/lib/observeResize";
- import { cn } from "~/lib/utils";
- import { textDirection } from "~/textDirection";
- import { useClientSettings } from "../../hooks/useSettings";
--import { GuestShareIndicator } from "./GuestShareControls";
- import { SharedTooltipTrigger } from "../ui/shared-tooltip";
- 
- interface ChatHeaderProps {
-@@ -119,7 +117,6 @@ export const ChatHeader = memo(function ChatHeader({
-     activeThreadEnvironmentId,
-     AuthOrchestrationOperateScope,
-   );
--  const canShareWithGuest = useAtomValue(canShareWithGuestAtom(activeThreadEnvironmentId));
-   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
-     reportFailure: false,
-@@ -234,7 +231,7 @@ export const ChatHeader = memo(function ChatHeader({
-     projectCwd: activeProjectCwd,
-     onStartRename: startRename,
-     onFind: onFindInThread,
--    canShareWithGuest,
-+    canShareWithGuest: false,
-     shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command),
-   });
-   const openMenuFromTitle = (event: ReactMouseEvent<HTMLButtonElement>) => {
-@@ -461,7 +458,6 @@ export const ChatHeader = memo(function ChatHeader({
-           ) : null}
-         </WorkspaceBreadcrumbItem>
-       </WorkspaceBreadcrumb>
--      {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
-     </div>
-   );
- });
 diff --git a/apps/web/src/components/sidebar/mainAppLocation.ts b/apps/web/src/components/sidebar/mainAppLocation.ts
-index c66671fcf6c8f389168a72f60663e7cc79bc1fc4..abefa20653d1adb4c0ac8cf9231c7921b205805d 100644
+index 18400e36102377464d4ca23723704ea41952a8b9..373152590d5369745d56c468278802c834c6016d 100644
 --- a/apps/web/src/components/sidebar/mainAppLocation.ts
 +++ b/apps/web/src/components/sidebar/mainAppLocation.ts
 @@ -1,6 +1,5 @@
@@ -714,7 +675,7 @@ index c66671fcf6c8f389168a72f60663e7cc79bc1fc4..abefa20653d1adb4c0ac8cf9231c7921
  import { withoutAssistantCitationHash } from "../../lib/assistantCitationNavigation";
  import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../../threadRoutes";
  
-@@ -23,13 +22,7 @@ export function isSidebarUtilityPage(pathname: string) {
+@@ -24,13 +23,7 @@ export function isSidebarUtilityPage(pathname: string) {
  // Pages the root route always renders without the app shell, so they are never
  // a page to return to. Other paths seen before auth or on a prompt-link landing
  // are still recorded; they are real app URLs, so returning to one is harmless.
@@ -730,7 +691,7 @@ index c66671fcf6c8f389168a72f60663e7cc79bc1fc4..abefa20653d1adb4c0ac8cf9231c7921
  export function isShellLessPage(pathname: string) {
    return SHELL_LESS_PATHS.has(pathname);
 diff --git a/apps/web/src/connection/runtime.ts b/apps/web/src/connection/runtime.ts
-index a80d84c30ffbcf5fb5a1e91b8b387f989134577b..99e79c1d4e5bfd4220c4087be4a318a91abbb032 100644
+index c87197974238dffd35bf69817199744ab9038020..4828c2580028f03478a6578011a6f44ae2410e4a 100644
 --- a/apps/web/src/connection/runtime.ts
 +++ b/apps/web/src/connection/runtime.ts
 @@ -8,11 +8,9 @@ import {
@@ -739,7 +700,7 @@ index a80d84c30ffbcf5fb5a1e91b8b387f989134577b..99e79c1d4e5bfd4220c4087be4a318a9
  import { PullRequestDiffLoader } from "@t3tools/client-runtime/state/pull-requests";
 -import * as Effect from "effect/Effect";
  import * as Layer from "effect/Layer";
- import { Atom } from "effect/reactivity";
+ import * as Atom from "effect/reactivity/Atom";
  
 -import { isGuestPage } from "../guestPage";
  import { isLocalEnvironmentDisabled } from "../localEnvironment";
@@ -766,7 +727,7 @@ index a80d84c30ffbcf5fb5a1e91b8b387f989134577b..99e79c1d4e5bfd4220c4087be4a318a9
  export const connectionAtomRuntime: Atom.AtomRuntime<
    Layer.Success<ConnectionLayerSource>,
 diff --git a/apps/web/src/hooks/useThreadActionMenu.ts b/apps/web/src/hooks/useThreadActionMenu.ts
-index 967430213f3c68d1f627ee3e3fceab2b27e7cea4..429d1da86155b39bcec9280351e2cbbe055c0cfe 100644
+index 972e781ebe50905507b4a893d4d86f0afe4ff3c3..3c33ec72aaf825453227f5dde6b50d2d108919ae 100644
 --- a/apps/web/src/hooks/useThreadActionMenu.ts
 +++ b/apps/web/src/hooks/useThreadActionMenu.ts
 @@ -7,7 +7,6 @@ import {
@@ -777,7 +738,7 @@ index 967430213f3c68d1f627ee3e3fceab2b27e7cea4..429d1da86155b39bcec9280351e2cbbe
  import {
    type AtomCommandResult,
    isAtomCommandInterrupted,
-@@ -339,9 +338,6 @@ export function useThreadActionMenu(input: {
+@@ -338,9 +337,6 @@ export function useThreadActionMenu(input: {
          case "continue-elsewhere":
            openThreadHandoffDialog(threadRef);
            return;
@@ -788,18 +749,18 @@ index 967430213f3c68d1f627ee3e3fceab2b27e7cea4..429d1da86155b39bcec9280351e2cbbe
            const result = await turnThreadIntoProject(threadRef);
            if (result._tag === "Success") {
 diff --git a/apps/web/src/routeTree.gen.ts b/apps/web/src/routeTree.gen.ts
-index adae0ab0915696172116e1cda060d39dfb71617e..704985fba464e1977b3d3f1b28df951fb61378cb 100644
+index b4dea8ca0791cf586dcf3d59e5f4b4a269692303..ed9504579d234ff96be7051f04d0786ecbf4c6bd 100644
 --- a/apps/web/src/routeTree.gen.ts
 +++ b/apps/web/src/routeTree.gen.ts
-@@ -11,7 +11,6 @@
- import { Route as rootRouteImport } from './routes/__root'
+@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
+ import { Route as WrappedRouteImport } from './routes/wrapped'
  import { Route as WelcomeRouteImport } from './routes/welcome'
  import { Route as PairRouteImport } from './routes/pair'
 -import { Route as GuestRouteImport } from './routes/guest'
  import { Route as ConnectAgentRouteImport } from './routes/connect-agent'
  import { Route as ConnectRouteImport } from './routes/connect'
  import { Route as ApproveAgentRouteImport } from './routes/approve-agent'
-@@ -67,11 +66,6 @@ const PairRoute = PairRouteImport.update({
+@@ -73,11 +72,6 @@ const PairRoute = PairRouteImport.update({
    path: '/pair',
    getParentRoute: () => rootRouteImport,
  } as any)
@@ -811,63 +772,63 @@ index adae0ab0915696172116e1cda060d39dfb71617e..704985fba464e1977b3d3f1b28df951f
  const ConnectAgentRoute = ConnectAgentRouteImport.update({
    id: '/connect-agent',
    path: '/connect-agent',
-@@ -306,7 +300,6 @@ export interface FileRoutesByFullPath {
+@@ -312,7 +306,6 @@ export interface FileRoutesByFullPath {
    '/approve-agent': typeof ApproveAgentRoute
    '/connect': typeof ConnectRoute
    '/connect-agent': typeof ConnectAgentRoute
 -  '/guest': typeof GuestRoute
    '/pair': typeof PairRoute
    '/welcome': typeof WelcomeRoute
-   '/issues': typeof ChatIssuesRoute
-@@ -353,7 +346,6 @@ export interface FileRoutesByTo {
+   '/wrapped': typeof WrappedRoute
+@@ -360,7 +353,6 @@ export interface FileRoutesByTo {
    '/approve-agent': typeof ApproveAgentRoute
    '/connect': typeof ConnectRoute
    '/connect-agent': typeof ConnectAgentRoute
 -  '/guest': typeof GuestRoute
    '/pair': typeof PairRoute
    '/welcome': typeof WelcomeRoute
-   '/issues': typeof ChatIssuesRoute
-@@ -403,7 +395,6 @@ export interface FileRoutesById {
+   '/wrapped': typeof WrappedRoute
+@@ -411,7 +403,6 @@ export interface FileRoutesById {
    '/approve-agent': typeof ApproveAgentRoute
    '/connect': typeof ConnectRoute
    '/connect-agent': typeof ConnectAgentRoute
 -  '/guest': typeof GuestRoute
    '/pair': typeof PairRoute
    '/welcome': typeof WelcomeRoute
-   '/_chat/issues': typeof ChatIssuesRoute
-@@ -454,7 +445,6 @@ export interface FileRouteTypes {
+   '/wrapped': typeof WrappedRoute
+@@ -463,7 +454,6 @@ export interface FileRouteTypes {
      | '/approve-agent'
      | '/connect'
      | '/connect-agent'
 -    | '/guest'
      | '/pair'
      | '/welcome'
-     | '/issues'
-@@ -501,7 +491,6 @@ export interface FileRouteTypes {
+     | '/wrapped'
+@@ -511,7 +501,6 @@ export interface FileRouteTypes {
      | '/approve-agent'
      | '/connect'
      | '/connect-agent'
 -    | '/guest'
      | '/pair'
      | '/welcome'
-     | '/issues'
-@@ -550,7 +539,6 @@ export interface FileRouteTypes {
+     | '/wrapped'
+@@ -561,7 +550,6 @@ export interface FileRouteTypes {
      | '/approve-agent'
      | '/connect'
      | '/connect-agent'
 -    | '/guest'
      | '/pair'
      | '/welcome'
-     | '/_chat/issues'
-@@ -600,7 +588,6 @@ export interface RootRouteChildren {
+     | '/wrapped'
+@@ -612,7 +600,6 @@ export interface RootRouteChildren {
    ApproveAgentRoute: typeof ApproveAgentRoute
    ConnectRoute: typeof ConnectRoute
    ConnectAgentRoute: typeof ConnectAgentRoute
 -  GuestRoute: typeof GuestRoute
    PairRoute: typeof PairRoute
    WelcomeRoute: typeof WelcomeRoute
-   ProjectsProjectKeyRoute: typeof ProjectsProjectKeyRoute
-@@ -623,13 +610,6 @@ declare module '@tanstack/react-router' {
+   WrappedRoute: typeof WrappedRoute
+@@ -643,13 +630,6 @@ declare module '@tanstack/react-router' {
        preLoaderRoute: typeof PairRouteImport
        parentRoute: typeof rootRouteImport
      }
@@ -881,14 +842,14 @@ index adae0ab0915696172116e1cda060d39dfb71617e..704985fba464e1977b3d3f1b28df951f
      '/connect-agent': {
        id: '/connect-agent'
        path: '/connect-agent'
-@@ -1041,7 +1021,6 @@ const rootRouteChildren: RootRouteChildren = {
+@@ -1061,7 +1041,6 @@ const rootRouteChildren: RootRouteChildren = {
    ApproveAgentRoute: ApproveAgentRoute,
    ConnectRoute: ConnectRoute,
    ConnectAgentRoute: ConnectAgentRoute,
 -  GuestRoute: GuestRoute,
    PairRoute: PairRoute,
    WelcomeRoute: WelcomeRoute,
-   ProjectsProjectKeyRoute: ProjectsProjectKeyRoute,
+   WrappedRoute: WrappedRoute,
 diff --git a/apps/web/src/routes/pair.tsx b/apps/web/src/routes/pair.tsx
 index a71f44e3e2a720e96e2ba38223a2e1b7e4fa95e3..4ddb54b6cb6c32e3775685f84f67a1af2e6dfb12 100644
 --- a/apps/web/src/routes/pair.tsx
@@ -907,10 +868,16 @@ index a71f44e3e2a720e96e2ba38223a2e1b7e4fa95e3..4ddb54b6cb6c32e3775685f84f67a1af
      }
      return {
 diff --git a/packages/client-runtime/package.json b/packages/client-runtime/package.json
-index 6b971816d3621fd8801ff71ef36296d141b6d82f..a032486a758fd72ada9b44401bd69658bee9f680 100644
+index 1c37971be8398a7a3c9cd412fa76d620ece4e4f0..8aeeac92482177ea24f67eb64a22a4394696787e 100644
 --- a/packages/client-runtime/package.json
 +++ b/packages/client-runtime/package.json
-@@ -7,7 +7,6 @@
+@@ -12,13 +12,10 @@
+     "./scoped-choice": "./src/scopedChoice.ts",
+     "./provider-advanced": "./src/providerAdvanced.ts",
+     "./created-pairing-links": "./src/createdPairingLinks.ts",
+-    "./cloud-link": "./src/cloudLink.ts",
+-    "./t3-connect-state": "./src/t3ConnectState.ts",
+     "./mobile-terminal-input": "./src/mobileTerminalInput.ts",
      "./mobile-thread-title": "./src/mobileThreadTitle.ts",
      "./list-format": "./src/listFormat.ts",
      "./read-aloud": "./src/readAloud.ts",
@@ -918,18 +885,19 @@ index 6b971816d3621fd8801ff71ef36296d141b6d82f..a032486a758fd72ada9b44401bd69658
      "./navigation-entries": "./src/navigationEntries.ts",
      "./search-query-history": "./src/searchQueryHistory.ts",
      "./pull-request-diff-fold": "./src/pullRequestDiffFold.ts",
-@@ -70,10 +69,8 @@
+@@ -116,11 +113,8 @@
      "./scheduled-task-worktree": "./src/scheduledTaskWorktree.ts",
      "./connection": "./src/connection/index.ts",
      "./authorization": "./src/authorization/index.ts",
 -    "./connect-device-notices": "./src/connectDeviceNotices.ts",
      "./host-pressure-dismissals": "./src/hostPressureDismissals.ts",
      "./host-storage": "./src/hostStorage.ts",
+-    "./app-store": "./src/appStore.ts",
 -    "./github-star-prompt": "./src/githubStarPrompt.ts",
      "./environment": "./src/environment/index.ts",
      "./markdown-images": "./src/markdownImages.ts",
-     "./media-reference": "./src/mediaReference.ts",
-@@ -90,7 +87,6 @@
+     "./notebook-images": "./src/notebookImages.ts",
+@@ -138,7 +132,6 @@
      "./providerSubProviders": "./src/providerSubProviders.ts",
      "./voice-input": "./src/voice-input/index.ts",
      "./t3ToolSummary": "./src/t3ToolSummary.ts",
@@ -937,7 +905,7 @@ index 6b971816d3621fd8801ff71ef36296d141b6d82f..a032486a758fd72ada9b44401bd69658
      "./state/revisionedQuery": "./src/state/revisionedQuery.ts",
      "./state/auth": "./src/state/auth.ts",
      "./state/asset-image-cache-key": "./src/state/assetImageCacheKey.ts",
-@@ -109,7 +105,6 @@
+@@ -157,7 +150,6 @@
      "./state/filesystem": "./src/state/filesystem.ts",
      "./state/git": "./src/state/git.ts",
      "./state/command-output": "./src/state/commandOutput.ts",
@@ -945,7 +913,7 @@ index 6b971816d3621fd8801ff71ef36296d141b6d82f..a032486a758fd72ada9b44401bd69658
      "./state/item-support": "./src/state/itemSupport.ts",
      "./state/models": "./src/state/models.ts",
      "./state/new-thread-project": "./src/state/newThreadProject.ts",
-@@ -123,7 +118,6 @@
+@@ -171,7 +163,6 @@
      "./state/previewTunnel": "./src/state/previewTunnel.ts",
      "./state/peerLinks": "./src/state/peerLinks.ts",
      "./state/environmentHttpAuth": "./src/state/environmentHttpAuth.ts",
@@ -953,7 +921,7 @@ index 6b971816d3621fd8801ff71ef36296d141b6d82f..a032486a758fd72ada9b44401bd69658
      "./state/peerPairingCode": "./src/state/peerPairingCode.ts",
      "./state/preview": "./src/state/preview.ts",
      "./state/projects": "./src/state/projects.ts",
-@@ -132,7 +126,6 @@
+@@ -180,7 +171,6 @@
      "./state/pull-requests": "./src/state/pullRequests.ts",
      "./state/project-grouping": "./src/state/projectGrouping.ts",
      "./state/scratch-project-title": "./src/state/scratchProjectTitle.ts",
@@ -961,7 +929,7 @@ index 6b971816d3621fd8801ff71ef36296d141b6d82f..a032486a758fd72ada9b44401bd69658
      "./state/review": "./src/state/review.ts",
      "./state/runtime": "./src/state/runtime.ts",
      "./state/usage": "./src/state/usage.ts",
-@@ -183,7 +176,6 @@
+@@ -234,7 +224,6 @@
      "./state/thread-search": "./src/state/threadSearch.ts",
      "./state/thread-alert-kinds": "./src/state/threadAlertKinds.ts",
      "./state/thread-visits": "./src/state/threadVisits.ts",
@@ -969,7 +937,7 @@ index 6b971816d3621fd8801ff71ef36296d141b6d82f..a032486a758fd72ada9b44401bd69658
      "./state/turn-item-presentation": "./src/state/turnItemPresentation.ts",
      "./state/vcs": "./src/state/vcs.ts",
      "./work-log/user-input": "./src/work-log/userInput.ts",
-@@ -257,7 +249,16 @@
+@@ -312,7 +301,16 @@
      "./composer-editor/inline-context-references": "./src/composerEditor/inlineContextReferences.ts",
      "./composer-editor/selection": "./src/composerEditor/selection.ts",
      "./composer-editor/attachment-insertion": "./src/composerEditor/attachmentInsertion.ts",
@@ -985,54 +953,21 @@ index 6b971816d3621fd8801ff71ef36296d141b6d82f..a032486a758fd72ada9b44401bd69658
 +      "default": "./src/shadowEffort.ts"
 +    }
    },
-   "scripts": {
-     "test": "vp test run"
-diff --git a/packages/client-runtime/src/operations/commands.ts b/packages/client-runtime/src/operations/commands.ts
-index 0a5a2e4ca77669031bf78635c86a9e43b1f99077..9b4ede9f3a3417062ad95aaa52715acc0328d84e 100644
---- a/packages/client-runtime/src/operations/commands.ts
-+++ b/packages/client-runtime/src/operations/commands.ts
-@@ -597,13 +597,7 @@ export const deleteProject = Effect.fn("EnvironmentCommands.deleteProject")(func
- });
- 
- function simpleThreadCommand(
--  type:
--    | "thread.archive"
--    | "thread.unarchive"
--    | "thread.settle"
--    | "thread.pin"
--    | "thread.unpin"
--    | "thread.guest-share.close",
-+  type: "thread.archive" | "thread.unarchive" | "thread.settle" | "thread.pin" | "thread.unpin",
-   input: ThreadCommandInput,
- ) {
-   return allocateCommandId(input).pipe(
-@@ -622,13 +616,6 @@ export const deleteThread = Effect.fn("EnvironmentCommands.deleteThread")(functi
-   });
- });
- 
--export type CloseGuestShareInput = ThreadCommandInput;
--export const closeGuestShare = Effect.fn("EnvironmentCommands.closeGuestShare")(function* (
--  input: CloseGuestShareInput,
--) {
--  return yield* simpleThreadCommand("thread.guest-share.close", input);
--});
--
- export interface ResolveGuestMessageInput extends ThreadCommandInput {
-   readonly guestMessageId: GuestMessageId;
-   readonly decision: "send" | "dismiss";
+   "dependencies": {
+     "@pierre/diffs": "catalog:",
 diff --git a/packages/client-runtime/src/state/threadCommands.ts b/packages/client-runtime/src/state/threadCommands.ts
-index d3b62c59e6d23efee5fab88c9735b631956287dc..387a78be580294bfd31e3d74f940425b7ffd9674 100644
+index ee1dd850b8e08b66009ba75d07cd84454fa3bd77..4718f16a38a9fcf437abb8608a8bacd6852333df 100644
 --- a/packages/client-runtime/src/state/threadCommands.ts
 +++ b/packages/client-runtime/src/state/threadCommands.ts
-@@ -27,7 +27,6 @@ import {
-   type InterruptThreadTurnInput,
+@@ -37,7 +37,6 @@ import {
+   type StartThreadTurnInput,
    type UpdateThreadMetadataInput,
    archiveThread,
 -  closeGuestShare,
    resolveGuestMessage,
    cancelQueuedRun,
    confirmSideChatTurn,
-@@ -261,7 +260,6 @@ export function createThreadEnvironmentAtoms<R, E>(
+@@ -325,7 +324,6 @@ export function createThreadEnvironmentAtoms<R, E>(
      armTitleRegeneration: threadCommand("regenerate-title", armTitleRegeneration),
  
      delete: threadCommand("delete", deleteThread),
@@ -1041,7 +976,7 @@ index d3b62c59e6d23efee5fab88c9735b631956287dc..387a78be580294bfd31e3d74f940425b
      archive: threadCommand("archive", archiveThread),
      unarchive: threadCommand("unarchive", unarchiveThread),
 diff --git a/packages/contracts/src/guestShare.ts b/packages/contracts/src/guestShare.ts
-index 31ac21879ed2ece5d11ee6e9127f9367a80f9208..206e6223ff0169ee2a2893c31cf79d19e46f49e2 100644
+index fa944bd95d1f4df65dfdff7ab43e4e1ac725d8b4..206e6223ff0169ee2a2893c31cf79d19e46f49e2 100644
 --- a/packages/contracts/src/guestShare.ts
 +++ b/packages/contracts/src/guestShare.ts
 @@ -1,29 +1,13 @@
@@ -1075,7 +1010,7 @@ index 31ac21879ed2ece5d11ee6e9127f9367a80f9208..206e6223ff0169ee2a2893c31cf79d19
  /** Total size of the files in a share's waiting messages, so a guest cannot fill the disk. */
  export const GUEST_PENDING_ATTACHMENT_BYTES_LIMIT = 20 * 1024 * 1024;
  
-@@ -54,95 +38,3 @@ export type ThreadGuestShare = typeof ThreadGuestShare.Type;
+@@ -54,108 +38,3 @@ export type ThreadGuestShare = typeof ThreadGuestShare.Type;
  
  export const pendingGuestMessageCount = (share: ThreadGuestShare | null | undefined): number =>
    share?.messages.filter((message) => message.status === "pending").length ?? 0;
@@ -1088,6 +1023,19 @@ index 31ac21879ed2ece5d11ee6e9127f9367a80f9208..206e6223ff0169ee2a2893c31cf79d19
 -  share: ThreadGuestShare,
 -});
 -export type GuestShareCreateResult = typeof GuestShareCreateResult.Type;
+-
+-/** Threads with a link that has not expired on the host's clock, used or not. */
+-export const GuestShareListResult = Schema.Struct({
+-  shares: Schema.Array(
+-    Schema.Struct({
+-      threadId: ThreadId,
+-      shareId: GuestShareId,
+-      title: Schema.String,
+-      guestName: ThreadGuestShare.fields.guestName,
+-    }),
+-  ),
+-});
+-export type GuestShareListResult = typeof GuestShareListResult.Type;
 -
 -const GUEST_SHARE_CREATE_MESSAGES = {
 -  disabled: "Guest links are off. Turn them on in Settings > Labs.",
@@ -1171,15 +1119,3 @@ index 31ac21879ed2ece5d11ee6e9127f9367a80f9208..206e6223ff0169ee2a2893c31cf79d19
 - * `?share=<share id>&path=<absolute path>`.
 - */
 -export const GUEST_MEDIA_ROUTE = `${GUEST_ROUTE_PREFIX}/media`;
-diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
-index a5e774d2921e07655f47e46916e42e33713d65f4..147b75aa2932405160e265880bf39f769b0583fc 100644
---- a/packages/contracts/src/index.ts
-+++ b/packages/contracts/src/index.ts
-@@ -44,7 +44,6 @@ export * from "./orchestrationDispatch.ts";
- export * from "./orchestrationProject.ts";
- export * from "./orchestrationV2.ts";
- export * from "./guestShare.ts";
--export * from "./guestStream.ts";
- export * from "./applicationEvent.ts";
- export * from "./orchestratorMcp.ts";
- export * from "./peerLink.ts";

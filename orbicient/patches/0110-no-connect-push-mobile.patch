@@ -288,7 +288,7 @@ index 7f087395ad3c6158cd659112efd5509066b4cd81..a17445292826dac0673dc7aeff1c984f
  
  const writeFileAtomically = (filename: string, contents: string) => {
 diff --git a/apps/mobile/src/App.tsx b/apps/mobile/src/App.tsx
-index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c093300fbd4454 100644
+index e9e613617760c56998644bf42f85bfd413a162b7..ede6dd16ad79948712a9561b0d9e11d7d26e1938 100644
 --- a/apps/mobile/src/App.tsx
 +++ b/apps/mobile/src/App.tsx
 @@ -5,7 +5,7 @@ import * as Linking from "expo-linking";
@@ -303,7 +303,7 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
 @@ -20,18 +20,14 @@ import {
    type NavigationState,
  } from "@react-navigation/native";
- import { pipe } from "effect/Function";
+ import * as Function from "effect/Function";
 -import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
  
  import { RegistryContext, useAtomValue } from "@effect/atom-react";
@@ -339,7 +339,7 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
  import { I18nProvider } from "./i18n/I18nProvider";
  import { appAtomRegistry } from "./state/atom-registry";
  import {
-@@ -70,8 +62,6 @@ import {
+@@ -71,8 +63,6 @@ import {
  } from "./state/threads";
  import { environmentShell, shellCachesReadAtom } from "./state/shell";
  import { OverlayPortalHost } from "./components/ui/OverlayPortal";
@@ -348,7 +348,7 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
  import {
    consumeInitialAppURL,
    restoreDraftLinkState,
-@@ -79,8 +69,6 @@ import {
+@@ -80,8 +70,6 @@ import {
    takeCachedAndroidNotificationPath,
  } from "./lib/appLinking";
  import { consumeAndroidLaunchIntent } from "./native/androidLaunchIntent";
@@ -357,7 +357,7 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
  import { takeScheduledTaskNewLink } from "./features/settings/scheduled-task-editor-state";
  import {
    pairingFormLinkAction,
-@@ -100,7 +88,6 @@ import {
+@@ -101,7 +89,6 @@ import {
    type FoundationHotModule,
  } from "./lib/foundation-fast-refresh";
  import {
@@ -365,7 +365,7 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
    launchSplashWelcomeHeld,
    markLaunchSplashHidden,
    useLaunchSplashWelcomeHeld,
-@@ -108,7 +95,6 @@ import {
+@@ -109,7 +96,6 @@ import {
  import { useMobileNavigationTheme } from "./lib/useMobileNavigationTheme";
  import { installUiRuntimeMemoryWarningGc } from "./lib/useUiRuntimeMemoryWarningGc";
  import { SubscriptionUsageCoordinator } from "./widgets/SubscriptionUsageCoordinator";
@@ -373,7 +373,7 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
  import { installSubscriptionUsageRefresh } from "./widgets/useSubscriptionUsage";
  import { GlobalVoiceInputControl } from "./features/voice-input/GlobalVoiceInputControl";
  import {
-@@ -135,7 +121,6 @@ import {
+@@ -136,12 +122,10 @@ import {
    flushRootNavigationQueue,
    linkToRootPath,
    rootNavigationRef,
@@ -381,7 +381,12 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
  } from "./lib/rootNavigation";
  import { pruneNewTaskFlowStates } from "./features/threads/new-task-flow-state";
  import { pruneNewTaskBranchCheckouts } from "./features/threads/NewTaskDraftRouteScreen";
-@@ -170,15 +155,9 @@ function getAppStateFromPath(path: string, options: Parameters<typeof getStateFr
+ import { installAppUpdateChecks } from "./features/updates/app-updates";
+-import { installStoreUpdateChecks } from "./features/app-store/storeUpdate";
+ import { markLaunchSettled } from "./lib/launchSettled";
+ import { perfProbe } from "./features/development/perf-probe-hooks";
+ 
+@@ -172,15 +156,9 @@ function getAppStateFromPath(path: string, options: Parameters<typeof getStateFr
  }
  
  const appLinking = {
@@ -399,7 +404,7 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
    ...(Platform.OS === "android" && {
      subscribe(listener: (url: string) => void) {
        const subscription = Linking.addEventListener("url", ({ url }) => {
-@@ -193,7 +172,7 @@ const appLinking = {
+@@ -195,7 +173,7 @@ const appLinking = {
        getInitialURL: () => Linking.getInitialURL(),
        clearInitialURL: () => Linking.clearInitialURL(),
        consumeNativeLaunchIntent: () => consumeAndroidLaunchIntent("url"),
@@ -408,7 +413,7 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
        isAndroid: Platform.OS === "android",
      })) ?? (await launchWorkspaceURL()),
    getActionFromState: (
-@@ -235,7 +214,6 @@ function handleNavigationStateChange(state: NavigationState | undefined): void {
+@@ -237,7 +215,6 @@ function handleNavigationStateChange(state: NavigationState | undefined): void {
    if (!state) return;
    // A launch that opens another route has no Home rows for the splash to wait for.
    if (state.routes[state.index]?.name !== "Home") settleLaunchSplashHomeRows();
@@ -416,15 +421,18 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
    recordAppShortcutNavigationState(state);
    pruneNewTaskFlowStates(state);
    pruneNewTaskBranchCheckouts(state);
-@@ -292,7 +270,6 @@ const appServiceDisposers = [
+@@ -298,10 +275,8 @@ const appServiceDisposers = [
    installIdleThreadPages(),
    installComposerAttachmentUploads(),
    startIncomingShareInbox(),
 -  installAgentNotificationNavigation(linkToAppPath),
    installAppShortcuts(linkToAppPath),
    installAppUpdateChecks(),
+-  installStoreUpdateChecks(),
    installShowcaseCapture(rootPathnameFromState),
-@@ -304,43 +281,6 @@ disposeOnFoundationReplace(typeof module === "undefined" ? undefined : module.ho
+ ];
+ disposeOnFoundationReplace(typeof module === "undefined" ? undefined : module.hot, () => {
+@@ -311,43 +286,6 @@ disposeOnFoundationReplace(typeof module === "undefined" ? undefined : module.ho
  // Cached shells are local reads that end in a fraction of this time; the limit keeps a failed
  // read, or a list that does not lay out, from holding the splash screen.
  const SPLASH_WAIT_MS = 1_500;
@@ -468,7 +476,7 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
  
  function SplashScreenCoordinator({
    welcomePending = false,
-@@ -401,13 +341,11 @@ function QuickActionsLanguage() {
+@@ -406,13 +344,11 @@ function QuickActionsLanguage() {
  export default function App() {
    return (
      <RegistryContext.Provider value={appAtomRegistry}>
@@ -487,7 +495,7 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
      </RegistryContext.Provider>
    );
  }
-@@ -426,10 +364,9 @@ function AppContent() {
+@@ -439,10 +375,9 @@ function AppContent() {
  
    return (
      <>
@@ -498,8 +506,8 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
 -      <ConnectDeviceApprovalCoordinator />
        <GestureHandlerRootView
          className="flex-1"
-         onTouchStartCapture={perfProbe?.touchStart}
-@@ -451,12 +388,10 @@ function AppContent() {
+         style={
+@@ -469,12 +404,10 @@ function AppContent() {
                  />
                  <Dialog.Host />
                  <ThreadArrangementHost />
@@ -512,133 +520,6 @@ index 941c7b5643e40ec9cac05cca3a99319affd13f85..11b1af8cc7f07440cf5a7a3690c09330
            </SafeAreaProvider>
          </KeyboardProvider>
        </GestureHandlerRootView>
-diff --git a/apps/mobile/src/Stack.tsx b/apps/mobile/src/Stack.tsx
-index e7c9e052dc47e60acb822465ac9c376c40b5f1ed..e66eb81c43af8246e9d68ea3eeb33393c72e5725 100644
---- a/apps/mobile/src/Stack.tsx
-+++ b/apps/mobile/src/Stack.tsx
-@@ -51,7 +51,6 @@ import {
-   type RenderFailureProps,
- } from "./components/RenderErrorBoundary";
- import { ArchivedThreadsRouteScreen } from "./features/archive/ArchivedThreadsRouteScreen";
--import { ConnectOnboardingRouteScreen } from "./features/cloud/ConnectOnboardingRouteScreen";
- import { AttachmentFileScreen } from "./features/files/AttachmentFileScreen";
- import { ThreadFilesTreeScreen, ThreadFileScreen } from "./features/files/ThreadFilesRouteScreen";
- import { AdaptiveWorkspaceLayout } from "./features/layout/AdaptiveWorkspaceLayout";
-@@ -83,7 +82,6 @@ import {
- } from "./features/threads/ThreadRouteScreen";
- import { McpAppFullscreenScreen } from "./features/threads/McpAppFullscreenScreen";
- import { ConnectionsRouteScreen } from "./features/connection/ConnectionsRouteScreen";
--import { WelcomeRouteScreen } from "./features/connection/WelcomeRouteScreen";
- import { ConnectionsNewRouteScreen } from "./features/connection/ConnectionsNewRouteScreen";
- import { AddProjectDestinationRoute } from "./features/projects/AddProjectDestinationRoute";
- import {
-@@ -111,7 +109,6 @@ import { SettingsAppearanceRouteScreen } from "./features/settings/SettingsAppea
- import { SettingsClientStorageRouteScreen } from "./features/settings/SettingsClientStorageRouteScreen";
- import { SettingsDiagnosticsRouteScreen } from "./features/diagnostics/SettingsDiagnosticsRouteScreen";
- import { SettingsProviderAccountsRouteScreen } from "./features/settings/SettingsProviderAccountsRouteScreen";
--import { AccountRouteScreen, AccountSheetHost } from "./features/layout/account-presentation";
- import { SettingsEnvironmentDetailRouteScreen } from "./features/settings/SettingsEnvironmentDetailRouteScreen";
- import {
-   SettingsIssueTrackerRouteScreen,
-@@ -155,7 +152,6 @@ import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
- import { WorkflowRunRouteScreen } from "./features/workflows/WorkflowRunRouteScreen";
- import { WorkflowStepSheet } from "./features/workflows/WorkflowStepSheet";
- import { SettingsAboutRouteScreen } from "./features/settings/SettingsAboutRouteScreen";
--import { SettingsNotificationsRouteScreen } from "./features/settings/SettingsNotificationsRouteScreen";
- import { SettingsRouteScreen } from "./features/settings/SettingsRouteScreen";
- import { SettingsLabsRouteScreen } from "./features/settings/ThreadSettingsSections";
- import { SettingsEnvironmentFilterProvider } from "./features/settings/settings-environment-filter";
-@@ -193,7 +189,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
-   SettingsLabs: msg("Labs"),
-   SettingsProviderAccounts: msg("Providers"),
-   SettingsEnvironmentMaintenance: msg("Maintenance"),
--  SettingsNotifications: msg("Notifications"),
-   SettingsThreads: msg("Threads"),
-   SettingsAbout: msg("About"),
-   SettingsEnvironmentNew: msg("Add Environment"),
-@@ -230,7 +225,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
-   ThreadFiles: msg("Files"),
-   WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
-   SettingsLegal: msg("Legal"),
--  ConnectOnboarding: msg`Set up ${{ product: "Connect" }}`,
-   Connections: msg("Environments"),
-   ConnectionsNew: msg("Add Environment"),
- };
-@@ -315,11 +309,6 @@ const SETTINGS_SCREENS = {
-     linking: "settings/maintenance",
-     options: settingsPage(),
-   }),
--  SettingsNotifications: createNativeStackScreen({
--    screen: SettingsNotificationsRouteScreen,
--    linking: "settings/notifications",
--    options: settingsPage(),
--  }),
-   SettingsThreads: createNativeStackScreen({
-     screen: SettingsThreadsRouteScreen,
-     linking: "settings/thread-preferences",
-@@ -464,16 +453,6 @@ const SETTINGS_SCREENS = {
-     linking: "settings/usage",
-     options: settingsPage(),
-   }),
--  SettingsAuth: createNativeStackScreen({
--    screen: AccountRouteScreen,
--    linking: "settings/auth",
--    options: { headerShown: false, presentation: "modal" },
--  }),
--  SettingsWaitlist: createNativeStackScreen({
--    screen: AccountRouteScreen,
--    linking: "settings/waitlist",
--    options: { headerShown: false, presentation: "modal" },
--  }),
- };
- 
- // iOS 26 header morphing requires one UINavigationBar; nested stacks make the whole screen slide.
-@@ -895,22 +874,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
-       linking: "settings/legal",
-       options: modalRoute({ header: "solid" }),
-     }),
--    Welcome: createNativeStackScreen({
--      screen: WelcomeRouteScreen,
--      options: {
--        ...immersiveRoute({ spansRail: true }),
--        animation: "none",
--      },
--    }),
--    ConnectOnboarding: createNativeStackScreen({
--      screen: ConnectOnboardingRouteScreen,
--      linking: "connect-onboarding",
--      options: sheetRoute({
--        header: "solid",
--        detent: 0.6,
--        androidMaxDetent: 0.95,
--      }),
--    }),
-     Connections: createNativeStackScreen({
-       screen: ConnectionsRouteScreen,
-       linking: "connections",
-@@ -943,7 +906,6 @@ function GuardedScreenLayout(props: {
-       )}
-     >
-       {props.children}
--      {FULL_SCREEN_MODAL_ROUTES.has(props.route.name) ? <AccountSheetHost /> : null}
-     </RenderErrorBoundary>
-   );
- }
-@@ -974,14 +936,6 @@ registerPresentedRoutes(
-   }),
- );
- 
--// A full-screen modal takes the root's views out of the window, so it hosts the account sheet.
--const FULL_SCREEN_MODAL_ROUTES = new Set(
--  Object.entries(RootStackConfig.config.screens ?? {}).flatMap(([name, screen]) => {
--    const options = (screen as { readonly options?: { readonly presentation?: string } }).options;
--    return options?.presentation === "fullScreenModal" ? [name] : [];
--  }),
--);
--
- export const RootStack = RootStackConfig.with(function AdaptiveRootStack({ Navigator }) {
-   const { width, height } = useWindowDimensions();
-   const nativeMetrics = useNativeLayoutMetrics();
 diff --git a/apps/mobile/src/features/cloud/dpop.test.ts b/apps/mobile/src/features/cloud/dpop.test.ts
 index 618c31eda6b4e826c68650b35a7c758251b20ea9..0967972ee0db9ae25dc1d6cdd7c29dbdab39954c 100644
 --- a/apps/mobile/src/features/cloud/dpop.test.ts
@@ -691,7 +572,7 @@ index 147f117457a8cca7ff39876fac2c6548cf47419e..c2f74942bbd768c5c74a569e316fcf1e
    autoConnectReport: () => ({ connecting: false, error: null }),
    devAutoConnectAttemptAtom: {},
 diff --git a/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx b/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx
-index 04438f04204a4787e2fe5c336ad2c7f72ea5495d..c1ac84170c02cce502ba6ecf1ad49232a8461d9c 100644
+index 1fdf43ae74a9b3a3c6082ccae9ec82b9ef90f78c..ebcf2ed7201d9ead44f171de5504f998ff99f065 100644
 --- a/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx
 +++ b/apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx
 @@ -1,10 +1,8 @@
@@ -849,11 +730,11 @@ index 04438f04204a4787e2fe5c336ad2c7f72ea5495d..c1ac84170c02cce502ba6ecf1ad49232
    label,
    ...inputProps
 diff --git a/apps/mobile/src/features/connection/environmentSections.test.ts b/apps/mobile/src/features/connection/environmentSections.test.ts
-index bba873283bb0c926ce57c009b959cdfbaa28f5b7..83e6acc41ea2b296a09099be2d9bde182160e516 100644
+index ad43e45937b302bff98bbc8d0511e515e13e51c1..0eda9d8f0660d46993f9649655bacf2d482549ed 100644
 --- a/apps/mobile/src/features/connection/environmentSections.test.ts
 +++ b/apps/mobile/src/features/connection/environmentSections.test.ts
 @@ -1,5 +1,4 @@
- import { EnvironmentId } from "@t3tools/contracts";
+ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 -import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
  import { describe, expect, it } from "vite-plus/test";
  import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-types";
@@ -897,11 +778,11 @@ index bba873283bb0c926ce57c009b959cdfbaa28f5b7..83e6acc41ea2b296a09099be2d9bde18
    });
  });
 diff --git a/apps/mobile/src/features/connection/environmentSections.ts b/apps/mobile/src/features/connection/environmentSections.ts
-index fc8fd958ae2e732dbcebe7231eef3f8f5d3323f2..dc555feb10c53848eb66116468017c94470b4e47 100644
+index 6eec3bdbebf155998c582d1c5ee8d3e288def0c6..16ded2a63c8564583283a20a5e20840c09392f7e 100644
 --- a/apps/mobile/src/features/connection/environmentSections.ts
 +++ b/apps/mobile/src/features/connection/environmentSections.ts
 @@ -1,16 +1,14 @@
- import type { EnvironmentId } from "@t3tools/contracts";
+ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 -import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
  import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-types";
  
@@ -937,7 +818,7 @@ index fc8fd958ae2e732dbcebe7231eef3f8f5d3323f2..dc555feb10c53848eb66116468017c94
    };
  }
 diff --git a/apps/mobile/src/features/connection/useConnectionController.ts b/apps/mobile/src/features/connection/useConnectionController.ts
-index 52d87e46df92576126a213eae4db9180092b7ca1..5d1868c9260705bf10f1f443a0ff2c293ba55a4e 100644
+index ece110415e43ea2a9715d730fa22e9bfae26a065..c57aaf15f86ebebec10cdbc4fd6907f9e83249d4 100644
 --- a/apps/mobile/src/features/connection/useConnectionController.ts
 +++ b/apps/mobile/src/features/connection/useConnectionController.ts
 @@ -1,17 +1,4 @@
@@ -946,7 +827,7 @@ index 52d87e46df92576126a213eae4db9180092b7ca1..5d1868c9260705bf10f1f443a0ff2c29
 -  RelayConnectionRegistration,
 -  RelayConnectionTarget,
 -} from "@t3tools/client-runtime/connection";
- import type { EnvironmentId } from "@t3tools/contracts";
+ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 -import type {
 -  RelayClientEnvironmentRecord,
 -  RelayEnvironmentStatusResponse,
@@ -1054,10 +935,10 @@ index 52d87e46df92576126a213eae4db9180092b7ca1..5d1868c9260705bf10f1f443a0ff2c29
    };
  }
 diff --git a/apps/mobile/src/features/home/HomeScreen.tsx b/apps/mobile/src/features/home/HomeScreen.tsx
-index 887ac0bc5f2d098110d31e7a49fa38965deb0f89..45bdec3cfefabb3049af1c9037255c8870949c7e 100644
+index 4e6ba1866bfa2b6c078203fdd60385bc4c684a70..a4e7e1a148fa2bf202028e074cd94fa55c36ebcb 100644
 --- a/apps/mobile/src/features/home/HomeScreen.tsx
 +++ b/apps/mobile/src/features/home/HomeScreen.tsx
-@@ -83,7 +83,6 @@ import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollR
+@@ -89,7 +89,6 @@ import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollR
  import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
  import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
  import { usePendingThreadOrder } from "../../state/thread-order";
@@ -1065,7 +946,7 @@ index 887ac0bc5f2d098110d31e7a49fa38965deb0f89..45bdec3cfefabb3049af1c9037255c88
  import { threadListEnvironmentsAtom } from "../../state/presentation";
  import { threadRowPermissionsAtom } from "../../state/thread-row-permissions-atom";
  import { DEFAULT_THREAD_ROW_PERMISSIONS } from "../../state/thread-row-permissions";
-@@ -938,15 +937,7 @@ export function HomeScreen(props: HomeScreenProps) {
+@@ -962,15 +961,7 @@ export function HomeScreen(props: HomeScreenProps) {
      props.selectedEnvironmentId === null
        ? null
        : (environmentLabelsById.get(props.selectedEnvironmentId) ?? "this environment");
@@ -1095,7 +976,7 @@ index 105ec61af670026d7a21da253a3299899ef7ab28..d0407ddbba7e8b37f81ccf902aeb6bf4
    "ConnectionsNew",
    "GitBranches",
 diff --git a/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx b/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
-index 18484759e29bc71e63f627836a2e5d238b6d2308..6efdb20495ac328f5810c689f88867fbaa8657f8 100644
+index 250d392f5a10cf2d97e098b1dbac3760c4195578..04d0e391da511df5788d0ef05edb928fd3041c9a 100644
 --- a/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
 +++ b/apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx
 @@ -1,30 +1,21 @@
@@ -1104,7 +985,7 @@ index 18484759e29bc71e63f627836a2e5d238b6d2308..6efdb20495ac328f5810c689f88867fb
  import { useNavigation } from "@react-navigation/native";
 -import { useAtomValue } from "@effect/atom-react";
 -import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
- import type { EnvironmentId } from "@t3tools/contracts";
+ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 -import { useRef, useState } from "react";
  import { View } from "react-native";
 -import { RefreshControl } from "../../components/ui/RefreshControl";
@@ -1229,20 +1110,8 @@ index 18484759e29bc71e63f627836a2e5d238b6d2308..6efdb20495ac328f5810c689f88867fb
          <PullRequestRoutingSettings />
        </ScrollView>
      </SettingsScreen>
-diff --git a/apps/mobile/src/features/settings/components/settings-page-targets.ts b/apps/mobile/src/features/settings/components/settings-page-targets.ts
-index 92881d5a14ce0ad33155af36821c24a24bf8c2cd..e5b0980b2124cfd78b37f1208cb9d9fba68b4bda 100644
---- a/apps/mobile/src/features/settings/components/settings-page-targets.ts
-+++ b/apps/mobile/src/features/settings/components/settings-page-targets.ts
-@@ -1,7 +1,6 @@
- /** Settings pages a Settings row opens. */
- export const SETTINGS_PAGE_TARGETS = [
-   "SettingsEnvironments",
--  "SettingsNotifications",
-   "SettingsThreads",
-   "SettingsAbout",
-   "SettingsArchive",
 diff --git a/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx b/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx
-index 18f2a1a4e0495fd5880b1e3cc805995ed02ac9c5..fe0fdcf5b01b1d4154f11ab5fb87b8770322c827 100644
+index ad2105cc28d8c9d5794f9d299b3fe21c86d0a719..2cf0a8e41ea3a6eae5f09159ca538aa61642ca1d 100644
 --- a/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx
 +++ b/apps/mobile/src/features/showcase/ShowcaseCaptureCoordinator.tsx
 @@ -1,4 +1,3 @@
@@ -1419,11 +1288,11 @@ index c47c58621c5ad097cc05414e382de5dae60fbde9..3ae267f1bbbf1de60cfb7574d8e3f035
        scene,
        themeId: input.themeId,
 diff --git a/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts b/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts
-index 6c0fc24edcd8d0a7f7672a334d2f8a9fd258a1d3..ebecd8ca8a57e186d20027305301eec27b82ea1b 100644
+index 0ca6c7ceb0b8f9a0b4f6a05af633db4b8942e8ad..ebecd8ca8a57e186d20027305301eec27b82ea1b 100644
 --- a/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts
 +++ b/apps/mobile/src/features/showcase/showcaseEnvironmentRows.ts
 @@ -1,11 +1,8 @@
--import { EnvironmentId } from "@t3tools/contracts";
+-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 -
 -import type { RelayEnvironmentView } from "../connection/useConnectionController";
  import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-types";
@@ -1483,7 +1352,7 @@ index 6c0fc24edcd8d0a7f7672a334d2f8a9fd258a1d3..ebecd8ca8a57e186d20027305301eec2
 -  },
 -];
 diff --git a/apps/mobile/src/features/threads/ThreadComposer.tsx b/apps/mobile/src/features/threads/ThreadComposer.tsx
-index 03ffa35140842c3f71b5de86fed105ec8d7171ef..cfda9df592f314f292d25bd905c36bb86ccde64b 100644
+index 316f27b596418eb46a133f67955885a1e912e318..5c254369cb8b94a720b6797ac35578c22e443854 100644
 --- a/apps/mobile/src/features/threads/ThreadComposer.tsx
 +++ b/apps/mobile/src/features/threads/ThreadComposer.tsx
 @@ -60,7 +60,6 @@ import Animated, {
@@ -1508,10 +1377,10 @@ index 03ffa35140842c3f71b5de86fed105ec8d7171ef..cfda9df592f314f292d25bd905c36bb8
  
    const handleDictationSend = (followUp?: ActiveTurnComposerAction) => {
 diff --git a/apps/mobile/src/features/threads/ThreadQueueControl.tsx b/apps/mobile/src/features/threads/ThreadQueueControl.tsx
-index 6d2357465368079020dce716aa1f2063f2daabe0..7ed6a665c2ae0feee36e4207f45ed9271bae3ca4 100644
+index 11071fa54db8c58e5e9b73f7f08bea64b0e39711..37ed136ab077643f9ecc110c3d2a5c517859c276 100644
 --- a/apps/mobile/src/features/threads/ThreadQueueControl.tsx
 +++ b/apps/mobile/src/features/threads/ThreadQueueControl.tsx
-@@ -46,11 +46,10 @@ import { Menu } from "../../components/ui/Menu";
+@@ -42,11 +42,10 @@ import { Menu } from "../../components/ui/Menu";
  import { ScreenContent } from "../../components/ui/ScreenContent";
  import { scopedThreadKey } from "../../lib/scopedEntities";
  import { useAssetUrl } from "../../state/assets";
@@ -1524,7 +1393,7 @@ index 6d2357465368079020dce716aa1f2063f2daabe0..7ed6a665c2ae0feee36e4207f45ed927
  import { useEnvironmentScope } from "../../state/session";
  import { useModelMentions } from "../../state/model-mentions";
  import { assetImageSource } from "../../lib/assetImageSource";
-@@ -308,13 +307,6 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
+@@ -304,13 +303,6 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
                  }
                  return;
                }
@@ -1539,7 +1408,7 @@ index 6d2357465368079020dce716aa1f2063f2daabe0..7ed6a665c2ae0feee36e4207f45ed927
            />
          </View>
 diff --git a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
-index f45ed6fa2dfeb07ed9ea183c9bf577cf946e072a..74168733bc8754ffb1140afa99b20339c68770d3 100644
+index 0da2b1be9d4f905738930c622a3dda14e9888955..1f99991b0aa236f85419c83372d5622cd13b0140 100644
 --- a/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
 +++ b/apps/mobile/src/features/threads/ThreadRouteScreen.tsx
 @@ -6,7 +6,6 @@ import { useRememberThreadProject } from "./useRememberThreadProject";
@@ -1550,7 +1419,7 @@ index f45ed6fa2dfeb07ed9ea183c9bf577cf946e072a..74168733bc8754ffb1140afa99b20339
  import { useWorktreeSetup } from "./use-worktree-setup";
  import { worktreeSetupAgentStarted } from "@t3tools/client-runtime/worktree-setup";
  import { AppBar, type AppBarMenu, type AppBarMenuItem } from "../../components/ui/AppBar";
-@@ -1152,11 +1151,6 @@ function ThreadRouteContent(
+@@ -1174,11 +1173,6 @@ function ThreadRouteContent(
        }
        return;
      }
@@ -1562,7 +1431,7 @@ index f45ed6fa2dfeb07ed9ea183c9bf577cf946e072a..74168733bc8754ffb1140afa99b20339
    };
  
    const handleOpenTerminal = (nextTerminalId?: string | null) => {
-@@ -1434,11 +1428,6 @@ function ThreadRouteContent(
+@@ -1453,11 +1447,6 @@ function ThreadRouteContent(
      });
      localResendBusy.current = false;
      if (launched._tag !== "Success") return;
@@ -1575,10 +1444,10 @@ index f45ed6fa2dfeb07ed9ea183c9bf577cf946e072a..74168733bc8754ffb1140afa99b20339
        StackActions.replace("Thread", {
          environmentId: String(selectedThread.environmentId),
 diff --git a/apps/mobile/src/features/threads/useStartSideChat.ts b/apps/mobile/src/features/threads/useStartSideChat.ts
-index 67858fe9d69762587c885ab4353740755cafe80f..52a7934ed86aa4108af0aa3ed3c2b2270afe85f5 100644
+index eff12012f33e5cd5c211b76d38a814b7054b9a20..e3657168c0f8d98250abf450dbf3dd3dfabcc217 100644
 --- a/apps/mobile/src/features/threads/useStartSideChat.ts
 +++ b/apps/mobile/src/features/threads/useStartSideChat.ts
-@@ -30,10 +30,8 @@ import { useMessages, msg, useGT } from "gt-react-native";
+@@ -26,10 +26,8 @@ import { useMessages, msg, useGT } from "gt-react-native";
  import * as Dialog from "../../components/ui/Dialog";
  import { uuidv4 } from "../../lib/uuid";
  import { appAtomRegistry } from "../../state/atom-registry";
@@ -1589,7 +1458,7 @@ index 67858fe9d69762587c885ab4353740755cafe80f..52a7934ed86aa4108af0aa3ed3c2b227
  import { waitForThreadShell } from "./threadForkNavigation";
  import { useOpenLinkedThread } from "./useOpenLinkedThread";
  
-@@ -99,15 +97,6 @@ export function useStartSideChat() {
+@@ -95,15 +93,6 @@ export function useStartSideChat() {
        commandId: CommandId.make(uuidv4()),
      };
      const targetRef = scopeThreadRef(source.environmentId, targetThreadId);
@@ -1605,7 +1474,7 @@ index 67858fe9d69762587c885ab4353740755cafe80f..52a7934ed86aa4108af0aa3ed3c2b227
      if (reused?.messageId !== undefined) {
        const confirmed = await confirmSideChatTurn({
          environmentId: targetRef.environmentId,
-@@ -134,9 +123,7 @@ export function useStartSideChat() {
+@@ -130,9 +119,7 @@ export function useStartSideChat() {
        }
        unconfirmedForks.clear(source, commandId, turnKey);
        const shell = readShell(targetThreadId);
@@ -1616,7 +1485,7 @@ index 67858fe9d69762587c885ab4353740755cafe80f..52a7934ed86aa4108af0aa3ed3c2b227
        return true;
      }
      // Stored before sending so an app restart while the fork is in flight still resends it.
-@@ -226,7 +213,6 @@ export function useStartSideChat() {
+@@ -222,7 +209,6 @@ export function useStartSideChat() {
        return false;
      }
      unconfirmedForks.clear(source, turnId, turnKey);
@@ -1625,10 +1494,10 @@ index 67858fe9d69762587c885ab4353740755cafe80f..52a7934ed86aa4108af0aa3ed3c2b227
      return true;
    };
 diff --git a/apps/mobile/src/lib/composerContextClipboard.test.ts b/apps/mobile/src/lib/composerContextClipboard.test.ts
-index 71567de1c3026056535d63e8f0c83e21372ea54f..eff5b9231aaaeee108c53a22289eae1eca24c2a9 100644
+index f0a87bcb1ac848452f5e0e6de68a512bce697f47..1f6e20481d03c1b0966023db98378186b80219cf 100644
 --- a/apps/mobile/src/lib/composerContextClipboard.test.ts
 +++ b/apps/mobile/src/lib/composerContextClipboard.test.ts
-@@ -255,7 +255,7 @@ describe("mobile context clipboard imports", () => {
+@@ -254,7 +254,7 @@ describe("mobile context clipboard imports", () => {
  
    it("pastes a thread link as a chip only where the destination's agent reads its machine", async () => {
      const text = [
@@ -1716,7 +1585,7 @@ index 64b98d42f5344790ab804ad4625dd67461246be2..5d71bbc13321d983704c1d55815f4605
    // These layers read the keychain and the database while they build, and a
    // failed build is kept for the life of the process.
 diff --git a/apps/mobile/src/state/peerLinks.ts b/apps/mobile/src/state/peerLinks.ts
-index b3a667598862721c21c6d2d1a906db22374ffdb1..21f7cc717b67b6393414abb40a9ba0a5a1bed380 100644
+index 32d3335d12ae91d9e61691a969e8ae30839c7e19..ae379e955522282f2c251cabf582076e98cb0bb2 100644
 --- a/apps/mobile/src/state/peerLinks.ts
 +++ b/apps/mobile/src/state/peerLinks.ts
 @@ -17,9 +17,7 @@ import {
@@ -1756,19 +1625,20 @@ index b3a667598862721c21c6d2d1a906db22374ffdb1..21f7cc717b67b6393414abb40a9ba0a5
    });
  }
 diff --git a/apps/mobile/src/state/use-remote-environment-registry.ts b/apps/mobile/src/state/use-remote-environment-registry.ts
-index a3a39c879612f65e2ce471acab4ac1900969ac59..6807cb9faa08be017ebc391102946e8099ff0ce9 100644
+index ce24c3ddaf2e15f2918bb96d3e7df31be7fe6675..8c5cb64a16321c7a452553b88ae8537b0af60054 100644
 --- a/apps/mobile/src/state/use-remote-environment-registry.ts
 +++ b/apps/mobile/src/state/use-remote-environment-registry.ts
-@@ -1,15 +1,12 @@
+@@ -1,16 +1,13 @@
  import * as Dialog from "../components/ui/Dialog";
  import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
  import { useAtomValue } from "@effect/atom-react";
 -import { Discovery } from "@t3tools/client-runtime/relay";
- import type { EnvironmentId } from "@t3tools/contracts";
+ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
  import * as Cause from "effect/Cause";
 -import { getMessages, useMessages, msg, type Msg, type M } from "gt-react-native";
 +import { getMessages, useMessages, msg, type M } from "gt-react-native";
- import { AsyncResult, Atom } from "effect/reactivity";
+ import * as AsyncResult from "effect/reactivity/AsyncResult";
+ import * as Atom from "effect/reactivity/Atom";
  import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
  
 -import { hasCloudPublicConfig } from "../features/cloud/publicConfig";
@@ -1776,7 +1646,7 @@ index a3a39c879612f65e2ce471acab4ac1900969ac59..6807cb9faa08be017ebc391102946e80
  import { useConnectionController } from "../features/connection/useConnectionController";
  import { useRetryEnvironment } from "../features/connection/useRetryEnvironment";
  import { environmentPresentations } from "./presentation";
-@@ -24,15 +21,7 @@ import {
+@@ -25,15 +22,7 @@ import {
    createSavedEnvironmentLabelsAtom,
  } from "./remote-environment-projections";
  import { serverEnvironment } from "./server";
@@ -1792,7 +1662,7 @@ index a3a39c879612f65e2ce471acab4ac1900969ac59..6807cb9faa08be017ebc391102946e80
  
  const connectionPairingUrlAtom = Atom.make("").pipe(
    Atom.keepAlive,
-@@ -207,27 +196,6 @@ export function useRemoteConnections() {
+@@ -208,27 +197,6 @@ export function useRemoteConnections() {
          void controller.removeEnvironment(environmentId);
        },
      } as const;
@@ -1854,11 +1724,11 @@ index de1f0f77dc14a93b5fbdde9b1a03074c65295812..75f300ceec9d001e86873c88e793dcc0
      const container = document.createElement("div");
      const root = createRoot(container);
 diff --git a/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx b/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx
-index 09a460b2e794780e75ef7d320a1b331647585a71..d5271f8f661a4f87c62732504823683646d67eaf 100644
+index a9e7a797776068def7ace4355766dc1de97a3da6..aaa82cd0888fa404edb53774b55d344e253bc90c 100644
 --- a/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx
 +++ b/apps/mobile/src/widgets/SubscriptionUsageCoordinator.tsx
 @@ -2,12 +2,11 @@ import { useAtomValue } from "@effect/atom-react";
- import { Atom } from "effect/reactivity";
+ import * as Atom from "effect/reactivity/Atom";
  import { useLocale, useMessages } from "gt-react-native";
  import * as Linking from "expo-linking";
 -import { useEffect, useEffectEvent } from "react";

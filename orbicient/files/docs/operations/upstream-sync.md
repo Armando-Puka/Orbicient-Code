@@ -149,3 +149,7 @@ vp run orbicient:verify -- <commit>
 ## Patch 0207: agent context budget
 
 Patch `0207-agent-context-budget.patch` updates the byte budgets in `apps/server/src/provider/agentContextBudget.json` for Orbicient's longer agent instructions and tool names. It conflicts whenever T3 changes its own context budget. When it holds a sync, build the candidate on the new T3 commit, run `apps/server/src/provider/AgentContextBudget.test.ts` there to get the new sizes, and rewrite the patch with them.
+
+## The phone's Wrapped page
+
+`apps/mobile/src/features/wrapped/wrappedWebBundle.generated.json` is an own file, not a patch: T3's build of it is removed and ours is copied in. The candidate build does not regenerate it, because its packages resolve to the main checkout's sources. When a sync changes Wrapped (`apps/web/src/components/wrapped`, `packages/shared/src/wrapped*.ts`) or its translations, run `node scripts/generate-mobile-wrapped.ts` in a checkout of the result with its own dependencies installed, and write the new file back into the layer. `packages/shared/src/wrappedEveryone.ts` ships T3's usage numbers and has to stay empty here; `orbicientWrapped.test.ts` fails if they return.

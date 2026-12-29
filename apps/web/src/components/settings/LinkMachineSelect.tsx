@@ -17,8 +17,6 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 
-const T3_CONNECT_NAME = "Connect";
-
 /**
  * Shown wherever a link goes to an address this app does not already have for a
  * machine, with where that address leads.
@@ -101,9 +99,8 @@ export function LinkPairingWait({
   );
 }
 
-/** Whether a machine is linked already, or how this app knows it when not connected to it. */
+/** Whether a machine is linked already, or not connected. */
 export function LinkMachineBadge({ machine }: { readonly machine: LinkableMachine }) {
-  const gt = useGT();
   if (machine.linked) {
     return (
       <Badge variant="success" size="sm">
@@ -114,7 +111,7 @@ export function LinkMachineBadge({ machine }: { readonly machine: LinkableMachin
   if (machine.connected) return null;
   return (
     <Badge variant="outline" size="sm">
-      {machine.connectOnly ? T3_CONNECT_NAME : gt`Not connected`}
+      <T>Not connected</T>
     </Badge>
   );
 }
@@ -130,7 +127,7 @@ function MachineName({ machine }: { readonly machine: LinkableMachine }) {
   );
 }
 
-/** The user's other machines, including those on their Connect account, then an address. */
+/** The user's other machines, then an address. */
 export function LinkMachineSelect({
   machines,
   value,

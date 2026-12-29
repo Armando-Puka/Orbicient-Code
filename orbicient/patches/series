@@ -9,7 +9,6 @@
 0108-desktop-build-no-clerk-keyring.patch
 0109-no-browser-cookie-import.patch
 0110-no-connect-push-mobile.patch
-0111-no-codex-login-watcher.patch
 0112-no-claude-credentials-reader.patch
 0113-no-usage-hub-reader.patch
 0114-no-clerk-patched-dependency.patch
@@ -35,7 +34,6 @@
 0159-no-cursor-config-reads.patch
 0160-no-fx-profile-read.patch
 0161-forgejo-through-gt-only.patch
-0162-no-claude-managed-settings-read.patch
 0163-evals-use-own-openai-key.patch
 0164-docs-codex-accounts-own-home.patch
 0165-installer-no-t3-process-name.patch
@@ -108,3 +106,11 @@
 0130-keep-custom-word-names.patch
 0318-hybrid-effort.patch
 0319-manual-effort.patch
+0133-device-access-without-connect.patch
+0132-no-store-updates-or-ratings.patch
+0134-no-shared-threads-leftovers.patch
+0181-usage-sources-over-http-only.patch
+0221-orbicient-wrapped.patch
+0131-mac-leftovers-without-native-probe.patch
+0320-along-read-from-selection.patch
+0180-copilot-without-key-file.patch

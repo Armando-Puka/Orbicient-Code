@@ -103,6 +103,21 @@
       "name": "typebox",
       "purpose": "TypeBox 1.3.27 tool schemas for development and type checking the Pi MCP integration",
       "approvedOn": "2026-12-23"
+    },
+    {
+      "name": "@microsoft/copilot-sdk",
+      "purpose": "GitHub Copilot provider: starts the user's own Copilot CLI and talks to it; its native runtimes are left out of the install",
+      "approvedOn": "2026-12-28"
+    },
+    {
+      "name": "micromark",
+      "purpose": "Markdown parser, already installed through other packages; now used directly to find links and code in messages",
+      "approvedOn": "2026-12-28"
+    },
+    {
+      "name": "micromark-util-subtokenize",
+      "purpose": "part of micromark, already installed through it; now used directly by the same Markdown code",
+      "approvedOn": "2026-12-28"
     }
   ]
 }

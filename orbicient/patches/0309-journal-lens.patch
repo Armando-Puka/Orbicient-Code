@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/auth/RpcAuthorization.test.ts b/apps/server/src/auth/RpcAuthorization.test.ts
-index 20a5b9ab1e716444f9effe3b92a1d88b88c06a7d..8c20ca46a3a7ade836eb7cb25138ac6f9efadf16 100644
+index d5d66b54dd3331c519bdce3d0424cd8d5023bc80..6659cead9566eef86be9123f6634fcf2c98dc43d 100644
 --- a/apps/server/src/auth/RpcAuthorization.test.ts
 +++ b/apps/server/src/auth/RpcAuthorization.test.ts
 @@ -46,6 +46,12 @@ describe("RPC authorization scopes", () => {
@@ -16,10 +16,10 @@ index 20a5b9ab1e716444f9effe3b92a1d88b88c06a7d..8c20ca46a3a7ade836eb7cb25138ac6f
      for (const method of [
        WS_METHODS.scheduledTasksListWebhookDeliveries,
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index 7095aeef7244be19d6275c83654423e8992ccd85..f8014961cc95a63ce1fca1a0533a3e6984770d21 100644
+index bde9f1a94e551c5b5d807aed028a075cf2e87f82..a56f5a86899b87a987a9f2324075ea0db0c5963d 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -390,6 +390,7 @@ import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/si
+@@ -404,6 +404,7 @@ import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/si
  import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
  import { useRemoteOpenState } from "~/remoteOpen";
  import { AlongControl } from "./chat/Along";
@@ -27,7 +27,7 @@ index 7095aeef7244be19d6275c83654423e8992ccd85..f8014961cc95a63ce1fca1a0533a3e69
  import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
  import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
  import {
-@@ -4059,6 +4060,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4167,6 +4168,7 @@ export default function ChatView(props: ChatViewProps) {
    );
    const panelToggleControls = (
      <div className="flex h-full shrink-0 items-center gap-1">
@@ -53,10 +53,10 @@ index 7d58cda4d1c45fb74352814b9c2ecd0789267ae7..af3528deb6805147b616ea870b54e61d
  
  - Expand a summary group on web and desktop to inspect commands, tool inputs, status, and exit codes.
 diff --git a/packages/client-runtime/src/rpc/client.ts b/packages/client-runtime/src/rpc/client.ts
-index 1cf09e0e5fae996b71d346e8aedbb27df9f96508..78e37fefcc04783ce51c16ebba6fa8d453138f07 100644
+index 1dfab67562b7d548b9464df8673678c087868de2..c096f44c113cb12428ef45f93f30405b321b3247 100644
 --- a/packages/client-runtime/src/rpc/client.ts
 +++ b/packages/client-runtime/src/rpc/client.ts
-@@ -90,6 +90,7 @@ export type EnvironmentSubscriptionRpcTag =
+@@ -92,6 +92,7 @@ export type EnvironmentSubscriptionRpcTag =
    | typeof WS_METHODS.subscribeVcsBranch
    | typeof WS_METHODS.subscribeWorktreeSetup
    | typeof WS_METHODS.subscribeProjectClones
@@ -65,10 +65,10 @@ index 1cf09e0e5fae996b71d346e8aedbb27df9f96508..78e37fefcc04783ce51c16ebba6fa8d4
    | typeof WS_METHODS.terminalObserve;
  
 diff --git a/packages/client-runtime/src/state/projectCommands.ts b/packages/client-runtime/src/state/projectCommands.ts
-index fafe4734ceb1987f73b32381aab1ddc1e148fece..16bb896418b23073091f5610898e8ea7ee981158 100644
+index b2f254098b580504514b902f6301dcec280343ab..6426459e5944171af076a99b2546ba6bea721823 100644
 --- a/packages/client-runtime/src/state/projectCommands.ts
 +++ b/packages/client-runtime/src/state/projectCommands.ts
-@@ -27,6 +27,7 @@ import {
+@@ -25,6 +25,7 @@ import {
    createEnvironmentCommand,
    createEnvironmentRpcCommand,
    createEnvironmentRpcQueryAtomFamily,
@@ -76,7 +76,7 @@ index fafe4734ceb1987f73b32381aab1ddc1e148fece..16bb896418b23073091f5610898e8ea7
  } from "./runtime.ts";
  import { createProject, deleteProject, updateProject } from "../operations/commands.ts";
  import type { EnvironmentRegistry } from "../connection/registry.ts";
-@@ -190,6 +191,11 @@ export function createProjectEnvironmentAtoms<R, E>(
+@@ -188,6 +189,11 @@ export function createProjectEnvironmentAtoms<R, E>(
        staleTimeMs: 15_000,
      }),
      readFile,
@@ -88,15 +88,3 @@ index fafe4734ceb1987f73b32381aab1ddc1e148fece..16bb896418b23073091f5610898e8ea7
      optimisticFile: (target: OptimisticProjectFileTarget) =>
        optimisticFileFamily(optimisticProjectFileKey(target)),
      create: createEnvironmentCommand(runtime, {
-diff --git a/packages/contracts/src/index.ts b/packages/contracts/src/index.ts
-index 325354dac4c96e5031feae3ecf65de2f9bce028d..574d2bf16aa78eb847b8e16d93b920df5f95ed6c 100644
---- a/packages/contracts/src/index.ts
-+++ b/packages/contracts/src/index.ts
-@@ -54,6 +54,7 @@ export * from "./threadTitle.ts";
- export * from "./t3ProjectFile.ts";
- export * from "./editor.ts";
- export * from "./project.ts";
-+export * from "./journalLens.ts";
- export * from "./workspaceFolders.ts";
- export * from "./filesystem.ts";
- export * from "./agentSessions.ts";

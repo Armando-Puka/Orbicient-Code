@@ -14,7 +14,6 @@
   ],
   "04a6b4894a7cb84d": "Frequent",
   "04bd5947e3a34d12": "Rate the suggestion",
-  "0a434c9aa5651eb9": "usage sources HTTP quota subscription limits add remove",
   "0ac106ada165637d": "Use Auto",
   "0ce145b0aceaf9f5": "Low cache reuse after the effort change. The cause is unknown.",
   "0f2a2fcff44ee366": "Read selection",
@@ -43,6 +42,7 @@
   "347b17d2b39a6d94": "Auto picks the starting effort and only raises it for harder work. Changes may rebuild the cache.",
   "35275d5cfe256c43": "Keep current",
   "37b2905f4c97618b": "Draft match",
+  "37c44c4a7d92c39f": "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy.",
   "39bdfbdf6e621918": "Could not play the local voice",
   "3ca95f1297c90c4e": "Remove the existing command first.",
   "3cb774f37ecb36a9": "This project has no linked journal.",
@@ -90,6 +90,7 @@
   "7c822b492c944bde": "No estimated difference",
   "7e76d83eead00012": "No compatible effort control is available. Suggestions only.",
   "7e95910c944a39e1": "Main agent tokens",
+  "7f0e9cdaa3da0311": "Only this computer can call this address.",
   "8010ff2285e9b64c": "Classified on this Mac.",
   "8291edd601f8134e": "Project unavailable",
   "847d9ad0d83edb07": "More effort requested",
@@ -97,6 +98,7 @@
   "855696e02ad51ad7": "A potentially costly mistake warrants deeper reasoning.",
   "864a3c4e018e6a72": "Low",
   "876323250e02b4cf": "Choose roadmap",
+  "8805bba3774e85f9": "CLI Proxy",
   "887863c72cc6d178": "You asked for less reasoning.",
   "899ec7e2d510a5e7": "This looks like a quick question with a direct answer.",
   "8a13e884e31c0d80": "Keep on top",
@@ -128,6 +130,7 @@
   "9e1415a48e9219de": "When you ask, agents show you a short report about Orbicient Code and save it on this machine if you approve.",
   "9e925dae203efaa3": "Just right",
   "a218dbc0d97e891b": "A reported problem calls for another look at the cause.",
+  "a2bef6faf43986da": "usage providers HTTP quota subscription limits bearer token add edit remove",
   "a2e9cdb299fde163": "Cache writes count toward uncached input. Reasoning counts toward output.",
   "a30f97d7f85ecb99": "Selected",
   "a3ddbb30825c67e8": "Shows 50 recent turns. Up to 500 are saved locally per project without prompt text. Turning Shadow Mode off clears them.",
@@ -141,14 +144,6 @@
   "b1edca55ac9cf79a": "Search features and roadmaps",
   "b3b87fb870e58948": "Unpin",
   "b69da94e7f920e73": "Next prompt",
-  "b72dc74a79dbc1f8": [
-    "We do not recommend managing multiple ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " accounts in Orbicient Code."
-  ],
   "b7ac2bfedb443f73": "Last report",
   "b8a476b047eed214": "High",
   "b8d32c0a505e7aea": "Auto raised the chat’s effort for harder work.",
@@ -167,6 +162,7 @@
     " tokens."
   ],
   "c748d716efa74c00": [["done"], " of ", ["total"], " done"],
+  "c792e744936dbe1b": "Add HTTP source",
   "cb9621a01c02c3e1": "Adds mentions to this draft only.",
   "d24fa281785d9b8f": "These reviews may repeat work. Give each a different scope or run a second opinion in a fresh thread.",
   "d2614b71329e1781": "Design rules may conflict. Pick a lead skill and tell the others which details to refine.",

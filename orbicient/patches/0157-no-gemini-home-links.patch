@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
-index e01ed2816c08f8c7581764fe5b8b0c7a86bece08..3864dc8d38b952f75728a65ef7888739986f39de 100644
+index 883795f6d357805161f046a3921c94b2ab648332..38b99917668405fa73a716e4906dff5889dc1fc3 100644
 --- a/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
 +++ b/apps/server/src/provider/Drivers/AntigravityDriver.test.ts
-@@ -567,7 +567,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+@@ -566,7 +566,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
    );
  
    it.effect.skipIf(windowsHost)(
@@ -11,7 +11,7 @@ index e01ed2816c08f8c7581764fe5b8b0c7a86bece08..3864dc8d38b952f75728a65ef7888739
      () =>
        Effect.gen(function* () {
          const fs = yield* FileSystem.FileSystem;
-@@ -609,14 +609,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
+@@ -608,14 +608,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
              modelSelection,
              runtimePolicy: cliPolicy,
            });
@@ -31,10 +31,10 @@ index e01ed2816c08f8c7581764fe5b8b0c7a86bece08..3864dc8d38b952f75728a65ef7888739
              yield* decodeJson(
                yield* fs.readFileString(
 diff --git a/apps/server/src/provider/Drivers/AntigravityDriver.ts b/apps/server/src/provider/Drivers/AntigravityDriver.ts
-index c2d736d8112ffebef260d37e23a1f1961adea849..792659eadb04183e0e42fc3c2d28989ffbc6bcbd 100644
+index 8fa642f1bfda75c171d6cfc89a65a2e488090764..8fa326c4e2776228e6d888cfc7e128daaf784bca 100644
 --- a/apps/server/src/provider/Drivers/AntigravityDriver.ts
 +++ b/apps/server/src/provider/Drivers/AntigravityDriver.ts
-@@ -654,7 +654,6 @@ export const AntigravityDriver: ProviderDriver<AntigravitySettings, AntigravityD
+@@ -651,7 +651,6 @@ export const AntigravityDriver: ProviderDriver<AntigravitySettings, AntigravityD
          profileDirectory,
          baseEnv: processEnvironment,
          auth,
@@ -409,14 +409,15 @@ index 0f2e7b0cd0c1383209dd495a3b8e400978e2adfb..8e120773ea84fc87eba761208fed9432
      Effect.gen(function* () {
        const fs = yield* FileSystem.FileSystem;
 diff --git a/apps/server/src/provider/antigravityAuthSupport.ts b/apps/server/src/provider/antigravityAuthSupport.ts
-index ac58fab3d6caa00d3c93a4d345e89ec538a481f0..d3481ac6990f7dd9355797c179a1429acf14dbdf 100644
+index eff7bd29aacb044cc2184c6ce3fb989ea5572332..5fe9edbb7c919eb769137f1c262123992364a4fb 100644
 --- a/apps/server/src/provider/antigravityAuthSupport.ts
 +++ b/apps/server/src/provider/antigravityAuthSupport.ts
-@@ -1,15 +1,12 @@
+@@ -1,16 +1,13 @@
 -// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's symlink has no type argument, and Windows needs a junction to link without elevation.
 -import * as NodeFSP from "node:fs/promises";
 -
- import type { AntigravityAuthMethod, ProviderInstanceId } from "@t3tools/contracts";
+ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+ import type { AntigravityAuthMethod } from "@t3tools/contracts/settings";
 -import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 +
  import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -430,7 +431,7 @@ index ac58fab3d6caa00d3c93a4d345e89ec538a481f0..d3481ac6990f7dd9355797c179a1429a
  import * as Path from "effect/Path";
  import type * as PlatformError from "effect/PlatformError";
  import * as Schema from "effect/Schema";
-@@ -20,10 +17,6 @@ import * as AcpErrors from "effect-acp/errors";
+@@ -21,10 +18,6 @@ import * as AcpErrors from "effect-acp/errors";
  
  import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
  import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
@@ -441,7 +442,7 @@ index ac58fab3d6caa00d3c93a4d345e89ec538a481f0..d3481ac6990f7dd9355797c179a1429a
  
  export const ANTIGRAVITY_AUTH_STDOUT_PREFIX =
    "Open the following link to authenticate the ACP server: ";
-@@ -334,325 +327,18 @@ export function antigravityUsageEnvironment(
+@@ -335,325 +328,18 @@ export function antigravityUsageEnvironment(
    };
  }
  
@@ -767,7 +768,7 @@ index ac58fab3d6caa00d3c93a4d345e89ec538a481f0..d3481ac6990f7dd9355797c179a1429a
    const runtimeExecutablePath =
      input.runtimeExecutablePath ??
      (yield* resolveNodeExecutable("Antigravity sign-in", input.baseEnv).pipe(
-@@ -766,23 +452,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
+@@ -767,23 +453,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
          authSupportError("The Antigravity profile settings could not be written."),
        ),
      );

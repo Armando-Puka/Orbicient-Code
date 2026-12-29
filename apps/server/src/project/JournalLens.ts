@@ -1,9 +1,9 @@
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   type JournalLensSnapshot,
   JournalRoadmap,
   type JournalSelection,
-  type ProjectId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/journalLens";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

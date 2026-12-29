@@ -48,10 +48,10 @@ index 821d7ed3c78af744429cb04d3209b9a40a4ecae3..993be049656eaf1fb5cc1468b5a4a767
          if (
            eventDetails.reason === "escape-key" &&
 diff --git a/apps/web/src/components/settings/settingsSearch.test.ts b/apps/web/src/components/settings/settingsSearch.test.ts
-index f019d578a5d401b79dd5a30fa38fe762cb5c6610..beda6d9eb1404363d1adbfb9aaf4de6af18af262 100644
+index 9c71d7838aa02b83f26b37d1583c7d327b8e0d17..90f02714b4e9c2283fa2bbed087922fccd0ca9bb 100644
 --- a/apps/web/src/components/settings/settingsSearch.test.ts
 +++ b/apps/web/src/components/settings/settingsSearch.test.ts
-@@ -148,7 +148,6 @@ describe("searchSettings", () => {
+@@ -155,7 +155,6 @@ describe("searchSettings", () => {
        "review-guide-model",
        "review-guide-instructions",
        "source-control-writing-style",
@@ -60,7 +60,7 @@ index f019d578a5d401b79dd5a30fa38fe762cb5c6610..beda6d9eb1404363d1adbfb9aaf4de6a
        "tailscale-https",
        "wsl-backend",
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index f5a21b839a3fe5b65615987344fdee6519484b11..8ae75008f434db5191c0648ec9d45c8ba711fedd 100644
+index 8709015a19712476ad82021766a3e13499e6cab9..25e7561bf23fe700e420a60d82791d1be83103a9 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
 @@ -1,5 +1,4 @@
@@ -87,7 +87,7 @@ index bf0137fa4ca0a8906ae1f111a03b115a49aea75b..424e062623dbb2cfe580911b44ca8915
    "src/routes/_chat.index.tsx",
    "src/routes/_chat.$environmentId.$threadId.tsx",
 diff --git a/oxlint-plugin-t3code/rules/no-untranslated-copy.ts b/oxlint-plugin-t3code/rules/no-untranslated-copy.ts
-index be4650fd1f5f14c440e8c98db053568c124c4eeb..17d5865db0e705eed4779f2144ed18e321e9e6c4 100644
+index 952d9099bc17c103d95ef618e8a090fce74deb4b..753a0e898db28b7cb9accc7ca4b058dbf90928d0 100644
 --- a/oxlint-plugin-t3code/rules/no-untranslated-copy.ts
 +++ b/oxlint-plugin-t3code/rules/no-untranslated-copy.ts
 @@ -111,7 +111,6 @@ const WHOLE_TEXT_NAMES = new Set([

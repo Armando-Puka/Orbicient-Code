@@ -13,8 +13,10 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { Command, Flag } from "effect/cli";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as Command from "effect/cli/Command";
+import * as Flag from "effect/cli/Flag";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { TOP_LEVEL_DOMAINS } from "./lib/top-level-domains.ts";
 
@@ -551,6 +553,33 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "a path inside the Codex home Orbicient made for the thread, handed to Codex as a setting; Orbicient reads nothing there",
   },
   {
+    path: "evals/mcp-tool-use/pull-request-machine.ts",
+    category: "other-app-folders",
+    pattern:
+      /^const CLAUDE_RESULTS = `\$\{HOME\}\/\.claude\/projects\/-home-user-app\/tool-results`;$/,
+    reason: "a path on the eval's pretend machine, made in a temporary folder",
+  },
+  {
+    path: "packages/shared/src/changedFileKind.ts",
+    category: "other-app-folders",
+    pattern:
+      /^\s*\/\/ Test folders in Ruby and JS projects, but `\.kiro\/specs\/login\/requirements\.md` is/,
+    reason: "an example path in a comment",
+  },
+  {
+    path: "packages/provider-copilot/src/server/auth.ts",
+    category: "other-app-folders",
+    pattern:
+      /Remove it from config\.json in Copilot's folder \(\$\{options\.environment\.COPILOT_HOME \|\| "~\/\.copilot"\}\)/,
+    reason: "tells the owner which file to edit; Orbicient never opens it",
+  },
+  {
+    path: "docs/user/providers-copilot.md",
+    category: "other-app-folders",
+    pattern: /^- \*\*No system keychain\*\*: Copilot keeps your login/,
+    reason: "tells the owner where Copilot saves its own login; Orbicient never opens it",
+  },
+  {
     path: "apps/server/src/serverOwnership.ts",
     category: "other-app-folders",
     pattern: /NodePath\.join\(homeDir, "\.config", "systemd", "user", BOOT_SERVICE_UNIT_FILE\)/,
@@ -666,7 +695,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     "packages/contracts/src/baseSchemas.ts",
     "packages/contracts/src/composerContext.ts",
     "packages/contracts/src/guestShare.ts",
-    "packages/contracts/src/index.ts",
+    "packages/contracts/package.json",
     "packages/contracts/src/milestones.ts",
     "packages/contracts/src/orchestrationV2.ts",
     "packages/provider-core/src/server/subagentProjection.ts",
@@ -729,25 +758,25 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
       "an existence check only, never a read: refuses text generation that a custom Cursor sandbox could widen beyond its workspace",
   },
   {
-    path: "patches/@cursor__sdk@1.5.5.patch",
+    path: "patches/@cursor__sdk@1.7.0.patch",
     category: "other-app-folders",
     pattern: /./,
     reason: "Cursor's own SDK code, quoted whole on each line of this patch to it",
   },
   {
-    path: "patches/@cursor__sdk@1.5.5.patch",
+    path: "patches/@cursor__sdk@1.7.0.patch",
     category: "private-endpoints",
     pattern: /./,
     reason: "Cursor's own SDK talking to Cursor's servers, quoted inside this patch to it",
   },
   {
-    path: "patches/@cursor__sdk@1.5.5.patch",
+    path: "patches/@cursor__sdk@1.7.0.patch",
     category: "other-app-secrets",
     pattern: /./,
     reason: "Cursor's own SDK reading its own saved login, quoted inside this patch to it",
   },
   {
-    path: "patches/@cursor__sdk@1.5.5.patch",
+    path: "patches/@cursor__sdk@1.7.0.patch",
     category: "telemetry",
     pattern: /./,
     reason:
@@ -1055,11 +1084,58 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     reason: "an example in a comment of how a host is read aloud",
   },
   {
+    path: "apps/server/src/orchestration-v2/pullRequestWatch.ts",
+    category: "new-address",
+    pattern:
+      /^\s*"The latest updates on your projects\. Learn more about \[Vercel for GitHub\]\(https:\/\/vercel\.link\/github-learn-more\)\."$/,
+    reason:
+      "owner-approved 2026-12-28: the text of Vercel's routine comment, compared with and never fetched",
+  },
+  {
+    path: "apps/server/src/provider/antigravityUsageLimits.ts",
+    category: "new-address",
+    pattern:
+      /^\s*url: "https:\/\/docs\.cloud\.google\.com\/gemini-enterprise\/client\/team\/admin\/manage-antigravity",$/,
+    reason: "owner-approved 2026-12-28: a help link the owner can click, never fetched",
+  },
+  {
+    path: "apps/server/src/provider/testFixtures/codexSoundWire.json",
+    category: "new-address",
+    pattern:
+      /"openai\/downloadUrl": "https:\/\/sdmnttest\.oaiusercontent\.com\/(?:wav|dat)\?sig=private"/,
+    reason: "owner-approved 2026-12-28: test data, never fetched",
+  },
+  {
+    path: "apps/server/src/storageCleanup.ts",
+    category: "new-address",
+    pattern: /^\s*\/\/ https:\/\/bford\.info\/cachedir\/:/,
+    reason: "owner-approved 2026-12-28: a spec link in a comment",
+  },
+  {
+    path: "packages/shared/src/cloneUrl.ts",
+    category: "new-address",
+    pattern: /^\s*\["ssh\.github\.com", "github\.com"\],$/,
+    reason: "owner-approved 2026-12-28: recognises GitHub's SSH host in an address the owner gives",
+  },
+  ...(["t3-name", "connect"] as const).map((category) => ({
+    path: "apps/mobile/src/features/wrapped/wrappedWebBundle.generated.json",
+    category,
+    pattern: /^\s*"js": "/,
+    reason:
+      "minified code: T3 is a short variable name and GuestShareId an id type; the source it is built from is checked",
+  })),
+  {
     path: "packages/client-runtime/stories/ServerLifecycle.story.ts",
     category: "new-address",
     pattern:
       /^\s*transport: \{ type: "http", url: "https:\/\/mcp\.linear\.app\/v[12]", headers: \[\] \},$/,
     reason: "story fixture data, never requested",
+  },
+  {
+    path: "apps/server/vite.config.ts",
+    category: "native-loader",
+    pattern: /^\s*\/\/ it imports koffi, which a single executable cannot load\.$/,
+    reason: "a comment on why the Copilot SDK's in-process runtime is left out of the build",
   },
   // Owner-approved 2026-12-19: Windows-only native calls into system libraries.
   {
@@ -1222,7 +1298,7 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     path: "apps/web/src/observability/browserTraceExporter.ts",
     category: "telemetry",
     pattern:
-      /import \{ OtlpExporter, OtlpTracer \} from "effect\/observability";|typeof OtlpTracer\.make>|OtlpTracer\.make\(\{$/,
+      /import \* as (OtlpExporter|OtlpTracer) from "effect\/observability\/\1";|typeof OtlpTracer\.make>|OtlpTracer\.make\(\{$/,
     reason:
       "posts the web client's spans to its own server's local trace route, never off the machine",
   },
@@ -1237,24 +1313,9 @@ export const ALLOWED_HITS: ReadonlyArray<AllowedHit> = [
     path: "packages/shared/src/observability.ts",
     category: "telemetry",
     pattern:
-      /import \{ OtlpResource, OtlpTracer(?:, OtlpSerialization)? \} from "effect\/observability";|OtlpTracer\.(ScopeSpan|TraceData)/,
+      /import \* as (OtlpResource|OtlpTracer|OtlpSerialization) from "effect\/observability\/\1";|OtlpTracer\.(ScopeSpan|TraceData)/,
     reason: "types for decoding the web client's spans into the local trace file",
   },
-  ...[
-    "packages/contracts/src/settings.ts",
-    "apps/web/src/components/settings/ProviderSettingsForm.tsx",
-  ].map((path) => ({
-    path,
-    category: "other-app-secrets" as const,
-    pattern: /Keeps \.claude\.json and \.claude separate\./,
-    reason: "a settings field's description of what a Claude home holds",
-  })),
-  ...["de", "en", "es", "fr", "ja", "ko", "pl", "pt-BR", "ru", "sv", "zh"].map((locale) => ({
-    path: `apps/web/src/i18n/translations/${locale}.json`,
-    category: "other-app-secrets" as const,
-    pattern: /^\s*"64c54bc5fecc68d1": /,
-    reason: "the translated description of what a Claude home holds",
-  })),
   // Prose keepers: docs that must name T3 to stay true.
   ...["apps/mobile/deps/README.md", "apps/web/deps/README.md"].map((path) => ({
     path,

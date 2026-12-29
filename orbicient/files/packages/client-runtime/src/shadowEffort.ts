@@ -1,13 +1,13 @@
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { TaskIntent } from "@t3tools/contracts/ipc";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
-  ThreadId,
   TurnEffortId,
-  TaskIntent,
-  type ModelSelection,
   type OrchestrationV2Run,
   type TurnEffort,
-  type TurnTokenUsage,
-  type ServerProviderModel,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { TurnTokenUsage } from "@t3tools/contracts/providerRuntime";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import {
   autoChatSelection,
   draftModelPickMatchesThread,

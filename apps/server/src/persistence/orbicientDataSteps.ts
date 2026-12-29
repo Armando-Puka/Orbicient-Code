@@ -1,4 +1,4 @@
-import { WORKSPACE_MISSING_ERROR_CODE } from "@t3tools/contracts";
+import { WORKSPACE_MISSING_ERROR_CODE } from "@t3tools/contracts/orchestrationV2";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { DEFAULT_VARIANT_CHOICE_ID } from "@t3tools/shared/model";
 import { fromJsonStringPretty, fromLenientJson } from "@t3tools/shared/schemaJson";

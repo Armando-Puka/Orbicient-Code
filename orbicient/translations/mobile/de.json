@@ -10,8 +10,11 @@
   ],
   "0679c5c182b11ff5": ["Beta: Agenten-Feedback · ", ["label"]],
   "115808deb6cce3ae": "Beta: Agenten-Feedback",
+  "37c44c4a7d92c39f": "Funktioniert überall, wo die Adresse dieser Umgebung erreichbar ist, zum Beispiel über Tailscale oder deinen eigenen Proxy.",
   "56b8ca3e316060d8": "Agenten schreiben keine Feedback-Berichte.",
   "768864e5eb1a9a02": "Feedback zu Orbicient Code",
   "7d6787d196e8b08e": "Berichte werden auf diesem Gerät gespeichert. Ein von dir angeforderter Bericht wird dir zuerst in einer Karte mit einer Übersicht der letzten Runden angezeigt. Aktiviere dort „Unterhaltung mitsenden“, um die Nachrichten der Runden hinzuzufügen, um die es im Bericht geht.",
+  "7f0e9cdaa3da0311": "Nur dieser Computer kann diese Adresse aufrufen.",
+  "8805bba3774e85f9": "CLI-Proxy",
   "c38b6f15da26fa96": "Diesen Bericht auf diesem Gerät speichern?"
 }

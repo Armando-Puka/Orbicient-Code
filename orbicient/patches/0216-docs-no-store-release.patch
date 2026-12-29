@@ -12,7 +12,7 @@ index ae4b46e5b4d179b2ae2aadb0a6635101001dd388..5f32b9a4dca96b457075fc10904c545a
  ## Quickstart
  
 diff --git a/docs/user/home-screen-widgets.md b/docs/user/home-screen-widgets.md
-index d79e4a5232faec1795550ee206d5402ce6205e8f..db54148a5a68646d62325400a8c11dda3e365a6a 100644
+index 621d9b1220872d0b504e31ee8f95f74c9d7b3b94..07558fdfd73b8002c5706b8277fbda9e14378d6d 100644
 --- a/docs/user/home-screen-widgets.md
 +++ b/docs/user/home-screen-widgets.md
 @@ -1,6 +1,6 @@
@@ -24,7 +24,7 @@ index d79e4a5232faec1795550ee206d5402ce6205e8f..db54148a5a68646d62325400a8c11dda
  Ask any agent to make a widget for your phone, such as "a widget with my open PRs and which ones fail CI" or "a scoreboard for tonight's game". The agent gathers the data and lays it out as text, gauges and checklists. You then place it on your iOS or Android Home Screen with the Orbicient Code app.
  
 diff --git a/evals/mcp-tool-use/README.md b/evals/mcp-tool-use/README.md
-index 9723b17b5fe6bdd9051b55df887fe95a119b0162..7f0f42625690796b45f3734b446150e39b2be714 100644
+index 90d95a642b831ec694e582d19ff1726f2c4f053c..6cae4894c00799ed386dee7d41d8df3097c9991a 100644
 --- a/evals/mcp-tool-use/README.md
 +++ b/evals/mcp-tool-use/README.md
 @@ -28,7 +28,7 @@ Cases are JSON lines in `cases/`, one file per area. The case schema in `run.ts`
